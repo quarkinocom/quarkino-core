@@ -20,8 +20,10 @@ alike, and the same rules apply to both.
    before you ask for review (`npm run gate`; it prints `The gate passed` at the end).
 5. Commit with [Conventional Commits](https://www.conventionalcommits.org): `fix(orders): an
 operator may cancel an order`. The release notes are generated from these.
-6. Open a pull request: what changed, why, how you proved it, and what it deliberately does not do.
+6. Open a pull request (a draft runs no CI; a ready one runs the static checks, about ten minutes): what changed, why, how you proved it, and what it deliberately does not do.
    A change to the API's shape needs a row in `docs/api-versioning.md`.
+7. A maintainer adds it to the merge queue, which runs the whole gate on exactly what will land
+   and merges it only when the gate is green.
 
 ## What we will ask for in review
 
