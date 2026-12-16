@@ -101,13 +101,15 @@ jobs:
 
       # Durability off, as docker-compose.yml runs it for development: the
       # suite clones and drops a database per worker, and fsync dominates.
+      # From Google's mirror of Docker Hub: six shards pulling anonymously at
+      # once meet Docker Hub's rate limit (429), and a shard fails untested.
       - name: PostgreSQL and Redis
         run: |
           docker run -d --name pg -p 5432:5432 \
             -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
-            postgres:17-alpine postgres -c fsync=off -c synchronous_commit=off \
+            mirror.gcr.io/library/postgres:17-alpine postgres -c fsync=off -c synchronous_commit=off \
             -c full_page_writes=off -c wal_level=minimal -c max_wal_senders=0
-          docker run -d --name redis -p 6379:6379 redis:7-alpine
+          docker run -d --name redis -p 6379:6379 mirror.gcr.io/library/redis:7-alpine
           # Over TCP: the image's first-run setup starts a socket-only server,
           # then restarts it, so a socket check can pass in that gap.
           for i in $(seq 60); do docker exec pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 2; done
