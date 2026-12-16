@@ -1,0 +1,34 @@
+{
+  "id": "GET /payments/methods",
+  "tier": 1,
+  "p50": 1,
+  "p90": 2,
+  "p95": 4,
+  "p99": 4,
+  "mean": 1.54,
+  "rps": 4682.3,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "a12bcc19",
+  "date": "2026-10-12T13:55:55.233Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 208,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "three methods and sixty payments of the member's, each naming its method (`perf:seed --member`); the payments feature switched on for the run, it is off by default; 10 connections"
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Run one assist action against one entry and get a suggestion
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/admin/assist/actions/:action/run
+  body: json
+  auth: none
+}
+
+params:path {
+  action: replace-me-action
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/assist/actions/{action}/run
+  Tier: metered · Auth: admin
+}

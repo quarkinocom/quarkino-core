@@ -1,0 +1,16 @@
+meta {
+  name: Robots rules + sitemap URL (from settings)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/seo/robots
+  body: none
+  auth: none
+}
+
+docs {
+  GET /seo/robots
+  Tier: public-unauthenticated · Auth: public
+}

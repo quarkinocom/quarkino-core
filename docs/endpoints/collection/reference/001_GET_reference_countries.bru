@@ -1,0 +1,16 @@
+meta {
+  name: List all countries (ISO 3166-1, with the EU flag)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/reference/countries
+  body: none
+  auth: none
+}
+
+docs {
+  GET /reference/countries
+  Tier: public-unauthenticated · Auth: public
+}

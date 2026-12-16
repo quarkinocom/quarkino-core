@@ -1,0 +1,20 @@
+meta {
+  name: List currencies (active and inactive, paginated)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/currencies/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/currencies/
+  Tier: authenticated-read · Auth: admin
+}

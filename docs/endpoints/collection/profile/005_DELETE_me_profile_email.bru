@@ -1,0 +1,20 @@
+meta {
+  name: Cancel a pending email change
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/me/profile/email
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  DELETE /me/profile/email
+  Tier: authenticated-write · Auth: user
+}

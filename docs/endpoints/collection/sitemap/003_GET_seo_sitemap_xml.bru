@@ -1,0 +1,16 @@
+meta {
+  name: The sitemap index, referencing every shard
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/seo/sitemap.xml
+  body: none
+  auth: none
+}
+
+docs {
+  GET /seo/sitemap.xml
+  Tier: public-unauthenticated · Auth: public
+}

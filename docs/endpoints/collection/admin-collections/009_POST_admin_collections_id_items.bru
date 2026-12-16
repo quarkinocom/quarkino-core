@@ -1,0 +1,28 @@
+meta {
+  name: Add an entry, term or user to the end of a collection
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/admin/collections/:id/items
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/collections/{id}/items
+  Tier: authenticated-write · Auth: admin
+}

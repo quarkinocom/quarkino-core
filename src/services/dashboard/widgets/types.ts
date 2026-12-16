@@ -1,0 +1,168 @@
+import type {} from "../../../generated/prisma/enums.js";
+import type { Capability, CapabilitySet } from "../../authz/capabilities.js";
+import type { TinySchema, TinySchemaProperty } from "../../../utils/tiny-schema.js";
+
+/**
+ * The dashboard widget contract (M19). A widget is a self-contained,
+ * capability-gated tile contributed by the feature that owns its data. The
+ * backend serves **typed data** (never HTML) so resolvers stay pure and unit-
+ * testable and the admin panel renders the card/chart from the `kind`.
+ *
+ * The self-registration mechanism mirrors the M10 notification **events**
+ * registry: a feature ships a co-located `*.widgets.ts` exporting an array of
+ * definitions and the widget simply appears in the catalog — no dashboard-core
+ * change. See `define.ts` (the factory) and `registry.ts` (the Map).
+ */
+
+/** Placement footprints an admin may pick for a widget (Quark Panel sizes). */
+export const WIDGET_SIZES = ["S", "M", "L", "XL"] as const;
+export type WidgetSize = (typeof WIDGET_SIZES)[number];
+
+/** Grouping shown in the "add widget" picker; also the catalog's section key. */
+export const WIDGET_CATEGORIES = [
+  "users",
+  "security",
+  "sales",
+  "leads",
+  "content",
+  "system",
+  "activity",
+  "media",
+  "coupons",
+  "newsletter",
+  "taxonomy",
+  "shipping",
+  "specs",
+  "cases",
+  "ugc",
+] as const;
+/**
+ * The kernel's fifteen, or a module's own (M81 T81.19): `<unit>.<name>`,
+ * declared through `widgetCategories` (`categories.ts`). A bare word outside
+ * the fifteen is still a compile error.
+ */
+export type WidgetCategory = (typeof WIDGET_CATEGORIES)[number] | `${string}.${string}`;
+
+/**
+ * The typed payload a resolver returns, discriminated by `kind` — the frontend
+ * render hint. Adding a new visual shape means adding a member here (and the
+ * matching renderer on the frontend), nothing in the registry itself.
+ */
+export type WidgetData =
+  | {
+      kind: "stat";
+      value: number;
+      unit?: string;
+      delta?: number;
+      deltaLabel?: string;
+      spark?: number[];
+    }
+  | { kind: "timeseries"; groupBy: "day" | "week" | "month"; series: { t: string; v: number }[] }
+  | { kind: "list"; items: Record<string, unknown>[] }
+  | { kind: "table"; columns: string[]; rows: (string | number | null)[][] }
+  | { kind: "gauge"; value: number; max: number; segments?: { label: string; value: number }[] }
+  | {
+      kind: "status";
+      state: "ok" | "warn" | "down";
+      checks: { name: string; state: "ok" | "warn" | "down"; detail?: string }[];
+    }
+  | { kind: "feed"; events: { at: string; actor: string; action: string; target?: string }[] };
+
+/** The render-hint discriminator — kept in lock-step with `WidgetData`. */
+export type WidgetKind = WidgetData["kind"];
+
+/**
+ * A minimal, Ajv-compatible JSON-schema for a widget's **own** settings (the
+ * widget-specific config layer, e.g. a "user count" widget's `role` enum). The
+ * standard per-admin overrides (`title`/`color`/`size`) apply to every widget
+ * and are validated generically — they are NOT part of this schema.
+ *
+ * The shape itself lives in `utils/tiny-schema.ts` since M43, because the
+ * report engine declares its filters the same way and a second copy of the
+ * coercion table would drift. The names stay: a widget declares a
+ * `WidgetConfigSchema`, whatever the primitive behind it is called.
+ */
+export type WidgetConfigProperty = TinySchemaProperty;
+export type WidgetConfigSchema = TinySchema;
+
+/** The day-bucketing window a resolver reads, resolved (clamped) by the service. */
+export interface DashboardRange {
+  /** Whole days in the window, clamped to an allow-list. */
+  days: number;
+  since: Date;
+  until: Date;
+  /**
+   * The zone whose days these are (#536).
+   *
+   * The dashboard used to bucket in UTC — deterministic, and wrong for anybody
+   * not in it. #534 moved the REPORTS to the shop's `reports_timezone`, and two
+   * surfaces showing the same business different days is worse than either
+   * being wrong consistently.
+   */
+  timeZone: string;
+}
+
+/**
+ * Everything a resolver is handed. `config` is the merged widget-specific
+ * settings (defaults ← saved); `title`/`color` are NOT passed — they are pure
+ * presentation and never change the data. `admin` scopes self-scoped widgets.
+ */
+export interface WidgetResolveContext {
+  config: Record<string, unknown>;
+  range: DashboardRange;
+  admin: { id: string; capabilities: CapabilitySet; organizationId: string };
+  now: Date;
+}
+
+/** A code-owned widget definition — the single source of truth. */
+export interface DashboardWidgetDefinition {
+  /** Stable machine key, dotted snake_case `feature.name`, e.g. "users.signups". */
+  key: string;
+  /** Default label (an admin may override it per placement). */
+  title: string;
+  description?: string;
+  /** An icon token the frontend maps to a glyph. */
+  icon: string;
+  category: WidgetCategory;
+  /** Required capability; `null` = any authenticated admin may use it. */
+  capability: Capability | null;
+  /** Optional white-label feature key (M23) — the widget hides when it's disabled. */
+  feature?: string;
+  kind: WidgetKind;
+  /** Non-empty; the first entry is the default size. */
+  sizes: WidgetSize[];
+  /** True when the widget declares its own settings (`configSchema`). */
+  configurable: boolean;
+  /** Widget-specific settings schema (only when `configurable`). */
+  configSchema?: WidgetConfigSchema;
+  /** Defaults merged under a saved config (only when `configurable`). */
+  defaultConfig?: Record<string, unknown>;
+  /** This widget's server-side cache lifetime; falls back to the global default. */
+  cacheTtlSeconds?: number;
+  /** When true the cache key includes the admin id (e.g. `security.my_account`). */
+  selfScoped?: boolean;
+  /** Pure, read-only, bounded aggregate → the typed payload. */
+  resolve: (ctx: WidgetResolveContext) => Promise<WidgetData>;
+}
+
+/**
+ * The metadata-only DTO surfaced by the catalog / "add widget" picker. It never
+ * carries the `resolve` function or any query — just what the frontend needs to
+ * offer and configure the widget.
+ */
+export interface WidgetCatalogItem {
+  key: string;
+  title: string;
+  description?: string;
+  icon: string;
+  category: WidgetCategory;
+  capability: Capability | null;
+  kind: WidgetKind;
+  sizes: WidgetSize[];
+  defaultSize: WidgetSize;
+  configurable: boolean;
+  configSchema?: WidgetConfigSchema;
+  defaultConfig?: Record<string, unknown>;
+  /** The effective cache TTL (declared or the global default), in seconds. */
+  cacheTtlSeconds: number;
+}

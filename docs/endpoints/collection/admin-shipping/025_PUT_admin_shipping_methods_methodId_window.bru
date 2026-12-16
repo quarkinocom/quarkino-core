@@ -1,0 +1,28 @@
+meta {
+  name: Create or replace a method's delivery-window config
+  type: http
+  seq: 25
+}
+
+put {
+  url: {{baseUrl}}/admin/shipping/methods/:methodId/window
+  body: json
+  auth: none
+}
+
+params:path {
+  methodId: replace-me-methodId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/shipping/methods/{methodId}/window
+  Tier: authenticated-write · Auth: admin
+}

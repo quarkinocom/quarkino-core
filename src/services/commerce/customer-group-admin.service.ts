@@ -1,0 +1,302 @@
+import {
+  addUserToGroup,
+  countCustomerGroupReferences,
+  createPriceList,
+  deleteCustomerGroup,
+  deletePriceList,
+  findCustomerGroupById,
+  findCustomerGroupByKey,
+  findGroupsForUser,
+  findPriceListById,
+  findPriceListByKey,
+  removeUserFromGroup,
+  updateCustomerGroup,
+  updatePriceList,
+  upsertCustomerGroup,
+  type CustomerGroupWrite,
+  type PriceListWrite,
+  listCustomerGroupsPage,
+  listPriceListsPage,
+} from "../../repositories/commerce/customer-group.repository.js";
+import { findCurrency } from "../currency/currency.service.js";
+import { findUserById } from "../../repositories/user/user.repository.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import type { PriceDisplayMode } from "../../generated/prisma/enums.js";
+import { pageMeta } from "../../utils/pagination.js";
+import {
+  customerGroupListContract,
+  priceListListContract,
+} from "../../models/commerce/customer-group.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { listDateContext } from "../settings/report-settings.js";
+
+/**
+ * Administering customer groups and price lists (M29 T29.10).
+ *
+ * The two guards that matter: exactly one group is the default (a storefront
+ * with none would have nowhere to put a guest), and a group in use cannot be
+ * deleted — its members and price lists are named in the 409 so the admin can
+ * see what to move first.
+ */
+
+const KEY_RE = /^[a-z0-9][a-z0-9_-]*$/;
+
+export interface CustomerGroupDTO {
+  id: string;
+  key: string;
+  name: string;
+  isDefault: boolean;
+  taxExempt: boolean;
+  priceDisplayMode: PriceDisplayMode;
+  sortOrder: number;
+  memberCount?: number;
+}
+
+export interface PriceListDTO {
+  id: string;
+  key: string;
+  name: string;
+  currencyCode: string;
+  groupId: string | null;
+  validFrom: string | null;
+  validTo: string | null;
+  priority: number;
+  isActive: boolean;
+}
+
+function assertKey(key: string): void {
+  if (!KEY_RE.test(key)) throw new ValidationError({ key: "customer_group.invalid_key" });
+}
+
+function parseDate(value: string | null | undefined, field: string): Date | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime()))
+    throw new ValidationError({ [field]: "price_list.invalid_date" });
+  return parsed;
+}
+
+export async function listCustomerGroupsForAdmin(query: ListQueryInput = {}) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = customerGroupListContract.resolve(query, dateContext);
+  const { rows, total } = await listCustomerGroupsPage({
+    filter: where,
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  const withCounts = await Promise.all(
+    rows.map(async (row) => ({
+      ...toGroupDTO(row),
+      memberCount: (await countCustomerGroupReferences(row.id)).members,
+    })),
+  );
+  return { groups: withCounts, ...pageMeta(total, page) };
+}
+
+function toGroupDTO(row: {
+  id: string;
+  key: string;
+  name: string;
+  isDefault: boolean;
+  taxExempt: boolean;
+  priceDisplayMode: PriceDisplayMode;
+  sortOrder: number;
+}): CustomerGroupDTO {
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    isDefault: row.isDefault,
+    taxExempt: row.taxExempt,
+    priceDisplayMode: row.priceDisplayMode,
+    sortOrder: row.sortOrder,
+  };
+}
+
+export interface CustomerGroupBody extends CustomerGroupWrite {
+  key: string;
+  name: string;
+}
+
+export async function createCustomerGroupForAdmin(
+  body: CustomerGroupBody,
+): Promise<CustomerGroupDTO> {
+  const key = body.key.trim().toLowerCase();
+  assertKey(key);
+  if (await findCustomerGroupByKey(key)) {
+    throw new ConflictError({ messageKey: "customer_group.exists", params: { key } });
+  }
+  return toGroupDTO(await upsertCustomerGroup(key, { ...body, key, name: body.name }));
+}
+
+export async function updateCustomerGroupForAdmin(
+  id: string,
+  body: CustomerGroupWrite,
+): Promise<CustomerGroupDTO> {
+  const existing = await findCustomerGroupById(id);
+  if (!existing) throw new NotFoundError({ messageKey: "customer_group.not_found" });
+  // Demoting the only default would leave guests with no group at all.
+  if (existing.isDefault && body.isDefault === false) {
+    throw new ConflictError({ messageKey: "customer_group.default_required" });
+  }
+  const { key: _ignored, ...rest } = body;
+  return toGroupDTO(await updateCustomerGroup(id, rest));
+}
+
+export async function deleteCustomerGroupForAdmin(id: string): Promise<void> {
+  const existing = await findCustomerGroupById(id);
+  if (!existing) throw new NotFoundError({ messageKey: "customer_group.not_found" });
+  if (existing.isDefault)
+    throw new ConflictError({ messageKey: "customer_group.default_required" });
+
+  const refs = await countCustomerGroupReferences(id);
+  if (refs.members > 0 || refs.priceLists > 0) {
+    throw new ConflictError({
+      messageKey: "customer_group.in_use",
+      params: { members: refs.members, priceLists: refs.priceLists },
+    });
+  }
+  await deleteCustomerGroup(id);
+}
+
+/** A user's memberships, strongest first (the first is the effective one). */
+export async function listGroupsForUserForAdmin(
+  userId: string,
+): Promise<{ groups: CustomerGroupDTO[] }> {
+  const user = await findUserById(userId);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+  const rows = await findGroupsForUser(userId);
+  return { groups: rows.map((row) => toGroupDTO(row.group)) };
+}
+
+export async function setUserGroupMembership(
+  userId: string,
+  groupKey: string,
+  member: boolean,
+): Promise<{ groups: CustomerGroupDTO[] }> {
+  const user = await findUserById(userId);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+  const group = await findCustomerGroupByKey(groupKey);
+  if (!group) throw new NotFoundError({ messageKey: "customer_group.not_found" });
+
+  if (member) await addUserToGroup(userId, group.id);
+  else await removeUserFromGroup(userId, group.id);
+  return listGroupsForUserForAdmin(userId);
+}
+
+function toListDTO(row: {
+  id: string;
+  key: string;
+  name: string;
+  currencyCode: string;
+  groupId: string | null;
+  validFrom: Date | null;
+  validTo: Date | null;
+  priority: number;
+  isActive: boolean;
+}): PriceListDTO {
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    currencyCode: row.currencyCode,
+    groupId: row.groupId,
+    validFrom: row.validFrom?.toISOString() ?? null,
+    validTo: row.validTo?.toISOString() ?? null,
+    priority: row.priority,
+    isActive: row.isActive,
+  };
+}
+
+export async function listPriceListsForAdmin(
+  filter: { groupId?: string; currencyCode?: string } & ListQueryInput = {},
+) {
+  const dateContext = filter.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = priceListListContract.resolve(filter, dateContext);
+  const { rows, total } = await listPriceListsPage(filter, {
+    listFilter: where,
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  return { priceLists: rows.map(toListDTO), ...pageMeta(total, page) };
+}
+
+export interface PriceListBody extends Omit<PriceListWrite, "validFrom" | "validTo"> {
+  key: string;
+  name: string;
+  currencyCode: string;
+  validFrom?: string | null;
+  validTo?: string | null;
+}
+
+function readWindow(body: { validFrom?: string | null; validTo?: string | null }) {
+  const validFrom = parseDate(body.validFrom, "validFrom");
+  const validTo = parseDate(body.validTo, "validTo");
+  if (validFrom && validTo && validTo.getTime() <= validFrom.getTime()) {
+    throw new ValidationError({ validTo: "price_list.window_inverted" });
+  }
+  return { validFrom, validTo };
+}
+
+export async function createPriceListForAdmin(body: PriceListBody): Promise<PriceListDTO> {
+  const key = body.key.trim().toLowerCase();
+  assertKey(key);
+  if (await findPriceListByKey(key)) {
+    throw new ConflictError({ messageKey: "price_list.exists", params: { key } });
+  }
+  const currency = await findCurrency(body.currencyCode);
+  if (!currency) {
+    // The key interpolates `{code}`, and a `details.fields` value is rendered
+    // with the ERROR's params — so an unbound one reaches the panel as a brace.
+    throw new ValidationError(
+      { currencyCode: "currency.not_found" },
+      { messageKey: "currency.not_found", params: { code: body.currencyCode } },
+    );
+  }
+  if (body.groupId && !(await findCustomerGroupById(body.groupId))) {
+    throw new NotFoundError({ messageKey: "customer_group.not_found" });
+  }
+  const { validFrom, validTo } = readWindow(body);
+  return toListDTO(
+    await createPriceList({
+      key,
+      name: body.name,
+      currencyCode: currency.code,
+      groupId: body.groupId ?? null,
+      validFrom: validFrom ?? null,
+      validTo: validTo ?? null,
+      ...(body.priority === undefined ? {} : { priority: body.priority }),
+      ...(body.isActive === undefined ? {} : { isActive: body.isActive }),
+    }),
+  );
+}
+
+export async function updatePriceListForAdmin(
+  id: string,
+  body: Partial<PriceListBody>,
+): Promise<PriceListDTO> {
+  if (!(await findPriceListById(id)))
+    throw new NotFoundError({ messageKey: "price_list.not_found" });
+  const { validFrom, validTo } = readWindow(body);
+  return toListDTO(
+    await updatePriceList(id, {
+      ...(body.name === undefined ? {} : { name: body.name }),
+      ...(body.groupId === undefined ? {} : { groupId: body.groupId }),
+      ...(validFrom === undefined ? {} : { validFrom }),
+      ...(validTo === undefined ? {} : { validTo }),
+      ...(body.priority === undefined ? {} : { priority: body.priority }),
+      ...(body.isActive === undefined ? {} : { isActive: body.isActive }),
+    }),
+  );
+}
+
+export async function deletePriceListForAdmin(id: string): Promise<void> {
+  if (!(await findPriceListById(id)))
+    throw new NotFoundError({ messageKey: "price_list.not_found" });
+  // The list's own prices go with it (FK cascade); an entry's base rows have a
+  // NULL price_list_id and are untouched.
+  await deletePriceList(id);
+}

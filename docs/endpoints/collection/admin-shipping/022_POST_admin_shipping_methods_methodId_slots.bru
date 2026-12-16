@@ -1,0 +1,28 @@
+meta {
+  name: Add a delivery slot to a method
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/admin/shipping/methods/:methodId/slots
+  body: json
+  auth: none
+}
+
+params:path {
+  methodId: replace-me-methodId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/shipping/methods/{methodId}/slots
+  Tier: authenticated-write · Auth: admin
+}

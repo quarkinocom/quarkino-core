@@ -1,0 +1,1141 @@
+/// What a state MEANS to the rest of the system (M29 T29.13). Reports, the
+/// dashboard and every "is this order over?" question group by this, never by
+/// the state key — so a shop that adds `awaiting_pickup` needs no query change.
+enum OrderStateCategory {
+  PENDING // not yet paid
+  PROCESSING // paid, working through fulfillment
+  COMPLETED // done, happily
+  CANCELLED // ended without a sale
+  REFUNDED // money returned after a sale
+
+  @@map("order_state_category")
+}
+
+enum PaymentStatus {
+  PENDING
+  /// Some of the money has arrived and some has not (M39 T39.5d) — a deposit
+  /// against a high-value piece, with the balance owed on delivery. NEW in M39,
+  /// and deliberately not treated as PAID by anything: every existing read site
+  /// of this enum was enumerated when it was added, and each one either handles
+  /// it or is asserted unreachable.
+  PARTIALLY_PAID
+  PAID
+  FAILED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+// ---------------------------------------------------------------------
+// Order (M6) — the immutable record of a sale. Money, address, lines, coupon,
+// and consent are SNAPSHOTTED so later catalog/price/coupon changes never
+// mutate a placed order. Payment lives in Stripe (we keep only the intent id +
+// status). See docs/milestones/M6-checkout-orders.md T6.3 and
+// commerce-decisions.md §2,5,6.
+// ---------------------------------------------------------------------
+
+model Order {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id          String @id @default(cuid())
+  orderNumber String @unique @map("order_number") // <prefix>-<year>-<seq>, prefix from the `order_number_prefix` setting
+
+  // Owner: a signed-in user (nullable — guests order too) + the email snapshot.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email  String
+
+  /// The GUEST's credential for this order (#862).
+  ///
+  /// A guest order has no owner, and until this column existed it had no
+  /// credential either: knowledge of the id was the whole authorisation, for
+  /// paying it and for asserting that a bank transfer had been sent. A cuid is
+  /// unguessable and it is not SECRET — it travels in URLs, `Referer` headers,
+  /// browser history, screenshots and support mail, none of which treat it as a
+  /// credential because nothing told them it is one.
+  ///
+  /// This is the SHA-256 of the `cart_token` the order was placed from, so the
+  /// guest already holds it and there is nothing new to deliver or lose. Only
+  /// the hash, so a database read is not a set of bearer tokens.
+  ///
+  /// Null on every user order (they have an owner) and on guest orders placed
+  /// before this column existed — see `docs/api-versioning.md` for what happens
+  /// to those.
+  guestTokenHash String? @map("guest_token_hash")
+
+  /// The order's state, as a KEY into `order_states` (M29 T29.13). Deliberately
+  /// NOT a foreign key: an owner who retires a state must not strand the orders
+  /// that are sitting in it. They keep the key, read fine, and simply have no
+  /// transitions left (AC7).
+  stateKey String @default("pending_payment") @map("state_key")
+
+  /// The workflow revision in force when this order last moved. Informational —
+  /// the executor always reads the CURRENT graph — but it is what tells an
+  /// auditor which rules an old order was actually judged by.
+  workflowVersion Int @default(1) @map("workflow_version")
+
+  paymentStatus PaymentStatus @default(PENDING) @map("payment_status")
+
+  /// This order was placed by somebody entitled to priority handling
+  /// (M63 T63.5, #526).
+  ///
+  /// 🔴 What it MEANS is declared here and nowhere else: the fulfilment queue
+  /// may order by it. It is not a delivery promise, not a service level and not
+  /// a carrier option — an entitlement whose effect is undefined is the failure
+  /// `entitlement-registry.ts` describes, and "priority" is the word most
+  /// likely to acquire one by assumption.
+  ///
+  /// Recorded on the ORDER at composition rather than read from the member at
+  /// fulfilment time (AC 8): the order was placed under the benefit, and a
+  /// membership that lapses next week does not un-place it. The mirror image of
+  /// the free-shipping rule, which is re-read on every quote precisely because
+  /// it has not been committed to anything yet.
+  priorityHandling Boolean @default(false) @map("priority_handling")
+
+  // Money snapshot (EUR cents). `shippingVatInclusive` records the basis used
+  // for the net/VAT back-out (owner-configurable; see M6 Decisions §2).
+  currency             String  @default("EUR")
+  subtotalCents        Int     @map("subtotal_cents")
+  discountCents        Int     @default(0) @map("discount_cents")
+  shippingCents        Int     @default(0) @map("shipping_cents")
+  totalCents           Int     @map("total_cents")
+  netCents             Int     @map("net_cents")
+  vatCents             Int     @map("vat_cents")
+  shippingVatInclusive Boolean @default(true) @map("shipping_vat_inclusive")
+  couponCode           String? @map("coupon_code")
+
+  /// The DISCRETIONARY slice of `discountCents` — what an operator took off by
+  /// judgement rather than what a code took off by rule (M39 T39.3a).
+  ///
+  /// `discountCents` stays the TOTAL, because every existing consumer and the
+  /// `subtotal − discount + shipping = total` invariant depend on it being one.
+  /// This column says how much of that total nobody published, so the
+  /// coupon-driven part is `discountCents − manualDiscountCents` and the two
+  /// can never be confused for one another. Quark carried `overall_discount`
+  /// beside `coupon_discount` for the same reason, and it was a column rather
+  /// than a report query.
+  manualDiscountCents Int @default(0) @map("manual_discount_cents")
+
+  /// Why an operator gave it. Mandatory whenever the amount is non-zero:
+  /// discretionary discounting is the textbook internal-fraud path in retail,
+  /// and "what did we give away this month, and why" has to be answerable
+  /// without reading orders one by one.
+  manualDiscountReason String?   @map("manual_discount_reason")
+  manualDiscountBy     String?   @map("manual_discount_by")
+  manualDiscountAt     DateTime? @map("manual_discount_at")
+
+  giftPackaging   Boolean @default(false) @map("gift_packaging")
+  deliveryRequest String? @map("delivery_request") // free-text box
+
+  // Delivery + shipping snapshot.
+  deliveryType        DeliveryType @default(HOME_DELIVERY) @map("delivery_type")
+  shippingMethodTitle String?      @map("shipping_method_title")
+  shippingCourier     String?      @map("shipping_courier")
+  shipTo              Json?        @map("ship_to") // address snapshot (null for pickup)
+
+  /// The courier the DESK has chosen for a draft (M39 T39.1f), so a
+  /// recomputation re-quotes the same method rather than forgetting it. Null on
+  /// a storefront order, where the method is resolved once and only its title
+  /// and courier are worth keeping; null on a draft that has not chosen yet.
+  shippingMethodId String? @map("shipping_method_id")
+
+  /// The delivery slot a draft has SELECTED but not yet booked (M39 T39.1f).
+  /// Validated on selection and booked at finalisation — booking on selection
+  /// is the obvious implementation and it lets a week-old abandoned draft hold
+  /// Saturday morning.
+  deliverySlotId String? @map("delivery_slot_id")
+  deliveryDate   String? @map("delivery_date")
+
+  /// The method's per-method form answers, snapshotted at checkout (T29.22):
+  /// `[{ key, label, type, value }]` from the M9 form engine, frozen so a later
+  /// edit to the form never rewrites what the customer actually answered.
+  deliveryFormAnswers Json? @map("delivery_form_answers")
+
+  // Payment: the provider that took it + its own reference (M29 T29.24). The
+  // column stays named `payment_intent_id` for back-compat but now holds any
+  // provider's ref (Stripe PaymentIntent id, a bank token); `paymentProviderKey`
+  // says which provider, so a refund reaches the same gateway that was charged.
+  paymentProviderKey String?   @map("payment_provider_key")
+  paymentIntentId    String?   @unique @map("payment_intent_id")
+  paidAt             DateTime? @map("paid_at")
+
+  /// Store credit applied to this order (M29 T29.17), in minor units. The wallet
+  /// is one tender and the card (a PaymentIntent for `totalCents − this`) is the
+  /// other; a fully wallet-covered order has no PaymentIntent at all. `walletId`
+  /// records which wallet paid and `walletHoldId` the hold the workflow settles
+  /// on payment or releases on cancellation — both plain keys, not foreign keys,
+  /// so a later wallet deletion never strands the order's own record of what it
+  /// was paid with.
+  walletId           String? @map("wallet_id")
+  walletHoldId       String? @map("wallet_hold_id")
+  walletAppliedCents Int     @default(0) @map("wallet_applied_cents")
+
+  // Fulfillment (manual, 4-stage). Since T29.23 `trackingCode`/`shippingCourier`
+  // are MIRRORS of the latest Shipment (a single writer: effect.create_shipment),
+  // kept on the order for back-compat; the shipments are the source of truth.
+  trackingCode        String?   @map("tracking_code")
+  estimatedDeliveryAt DateTime? @map("estimated_delivery_at")
+
+  // Consent capture (legally required — commerce-decisions §5).
+  consentAcceptedAt DateTime? @map("consent_accepted_at")
+  consentDocVersion String?   @map("consent_doc_version")
+
+  /// HOW this order's consent was obtained (M39 T39.1g, D39.4).
+  ///
+  /// `customer_accepted` — the buyer ticked the box themselves at checkout.
+  /// `operator_recorded` — an operator recorded it on the buyer's behalf, on a
+  /// call or in a room. A DISTINCT value rather than the same consent with a
+  /// different author, and that distinction is the whole point: under GDPR
+  /// consent must be given by a clear affirmative act of the data subject, and
+  /// an operator ticking a box during a phone call is, on most readings, not
+  /// that. The owner accepted that caveat knowingly; what the schema guarantees
+  /// is that if counsel later rules the operator path insufficient, every
+  /// affected order can be found with one query — which a single
+  /// undifferentiated column would have made impossible.
+  ///
+  /// Null on every order placed before this task, which were all
+  /// customer-accepted; the reader treats null as `customer_accepted` rather
+  /// than backfilling a claim about orders nobody asked at the time.
+  consentMethod String? @map("consent_method")
+
+  /// Through which channel an operator took it — `phone`, `email`, `in_person`.
+  /// Free text, because the list of ways a sale gets agreed is not ours to fix.
+  consentChannel String? @map("consent_channel")
+
+  /// WHO recorded it. Never null on the operator path, always null on the
+  /// customer one — the pair `(consentMethod, consentRecordedByUserId)` is what
+  /// makes "who said this person agreed" answerable.
+  consentRecordedByUserId String? @map("consent_recorded_by_user_id")
+
+  /// What has actually been RECEIVED against this order, in minor units
+  /// (M39 T39.5d).
+  ///
+  /// **Derived, never incremented.** It is recomputed from the confirmed IN
+  /// transactions minus the OUT ones every time money moves, because a counter
+  /// that is written is a counter that drifts, and a payment total that drifts
+  /// is a reconciliation nobody can close. The column exists so a list view and
+  /// a report do not each have to sum a join; the transactions remain the
+  /// truth, and a reconciliation command can prove the two agree.
+  paidCents Int @default(0) @map("paid_cents")
+
+  /// Who gets CREDIT for the sale (M39 T39.1h) — the salesperson, the
+  /// introducer, the concierge who made the call. Optional, reportable, and it
+  /// never affects pricing: attribution and discounting are different powers
+  /// and an operator naming themselves must not thereby move money.
+  ///
+  /// Quark added `referrer_user_id` to `cart_orders` in 2024, late and
+  /// therefore deliberately. The commission calculation on top of it is M43's.
+  referrerUserId String? @map("referrer_user_id")
+
+  /// The date the sale ACTUALLY happened, when that is not today (M39 T39.1h).
+  ///
+  /// A sale agreed on Friday and entered on Monday belongs to Friday, and
+  /// every report that asks "what did we sell in August" has to agree with the
+  /// paperwork. `createdAt` never moves — it is when the row appeared, which is
+  /// a different and equally real fact — so backdating adds a column rather
+  /// than editing one.
+  ///
+  /// Bounded by a setting and audited, because it is genuinely needed and
+  /// genuinely abusable: moving revenue between periods is the accounting
+  /// control question this raises, and an owner who wants it off sets the bound
+  /// to zero.
+  effectiveAt DateTime? @map("effective_at")
+
+  /// The language this order was placed in (M39 T39.1h), snapshotted on EVERY
+  /// order — storefront and desk alike.
+  ///
+  /// Without it a guest order created by an operator has no language to notify
+  /// in: there is no account to read a preference from, and falling back to the
+  /// shop default would send an Italian customer an English receipt because
+  /// nobody wrote down which language the call was in. Quark carries the same
+  /// snapshot and describes it as "the site locale of which the purchase has
+  /// been effected in".
+  locale String? @map("locale")
+
+  /// Whether the CUSTOMER hears anything about this order (M39 T39.1h).
+  ///
+  /// A real need — an operator who has just spent an hour on the phone does not
+  /// want the system emailing a confirmation of what was agreed out loud — and
+  /// a real power, so it is capability-gated and recorded with who and why. It
+  /// suppresses customer-facing notifications only; the ops copies still fire,
+  /// because suppressing what the BUSINESS is told is a different decision that
+  /// nobody has asked for.
+  notificationsSuppressed Boolean @default(false) @map("notifications_suppressed")
+  suppressedBy            String? @map("suppressed_by")
+  suppressionReason       String? @map("suppression_reason")
+
+  /// The operator who built this order (M39 T39.1g/T39.1h). Set at
+  /// FINALISATION from the acting session and never settable by a request body
+  /// — an order that says it was built by somebody else is worse than one that
+  /// says nothing. Null for every storefront order, which is what makes
+  /// "which of these were assisted sales" a query rather than an inference from
+  /// a missing consent record.
+  createdByAdminId String? @map("created_by_admin_id")
+
+  /// Payment terms for THIS order, in days from the invoice's issue (M40
+  /// T40.2f). Null means "use the instance's default", which is 0 — immediate,
+  /// and what every storefront order is.
+  ///
+  /// A column rather than a derivation, because it is a NEGOTIATED fact: the
+  /// order desk agrees net-30 with a business buyer on the phone, and that
+  /// agreement has to survive the customer's group being changed afterwards.
+  paymentTermDays Int? @map("payment_term_days")
+
+  invoiceNumber String?   @unique @map("invoice_number")
+  cancelledAt   DateTime? @map("cancelled_at")
+  cancelReason  String?   @map("cancel_reason")
+
+  /// Closed: the order belongs to a settled period and no ordinary edit may
+  /// touch it (M50 T50.5a, #278 AC 1).
+  ///
+  /// Deliberately NOT redundant with `state.isTerminal`, which already freezes
+  /// editing. Terminal is a property of the STATE — every delivered order has
+  /// it, nobody chose it for this order, and it says nothing about who or when.
+  /// Closure is DECLARED: an actor, a timestamp, and a reversal that is its own
+  /// capability and leaves a record. That is what makes it an accounting
+  /// boundary rather than a side effect of the workflow's shape.
+  ///
+  /// It is an EDITING boundary and not a money one. A closed order still owes
+  /// its customer whatever it owes them, so refunds and credit notes go through
+  /// (#278 AC 3) — see `orderEditPolicy`, which is where the freeze lives, and
+  /// note that the refund path does not consult it.
+  /// Chain of custody for a handover by hand (M50 T50.7, #280).
+  ///
+  /// Three facts and not two: who gave it, who received it, when. For a courier
+  /// delivery the carrier's own record covers this; for a private-appointment
+  /// sale of a one-of-one piece it is the only record there is, and today it
+  /// lives in whichever operator's memory happens to hold it.
+  ///
+  /// 🔒 `handedOverTo` is a PERSON'S NAME, free text, and frequently a THIRD
+  /// PARTY — an assistant, a partner, a concierge. It is classified in
+  /// `personal-data.ts` as one of the order's personal columns, which is what
+  /// keeps it out of the finance exports and behind the personal-data
+  /// capability, and it is deliberately absent from the customer's own view of
+  /// the order (D50.7): the customer may see THAT it was handed over and when,
+  /// because that is their delivery, and not who signed for it, because that
+  /// may be somebody who never agreed to be named to them.
+  handedOverAt       DateTime? @map("handed_over_at")
+  handedOverTo       String?   @map("handed_over_to")
+  /// The operator who handed it over. A plain column on the `createdByAdminId`
+  /// precedent — the attribution outlives the account.
+  handedOverByUserId String?   @map("handed_over_by_user_id")
+
+  closedAt        DateTime? @map("closed_at")
+  /// Who closed it. A plain column and not a relation, on the
+  /// `createdByAdminId` precedent above: the attribution has to survive the
+  /// operator's account being deleted, and a foreign key would either block
+  /// that deletion or null the attribution out.
+  closedByAdminId String?   @map("closed_by_admin_id")
+
+  /// A counter bumped by every DESK MUTATION (M39 T39.1i).
+  ///
+  /// Optimistic concurrency, not a lock: two operators reading the same draft
+  /// and both changing it would otherwise be last-write-wins, and the one whose
+  /// work vanished would have no way of knowing. The mutating endpoints require
+  /// the version the caller read, and a stale one is refused.
+  ///
+  /// Bumped by INTENT, not by arithmetic — a read that re-prices the draft does
+  /// not move it. The question this answers is "has somebody else changed this
+  /// since I looked", and a recomputation nobody asked for is not somebody else.
+  version Int @default(0)
+
+  /// Whether the operator's line prices survive a recomputation (M39 T39.1i).
+  ///
+  /// A hand-negotiated price must not be silently overwritten when the
+  /// catalogue moves — Quark's `if (!$this->order->lock) { refreshItemPrice() }`
+  /// is the precedent, and without it every recomputation quietly undoes the
+  /// operator's work. Deliberately a SEPARATE flag from the version above,
+  /// because Quark conflated the two: an operator who wants to freeze a price
+  /// would otherwise also block a colleague, or the reverse.
+  ///
+  /// It protects what was QUOTED, not what has not been quoted yet: a new line
+  /// added to a locked draft still takes the current catalogue price.
+  priceLocked   Boolean   @default(false) @map("price_locked")
+  priceLockedBy String?   @map("price_locked_by")
+  priceLockedAt DateTime? @map("price_locked_at")
+
+  /// When an unfinished DRAFT order stops being kept (M39 T39.1b). Null for
+  /// every order that is not a draft — a placed order does not expire — and the
+  /// column is deliberately not `isDraft`: whether an order is a draft is a
+  /// question about its STATE, and duplicating the answer here is how the two
+  /// come to disagree.
+  ///
+  /// The failure mode this exists to stop is a forgotten draft holding a
+  /// one-of-one piece for ever, which is why expiry is part of the draft rather
+  /// than a later refinement.
+  expiresAt DateTime? @map("expires_at")
+
+  /// The tax reasoning behind this order, frozen (M29 T29.8): the place of
+  /// supply and why it was chosen, the evidence that decided it, the buyer's
+  /// VAT-id validation outcome, and the treatment (reverse charge, export,
+  /// exemption) with its invoice note. Kept as a snapshot because the law, the
+  /// rates and the customer's own details all change afterwards — an invoice
+  /// must still explain itself years later. Written by checkout (T29.14).
+  taxSnapshot Json? @map("tax_snapshot")
+
+  /// EVERY rule that produced this order's money, frozen (M29 T29.14): the
+  /// currency, the tax behaviour and rounding, the resolved rates with their
+  /// ids, the place-of-supply decision, the buyer's group and price list, the
+  /// campaigns that applied, and the workflow revision in force.
+  ///
+  /// An order is a legal document. Reprinting its invoice a year later — or
+  /// refunding part of it — must reproduce the numbers it was placed with, and
+  /// the shop's live rules will have moved on. So the order carries them.
+  rulesSnapshot Json? @map("rules_snapshot")
+
+  /// The tax total split by component, as `[{ key, label, percent, amountMinor }]`.
+  /// Kept alongside `vatCents` so an invoice can print "VAT 22% €21.64" rather
+  /// than one unexplained figure, and so a partial refund can allocate the tax
+  /// back proportionally without re-deriving a rate.
+  taxBreakdown Json? @map("tax_breakdown")
+
+  /// What has already been sent back, in minor units. `Σrefunds ≤ totalCents`
+  /// is the invariant every refund is checked against.
+  refundedCents Int @default(0) @map("refunded_cents")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lines                 OrderLine[]
+  events                OrderEvent[]
+  downloadGrants        DownloadGrant[]
+  slotBooking           SlotBooking?
+  shipments             Shipment[]
+  /// The pieces this DRAFT is holding while an operator builds it (M39 T39.1b).
+  reservations          Reservation[]
+  /// The codes attached to a DRAFT while an operator builds it (M39 T39.1f).
+  coupons               OrderCoupon[]
+  /// The redemption budget this order claimed, one row per code (#829).
+  couponRedemptions     CouponRedemption[]
+  /// Links minted so a customer can pay this order (M39 T39.5a).
+  paymentLinks          PaymentLink[]
+  /// The invoices and credit notes issued for this order (M40 T40.2a).
+  legalDocuments        LegalDocument[]
+  /// The returns raised against this order (M40 T40.1a).
+  claims                Claim[]
+  /// The memberships this order bought (M48 T48.1c). A purchase flows through
+  /// the ordinary pipeline; the subscription is activated by a workflow effect.
+  subscriptions         Subscription[]
+  /// The renewal attempt that produced this order (M48 T48.4b).
+  chargeAttempts        SubscriptionChargeAttempt[]
+  /// Every attempt to send money back for this order (M50 T50.3, #667).
+  refundAttempts        OrderRefundAttempt[]
+  /// Which workflow effects have run against this order (M50 T50.4, #285).
+  effectRuns            OrderEffectRun[]
+  /// Every time this order's closure was reversed (M50 T50.5a, #278).
+  reopens               OrderReopen[]
+  warrantyRegistrations WarrantyRegistration[]
+
+  @@index([userId, createdAt])
+  @@index([stateKey])
+  @@index([organizationId])
+  /// Every M43 report narrows by the acting organisation and then by the
+  /// settlement window, in that order — so the composite is in that order.
+  @@index([organizationId, paidAt])
+  /// The fulfilment queue's own order: priority first, then oldest first
+  /// (M63 T63.5). Partial would be better and Prisma cannot express one.
+  @@index([priorityHandling, createdAt])
+  @@map("orders")
+}
+
+// ---------------------------------------------------------------------
+// The order workflow (M29 T29.13) — the lifecycle as DATA.
+//
+// `enum OrderStatus` + a `NEXT_STAGE` map in TypeScript meant every shop got
+// one shop's four fulfillment rungs baked into the core, and a fifth needed a
+// migration and a deploy. States and the transitions between them are now
+// rows: an owner adds `awaiting_pickup`, wires it between `paid` and
+// `delivered`, points it at a notification, and the storefront has it.
+//
+// What is NOT data: what a transition DOES. `effectKeys` name handlers from a
+// closed, code-owned registry (`defineOrderEffect`), so the workflow can
+// compose behaviour but can never inject it — data that names an unknown key
+// fails validation at save time, not with a 500 mid-transition.
+// ---------------------------------------------------------------------
+
+model OrderState {
+  id String @id @default(cuid())
+
+  /// Stable machine key, snake_case — what `Order.stateKey` holds.
+  key     String  @unique
+  name    String
+  /// i18n catalog key for a built-in state; null for one an owner invented
+  /// (their own `name` is then the label, translated through the M28 store).
+  nameKey String? @map("name_key")
+
+  category   OrderStateCategory
+  isInitial  Boolean            @default(false) @map("is_initial")
+  isTerminal Boolean            @default(false) @map("is_terminal")
+  sortOrder  Int                @default(0) @map("sort_order")
+
+  /// An order may be CREATED directly into this state (M39 T39.1b), so the
+  /// graph validator treats it as a root of its reachability walk. `isInitial`
+  /// is the ONE state the storefront starts an order in; a draft is a second
+  /// way in, not a second beginning — nothing transitions INTO it, and without
+  /// this flag it would read as an unreachable orphan and every workflow edit
+  /// would be refused for it.
+  isEntry Boolean @default(false) @map("is_entry")
+
+  /// Flags the rest of the system reads instead of comparing keys.
+  /// `paid` — money has settled. `fulfilled` — the goods have left us (so a
+  /// customer may no longer cancel). `stockCommitted` — the pieces are spoken
+  /// for. `customerVisible` — the state may be shown outside the back office.
+  paid            Boolean @default(false)
+  fulfilled       Boolean @default(false)
+  stockCommitted  Boolean @default(false) @map("stock_committed")
+  customerVisible Boolean @default(true) @map("customer_visible")
+
+  outgoing OrderTransition[] @relation("OrderTransitionFrom")
+  incoming OrderTransition[] @relation("OrderTransitionTo")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("order_states")
+}
+
+model OrderTransition {
+  id String @id @default(cuid())
+
+  /// Stable machine key — what an API caller names to invoke it.
+  key   String @unique
+  label String
+
+  fromKey String     @map("from_key")
+  from    OrderState @relation("OrderTransitionFrom", fields: [fromKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+  toKey   String     @map("to_key")
+  to      OrderState @relation("OrderTransitionTo", fields: [toKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+
+  /// The capability an ADMIN needs. Null = the route's own guard is enough.
+  requiredCapability String? @map("required_capability")
+
+  /// Registry keys, in order. Guards may refuse (422) and must be side-effect
+  /// free; PRE-effects call the outside world before anything is written (a
+  /// Stripe refund) and cannot be rolled back; effects run INSIDE the
+  /// state-change transaction; post-effects run after it commits and may never
+  /// roll it back.
+  guardKeys      String[] @map("guard_keys")
+  preEffectKeys  String[] @map("pre_effect_keys")
+  effectKeys     String[] @map("effect_keys")
+  postEffectKeys String[] @map("post_effect_keys")
+
+  /// Who may invoke it. A customer-invokable transition is the ONLY kind a
+  /// customer route will accept (cancellation); everything else is 403.
+  allowCustomer Boolean @default(false) @map("allow_customer")
+  allowAdmin    Boolean @default(true) @map("allow_admin")
+
+  /// Fire automatically once the order has sat in `fromKey` this long (Quark's
+  /// `REPAY_TIME_LIMIT`: auto-cancel an unpaid order). Null = manual only.
+  autoAfterMinutes Int? @map("auto_after_minutes")
+
+  sortOrder Int @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One edge per ordered pair — two rules for the same move is a mistake.
+  @@unique([fromKey, toKey])
+  @@index([fromKey])
+  @@index([autoAfterMinutes])
+  @@map("order_transitions")
+}
+
+model OrderLine {
+  id      String @id @default(cuid())
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  // Snapshot of the piece; the source Entry link is kept but nullable.
+  productEntryId String? @map("product_entry_id")
+  productEntry   Entry?  @relation(fields: [productEntryId], references: [id], onDelete: SetNull)
+
+  /// Which UNIT was sold (M38 T38.1d), recorded ALONGSIDE the snapshot below
+  /// rather than replacing any of it: an order must keep reproducing its own
+  /// numbers even after the unit is renamed, re-optioned or deleted.
+  productUnitId String?      @map("product_unit_id")
+  productUnit   ProductUnit? @relation(fields: [productUnitId], references: [id], onDelete: Restrict)
+
+  /// WHICH physical piece was sold (M38 T38.2b), when the unit is
+  /// serial-tracked. Recorded alongside the snapshot, never instead of it, and
+  /// RESTRICT for the same reason the unit link is: an order is the record of
+  /// what left the building.
+  inventoryItemId String?        @map("inventory_item_id")
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  /// How many, in the unit's declared increment. 1 for every line written
+  /// before M38.
+  quantity Int @default(1)
+
+  title          String
+  reference      String?
+  /// What the CATALOGUE said, always. An override does not overwrite it
+  /// (M39 T39.3a AC2): both the asked price and the agreed price have to
+  /// survive, or "what did we discount, and from what" is unanswerable.
+  unitPriceCents Int     @map("unit_price_cents")
+
+  /// The price an operator agreed for this piece, this once (M39 T39.3a).
+  /// Null on every line nobody negotiated. When set, THIS is what the line is
+  /// charged at and `unitPriceCents` is what it would have been.
+  overriddenUnitPriceCents Int?      @map("overridden_unit_price_cents")
+  overrideReason           String?   @map("override_reason")
+  overrideBy               String?   @map("override_by")
+  overrideAt               DateTime? @map("override_at")
+
+  /// The line's own share of the order's money, frozen at order time (M29
+  /// T29.14). `net + tax == gross` per line, and the lines sum to the order —
+  /// which is what an invoice line and a partial refund both need.
+  netCents    Int?    @map("net_cents")
+  taxCents    Int?    @map("tax_cents")
+  /// The tax class this line was charged under; null = the order's default.
+  taxClassKey String? @map("tax_class_key")
+
+  /// What this line IS (M29 T29.15): `PHYSICAL` | `DIGITAL` | `SERVICE`,
+  /// snapshotted from the entry at order time. It decides whether the line
+  /// ships, whether it holds stock, and which place-of-supply rule taxed it —
+  /// so the invoice and a later refund must read it from here, not from a
+  /// catalog entry that may have been re-typed since.
+  ///
+  /// Deliberately a String, not an enum: the tax layer's `SupplyKind` is the
+  /// vocabulary, and an order that outlives a kind must still read.
+  kind String @default("PHYSICAL")
+
+  /// Where this line CAME FROM (M39 T39.2a): `catalogue` for a piece the shop
+  /// sells, `free` for one an operator typed in — a bespoke commission, a
+  /// restoration, a surcharge.
+  ///
+  /// A marker rather than an inference from a null `productEntryId`, because
+  /// the two are different questions: a catalogue line whose entry was later
+  /// deleted also has a null id, and it is not a free line. Every report that
+  /// splits catalogue revenue from discretionary revenue reads this column.
+  origin String @default("catalogue")
+
+  /// What an operator typed to explain a free line — the detail under the
+  /// title. Null on a catalogue line, which explains itself.
+  description String? @map("description")
+
+  /// WHY a free line is on the order (M39 T39.2b). Mandatory when `origin` is
+  /// `free`: an arbitrary-amount line with no reason is an arbitrary-money
+  /// endpoint, and a mistyped amount is far more common than a malicious one.
+  reason String?
+
+  /// The operator who put a free line above the shop's configured bound, and
+  /// therefore held the capability to (M39 T39.2b). Null for every line within
+  /// the bound, which makes "what did we wave through this month" a query.
+  boundOverriddenBy String? @map("bound_overridden_by")
+
+  /// When this line's piece was noticed to be gone (M39 T39.1c).
+  ///
+  /// A recomputation NEVER deletes a line — the precedent that refuses is
+  /// Quark's `removeItemIfOutOfStock`, which drops the row and moves on, which
+  /// is data loss disguised as tidiness when an operator is mid-negotiation. The
+  /// line is flagged instead, it surfaces on every read of the draft, and it
+  /// blocks finalisation until somebody decides what to do about it.
+  unavailableAt DateTime? @map("unavailable_at")
+
+  downloadGrants DownloadGrant[]
+  shipmentItems  ShipmentItem[]
+  /// The returns raised against this line (M40 T40.1a).
+  claimItems     ClaimItem[]
+
+  @@index([orderId])
+  @@index([productUnitId])
+  @@index([inventoryItemId])
+  @@index([origin])
+  /// Best sellers groups by the product (M43 T43.2a). The table was only ever
+  /// read by `order_id` before, so this grouping had no index at all.
+  @@index([productEntryId])
+  @@map("order_lines")
+}
+
+model OrderEvent {
+  id      String @id @default(cuid())
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  type     String // e.g. "created", "paid", "shipped", "refunded", "cancelled"
+  message  String?
+  metadata Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+// --- M39 order desk ---------------------------------------------------------
+
+/// A code attached to a DRAFT order while an operator builds it (M39 T39.1f).
+///
+/// The cart twin of this is `CartCoupon`, and the two exist separately for the
+/// reason a draft is not a cart: a cart is a customer's session, a draft is an
+/// order in a non-customer-visible state. What they SHARE is the evaluation —
+/// both satisfy `CouponSubject`, so one engine decides what a code is worth on
+/// either, and a desk order and a storefront order cannot disagree about it.
+///
+/// Rows die with the order, because a code attached to nothing is not a fact.
+model OrderCoupon {
+  id      String @id @default(cuid())
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  /// Deliberately NOT a foreign key to `coupons`: a coupon an owner deletes
+  /// must not take a draft's line with it, and the evaluation already treats a
+  /// code it cannot find as one that stopped applying.
+  couponId String @map("coupon_id")
+
+  /// The rulebook version this redemption was decided under (M55 T55.4b, #687).
+  ///
+  /// The invariant M29's rules snapshot established did NOT hold for coupon
+  /// rules: the money was frozen and the reasoning behind it was not, so
+  /// editing a live coupon rewrote the explanation of every order it had ever
+  /// discounted. This column is what a redemption points AT.
+  ///
+  /// `Restrict`, and the distinction from `couponId` above is deliberate.
+  ///
+  /// AC6 asks that this never be a CASCADING key that could take an order's
+  /// line with it, and `Restrict` is not one — it takes nothing, it REFUSES the
+  /// delete. That is the stronger form of the same intent: `retention/policy.ts`
+  /// files versions as `retained` because they are what makes an old order
+  /// explainable, and a convention nothing enforces is a convention that holds
+  /// until somebody writes a cleanup script. A version a placed order points at
+  /// cannot be removed, by the database.
+  ///
+  /// The cart's copy of this column is `SetNull` instead, because a cart is
+  /// transient: a code whose version has gone is treated there as one that
+  /// stopped applying (T55.4b AC8). An ORDER has already been settled and has
+  /// nothing to fall back to.
+  rulebookVersionId String?                @map("rulebook_version_id")
+  rulebookVersion   CouponRulebookVersion? @relation(fields: [rulebookVersionId], references: [id], onDelete: Restrict)
+
+  /// What decides application ORDER, which is what makes a multi-code total
+  /// reproducible: the same draft with the same codes always produces the same
+  /// number.
+  appliedAt DateTime @default(now()) @map("applied_at")
+
+  @@unique([orderId, couponId])
+  @@index([orderId])
+  @@map("order_coupons")
+}
+
+/// A link that lets one customer pay ONE order (M39 T39.5a).
+///
+/// The seam it uses already existed: `startPaymentForOrder` authorises a guest
+/// order by knowledge of its id alone. An order id is not an expiring,
+/// revocable, single-purpose capability, and must not become one by default —
+/// so this is that capability, made explicit.
+///
+/// Only a HASH of the token is stored. The database never holds anything a
+/// person could pay with, which is the difference between a leaked backup and a
+/// leaked backup that also empties a shop's order book.
+model PaymentLink {
+  id      String @id @default(cuid())
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  /// SHA-256 of the token. Unique so a lookup is one indexed read rather than a
+  /// scan, and so two mints can never collide silently.
+  tokenHash String @unique @map("token_hash")
+
+  /// What the order was payable for when the link was minted (M39 T39.5b).
+  ///
+  /// Checked against the order's CURRENT payable amount at use, rather than
+  /// invalidated by every path that can change it. An invalidation call is a
+  /// "remember to do this everywhere" bug waiting to happen; a comparison
+  /// cannot be forgotten by a path nobody has written yet.
+  amountCents Int @map("amount_cents")
+
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  /// When it was first used to start a payment, and how many times.
+  usedAt    DateTime? @map("used_at")
+  useCount  Int       @default(0) @map("use_count")
+
+  createdBy String   @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@index([expiresAt])
+  @@map("payment_links")
+}
+
+// =====================================================================
+// Money traceability — refund attempts (M50 T50.3, #667)
+// =====================================================================
+
+/// What became of one attempt to send money back.
+///
+/// Stripe's own refund object carries `pending | requires_action | succeeded |
+/// failed | canceled`, and the vocabulary below is that shape with one
+/// deliberate addition.
+enum RefundAttemptOutcome {
+  /// Claimed against the order and not yet answered. Written BEFORE the gateway
+  /// is called, so a process that dies mid-call leaves this rather than
+  /// nothing. A row still PENDING long after its claim is a crashed refund, and
+  /// finding it is the entire point of the table.
+  PENDING
+  SUCCEEDED
+
+  /// The gateway ANSWERED, and the answer was no. The claim is released, so the
+  /// amount is refundable again.
+  FAILED
+
+  /// We never got an answer — a timeout, a dropped socket, an unregistered
+  /// provider. Distinct from FAILED, and the distinction is the one that
+  /// matters: FAILED means the money certainly did not move, ERROR means we do
+  /// not know. The claim is NOT released for an ERROR, because releasing a
+  /// claim whose money may already have gone is how the same refund gets paid
+  /// twice.
+  ///
+  /// Stripe has no equivalent because Stripe is the gateway and always knows.
+  /// We are the caller, and pretending we know is what makes a crash invisible.
+  ERROR
+}
+
+/// Where a refund's gateway reference came from (M68 T68.1, #677 AC4/AC6).
+///
+/// The column beside it is nullable, so its absence already means something —
+/// "not answered yet". This enum is what stops that null from also having to
+/// mean "this gateway does not issue one" and "a person typed it in", which are
+/// three different facts one column cannot hold.
+enum RefundRefSource {
+  /// The gateway reported it, on the call that succeeded.
+  GATEWAY
+
+  /// The provider declared that it issues no reference — the offline gateway,
+  /// where a refund is a bank action a person performs and there is no gateway
+  /// to name it. A declared outcome, never an empty string.
+  NONE
+
+  /// A person obtained it from the provider and recorded it by hand while
+  /// resolving an attempt nobody ever heard back about. Kept apart from
+  /// `GATEWAY` for the same reason `resolvedAt` is kept apart from
+  /// `answeredAt`: what a person established must never read as what the
+  /// gateway said.
+  OPERATOR
+
+  @@map("refund_ref_source")
+}
+
+/// One attempt to refund money against an order (M50 T50.3, #667).
+///
+/// ## The two defects this exists to make visible
+///
+/// **#573** — two concurrent refunds each read a stale `refundedCents`, both
+/// were allowed the whole balance, and BOTH called the gateway. €200 left a
+/// €100 order and the discrepancy was visible only on the provider's own
+/// statement. **#665** — a claim refund paid €60 and never incremented the
+/// order's total, so an ordinary refund then saw the full €100 still
+/// refundable. €160 left a €100 order, sequentially, with no race at all.
+///
+/// Both are fixed (`services/order/refund-claim.ts`). Neither left a record of
+/// the ATTEMPT, which is why both were found months later rather than on the
+/// day. `Order.refundedCents` is a running total: it says how much, and never
+/// how many times, when, through which gateway, or what the gateway said.
+///
+/// ## The shape is `SubscriptionChargeAttempt`'s, deliberately
+///
+/// M48 T48.4b answered the same question for recurring charges — one row per
+/// attempt, written before the money moves, carrying the gateway's own
+/// reference and its refusal in the gateway's own words. That model's doc
+/// comment already names #573 as the shape to avoid; this is the other half.
+///
+/// ## Written inside the claim's own transaction
+///
+/// The row is inserted in the SAME locked transaction that increments
+/// `refundedCents`, before any gateway call. So a committed claim can never
+/// lack its attempt row, and the crash window #573 made safe by construction is
+/// now also VISIBLE: a claimed amount with no answer shows up as a PENDING
+/// attempt rather than only as a number that grew.
+///
+/// 🔒 No card data, no PAN fragment, no gateway credential. The columns below
+/// are the whole of it and a test asserts that against the live table.
+model OrderRefundAttempt {
+  id String @id @default(cuid())
+
+  orderId String @map("order_id")
+  /// `Restrict`, on the `LegalDocument` and `Claim` precedent rather than the
+  /// `Cascade` the order's lighter satellites use: this is financial evidence,
+  /// and an order must not be deletable out from under the record of money
+  /// that left it.
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  outcome RefundAttemptOutcome @default(PENDING)
+
+  /// What was claimed, in minor units, snapshotted. Not derivable afterwards:
+  /// `refundedCents` is a running total and says nothing about how it got
+  /// there.
+  amountMinor  Int    @map("amount_minor")
+  currencyCode String @map("currency_code")
+
+  /// `refundedCents` immediately BEFORE this claim, under the lock. Two facts
+  /// in one column: it reconstructs the order of attempts independently of any
+  /// timestamp, and it is what the idempotency key is derived from.
+  refundedBeforeMinor Int @map("refunded_before_minor")
+
+  /// Which gateway, and its own reference for the payment being reversed. A
+  /// plain column with no relation for the provider: a provider that is
+  /// de-registered must not take the record of what it did with it.
+  providerKey String @map("provider_key")
+  providerRef String @map("provider_ref")
+
+  /// The GATEWAY's own id for the refund, and where that id came from
+  /// (M68 T68.1, #677). The twin of `SubscriptionChargeAttempt.providerRef`,
+  /// and deliberately the same shape: money going out must be recorded as well
+  /// as money coming in, and the two diverging again would itself be the defect.
+  ///
+  /// Read the pair together. Each combination is exactly one fact, which is the
+  /// whole reason there are two columns rather than one nullable string:
+  ///
+  ///   - `null` / `null`   — the call has not answered yet. Nothing has been
+  ///     established, and this is what a PENDING or an ERROR attempt carries.
+  ///   - `GATEWAY` / set   — the gateway reported this reference.
+  ///   - `NONE` / `null`   — this gateway issues no reference and SAID SO. A
+  ///     declared outcome, not an empty string (#677 AC3).
+  ///   - `OPERATOR` / set  — a person obtained it from the provider and entered
+  ///     it while resolving a stuck attempt (#677 AC6).
+  ///
+  /// One nullable column would have collapsed the first and third: "we never
+  /// heard back" and "there is nothing to hear" are different facts, and #677
+  /// AC4 is precisely that null must not mean two of them.
+  ///
+  /// 🔒 Not a credential and never boxed. It is an opaque handle the gateway
+  /// prints on its own statement, which is what makes it the thing a
+  /// reconciliation joins on — so it is readable by anyone holding the ordinary
+  /// refund-read capability (AC7). Withheld from the person's own data export
+  /// all the same, on the `providerRef`/`idempotencyKey` precedent: it is the
+  /// shop's handle for asking the gateway a question, not a fact about them.
+  refundRef       String?          @map("refund_ref")
+  refundRefSource RefundRefSource? @map("refund_ref_source")
+
+  /// Why it was refused, as the GATEWAY said it — never paraphrased. "Why was
+  /// this declined" is a question only the provider can answer, and rewording
+  /// it loses exactly what support needs.
+  failureReason String? @map("failure_reason")
+
+  /// The key sent to the gateway, derived from the CLAIM's CONTENT rather than
+  /// minted per attempt (see `refundIdempotencyKey`), so a retry presents the
+  /// gateway the identical key and a call that actually arrived is deduped
+  /// there instead of paid twice (#573).
+  ///
+  /// Deliberately NOT unique — see D50.14. A refund that FAILED releases its
+  /// claim, so a retry re-derives the same key, and that retry is a second
+  /// ATTEMPT rather than a re-presentation of the first. Making the column
+  /// unique would collapse the two and lose the failure from the history, which
+  /// is the one thing #667 exists to keep. What must not happen twice is an
+  /// OPEN attempt for one key, and that is enforced by the order's row lock:
+  /// every write here happens inside `claimOrderRefund`'s `FOR UPDATE`, and the
+  /// key embeds the order id, so claims for one order are serialised and claims
+  /// for different orders can never collide.
+  idempotencyKey String @map("idempotency_key")
+
+  claimedAt DateTime @default(now()) @map("claimed_at")
+
+  /// When the GATEWAY answered — success or refusal alike. Null on a PENDING
+  /// row and, crucially, on an ERROR one: an ERROR is the case where nobody
+  /// ever heard back.
+  answeredAt DateTime? @map("answered_at")
+
+  /// When a PERSON decided what became of this refund (M68 T68.2, #678).
+  ///
+  /// 🔴 `answeredAt` AND `resolvedAt` ARE NEVER BOTH SET, AND THAT IS THE POINT.
+  /// `answeredAt` means the gateway told us. `resolvedAt` means an operator
+  /// reconciled against the provider's statement and recorded what they found.
+  /// #678 AC3 asks that a human decision never be indistinguishable from the
+  /// provider's own answer, and this is that requirement as a fact a reader —
+  /// or an aggregate — can check, rather than as a paraphrase in a note.
+  ///
+  /// The outcome enum deliberately does NOT grow a `RESOLVED_*` pair. Widening
+  /// it would oblige every sum over `SUCCEEDED` to be restated, including
+  /// D50.15's `Σ SUCCEEDED + Σ held == refundedCents`, in code nobody is
+  /// otherwise editing.
+  resolvedAt DateTime? @map("resolved_at")
+
+  /// The operator who decided. A plain column with no relation, on the
+  /// `OrderReopen.actorId` precedent: the attribution outlives the account.
+  resolvedByActorId String? @map("resolved_by_actor_id")
+
+  /// What they found out, and where. Required by the route and never blank —
+  /// a money decision taken on human evidence with no evidence recorded is the
+  /// database access this endpoint exists to replace, wearing a UI.
+  resolutionNote String? @map("resolution_note")
+
+  /// "How many times did we try to refund this order, and what did the gateway
+  /// say" — one query, ordered, complete (AC 6).
+  @@index([orderId, claimedAt])
+  /// The reconciliation sweep's query: claimed, never answered.
+  @@index([outcome, claimedAt])
+  /// Finding the open attempt for a key, inside the claim's own lock.
+  @@index([idempotencyKey])
+  @@map("order_refund_attempts")
+}
+
+// =====================================================================
+// Money traceability — the order effect ledger (M50 T50.4, #285)
+// =====================================================================
+
+/// What became of one run of one effect.
+enum EffectRunOutcome {
+  SUCCEEDED
+
+  /// The handler threw. The transition's own failure behaviour is unchanged —
+  /// this issue OBSERVES, it does not change what a failed effect does.
+  FAILED
+
+  /// The effect was not run, and why is on the row. Distinguishable from a
+  /// success in one query, which is the whole of AC 3: "not tried" and "tried
+  /// and did nothing" are different facts and a boolean cannot hold both.
+  SKIPPED
+}
+
+/// When a handler ran, relative to the state-change transaction. Mirrors
+/// `OrderEffectKind` minus `guard` — see the model's doc comment.
+enum EffectRunKind {
+  PRE
+  EFFECT
+  POST
+}
+
+/// One run of one workflow effect against one order (M50 T50.4, #285).
+///
+/// ## Why a ledger rather than the precedent's booleans
+///
+/// The precedent tracks `inventory_reserved`, `inventory_consumed`,
+/// `inventory_documented`, `invoice_issued`, `payment_documented` and
+/// `sale_documented` as booleans on the order. A boolean records only WHETHER.
+/// It cannot say when, with what outcome, how many times, or — the one that
+/// actually costs support time — whether the thing was skipped because its
+/// precondition did not hold or never attempted at all. Six booleans also
+/// become seven the next time an effect is added, on a table already carrying
+/// sixty columns.
+///
+/// So: a row per run. "Has this order's stock been consumed", "was the invoice
+/// issued or did that leg fail", "is it safe to re-run this transition" become
+/// queries instead of inferences from the logs, if the logs were kept.
+///
+/// ## Two runs are two rows, and both are true
+///
+/// The ledger records ATTEMPTS, never a deduplicated summary (AC 4). An
+/// idempotent effect that runs twice leaves two rows, because "this ran twice"
+/// is a fact somebody will need. This is the one place the transactional-outbox
+/// literature points the opposite way from us — an outbox must dedupe because
+/// something CONSUMES it. Nothing consumes this; it is read by people.
+///
+/// ## Where the row is written, and which rows carry the guarantee
+///
+/// `EFFECT` runs inside the state-change transaction, so its SUCCEEDED row is
+/// written on the same `tx` as the effect's own write. That is AC 7, and it is
+/// claimable **only** for these rows: a committed effect can never lack its
+/// row, and a rolled-back one can never have one.
+///
+/// `PRE` and `POST` run outside that transaction by design — `pre` calls the
+/// outside world before anything is written, `post` runs after the commit and
+/// may not undo it — so their rows are written in their own transactions and
+/// carry no such pairing. Stated here so nobody later reads a `PRE` row as
+/// carrying a guarantee its position makes impossible.
+///
+/// A **FAILED** `EFFECT` row is also written outside, and necessarily: the
+/// throw rolls the transaction back, so a row written on `tx` would vanish with
+/// it. There is no atomicity to preserve in that case — the effect's own write
+/// rolled back too — so the row records what happened and stands alone.
+///
+/// **What that costs, named rather than left to be discovered.** The FAILED row
+/// is written after the rollback, so a crash in the gap between the two leaves
+/// no row at all — and an effect that failed is then indistinguishable from one
+/// that never ran. The alternative is worse: a row committed BEFORE the effect
+/// runs would survive the rollback and break the second half of the guarantee
+/// above, which is the half that makes this table trustworthy. #667's attempt
+/// ledger does pre-commit its row, deliberately and for the opposite reason —
+/// it records an INTENTION TO MOVE MONEY, where a claim with no answer must be
+/// visible. This one records WHAT THE DATABASE DID, where a thing that did not
+/// happen must leave no trace. Same shape, opposite requirement.
+///
+/// A `guard` gets no row at all. A guard is a DECISION taken before anything
+/// runs; it has no side effect to record and its refusal is already a 422 with
+/// a reason. Recording guards would make AC 5's "which effects have run against
+/// this order" unanswerable without a filter, which is the opposite of the
+/// point.
+model OrderEffectRun {
+  id String @id @default(cuid())
+
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  /// The registry key as the transition named it, parameter and all
+  /// (`post.notify:order.shipped`) — what was configured, not what it resolved
+  /// to, because a key that resolved to the wrong handler is exactly the
+  /// misconfiguration this makes visible.
+  effectKey String @map("effect_key")
+
+  /// The transition whose edge named it. `(order, effect, transition)` is the
+  /// unit #285 asks for.
+  transitionKey String @map("transition_key")
+
+  kind    EffectRunKind
+  outcome EffectRunOutcome
+
+  /// The error's own message for a FAILED run, or the reason for a SKIPPED one.
+  /// One column because they are the same question — "why is this not a plain
+  /// success" — and two would only ever be half-null.
+  detail String? @map("detail")
+
+  startedAt  DateTime @default(now()) @map("started_at")
+  finishedAt DateTime @default(now()) @map("finished_at")
+
+  /// AC 5: which effects have run against this order, in order, with what
+  /// outcome — one query, no join against the audit log.
+  @@index([orderId, startedAt])
+  /// "Has this order's stock been consumed" (AC 6), and the operational sweep
+  /// for legs that failed.
+  @@index([orderId, effectKey, outcome])
+  @@map("order_effect_runs")
+}
+
+/// A closure that was reversed, and by whom (M50 T50.5a, #278 AC 5).
+///
+/// **A history, not a flag**, and the acceptance criterion says so in those
+/// words. A `reopenedAt` column on the order would answer "was this reopened"
+/// and destroy its own answer the second time — which is exactly the case
+/// somebody investigating a restated period is looking for. An order closed,
+/// reopened, closed and reopened again leaves two rows here, and closing it a
+/// third time leaves both of them alone.
+///
+/// Append-only. Nothing updates or deletes a row; the service only ever
+/// creates. There is no column that could be flipped, which is what makes
+/// "append-only" a property of the shape rather than a rule to keep following.
+///
+/// The reason is REQUIRED, and it is the point of the record. Reopening is a
+/// supervisory act gated by its own capability (`orders.reopen.create`); an
+/// unexplained one is a hole in the audit trail that the capability check
+/// cannot fill, because knowing who was allowed to do it is not knowing why
+/// they did.
+model OrderReopen {
+  id String @id @default(cuid())
+
+  orderId String @map("order_id")
+  /// `Restrict`, on the `LegalDocument` precedent: this is the evidence that a
+  /// settled period was reopened, and an order carrying one is an order whose
+  /// figures were restated. Deleting it silently would remove the only record
+  /// that anything was.
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  /// The operator who reopened it. A plain column for the reason `closedByAdminId`
+  /// is one — the attribution outlives the account.
+  actorId String @map("actor_id")
+  /// Why. Required, trimmed, and never empty — the route refuses a blank.
+  reason  String
+
+  /// When the closure being reversed was made, copied at reopen time.
+  ///
+  /// Copied rather than joined, because the order's `closedAt` is overwritten
+  /// by the next closure and this row would then point at a closure that never
+  /// happened. Each row is a complete statement about one reversal.
+  closedAt  DateTime @map("closed_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("order_reopens")
+}

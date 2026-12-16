@@ -1,0 +1,24 @@
+meta {
+  name: Disable 2FA (requires a valid factor)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/me/security/2fa/disable
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/security/2fa/disable
+  Tier: authenticated-write · Auth: user
+}

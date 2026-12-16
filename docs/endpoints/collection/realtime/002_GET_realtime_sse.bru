@@ -1,0 +1,20 @@
+meta {
+  name: Subscribe to one or more topics over Server-Sent Events
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/realtime/sse
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /realtime/sse
+  Tier: authenticated-read · Auth: user
+}

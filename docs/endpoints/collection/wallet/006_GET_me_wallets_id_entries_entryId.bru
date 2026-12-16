@@ -1,0 +1,25 @@
+meta {
+  name: One entry of one of the customer's wallets, with the record it is about
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/me/wallets/:id/entries/:entryId
+  body: none
+  auth: none
+}
+
+params:path {
+  entryId: replace-me-entryId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/wallets/{id}/entries/{entryId}
+  Tier: authenticated-read · Auth: user
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Create a plan category
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/admin/membership-plans/categories
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/membership-plans/categories
+  Tier: authenticated-write · Auth: admin
+}

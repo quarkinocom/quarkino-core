@@ -1,0 +1,155 @@
+// Country — the CUSTOMS attributes of a country, and only those (D54.2).
+// `isEu` drives VAT treatment and the EU-free-shipping rule, both binding
+// client rules, which is why this model survived M54 while `Province` did not.
+//
+// Places live in the division tree. `Province` was a flat second answer to
+// "what is a place", and M54 T54.8 retired it into `Division` at `PROVINCE`
+// level; the subdivisions' ISO 3166-2 codes went with them, onto
+// `Division.isoCode`.
+model Country {
+  code   String  @id // ISO 3166-1 alpha-2 (e.g. "IT")
+  name   String
+  region String? // continent/region, when known
+  isEu   Boolean @default(false) @map("is_eu")
+
+  /// The `COUNTRY`-level rows of the division tree that name this country (M54
+  /// T54.2 AC 3). The tree owns places; this model owns customs attributes —
+  /// D54.2, and the reason both exist.
+  divisions Division[]
+
+  @@map("countries")
+}
+
+/// How deep in the administrative hierarchy a division sits (M54 T54.2, D54.1).
+///
+/// All six tiers are declared even though D54.6 seeds only the first three.
+/// Extending an enum is cheap and seeding a tier is what costs, and declaring
+/// the whole ladder now is what lets an operator add a city through the panel
+/// on the day the milestone ships rather than after a migration.
+///
+/// 🔴 **A child's level must be DEEPER than its parent's, and need not be the
+/// next one down.** Administrative depth is not uniform: Iran runs
+/// ostan → shahrestan → bakhsh → dehestan, Italy runs regione → provincia →
+/// comune, and several countries have no province tier at all — so a `CITY`
+/// directly under a `COUNTRY` is CORRECT, not a data error. That is the whole
+/// reason this is a tree and not six typed columns; a ladder would need a
+/// migration for every level the next country turned out to want.
+enum DivisionLevel {
+  CONTINENT
+  COUNTRY
+  PROVINCE
+  CITY
+  TOWN
+  NEIGHBOURHOOD
+
+  @@map("division_level")
+}
+
+/// A place, as a row (M54 T54.2, D54.1).
+///
+/// One self-referencing table from continent to neighbourhood, replacing three
+/// free-text columns on `Address` that could hold "Milano", "milano" and
+/// "Milan" and could not tell you they were one city.
+///
+/// ## The tree machinery is `Term`'s, reused
+///
+/// `path` and `depth` follow `Term`'s convention exactly — `path` is
+/// `/<ancestorId>/<ancestorId>/`, the row's OWN id excluded, and `depth` is 0
+/// at a root. That is not a coincidence to be tidied up later: the arithmetic
+/// lives in one module both trees call (T54.3), so "is this place inside that
+/// one" is a prefix comparison here, in the shipping matcher and in the coupon
+/// gate, with one implementation behind all three.
+///
+/// ## Why `Country` still exists beside this (D54.2)
+///
+/// The tree owns PLACES; `Country` owns customs ATTRIBUTES. `Country.isEu`
+/// drives VAT treatment and the EU-free-shipping rule, both binding client
+/// rules, and retiring it would put them through a migration for no gain. A
+/// `COUNTRY`-level division carries `countryCode` referencing it, so the split
+/// is enforced by a foreign key rather than by convention — one source per
+/// fact, not two. **This pair will look like a duplicate to the next reader and
+/// it is not**; a milestone that "cleans it up" moves a VAT rule.
+///
+/// `Province` is the opposite case and this model retires it (T54.8): it was a
+/// flat lookup list with one consumer, duplicated by the tree outright.
+///
+/// ## Names are per-locale through `Translation`, never columns
+///
+/// `name` is the authoring-locale value; every other locale lives in the
+/// translation store under `entityType: "division"` and is registered in
+/// `src/i18n/translatable.ts`. Quark's `title_en`/`title_fa` is the shape
+/// deliberately declined — two languages hard-coded is how a third becomes a
+/// migration plus every reader.
+model Division {
+  id String @id @default(cuid())
+
+  /// Self-referencing adjacency list. `Restrict`, and the choice is deliberate
+  /// (T54.3 AC 7): deleting "Iran" must not silently take every province, city
+  /// and neighbourhood under it — and, through `Address.divisionId`'s
+  /// `SetNull`, quietly unlink every address in the country. An operator who
+  /// means to remove a subtree removes it deliberately.
+  parentId String?    @map("parent_id")
+  parent   Division?  @relation("DivisionChildren", fields: [parentId], references: [id], onDelete: Restrict)
+  children Division[] @relation("DivisionChildren")
+
+  level DivisionLevel
+
+  /// The authoring-locale name. Other locales are in `translations` under
+  /// `entityType: "division"` — see the model comment.
+  name String
+
+  /// Materialized tree helpers, ALWAYS derived from the parent and never
+  /// accepted from a caller (T54.4 AC 6). `path` excludes the row's own id, on
+  /// `Term`'s convention; `depth` is 0 at a root.
+  path  String @default("/")
+  depth Int    @default(0)
+
+  /// Nullable, and it has to be: most neighbourhoods will not have coordinates
+  /// on day one and a NOT NULL here would make the seed impossible (AC 4). The
+  /// RANGES are checked in the database rather than in a Zod schema a second
+  /// writer would bypass — see the migration's CHECK constraints (AC 5).
+  latitude  Decimal? @db.Decimal(9, 6)
+  longitude Decimal? @db.Decimal(9, 6)
+
+  /// ISO 3166-2, for the first-level subdivisions that have one — `IR-07`,
+  /// `IT-25`. Optional because most of the tree is below the level ISO names.
+  /// It is here so the tree does not become a private vocabulary:
+  /// `ShippingZone.regionCodes` already stores these, so an existing zone and a
+  /// division can be talking about the same place and be seen to be.
+  isoCode String? @map("iso_code")
+
+  /// Set on `COUNTRY`-level rows and null everywhere else — D54.2's split,
+  /// enforced by a foreign key. `Restrict`: a country that a division names is
+  /// a country whose customs attributes something still depends on.
+  countryCode String?  @map("country_code")
+  country     Country? @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+
+  /// Ordering within a sibling set, on `Term`'s precedent (T54.4 AC 5). Per
+  /// sibling set and never global: a global order makes inserting one node
+  /// renumber the world.
+  sortOrder Int @default(0) @map("sort_order")
+
+  /// Addresses resolved to this place (M54 T54.5). `SetNull` on that side, so
+  /// removing a place never removes somebody's address.
+  addresses Address[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One name per parent, per level. Two "Springfield"s under different parents
+  /// are correct and expected; two under the SAME parent are a duplicate.
+  ///
+  /// Postgres treats NULLs as distinct, so this does NOT bind ROOT rows — the
+  /// continents. That is acceptable and stated rather than worked around: roots
+  /// are a fixed list of seven seeded once, and the loader resolves before it
+  /// inserts (T54.9 AC 3).
+  @@unique([parentId, level, name])
+  /// The subtree read: every descendant of X is `path LIKE '<X.path><X.id>/%'`.
+  @@index([path])
+  /// The children read, already ordered — T54.4's list endpoint.
+  @@index([parentId, sortOrder])
+  /// "every province of this country", which is T54.8's retired lookup.
+  @@index([countryCode, level])
+  @@index([level])
+  @@map("divisions")
+}

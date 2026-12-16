@@ -1,0 +1,424 @@
+/// How a series' counter behaves when a new period begins (M40 T40.4a).
+enum NumberingResetPolicy {
+  /// One unbroken run for the life of the instance.
+  NEVER
+  /// The counter restarts at 1 each calendar year, and the year is recorded on
+  /// every document so a number is unique within `(series, period)` rather than
+  /// instance-wide.
+  YEARLY
+
+  @@map("numbering_reset_policy")
+}
+
+/// A document-number sequence, as a ROW (M40 T40.4a, D40.2).
+///
+/// ## Why this is not a Postgres sequence
+///
+/// A `SEQUENCE` deliberately does not roll back. That is correct for a surrogate
+/// key and wrong for a fiscal number: a transaction that fails halfway through
+/// issuing an invoice would BURN a number, and an auditor reads a burned number
+/// as a deleted invoice. Allocation here is an atomic
+/// `UPDATE … SET current_value = current_value + 1 … RETURNING` executed inside
+/// the issuing transaction, so a rollback returns the number and the next
+/// document takes it. The row lock the UPDATE takes is also what makes two
+/// simultaneous issues safe without a retry loop.
+///
+/// ## Why this is not `nextInvoiceNumber`
+///
+/// What it replaces counted existing rows with a prefix and added one. That is
+/// O(n) in every invoice ever issued, collides by design under concurrency (it
+/// was wrapped in a five-attempt unique-violation retry), and — the real defect
+/// — REUSES a number if one is ever freed, which is worse than a gap.
+///
+/// ## Why it is configuration
+///
+/// Whether a credit note shares the invoice series follows from the jurisdiction,
+/// and this is a white-label core that will run under more than one. So series
+/// are rows: an instance declares one per document kind, and sharing is
+/// expressed by pointing two kinds at the same row rather than by a flag. The
+/// seeded default is separate, because a shared series makes a credit note
+/// consume an invoice number and the resulting gap cannot be repaired.
+model NumberingSeries {
+  id String @id @default(cuid())
+
+  /// Stable machine key — what a document kind names to allocate from it.
+  key  String @unique
+  name String
+
+  /// Printed before the period and the number: `INV` in `INV-2026-000001`.
+  prefix String
+
+  /// Zero-padded width of the numeric part. 6 reproduces today's output.
+  padding Int @default(6)
+
+  /// What joins the parts. Kept as data so a jurisdiction wanting `INV/2026/1`
+  /// is configuration rather than a format string in code.
+  separator String @default("-")
+
+  resetPolicy NumberingResetPolicy @default(YEARLY) @map("reset_policy")
+
+  /// The period `currentValue` is counting in — `2026` for a yearly series, and
+  /// the fixed literal `all` for one that never resets. Stored rather than
+  /// derived so the reset is a comparison inside the allocating statement and
+  /// never a read-then-decide in application code.
+  periodKey String @default("all") @map("period_key")
+
+  /// The last number ISSUED in `periodKey`. The next allocation returns
+  /// `currentValue + 1`; nothing ever reads a count of documents.
+  currentValue Int @default(0) @map("current_value")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  documents     LegalDocument[]
+  voidedNumbers NumberVoid[]
+
+  @@map("numbering_series")
+}
+
+/// A number that was allocated and will never carry a document (M40 T40.4b).
+///
+/// The requirement is not "the sequence has no holes" but "every hole has an
+/// answer". In-transaction allocation means the ordinary failure — a rollback —
+/// leaves no hole at all. What this records is the case that cannot be undone:
+/// a number whose transaction COMMITTED and whose document was then withdrawn,
+/// or one an operator deliberately retired. Without the row the audit cannot
+/// tell a retired number from a deleted invoice, and those are very different
+/// answers to give an inspector.
+model NumberVoid {
+  id String @id @default(cuid())
+
+  seriesId String          @map("series_id")
+  series   NumberingSeries @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+
+  /// The period the number belongs to, matching `NumberingSeries.periodKey` at
+  /// the time it was allocated.
+  periodKey String @map("period_key")
+  number    Int
+
+  /// Why it will never be used. Free text on purpose: the audit prints it, and
+  /// an enum would force a vocabulary nobody has needed yet.
+  reason String
+
+  /// Who retired it. Null for a void the SYSTEM recorded, where inventing an
+  /// actor would be worse than saying so.
+  actorId String? @map("actor_id")
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// One void per number, so the audit can never see a number accounted for
+  /// twice with two different reasons.
+  @@unique([seriesId, periodKey, number])
+  @@index([seriesId, periodKey])
+  @@map("number_voids")
+}
+
+/// What kind of fiscal document this is (M40 D40.1).
+enum LegalDocumentKind {
+  /// A demand for payment for a supply.
+  INVOICE
+  /// A document amending a specific invoice downwards, when money goes back.
+  CREDIT_NOTE
+
+  @@map("legal_document_kind")
+}
+
+/// A stored, immutable, numbered fiscal document (M40 T40.2a, T40.3a).
+///
+/// ## One table, two kinds (D40.1)
+///
+/// The precedent chose one table; #74 assumed two. One wins, and the deciding
+/// argument is the numbering: an invoice and a credit note share a series
+/// mechanism, a locking rule, an immutability guarantee and an archival duty.
+/// Two tables means two implementations of "the number is assigned once and
+/// never reused", which is the single rule a tax authority actually cares
+/// about — and two implementations of that rule is one too many.
+///
+/// Where the kinds genuinely differ — a credit note points at the invoice it
+/// reverses — the column is nullable and a CHECK CONSTRAINT requires it for
+/// `CREDIT_NOTE` and forbids it for `INVOICE`. The discriminator is enforced,
+/// never trusted.
+///
+/// ## Nothing here is a foreign key to a mutable record
+///
+/// This is the sharpest lesson from the precedent, which stored
+/// `seller_country_id`, `seller_city_id` and `buyer_*_id` — foreign keys to
+/// mutable location rows. Rename a city and every historical invoice silently
+/// changes, which defeats the entire purpose of storing a document at all.
+///
+/// So every identity field below is a stored VALUE: the seller's legal name and
+/// address as text, the buyer's as text, the tax rates as percentages and
+/// amounts. The only reference kept is `orderId`, which is PROVENANCE — it is
+/// never read to render the document, and `test/integration/legal-document.test.ts`
+/// proves that by mutating the order, the settings, the rates and the product
+/// title and re-reading.
+///
+/// ## Immutable in the DATABASE
+///
+/// A rule enforced only in a service is bypassed by the first fix-script written
+/// under pressure. T40.2c adds triggers refusing UPDATE and DELETE on this table
+/// and its lines, and a content hash over a declared, VERSIONED field list makes
+/// tampering detectable. The field list is stored on the row beside the digest,
+/// because a hash whose input shape is undocumented cannot be re-verified in ten
+/// years — which is the only moment anybody will want to.
+model LegalDocument {
+  id String @id @default(cuid())
+
+  kind LegalDocumentKind
+
+  // --- identity ------------------------------------------------------------
+
+  seriesId String          @map("series_id")
+  series   NumberingSeries @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+
+  /// The period the number was allocated in — `2026`, or `all`. A number is
+  /// unique within `(series, period)` and not instance-wide, because a
+  /// yearly-reset series legitimately issues number 1 in every year.
+  periodKey String @map("period_key")
+  number    Int
+
+  /// The rendered number — `INV-2026-000001`. Stored rather than derived,
+  /// because deriving it would re-render a historical document through whatever
+  /// format the series carries TODAY.
+  documentNumber String @unique @map("document_number")
+
+  // --- dates: three of them, and each answers a different question ----------
+
+  /// When the document was issued.
+  issuedAt DateTime @map("issued_at")
+
+  /// When the SUPPLY happened, where that differs from the issue date
+  /// (Art. 226(7)). What a tax period is computed from.
+  effectiveAt DateTime @map("effective_at")
+
+  /// When the document was posted to the books. Distinct from both above, per
+  /// the precedent's `documented_at` / `effected_at` / `confirmed_at` — a report
+  /// picks between the three deliberately.
+  documentedAt DateTime @map("documented_at")
+
+  /// When payment falls due (T40.2f). Equal to `issuedAt` for immediate terms,
+  /// which is every order today.
+  dueAt           DateTime @map("due_at")
+  paymentTermDays Int      @default(0) @map("payment_term_days")
+
+  // --- the seller, as VALUES ------------------------------------------------
+
+  sellerLegalName          String  @map("seller_legal_name")
+  sellerVatNumber          String? @map("seller_vat_number")
+  sellerRegistrationNumber String? @map("seller_registration_number")
+  sellerAddress            String? @map("seller_address")
+  sellerPostalCode         String? @map("seller_postal_code")
+  sellerCity               String? @map("seller_city")
+  sellerCountryCode        String? @map("seller_country_code")
+  sellerPhone              String? @map("seller_phone")
+  sellerGoverningLaw       String? @map("seller_governing_law")
+
+  // --- the buyer, as VALUES -------------------------------------------------
+
+  buyerName        String? @map("buyer_name")
+  buyerEmail       String? @map("buyer_email")
+  /// Mandatory on a reverse-charge supply (Art. 226(4)), optional otherwise.
+  buyerVatNumber   String? @map("buyer_vat_number")
+  buyerAddress     String? @map("buyer_address")
+  buyerPostalCode  String? @map("buyer_postal_code")
+  buyerCity        String? @map("buyer_city")
+  buyerCountryCode String? @map("buyer_country_code")
+
+  // --- money, in integer minor units ---------------------------------------
+
+  currency String
+
+  /// The taxable base, the tax, and what the counterparty pays. Positive on
+  /// both kinds: a credit note states what is being credited, and the SIGN is
+  /// the document's kind rather than a negative amount. Reporting applies the
+  /// sign (T40.3d), which keeps "€40 credited" from being stored as "−40" and
+  /// then negated twice by two different readers.
+  netMinor      Int @map("net_minor")
+  taxMinor      Int @map("tax_minor")
+  grossMinor    Int @map("gross_minor")
+  discountMinor Int @default(0) @map("discount_minor")
+  shippingMinor Int @default(0) @map("shipping_minor")
+
+  /// The tax split by component as `[{ key, label, percent, amountMinor }]`,
+  /// frozen. Percentages are VALUES, never a reference to a `TaxRate` row.
+  taxBreakdown Json @map("tax_breakdown")
+
+  /// Where the tax was due and which components applied there, frozen.
+  jurisdictions Json
+
+  /// Whether the buyer accounts for the tax themselves, and the statutory note
+  /// the treatment requires — as an i18n KEY, so the document prints correctly
+  /// in any locale without the stored text having to be translated.
+  reverseCharge Boolean @default(false) @map("reverse_charge")
+  taxNoteKey    String? @map("tax_note_key")
+
+  // --- provenance and cross-references -------------------------------------
+
+  /// The order this document was issued for. PROVENANCE ONLY — nothing renders
+  /// the document from it, which is what AC1 asserts by mutating the order and
+  /// re-reading. `Restrict` because an order carrying a fiscal document is not
+  /// deletable.
+  orderId String? @map("order_id")
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  /// The invoice this credit note amends. REQUIRED for `CREDIT_NOTE` and
+  /// FORBIDDEN for `INVOICE`, by a database check constraint.
+  reversesDocumentId String?         @map("reverses_document_id")
+  reverses           LegalDocument?  @relation("DocumentReversal", fields: [reversesDocumentId], references: [id], onDelete: Restrict)
+  reversedBy         LegalDocument[] @relation("DocumentReversal")
+
+  /// Why a credit note was issued. Keyed so it localises; the note is the
+  /// operator's own words where they added any.
+  reasonKey  String? @map("reason_key")
+  reasonNote String? @map("reason_note")
+
+  /// A payment reference tying the document to the settlement that discharged it.
+  paymentReference String? @map("payment_reference")
+
+  // --- tamper evidence (T40.2c) --------------------------------------------
+
+  /// A digest over a canonical serialisation of this document.
+  contentHash String @map("content_hash")
+
+  /// WHICH declared field list the digest was computed over.
+  ///
+  /// Stored beside the digest, and that is the whole of AC5. A hash over
+  /// `SELECT *` breaks the moment a column is added; a hash over a field list
+  /// that exists only in today's source cannot be re-verified once the list
+  /// moves on. `services/invoice/document-hash.ts` holds one FROZEN field list
+  /// per version — a test pins v1's — so a document issued under v1 keeps
+  /// verifying under v1 for ever, and adding a field to the hash is a
+  /// deliberate, versioned act rather than a silent invalidation of the archive.
+  hashVersion Int @map("hash_version")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  lines           LegalDocumentLine[]
+  renders         LegalDocumentRender[]
+  /// Erasure requests waiting on this document's retention to lapse (M40).
+  pendingErasures PendingErasure[]
+
+  /// One number per series-period, and the number is never reused.
+  @@unique([seriesId, periodKey, number])
+  @@index([orderId])
+  @@index([reversesDocumentId])
+  /// Every fiscal report narrows by kind and then by the period window.
+  @@index([kind, effectiveAt])
+  @@index([kind, issuedAt])
+  @@index([dueAt])
+  @@map("legal_documents")
+}
+
+enum LegalDocumentRenderStatus {
+  PENDING
+  RUNNING
+  READY
+  FAILED
+}
+
+/// One rendered PDF of a fiscal document (T62.5, #316) — a cache row, never a
+/// record. The DOCUMENT is the record (immutable by trigger); a render is a
+/// deterministic projection of it in one (locale, calendar) pair, re-creatable
+/// byte-identically at any time, which is why the sweep may delete it freely.
+///
+/// `Restrict` on the parent is moot in practice (documents refuse deletion at
+/// the database), and states the intent anyway: a render never outlives what
+/// it renders.
+model LegalDocumentRender {
+  id String @id @default(cuid())
+
+  documentId String        @map("document_id")
+  document   LegalDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  /// The language of the page — the requester's resolved locale at request
+  /// time. Part of the key: a Persian and an English render of one document
+  /// are two artefacts.
+  locale String
+
+  /// The calendar of the dates on the page — the INSTANCE's calendar at
+  /// request time (T62.2). Stored so the artefact says what it is rather than
+  /// inheriting whatever the setting means later.
+  calendar String
+
+  status LegalDocumentRenderStatus @default(PENDING)
+
+  /// Where the PDF lives once READY; nulled by the sweep when the artefact is
+  /// purged ahead of its row.
+  storageKey String? @map("storage_key")
+  sizeBytes  Int?    @map("size_bytes")
+
+  /// sha256 of the PDF bytes — the determinism receipt (AC 1). A re-render
+  /// that hashes differently is a defect surfaced, not a file replaced.
+  pdfSha256 String? @map("pdf_sha256")
+
+  /// Why the last attempt failed, for ops (AC 7). Keyed messages where the
+  /// failure is one of ours; the raw diagnostic where it is Typst's.
+  error String?
+
+  attemptCount Int       @default(0) @map("attempt_count")
+  renderedAt   DateTime? @map("rendered_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One artefact per projection: asking again returns the row, never a twin.
+  @@unique([documentId, locale, calendar])
+  /// The sweep walks by age and status.
+  @@index([status, renderedAt])
+  @@map("legal_document_renders")
+}
+
+/// One line of a fiscal document (M40 T40.2a).
+///
+/// Everything the line says is a stored value, including the product's title and
+/// reference: a catalogue rename must not rewrite what an invoice said was sold.
+model LegalDocumentLine {
+  id String @id @default(cuid())
+
+  documentId String        @map("document_id")
+  document   LegalDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  /// Position on the printed document. Explicit rather than implied by id
+  /// ordering, so the canonical serialisation the hash runs over has a defined
+  /// order and reproduces in any process.
+  sortOrder Int @map("sort_order")
+
+  title     String
+  reference String?
+
+  /// Quantity in the unit named beside it (Art. 226(6)). Integer, in the unit's
+  /// smallest declared increment — the precedent kept counts in `float(15,2)`,
+  /// and a credit that must reconcile to the cent cannot be built on that.
+  quantity Int
+  unit     String
+
+  unitPriceMinor Int @map("unit_price_minor")
+  discountMinor  Int @default(0) @map("discount_minor")
+  netMinor       Int @map("net_minor")
+  taxMinor       Int @map("tax_minor")
+  grossMinor     Int @map("gross_minor")
+
+  /// The class this line was taxed under and the rate it actually bore, as
+  /// values. `taxPercent` is in hundredths of a percent so 21.5% is exact —
+  /// storing a rate as a float is how a total stops reconciling.
+  taxClassKey     String? @map("tax_class_key")
+  taxPercentBasis Int     @default(0) @map("tax_percent_basis")
+
+  /// `PHYSICAL`, `DIGITAL`, `SERVICE`, `SHIPPING` — what the line IS, so a
+  /// report can separate goods from carriage without parsing a title.
+  kind String
+
+  /// The invoice line this credit-note line reverses (T40.3a AC1). Null on an
+  /// invoice line; required on a credit-note line, which the service enforces
+  /// and the corpus asserts.
+  reversesLineId String?             @map("reverses_line_id")
+  reversesLine   LegalDocumentLine?  @relation("LineReversal", fields: [reversesLineId], references: [id], onDelete: Restrict)
+  reversedBy     LegalDocumentLine[] @relation("LineReversal")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([documentId, sortOrder])
+  @@index([reversesLineId])
+  @@map("legal_document_lines")
+}

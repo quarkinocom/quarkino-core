@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "lookup-pricing",
+  "version": "1.0.0",
+  "title": "Lookup pricing",
+  "description": "Sets what one lookup costs and the currency it is charged in. A starting point an operator applies by name and can take back.",
+  "requires": { "modules": ["metered_lookup"] },
+  "inputs": {
+    "priceMinor": {
+      "type": "integer",
+      "description": "The price of one lookup, in the currency's minor units.",
+      "default": 250
+    }
+  },
+  "steps": [
+    {
+      "key": "lookup-price",
+      "kind": "setting",
+      "data": { "key": "metered_lookup_price_minor", "value": "{{inputs.priceMinor}}" }
+    }
+  ]
+}

@@ -1,0 +1,238 @@
+import { openResponse } from "../common.schemas.js";
+
+/**
+ * JSON schemas for the public cart API. Mirror the CartView in cart.service.ts.
+ *
+ * Fastify STRIPS anything not declared here, so every field the service adds
+ * must be listed — a missing property is an invisible bug, not an error.
+ *
+ * The M29 T29.12 contract change (intentional; nothing consumes the API yet):
+ * money is stated in a currency **object** and integer **minor units**, not
+ * "cents"; VAT is gone in favour of a `tax` block that is `null` when the shop
+ * charges no tax; and a cart carries a LIST of coupons.
+ */
+
+/**
+ * Why a line left the basket. One list, read by the response schema below and
+ * by the cart service that fills `removed`, so the contract cannot name fewer
+ * reasons than the server sends: `out_of_season` (M55 T55.8 AC6) was sent for
+ * a milestone while the schema said only `sold` and `removed` (#1302).
+ */
+export const CART_REMOVED_REASONS = ["sold", "removed", "out_of_season"] as const;
+export type CartRemovedReason = (typeof CART_REMOVED_REASONS)[number];
+
+/** The `MoneyCurrency` component, shared with every price (#1133). */
+const currencySchema = { $ref: "MoneyCurrency#" } as const;
+
+const taxSchema = {
+  type: ["object", "null"],
+  properties: {
+    totalMinor: { type: "integer" },
+    exemptAmountMinor: { type: "integer" },
+    zeroRatedReason: { type: "string" },
+    breakdown: {
+      type: "array",
+      items: {
+        type: "object",
+        // Deliberately NOT the rate id, the zone or the class: a customer is
+        // told what they are paying, never how the shop is configured (AC9).
+        required: ["key", "label", "percent", "amountMinor"],
+        properties: {
+          key: { type: "string" },
+          label: { type: "string" },
+          percent: { type: "number" },
+          amountMinor: { type: "integer" },
+        },
+      },
+    },
+  },
+} as const;
+
+const moneySchema = {
+  type: "object",
+  required: [
+    "currency",
+    "subtotalMinor",
+    "chargesMinor",
+    "discountMinor",
+    "totalMinor",
+    "netMinor",
+  ],
+  properties: {
+    currency: currencySchema,
+    subtotalMinor: { type: "integer" },
+    chargesMinor: { type: "integer" },
+    discountMinor: { type: "integer" },
+    totalMinor: { type: "integer" },
+    netMinor: { type: "integer" },
+    tax: taxSchema,
+    giftPackaging: { type: "boolean" },
+  },
+} as const;
+
+const lineSchema = {
+  type: "object",
+  required: ["productId", "title", "slug", "unitPriceMinor", "availability"],
+  properties: {
+    productId: { type: "string" },
+    /**
+     * Which variant the line is for (M79 T79.5), on a line of a product sold by
+     * variant and absent otherwise. `productUnitId` is what removes this line
+     * and not another size's; `optionValues` is the variant's combination, by
+     * option field key.
+     */
+    variant: {
+      type: "object",
+      required: ["productUnitId", "optionValues"],
+      properties: {
+        productUnitId: { type: "string" },
+        optionValues: openResponse(
+          "a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+        ),
+      },
+    },
+    title: { type: "string" },
+    slug: { type: "string" },
+    unitPriceMinor: { type: "integer" },
+    compareAtMinor: { type: ["integer", "null"] },
+    onSale: { type: "boolean" },
+    availability: { type: "string" },
+  },
+} as const;
+
+/**
+ * The basket: the `Cart` component (#1133). Every cart operation answers with
+ * one, so a generated client names it once rather than per route.
+ */
+export const cartComponentSchema = {
+  $id: "Cart",
+  type: "object",
+  required: ["id", "giftPackaging", "requiresShipping", "lines", "removed", "coupons", "money"],
+  properties: {
+    id: { type: "string" },
+    giftPackaging: { type: "boolean" },
+    /**
+     * Whether anything in this basket has to be SENT somewhere (M29 T29.15 AC1).
+     *
+     * 🔴 `buildCartView` has computed this on every read since M29 and it was
+     * never declared here, so Fastify stripped it from every response (#840).
+     * The one thing its own doc comment says it is for — letting checkout stop
+     * asking for an address and a courier on an all-digital basket — was the
+     * thing it could not do, and the test that "covered" it called
+     * `buildCartView` as a SERVICE, below the layer that strips.
+     *
+     * It is the cart's answer rather than a per-line one on purpose: the
+     * decision checkout makes is about the basket, and `kind` is the internal
+     * line vocabulary. A client that had to reduce `kind` over the lines would
+     * be reimplementing `basketRequiresShipping` from a field this surface
+     * deliberately does not publish.
+     */
+    requiresShipping: { type: "boolean" },
+    note: { type: ["string", "null"] },
+    lines: { type: "array", items: lineSchema },
+    removed: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["productEntryId", "reason"],
+        properties: {
+          productEntryId: { type: "string" },
+          /** The variant the removed line was for, where it was one. */
+          productUnitId: { type: "string" },
+          reason: { type: "string", enum: CART_REMOVED_REASONS },
+        },
+      },
+    },
+    repriced: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["productEntryId", "fromMinor", "toMinor"],
+        properties: {
+          productEntryId: { type: "string" },
+          /** The variant whose line was repriced, where it was one. */
+          productUnitId: { type: "string" },
+          fromMinor: { type: "integer" },
+          toMinor: { type: "integer" },
+        },
+      },
+    },
+    coupons: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["code", "discountMinor"],
+        properties: {
+          code: { type: "string" },
+          description: { type: ["string", "null"] },
+          discountMinor: { type: "integer" },
+          freeShipping: { type: "boolean" },
+        },
+      },
+    },
+    couponsDropped: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["reason"],
+        properties: { code: { type: ["string", "null"] }, reason: { type: "string" } },
+      },
+    },
+    money: moneySchema,
+  },
+} as const;
+
+export const cartResponseSchema = {
+  type: "object",
+  required: ["cart"],
+  properties: { cart: { $ref: "Cart#" } },
+} as const;
+
+export const addLineBodySchema = {
+  type: "object",
+  required: ["productId"],
+  properties: {
+    productId: { type: "string", minLength: 1 },
+    /** Which variant; required when the product is sold by variant (M79 T79.5). */
+    productUnitId: { type: "string", minLength: 1, maxLength: 64 },
+  },
+  additionalProperties: false,
+} as const;
+
+/** Narrows a removal to one variant's line. */
+export const removeLineQuerySchema = {
+  type: "object",
+  properties: { productUnitId: { type: "string", minLength: 1, maxLength: 64 } },
+  additionalProperties: false,
+} as const;
+
+export const giftBodySchema = {
+  type: "object",
+  required: ["giftPackaging"],
+  properties: {
+    giftPackaging: { type: "boolean" },
+    note: { type: ["string", "null"], maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const applyCouponBodySchema = {
+  type: "object",
+  required: ["code"],
+  properties: { code: { type: "string", minLength: 1, maxLength: 64 } },
+  additionalProperties: false,
+} as const;
+
+export const productIdParamsSchema = {
+  type: "object",
+  required: ["productId"],
+  properties: { productId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+export const couponCodeParamsSchema = {
+  type: "object",
+  required: ["code"],
+  properties: { code: { type: "string", minLength: 1, maxLength: 64 } },
+  additionalProperties: false,
+} as const;

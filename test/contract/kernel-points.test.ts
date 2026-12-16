@@ -1,0 +1,472 @@
+import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FastifyInstance } from "fastify";
+
+/**
+ * The extension points the kernel declares for a module to fill (M76 T76.2):
+ * each read where the kernel used to import the module, held with the module
+ * composed and without it.
+ */
+
+const { buildApp } = await import("../../src/app.js");
+const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { composeUnits } = await import("../../src/modules/composition.js");
+const { defineModule } = await import("../../src/modules/define.js");
+const { selectModules } = await import("../../src/modules/selection.js");
+const { bustRedirects } = await import("../../src/lib/cache/redirect-cache.js");
+const { assertDecoratorCallsInner } = await import("../../src/services/decoration/contract.js");
+const { HTTP_NOT_FOUND, NOT_FOUND } = await import("../../src/modules/kernel/public/not-found.js");
+const { redirectsAndBrokenLinks } = await import("../../src/services/seo/not-found.decorator.js");
+const { runInComposition } = await import("../../src/modules/composed.js");
+const { composeSelection } = await import("../../src/modules/locales-unit.js");
+const { deleteOrganization } =
+  await import("../../src/services/organization/organization-admin.service.js");
+const { dischargeDueErasures } =
+  await import("../../src/services/privacy/deferred-erasure.service.js");
+const { makePendingErasure } = await import("../helpers/fiscal.js");
+const { defineSharedSchema, sharedSchemasOf } = await import("../../src/models/shared.schemas.js");
+const { MARKETING_CONSENT } = await import("../../src/modules/kernel/public/marketing-consent.js");
+const { hasMarketingConsent, mergeConsentOnRegistration, recordedConsentFor, unsubscribeUrlFor } =
+  await import("../../src/services/notifications/consent.js");
+const { customersExport } =
+  await import("../../src/services/export/definitions/customers.export.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { FORM_STORE } = await import("../../src/modules/kernel/public/form-store.js");
+const { findInstanceForm, findInstanceFormBySlug, findStoredInstanceForm } =
+  await import("../../src/services/organization/instance-references.js");
+type SharedSchema = import("../../src/models/shared.schemas.js").SharedSchema;
+
+/** A module that declares nothing, so an app can be built without content. */
+const bare = defineModule({
+  id: "points_probe",
+  label: "Points probe",
+  description: "Declares nothing, so an app can be built without the content module.",
+});
+
+/**
+ * The collector's first query, which it makes before its first await: so by
+ * the time a 404 is answered, a collected path has asked for its row. Read as
+ * an ordering fact rather than by waiting for the write (#663).
+ */
+const collectorLookups = () => vi.spyOn(prisma.notFoundPath, "findUnique");
+
+describe("kernel.http.notFound (T76.2)", () => {
+  let withContent: FastifyInstance;
+  let withoutContent: FastifyInstance;
+
+  beforeAll(async () => {
+    withContent = await buildApp({ modules: ["content"] });
+    withoutContent = await buildApp({ modules: [bare] });
+    await Promise.all([withContent.ready(), withoutContent.ready()]);
+  }, 60_000);
+  afterAll(async () => {
+    await Promise.all([withContent.close(), withoutContent.close()]);
+  });
+  beforeEach(async () => {
+    await resetDatabase();
+    await bustRedirects();
+    vi.restoreAllMocks();
+  });
+
+  it("is the kernel's, and content's redirects wrap it", () => {
+    const composed = composeUnits(selectModules(["content"]).units);
+    expect(composed.slot("decoratables").owned).toContainEqual({
+      owner: "kernel",
+      entry: HTTP_NOT_FOUND,
+    });
+    expect(composed.slot("decorators").owned).toContainEqual({
+      owner: "content",
+      entry: redirectsAndBrokenLinks,
+    });
+  });
+
+  it("content's decorator calls the kernel's answer it wraps (T76.6 AC3)", async () => {
+    await assertDecoratorCallsInner(redirectsAndBrokenLinks, {
+      args: [{ url: "/nowhere", method: "GET", referrer: null }],
+      returns: NOT_FOUND,
+    });
+  });
+
+  it("leaves an answer it wraps alone when that answer is already a redirect", async () => {
+    await prisma.redirect.create({ data: { sourcePath: "/moved", target: "/by-content" } });
+    const outer = { kind: "redirect" as const, target: "/by-another", statusCode: 307 };
+    const answer = await redirectsAndBrokenLinks.decorate(() => Promise.resolve(outer))({
+      url: "/moved",
+      method: "GET",
+      referrer: null,
+    });
+    expect(answer).toBe(outer);
+  });
+
+  it("serves a moved page and collects a broken link with content, as before", async () => {
+    await prisma.redirect.create({
+      data: { sourcePath: "/old-page", target: "/new-page", statusCode: 301 },
+    });
+    const moved = await withContent.inject({ method: "GET", url: "/old-page" });
+    expect([moved.statusCode, moved.headers.location]).toEqual([301, "/new-page"]);
+
+    const lookups = collectorLookups();
+    const missing = await withContent.inject({ method: "GET", url: "/never-was" });
+    expect(missing.statusCode).toBe(404);
+    expect(lookups).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { path: "/never-was" } }),
+    );
+  });
+
+  it("answers the kernel's envelope 404 without content: no redirect, nothing collected", async () => {
+    await prisma.redirect.create({
+      data: { sourcePath: "/old-page", target: "/new-page", statusCode: 301 },
+    });
+    const lookups = collectorLookups();
+    const res = await withoutContent.inject({ method: "GET", url: "/old-page" });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({
+      error: { code: "NOT_FOUND", key: "error.not_found", message: "Not found." },
+    });
+    expect(lookups).not.toHaveBeenCalled();
+  });
+});
+
+describe("organizationDeleteSteps (T76.2)", () => {
+  beforeEach(async () => resetDatabase());
+
+  /** A suspended organisation holding one short link, ready to be deleted. */
+  async function doomedWithALink() {
+    const organization = await prisma.organization.create({
+      data: {
+        key: `doomed-${Math.random().toString(36).slice(2, 8)}`,
+        name: "Doomed",
+        status: "SUSPENDED",
+      },
+    });
+    const key = `spring-${Math.random().toString(36).slice(2, 8)}`;
+    await prisma.shortLink.create({
+      data: { key, targetType: "URL", targetUrl: "/promo", organizationId: organization.id },
+    });
+    return { organization, key };
+  }
+
+  it("keeps a deleted organisation's short-link keys claimed with content known and off", async () => {
+    // As an instance without content composes it: content is known, not enabled.
+    const withoutContent = composeSelection(selectModules([bare]), undefined);
+    expect(withoutContent.slot("organizationDeleteSteps").entries).toEqual([]);
+
+    const { organization, key } = await doomedWithALink();
+    await runInComposition(withoutContent, () => deleteOrganization(organization.id));
+
+    expect(await prisma.shortLink.count({ where: { key } })).toBe(0);
+    expect(await prisma.shortLinkKeyClaim.findUnique({ where: { key } })).toMatchObject({
+      organizationId: null,
+    });
+  });
+});
+
+describe("erasureDischargeSteps (B8)", () => {
+  beforeEach(async () => resetDatabase());
+
+  /** A postponed erasure that has come due, of an invoice with one rendered page. */
+  async function dueWithAPage() {
+    const executableAt = new Date(Date.UTC(2037, 0, 1));
+    const { documentId } = await makePendingErasure(executableAt);
+    await prisma.legalDocumentRender.create({
+      data: { documentId, locale: "en", calendar: "gregory", status: "PENDING" },
+    });
+    return { documentId, asOf: new Date(Date.UTC(2037, 0, 2)) };
+  }
+
+  it("takes a document's rendered pages away with commerce known and off", async () => {
+    // As an instance without commerce composes it: commerce is known, not enabled.
+    const withoutCommerce = composeSelection(selectModules([bare]), undefined);
+    expect(withoutCommerce.slot("erasureDischargeSteps").entries).toEqual([]);
+
+    const { documentId, asOf } = await dueWithAPage();
+    const result = await runInComposition(withoutCommerce, () => dischargeDueErasures(asOf));
+
+    expect(result).toMatchObject({ due: 1, discharged: 1 });
+    expect(await prisma.legalDocumentRender.count({ where: { documentId } })).toBe(0);
+    expect(await prisma.legalDocument.count({ where: { id: documentId } })).toBe(0);
+  });
+
+  it("leaves the request pending, and the document standing, when a step fails", async () => {
+    const failing = defineModule({
+      id: "discharge_failing",
+      label: "Failing",
+      description: "Contributes a discharge step that throws.",
+      contributes: {
+        erasureDischargeSteps: [
+          {
+            key: "discharge_failing.files",
+            description: "Throws.",
+            run: () => Promise.reject(new Error("the store is down")),
+          },
+        ],
+      },
+    });
+    const { documentId, asOf } = await dueWithAPage();
+    const result = await runInComposition(composeUnits(selectModules([failing]).units), () =>
+      dischargeDueErasures(asOf),
+    );
+
+    expect(result).toMatchObject({ due: 1, discharged: 0 });
+    expect(await prisma.legalDocument.count({ where: { id: documentId } })).toBe(1);
+    expect(await prisma.pendingErasure.count({ where: { dischargedAt: null } })).toBe(1);
+  });
+});
+
+describe("sharedSchemas (T76.2)", () => {
+  it("owns each component by its unit: the kernel's own, and each module's", () => {
+    const composed = composeUnits(selectModules("all").units);
+    const owners = Object.fromEntries(
+      composed
+        .slot<SharedSchema>("sharedSchemas")
+        .owned.map(({ owner, entry }) => [entry.$id, owner]),
+    );
+    expect(owners).toMatchObject({
+      ErrorResponse: "kernel",
+      Actor: "kernel",
+      Asset: "kernel",
+      fieldComputation: "kernel",
+      Entry: "content",
+      PublicEntry: "content",
+      MenuItemNode: "content",
+      TermNode: "content",
+      Order: "commerce",
+      Price: "commerce",
+      Cart: "commerce",
+    });
+  });
+
+  it("is every known unit's, enabled or not, in $id order", () => {
+    // Commerce known and off: its components are listed all the same, as the
+    // spec has always listed every module's.
+    const withoutCommerce = composeSelection(selectModules(["content"]), undefined);
+    const composedIds = withoutCommerce
+      .slot<SharedSchema>("sharedSchemas")
+      .entries.map((schema) => schema.$id);
+    expect(composedIds).not.toContain("Order");
+
+    const ids = sharedSchemasOf(withoutCommerce).map((schema) => schema.$id);
+    expect(ids).toEqual(expect.arrayContaining(["Order", "Cart", "Entry", "ErrorResponse"]));
+    expect(ids).toEqual([...ids].sort());
+  });
+
+  it("refuses a component no route could name, and one two units name", () => {
+    expect(() => defineSharedSchema({ $id: "Order#" })).toThrow(/needs an \$id of letters/);
+    expect(() => defineSharedSchema({ $id: "An order" })).toThrow(/needs an \$id of letters/);
+    expect(() => defineSharedSchema({} as SharedSchema)).toThrow(/"undefined" needs an \$id/);
+
+    const twin = defineModule({
+      id: "points_twin",
+      label: "Points twin",
+      description: "Names a component commerce already names.",
+      contributes: { sharedSchemas: [{ $id: "Order", type: "object" } as SharedSchema] },
+    });
+    expect(() =>
+      composeUnits(selectModules(["content", "commerce", "engagement", twin]).units),
+    ).toThrow(/"Order" is contributed to sharedSchemas twice: by "commerce" and by "points_twin"/);
+  });
+
+  it("lists in an app without a module the components the published spec lists, in its order", async () => {
+    const app = await buildApp({ modules: [bare] });
+    try {
+      await app.ready();
+      const live = app.swagger() as { components: { schemas: Record<string, unknown> } };
+      const published = JSON.parse(readFileSync("docs/endpoints/openapi.json", "utf8")) as {
+        components: { schemas: Record<string, unknown> };
+      };
+      expect(Object.keys(live.components.schemas)).toEqual(
+        Object.keys(published.components.schemas),
+      );
+      // And the validator resolves a module's component as the spec names it.
+      const validate = app.validatorCompiler!({
+        schema: { $ref: "Price#" },
+        method: "POST",
+        url: "/points",
+        httpPart: "body",
+      });
+      expect([validate(null), validate("a price")]).toEqual([true, false]);
+    } finally {
+      await app.close();
+    }
+  }, 60_000);
+});
+
+describe("kernel.notifications.consent (T76.2)", () => {
+  beforeEach(async () => resetDatabase());
+
+  const ADDRESS = "consenting@example.test";
+  const withEngagement = composeSelection(selectModules("all"), undefined);
+  const withoutEngagement = composeSelection(selectModules(["content", "commerce"]), undefined);
+
+  /** A subscriber who confirmed, and the account the address later became. */
+  async function subscribedAccount() {
+    await prisma.newsletterSubscriber.create({
+      data: { email: ADDRESS, consentStatus: "SUBSCRIBED", confirmedAt: new Date() },
+    });
+    return prisma.user.create({ data: { email: ADDRESS, role: "CUSTOMER" } });
+  }
+
+  it("is the kernel's, with its own answer, and engagement keeps the record", () => {
+    const composed = composeUnits(selectModules("all").units);
+    expect(composed.slot("strategySlots").owned).toContainEqual({
+      owner: "kernel",
+      entry: MARKETING_CONSENT,
+    });
+    const owners = composed
+      .slot<{ slot: string; key: string }>("strategies")
+      .owned.filter(({ entry }) => entry.slot === MARKETING_CONSENT.id)
+      .map(({ owner, entry }) => `${entry.key}:${owner}`);
+    expect(owners.sort()).toEqual(["none:kernel", "record:engagement"]);
+  });
+
+  it("answers from the newsletter's subscribers with engagement on", async () => {
+    const account = await subscribedAccount();
+    await runInComposition(withEngagement, async () => {
+      expect(await hasMarketingConsent(` ${ADDRESS.toUpperCase()} `)).toBe(true);
+      expect(await unsubscribeUrlFor(ADDRESS, "https://api.example.test")).toMatch(
+        /^https:\/\/api\.example\.test\/newsletter\/unsubscribe\/[\w-]+\.[\w-]+$/,
+      );
+      await mergeConsentOnRegistration(ADDRESS, account.id);
+    });
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: account.id } })).marketingConsent,
+    ).toBe(true);
+  });
+
+  it("fails closed with engagement off: nobody has consented, no link, the account untouched", async () => {
+    const account = await subscribedAccount();
+    await runInComposition(withoutEngagement, async () => {
+      expect(await hasMarketingConsent(ADDRESS)).toBe(false);
+      expect(await unsubscribeUrlFor(ADDRESS, "https://api.example.test")).toBeUndefined();
+      await mergeConsentOnRegistration(ADDRESS, account.id);
+    });
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: account.id } })).marketingConsent,
+    ).toBe(false);
+  });
+
+  /** One account linked to its subscriber, one known only by address, one never asked. */
+  async function threeAccounts() {
+    const [linked, byAddress, unasked] = await Promise.all(
+      ["linked", "by-address", "unasked"].map((name) =>
+        prisma.user.create({ data: { email: `${name}@example.test`, role: "CUSTOMER" } }),
+      ),
+    );
+    await prisma.newsletterSubscriber.create({
+      // Subscribed under an address the account no longer has.
+      data: {
+        email: "old-address@example.test",
+        userId: linked!.id,
+        consentStatus: "SUBSCRIBED",
+        source: "CHECKOUT",
+      },
+    });
+    await prisma.newsletterSubscriber.create({
+      data: { email: byAddress!.email!, consentStatus: "UNSUBSCRIBED", source: "FOOTER" },
+    });
+    return { linked: linked!, byAddress: byAddress!, unasked: unasked! };
+  }
+  const subjects = (accounts: Record<string, { id: string; email: string | null }>) =>
+    Object.values(accounts).map(({ id, email }) => ({ userId: id, email: email! }));
+
+  it("says what the record holds for a list of accounts, by link and by address (#1310)", async () => {
+    const accounts = await threeAccounts();
+    const recorded = await runInComposition(withEngagement, () =>
+      recordedConsentFor(subjects(accounts)),
+    );
+    expect(Object.fromEntries(recorded)).toEqual({
+      [accounts.linked.id]: { status: "SUBSCRIBED", source: "CHECKOUT" },
+      [accounts.byAddress.id]: { status: "UNSUBSCRIBED", source: "FOOTER" },
+    });
+    // With no record kept, nobody has been asked.
+    const none = await runInComposition(withoutEngagement, () =>
+      recordedConsentFor(subjects(accounts)),
+    );
+    expect(none.size).toBe(0);
+  });
+
+  it("gives commerce's customer export its consent columns, and `none` with engagement off (#1310)", async () => {
+    const accounts = await threeAccounts();
+    const page = () =>
+      customersExport.page(
+        {
+          filters: {},
+          scope: {
+            scope: "all",
+            orgScope: "all",
+            where: {},
+            organizationId: ROOT_ORGANIZATION_ID,
+            actorId: accounts.unasked.id,
+          },
+          columns: customersExport.columns,
+          batchSize: 50,
+          now: new Date(),
+        } as never,
+        null,
+      );
+    const consents = (rows: readonly Record<string, unknown>[]) =>
+      Object.fromEntries(rows.map((row) => [row.email, [row.consentStatus, row.consentSource]]));
+
+    const on = await runInComposition(withEngagement, page);
+    expect(consents(on.rows)).toEqual({
+      "linked@example.test": ["SUBSCRIBED", "CHECKOUT"],
+      "by-address@example.test": ["UNSUBSCRIBED", "FOOTER"],
+      "unasked@example.test": ["none", ""],
+    });
+
+    const off = await runInComposition(withoutEngagement, page);
+    expect(consents(off.rows)).toEqual({
+      "linked@example.test": ["none", ""],
+      "by-address@example.test": ["none", ""],
+      "unasked@example.test": ["none", ""],
+    });
+  });
+});
+
+describe("kernel.references.forms (T76.2)", () => {
+  beforeEach(async () => resetDatabase());
+
+  const withEngagement = composeSelection(selectModules("all"), undefined);
+  const withoutEngagement = composeSelection(selectModules(["content", "commerce"]), undefined);
+
+  const instanceForm = () =>
+    prisma.form.create({
+      data: { slug: "delivery-details", title: "Delivery details", status: "PUBLISHED" },
+    });
+
+  it("is the kernel's, with its own answer, and engagement keeps the forms", () => {
+    const composed = composeUnits(selectModules("all").units);
+    expect(composed.slot("strategySlots").owned).toContainEqual({
+      owner: "kernel",
+      entry: FORM_STORE,
+    });
+    const owners = composed
+      .slot<{ slot: string; key: string }>("strategies")
+      .owned.filter(({ entry }) => entry.slot === FORM_STORE.id)
+      .map(({ owner, entry }) => `${entry.key}:${owner}`);
+    expect(owners.sort()).toEqual(["none:kernel", "store:engagement"]);
+  });
+
+  it("resolves the instance's own form with engagement on, by id and by slug", async () => {
+    const form = await instanceForm();
+    await runInComposition(withEngagement, async () => {
+      expect((await findInstanceForm(form.id))?.id).toBe(form.id);
+      expect((await findStoredInstanceForm(form.id))?.id).toBe(form.id);
+      expect((await findInstanceFormBySlug(form.slug, "public"))?.id).toBe(form.id);
+      expect(await findStoredInstanceForm("form-that-never-existed")).toBeNull();
+    });
+  });
+
+  it("with engagement off: a named form is unknown, a stored one is the instance's 503", async () => {
+    const form = await instanceForm();
+    await runInComposition(withoutEngagement, async () => {
+      expect(await findInstanceForm(form.id)).toBeNull();
+      expect(await findInstanceFormBySlug(form.slug, "public")).toBeNull();
+      await expect(findStoredInstanceForm(form.id)).rejects.toMatchObject({
+        statusCode: 503,
+        code: "SERVICE_UNAVAILABLE",
+        messageKey: "organization.form_store_unavailable",
+      });
+    });
+  });
+});

@@ -1,0 +1,20 @@
+meta {
+  name: List a country's subdivisions (ISO 3166-2)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/reference/countries/:code/provinces
+  body: none
+  auth: none
+}
+
+params:path {
+  code: IT
+}
+
+docs {
+  GET /reference/countries/{code}/provinces
+  Tier: public-unauthenticated · Auth: public
+}

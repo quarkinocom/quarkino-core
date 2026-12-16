@@ -1,0 +1,34 @@
+{
+  "id": "GET /seo/robots",
+  "tier": 1,
+  "p50": 2,
+  "p90": 4,
+  "p95": 6,
+  "p99": 7,
+  "mean": 2.53,
+  "rps": 3295.8,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T13:30:33.883Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "10 connections"
+}

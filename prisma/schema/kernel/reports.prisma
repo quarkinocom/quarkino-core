@@ -1,0 +1,235 @@
+// =====================================================================
+// Scheduled report delivery (M43 T43.3c)
+//
+// A report that arrives is read; a report that must be remembered is not.
+//
+// Two rules run through this block and are worth stating once rather than
+// per model:
+//
+//   · NOTHING here stores a snapshot of what the creator was allowed to do.
+//     A schedule outlives the circumstances it was created in, and re-resolving
+//     scope and capability at EVERY run — rather than freezing them at creation
+//     — is the whole control. A schedule is a standing disclosure, and the
+//     failure mode is silent: it keeps delivering correctly-shaped files to
+//     people whose access has since narrowed.
+//
+//   · A recipient is an ACCOUNT, never an address. An arbitrary address list
+//     would make a schedule a way to send the shop's revenue anywhere, and the
+//     bound has to be structural rather than a validation somebody can widen.
+// =====================================================================
+
+/// How often a schedule fires (M43 T43.3c).
+enum ReportScheduleCadence {
+  DAILY
+  WEEKLY
+  MONTHLY
+
+  @@map("report_schedule_cadence")
+}
+
+/// A report, a filter set, a cadence and an audience (M43 T43.3c).
+model ReportSchedule {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// What an operator calls it in a list of them.
+  name String
+
+  /// The registered report this delivers. A key rather than a relation: reports
+  /// are code, not rows, and the service refuses a key the registry does not
+  /// know rather than the database refusing a foreign key that cannot exist.
+  reportKey String @map("report_key")
+
+  /// The report's own declared filters, validated against ITS schema at write
+  /// time and again at every run — a filter the report stops declaring must not
+  /// keep being applied by a row nobody re-reads.
+  filters Json @default("{}")
+
+  /// The granularity and calendar this delivers in, or null for the report's
+  /// own defaults. Stored because a schedule is a standing answer to a
+  /// question, and the question includes how the periods are cut.
+  granularity String?
+  calendar    String?
+
+  /// How many days back the window reaches, or null for the report's
+  /// `defaultRangeDays`. The window is computed AT RUN TIME relative to the
+  /// firing instant: a stored absolute window would deliver the same figures
+  /// every week for ever.
+  rangeDays Int? @map("range_days")
+
+  cadence ReportScheduleCadence
+
+  /// Minutes past midnight IN THE REPORTING TIMEZONE (`reports_timezone`).
+  ///
+  /// Not UTC. An operator asking for "the sales report at seven" means seven
+  /// where the shop is, and #534 already settled that a report's day boundary
+  /// follows the shop's zone — a schedule that fired in UTC would deliver a
+  /// window bounded in one zone at a time chosen in another.
+  sendAtMinute Int @default(360) @map("send_at_minute")
+
+  /// 0 (Sunday) to 6, for WEEKLY. Null otherwise.
+  dayOfWeek Int? @map("day_of_week")
+
+  /// 1 to 28, for MONTHLY. Null otherwise.
+  ///
+  /// Capped at 28 rather than 31 deliberately: a schedule set to the 31st would
+  /// silently skip February, and "it did not arrive in February" is exactly the
+  /// kind of absence nobody notices until the quarter is being closed.
+  dayOfMonth Int? @map("day_of_month")
+
+  format TransferFormat @default(CSV)
+
+  /// The anomaly rule this schedule alerts on, or null (M59 T59.3, #403).
+  ///
+  /// `{ metric, comparison, band: { belowPercent, abovePercent }, reAlert }`,
+  /// validated against the REPORT at write time and again at every run — the
+  /// same discipline `filters` above carries, and for the same reason: an
+  /// anomaly rule naming a metric the report no longer produces is a band that
+  /// evaluates nothing, and it fails in the direction that matters, silently.
+  ///
+  /// The band is a PERCENTAGE of the declared comparison window, never an
+  /// absolute figure, and `validate` refuses the absolute shape by name rather
+  /// than accepting both and interpreting later (D59.2). The metrics these
+  /// reports expose are minor-unit money, plain counts and percentages in one
+  /// object, so an absolute band would have to be read per metric and per
+  /// currency — and a threshold whose unit is ambiguous is the one kind that
+  /// must not exist. A percentage of "the same window one cycle back" is
+  /// unit-free and is expressed in the same vocabulary as the baseline it is a
+  /// percentage of.
+  ///
+  /// NULL is the ordinary case, not a degenerate one: most schedules deliver a
+  /// file and alert on nothing. The sweep skips a null rule without recording a
+  /// reason, which is what keeps it distinct from a rule that EXISTS and could
+  /// not be evaluated.
+  ///
+  /// Json rather than a table: the rule is 1:1 with the schedule and dies with
+  /// it, so a model would buy an id nobody dereferences and a join every read
+  /// has to pay. It is covered by `signature` (canonically, by sorted key), or
+  /// two schedules differing only in their band would hash identically and the
+  /// second would be refused as a duplicate of the first.
+  anomalyRule Json? @map("anomaly_rule")
+
+  /// Whose continued authority keeps this alive (T43.3c AC3).
+  ///
+  /// Cascades: a schedule is this operator's standing instruction, and an
+  /// account that is hard-deleted takes its instructions with it rather than
+  /// leaving one running under a creator who no longer exists.
+  createdById String @map("created_by_id")
+  createdBy   User   @relation("ReportScheduleCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  isEnabled      Boolean   @default(true) @map("is_enabled")
+  /// When and why it stopped — the creator lost the report's permission, or an
+  /// operator switched it off. A schedule that simply went quiet is the failure
+  /// this column exists to make impossible.
+  disabledAt     DateTime? @map("disabled_at")
+  disabledReason String?   @map("disabled_reason")
+
+  /// A digest over everything that decides WHAT this schedule delivers and to
+  /// whom (T43.3c AC7).
+  ///
+  /// Unique per organisation, so creating the same schedule twice is refused
+  /// with the existing one named rather than producing two identical
+  /// deliveries that look like a bug in the sender. Editing a schedule
+  /// recomputes it, so the constraint keeps meaning what it says.
+  signature String
+
+  lastRunAt DateTime? @map("last_run_at")
+  /// The next instant this is due. Recomputed after every run and after every
+  /// edit; the sweep's only query.
+  nextRunAt DateTime  @map("next_run_at")
+
+  recipients ReportScheduleRecipient[]
+  runs       ReportScheduleRun[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, signature])
+  @@index([isEnabled, nextRunAt])
+  @@index([organizationId, reportKey])
+  @@map("report_schedules")
+}
+
+/// Who a schedule delivers to (M43 T43.3c AC4).
+///
+/// An ACCOUNT, never an address. A schedule that accepted arbitrary addresses
+/// would be a standing pipe out of the building that no permission check
+/// covers; a recipient who must be an operator is one whose right to see the
+/// report can be RE-CHECKED at every send, which is what the send does.
+model ReportScheduleRecipient {
+  id String @id @default(cuid())
+
+  scheduleId String         @map("schedule_id")
+  schedule   ReportSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  userId String @map("user_id")
+  user   User   @relation("ReportScheduleRecipient", fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([scheduleId, userId])
+  @@index([userId])
+  @@map("report_schedule_recipients")
+}
+
+/// One firing of a schedule, claimed before it is worked (M43 T43.3c).
+///
+/// The unique key IS the idempotency guarantee, and it is M41 T41.5a's shape
+/// exactly: the sweep INSERTS before it enqueues, so a second sweep over the
+/// same backlog inserts nothing and enqueues nothing. The first run after a
+/// deployment sees every schedule at once, and that is the case the design is
+/// shaped around.
+///
+/// A row is never deleted when a run goes wrong — it is marked with its reason,
+/// so "why did nobody get the Monday report" is answerable a week later, and so
+/// a failed run is visible rather than being a gap in a sequence.
+model ReportScheduleRun {
+  id String @id @default(cuid())
+
+  scheduleId String         @map("schedule_id")
+  schedule   ReportSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  /// The instant this firing was due, in UTC. The claim key.
+  dueAt DateTime @map("due_at")
+
+  /// `PENDING`, `SENT`, `PARTIAL`, `SKIPPED` or `FAILED`.
+  status String @default("PENDING")
+
+  /// What happened, in words an operator can act on.
+  reason String?
+
+  /// What the anomaly rule concluded on this firing, or null when the schedule
+  /// declares none (M59 T59.3, #403).
+  ///
+  /// `INSIDE_BAND`, `NO_BASELINE`, `ALERTED`, `STILL_OUTSIDE`, `RECOVERED`,
+  /// `METRIC_MISSING` or `REPORT_GONE`.
+  ///
+  /// A column rather than a sentence in `reason` above, because three of these
+  /// outcomes send NOTHING and a test that asserted only the absence of a
+  /// notification could not tell them apart — the no-baseline guard could be
+  /// missing entirely and the quiet-case assertion would stay green. Asserting
+  /// "X did not happen" is evidence only when nothing else could have produced
+  /// the same silence.
+  ///
+  /// It is also where the re-alert state lives: `once_until_recovered` reads
+  /// the previous run's conclusion, so nothing else holds that state and
+  /// nothing has to be reset by hand.
+  anomalyOutcome String? @map("anomaly_outcome")
+
+  /// How many recipients actually received it, and how many were refused
+  /// because their own access no longer reaches the report.
+  delivered Int @default(0)
+  refused   Int @default(0)
+
+  startedAt  DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([scheduleId, dueAt])
+  @@index([status, dueAt])
+  @@map("report_schedule_runs")
+}

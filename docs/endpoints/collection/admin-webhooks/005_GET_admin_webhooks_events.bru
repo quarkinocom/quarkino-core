@@ -1,0 +1,20 @@
+meta {
+  name: List the events a webhook can be sent
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/webhooks/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/webhooks/events
+  Tier: authenticated-read · Auth: admin
+}

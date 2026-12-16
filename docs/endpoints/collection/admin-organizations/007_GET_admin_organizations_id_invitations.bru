@@ -1,0 +1,24 @@
+meta {
+  name: Invitations for an organization (paginated)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/organizations/:id/invitations
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/organizations/{id}/invitations
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,332 @@
+import { createHash } from "node:crypto";
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildApp } from "../../src/app.js";
+import { runInComposition, type Composition } from "../../src/modules/composed.js";
+import { composeUnits } from "../../src/modules/composition.js";
+import type { Contributions } from "../../src/modules/contributions.js";
+import { defineModule } from "../../src/modules/define.js";
+import { KERNEL_DOMAIN } from "../../src/modules/kernel/domain.js";
+import { selectModules } from "../../src/modules/selection.js";
+import type { ModuleDefinition } from "../../src/modules/types.js";
+import {
+  AuditAction,
+  KERNEL_AUDIT_ACTIONS,
+  declaredAuditActions,
+  isDeclaredAuditAction,
+  recordAudit,
+} from "../../src/services/audit/audit.service.js";
+import {
+  defineAuditAction,
+  type AuditActionDefinition,
+  type DeclaredAuditActionKey,
+} from "../../src/services/audit/define.js";
+import { sampleAuditAction } from "../fixtures/modules/sample/contributions.js";
+import { sampleModule } from "../fixtures/modules/sample/module.js";
+import { asDeveloper } from "../helpers/actors.js";
+import { prisma, resetDatabase } from "../helpers/db.js";
+
+/**
+ * The `auditActions` slot's contract (M81 T81.19).
+ *
+ * What is worth recording is an action a unit declares: the kernel the values
+ * of its registry, a module its own, keyed for it. `recordAudit` writes an
+ * action composed where it runs and refuses any other without throwing. The
+ * probe below is a module made here, composed into a running app, so what is
+ * asserted is what the log does with an action the kernel never listed.
+ */
+
+const FIRST_PARTY = ["content", "commerce", "engagement"] as const;
+const compose = (...modules: ModuleDefinition[]): Composition =>
+  composeUnits(selectModules([...FIRST_PARTY, ...modules]).units);
+
+const probe = (contributes: Contributions, id = "probe_audit") =>
+  defineModule({
+    id,
+    label: "Probe audit",
+    description: "Declares an audit action, to be composed or refused.",
+    dependsOn: [],
+    contributes,
+  });
+const refusal = (...modules: ModuleDefinition[]): string | null => {
+  try {
+    compose(...modules);
+    return null;
+  } catch (error) {
+    return (error as Error).message;
+  }
+};
+/** An entry as it would arrive from an untyped edge, never held to `defineAuditAction`. */
+const raw = (key: string, label = "Raw"): AuditActionDefinition => ({
+  key: key as DeclaredAuditActionKey,
+  label,
+});
+
+const PROBE_POKED = defineAuditAction({ key: "probe_audit.thing.poked", label: "Thing poked" });
+const probeModule = probe({ auditActions: [PROBE_POKED] });
+
+describe("what a definition is held to", () => {
+  it("accepts a key of three dotted parts and returns it frozen, with its label", () => {
+    expect(PROBE_POKED).toEqual({ key: "probe_audit.thing.poked", label: "Thing poked" });
+    expect(Object.isFrozen(PROBE_POKED)).toBe(true);
+  });
+
+  it("refuses a key that is not `<unit>.<subject>.<verb>` in lower case", () => {
+    for (const key of [
+      "",
+      "poked",
+      "probe.poked",
+      "probe.thing.poked.twice",
+      "Probe.thing.poked",
+    ]) {
+      expect(() => defineAuditAction({ key, label: "x" }), key).toThrow(
+        /a module's action is keyed `<unit>\.<subject>\.<verb>`/,
+      );
+    }
+  });
+
+  it("refuses an action with no label", () => {
+    expect(() => defineAuditAction({ key: "probe.thing.poked", label: " " })).toThrow(
+      /it must have a label/,
+    );
+  });
+});
+
+describe("the kernel's registry, through the slot", () => {
+  it("no existing key changes: the registry's values are the 278 they were, in their order", () => {
+    // Taken from the registry before the list was opened. A renamed value would
+    // orphan every row already written under it; an added one changes this
+    // digest on purpose, in the commit that adds it.
+    //
+    // M81 T81.13: + the four of a service client (`service_client.created`,
+    // `.updated`, `.key_issued`, `.key_revoked`), appended. The 243 before
+    // them are held to the digest they had, so the re-pin cannot cover a
+    // rename among them.
+    //
+    // M81 T81.17: + the five of a broadcast (`broadcast.created`, `.updated`,
+    // `.previewed`, `.sent`, `.cancelled`), appended. The 247 before them are
+    // held to the digest T81.13 pinned, and the 243 to theirs.
+    //
+    // M81 T81.14: + the three of a customer's own password
+    // (`account.password.set`, `.change`, `.remove`), appended. The 252 before
+    // them are held to the digest T81.17 pinned.
+    //
+    // #1347: + `product_option_media.write`, appended. The 255 before it are
+    // held to the digest T81.14 pinned.
+    //
+    // #1246: + the three of a webhook subscription
+    // (`webhook_subscription.created`, `.updated`, `.deleted`), appended after
+    // it. The 256 before them are held to the digest #1347 pinned.
+    //
+    // #1246 T6: + the three of a subscription's secret, re-send and test
+    // (`webhook_subscription.secret_rotated`, `.delivery_resent`,
+    // `.test_sent`), appended. The 259 before them are held to the digest the
+    // first three pinned.
+    //
+    // #1468: + the four of a payment method (`payment_method.create`,
+    // `.update`, `.trash`, `.restore`), appended. The 262 before them are held
+    // to the digest #1246 T6 pinned.
+    //
+    // D9 of #1470: + `queue.job_retried`, appended. The 266 before it are held
+    // to the digest #1468 pinned.
+    //
+    // D5 of #1470: + the four of a stocktake (`stocktake.opened`, `.counted`,
+    // `.completed`, `.abandoned`), appended. The 267 before them are held to the
+    // digest D9 pinned.
+    //
+    // D6 of #1470: + the three of a return reason (`claim_reason.create`,
+    // `.update`, `.delete`) and `claim.raised_at_desk`, appended. The 271 before
+    // them are held to the digest D5 pinned.
+    //
+    // D3, D1 and D7 of #1470: + `media.metadata_update`,
+    // `fiscal_document.render_requested` and `tax_zone.delete`, appended. The 275
+    // before them are held to the digest D6 pinned.
+    const values = Object.values(AuditAction);
+    expect(values).toHaveLength(278);
+    expect(new Set(values).size).toBe(278);
+    expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
+      "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
+    );
+    expect(createHash("sha256").update(values.slice(0, 247).join("\n")).digest("hex")).toBe(
+      "1c148c2f8a852342d53f888a2877dcd5cbddcfe6f48e9243fdefebc9545cc05d",
+    );
+    expect(createHash("sha256").update(values.slice(0, 252).join("\n")).digest("hex")).toBe(
+      "6aab09c31ff347d3a3abb0d366379c1d5217272c575903569d7000fd823c596c",
+    );
+    expect(createHash("sha256").update(values.slice(0, 255).join("\n")).digest("hex")).toBe(
+      "362c2e436735003a241d49bc4de862091e387874e761caced0b333ee29f452b2",
+    );
+    expect(createHash("sha256").update(values.slice(0, 256).join("\n")).digest("hex")).toBe(
+      "b65e496f0d6ba43763653c91ce7e68a4e4bd07d1c6a8f1978541bf79cbe256d0",
+    );
+    expect(createHash("sha256").update(values.slice(0, 259).join("\n")).digest("hex")).toBe(
+      "d07216013d0c26d59aa160c7a0d5ef69a72a310653aee073ca955e813247207a",
+    );
+    expect(createHash("sha256").update(values.slice(0, 262).join("\n")).digest("hex")).toBe(
+      "eab4762027c1051acd0cef171b3c68b0c485b75bb9d1c895f7662c0c536ff2bc",
+    );
+    expect(createHash("sha256").update(values.slice(0, 266).join("\n")).digest("hex")).toBe(
+      "e01312d81777fb90ba63c25ca278dd7b4a4e56ff21a198e11acf46a068b761cd",
+    );
+    expect(createHash("sha256").update(values.slice(0, 267).join("\n")).digest("hex")).toBe(
+      "72e902a63f746614d20c8b91878161ed53bb120a87c5331b3b36057611837673",
+    );
+    expect(createHash("sha256").update(values.slice(0, 271).join("\n")).digest("hex")).toBe(
+      "0e0622aa537080658779c993903be8772209a91227ffa0ef4fc47e8da3e40c8b",
+    );
+    expect(createHash("sha256").update(values.slice(0, 275).join("\n")).digest("hex")).toBe(
+      "2ac73d95e31cbcd83acc58634dc7fcaf1d37978536ded3699b754715aa03a4d3",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "9168b350695b2dd7a26e6f25ea82219a4898dbb7fa5f46643d7b02ff17c1e595",
+    );
+  });
+
+  it("the kernel contributes exactly its registry's values, each under its own name", () => {
+    expect(KERNEL_DOMAIN.auditActions).toBe(KERNEL_AUDIT_ACTIONS);
+    expect(KERNEL_AUDIT_ACTIONS.map((action) => action.key)).toEqual(Object.values(AuditAction));
+    const composed = compose().slot<AuditActionDefinition>("auditActions");
+    expect(composed.owned.map((owned) => [owned.owner, owned.entry.key])).toEqual(
+      Object.values(AuditAction).map((key) => ["kernel", key]),
+    );
+    for (const action of KERNEL_AUDIT_ACTIONS) expect(action.label.trim(), action.key).not.toBe("");
+  });
+
+  it("with nothing composed the registry answers with the kernel's, as a script reads it", () => {
+    expect(declaredAuditActions()).toEqual([...KERNEL_AUDIT_ACTIONS]);
+    expect(isDeclaredAuditAction(AuditAction.CrossOrganizationRead)).toBe(true);
+    expect(isDeclaredAuditAction("bulk.users.sample_touch")).toBe(true);
+    expect(isDeclaredAuditAction(PROBE_POKED.key)).toBe(false);
+  });
+});
+
+describe("what composes", () => {
+  it("composes a unit's action after the kernel's, and nowhere the unit is not", () => {
+    runInComposition(compose(probeModule), () => {
+      expect(isDeclaredAuditAction(PROBE_POKED.key)).toBe(true);
+      expect(declaredAuditActions().at(-1)).toBe(PROBE_POKED);
+    });
+    runInComposition(compose(), () => {
+      expect(isDeclaredAuditAction(PROBE_POKED.key)).toBe(false);
+      expect(isDeclaredAuditAction(sampleAuditAction.key)).toBe(false);
+    });
+    runInComposition(compose(sampleModule), () => {
+      expect(isDeclaredAuditAction(sampleAuditAction.key)).toBe(true);
+    });
+  });
+
+  it("AC4: a key two units declare is refused, naming both", () => {
+    const first = probe({ auditActions: [raw("one.thing.poked")] }, "one");
+    const second = probe({ auditActions: [raw("one.thing.poked")] }, "two");
+    expect(refusal(first)).toBeNull();
+    const message = refusal(first, second);
+    expect(message).toMatch(/"one\.thing\.poked" is contributed to auditActions twice/);
+    expect(message).toMatch(/by "one" and by "two"/);
+  });
+
+  it("AC4: a module declaring one of the kernel's values is refused the same way", () => {
+    const message = refusal(probe({ auditActions: [raw(AuditAction.IdentityLinked)] }));
+    expect(message).toMatch(/"identity\.linked" is contributed to auditActions twice/);
+    expect(message).toMatch(/by "kernel" and by "probe_audit"/);
+  });
+
+  it("refuses a module's action keyed for another unit, or in the kernel's shape", () => {
+    expect(refusal(probe({ auditActions: [raw("commerce.order.poked")] }))).toMatch(
+      /"probe_audit" declares the audit action "commerce\.order\.poked", which is not keyed for it/,
+    );
+    expect(refusal(probe({ auditActions: [raw("thing.poked")] }))).toMatch(
+      /"probe_audit" declares the audit action "thing\.poked", which is not keyed for it/,
+    );
+  });
+
+  it("refuses an entry that was never held to the definition's rules, naming the unit", () => {
+    const message = refusal(probe({ auditActions: [raw("probe_audit.thing.poked", "")] }));
+    expect(message).toMatch(/"probe_audit" contributes "probe_audit\.thing\.poked"/);
+    expect(message).toMatch(/it must have a label/);
+  });
+});
+
+describe("recordAudit, with a module's action", () => {
+  let app: FastifyInstance;
+  let composition: Composition;
+
+  beforeAll(async () => {
+    app = await buildApp({ modules: [...FIRST_PARTY, probeModule] });
+    await app.ready();
+    composition = compose(probeModule);
+  });
+  afterAll(async () => {
+    await app?.close();
+    await resetDatabase();
+  });
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  const written = (action: string) => prisma.auditLog.findMany({ where: { action } });
+
+  it("AC1: writes a declared action, and GET /admin/audit-logs?action= finds it", async () => {
+    await runInComposition(composition, () =>
+      recordAudit({
+        action: PROBE_POKED.key,
+        targetType: "probe_thing",
+        targetId: "thing-1",
+        metadata: { times: 2 },
+      }),
+    );
+    const rows = await written(PROBE_POKED.key);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ targetType: "probe_thing", targetId: "thing-1" });
+
+    const operator = await asDeveloper(app);
+    const res = await app.inject({
+      method: "GET",
+      url: `/admin/audit-logs?action=${PROBE_POKED.key}`,
+      headers: { cookie: operator.cookie },
+    });
+    expect(res.statusCode).toBe(200);
+    const logs = res.json().logs as { action: string; targetId: string }[];
+    expect(logs.map((log) => [log.action, log.targetId])).toEqual([[PROBE_POKED.key, "thing-1"]]);
+  });
+
+  it("AC1: an undeclared action is refused and logged, and never throws into the caller", async () => {
+    const error = vi.fn();
+    const undeclared = "probe_audit.thing.undeclared" as DeclaredAuditActionKey;
+    await expect(
+      runInComposition(composition, () =>
+        recordAudit({ action: undeclared, targetType: "probe_thing" }, { error } as never),
+      ),
+    ).resolves.toBeUndefined();
+    expect(await written(undeclared)).toEqual([]);
+    expect(await prisma.auditLog.count()).toBe(0);
+    expect(error).toHaveBeenCalledOnce();
+    expect(error.mock.calls[0]![0]).toMatchObject({ action: undeclared });
+    expect(String(error.mock.calls[0]![1])).toMatch(/not declared by any composed unit/);
+
+    // And with no logger passed, which is how most callers call it.
+    await expect(
+      runInComposition(composition, () =>
+        recordAudit({ action: undeclared, targetType: "probe_thing" }),
+      ),
+    ).resolves.toBeUndefined();
+    expect(await prisma.auditLog.count()).toBe(0);
+  });
+
+  it("AC1: an action its module declared is refused where that module is not composed", async () => {
+    const error = vi.fn();
+    await runInComposition(compose(), () =>
+      recordAudit({ action: PROBE_POKED.key, targetType: "probe_thing" }, { error } as never),
+    );
+    expect(await written(PROBE_POKED.key)).toEqual([]);
+    expect(error).toHaveBeenCalledOnce();
+  });
+
+  it("still writes the kernel's own actions and the bulk runner's family beside a module's", async () => {
+    await runInComposition(composition, async () => {
+      await recordAudit({ action: AuditAction.FeatureEnabled, targetType: "feature" });
+      await recordAudit({ action: "bulk.users.sample_touch", targetType: "user" });
+    });
+    expect(await written(AuditAction.FeatureEnabled)).toHaveLength(1);
+    expect(await written("bulk.users.sample_touch")).toHaveLength(1);
+  });
+});

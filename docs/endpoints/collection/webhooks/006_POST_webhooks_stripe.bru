@@ -1,0 +1,24 @@
+meta {
+  name: Stripe payment webhook (signature-verified, idempotent)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/webhooks/stripe
+  body: json
+  auth: none
+}
+
+headers {
+  Stripe-Signature: {{webhookSignature}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /webhooks/stripe
+  Tier: webhook · Auth: machine
+}

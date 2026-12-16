@@ -1,0 +1,20 @@
+{
+  "id": "GET /admin/dashboard/widgets",
+  "tier": 4,
+  "p50": 14,
+  "p90": 23,
+  "p95": 28,
+  "p99": 31,
+  "mean": 15.5,
+  "rps": 624.8,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "5fb17cb3",
+  "date": "2026-09-10T09:54:28.887Z",
+  "seedProfile": "default"
+}

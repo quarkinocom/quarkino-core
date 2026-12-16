@@ -1,0 +1,28 @@
+meta {
+  name: Update a setting (meta and/or value; value re-validated by type)
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/admin/settings/:key
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/settings/{key}
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,20 @@
+meta {
+  name: The drafts a machine wrote into, awaiting a person
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/review/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/review/
+  Tier: authenticated-read · Auth: admin
+}

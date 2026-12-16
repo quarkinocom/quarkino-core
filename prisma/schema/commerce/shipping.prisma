@@ -1,0 +1,324 @@
+enum DeliveryType {
+  HOME_DELIVERY // insured courier to the customer's address
+  PRIVATE_PICKUP // by appointment, price 0, no shipping address
+  DIGITAL // nothing moves: delivered as a download grant (M29 T29.15)
+
+  @@map("delivery_type")
+}
+
+// ---------------------------------------------------------------------
+// Shipping (M6, rebuilt in M29 T29.21) — destination-based rates driven by a
+// rule pipeline instead of a flat number, and zones precise to the ISO 3166-2
+// subdivision and the postcode. "The EU ships free" is no longer code: it is a
+// zone with `matchesUnion = true` carrying a flat-0 rate, exactly like any
+// other zone. See docs/shipping.md.
+// ---------------------------------------------------------------------
+
+model ShippingZone {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+
+  id   String @id @default(cuid())
+  name String
+
+  /// How a destination is matched, most-specific-wins (T29.21, extended by M54
+  /// T54.6):
+  ///   postcodePatterns → divisionIds → regionCodes → countryCodes → matchesUnion.
+  /// A zone may fill several levels; the resolver scores it by the most
+  /// specific one that matched.
+  countryCodes     String[] @map("country_codes") // ISO 3166-1 alpha-2
+  regionCodes      String[] @default([]) @map("region_codes") // ISO 3166-2, e.g. "IR-07"
+  postcodePatterns String[] @default([]) @map("postcode_patterns") // glob-ish, e.g. "SW1*"
+
+  /// Places this zone serves, by `Division.id` (M54 T54.6). A destination
+  /// matches when one of these ids appears anywhere in its division path, so
+  /// naming "Tehran province" covers every city and neighbourhood inside it —
+  /// one prefix comparison, no recursion.
+  ///
+  /// Deliberately a bare `String[]` and NOT a relation: a zone's other four
+  /// match dimensions are arrays of codes, this is the fifth, and the matcher
+  /// that reads them is pure. A relation would put a join in front of a rate
+  /// lookup that runs on every quote, and a division deleted out from under a
+  /// zone must narrow the zone rather than fail the checkout — which is the
+  /// same reason `regionCodes` is not a foreign key either.
+  ///
+  /// Defaulted empty, so every zone that existed before M54 matches exactly as
+  /// it did.
+  divisionIds  String[] @default([]) @map("division_ids")
+  /// True for the "any member of the customs union" zone — the complimentary
+  /// EU zone is this plus a flat-0 rate. Matched via Country.isEu, but the
+  /// FREE decision is the rate, not this flag.
+  matchesUnion Boolean  @default(false) @map("matches_union")
+  sortOrder    Int      @default(0) @map("sort_order")
+
+  rates ShippingRate[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("shipping_zones")
+}
+
+model ShippingMethod {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+
+  id           String       @id @default(cuid())
+  /// Stable slug (Quark's نامک) — what an order snapshot and a rule reference,
+  /// so a renamed title never breaks a reference. The admin API always sets a
+  /// real slug; the `cuid()` default is only a floor so a direct insert that
+  /// omits it still gets a unique key.
+  key          String       @unique @default(cuid())
+  title        String
+  courier      String?
+  description  String?
+  mediaAssetId String?      @map("media_asset_id")
+  /// Kept for display/back-compat; behaviour now comes from the flags below,
+  /// not from branching on this literal (T29.21, defect 6 — the same move
+  /// T29.13 made for OrderStatus).
+  deliveryType DeliveryType @default(HOME_DELIVERY) @map("delivery_type")
+
+  /// What the method NEEDS and DOES, as data (defect 6):
+  requiresAddress        Boolean @default(true) @map("requires_address")
+  requiresPickupLocation Boolean @default(false) @map("requires_pickup_location")
+  requiresSlot           Boolean @default(false) @map("requires_slot")
+  producesShipment       Boolean @default(true) @map("produces_shipment")
+  chargesRate            Boolean @default(true) @map("charges_rate")
+
+  /// The tax class the FEE is charged under; null = the order's default class.
+  taxClassKey String? @map("tax_class_key")
+  /// The gate + rate rules, `[{ type, config }]`, validated against the
+  /// shipping rule registry on write (T29.21).
+  rules       Json    @default("[]")
+  /// Caps how many home offers this method surfaces (replaces MAX_HOME_OFFERS).
+  maxOffers   Int?    @map("max_offers")
+
+  /// An M9 form whose fields this method asks at checkout (T29.22). Its answers
+  /// are validated by the form engine and snapshotted onto the order — a second
+  /// field system was deliberately NOT built. Null = no extra questions.
+  formId String? @map("form_id")
+
+  enabled   Boolean @default(true)
+  sortOrder Int     @default(0) @map("sort_order")
+
+  rates        ShippingRate[]
+  /// Delivery-window rules (T29.22); 1:1, absent = no calendar (behaves as today).
+  windowConfig ShippingWindowConfig?
+  slots        ShippingSlot[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("shipping_methods")
+}
+
+/// The delivery-window calendar for a method (M29 T29.22) — the fields of
+/// Quark's بازه‌های تحویل screen. Consumed by the pure `resolveBookableDates`.
+model ShippingWindowConfig {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+
+  id       String         @id @default(cuid())
+  methodId String         @unique @map("method_id")
+  method   ShippingMethod @relation(fields: [methodId], references: [id], onDelete: Cascade)
+
+  /// Preparation days before the earliest bookable date (0 = same day).
+  leadDays       Int      @default(0) @map("lead_days")
+  /// How far ahead booking is open, from today.
+  maxAdvanceDays Int      @default(14) @map("max_advance_days")
+  /// Weekdays the courier does not deliver, 0=Sunday … 6=Saturday.
+  closedWeekdays Int[]    @map("closed_weekdays")
+  /// Specific closed dates, ISO `yyyy-mm-dd`.
+  holidays       String[]
+  /// `HH:MM` in `timezone`, past which today no longer counts as a prep day.
+  cutoffTime     String?  @map("cutoff_time")
+  /// IANA timezone the rules are read in, e.g. `Europe/Rome`.
+  timezone       String   @default("UTC")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("shipping_window_configs")
+}
+
+/// A bookable time band on a method's delivery days (M29 T29.22). It applies to
+/// every date the calendar returns; capacity is spent per (slot, date), counted
+/// from `SlotBooking` rows — never a cached counter, so it cannot drift.
+model ShippingSlot {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+
+  id       String         @id @default(cuid())
+  methodId String         @map("method_id")
+  method   ShippingMethod @relation(fields: [methodId], references: [id], onDelete: Cascade)
+
+  label     String? // optional display, e.g. "Morning"
+  startTime String  @map("start_time") // "HH:MM"
+  endTime   String  @map("end_time") // "HH:MM"
+  /// How many orders may take this band on a single date.
+  capacity  Int
+  enabled   Boolean @default(true)
+  sortOrder Int     @default(0) @map("sort_order")
+
+  bookings SlotBooking[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([methodId])
+  @@map("shipping_slots")
+}
+
+enum SlotBookingStatus {
+  BOOKED
+  RELEASED
+}
+
+/// One order's claim on a (slot, date) seat (M29 T29.22). Bound to its order, so
+/// a client can never book a seat it did not pay for (AC8); cancelling the order
+/// flips it RELEASED and frees the seat (AC5). One booking per order.
+model SlotBooking {
+  id       String       @id @default(cuid())
+  slotId   String       @map("slot_id")
+  slot     ShippingSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  /// The delivery date this seat is on, ISO `yyyy-mm-dd`.
+  slotDate String       @map("slot_date")
+
+  orderId String @unique @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  status     SlotBookingStatus @default(BOOKED)
+  releasedAt DateTime?         @map("released_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([slotId, slotDate, status])
+  @@map("slot_bookings")
+}
+
+model ShippingRate {
+  id String @id @default(cuid())
+
+  methodId String         @map("method_id")
+  method   ShippingMethod @relation(fields: [methodId], references: [id], onDelete: Cascade)
+  zoneId   String         @map("zone_id")
+  zone     ShippingZone   @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  /// The flat fee for this (method, zone), in the minor unit of `currencyCode`
+  /// (T29.21 — was `price_cents`, an implied-EUR integer). A rate authored in
+  /// another currency is converted to the order's at quote time and flagged
+  /// approximate, exactly as a price is (T29.9).
+  amountMinor  Int    @map("amount_minor")
+  currencyCode String @default("EUR") @map("currency_code")
+
+  @@unique([methodId, zoneId])
+  @@index([zoneId])
+  @@map("shipping_rates")
+}
+
+/// A configured carrier account (M29 T29.23). `providerKey` names the
+/// `ShippingProvider` that drives it (`manual` is the only built-in); the
+/// integration itself is deliberately NOT implemented — this is the seam. The
+/// `credentials` are secret-box blobs, never returned by any endpoint.
+model ShippingCarrier {
+  id          String  @id @default(cuid())
+  /// Stable slug a `provider_quote` rule and a shipment reference.
+  key         String  @unique
+  name        String
+  /// Which registered provider drives this carrier; `manual` by default.
+  providerKey String  @default("manual") @map("provider_key")
+  enabled     Boolean @default(true)
+  /// Encrypted credential blobs `{ field: secretBoxBlob }` — write-only (AC7).
+  credentials Json?
+  /// Non-secret provider settings (e.g. a service allow-list).
+  settings    Json    @default("{}")
+  sortOrder   Int     @default(0) @map("sort_order")
+
+  shipments Shipment[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("shipping_carriers")
+}
+
+enum ShipmentStatus {
+  PENDING
+  LABEL_PURCHASED
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+
+/// A parcel dispatched for an order (M29 T29.23). An order may have several —
+/// split shipments (AC5). The carrier/provider keys are SNAPSHOTTED so a deleted
+/// carrier leaves its shipments intact and readable (AC9).
+model Shipment {
+  id          String           @id @default(cuid())
+  orderId     String           @map("order_id")
+  order       Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  carrierId   String?          @map("carrier_id")
+  carrier     ShippingCarrier? @relation(fields: [carrierId], references: [id], onDelete: SetNull)
+  /// Snapshot of the carrier + provider at creation, so history survives a delete.
+  carrierKey  String?          @map("carrier_key")
+  providerKey String           @default("manual") @map("provider_key")
+
+  status       ShipmentStatus @default(PENDING)
+  trackingCode String?        @map("tracking_code")
+  trackingUrl  String?        @map("tracking_url")
+  labelUrl     String?        @map("label_url")
+  costMinor    Int?           @map("cost_minor")
+  currencyCode String?        @map("currency_code")
+
+  /// Idempotency key for `effect.create_shipment` — the same transition run twice
+  /// creates exactly one shipment (AC4), the way the T29.15 grants dedupe.
+  dedupeKey String? @unique @map("dedupe_key")
+
+  shippedAt   DateTime? @map("shipped_at")
+  deliveredAt DateTime? @map("delivered_at")
+
+  items  ShipmentItem[]
+  events TrackingEvent[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([orderId])
+  @@index([carrierId])
+  @@map("shipments")
+}
+
+/// Which order lines (and how many) travel in a shipment (M29 T29.23) — the unit
+/// that makes a partial shipment representable (AC5).
+model ShipmentItem {
+  id          String    @id @default(cuid())
+  shipmentId  String    @map("shipment_id")
+  shipment    Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  orderLineId String    @map("order_line_id")
+  orderLine   OrderLine @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  quantity    Int       @default(1)
+
+  @@index([shipmentId])
+  @@map("shipment_items")
+}
+
+/// A tracking checkpoint on a shipment (M29 T29.23). For a live provider these
+/// arrive from `track()`; for `manual` they are entered by an admin. `raw` keeps
+/// the provider payload for audit and must never carry a secret.
+model TrackingEvent {
+  id          String   @id @default(cuid())
+  shipmentId  String   @map("shipment_id")
+  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  /// Provider-native status string, kept verbatim (not an enum — providers differ).
+  status      String
+  description String?
+  location    String?
+  occurredAt  DateTime @map("occurred_at")
+  raw         Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([shipmentId])
+  @@map("tracking_events")
+}

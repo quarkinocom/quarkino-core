@@ -1,0 +1,50 @@
+/** English catalog — admin (bulk / saved views) (M27 T27.9 batch D). */
+export const enAdmin: Readonly<Record<string, string>> = {
+  "admin.provide_at_least_one_id": "Provide at least one id.",
+  "admin.saved_view_query_is_too_large": "Saved view `query` is too large.",
+  "admin.saved_view_not_found": "Saved view not found.",
+  // A report favourite names a report the caller may run (#406). One message
+  // for "no such report" and "not yours to run", as the report catalogue hides both.
+  "admin.saved_view_report_unknown": "There is no report with this key that you can run.",
+  "admin.only_the_owner_may_modify_a": "Only the owner may modify a saved view.",
+  "admin.a_saved_view_needs_a_name": "A saved view needs a name.",
+  "admin.a_saved_view_with_that_name": "A saved view with that name already exists.",
+  "admin.params_status_must_be_a_status": "`params.status` must be a status key.",
+  "admin.params_status_must_be_a_valid": "`params.status` must be a valid order status.",
+  "admin.params_status_must_be_a_valid_2": "`params.status` must be a valid submission status.",
+  "admin.unknown_resource": 'Unknown resource: "{resource}"',
+  "admin.missing_capability_resource": 'Missing capability for resource "{resource}".',
+  "admin.unknown_action": 'Unknown action "{action}" for resource "{resource}".',
+  "admin.missing_capability_action": 'Missing capability for action "{action}".',
+  "admin.unknown_nav_item": 'Unknown or forbidden nav item: "{key}"',
+  "admin.unknown_nav_group": 'Unknown nav group: "{group}"',
+  "admin.too_many_ids": "Too many ids (max {max}).",
+  "admin.selection_not_visible": "Selection contains {count} record(s) you may not see.",
+  "role.not_found": "Role not found.",
+  "role.key_already_exists": 'A role with the key "{key}" already exists.',
+  "role.unknown_capability": "Unknown capability: {capabilities}",
+  // #989 \u2014 one capability, named twice with two scopes. Refused rather than
+  // resolved: the primary key is the capability, so only one row can exist.
+  "role.capability_granted_twice":
+    "Each capability may be granted once. Granted more than once: {capabilities}",
+  "role.unknown_role": "Unknown role: {roles}",
+  "role.still_assigned":
+    "This role is still held by {count} account(s). Pass `reassignTo` to move them to another role first.",
+  "role.system_role_cannot_be_deleted":
+    "A system role cannot be deleted — it is provisioned by the instance.",
+  "role.reassignment_target_not_found": "The role to reassign holders to was not found.",
+  "role.cannot_reassign_to_itself": "A role cannot be reassigned to itself.",
+  "role.cannot_grant_capability_you_lack":
+    "You cannot grant a capability you do not hold yourself: {capabilities}",
+  "role.cannot_act_on_role_at_or_above_your_level":
+    'You cannot act on the role "{role}" — it ranks at or above your own.',
+  "role.system_role_cannot_be_rekeyed":
+    "A system role's key cannot be changed — code and seeds address it by key.",
+  "role.would_lock_the_instance_out":
+    "Refused: this change would leave no account able to administer the instance.",
+  "impersonation.not_permitted_against_this_account": "You may not sign in as this account.",
+  "role.assignment_not_found": "This account does not hold that role.",
+  "audit.log_not_found": "That audit entry does not exist.",
+  "privacy.requests_instance_only":
+    "Privacy requests are the whole instance's. Act in the instance's own organisation to read them.",
+};

@@ -1,0 +1,24 @@
+meta {
+  name: One delivery with each try at it
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/admin/notifications/deliveries/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/notifications/deliveries/{id}
+  Tier: authenticated-read · Auth: admin
+}

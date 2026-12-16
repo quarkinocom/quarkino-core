@@ -1,0 +1,20 @@
+meta {
+  name: This operator's own saved column sets
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/export-presets/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/export-presets/
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,283 @@
+// ---------------------------------------------------------------------
+// Coupon (M5) — a rule-based, extensible discount code. `rules` is an ordered
+// list of { type, config } evaluated by the coupon engine (a registry of gate
+// + effect handlers). `timesUsed` is the global redemption count, incremented
+// only on a completed order (M6); per-customer counts come from order history.
+// One coupon per cart. See docs/milestones/M5-cart-and-coupons.md.
+// ---------------------------------------------------------------------
+
+model Coupon {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id String @id @default(cuid())
+
+  code        String  @unique // stored upper-cased for case-insensitive matching
+  description String?
+  isActive    Boolean @default(true) @map("is_active")
+
+  /// The fallback terms, read by `coupon-cart.service.ts::resolveRules` when —
+  /// and ONLY when — this coupon's rulebook has no published version (#830).
+  ///
+  /// 🔴 This comment said "read by NOTHING", and that sentence is what made
+  /// `PATCH /admin/coupons/{id} { rules }` look harmless: the write answers 200
+  /// and reaches nothing the moment a version is published, which cost a
+  /// measured 50%-instead-of-5% discount for as long as nobody noticed. The
+  /// endpoint refuses that PATCH now, and
+  /// `test/endpoint/_meta/coupon-rules-readers.test.ts` pins the reader set, so
+  /// "the column is dead, drop it" is a failing test rather than an outage.
+  ///
+  /// Kept rather than dropped so the migration that introduced rulebooks loses
+  /// nothing if it is rolled back; the release that removes it is the one that
+  /// makes this irreversible.
+  rules     Json @default("[]") // [{ type, config }]
+  timesUsed Int  @default(0) @map("times_used")
+
+  /// The rulebook this code is backed by (M55 T55.4a).
+  ///
+  /// NOT NULL, and made so in the same migration that backfilled it: a
+  /// nullable foreign key everything assumes is populated is a null check in
+  /// every reader forever. `Restrict` rather than `Cascade` — deleting a
+  /// rulebook that codes still point at would silently unback them.
+  rulebookId String         @map("rulebook_id")
+  rulebook   CouponRulebook @relation(fields: [rulebookId], references: [id], onDelete: Restrict)
+
+  carts       CartCoupon[]
+  redemptions CouponRedemption[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([rulebookId])
+  @@map("coupons")
+}
+
+/// A promotion's rules, edited once and worn by many codes (M55 T55.4a, D-2).
+///
+/// ## Why the rules left the coupon
+///
+/// `Coupon.rules` is inline, so fifty influencer codes are fifty copies of one
+/// promotion and a running campaign cannot be edited without editing fifty
+/// rows one at a time. Worse, editing them at all rewrites the reasoning behind
+/// every order those codes ever discounted (#687) — there was nothing for a
+/// redemption to point AT.
+///
+/// So the rulebook holds what an operator edits (`draftRules`) and the version
+/// rows hold what anybody can redeem. Publishing is the only act that moves
+/// money, and it is the only act that creates a version.
+model CouponRulebook {
+  /// The organisation that owns this row. Every coupon referencing it must
+  /// carry the same one — enforced at the repository (T55.4a AC5), because a
+  /// foreign key cannot express "the same value as this other column".
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id String @id @default(cuid())
+
+  name String
+
+  /// What the operator is editing. Changing it is free and changes nothing
+  /// anybody can redeem, which is exactly why publishing is a separate
+  /// permission from editing.
+  draftRules Json @default("[]") @map("draft_rules")
+
+  /// The saved view an operator is authoring the audience from (M55 T55.4e).
+  ///
+  /// A REFERENCE while drafting and nothing more: publishing copies the view's
+  /// resolved query onto the version, and the version never reads this again.
+  /// `SetNull` because `SavedView.owner` is `onDelete: Cascade` — a departing
+  /// operator takes their views with them, and a promotion that stopped working
+  /// because somebody left is the failure D-3 exists to prevent. A published
+  /// audience survives all of it; only the DRAFT loses its pointer.
+  draftAudienceViewId String?    @map("draft_audience_view_id")
+  draftAudienceView   SavedView? @relation(fields: [draftAudienceViewId], references: [id], onDelete: SetNull)
+
+  /// The version every code backed by this rulebook currently evaluates
+  /// against. Null before the first publish: a rulebook with no published
+  /// version is a promotion nobody can redeem yet, which is a real state and
+  /// not an error.
+  publishedVersionId String?                @unique @map("published_version_id")
+  publishedVersion   CouponRulebookVersion? @relation("PublishedVersion", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+
+  versions    CouponRulebookVersion[] @relation("RulebookVersions")
+  coupons     Coupon[]
+  redemptions CouponRedemption[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([draftAudienceViewId])
+  @@map("coupon_rulebooks")
+}
+
+/// One published, IMMUTABLE state of a rulebook (M55 T55.4a).
+///
+/// This row is what a redemption points at, which is what turns the freeze into
+/// a foreign key rather than a blob (#687). Nothing updates `rules` after a
+/// version is published — the repository refuses it by name — because an order
+/// placed under version 1 must still be explainable by reading version 1.
+model CouponRulebookVersion {
+  /// Its own column rather than a join through the rulebook: this row is read
+  /// on the redemption path, and a narrowing that needs a join is a narrowing
+  /// somebody eventually writes without.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id String @id @default(cuid())
+
+  rulebookId String         @map("rulebook_id")
+  rulebook   CouponRulebook @relation("RulebookVersions", fields: [rulebookId], references: [id], onDelete: Cascade)
+
+  /// 1, 2, 3 … per rulebook. Unique with the rulebook, so two concurrent
+  /// publishes cannot both claim a number.
+  version Int
+
+  rules Json @default("[]")
+
+  /// The audience frozen with the rules (T55.4e). Null for a rulebook open to
+  /// everyone. It names a SEGMENT and never a person, which is what keeps this
+  /// model `holds: "none"`.
+  audienceQuery Json? @map("audience_query")
+
+  publishedAt       DateTime @default(now()) @map("published_at")
+  /// Who published it. `SetNull`: the version survives the operator, but stops
+  /// naming them the moment they are gone.
+  publishedByUserId String?  @map("published_by_user_id")
+  publishedBy       User?    @relation(fields: [publishedByUserId], references: [id], onDelete: SetNull)
+
+  publishedAsCurrentFor CouponRulebook? @relation("PublishedVersion")
+  cartRedemptions       CartCoupon[]
+  orderRedemptions      OrderCoupon[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([rulebookId, version])
+  @@index([organizationId])
+  @@index([rulebookId, publishedAt])
+  @@map("coupon_rulebook_versions")
+}
+
+// =============================================================================
+// Wave 3 W3.10 (#829) — the redemption ledger
+// =============================================================================
+
+/// Where one redemption is in its life (#829).
+///
+/// `HELD` **and** `CONFIRMED` both count against a cap; `RELEASED` does not.
+/// That is the whole arithmetic, and it is the reason this enum has three
+/// members rather than a boolean: a use that is spoken for but not yet paid is
+/// neither available nor spent, and every previous attempt to describe it with
+/// two states put it on the wrong side of one of the two questions.
+enum CouponRedemptionStatus {
+  HELD
+  CONFIRMED
+  RELEASED
+}
+
+/// One order's claim on one coupon's redemption budget (#829, W3.10).
+///
+/// ## What this replaces, and why the earlier decision was reversed
+///
+/// D50.2 said there would be no such table: both caps derived their counts from
+/// PAID orders carrying the code, so detaching the code restored the count in
+/// one write with nothing to reconcile. That reasoning was sound and it had one
+/// hole — **a count derived from a table cannot be claimed**. The gate read the
+/// count, the checkout wrote the order, and the two were different
+/// transactions, so two concurrent redemptions of the last use both passed
+/// (#829). There is no lock to take on a `count(*)`, and no constraint that
+/// refuses an N+1st row that duplicates nothing.
+///
+/// A row per redemption is a thing that can be locked, claimed and released.
+/// The cost is real and is named here rather than discovered later: the order's
+/// `coupon_code`, this ledger and `Coupon.timesUsed` now describe one fact in
+/// three places. **The ledger is the only one anything gates on.**
+///
+/// ## 🔴 A ledger alone does not close the race
+///
+/// "At most N" is not expressible as a unique constraint — an N+1st row is not
+/// a duplicate of anything — so the insert is still guarded by a lock. The lock
+/// is on the RULEBOOK, not the coupon: a campaign-scoped cap (M55 T55.4d) spans
+/// every code on the rulebook, and locking one coupon row would let two
+/// different codes race past it untouched. Every coupon belongs to exactly one
+/// rulebook, so one lock covers all four caps. See
+/// `src/services/coupon/redemption.service.ts`.
+///
+/// ## Why HELD counts, and what that obliges
+///
+/// Before this, an unpaid order consumed nothing: the counts read PAID. The
+/// moment a HELD row counts, an abandoned checkout holds a use **forever**, and
+/// a single-use campaign dies on the first abandoned tab. The `expire_unpaid`
+/// transition and its sweep are not an improvement attached to this table; they
+/// are what makes it safe, which is why the owner's decision contained both.
+model CouponRedemption {
+  /// The organisation that owns this row. Always the coupon's own, and read
+  /// from the coupon rather than from the request: a storefront checkout has no
+  /// acting organisation (#707).
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id String @id @default(cuid())
+
+  /// `Cascade`, deliberately, and it is a behaviour change worth stating.
+  ///
+  /// Today a deleted coupon leaves its paid orders carrying the code as a bare
+  /// string, so re-creating a code inherits every redemption ever made against
+  /// the old one — the count is by VALUE. Keyed on the row instead, a deleted
+  /// code takes its budget with it and a re-created one starts fresh, which is
+  /// what an operator who deleted a code means. `Restrict` was the alternative
+  /// and was rejected: it would turn `DELETE /admin/coupons/{id}` into a 500 on
+  /// any code anybody had used, which is a worse answer than either.
+  couponId String @map("coupon_id")
+  coupon   Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  /// The campaign, denormalised so the campaign-wide count is one indexed read
+  /// and not a join. The same choice `CouponRulebookVersion.organizationId`
+  /// makes, for the same reason: this column is read on the redemption path,
+  /// and a narrowing that needs a join is a narrowing somebody eventually
+  /// writes without.
+  ///
+  /// It must always equal `coupon.rulebookId`; the claim is the only writer and
+  /// reads it from the coupon it just locked.
+  rulebookId String         @map("rulebook_id")
+  rulebook   CouponRulebook @relation(fields: [rulebookId], references: [id], onDelete: Cascade)
+
+  /// `Cascade` on the `OrderCoupon` precedent: the claim has no life of its own
+  /// away from the order that made it, and an order that ceased to exist never
+  /// spent anything.
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  /// Who spent it. Null for a guest checkout, which is why the per-customer
+  /// caps refuse a guest outright rather than counting one.
+  ///
+  /// Denormalised rather than joined through the order for the reason above,
+  /// and `Restrict` rather than the order's `SetNull`: this row is the evidence
+  /// behind a per-customer refusal, exactly like `MembershipTrial.userId`, and
+  /// nulling it would hand the entitlement back. An erasure scrubs the account
+  /// to a tombstone and leaves this standing.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  status CouponRedemptionStatus @default(HELD)
+
+  heldAt      DateTime  @default(now()) @map("held_at")
+  confirmedAt DateTime? @map("confirmed_at")
+  releasedAt  DateTime? @map("released_at")
+
+  /// One claim per code per order. Not the cap — that cannot be a constraint —
+  /// but it does make the claim itself idempotent, so a retried checkout on the
+  /// same order cannot spend two uses.
+  @@unique([orderId, couponId])
+  /// The four counting reads, in the order the claim takes them.
+  @@index([couponId, status])
+  @@index([couponId, userId, status])
+  @@index([rulebookId, status])
+  @@index([rulebookId, userId, status])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("coupon_redemptions")
+}

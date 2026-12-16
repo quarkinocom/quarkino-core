@@ -1,0 +1,16 @@
+// FIXTURE — a write endpoint whose semantics are a query (#1055, #1066). It
+// reads nothing back because there is nothing to read back, and it carries no
+// round-trip marker at all, so the ONLY thing that can excuse it is the
+// declaration in `post-as-query.ts`. Swap the id for an undeclared write and
+// the same file must fail; that pair is the whole point of the fixture.
+describe("POST /orders/lookup — a guest finds their order by number and email", () => {
+  it("200 — the matching pair returns the order and its tracker", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/orders/lookup",
+      payload: { orderNumber: "QC-1001", email: "buyer@example.com" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().order.number).toBe("QC-1001");
+  });
+});

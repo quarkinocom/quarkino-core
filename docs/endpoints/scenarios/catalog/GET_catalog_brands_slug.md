@@ -1,0 +1,45 @@
+---
+id: GET /catalog/brands/{slug}
+auth: public
+feature: "—"
+test: test/endpoint/public/catalog.test.ts
+dependsOn:
+  - GET /catalog/brands
+settings: []
+i18n: n/a
+notes: "🔴 A membership list is the third place the visibility rule has to hold, and the one it is most often forgotten in."
+---
+
+# GET /catalog/brands/{slug} — scenarios
+
+- **Auth:** public
+- **Depends on:** `GET /catalog/brands`
+- **Test:** `test/endpoint/public/catalog.test.ts`
+
+## The third place the same rule has to hold
+
+A draft product must be absent from the list, uncounted in the facets, and absent from **its brand's
+page**. The third is the one that goes wrong, because a membership query is usually written after the
+main list and reads as a different problem — "which products belong to this brand" rather than "which
+products may a visitor see".
+
+The scenario asserts the published sibling is present alongside, so "the draft is absent" is not
+satisfied by an empty response. Sabotaging the catalogue's `status` predicate turns this red together
+with the list and facet scenarios, which is the evidence that all three read the same rule.
+
+## A house with nothing to show is a 200
+
+An empty brand page is an empty list with `total: 0`, not a 404. The house exists; it simply has
+nothing in stock, and a 404 would send a shopper following a navigation link to an error page.
+
+| #   | Given / When                              | Then                                                  | Class    |
+| --- | ----------------------------------------- | ----------------------------------------------------- | -------- |
+| S23 | a published product under the house       | 200; the brand and its products, with paging metadata | happy    |
+| S24 | 🔴 a draft product beside a published one | only the published one, and `total: 1` — AC 4         | happy    |
+| S25 | an unknown slug                           | 404 in the standard envelope                          | notfound |
+| S26 | a published house with nothing in stock   | 200 with an empty list — not a 404                    | list     |
+
+**Not applicable:** `validation` (a slug and paging), `round-trip` (read-only), `unauth` and
+`forbidden` (public), `conflict`, `ownership`, `feature-gate`, `locale`, `pii` (the products carry no
+user; the leak assertion lives on the product list, which serves the same card projection),
+`ratelimit` (app default).

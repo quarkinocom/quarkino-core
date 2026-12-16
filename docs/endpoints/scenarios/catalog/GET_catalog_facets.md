@@ -1,0 +1,114 @@
+---
+id: GET /catalog/facets
+auth: public
+feature: "—"
+test: test/endpoint/public/catalog.test.ts
+dependsOn:
+  - GET /catalog/products
+settings: []
+i18n: n/a
+notes: "A facet count is a promise about a list. The scenario compares every value against the list it produces, not one."
+---
+
+# GET /catalog/facets — scenarios
+
+- **Auth:** public
+- **Depends on:** `GET /catalog/products`
+- **Test:** `test/endpoint/public/catalog.test.ts`
+
+## A count is a promise, and it is checked against what it promises
+
+"Black (12)" tells a shopper that clicking it shows twelve bags. If it shows eleven, the shop looks
+broken in the specific way that makes people stop trusting the filters — and nothing in the response
+is wrong on its own. The count is right about _something_; it is just not right about the list.
+
+So the scenario does not check a count. It takes **every facet value the endpoint returned**, applies
+it as a filter, and asserts the list's `total` equals the count claimed — with a non-vacuity check
+that at least four values were actually compared, since an empty facet set satisfies the loop
+trivially.
+
+The same again with a filter already applied, which is the case that catches the two queries drifting
+apart: the aggregation and the list must narrow together.
+
+## Why they agree today
+
+`facetProducts` and `searchProducts` both call `buildWhere(filters)`. There is one description of the
+predicate, so there is nothing to drift. The facet dimensions come from the filter registry rather
+than a second list beside it — the module comment records that a previous version kept
+`FACET_DIMENSIONS` next to `buildWhere`, which is two descriptions of the same columns and drifts in
+the direction that produces a count nobody can reconcile.
+
+That is worth knowing before somebody optimises one of the two queries. Sabotaging the facet's
+`where` to ignore the applied filters turns the filtered-count scenario red; adding one to every
+count turns three red.
+
+## Empty is a shape, not an absence
+
+A filter matching nothing returns every facet family present and empty — `brand: []`,
+`availability: []`, and each of the product type's facet fields under `attributes` with
+`options: []` — rather than the families disappearing. A storefront renders its filter panel from this
+response, and a missing key is a panel that loses its controls the moment a search returns nothing,
+which is exactly when a shopper wants to widen it.
+
+It is also the aggregation most likely to throw. An empty `GROUP BY` over an empty set is fine; a
+`rows[0]!` beside it is not, and this is where such a thing would live.
+
+## The visibility rule has to be applied twice
+
+A draft must not be counted. That is the same rule as the list's, applied in a second query — and it
+is the place it is most often forgotten, because the leak shows as a **number** rather than as a
+product. Nobody looking at "Black (2)" sees the draft; they see a count that is one too high, which
+reads as a caching problem.
+
+| #   | Given / When                                                                                        | Then                                                                                                                                                                | Class      |
+| --- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S11 | 🔴 three products across two colours and two materials                                              | every facet value's count equals the `total` of the list it produces — AC 2                                                                                         | happy      |
+| S12 | 🔴 the same, with a colour already applied                                                          | the material counts still equal their lists — the two queries narrow together — AC 2                                                                                | happy      |
+| S13 | 🔴 a filter matching nothing                                                                        | 200 with every family present and empty, never a 500 — AC 1                                                                                                         | list       |
+| S14 | 🔴 a draft beside a published sibling                                                               | the colour count is 1, not 2 — the rule holds in the aggregation too — AC 4                                                                                         | happy      |
+| S15 | an unknown sort, an unknown field                                                                   | 400, the same refusals as the list                                                                                                                                  | validation |
+| S33 | Persian labels written for the colour field and one of its options, read with `Accept-Language: fa` | the field's and the option's labels in Persian, an untranslated option under its own text, the values unchanged; the English read is a separate cache entry (#1286) | locale     |
+
+## 🔴 One scan, and a cache the sidebar is served from (#1138)
+
+#1134 measured this route at **578 ms p95** against tier 1's 50. It counted each dimension with its
+own `GROUP BY`: six queries, one after another, each reading every matching product document again,
+about 40 ms each at 2 006 products. Now:
+
+- **One scan.** `jsonb_to_record` parses each document once into the columns the facets read, and a
+  `VALUES` row per dimension groups them in one pass: 29 ms of SQL for all six. The registry carries
+  each facet's `jsonKey` for this, because the six `data->>'…'` expressions in the same scan
+  measured 114 ms: each `->>` detoasts the document again. Held by `product-query.test.ts`: one
+  query however many dimensions, and every count equal to an oracle computed from the rows.
+- **A cache** (`catalog-facets-cache.ts`), keyed by the filters, the reader's entitlement keys and
+  the storefront, so one audience's counts are never another's. An entry write bumps its generation
+  inside `bustContentPagesForEntry`, the call every entry write already makes, so a product made
+  members-only stops being counted on the next request. The writes that bust nothing (a
+  reservation moving `availability`, an import) are bounded by its 60 s TTL. Held by
+  `catalog-facets-cache.test.ts`.
+
+The committed record is the cached sidebar, which is what a shopper on a category meets. The cold
+computation is in its note.
+
+**Not applicable:** `round-trip` (read-only), `unauth` and `forbidden` (public), `notfound` (takes no
+id), `conflict`, `ownership`, `feature-gate`, `pii` (the response is
+values and integers — it carries no user, which is why the leak assertion lives on the list),
+`ratelimit` (app default).
+
+## A variant option as a facet (M79 IDEA-79.1, #1346)
+
+A field may be both a variant option and a facet. A product sold by variant keeps an option's value
+on its variants, so it is matched, and counted, there: when **one** variant on sale and **in stock**
+has every chosen option. In stock, because this is the one place a card cannot say it: a product's
+own availability is the best of its variants, and reads `in_stock` while the size asked for is gone.
+A product without variants is matched on its own document, as on any facet field; one with variants
+never is, whatever an operator left in the field. A count is the list's total for that value, under
+whatever else is chosen. Held in `test/endpoint/public/product-variants.test.ts`.
+
+| #   | Given / When                                                               | Then                                                                   | Class |
+| --- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----- |
+| F1  | a shirt: S and L in stock, M with none; then L retired                     | `size:s` and `size:l` list it, `size:m` does not; retired, `size:l` no | happy |
+| F2  | a coat in black M and red L; `size:m` with `colour:red`                    | nothing: two options are one variant's                                 | happy |
+| F3  | a one-off whose document says M; a shirt whose document says M, M sold out | `size:m` lists the one-off alone                                       | happy |
+| F4  | the three together; the counts, alone and under `colour:red` and `size:l`  | each count equals the list's total for that value                      | happy |
+| F5  | a facet that is not an option, on a product with variants                  | read from the document, beside the option read from the variants       | happy |

@@ -1,0 +1,342 @@
+// ---------------------------------------------------------------------
+// M37 — Change history, timeline, remarks and labels.
+//
+// One block, appended, so a milestone built beside another one merges by
+// addition rather than by reordering somebody else's models.
+// ---------------------------------------------------------------------
+
+/// Who made a change (M37 T37.1a).
+///
+/// `SYSTEM` is a named sentinel rather than a null actor, which is the whole
+/// point: the precedent this generalises from recorded WHAT changed and never
+/// WHO, and "who" is the question that actually gets asked. A worker writes
+/// `SYSTEM` with the sentinel id; nothing writes null, because the column
+/// cannot hold one.
+enum ChangeActorKind {
+  ADMIN
+  CUSTOMER
+  SYSTEM
+  /// An operator acting AS a customer. `actorId` stays the customer, and
+  /// `impersonatorId` names the operator who is answerable (M34 T34.1d).
+  IMPERSONATED
+
+  @@map("change_actor_kind")
+}
+
+/// What the change did to the record.
+enum ChangeOperation {
+  CREATE
+  UPDATE
+  DELETE
+  /// A restore is recorded as a NEW change, never as an erasure of history
+  /// (T37.1d) — so it needs its own operation to be distinguishable from the
+  /// ordinary edit that happens to write the same values.
+  RESTORE
+
+  @@map("change_operation")
+}
+
+/// One logical save of one tracked record (M37 T37.1a).
+///
+/// Deliberately NOT `AuditLog`. That table was built to hold ids and never
+/// values, and its own comment says so; a field-level history holds values by
+/// definition, so it gets its own table with its own sensitivity rules rather
+/// than quietly withdrawing a promise the audit log made (D37.3). The timeline
+/// reads both and merges neither.
+///
+/// ## Growth, and what the indexes are for
+///
+/// This is the table that will be largest. Three reads are supported and each
+/// has an index: a record's own history — `(target_type, target_id,
+/// occurred_at)`, which is the read the panel makes and the one AC4 pins; one
+/// save's fields, by `batch_id`; and what an operator did, by
+/// `(actor_id, occurred_at)`.
+///
+/// Declarative partitioning is deliberately NOT used yet. Postgres cannot
+/// partition on `target_type` without making it part of the primary key, which
+/// would change every foreign key and every read for a benefit that only
+/// appears at a volume this instance has not reached. The composite index
+/// answers the panel's read at any size; partitioning is the next step when
+/// the write rate — not the row count — makes it one, and `retention.md`
+/// records that this table is `retained` so nothing will quietly delete its
+/// way out of the problem instead.
+model ChangeRecord {
+  id String @id @default(cuid())
+
+  /// One save. Six fields changed together are one batch with six field rows,
+  /// not six unrelated records — without it a history reads as noise.
+  batchId String @map("batch_id")
+
+  /// The tracked model's registry key (`services/history/registry.ts`) and the
+  /// row's id. Polymorphic, like `audit_logs`: the alternative is one history
+  /// table per tracked model, which is the same table copied six times.
+  targetType String @map("target_type")
+  targetId   String @map("target_id")
+
+  operation ChangeOperation @default(UPDATE)
+
+  /// Required. A null actor is impossible at the database level (AC1).
+  actorId   String          @map("actor_id")
+  actorKind ChangeActorKind @map("actor_kind")
+
+  /// The operator answerable when this happened inside a support session.
+  /// Null for the overwhelming majority of rows, and that null is the flag.
+  impersonatorId String? @map("impersonator_id")
+
+  occurredAt DateTime @default(now()) @map("occurred_at")
+
+  fields ChangeField[]
+
+  @@index([targetType, targetId, occurredAt])
+  @@index([batchId])
+  @@index([actorId, occurredAt])
+  @@map("change_records")
+}
+
+/// One field that changed, inside one save (M37 T37.1a).
+///
+/// A row per field rather than a serialized blob. The precedent stored
+/// `changed_items` as text, which is the same anti-pattern as a permit string:
+/// it cannot be filtered, cannot be indexed, and has to be parsed by every
+/// reader before it means anything.
+model ChangeField {
+  id             String       @id @default(cuid())
+  changeRecordId String       @map("change_record_id")
+  record         ChangeRecord @relation(fields: [changeRecordId], references: [id], onDelete: Cascade)
+
+  /// The column name as the tracked model declares it.
+  field String
+
+  /// The values, as text, or null when they were not recorded.
+  ///
+  /// Null is ambiguous on its own — a field genuinely set to null looks like a
+  /// field whose values were withheld — so `valuesRecorded` disambiguates it
+  /// rather than leaving a reader to guess.
+  oldValue String? @map("old_value")
+  newValue String? @map("new_value")
+
+  /// False when the field's sensitivity says "changed, and no values" (T37.1c).
+  /// The DEFAULT in the registry is the closed one; this column records what
+  /// was actually done, so a widened classification does not retroactively
+  /// claim values that were never captured.
+  valuesRecorded Boolean @default(true) @map("values_recorded")
+
+  /// The stored value was longer than the cap and is a bounded prefix.
+  ///
+  /// A history row must not be able to be a megabyte: a long-text field edited
+  /// in a loop would otherwise make this table larger than the data it
+  /// describes. Recorded rather than silent, so a diff can say so instead of
+  /// showing a truncated value as if it were the whole one.
+  truncated Boolean @default(false)
+
+  @@index([changeRecordId, field])
+  @@map("change_fields")
+}
+
+/// A thing that happened to a record (M37 T37.2a).
+///
+/// Generalised from the order workflow, which already had exactly this and
+/// works: `OrderState`, `OrderTransition` and `OrderEvent` driven by a
+/// data-driven engine. What it lacked was a way for anything ELSE — a content
+/// entry, a case, a claim — to record "this happened to it".
+///
+/// ## Adapted, never migrated (D37.4)
+///
+/// `OrderEvent` and `OrderTransition` keep their tables, their writers and
+/// their tests. The timeline READS them through an adapter. Rewriting the most
+/// business-critical path in the system to fit a general shape is a large,
+/// unrequested risk, and the general shape has not earned it.
+///
+/// ## `kind` and `type`, not one free string
+///
+/// The precedent splits `class` from `type`, and the split is worth keeping:
+/// `kind` groups (a review, a fulfilment step) and `type` names the specific
+/// thing. Both are DECLARED per target type in `services/timeline/registry.ts`,
+/// so an undeclared node cannot be written — a timeline of free strings is a
+/// vocabulary nobody can render and nobody can filter.
+model TimelineNode {
+  id String @id @default(cuid())
+
+  targetType String @map("target_type")
+  targetId   String @map("target_id")
+
+  /// The declared class and the declared event within it.
+  kind String
+  type String
+
+  occurredAt DateTime @default(now()) @map("occurred_at")
+
+  /// Required, like a change record's. A node without an actor answers "what"
+  /// and never "who", which is the half that gets asked.
+  actorId   String          @map("actor_id")
+  actorKind ChangeActorKind @map("actor_kind")
+
+  /// Small, structured context. Never PII: this is read by anyone who may read
+  /// the target, which is a wider audience than the record itself has.
+  payload Json?
+
+  /// Some milestones are CLAIMED and then verified by a person, and both facts
+  /// matter (T37.2b). Null means unconfirmed, and that is explicit in the read
+  /// shape rather than inferred — a client must not render unconfirmed as
+  /// confirmed.
+  confirmedAt   DateTime? @map("confirmed_at")
+  confirmedById String?   @map("confirmed_by_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([targetType, targetId, occurredAt])
+  @@index([confirmedAt])
+  @@map("timeline_nodes")
+}
+
+/// An operator's note against a record (M37 T37.3a).
+///
+/// Somewhere to write "customer called, wants delivery after the 14th" instead
+/// of it living in a chat and being lost.
+///
+/// ## No contact columns, and that is a schema-level promise
+///
+/// The precedent's `remarks` table accreted `company_name`, `country`,
+/// `mobile_country_code`, `tel` and `tel_country_code` in a single 2022
+/// migration: a remark grew a CRM record inside it. Identity belongs to the
+/// author relation and to nothing else here, and
+/// `test/integration/remarks.test.ts` asserts it against the schema so the
+/// accretion cannot repeat quietly.
+///
+/// ## `threadRootId` is the precedent's `grand_id`, and it is worth taking
+///
+/// The thread ROOT denormalised onto every row, so fetching a whole thread is
+/// one indexed query instead of a recursive parent walk. `parentId` still
+/// records who a reply is to; the root is what makes the read cheap.
+model Remark {
+  id String @id @default(cuid())
+
+  targetType String @map("target_type")
+  targetId   String @map("target_id")
+
+  /// The operator who wrote it. Required: an unattributed internal note is
+  /// gossip, and the point of writing it down is that somebody stands behind it.
+  authorId String @map("author_id")
+
+  body String
+
+  /// Pinned notes sort first regardless of age — the one an operator needs to
+  /// see before they touch the record.
+  isPinned Boolean @default(false) @map("is_pinned")
+
+  /// The first remark in the chain, on every row of it (the precedent's `grand_id`).
+  threadRootId String? @map("thread_root_id")
+  /// Who this is a reply to, for rendering the shape of a conversation.
+  parentId     String? @map("parent_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([targetType, targetId, isPinned, createdAt])
+  @@index([threadRootId])
+  @@index([authorId])
+  @@map("remarks")
+}
+
+/// An operator's own operational vocabulary (M37 T37.4a).
+///
+/// "Needs photography", "VIP", "awaiting authentication", "disputed" — the
+/// cheapest way to let a team model a process the software does not know about
+/// yet, and the place the next feature usually announces itself.
+///
+/// ## Not taxonomy, and the distinction is the whole design
+///
+/// `Taxonomy`/`Term`/`EntryTerm` is the PUBLIC, content-facing vocabulary a
+/// visitor sees. A label is internal by construction: it never appears in a
+/// customer-facing payload, which T37.3b's scan enforces rather than a
+/// reviewer. Publishing an internal label to the storefront by accident is the
+/// conceptual failure this separation exists to prevent.
+///
+/// `applicableOwnerTypes` comes from the precedent, where a label declares
+/// which owner types it applies to — so "awaiting authentication" cannot be
+/// stuck on a coupon.
+model Label {
+  id String @id @default(cuid())
+
+  /// Stable machine key. Renaming the label leaves saved filters working.
+  key         String  @unique
+  name        String
+  /// A hex colour for the panel's chip. Presentation, and deliberately the only
+  /// presentation here — a label IS a coloured chip, which is what makes it usable.
+  colour      String?
+  description String?
+
+  /// The owner types this label may be assigned to (admin resource keys).
+  /// Empty means every declared type.
+  applicableOwnerTypes String[] @default([]) @map("applicable_owner_types")
+
+  sortOrder Int     @default(0) @map("sort_order")
+  parentId  String? @map("parent_id")
+  parent    Label?  @relation("LabelTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Label[] @relation("LabelTree")
+
+  assignments LabelAssignment[]
+
+  /// Which operators may use this label (M56 T56.7, #227).
+  ///
+  /// EMPTY MEANS EVERYONE, deliberately. The alternative — an explicit list on
+  /// every label — would make the feature mandatory the day it shipped and turn
+  /// every existing instance's labels invisible until somebody enumerated them.
+  /// An instance that never touches this is unchanged.
+  operators LabelOperator[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([parentId])
+  @@map("labels")
+}
+
+/// One operator's right to use one label (M56 T56.7, #227).
+///
+/// The precedent this comes from stores exactly this list and enforces
+/// NOTHING: it filters the dropdown and leaves the write open, so an operator
+/// who knows a label's key can still apply it. A filtered dropdown is not a
+/// control. Here the list is checked at the WRITE as well, and the refusal
+/// names the label.
+///
+/// It is a grant, so it looks like `RoleAssignment`: a composite key, a cascade
+/// from both sides, and the same classification in `personal-data.ts`.
+model LabelOperator {
+  labelId String @map("label_id")
+  label   Label  @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  /// Cascades: an account that is hard-deleted takes its grants with it. What
+  /// the operator DID with the label is a `LabelAssignment`, which is a
+  /// different row with a different life — revoking the right to apply a label
+  /// is not revoking what was applied.
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([labelId, userId])
+  @@index([userId])
+  @@map("label_operators")
+}
+
+/// One label stuck on one record (M37 T37.4a).
+model LabelAssignment {
+  id      String @id @default(cuid())
+  labelId String @map("label_id")
+  label   Label  @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  ownerType String @map("owner_type")
+  ownerId   String @map("owner_id")
+
+  /// Who stuck it on. A label is an operational claim, and claims have authors.
+  assignedById String @map("assigned_by_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// Applying a label twice is the same fact stated twice — the unique makes
+  /// the second write idempotent rather than an error.
+  @@unique([labelId, ownerType, ownerId])
+  @@index([ownerType, ownerId])
+  @@map("label_assignments")
+}

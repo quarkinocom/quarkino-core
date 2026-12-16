@@ -1,0 +1,25 @@
+meta {
+  name: Download one of my order's fiscal documents as a PDF
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/me/orders/:id/documents/:documentId/pdf
+  body: none
+  auth: none
+}
+
+params:path {
+  documentId: replace-me-documentId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/orders/{id}/documents/{documentId}/pdf
+  Tier: authenticated-read · Auth: user
+}

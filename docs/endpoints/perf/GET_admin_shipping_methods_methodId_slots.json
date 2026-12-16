@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/shipping/methods/{methodId}/slots",
+  "tier": 4,
+  "p50": 11,
+  "p90": 13,
+  "p95": 15,
+  "p99": 16,
+  "mean": 10.92,
+  "rps": 875.6,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "379e414f",
+  "date": "2026-09-22T13:16:53.314Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2011,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "10 connections; as admin"
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Look one physical piece up by its serial
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/inventory/items/:serial
+  body: none
+  auth: none
+}
+
+params:path {
+  serial: replace-me-serial
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/inventory/items/{serial}
+  Tier: authenticated-read · Auth: admin
+}

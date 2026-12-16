@@ -1,0 +1,287 @@
+import {
+  getProductFacets,
+  searchProducts,
+  type ProductFacets,
+  type ProductSearchInput,
+} from "./product-query.service.js";
+import { toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
+import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
+import { getPublishedEntry, listPublishedEntries } from "../content/content-read.service.js";
+import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
+import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
+import { mediaPath } from "../../lib/storage/keys.js";
+import type { PublicEntry } from "../content/content-view.js";
+import { buildPriceContext, resolvePricesFor } from "./price.service.js";
+import { inReaderLanguage } from "./campaign-badge.js";
+import {
+  liveVariantsForEntries,
+  priceRangeOf,
+  variantPriceKey,
+  variantPricedEntries,
+} from "./variant-read.js";
+
+/**
+ * Public-facing catalog orchestration: turns a query into product cards (with
+ * brand names resolved), serves a single product via the M1 public read, and
+ * exposes the facet options.
+ */
+
+export interface ProductCardList {
+  products: ProductCard[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export { PRODUCT_TYPE_KEY };
+
+function featuredAssetId(data: Record<string, unknown>): string | null {
+  const fi = data.featured_image;
+  return fi && typeof fi === "object" && typeof (fi as { assetId?: unknown }).assetId === "string"
+    ? (fi as { assetId: string }).assetId
+    : null;
+}
+
+export async function listProductCards(
+  input: ProductSearchInput,
+  baseUrl = "",
+  currency?: string | null,
+  userId?: string | null,
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront: string | null = null,
+  /** The reader's language, for the campaign badges on the cards (#1118). */
+  locale = "en",
+): Promise<ProductCardList> {
+  // M48 T48.2b: the reader is already here for pricing, and it decides
+  // visibility too — a restricted product is absent from the cards.
+  const { rows, total, page, pageSize } = await searchProducts(input, userId ?? null, storefront);
+
+  // One rules read, one currency read, one rate lookup and ONE price query for
+  // the whole page — a card never costs a query of its own (T29.9 AC9).
+  const priceCtx = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, currency, userId });
+  // The page's variants on sale, in one query whatever the page holds, priced
+  // in the same pass as their products (M79 T79.6): a card says the range its
+  // sizes are sold at, and a page with no variants costs what it did plus one read.
+  const variantsByEntry = await liveVariantsForEntries(rows.map((row) => row.id));
+  const prices = await inReaderLanguage(
+    await resolvePricesFor(
+      [
+        ...rows.map((row) => ({ ...row, typeKey: PRODUCT_TYPE_KEY })),
+        ...rows.flatMap((row) =>
+          variantPricedEntries(row, variantsByEntry.get(row.id) ?? [], PRODUCT_TYPE_KEY),
+        ),
+      ],
+      priceCtx,
+    ),
+    locale,
+  );
+  const rangeOf = (entryId: string) =>
+    priceRangeOf(
+      (variantsByEntry.get(entryId) ?? []).flatMap((variant) => {
+        const price = prices.get(variantPriceKey(entryId, variant.id));
+        return price ? [price.amountMinor] : [];
+      }),
+    );
+
+  const brandIds = [
+    ...new Set(rows.map((r) => r.data.brand).filter((b): b is string => typeof b === "string")),
+  ];
+  const summaries = await findPublishedEntrySummaries(brandIds);
+  const nameById = new Map(summaries.map((s) => [s.id, s.title]));
+
+  // Resolve each card's featured image (asset-backed) to a proxied WebP URL.
+  const assetIds = [
+    ...new Set(rows.map((r) => featuredAssetId(r.data)).filter((id): id is string => id !== null)),
+  ];
+  const assetRows = await findAssetsByIds(assetIds);
+  const hasAsset = new Set(assetRows.map((a) => a.id));
+
+  const products = rows.map((row) => {
+    const brandId = typeof row.data.brand === "string" ? row.data.brand : null;
+    const id = featuredAssetId(row.data);
+    const alt = (row.data.featured_image as { alt?: unknown })?.alt;
+    const featuredImage: ProductImage | null =
+      id && hasAsset.has(id)
+        ? { url: baseUrl + mediaPath(id, "webp"), ...(typeof alt === "string" ? { alt } : {}) }
+        : null;
+    return toProductCard(
+      row,
+      brandId ? (nameById.get(brandId) ?? null) : null,
+      featuredImage,
+      prices.get(row.id) ?? null,
+      rangeOf(row.id),
+    );
+  });
+  return { products, total, page, pageSize };
+}
+
+/** Full single product — reuses the M1 public read (published-only, refs resolved). */
+export function getProduct(
+  slug: string,
+  locale = "en",
+  baseUrl = "",
+  webUrl = "",
+  currency: string | null = null,
+  userId: string | null = null,
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront: string | null = null,
+  /**
+   * The reader's language, for the campaign badge (#1118). Not `locale`,
+   * which is the language of the ENTRY row the slug is looked up in.
+   */
+  readerLocale: string = locale,
+): Promise<PublicEntry> {
+  return getPublishedEntry(
+    PRODUCT_TYPE_KEY,
+    slug,
+    locale,
+    baseUrl,
+    webUrl,
+    currency,
+    userId,
+    storefront,
+    readerLocale,
+  );
+}
+
+export function getCatalogFacets(
+  input: ProductSearchInput,
+  userId: string | null = null,
+  /** The listing's narrowing, so the facets count the same shop (#1106). */
+  storefront: string | null = null,
+  /** The reader's language, for the facet fields' labels (#1286). */
+  locale: string | null = null,
+): Promise<ProductFacets> {
+  return getProductFacets(input, userId, storefront, locale);
+}
+
+// --- collections & brands --------------------------------------------------
+
+function image(value: unknown): ProductImage | null {
+  if (value && typeof value === "object" && typeof (value as ProductImage).url === "string") {
+    const { url, alt } = value as ProductImage;
+    return alt !== undefined ? { url, alt } : { url };
+  }
+  return null;
+}
+
+function text(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+export interface CollectionCard {
+  slug: string;
+  title: string;
+  cover: ProductImage | null;
+  excerpt: string | null;
+}
+
+export interface BrandCard {
+  slug: string;
+  title: string;
+  logo: ProductImage | null;
+}
+
+export interface Paging {
+  page?: number;
+  pageSize?: number;
+}
+
+/*
+ * The four catalogue groupings below take the storefront too (#1106): a brand
+ * page lists that brand's products IN THIS SHOP, and a shop's collection is its
+ * own entry.
+ */
+export async function listCollections(
+  paging: Paging = {},
+  baseUrl = "",
+  storefront: string | null = null,
+) {
+  const { entries, total, page, pageSize } = await listPublishedEntries(
+    "collection",
+    paging,
+    baseUrl,
+    "",
+    null,
+    storefront,
+  );
+  return {
+    collections: entries.map((e) => ({
+      slug: e.slug,
+      title: e.title,
+      cover: image(e.fields.cover),
+      excerpt: text(e.fields.excerpt),
+    })),
+    total,
+    page,
+    pageSize,
+  };
+}
+
+export async function getCollection(
+  slug: string,
+  paging: Paging = {},
+  baseUrl = "",
+  storefront: string | null = null,
+) {
+  const collection = await getPublishedEntry(
+    "collection",
+    slug,
+    "en",
+    baseUrl,
+    "",
+    null,
+    null,
+    storefront,
+  );
+  const { products, total, page, pageSize } = await listProductCards(
+    { collectionId: collection.id, ...paging },
+    baseUrl,
+    null,
+    null,
+    storefront,
+  );
+  return { collection, products, total, page, pageSize };
+}
+
+export async function listBrands(
+  paging: Paging = {},
+  baseUrl = "",
+  storefront: string | null = null,
+) {
+  const { entries, total, page, pageSize } = await listPublishedEntries(
+    "brand",
+    paging,
+    baseUrl,
+    "",
+    null,
+    storefront,
+  );
+  return {
+    brands: entries.map((e) => ({
+      slug: e.slug,
+      title: e.title,
+      logo: image(e.fields.logo),
+    })),
+    total,
+    page,
+    pageSize,
+  };
+}
+
+export async function getBrand(
+  slug: string,
+  paging: Paging = {},
+  baseUrl = "",
+  storefront: string | null = null,
+) {
+  const brand = await getPublishedEntry("brand", slug, "en", baseUrl, "", null, null, storefront);
+  const { products, total, page, pageSize } = await listProductCards(
+    { brand: brand.id, ...paging },
+    baseUrl,
+    null,
+    null,
+    storefront,
+  );
+  return { brand, products, total, page, pageSize };
+}

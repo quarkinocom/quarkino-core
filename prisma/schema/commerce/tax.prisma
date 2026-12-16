@@ -1,0 +1,161 @@
+// ---------------------------------------------------------------------
+// Tax (M29 T29.6) — the data a correct tax answer is made of.
+//
+// A rate is chosen by (tax class × zone × date), and carries NAMED components
+// rather than one percentage: Italy's single 22% VAT, Iran's value-added +
+// withholding + municipality, and Canada's compound GST+QST are all just
+// different component lists. Every rate is effective-dated, so a VAT change is
+// scheduled rather than retro-applied, and an order placed under the old rate
+// keeps reproducing the old number.
+//
+// Deliberately NOT Quark's shape: it hardcodes three Iran-specific component
+// names on the content type (`WareTaxTrait`), which cannot express a second
+// jurisdiction at all.
+// ---------------------------------------------------------------------
+
+/// What a class means for reporting; the RATE decides the actual percentage.
+enum TaxClassKind {
+  STANDARD
+  REDUCED
+  ZERO // taxable at 0% (still reported, e.g. exports)
+  EXEMPT // outside the tax base entirely
+
+  @@map("tax_class_kind")
+}
+
+model TaxClass {
+  id   String @id @default(cuid())
+  /// Stable machine key referenced by products and rules, e.g. "standard".
+  key  String @unique
+  name String
+
+  kind      TaxClassKind @default(STANDARD)
+  /// The class a product falls into when it names none. Exactly one row.
+  isDefault Boolean      @default(false) @map("is_default")
+  sortOrder Int          @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  rates TaxRate[]
+
+  @@map("tax_classes")
+}
+
+model TaxZone {
+  id   String @id @default(cuid())
+  key  String @unique
+  name String
+
+  /// ISO 3166-1 alpha-2 codes this zone covers. Empty + `isDefault` = the
+  /// catch-all zone used when nothing more specific matches.
+  countryCodes     String[] @map("country_codes")
+  /// Optional narrowing: ISO 3166-2 region codes within those countries.
+  regionCodes      String[] @map("region_codes")
+  /// Optional narrowing: postcode prefixes (matched case-insensitively).
+  postcodePrefixes String[] @map("postcode_prefixes")
+
+  /// Tie-break between two equally specific matches (higher wins).
+  priority  Int     @default(0)
+  isDefault Boolean @default(false) @map("is_default")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  rates TaxRate[]
+
+  @@map("tax_zones")
+}
+
+model TaxRate {
+  id String @id @default(cuid())
+
+  taxClassId String   @map("tax_class_id")
+  taxClass   TaxClass @relation(fields: [taxClassId], references: [id], onDelete: Restrict)
+  taxZoneId  String   @map("tax_zone_id")
+  taxZone    TaxZone  @relation(fields: [taxZoneId], references: [id], onDelete: Restrict)
+
+  name String
+
+  /// `[{ key, label, percent, compound, priority }]`. Non-compound components
+  /// apply to the net base; a compound one applies on top of the components
+  /// before it (the GST→QST case). Summed for the effective rate.
+  components Json
+
+  /// Effective dating: a rate applies from `validFrom` until `validTo`
+  /// (exclusive). A future rate can be staged; a past one is never re-applied.
+  validFrom DateTime  @map("valid_from")
+  validTo   DateTime? @map("valid_to")
+
+  isActive Boolean @default(true) @map("is_active")
+  /// Tie-break between two rates valid at the same moment (higher wins).
+  priority Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([taxClassId, taxZoneId, validFrom])
+  @@index([isActive, validFrom])
+  @@map("tax_rates")
+}
+
+// ---------------------------------------------------------------------
+// CustomerTaxProfile — what a buyer's tax status is (M29 T29.8).
+//
+// Separated from `User` because it is a different kind of data with a
+// different audience: a VAT id and an exemption certificate are commercial
+// records that only `orders:manage` may read, they are PII under the GDPR
+// export/erasure paths, and most instances never populate them at all.
+// ---------------------------------------------------------------------
+
+/// M33 T33.4a — this profile stays PERSONAL, and an organisation carries its own
+/// tax identity on `Organization` instead.
+///
+/// The alternative was one profile row serving either owner, keyed by whichever
+/// column was not null. That is precisely the shape this milestone refused for
+/// `persons`: every query then has to remember which kind of owner it is looking
+/// at, and the ones that forget are the bugs. The semantics differ too — a
+/// declared business status and an exemption certificate belong to a person,
+/// while a VAT id is an attribute of the company rather than a profile it owns.
+///
+/// The cost is that the validation columns appear on both models. That is
+/// duplicated SHAPE, not duplicated truth: each row validates its own id, and
+/// neither can go stale against the other. Which of the two the checkout reads
+/// for an order placed on behalf of an organisation is T33.5c's decision, not
+/// this one's.
+model CustomerTaxProfile {
+  id     String @id @default(cuid())
+  userId String @unique @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// A declared business — the precondition for a reverse charge. A VAT id on
+  /// its own is not enough (people paste their employer's).
+  isBusiness   Boolean @default(false) @map("is_business")
+  businessName String? @map("business_name")
+
+  /// Normalized (upper-case, punctuation-free) with its country prefix.
+  vatId        String? @map("vat_id")
+  vatIdCountry String? @map("vat_id_country")
+
+  /// The last validation outcome. `vatIdValid = true` with
+  /// `vatIdValidationSource = 'format'` means "well-formed but unconfirmed",
+  /// which deliberately does NOT grant a reverse charge.
+  vatIdValid            Boolean?  @map("vat_id_valid")
+  vatIdValidatedAt      DateTime? @map("vat_id_validated_at")
+  vatIdValidationSource String?   @map("vat_id_validation_source") // format | vies | manual
+  vatIdRegisteredName   String?   @map("vat_id_registered_name")
+
+  /// A tax-exemption certificate (a US resale certificate, a diplomatic
+  /// exemption). Expired certificates stop exempting — checked against an
+  /// injected clock, never `now()` inside a query.
+  taxExempt           Boolean   @default(false) @map("tax_exempt")
+  exemptionReference  String?   @map("exemption_reference")
+  exemptionValidUntil DateTime? @map("exemption_valid_until")
+  exemptionNote       String?   @map("exemption_note")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([vatId])
+  @@map("customer_tax_profiles")
+}

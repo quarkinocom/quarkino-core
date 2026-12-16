@@ -1,0 +1,20 @@
+meta {
+  name: What a messenger posted to the bots, and what became of it
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/chat-bots/updates
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/chat-bots/updates
+  Tier: authenticated-read · Auth: admin
+}

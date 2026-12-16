@@ -1,0 +1,16 @@
+meta {
+  name: A three-second stream that tells whether a proxy buffers
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/realtime/probe
+  body: none
+  auth: none
+}
+
+docs {
+  GET /realtime/probe
+  Tier: public-unauthenticated · Auth: public
+}

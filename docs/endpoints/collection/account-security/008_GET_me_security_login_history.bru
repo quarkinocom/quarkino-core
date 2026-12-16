@@ -1,0 +1,20 @@
+meta {
+  name: The caller's own recent sign-in attempts (successes + failures)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/me/security/login-history
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/security/login-history
+  Tier: authenticated-read · Auth: user
+}

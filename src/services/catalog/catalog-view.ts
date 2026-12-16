@@ -1,0 +1,158 @@
+import type { ProductRow } from "../../repositories/catalog/product-query.repository.js";
+import type { ResolvedPrice } from "./price-resolver.js";
+
+/**
+ * The compact product **card** the storefront listing consumes. Derived from a
+ * product entry's `data`; the full product detail comes from the M1 public read.
+ */
+export interface ProductImage {
+  url: string;
+  alt?: string;
+}
+
+/** A price on the wire: the amount, and the currency it is denominated in. */
+export interface ProductCardPrice {
+  amountMinor: number;
+  compareAtMinor: number | null;
+  currency: { code: string; minorUnit: number; symbol: string; symbolPosition: string };
+  /** `authored` / `price_list` = the shop stated it; `converted` = arithmetic. */
+  source: string;
+  /** Present only on a converted price — never on one the shop actually set. */
+  approximate?: boolean;
+  /** What the sale would be CHARGED in, which a converted price does not change. */
+  transactionCurrency: string;
+  /**
+   * When the rate behind a converted price was observed (#980). Absent for an
+   * authored, price-list or base price — those are not approximations of
+   * anything and have no age. There is no maximum age: the alternative to a
+   * stale rate is refusing to show a price at all, so the system shows it and
+   * says how old the arithmetic is.
+   */
+  rateUsedAt?: string;
+  /** The buyer group's preference: gross-first, or net + tax separately. */
+  displayMode: string;
+  /** Set when a customer-group price list produced this price (M29 T29.10). */
+  priceListId?: string;
+  /** Set when a campaign reduced this price — badge + countdown (M29 T29.11). */
+  campaign?: {
+    key: string;
+    badgeLabel: string | null;
+    originalMinor: number;
+    endsAt: string | null;
+  };
+}
+
+export interface ProductCard {
+  id: string;
+  slug: string;
+  title: string;
+  brand: { id: string; name: string } | null;
+  /**
+   * @deprecated since M29 T29.9 — use `price`. Kept so existing clients keep
+   * working; it is the resolved amount in MINOR units of `price.currency`,
+   * which is only "cents" when that currency has two decimals.
+   */
+  priceCents: number | null;
+  /** @deprecated since M29 T29.9 — use `price.compareAtMinor`. */
+  compareAtCents: number | null;
+  /** Null when the type does not sell, or nothing is priced. */
+  price: ProductCardPrice | null;
+  /**
+   * The lowest and highest price among the product's variants, in minor units
+   * of `price.currency`, where they differ (M79 T79.6). Absent where there is
+   * one price: a product without variants, or variants all sold at one.
+   */
+  priceRange?: { minMinor: number; maxMinor: number };
+  onSale: boolean;
+  availability: string | null;
+  image: ProductImage | null;
+  featured: boolean;
+  bestSeller: boolean;
+}
+
+function num(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function str(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+/** First media image, preferring role="product", ordered by the item's `sort`. */
+function firstImage(media: unknown): ProductImage | null {
+  if (!Array.isArray(media)) return null;
+  const items = media
+    .filter((m): m is Record<string, unknown> => Boolean(m) && typeof m === "object")
+    .sort((a, b) => (num(a.sort) ?? 0) - (num(b.sort) ?? 0));
+  const preferred = items.find((m) => m.role === "product") ?? items[0];
+  if (!preferred) return null;
+  const img = preferred.image;
+  if (img && typeof img === "object" && typeof (img as ProductImage).url === "string") {
+    const { url, alt } = img as ProductImage;
+    return alt !== undefined ? { url, alt } : { url };
+  }
+  if (typeof img === "string") return { url: img };
+  return null;
+}
+
+/** The resolved price as the card exposes it. */
+export function toCardPrice(price: ResolvedPrice): ProductCardPrice {
+  return {
+    amountMinor: price.amountMinor,
+    compareAtMinor: price.compareAtMinor,
+    currency: {
+      code: price.currency.code,
+      minorUnit: price.currency.minorUnit,
+      symbol: price.currency.symbol ?? price.currency.code,
+      symbolPosition: price.currency.symbolPosition ?? "BEFORE",
+    },
+    source: price.source,
+    ...(price.approximate ? { approximate: true } : {}),
+    transactionCurrency: price.transactionCurrency.code,
+    ...(price.rateUsedAt ? { rateUsedAt: price.rateUsedAt.toISOString() } : {}),
+    displayMode: price.displayMode,
+    ...(price.priceListId ? { priceListId: price.priceListId } : {}),
+    ...(price.campaign
+      ? {
+          campaign: {
+            key: price.campaign.campaignKey,
+            badgeLabel: price.campaign.badgeLabel,
+            originalMinor: price.campaign.originalMinor,
+            endsAt: price.campaign.endsAt?.toISOString() ?? null,
+          },
+        }
+      : {}),
+  };
+}
+
+export function toProductCard(
+  row: ProductRow,
+  brandName: string | null,
+  featuredImage: ProductImage | null = null,
+  price: ResolvedPrice | null = null,
+  priceRange: { minMinor: number; maxMinor: number } | null = null,
+): ProductCard {
+  const d = row.data;
+  // Without a resolved price (an unpriced type, or `pricing_enabled = false`)
+  // the card carries no price at all rather than a misleading zero.
+  const priceCents = price ? price.amountMinor : null;
+  const compareAtCents = price ? price.compareAtMinor : null;
+  const brandId = str(d.brand);
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    brand: brandId ? { id: brandId, name: brandName ?? brandId } : null,
+    priceCents,
+    compareAtCents,
+    price: price ? toCardPrice(price) : null,
+    ...(priceRange ? { priceRange } : {}),
+    onSale: price?.onSale === true,
+    availability: str(d.availability),
+    // Prefer the asset-backed featured image (resolved by the caller); fall back
+    // to any legacy URL-shaped product_media item.
+    image: featuredImage ?? firstImage(d.product_media),
+    featured: d.featured === true,
+    bestSeller: d.best_seller === true,
+  };
+}

@@ -1,0 +1,16 @@
+meta {
+  name: Prometheus metrics
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/metrics
+  body: none
+  auth: none
+}
+
+docs {
+  GET /metrics
+  Tier: public-unauthenticated · Auth: public
+}

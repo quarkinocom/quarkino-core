@@ -1,0 +1,20 @@
+meta {
+  name: One-call dashboard bootstrap (latest case, feed, saved, completion, announcements, FAQ)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/me/dashboard
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/dashboard
+  Tier: authenticated-read · Auth: user
+}

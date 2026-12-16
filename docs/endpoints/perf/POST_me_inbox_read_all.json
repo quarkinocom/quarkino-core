@@ -1,0 +1,20 @@
+{
+  "id": "POST /me/inbox/read-all",
+  "tier": 2,
+  "p50": 6,
+  "p90": 7,
+  "p95": 9,
+  "p99": 10,
+  "mean": 5.92,
+  "rps": 1555.5,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "b0e04e14",
+  "date": "2026-09-09T14:27:38.294Z",
+  "seedProfile": "default"
+}

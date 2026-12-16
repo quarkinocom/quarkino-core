@@ -1,0 +1,277 @@
+# Content types
+
+A content type says what kind of thing an entry is: an article, a product, a landing page, a home
+page there is only one of, a block that can be placed on pages. It holds an ordered list of fields and
+a set of behaviour switches: whether it has addresses, whether it is searched, whether customers may
+review it, whether it is a case people file, whether it can be laid out, whether it is sold. Products
+grow by adding types, so this is the screen that decides what the product can become.
+
+## Who, and what must be true first
+
+- **Operator** with `content_types.list`, `.view`, `.create`, `.edit`, `.destroy` (the last is asked
+  for detaching a field). `content:read` sees, `content:author` edits but cannot detach.
+- Every write also needs the operator to speak for the instance: the first thing asked.
+- Fields must exist before they can be attached ([content-fields.md](content-fields.md)).
+- What a switch names must exist first: an active spec form, a published instance form for a case, an
+  upload policy, a REFERENCE field for inheritance and breadcrumbs.
+- Three kinds, chosen once: COLLECTION (many entries), SINGLETON (one), BLOCK (placed inside others).
+
+## The map
+
+```mermaid
+flowchart TD
+  new["New type<br/>key and kind, for ever"] --> empty["Active, no fields"]
+  empty -->|"attach"| shaped["Has fields"]
+  shaped -->|"attach, reorder, detach"| shaped
+  shaped -->|"PATCH config"| behaves["Behaviour on:<br/>layout, reviews, cases, sale, hierarchy"]
+  behaves -->|"PATCH config again"| q{"every section sent back?"}
+  q -->|"yes"| behaves
+  q -->|"no"| lost["missing sections erased,<br/>sale rules among them"]
+  shaped -->|"isActive false"| off["Inactive: still readable,<br/>entries still public"]
+  off -->|"isActive true"| shaped
+  shaped -->|"delete"| none["no such route: dead end"]
+  shaped -->|"edit one attached field's settings"| none2["no such route:<br/>detach and attach again"]
+```
+
+## Journeys
+
+### J1. Look over the types and open one
+
+**Where they are.** The content types screen.
+
+1. It opens → `GET /admin/content-types/` with `page`, `pageSize`, perhaps `kind=BLOCK` → rows with
+   key, kind, description, whether routable, whether active, and the name in the operator's language.
+   Inactive types are in the list too. Fields, `searchable` and `config` are not.
+2. They open one → `GET /admin/content-types/{id}` → the whole type: `config` and the fields in order,
+   each with its label, override, group, condition, permissions and computation. The name here is the
+   stored one, so it can differ from the list's in another language.
+
+**Result.** They see the type as authors' forms see it.
+
+**If, and else.**
+
+| What is different         | The answer                                              | What the person sees             | What they can do next                                     |
+| ------------------------- | ------------------------------------------------------- | -------------------------------- | --------------------------------------------------------- |
+| An instance with no types | 200, `total: 0`                                         | empty                            | offer "new type"; recipes may install a starter           |
+| `kind=PAGE`               | 400 on `kind`                                           | beside the filter                | one of the three                                          |
+| Unknown id                | 404 `content.type_not_found`                            | not found                        | reload                                                    |
+| A tenant operator         | 200: reading is allowed, only writing is the instance's | buttons that will all answer 403 | the panel must read the acting organisation and hide them |
+
+**What else changes.** Nothing.
+
+**Order and time.** A read.
+
+**Can it be taken back.** A read.
+
+### J2. Make a new type and give it its fields
+
+**Where they are.** "New type": name, key, kind, description, routable, searchable.
+
+1. They fill it → `POST /admin/content-types/` with `key` (a lower-case letter first, then letters,
+   digits, `_` or `-`), `name`, `kind`, and optionally `description`, `isRoutable`, `searchable` →
+   **201**, active, no fields. `config` cannot be sent here.
+2. The screen warns that **key and kind are for ever**, and opens the field list, which is empty.
+3. They pick "Headline" and tick required → `POST /admin/content-types/{id}/fields` with `fieldId`,
+   `required: true` → **200** with the whole type. They repeat for each field; each goes last.
+4. For one they set more: a label of its own (`labelOverride`), a tab (`group`: general, contact,
+   address, billing, preferences, internal), "only when" another field has a value (`visibleWhen`),
+   who may read or write it (`readPermission`, `writePermission`), or that it is computed from others
+   (`computed`: concat, sum, coalesce).
+5. They drag the list into order → `PATCH /admin/content-types/{id}/fields/reorder` with **every**
+   attached field id → 200.
+
+**Result.** Authors can open a new entry of this type at once (06-editorial), and
+[field metadata](field-metadata.md) describes the form.
+
+**If, and else.**
+
+| What is different                                                                 | The answer                                                                                                            | What the person sees  | What they can do next                                                                                               |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| The key is taken                                                                  | 409 `content.type_key_exists`                                                                                         | on the key            | another key; keys of inactive types count                                                                           |
+| Network lost after Save                                                           | unknown                                                                                                               | —                     | reload: if the key is there, it worked                                                                              |
+| They chose the wrong kind                                                         | no route changes it, no route deletes it                                                                              | a type that will stay | deactivate and make another under another key: a **dead end** for that key                                          |
+| The picked field was deleted meanwhile                                            | 422 `content.field_id_unknown` on `fieldId`                                                                           | on the picker         | reload the fields                                                                                                   |
+| The field is already attached                                                     | 409 `content.field_already_attached`                                                                                  | a banner              | reload; a second click ends here too                                                                                |
+| The condition names the field itself, a field not attached, or goes in a circle   | 422 `field.condition_self`, `field.condition_unknown_field`, `field.condition_cycle` on `visibleWhen`                 | on the condition      | attach the controlling field first                                                                                  |
+| A permission nobody could hold, or that does not exist                            | 422 `field.permission_unreachable` or `field.permission_unknown`                                                      | on the permission     | choose from the catalogue                                                                                           |
+| A computation that is circular, names itself, an unattached field, or sums a text | 422 `field.computed_cycle`, `field.computed_self`, `field.computed_unknown_input`, `field.computed_input_not_numeric` | on the computation    | correct the inputs; more than 4 levels or 64 inputs answers `field.computed_too_deep` or `field.computed_too_large` |
+| A position another field holds                                                    | 200, placed last instead                                                                                              | not where they put it | reorder                                                                                                             |
+| A group the product does not know                                                 | 200; metadata shows the field under "general"                                                                         | in the wrong tab      | detach and attach again                                                                                             |
+| The reorder misses one, repeats one or names a stranger                           | 400 `content.field_reorder_not_a_permutation`                                                                         | the list snaps back   | reload: a colleague attached one meanwhile                                                                          |
+| More than 500 fields                                                              | 400 on the list                                                                                                       | —                     | not reachable by a sane model                                                                                       |
+
+**What else changes.** Each attach and reorder marks every composed page of the type stale. None is
+audited. Creating is not audited either.
+
+**Order and time.** Attach order matters for conditions and computations: the named field first. Two
+operators attaching different fields at once both succeed and may be given the same position, since
+the free position is read before the insert; a reorder settles it.
+
+**Can it be taken back.** Fields can be detached (J4). The type itself cannot be removed from the
+panel: only a recipe's uninstall removes one, and refuses with `content.type_in_use` while it has
+entries or fields.
+
+### J3. Change one attached field's settings: required, tab, condition, permission
+
+**Where they are.** The field row of a type. They want "Headline" to stop being required.
+
+1. There is no edit. They detach → `DELETE /admin/content-types/{id}/fields/{fieldId}` → 200, with
+   `orphanedValues: 340`: how many live entries of this type hold a value under that key.
+2. They attach it again → `POST /admin/content-types/{id}/fields` with the new settings and the
+   position it had, which is now free → 200. The values are read again.
+
+**Result.** The field has its new settings.
+
+**If, and else.**
+
+| What is different                              | The answer                                                    | What the person sees              | What they can do next                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
+| Another field's condition names it             | 409 `content.field_controls_another` with the names           | which fields stand in the way     | detach those first, too, and re-create them with all their settings                          |
+| An author saves an entry between the two calls | the save drops the value of a field the type no longer has    | the value is gone from that entry | restore the entry's previous version (06-editorial)                                          |
+| A visitor opens a page between them            | the page without the field, cached                            | the field missing                 | it returns with the re-attach's refresh                                                      |
+| The second call fails                          | the field is off the type                                     | an unexplained gap                | the panel must keep the old settings on screen until the second answer, and offer "put back" |
+| The field was a TAXONOMY                       | terms are un-assigned by the next save of an entry in between | classification lost there         | assign again                                                                                 |
+
+**What else changes.** Two page refreshes; nothing audited.
+
+**Order and time.** The two calls are not one transaction. Do it when nobody is writing.
+
+**Can it be taken back.** Yes, the same way, minus what was saved in the gap.
+
+### J4. Take a field off a type
+
+**Where they are.** The same row.
+
+1. They press Remove. The screen should first tell them how many entries hold it; the count is only
+   in the answer of the act itself, so it can be shown **after** → `DELETE
+/admin/content-types/{id}/fields/{fieldId}` → 200 with the type and `orphanedValues`.
+
+**Result.** Forms and pages lose it. The values lie in the entries, unread, until each entry's next
+save drops them.
+
+**If, and else.**
+
+| What is different                                                                                                             | The answer                           | What the person sees           | What they can do next                                        |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------ | ------------------------------------------------------------ |
+| It is not attached                                                                                                            | 404 `content.field_not_attached`     | gone already                   | reload; the second click ends here                           |
+| A condition names it                                                                                                          | 409 `content.field_controls_another` | the names                      | detach those first                                           |
+| A computation reads it, or `config.inheritsFrom`, the breadcrumb, a reverse relation, a facet or a variant axis depends on it | **200**                              | nothing                        | the dependants quietly stop working: see "Seen as a product" |
+| No `content_types.destroy`                                                                                                    | 403                                  | the button should not be there | ask                                                          |
+
+**What else changes.** Pages of the type are refreshed. Other types with the same field are untouched.
+
+**Order and time.** See J3.
+
+**Can it be taken back.** Re-attach. Entries saved in between have lost the value except in their
+versions.
+
+### J5. Change how a type behaves
+
+**Where they are.** The type's settings: name, description, routable, searchable, active, and the
+sections of `config`.
+
+1. They turn on layout and reviews and name a spec form → `PATCH /admin/content-types/{id}` with
+   `config` **whole**: `reverseRelations`, `inheritsFrom`, `breadcrumbParentField`, `specFormKey`,
+   `case`, `ugc`, `sale`, `layout`, `engagement`, `hierarchy` → 200 with the type.
+2. They change only the name → PATCH with `name` alone; `config` is left as it was.
+
+**Result.** Pages of the type gain or lose whole sections on their next visit.
+
+**If, and else.**
+
+| What is different                                                                   | The answer                                                                                              | What the person sees            | What they can do next                                                                        |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
+| The screen sends only the section it edits                                          | 200, and **every other section is erased**: reviews, cases and all sale rules of the type               | nothing                         | there is no undo; only the audit log says config changed, not what it was                    |
+| A section nobody knows, or a mistyped one                                           | 200, silently dropped                                                                                   | nothing                         | compare the answer with what was sent                                                        |
+| Several sections are wrong                                                          | one 422 with every path, `config.case.statuses` and the like                                            | each beside its own input       | correct all at once                                                                          |
+| `inheritsFrom` or the breadcrumb names a field that is not a REFERENCE of this type | 422 `content.inherits_from_not_reference` or `content.breadcrumb_parent_not_reference`                  | on the path                     | attach the reference first                                                                   |
+| The spec form is unknown or **inactive**                                            | 422 `content.spec_form_key_unknown` on `config.specFormKey`                                             | on the picker                   | also when it was the form's retirement, months ago, that broke it: clear it or reactivate it |
+| A case whose form is not the instance's, or not public                              | 422 `content.case_form_slug_unpublished`                                                                | on the form                     | publish it                                                                                   |
+| A reverse relation to an unknown type or a field that is no REFERENCE               | 422 `content.reverse_relation_unknown_type` or `content.reverse_relation_not_reference`, with its index | on that row                     | correct it                                                                                   |
+| The upload policy does not exist                                                    | 422 on `config.ugc.uploadPolicyKey`                                                                     | on the picker                   | correct it                                                                                   |
+| Depth, rating or review rules out of range                                          | 422 on the path: hierarchy depth 1 to 20, reply depth 1 to 5, rating scale from 2                       | beside it                       | correct it                                                                                   |
+| `key` or `kind` in the body                                                         | 400, unknown field                                                                                      | beside it                       | not possible                                                                                 |
+| `config: null`                                                                      | 200, everything off                                                                                     | all sections off                | dangerous: ask twice                                                                         |
+| Two operators, two sections                                                         | the later save wins whole                                                                               | the first one's section is gone | reload before editing; there is no version to send                                           |
+
+**What else changes.** The sale-rules cache of the type and all its composed pages. One audit row,
+`ContentTypeConfigUpdate` with the key only, and only when `config` was in the body. Turning
+`searchable` on changes what `GET /search` finds; turning `isRoutable` on changes the sitemap and
+canonical addresses (07-site).
+
+**Order and time.** Configuration-time checks bind only then: a case form unpublished the next day
+refuses at reading time instead. Saving sale rules at the same moment rewrites the same `config`:
+whoever writes last wins ([sale-rules.md](sale-rules.md)).
+
+**Can it be taken back.** By sending the earlier config, which the operator must have kept.
+
+### J6. Retire a type
+
+**Where they are.** The type's settings, "active".
+
+1. They turn it off → `PATCH /admin/content-types/{id}` with `isActive: false` → 200.
+
+**Result.** Less than the word says. Reviews and cases of the type answer 404 `content.type_not_found`;
+a block type can no longer be placed, and can no longer be given default data in a layout template.
+Reading entries and creating entries have no check on it: neither
+`src/services/content/content-read.service.ts` nor `entry-admin.service.ts` nor the two repositories
+mention the type's `isActive`. So public pages stay up and authors can still add.
+
+**If, and else.**
+
+| What is different             | The answer                       | What the person sees | What they can do next                                                          |
+| ----------------------------- | -------------------------------- | -------------------- | ------------------------------------------------------------------------------ |
+| They expected the pages to go | 200, pages stay                  | pages still up       | unpublish the entries (06-editorial), or turn `isRoutable` off for the sitemap |
+| A block type on live pages    | 200; what is placed stays placed | unchanged pages      | remove the blocks page by page                                                 |
+| They look for Delete          | there is none                    | —                    | a **dead end**; a half-finished type stays in the list for ever                |
+
+**What else changes.** Pages refreshed; no audit row, since no `config` was sent.
+
+**Order and time.** At once.
+
+**Can it be taken back.** `isActive: true`.
+
+## Seen as a product
+
+1. **Found:** PATCH `config` writes any sale rule with a shape check only: not the panel's range, not
+   its options, not its capability, no `SaleRulesUpdate` audit and no alert
+   [src/models/content/content-relations.config.ts:794, called at :714;
+   src/services/content/content-type-admin.service.ts:316]. An operator with `content:manage` and no
+   `settings:manage` can set tax and payment rules.
+2. **Found:** the config is replaced whole and unknown or unsent sections are dropped
+   [content-relations.config.ts:591; content-type-admin.service.ts:322], with no version to send. The
+   screen must read, merge and send all; better would be a section-wise PATCH.
+3. **Found:** `autoShortLink`, read by the short-link service when an entry is created
+   [src/services/seo/short-link.service.ts:660, :692], is not among the sections the normaliser keeps.
+   It cannot be turned on by the API and any config or sale-rules save erases it; the tests set it by
+   writing the row [test/endpoint/admin/short-links.test.ts:862]. The response schema's own comment
+   lists it as a section [src/models/content/content-admin.schemas.ts:269].
+4. **Found:** detaching checks conditions only [content-type-admin.service.ts:500]. Computed inputs,
+   `inheritsFrom`, the breadcrumb parent and other types' reverse relations may be left naming nothing.
+   The next config save of that type then answers 422 for something nobody touched.
+5. No way to edit an attachment, so a checkbox costs two calls and a window in which values can be
+   lost (J3). The most valuable single addition here.
+6. `isActive` promises more than it does (J6). Checked by reading; to decide: should it stop new
+   entries, hide public pages, or be renamed.
+7. **Found:** attach computes the next position before inserting and without a lock
+   [content-type-admin.service.ts:416], unlike terms and spec keys which take one; two attaches can
+   share a position.
+8. **Found:** two scenario documents describe older behaviour: `sortOrder` written verbatim
+   [docs/endpoints/scenarios/admin-content/POST_admin_content_types_id_fields.md:57], and reference
+   errors as 400 without fields
+   [docs/endpoints/scenarios/admin-content/PATCH_admin_content_types_id.md:49]. A third says type keys
+   use hyphens only [POST_admin_content_types.md:41]; underscores are accepted.
+9. Creating, attaching, detaching, reordering and retiring leave no audit row. Checked: the content
+   controller writes one, for config [src/controllers/content/content-admin.controller.ts:143].
+
+## Operations told here
+
+| Operation                                           | Journey | Scenario document                                                                                   |
+| --------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `GET /admin/content-types/`                         | J1      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_content_types.md)                      |
+| `POST /admin/content-types/`                        | J2      | [scenario](../../endpoints/scenarios/admin-content/POST_admin_content_types.md)                     |
+| `GET /admin/content-types/{id}`                     | J1      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_content_types_id.md)                   |
+| `PATCH /admin/content-types/{id}`                   | J5, J6  | [scenario](../../endpoints/scenarios/admin-content/PATCH_admin_content_types_id.md)                 |
+| `POST /admin/content-types/{id}/fields`             | J2, J3  | [scenario](../../endpoints/scenarios/admin-content/POST_admin_content_types_id_fields.md)           |
+| `PATCH /admin/content-types/{id}/fields/reorder`    | J2      | [scenario](../../endpoints/scenarios/admin-content/PATCH_admin_content_types_id_fields_reorder.md)  |
+| `DELETE /admin/content-types/{id}/fields/{fieldId}` | J3, J4  | [scenario](../../endpoints/scenarios/admin-content/DELETE_admin_content_types_id_fields_fieldId.md) |

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Google id_token test helper</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 640px;
+        margin: 48px auto;
+        padding: 0 16px;
+        line-height: 1.5;
+      }
+      textarea {
+        width: 100%;
+        height: 160px;
+        margin-top: 16px;
+        font-family: monospace;
+        font-size: 12px;
+      }
+      code {
+        background: #f0f0f0;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Google id_token test helper</h1>
+    <p>
+      This is a throwaway page for manually testing
+      <code>POST /auth/google</code> — it is NOT part of the real frontend. Replace
+      <code>YOUR_GOOGLE_CLIENT_ID</code> below with the same value you put in
+      <code>GOOGLE_CLIENT_ID</code> in your backend's <code>.env</code>, then open this file
+      directly in a browser (no server needed) and sign in.
+    </p>
+
+    <div
+      id="g_id_onload"
+      data-client_id="667959535138-sthkc8ess1e5814pr5ojva683vfnjh0q.apps.googleusercontent.com"
+      data-callback="handleCredentialResponse"
+    ></div>
+    <div class="g_id_signin" data-type="standard"></div>
+
+    <p>Raw <code>id_token</code> (copy this into the curl command):</p>
+    <textarea
+      id="output"
+      readonly
+      placeholder="Sign in above — the token will appear here"
+    ></textarea>
+
+    <p>Ready-to-run curl command (also copied to your clipboard automatically):</p>
+    <textarea id="curlCommand" readonly></textarea>
+
+    <script>
+      function handleCredentialResponse(response) {
+        const token = response.credential;
+        document.getElementById("output").value = token;
+
+        const curl = [
+          "curl -i -c cookies.txt -X POST http://localhost:4000/auth/google \\",
+          '  -H "Content-Type: application/json" \\',
+          `  -d '{"idToken":"${token}"}'`,
+        ].join("\n");
+
+        document.getElementById("curlCommand").value = curl;
+        navigator.clipboard?.writeText(curl).catch(() => {
+          /* clipboard access denied — the textarea above still has it */
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+meta {
+  name: The background queues and what is on each
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/system/queues
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/system/queues
+  Tier: authenticated-read · Auth: admin
+}

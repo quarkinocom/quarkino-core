@@ -1,0 +1,28 @@
+meta {
+  name: Fill an entry's spec values + disable a group or a single key
+  type: http
+  seq: 64
+}
+
+put {
+  url: {{baseUrl}}/admin/entries/:id/specs
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/entries/{id}/specs
+  Tier: authenticated-write · Auth: admin
+}

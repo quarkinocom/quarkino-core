@@ -1,0 +1,28 @@
+meta {
+  name: Carrier tracking callback (signature-verified; no provider wired yet)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/webhooks/carrier/:providerKey
+  body: json
+  auth: none
+}
+
+params:path {
+  providerKey: replace-me-providerKey
+}
+
+headers {
+  Stripe-Signature: {{webhookSignature}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /webhooks/carrier/{providerKey}
+  Tier: webhook · Auth: machine
+}

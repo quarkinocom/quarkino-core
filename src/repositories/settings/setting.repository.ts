@@ -1,0 +1,172 @@
+import { prisma } from "../../database/prisma.js";
+import { captureChange } from "../../services/history/capture.js";
+import { Prisma } from "../../generated/prisma/client.js";
+import type { SettingType } from "../../generated/prisma/enums.js";
+
+/** Store SQL NULL for a cleared JSON value; otherwise the value as-is. */
+function jsonOrNull(v: Prisma.InputJsonValue | null) {
+  return v === null ? Prisma.DbNull : v;
+}
+
+/** Persistence for the dynamic settings registry. */
+
+export interface SettingWriteData {
+  group?: string;
+  label?: string;
+  type?: SettingType;
+  value?: Prisma.InputJsonValue | null;
+  config?: Prisma.InputJsonValue | null;
+  isPublic?: boolean;
+  sortOrder?: number;
+}
+
+const orderBy: Prisma.SettingOrderByWithRelationInput[] = [{ group: "asc" }, { sortOrder: "asc" }];
+
+/**
+ * The paginated admin settings list (#531). `excludeGroups` carries the gated
+ * groups the caller may not see, so the exclusion happens in the query and not
+ * after the read — otherwise `total` would count invisible rows.
+ */
+export async function listSettingsPage(
+  { group, excludeGroups }: { group?: string | undefined; excludeGroups: string[] },
+  {
+    skip,
+    take,
+    filter,
+    orderBy: sort,
+  }: {
+    skip: number;
+    take: number;
+    /** The list contract's sort (#544 T544.4). */
+    filter?: Prisma.SettingWhereInput;
+    orderBy?: Prisma.SettingOrderByWithRelationInput[];
+  },
+) {
+  // AND, not two `group` keys: a caller who names a group they may not see must
+  // get an empty page, never every OTHER group because the second key won.
+  // The contract's own fragment goes INTO the `AND`, not beside it (#694). A
+  // spread followed by `AND:` is the `listClaimQueue` shape: a contract that
+  // sets `where.AND` for an ownership filter loses it to this one, silently,
+  // and only for the caller who also named a group.
+  const where: Prisma.SettingWhereInput = {
+    AND: [
+      filter ?? {},
+      ...(group ? [{ group }] : []),
+      ...(excludeGroups.length > 0 ? [{ group: { notIn: excludeGroups } }] : []),
+    ],
+  };
+  const [rows, total] = await prisma.$transaction([
+    prisma.setting.findMany({ where, orderBy: sort ?? orderBy, skip, take }),
+    prisma.setting.count({ where }),
+  ]);
+  return { rows, total };
+}
+
+/**
+ * The rows a tokenless caller may be served (#810).
+ *
+ * `allowedKeys` is REQUIRED rather than defaulted because the whole finding was
+ * that `isPublic` alone decided this: the column is writable by any admin
+ * holding `settings:manage`, so one PATCH moved a row — an auto-provisioned
+ * instance secret, measured — across the boundary between private configuration
+ * and the storefront's boot payload. A caller that wants the public view has to
+ * name the set it considers public, and the only set in the codebase is
+ * `publiclyReadableKeys()`. Calling this with a wider one is then an act with a
+ * diff, which is what "however it was written" in the acceptance criterion asks
+ * for.
+ *
+ * Both conditions hold at once, deliberately: the allowlist says a key MAY be
+ * published and `isPublic` says the instance currently publishes it, and a key
+ * dropped from the seed's public set must stop being served without a code
+ * change.
+ */
+export function listPublicSettings(allowedKeys: readonly string[]) {
+  return prisma.setting.findMany({
+    where: { isPublic: true, key: { in: [...allowedKeys] } },
+    orderBy,
+  });
+}
+
+export function findSetting(key: string) {
+  return prisma.setting.findUnique({ where: { key } });
+}
+
+/** Batched read for a known key set — one query instead of N (M29 T29.3). */
+export function findSettingsByKeys(keys: string[]) {
+  if (keys.length === 0) return Promise.resolve([]);
+  return prisma.setting.findMany({ where: { key: { in: keys } } });
+}
+
+export type SettingRequired = SettingWriteData & {
+  group: string;
+  label: string;
+  type: SettingType;
+};
+
+/** Optional fields common to create + update (required scalars are set explicitly). */
+function toWrite(data: SettingWriteData) {
+  return {
+    ...(data.group !== undefined ? { group: data.group } : {}),
+    ...(data.label !== undefined ? { label: data.label } : {}),
+    ...(data.type !== undefined ? { type: data.type } : {}),
+    ...(data.value !== undefined ? { value: jsonOrNull(data.value) } : {}),
+    ...(data.config !== undefined ? { config: jsonOrNull(data.config) } : {}),
+    ...(data.isPublic !== undefined ? { isPublic: data.isPublic } : {}),
+    ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+  };
+}
+
+function toCreate(key: string, data: SettingRequired): Prisma.SettingCreateInput {
+  return {
+    key,
+    group: data.group,
+    label: data.label,
+    type: data.type,
+    ...(data.value !== undefined ? { value: jsonOrNull(data.value) } : {}),
+    ...(data.config !== undefined ? { config: jsonOrNull(data.config) } : {}),
+    ...(data.isPublic !== undefined ? { isPublic: data.isPublic } : {}),
+    ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+  };
+}
+
+/**
+ * The three writes below capture a change record (M37 T37.1b).
+ *
+ * The history is written in the SAME transaction as the change, so a rolled
+ * back write leaves no row claiming it happened. That matters more here than
+ * almost anywhere else: a setting changed quietly is the classic cause of an
+ * outage nobody can explain, and the audit log records only THAT a setting was
+ * updated — never to what.
+ */
+export function createSetting(key: string, data: SettingRequired) {
+  return prisma.$transaction(async (tx) => {
+    const after = await tx.setting.create({ data: toCreate(key, data) });
+    await captureChange(tx, "setting", { before: null, after });
+    return after;
+  });
+}
+
+export function updateSetting(key: string, data: SettingWriteData) {
+  return prisma.$transaction(async (tx) => {
+    // Read inside the transaction, so the "before" is the row this write
+    // actually replaced rather than whatever it looked like a moment earlier.
+    const before = await tx.setting.findUnique({ where: { key } });
+    const after = await tx.setting.update({ where: { key }, data: toWrite(data) });
+    await captureChange(tx, "setting", { before, after });
+    return after;
+  });
+}
+
+export function deleteSetting(key: string) {
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.setting.findUnique({ where: { key } });
+    const deleted = await tx.setting.delete({ where: { key } });
+    await captureChange(tx, "setting", { before, after: null });
+    return deleted;
+  });
+}
+
+/** Idempotent seed helper: create the setting if absent, leave admin edits alone. */
+export function upsertSetting(key: string, create: SettingRequired) {
+  return prisma.setting.upsert({ where: { key }, update: {}, create: toCreate(key, create) });
+}

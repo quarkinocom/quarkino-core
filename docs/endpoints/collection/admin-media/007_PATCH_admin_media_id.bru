@@ -1,0 +1,28 @@
+meta {
+  name: Edit an asset's alt text, title, caption and folder
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/media/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/media/{id}
+  Tier: authenticated-write · Auth: admin
+}

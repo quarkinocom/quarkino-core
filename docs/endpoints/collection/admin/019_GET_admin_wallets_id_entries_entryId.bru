@@ -1,0 +1,25 @@
+meta {
+  name: One entry of any wallet, with the record it is about
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/admin/wallets/:id/entries/:entryId
+  body: none
+  auth: none
+}
+
+params:path {
+  entryId: replace-me-entryId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/wallets/{id}/entries/{entryId}
+  Tier: authenticated-read · Auth: admin
+}

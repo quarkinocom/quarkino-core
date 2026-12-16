@@ -1,0 +1,251 @@
+// ---------------------------------------------------------------------------
+// M44 — Content engagement & statistics
+// ---------------------------------------------------------------------------
+
+/// One recorded read of one entry, by one visitor, inside one dedupe window
+/// (M44 T44.1a).
+///
+/// ## What is stored, and what deliberately is not
+///
+/// No IP address and no user agent. The precedent's `rates` table keeps `ip`,
+/// `os`, `browser` and `user_agent` beside every vote, which is an address book
+/// wearing the costume of a metric. What is kept here is a DEDUPE KEY and
+/// nothing else: the account id where the reader is signed in, and otherwise an
+/// HMAC of the request's address keyed with a salt that ROTATES.
+///
+/// The rotation is what makes the anonymous half non-reversible in practice
+/// rather than only in principle. A salted digest of an IPv4 address is
+/// enumerable in seconds if the salt is fixed and ever leaks; rotating it means
+/// yesterday's hashes cannot be correlated with today's even by the instance
+/// that produced them. The cost is stated rather than hidden: deduplication
+/// cannot span a rotation, so a very long window is silently shortened to one.
+///
+/// ## Why the window is a COLUMN and not a comparison
+///
+/// Deduplication is a unique index — `(entry, dedupeKey, windowStart)` — rather
+/// than a "have we seen this recently" query followed by an insert. That query
+/// is a read-then-write, which is precisely the lost-update race this milestone
+/// exists to avoid: two concurrent readers both see nothing and both insert.
+/// With the bucket on the row, the second insert loses to the index and the
+/// count is right without a lock.
+model EntryVisit {
+  id String @id @default(cuid())
+
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  /// The locale of the entry that was read. Kept on the row so the daily series
+  /// can be cut per locale without joining back to an entry that may since have
+  /// been deleted.
+  locale String
+
+  /// `u:<accountId>` for a signed-in reader, `v:<hash>` for an anonymous one.
+  /// Prefixed so the two can never collide, and so a reader of the table can
+  /// tell which kind a row is without consulting `user_id`.
+  dedupeKey String @map("dedupe_key")
+
+  /// The account, when there was one. `SetNull` rather than `Cascade`: the
+  /// visit is a measurement and survives the account, but it stops naming a
+  /// person the moment that person is gone.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  /// The start of the dedupe bucket this visit falls in.
+  windowStart DateTime @map("window_start")
+
+  /// Whether the read announced itself as a program (M55 T55.2a, #434).
+  ///
+  /// NULLABLE with no default, and that is the point: `null` means this row was
+  /// recorded before classification existed and is **not measured**, which is
+  /// not the same as `false`. A default of `false` would quietly assert that
+  /// every historical read was human — the one claim nothing in this table can
+  /// support, since the user-agent was never stored and cannot be recovered.
+  ///
+  /// The verdict is stored; the user-agent that produced it never is.
+  isBot Boolean? @map("is_bot")
+
+  /// How far this read actually got (M66 T66.1, #427).
+  ///
+  /// 🔴 On THIS row, deliberately. Depth is a property of a visit that has
+  /// already been deduplicated, so it inherits that identity — and, more
+  /// importantly, it inherits this table's purge. `EntryVisit` is purgeable and
+  /// `EntryVisitDaily` is retained, which is the whole trade the two tables were
+  /// designed around: the evidence is short-lived and the measurement is
+  /// permanent. A separate depth table with its own lifetime would abandon that
+  /// silently, and a diff would not show it.
+  ///
+  /// 🔒 Both figures are CLAIMS made by a browser, clamped on arrival. See
+  /// `visit-depth.ts` for the bounds and why each one is where it is.
+  ///
+  /// Seconds spent, as the client reports it and the server bounds it.
+  dwellSeconds Int? @map("dwell_seconds")
+
+  /// The furthest point reached, 0–100. The MAXIMUM claimed, never the last:
+  /// a reader who scrolls back up has still read that far.
+  scrollDepth Int? @map("scroll_depth")
+
+  /// Whether any claim for this visit had to be bounded (T66.1 AC 2).
+  ///
+  /// Kept because a series computed from clamped values means something
+  /// different from one computed from reported values, and an analyst who
+  /// cannot see the difference will read the first as the second.
+  depthClamped Boolean @default(false) @map("depth_clamped")
+
+  visitedAt DateTime @default(now()) @map("visited_at")
+
+  /// The deduplication itself. See the note above on why it is an index.
+  @@unique([entryId, dedupeKey, windowStart])
+  /// The aggregation's only query: a day's rows, by entry.
+  @@index([visitedAt])
+  @@index([entryId, visitedAt])
+  /// The guest-to-account merge (T44.1d) and the erasure sweep.
+  @@index([dedupeKey])
+  @@index([userId])
+  @@map("entry_visits")
+}
+
+/// The folded daily count per entry per locale (M44 T44.1b).
+///
+/// This is what survives the raw rows. `EntryVisit` is purgeable and this is
+/// retained, which is the whole shape of the trade: the evidence is short-lived
+/// and the measurement is permanent. `day` is a calendar date in the shop's
+/// `reports_timezone` (#534), Gregorian whatever the report calendar — the same
+/// answer M43 uses, rather than a second one.
+model EntryVisitDaily {
+  id String @id @default(cuid())
+
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  locale String
+  day    DateTime @db.Date
+
+  /// The count for that day. WRITTEN ABSOLUTELY, never incremented — a re-run
+  /// of the aggregation for a day must produce the same number rather than
+  /// twice it (T44.1b AC1, AC5).
+  ///
+  /// Its MEANING is unchanged by M55: all recorded reads, crawlers included. No
+  /// historical number moves, because a series whose basis changed halfway is a
+  /// series nobody can compare across the change (T55.2b AC3).
+  visits Int @default(0)
+
+  /// How many of that day's reads announced themselves as programs (M55 T55.2b).
+  ///
+  /// `null` means the day was folded from rows that carry no verdict — not
+  /// measured, never zero. The human figure is `visits - botVisits`, computed by
+  /// whoever reads it rather than stored, so the two cannot disagree.
+  botVisits Int? @map("bot_visits")
+
+  /// How many of that day's HUMAN reads reported a depth (M66 T66.2, #427).
+  ///
+  /// 🔴 This is the N, and it is stored rather than derived because every
+  /// figure beside it is meaningless without it. A completion rate of 100% over
+  /// two readers and over two thousand are the same number and different facts,
+  /// and a series that reported only the rate would let an editor act on the
+  /// first as if it were the second.
+  ///
+  /// It is also NOT `visits`. A depth arrives only if the reader's browser sent
+  /// a beacon, which an ad blocker, a crashed tab or a closed laptop all
+  /// prevent — so this is the measured subset, and the difference between the
+  /// two columns is the measurement's own coverage.
+  depthSamples Int? @map("depth_samples")
+
+  /// How many of those reached `COMPLETION_DEPTH` (M66 T66.2, #427).
+  ///
+  /// The completion RATE is `completedReads / depthSamples`, computed by
+  /// whoever reads it rather than stored — the same rule `visits - botVisits`
+  /// follows, and for the same reason: two stored numbers cannot disagree with
+  /// each other, and a stored ratio can disagree with both.
+  ///
+  /// 🔴 A rate rather than a mean, and D66.2b is why. Reading depth is
+  /// bimodal — people leave in ten seconds or read to the end — and a mean over
+  /// a bimodal population describes nobody: half at 5% and half at 95% reports
+  /// 50%, a figure no reader experienced, handed to an editor as "average".
+  completedReads Int? @map("completed_reads")
+
+  /// The middle of that day's depths, where one figure is unavoidable.
+  ///
+  /// The MEDIAN, never the mean, for the reason above. It still hides the
+  /// shape — a bimodal population has a median in the empty middle too — which
+  /// is why the completion rate is the headline and this is the footnote.
+  medianScrollDepth Int? @map("median_scroll_depth")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([entryId, locale, day])
+  @@index([day])
+  @@map("entry_visit_daily")
+}
+
+/// The rotating salt the anonymous visitor hash is keyed with (M44 T44.1a).
+///
+/// A row rather than an environment variable because it has to CHANGE on a
+/// schedule, and because a white-label instance must mint its own without a
+/// human step — the same rule the DB-stored preview and webhook secrets follow.
+/// The value is sealed with the instance's secret box, so a database dump alone
+/// does not hand over the key that would make a year of hashes correlatable.
+model VisitorSalt {
+  id String @id @default(cuid())
+
+  /// The salt, sealed with `secret-box`. Never returned by any endpoint.
+  secret String
+
+  /// When this salt started being used. The newest row is the active one; the
+  /// older rows are kept only so an operator can see WHEN rotation happened,
+  /// and are purged on their own clock.
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("visitor_salts")
+}
+
+/// A storefront search a visitor kept (M66 T66.4, #433).
+///
+/// ## 🔴 Its own model, not `SavedView` (D66.3)
+///
+/// `SavedView` is an OPERATOR's, keyed by an admin resource, with operator
+/// scope semantics. Reusing it would produce one table where `resource`
+/// sometimes means an admin key and sometimes a storefront one, and where
+/// `scope` means two different things depending on who wrote the row — which is
+/// the shape that leaks the day somebody writes a query that forgets to
+/// distinguish the two audiences. They are two different tables because they
+/// are two different things, and the cost of that is one model.
+///
+/// ## 🔒 An account is required (D66.3a)
+///
+/// There is no anonymous variant, and two independent reasons agree. Saving for
+/// somebody not signed in needs a durable identifier for them — a tracking
+/// surface this product deliberately does not otherwise have, and the visit
+/// hash is rotated precisely so it cannot become one. And a guest's saved
+/// search is worthless anyway: they clear their cookies, everything vanishes,
+/// and they conclude the feature is broken. A half-kept promise is worse than
+/// none.
+model SavedSearch {
+  id String @id @default(cuid())
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// What the visitor called it.
+  name String
+
+  /// The content type the search runs against.
+  typeKey String @map("type_key")
+
+  /// 🔴 STRUCTURED, and validated against the filter registry — never a raw
+  /// query string. A stored query string is a stored parser: it would be
+  /// re-interpreted by whatever the code does today, which is how a saved
+  /// search silently starts meaning something else. The same discipline the
+  /// report filter schemas follow.
+  filters Json
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One name per person. A visitor who saves "shoes under 100" twice is
+  /// updating it, not collecting two of them.
+  @@unique([userId, name])
+  @@index([userId, createdAt])
+  @@map("saved_searches")
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "quarkino --json",
+  "description": "What `quarkino <command> --json` prints on stdout: one document, and nothing else (M74 T74.6). The human text goes to stderr. `result` is the command's own; the rest is the same for every command.",
+  "type": "object",
+  "required": ["command", "ok", "exitCode"],
+  "additionalProperties": false,
+  "properties": {
+    "command": {
+      "description": "The command run, as named; empty when none was.",
+      "type": "string"
+    },
+    "ok": {
+      "description": "Whether it did what it was asked: exitCode 0.",
+      "type": "boolean"
+    },
+    "exitCode": {
+      "description": "0 done, 1 failed, 2 refused by preflight, 3 not a command line it reads.",
+      "enum": [0, 1, 2, 3]
+    },
+    "result": {
+      "description": "What the command did. Never a password: those are in `credentials`."
+    },
+    "credentials": {
+      "description": "Each password the command generated, once. Nowhere else holds it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["account", "email", "password"],
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "description": "Whose: `owner`, `developer`, or the recipe that minted it.",
+            "type": "string"
+          },
+          "email": { "type": "string" },
+          "password": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "errors": {
+      "description": "What went wrong, in the words stderr has.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

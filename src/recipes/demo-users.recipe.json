@@ -1,0 +1,41 @@
+{
+  "$schema": "./recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "demo-users",
+  "version": "1.0.0",
+  "title": "Demonstration accounts",
+  "description": "Four accounts at example.test, which can receive no mail: an editor and a support agent who sign in with generated passwords shown once, and two customers.",
+  "demo": true,
+  "steps": [
+    {
+      "key": "editor",
+      "kind": "user",
+      "data": {
+        "email": "editor@example.test",
+        "firstName": "Eli",
+        "lastName": "Editor",
+        "roles": ["editor"]
+      }
+    },
+    {
+      "key": "support",
+      "kind": "user",
+      "data": {
+        "email": "support@example.test",
+        "firstName": "Sam",
+        "lastName": "Support",
+        "roles": ["support"]
+      }
+    },
+    {
+      "key": "customer-one",
+      "kind": "user",
+      "data": { "email": "customer.one@example.test", "firstName": "Casey", "lastName": "Customer" }
+    },
+    {
+      "key": "customer-two",
+      "kind": "user",
+      "data": { "email": "customer.two@example.test", "firstName": "Robin", "lastName": "Customer" }
+    }
+  ]
+}

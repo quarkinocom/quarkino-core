@@ -1,0 +1,25 @@
+meta {
+  name: Post a comment on an entry (matrix-validated; threaded via parentId)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/content/:typeKey/:slug/comments
+  body: json
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /content/{typeKey}/{slug}/comments
+  Tier: public-unauthenticated · Auth: public
+}

@@ -1,0 +1,8 @@
+async function searchEntries(params: ListEntriesParams, tsquery: string) {
+  const clauses: Prisma.Sql[] = [Prisma.sql`deleted_at IS NULL`];
+  // The raw branch of the same read. A Prisma fragment cannot narrow raw SQL,
+  // so the pair's OTHER half is what applies here.
+  if (params.scope) clauses.push(params.scope.sql);
+  const ids = await prisma.$queryRaw<{ id: string }[]>`SELECT id FROM entries WHERE ${Prisma.join(clauses, " AND ")}`;
+  return prisma.entry.findMany({ where: { id: { in: ids.map((r) => r.id) } } });
+}

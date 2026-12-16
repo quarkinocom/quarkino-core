@@ -1,0 +1,46 @@
+{
+  "keys": [
+    {
+      "key": "metered_lookup.already_answering",
+      "unit": "metered_lookup",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "metered_lookup.not_found",
+      "unit": "metered_lookup",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "metered_lookup.not_running",
+      "unit": "metered_lookup",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "metered_lookup.provider_cannot_stream",
+      "unit": "metered_lookup",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
+      "key": "metered_lookup.provider_failed",
+      "unit": "metered_lookup",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
+      "key": "metered_lookup.provider_missing",
+      "unit": "metered_lookup",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
+      "key": "metered_lookup.too_many",
+      "unit": "metered_lookup",
+      "statuses": [429],
+      "codes": ["RATE_LIMITED"]
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+/**
+ * Endpoint test files that are a test of a RULE rather than of an endpoint
+ * (#1027, #1036).
+ *
+ * ## Why this file exists
+ *
+ * `conventions.test.ts` reads a file's endpoints out of its `describe` titles.
+ * A file that names none used to be skipped by the orphan rule — deliberately,
+ * on the stated grounds that the round-trip rule below it covered writes — and
+ * the round-trip rule then skipped it too, because `methodsIn()` reads the
+ * method out of **the same titles** and returns `[]`. The fallback the comment
+ * promised was the source of truth that had already failed, so a file that
+ * named no endpoint was invisible to the whole meta-test, and the way to become
+ * invisible was to do nothing.
+ *
+ * At the time of the backfill 39 of 228 files were in that state, and the split
+ * was almost exactly half. The endpoint-shaped ones were renamed; the rest are
+ * listed below, because renaming them
+ * would be a lie with a tick beside it: `user-erasure.test.ts` derives its
+ * assertions from `personal-data.ts` and iterates them at test time — it is a
+ * test of the MAP; `entry-visibility.test.ts` is one test per channel the rule
+ * could leak through; `role-guards.test.ts` is the guards on the grant path,
+ * each written as a deliberate attempt.
+ *
+ * Deliberately no count of this map in this comment. The rule below recomputes
+ * the population from the tree on every run, so a number written here could only
+ * ever disagree with it — and the disagreement would be silent, because nothing
+ * reads prose. The list itself is the count.
+ *
+ * ## Why a registry rather than a comment in each file
+ *
+ * A marker comment would be a substring match over file text, which is #1037 —
+ * a rule a comment can satisfy. This is a declaration with a reason attached,
+ * in the house style of `scoped-tables.ts` and `org-scope-predicates.ts`, and
+ * `conventions.test.ts` fails in several directions so it cannot rot into an
+ * exemption list:
+ *
+ * 1. a file claiming zero endpoints that is NOT declared here fails, naming it;
+ * 2. a file declared here that DOES claim an endpoint fails, so a file that
+ *    grew titles is taken off the list rather than left carrying a stale
+ *    excuse;
+ * 3. an entry naming a file that no longer exists fails;
+ * 4. a declared file that drives a write must assert its effect, exactly as a
+ *    file that names its endpoint must;
+ * 5. a method the file demonstrably drives and does not declare fails.
+ *
+ * ## Why `methods` exists (#1055)
+ *
+ * The round-trip rule reads the method out of the same `describe` titles the
+ * orphan rule does. A file here names no endpoint by definition, so the rule
+ * returned before it looked at anything — and these files drive plenty of
+ * writes: `role-guards.test.ts` drives four verbs on the grant path,
+ * `impersonation-denylist.test.ts` all five. Declaring the methods is what puts
+ * them back under the rule.
+ *
+ * ## 🔴 And why direction 5 uses an instrument that is known to be unreliable
+ *
+ * Reading the methods out of each file's `app.inject` calls was measured as a
+ * coverage proxy earlier in this milestone and returned **142 against a real
+ * 153**: tests call through per-file helpers, so the literal lives in the helper
+ * rather than at the assertion — and cross-cutting files are the MOST
+ * helper-heavy population there is, because asserting one rule across many
+ * endpoints is what motivates a helper.
+ *
+ * That instrument cannot be used to DERIVE this field. It can be used to check
+ * it in one direction only: a scan that under-observes can complain that a
+ * declaration is missing a verb the file visibly drives, and can never claim a
+ * declared verb is unused. Its error direction is silence, so it nags and never
+ * lies. `acting-organization.test.ts` funnels every request through one `GET`
+ * helper and `remark-mentions.test.ts` through a `POST`/`PATCH` pair — both are
+ * exactly the shape the scan under-reports, and both declare more than it sees.
+ *
+ * ## What a reason has to say
+ *
+ * Not "this is cross-cutting" — the file's path already says that much. It has
+ * to say **what the file is a test of instead**, so the next reader can tell a
+ * genuine rule-shaped file from one nobody got round to naming. An entry whose
+ * reason would be "it tests several endpoints" is an entry that should have
+ * been a rename.
+ *
+ * `noEffect` is held to the same standard, and exists because applying
+ * direction 4 to these eighteen turned exactly one of them red — for a write
+ * that is asserted to be REFUSED. A refused write and a query-shaped one
+ * (#1066) are the same third value the rule has no way to say.
+ */
+/** The HTTP methods a declared file exercises. */
+export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export interface CrossCuttingFile {
+  /**
+   * The methods the file exercises, declared because its `describe` titles name
+   * no endpoint for `methodsIn()` to read them out of (#1055).
+   */
+  methods: readonly Method[];
+  /** What the file is a test OF — never "it is cross-cutting". */
+  reason: string;
+  /**
+   * Set ONLY when `methods` contains a write and there is still nothing to read
+   * back. A reason rather than a boolean, for the purpose the field above
+   * serves: the next reader has to be able to disagree with it.
+   */
+  noEffect?: string;
+}
+
+export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
+  // --- one rule, asserted across every endpoint it could reach --------------
+
+  "admin/acting-organization.test.ts": {
+    methods: ["GET"],
+    reason:
+      "the acting-organisation header (M33 T33.4b) — that a real request is resolved through it, " +
+      "that the capability set the permission gate sees is the one the context grants, and that a " +
+      "suspension reaches a session established before it. The endpoints are instruments.",
+  },
+
+  "admin/capability-flags.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "honest capability metadata (M35 T35.3b) — every advertised flag is exercised against the " +
+      "thing that would have to be true for it, across the profile and content metadata surfaces " +
+      "alike. One property: a flag promising a filter the query layer does not have.",
+  },
+
+  "admin/entry-visibility.test.ts": {
+    methods: ["GET", "POST", "PATCH", "DELETE"],
+    reason:
+      "per-entry visibility across every channel it could leak through (M33 T33.3b) — one test " +
+      "per channel, admin list, search, public read, sitemap. The claim is the set, not any one " +
+      "of them.",
+  },
+
+  "admin/initial-password.test.ts": {
+    methods: ["GET", "POST", "PATCH"],
+    reason:
+      "a password somebody else set is changed at its first use (M71 IDEA-71.1, ASVS 5.0 " +
+      "6.4.1) — the session it signs in may read its own account and change the password, and " +
+      "every other admin route refuses it, reads and writes alike. One property of the admin " +
+      "guard; the endpoints are instruments.",
+  },
+
+  "storefront/storefront-narrowing.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "that a storefront key narrows every public surface to its shop (#1106) — the catalogue, " +
+      "content and its cached page, search, the taxonomy, rails, related entries, the basket " +
+      "and its coupons, and the address a shop's links carry. One property asserted two " +
+      "organisations at a time; the endpoints are instruments.",
+  },
+
+  "admin/remark-mentions.test.ts": {
+    methods: ["POST", "PATCH"],
+    reason:
+      "🔒 that a mention notification never discloses a record the mentioned operator cannot read " +
+      "(M51 T51.7a, #228) — asserted per target type, against the reader's own access, before an " +
+      "address reaches notify().",
+  },
+
+  "admin/user-erasure.test.ts": {
+    methods: ["POST", "DELETE"],
+    reason:
+      "that the database agrees with `personal-data.ts` — the assertions are DERIVED from the map " +
+      "and iterated at test time (#548). It is a test of the map. A model added to the schema and " +
+      "not to the map fails here, which a list of endpoints could never do.",
+  },
+
+  // --- the impersonation set: a session TYPE and what it may never do -------
+
+  "auth/impersonation-session.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "the impersonation session token and its lifetime only (M34 T34.1a), before anything can " +
+      "start one — the type is provable on its own, and a defect found here is found before it is " +
+      "reachable.",
+    noEffect:
+      "the only write it drives is `POST /auth/refresh`, asserted to be REFUSED — an impersonated " +
+      "session may not rotate itself into a long-lived one. A refusal writes nothing, so there is " +
+      "no row to read back and no marker for the rule to find (#1055, #1066).",
+  },
+
+  "auth/impersonation-denylist.test.ts": {
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    reason:
+      "that the denylist hook actually refuses, asserted PER ACTION (M34 T34.1c) — 'the denylist " +
+      "works' is a claim about each entry rather than about the mechanism. The meta-rule next door " +
+      "proves no route was forgotten; this proves the refusal happens.",
+  },
+
+  "auth/impersonation-audit.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "what SURVIVES a support session (M34 T34.1d) — both identities on every act, the customer " +
+      "told or the decision recorded, and the session dying without anybody pressing stop.",
+  },
+
+  "auth/read-only-impersonation.test.ts": {
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    reason:
+      "that a read-only visit cannot write, cannot be widened from inside, and reads exactly as an " +
+      "ordinary one does (M64 T64.1) — the half a structural argument cannot make.",
+  },
+
+  // --- a credential TYPE, and the door every route of its scope stands behind
+
+  "service/service-clients.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "what a service client's key reaches (M81 T81.13, D81.11): the door every `/service/…` " +
+      "route stands behind, driven through a fixture module's two routes because the kernel " +
+      "serves no service route of its own, so there is no endpoint of the inventory to name. " +
+      "Its subject is the hook and not a handler: one body for every key that is not good, a " +
+      "key that is not a session and a session that is not a key, the client's own rate, and " +
+      "the client as the actor of what it writes. The six endpoints an operator manages a " +
+      "client through are `admin/service-clients.test.ts`, which names them.",
+  },
+
+  // --- policy objects, asserted wherever they are enforced ------------------
+
+  "auth/password-policy.test.ts": {
+    methods: ["POST", "PATCH", "GET"],
+    reason:
+      "the password policy object (M34 T34.4c) — each rule refuses on its own and says WHICH, " +
+      "because a single combined assertion passes on a policy that only ever checked length. " +
+      "Asserted on the customer path and the admin path, which must be the same object. It " +
+      "reads `GET /auth/config` too (M81 review Q5): the minimum it describes is the one the " +
+      "policy refuses by, whatever the row holds.",
+  },
+
+  "auth/sign-in-methods.test.ts": {
+    methods: ["POST"],
+    reason:
+      "identifiers and methods as configuration (M34 T34.4b) — that a method turned off is refused " +
+      "AT the endpoint, that an identifier is read the same way in and out, and that the customer " +
+      "password path IS the admin one.",
+  },
+
+  "account-security/two-factor-feature.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "what switching `two_factor` off does and does not do (M72 T72.9): the four enrolment routes " +
+      "refuse as a feature that is off, while a factor already enrolled is still asked for at " +
+      "sign-in, still reported, replaced and removed, and the policy an account is shown is one it " +
+      "can meet. The claim is the switch's reach across the surface, which no one endpoint holds.",
+  },
+
+  "auth/security-activity.test.ts": {
+    methods: ["GET"],
+    reason:
+      "the composition of the activity feed (M34 T34.3a) — account changes joining sign-ins as one " +
+      "story, and an audit action reaching a customer only by being on the allow-list.",
+  },
+
+  // --- least privilege, and the guards on the grant path --------------------
+
+  "orders/orders-permissions.test.ts": {
+    methods: ["GET", "PATCH", "POST"],
+    reason:
+      "least privilege on the orders surface (M33 T33.2c) — that reading an order and refunding " +
+      "one are no longer the same grant. The claim is the SPLIT, which no single endpoint holds. " +
+      "PATCH joined the list in wave 2 (#1069): the split is now asserted with three declarations " +
+      "and one actor — list, edit and refund answering differently to the same cookie — because " +
+      "the file's previous negative actor held an unrelated capability and proved only the gate.",
+    noEffect:
+      "every write it drives targets the order id `nope`, which does not exist — a permitted " +
+      "caller is answered 404 and a refused one 403, and the pair is the assertion. There is no " +
+      "order for either write to change, by construction; what a refund DOES is asserted by the " +
+      "refund suites (#1037: this file used to pass on its fixture imports alone).",
+  },
+
+  "roles/role-guards.test.ts": {
+    methods: ["POST", "PUT", "PATCH", "DELETE"],
+    reason:
+      "the guards on the grant path (M33 T33.1d, #154) — nobody grants what they do not hold, an " +
+      "actor acts only below their own level, a system role is protected, the instance is never " +
+      "locked out of itself, and who may act as whom is that same ranking. Each written as a " +
+      "deliberate attempt.",
+  },
+
+  "roles/grant-expiry.test.ts": {
+    methods: ["GET", "PUT", "PATCH"],
+    reason:
+      "that a time-bounded grant stops working at the instant it expires with no job having run " +
+      "(#150) — the read-time check is the security and the sweep is housekeeping, and the two are " +
+      "asserted as the different claims they are.",
+  },
+
+  "admin/named-reference-refusals.test.ts": {
+    methods: ["GET", "POST", "PUT"],
+    reason:
+      "that a reference NAMED in a request body is a 422 carrying its field, and the thing a PATH " +
+      "addresses is still a 404 (#932, #859) — `docs/api-contract-standards.md` §1. It is one " +
+      "file because the claim is that eight endpoints give ONE answer: #932 measured the same " +
+      "question answered four ways on one surface, two of them on the same endpoint, and split " +
+      "across eight suites the next divergence is invisible because each suite stays right about " +
+      "its own endpoint. The GET rows are the control: the same three message keys, from the " +
+      "other side of the split, so a repair that over-reaches into 422-for-everything fails here " +
+      "rather than reading as success.",
+  },
+
+  "admin/entry-subresource-tenancy.test.ts": {
+    // POST is the fixture — the content type and the caller's own entry are
+    // built through the admin API, because a fixture that writes the row it
+    // then asks about can agree with a defect the API would have refused.
+    methods: ["GET", "PUT", "POST"],
+    reason:
+      "🔒 that another organisation's entry id is exactly a made-up one, on every sub-resource of " +
+      "`/admin/entries/{id}` (#866) — the claim is the FAMILY answering alike, which no single " +
+      "endpoint holds, and the reason it needs its own file is that the fixture is a second " +
+      "organisation. Seven of the family's 39 operations never resolved the parent in the " +
+      "caller's organisation; five of them already 404'd an id that exists nowhere, so every " +
+      "per-endpoint scenario they had was green while they answered with another tenant's " +
+      "content. A suite inside one tenant cannot tell a resolver that narrows from one that " +
+      "merely exists.",
+  },
+};

@@ -1,0 +1,47 @@
+---
+id: GET /me/saved-articles
+auth: user
+feature: "—"
+test: test/endpoint/dashboard/me-dashboard.test.ts
+dependsOn:
+  - POST /me/saved-articles
+settings: []
+i18n: n/a
+notes: "A saved article whose entry has since gone drops out rather than rendering untitled."
+---
+
+# GET /me/saved-articles — scenarios
+
+- **Auth:** user
+- **Depends on:** `POST /me/saved-articles`
+- **Test:** `test/endpoint/dashboard/me-dashboard.test.ts`
+
+## 🔴 There is no serialisation net on this whole surface
+
+Every one of the seven responses in `me-dashboard.routes.ts` declares
+`{ type: "object", additionalProperties: true }`. Fastify strips **nothing** on any of them, so the
+explicit maps in `me-dashboard.service.ts` are the only thing shaping these payloads — which is why
+every scoping assertion in this bundle is written over the **whole serialised body**.
+
+## A save is an edge, and the entry is resolved separately
+
+Since M44 T44.3b a save is a `favourite` relation to a target of type `entry`, not a row in a
+`saved_articles` table. The list therefore runs two queries — the relations, then the entries by
+primary key — because the edge is polymorphic and there is no relation for Prisma to follow.
+
+The consequence worth a scenario is what happens to an article that has since been deleted: it has
+no entry to resolve, and it **drops out**. The alternative is a card with no title that nothing can
+open, so the decision is right — and it is invisible from any test that never deletes an entry.
+
+| #   | Given / When                            | Then                                                        | Class     |
+| --- | --------------------------------------- | ----------------------------------------------------------- | --------- |
+| S1  | one saved article                       | 200; the exact row key set, with the entry's title and type | happy     |
+| S2  | 🔴 the entry is soft-deleted afterwards | it drops out of the list, rather than rendering untitled    | happy     |
+| S3  | a **different** input: nothing saved    | 200 `{ articles: [] }`                                      | list      |
+| S4  | 🔴 another account has saved something  | none of it; the entry id appears nowhere in the body        | ownership |
+| S5  | no credentials                          | 401                                                         | unauth    |
+
+**Not applicable:** `validation` (no body, no query), `forbidden`, `notfound`, `round-trip`
+(read-only), `conflict`, `feature-gate`, `locale`, `ratelimit` (app default). The list does not
+paginate: it is one person's saved articles, bounded by how many they chose to keep, and the
+dashboard reads only its **count**.

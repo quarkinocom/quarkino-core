@@ -1,0 +1,25 @@
+meta {
+  name: Upload a private attachment for a UGC post (multipart)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/content/:typeKey/:slug/ugc-attachment
+  body: json
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /content/{typeKey}/{slug}/ugc-attachment
+  Tier: public-unauthenticated · Auth: public
+}

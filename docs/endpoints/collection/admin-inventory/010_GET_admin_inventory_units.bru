@@ -1,0 +1,20 @@
+meta {
+  name: Stock across every product
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/admin/inventory/units
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/inventory/units
+  Tier: authenticated-read · Auth: admin
+}

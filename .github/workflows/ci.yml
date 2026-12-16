@@ -1,0 +1,113 @@
+name: CI
+
+# The gate (`scripts/gate/definition.ts`) on GitHub's runners: the same groups
+# the GitLab pipeline ran (`.gitlab-ci.yml`, kept for reference), split across
+# two shards. Each shard brings its own PostgreSQL and Redis.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: gate (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      CI: "true"
+      CI_NODE_INDEX: ${{ matrix.shard }}
+      CI_NODE_TOTAL: "2"
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_test
+      REDIS_URL: redis://localhost:6379
+      TEST_WORKERS: "3"
+      TEST_TIMEOUT_REPORT: ${{ github.workspace }}/timeout-margin-report.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Durability off, as docker-compose.yml runs it for development: the
+      # suite clones and drops a database per worker, and fsync dominates.
+      - name: PostgreSQL and Redis
+        run: |
+          docker run -d --name pg -p 5432:5432 \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres:17-alpine postgres -c fsync=off -c synchronous_commit=off \
+            -c full_page_writes=off -c wal_level=minimal -c max_wal_senders=0
+          docker run -d --name redis -p 6379:6379 redis:7-alpine
+          for i in $(seq 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
+          docker exec pg pg_isready -U postgres
+
+      # The base the branch is compared against: the merge base of a pull
+      # request, the previous commit of a push (none on the first one).
+      - name: Base commit
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
+          else
+            base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
+          fi
+          echo "CI_MERGE_REQUEST_DIFF_BASE_SHA=$base" >> "$GITHUB_ENV"
+
+      # The invoice renderer's pinned toolchain (sha256-verified on every run).
+      - name: Renderer toolchain
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils unzip
+      - uses: actions/cache@v4
+        with:
+          path: vendor/
+          key: renderer-${{ hashFiles('scripts/vendor/renderer.mjs') }}
+      - run: node scripts/vendor/renderer.mjs
+
+      - run: npm ci
+      - run: npx --no prisma generate
+
+      - name: Static checks
+        if: matrix.shard == 1
+        run: NODE_OPTIONS="--max-old-space-size=4096" npx tsx scripts/gate/run.ts --ci --group static
+
+      - name: Migrations
+        if: matrix.shard == 1
+        run: npx tsx scripts/gate/run.ts --ci --group database
+
+      - name: Test suite
+        run: npx tsx scripts/gate/run.ts --ci --group suite
+
+      - name: Generated files
+        if: matrix.shard == 1
+        run: npx tsx scripts/gate/run.ts --ci --group generators
+
+      - name: API contract
+        if: matrix.shard == 1 && github.event_name == 'pull_request'
+        run: |
+          case ",${{ join(github.event.pull_request.labels.*.name, ',') }}," in
+            *,breaking-change,*) ALLOW="--accepted-by=breaking-change" ;;
+            *,gate-override::spec-diff,*) ALLOW="--accepted-by=false-positive" ;;
+            *) ALLOW="" ;;
+          esac
+          npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeout-margin-report-${{ matrix.shard }}
+          path: timeout-margin-report.json
+          if-no-files-found: ignore

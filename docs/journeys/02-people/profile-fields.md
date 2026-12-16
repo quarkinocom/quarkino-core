@@ -1,0 +1,171 @@
+# Profile fields
+
+An instance asks people things that no other instance asks: a national id, a membership number, how
+they heard of us. The owner declares the question once; the person's form, the operator's form, the
+search and the completion bar follow. The answers live in the account's `metadata`.
+
+## Who, and what must be true first
+
+- Reading: `profile_fields.list`/`view`, given by `settings:manage`, `users:manage` and `users:read`.
+  Declaring: `profile_fields.create`/`edit`/`destroy`, given by `settings:manage` alone.
+- Any signed-in person reads their own set. The completion bar is part of the customer dashboard and is
+  404 where the `cases` feature is off.
+- Field types come from the registry of types allowed on a profile; a type of a module that is off
+  cannot be answered.
+
+## The map
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active: POST /admin/profile-fields/
+  Active --> Active: PATCH, anything but the key
+  Active --> Off: deactivate, answers kept
+  Off --> Active: PATCH isActive true
+  Active --> [*]: DELETE, nobody answered
+  Off --> [*]: DELETE, nobody answered
+  Active --> Refused: DELETE, somebody answered
+  Off --> Refused: DELETE, somebody answered
+  Refused --> Off: deactivate instead
+```
+
+## Journeys
+
+### J1. An owner adds a question
+
+**Where they are.** `people.profile_fields`: a list of fields, "New field".
+
+1. → `GET /admin/profile-fields/` (with `includeInactive` for the switched-off) → paged, oldest first.
+2. The form: key, type, label, help, placeholder, the type's own configuration, **for whom** (roles;
+   none means everybody), **who must answer** (`isRequired`, or required for certain roles), **where**
+   (`profile`, `operator`; none means both), unique, searchable, group, order.
+3. → `POST /admin/profile-fields/` → 201.
+4. The person's form has it at the next read of `GET /me/profile-fields`; the operator's form at the next
+   read of the field metadata.
+
+**Result.** The question is asked. Where it is required, every account that has not answered is stopped
+at its next edit, in the panel and on the site, whatever the edit was about.
+
+**If, and else.**
+
+| What is different                              | The answer                                                                                                                 | What the owner sees                 | What next                          |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------- |
+| A key with capitals, a dash, over 51 letters   | 400 naming `key`                                                                                                           | By the field                        | Derive it from the label, once     |
+| The key is taken, also by a switched-off one   | 409 `profile_field.key_taken`                                                                                              | —                                   | Reactivate that one                |
+| An unknown role                                | 400 `profile_field.unknown_role`                                                                                           | —                                   | Read the roles again               |
+| A type that a profile does not have            | 422 `field.unknown_type`, `field.not_on_surface` or `field.type_deprecated`                                                | —                                   | Offer only what the registry lists |
+| A wrong configuration                          | 422 `profile_field.config_invalid`, `profile_field.config_invalid_at` with the place, `profile_field.config_not_supported` | By the configuration                | —                                  |
+| A presentation key in it (colour, icon)        | 422 `profile_field.config_presentation_key`, every offender                                                                | —                                   | Not the API's matter               |
+| Unique, and two people already have one value  | 409 `profile_field.existing_values_collide`; the field is not made                                                         | The message, and no list of whom    | Export and look; or not unique     |
+| Unique, and the index failed for another cause | The same 409                                                                                                               | A wrong reason                      | **Found** below                    |
+| A key nobody declared, but people's data has   | 201, and the stored values become its answers                                                                              | Answers nobody typed into this form | Choose another key                 |
+| A second click                                 | 409 `profile_field.key_taken`                                                                                              | —                                   | —                                  |
+| `users:manage` only                            | 403                                                                                                                        | Reads, cannot change                | —                                  |
+
+**What else changes.** No audit row and no history for any change of a definition. For a unique field a
+partial unique index on the accounts table. The completion percentage of everybody moves, if required.
+
+**Order and time.** The row is made first, then the index; when the index fails the row is removed. A
+person saving in between meets a unique rule that is not there yet.
+
+**Can it be taken back.** Deactivate, or delete while nobody has answered.
+
+### J2. An owner changes or retires a question
+
+**Where they are.** One field of the list, opened.
+
+1. → `GET /admin/profile-fields/{id}` → `PATCH /admin/profile-fields/{id}` with what changes; a key
+   left out is left alone. The key itself is refused (400).
+2. Retire: `POST /admin/profile-fields/{id}/deactivate` → 200, `isActive: false`. Bring back: `PATCH`
+   with `isActive: true`.
+3. Remove: `DELETE /admin/profile-fields/{id}` → 200.
+
+**Result.** Retired: the question leaves every form, the answers stay. Removed: the definition is gone.
+
+**If, and else.**
+
+| What is different                          | The answer                                           | What the owner sees                                  | What next                                                         |
+| ------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------- |
+| Unknown id                                 | 404 `profile_field.not_found`                        | "This field is not there"                            | —                                                                 |
+| Delete, and people answered                | 400 `profile_field.still_answered` with how many     | "Answered by 12 people"                              | Deactivate                                                        |
+| Delete, and everybody cleared their answer | 400 still: a cleared answer is a key that holds null | The same refusal, with nothing to see in any account | **Dead end**: nothing in the panel empties the keys. Deactivate   |
+| The type is changed under answers          | 200; the old answers stay as they were               | Saved; nothing warns of the old answers              | Each is refused when its owner next saves, if required or touched |
+| The options lose one that people chose     | 200, the same                                        | The same                                             | The same                                                          |
+| Deactivated while unique                   | 200; the index stays                                 | Switched off                                         | A person who sends that key is refused by the database (below)    |
+| Two owners                                 | The later wins, key by key                           | The form of whoever saved last                       | —                                                                 |
+| Deactivate twice                           | 200                                                  | No change                                            | —                                                                 |
+
+**What else changes.** Nothing is recorded. Turning `isUnique` on or off makes or drops the index before
+the row is written, in no one transaction: a failure between leaves the two telling different things.
+
+**Order and time.** A form that was open over a deactivation sends a key that is now undeclared, and it
+is stored as any undeclared key is.
+
+**Can it be taken back.** All but the delete and the type.
+
+### J3. A person is asked, and sees how far they got
+
+**Where they are.** The profile page of the site, or the first steps after registration.
+
+1. → `GET /me/profile-fields` → the fields asked of **this** person (their live roles decide), on their
+   surface, each with control, rules, group, order, and labels in their language.
+2. The page draws them with the form renderer it uses elsewhere, fills them from `metadata` in
+   `GET /me/profile` ([my-profile.md](my-profile.md)), and saves with `PATCH /me/profile`.
+3. → `GET /me/profile-completion` → `{ percent }`: first name, last name, email, and each field they are
+   obliged to answer. Optional ones never count.
+
+**Result.** The answers are stored; the bar moves.
+
+**If, and else.**
+
+| What is different                                | The answer                                           | What the person sees                  | What next             |
+| ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------- | --------------------- |
+| No fields declared                               | 200, none                                            | Names and email only                  | —                     |
+| An account by phone on an instance without email | The email counts as missing                          | A bar that never reaches 100          | **Dead end**; below   |
+| A retired field                                  | It leaves the set; the answer survives in `metadata` | Nothing                               | —                     |
+| A role given or ended                            | The set changes at the next read                     | A new question, perhaps required      | —                     |
+| A value somebody else has (unique)               | 409 `profile_field.value_taken`                      | Which tells them that somebody has it | —                     |
+| The same in the same instant                     | 500: the index's refusal is not caught here          | A general failure                     | Again: then it is 409 |
+| `cases` is off                                   | 404 on the completion                                | No bar                                | Hide it               |
+
+**What else changes.** Nothing by the reads.
+
+**Order and time.** The percentage is computed on every read; nothing is stored.
+
+**Can it be taken back.** An answer can be cleared, unless required.
+
+## Seen as a product
+
+1. **Found:** the unique index outlives a deactivation (`src/services/user/profile-fields/definitions.service.ts:208`)
+   while the check for a taken value looks at active fields only
+   (`src/services/user/profile-fields/values.ts:183`): the write then fails in the database, as 500 for the
+   person and as "phone in use" for an operator.
+2. **Found:** `sortOrder` is stored and the admin list never uses it: the default sort of the contract is
+   the day of creation (`src/services/user/profile-fields/definitions.service.ts:69`).
+3. **Found:** any failure of the index is told as colliding values
+   (`src/services/user/profile-fields/definitions.service.ts:96`).
+4. **Found:** cleared answers still block the delete, since the count asks for the key and not for a
+   value (`src/repositories/user/profile-field.repository.ts:143`), and a cleared one is stored as null. Read,
+   not run.
+5. **Found:** a field for operators only is not hidden from the person: `GET /me/profile` returns the
+   whole `metadata` (`src/services/account/profile.service.ts:86`). What an operator notes in such a
+   field, the person reads in the answer.
+6. Undeclared keys are accepted and stored without limit of their own. Checked. A person can store
+   anything, and a later declaration adopts it.
+7. No trace of who declared, changed or removed a question. Checked: no audit, no history.
+8. The completion bar lives under the `cases` feature, and counts the email on an instance that collects
+   none (`src/services/user/profile-fields/completion.ts:45`). Checked.
+9. A required field should come with a grace: ask at the next visit, refuse only its own form.
+10. Two edits at once lose one: the bag is read, merged and written whole. Checked.
+
+## Operations told here
+
+| Operation                                    | Journey | Scenario document                                                                                     |
+| -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /admin/profile-fields/`                 | J1      | [scenario](../../endpoints/scenarios/admin-profile-fields/GET_admin_profile-fields.md)                |
+| `POST /admin/profile-fields/`                | J1      | [scenario](../../endpoints/scenarios/admin-profile-fields/POST_admin_profile-fields.md)               |
+| `GET /admin/profile-fields/{id}`             | J2      | [scenario](../../endpoints/scenarios/admin-profile-fields/GET_admin_profile-fields_id.md)             |
+| `PATCH /admin/profile-fields/{id}`           | J2      | [scenario](../../endpoints/scenarios/admin-profile-fields/PATCH_admin_profile-fields_id.md)           |
+| `POST /admin/profile-fields/{id}/deactivate` | J2      | [scenario](../../endpoints/scenarios/admin-profile-fields/POST_admin_profile-fields_id_deactivate.md) |
+| `DELETE /admin/profile-fields/{id}`          | J2      | [scenario](../../endpoints/scenarios/admin-profile-fields/DELETE_admin_profile-fields_id.md)          |
+| `GET /me/profile-fields`                     | J3      | [scenario](../../endpoints/scenarios/admin-profile-fields/GET_me_profile-fields.md)                   |
+| `GET /me/profile-completion`                 | J3      | [scenario](../../endpoints/scenarios/cases/GET_me_profile_completion.md)                              |

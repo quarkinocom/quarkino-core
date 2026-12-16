@@ -1,0 +1,16 @@
+meta {
+  name: The enabled payment methods for a currency and a kind of record
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/payments/methods
+  body: none
+  auth: none
+}
+
+docs {
+  GET /payments/methods
+  Tier: public-unauthenticated · Auth: public
+}

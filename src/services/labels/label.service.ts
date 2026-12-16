@@ -1,0 +1,413 @@
+import { prisma } from "../../database/prisma.js";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "../../utils/app-error.js";
+import { assertResourceAllowed, isAdminResource } from "../admin/admin-resources.js";
+import { assertOwnerReachable } from "./label-owner.js";
+import type { OrgReach } from "../authz/org-reach.js";
+import type { CapabilitySet } from "../authz/capabilities.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
+import { pageMeta } from "../../utils/pagination.js";
+import { labelListContract } from "../../models/labels/label.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
+import { listDateContext } from "../settings/report-settings.js";
+
+/**
+ * Cross-entity labels (M37 T37.4a).
+ *
+ * Operators' own operational vocabulary, applied across entity types. The two
+ * rules that matter are both about keeping a label from becoming something
+ * else: it is never taxonomy (T37.3b's scan enforces that it stays out of
+ * customer payloads), and it cannot be stuck on an owner type it was not
+ * declared for.
+ */
+
+/**
+ * How deep a label tree may go.
+ *
+ * Nesting is useful — "authentication" with "awaiting" and "failed" under it —
+ * and unbounded nesting is a tree nobody can render and a recursive read
+ * nobody bounded. Two levels is what the precedent's panel actually shows.
+ */
+export const MAX_LABEL_DEPTH = 2;
+
+export interface LabelActor {
+  id: string;
+  capabilities: CapabilitySet;
+  /**
+   * The acting organisation's reach (#1051).
+   *
+   * On the actor rather than as a parameter of the two functions that need it,
+   * because it is a property of who is asking and not of what they asked for —
+   * and because the bulk runner builds this actor too, which is the path that
+   * applies a mark to forty rows at once.
+   */
+  reach: OrgReach;
+}
+
+export interface LabelInput {
+  key: string;
+  name: string;
+  colour?: string | null;
+  description?: string | null;
+  applicableOwnerTypes?: string[];
+  sortOrder?: number;
+  parentId?: string | null;
+}
+
+const KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
+
+/** Reject an owner type the admin surface does not know — a label on a typo is a label nobody finds. */
+function assertOwnerTypesKnown(types: readonly string[] | undefined): void {
+  const unknown = (types ?? []).filter((type) => !isAdminResource(type));
+  if (unknown.length > 0) {
+    throw new ValidationError({ applicableOwnerTypes: "label.unknown_owner_type" });
+  }
+}
+
+/**
+ * The nesting bound, walked upward from the proposed parent.
+ *
+ * 🔴 **A depth check, and not a cycle check (#738).** It is enough only
+ * because a label's parent is written ONCE — `createLabel` is its sole writer
+ * and there is no re-parent path — so the tree can only be built downwards,
+ * and a tree built downwards has no cycles to find.
+ *
+ * The moment a re-parent exists this function does not merely miss the cycle,
+ * it ACCEPTS it: moving `A` under its own descendant `D` walks up from `D`,
+ * passes `A`, reaches `A`'s current parent and terminates at the root inside
+ * the bound. The cycle exists only after the write, and the next walk through
+ * it stops on `MAX_LABEL_DEPTH` — reporting `label.too_deep` about a tree
+ * whose actual defect is that it has no top.
+ *
+ * The real check is `isWithinSubtree` in `services/tree/materialized-path.ts`,
+ * the prefix test `Term` and `Division` share. `Label` cannot use it: it has
+ * `parentId` and no `path`, which is why M54 T54.3 recorded the exclusion
+ * rather than quietly extending the module. So a re-parent here is a migration
+ * plus a cycle check, not a new endpoint —
+ * `test/unit/label-tree-immutability.test.ts` fails first and says so.
+ */
+async function assertDepth(parentId: string | null | undefined): Promise<void> {
+  if (!parentId) return;
+  let depth = 1;
+  let cursor: string | null = parentId;
+  while (cursor) {
+    const parent: { parentId: string | null } | null = await prisma.label.findUnique({
+      where: { id: cursor },
+      select: { parentId: true },
+    });
+    if (!parent) throw new NotFoundError({ messageKey: "label.parent_not_found" });
+    cursor = parent.parentId;
+    depth += 1;
+    if (depth > MAX_LABEL_DEPTH) {
+      throw new ConflictError({
+        messageKey: "label.too_deep",
+        params: { max: MAX_LABEL_DEPTH },
+      });
+    }
+  }
+}
+
+/**
+ * Which labels this operator may use (M56 T56.7, #227).
+ *
+ * An EMPTY operator list means everyone, which is what keeps the feature off
+ * until somebody uses it: an instance that has never restricted a label behaves
+ * exactly as it did, and no migration made any label invisible.
+ *
+ * The same fragment narrows the LIST and guards the WRITE, which is the whole
+ * of what the precedent this comes from is missing. Quark stores this list and
+ * filters the dropdown; it does not check it when a label is applied, so an
+ * operator who knows a label's key can still apply it. A filtered dropdown is
+ * not a control.
+ */
+export function usableByOperator(userId: string) {
+  return {
+    OR: [{ operators: { none: {} } }, { operators: { some: { userId } } }],
+  };
+}
+
+export async function listLabels(actor: LabelActor, query: ListQueryInput = {}) {
+  assertResourceAllowed("entries", actor.capabilities);
+  // One `where` for the rows and the count, from the contract — a total
+  // computed from a different predicate than the rows is #531's leak.
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = labelListContract.resolve(query, dateContext);
+  // `AND`, not a spread: the contract's `where` may already carry an `OR` of
+  // its own from a filter, and spreading a second one would silently replace it.
+  const visible = { AND: [where, usableByOperator(actor.id)] };
+  const [rows, total] = await prisma.$transaction([
+    prisma.label.findMany({ where: visible, orderBy, skip: page.skip, take: page.take }),
+    prisma.label.count({ where: visible }),
+  ]);
+  return { labels: rows, ...pageMeta(total, page) };
+}
+
+/**
+ * May this operator use this label? Throws naming the label when not.
+ *
+ * 🔒 Called by the WRITE paths, not only by the read. AC3 of T56.7 is the whole
+ * feature: without it this is a filtered dropdown, and the operator who was
+ * meant to be restricted is exactly the one who would send the id directly.
+ *
+ * Refused with 403 rather than 404. The label's existence is not the secret —
+ * a restricted label is one somebody else is openly using, and answering
+ * "no such label" would send an operator to raise a bug about a label they can
+ * see their colleague applying.
+ */
+async function assertLabelUsable(actor: LabelActor, label: { id: string; key: string }) {
+  const restrictions = await prisma.labelOperator.count({ where: { labelId: label.id } });
+  if (restrictions === 0) return;
+  const held = await prisma.labelOperator.count({
+    where: { labelId: label.id, userId: actor.id },
+  });
+  if (held === 0) {
+    throw new ForbiddenError({
+      messageKey: "label.not_yours_to_use",
+      params: { key: label.key },
+    });
+  }
+}
+
+/**
+ * Replace a label's operator list (M56 T56.7 AC7, AC8).
+ *
+ * The end state rather than an add/remove pair, matching how assignment already
+ * works on this surface. An empty array gives the label back to everybody.
+ *
+ * Gated exactly as editing the label is: deciding who may use a label is
+ * deciding what the label IS, and splitting the two would let somebody who may
+ * not rename a label decide who may apply it.
+ */
+export async function setLabelOperators(
+  actor: LabelActor,
+  labelId: string,
+  userIds: readonly string[],
+): Promise<string[]> {
+  assertResourceAllowed("entries", actor.capabilities);
+  const label = await prisma.label.findUnique({
+    where: { id: labelId },
+    select: { id: true, key: true },
+  });
+  if (!label) throw new NotFoundError({ messageKey: "label.not_found" });
+
+  const wanted = [...new Set(userIds)];
+  if (wanted.length > 0) {
+    const found = await prisma.user.findMany({
+      where: { id: { in: wanted }, role: "ADMIN" },
+      select: { id: true },
+    });
+    if (found.length !== wanted.length) {
+      // Named, not silently dropped. An operator list that quietly lost an id
+      // reads as a grant that was made, and the person it was meant for finds
+      // out by not being able to work.
+      throw new ValidationError({ userIds: "label.unknown_operator" });
+    }
+  }
+
+  await prisma.$transaction([
+    prisma.labelOperator.deleteMany({ where: { labelId: label.id } }),
+    prisma.labelOperator.createMany({
+      data: wanted.map((userId) => ({ labelId: label.id, userId })),
+    }),
+  ]);
+  // Who may use a label is a GRANT, and grants are recorded. The ids rather
+  // than the names: an audit entry is not a place to accumulate a directory.
+  await recordAudit({
+    actorId: actor.id,
+    action: AuditAction.LabelWrite,
+    targetType: AuditTargetType.Label,
+    targetId: label.id,
+    metadata: { key: label.key, operation: "set_operators", operatorIds: wanted },
+  });
+  return wanted;
+}
+
+/** The operator ids a label is restricted to. Empty means everyone. */
+export async function labelOperators(actor: LabelActor, labelId: string): Promise<string[]> {
+  assertResourceAllowed("entries", actor.capabilities);
+  const label = await prisma.label.findUnique({ where: { id: labelId }, select: { id: true } });
+  if (!label) throw new NotFoundError({ messageKey: "label.not_found" });
+  const rows = await prisma.labelOperator.findMany({
+    where: { labelId: label.id },
+    select: { userId: true },
+    orderBy: { userId: "asc" },
+  });
+  return rows.map((row) => row.userId);
+}
+
+export async function createLabel(actor: LabelActor, input: LabelInput) {
+  assertResourceAllowed("entries", actor.capabilities);
+  if (!KEY_PATTERN.test(input.key)) {
+    throw new ValidationError({ key: "label.key_must_be_snake_case" });
+  }
+  assertOwnerTypesKnown(input.applicableOwnerTypes);
+  await assertDepth(input.parentId);
+  try {
+    const label = await prisma.label.create({
+      data: {
+        key: input.key,
+        name: input.name,
+        colour: input.colour ?? null,
+        description: input.description ?? null,
+        applicableOwnerTypes: input.applicableOwnerTypes ?? [],
+        sortOrder: input.sortOrder ?? 0,
+        parentId: input.parentId ?? null,
+      },
+    });
+    await recordAudit({
+      actorId: actor.id,
+      action: AuditAction.LabelWrite,
+      targetType: AuditTargetType.Label,
+      targetId: label.id,
+      metadata: { key: label.key, operation: "create" },
+    });
+    return label;
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "label.key_exists", params: { key: input.key } });
+    }
+    throw error;
+  }
+}
+
+export async function deleteLabel(actor: LabelActor, id: string): Promise<void> {
+  assertResourceAllowed("entries", actor.capabilities);
+  const label = await prisma.label.findUnique({
+    where: { id },
+    select: { id: true, key: true, _count: { select: { assignments: true } } },
+  });
+  if (!label) throw new NotFoundError({ messageKey: "label.not_found" });
+
+  // The assignments go with it by cascade — an assignment to a label that does
+  // not exist is a row nothing can render. The COUNT is audited so the act is
+  // reviewable afterwards: "this deletion removed 412 marks" is the fact
+  // somebody will want, and it cannot be recovered once the rows are gone.
+  await prisma.label.delete({ where: { id } });
+  await recordAudit({
+    actorId: actor.id,
+    action: AuditAction.LabelWrite,
+    targetType: AuditTargetType.Label,
+    targetId: id,
+    metadata: { key: label.key, operation: "delete", assignmentsRemoved: label._count.assignments },
+  });
+}
+
+/**
+ * Stick a label on a record.
+ *
+ * Refused when the label was not declared for that owner type (AC1), and
+ * idempotent when it is already there (AC2) — a bulk apply over a selection
+ * that already includes some labelled rows is the normal case, not an error.
+ */
+export async function assignLabel(
+  actor: LabelActor,
+  labelKey: string,
+  ownerType: string,
+  ownerId: string,
+): Promise<void> {
+  if (!isAdminResource(ownerType)) {
+    throw new BadRequestError({
+      messageKey: "admin.unknown_resource",
+      params: { resource: ownerType },
+    });
+  }
+  assertResourceAllowed(ownerType, actor.capabilities);
+  // 🔴 #1051: the owner is loaded BEFORE the mark is written. Without this the
+  // `ownerId` is a free string — a label stuck to an id that never existed
+  // could never be cleaned up, because a polymorphic owner cannot carry a
+  // foreign key, and a label stuck to another organisation's record was an
+  // unauthorised annotation nobody would look for.
+  await assertOwnerReachable(ownerType, ownerId, actor.reach);
+  const label = await prisma.label.findUnique({ where: { key: labelKey } });
+  if (!label) throw new NotFoundError({ messageKey: "label.not_found" });
+  await assertLabelUsable(actor, label);
+
+  // An empty declaration means "any declared owner type"; a non-empty one is a
+  // closed list.
+  if (label.applicableOwnerTypes.length > 0 && !label.applicableOwnerTypes.includes(ownerType)) {
+    throw new ValidationError(
+      { ownerType: "label.not_applicable" },
+      { messageKey: "label.not_applicable_to", params: { key: labelKey, ownerType } },
+    );
+  }
+
+  await prisma.labelAssignment.upsert({
+    where: { labelId_ownerType_ownerId: { labelId: label.id, ownerType, ownerId } },
+    // Idempotent: the same fact stated twice is not a conflict, and the
+    // ORIGINAL assigner is who stuck it on.
+    update: {},
+    create: { labelId: label.id, ownerType, ownerId, assignedById: actor.id },
+  });
+}
+
+export async function removeLabel(
+  actor: LabelActor,
+  labelKey: string,
+  ownerType: string,
+  ownerId: string,
+): Promise<void> {
+  if (!isAdminResource(ownerType)) {
+    throw new BadRequestError({
+      messageKey: "admin.unknown_resource",
+      params: { resource: ownerType },
+    });
+  }
+  assertResourceAllowed(ownerType, actor.capabilities);
+  // The same resolution as the apply path, for the same reason it is gated the
+  // same way: clearing a mark off a record is the more destructive half, since
+  // the mark it deletes was a claim somebody made.
+  await assertOwnerReachable(ownerType, ownerId, actor.reach);
+  const label = await prisma.label.findUnique({
+    where: { key: labelKey },
+    select: { id: true, key: true },
+  });
+  if (!label) throw new NotFoundError({ messageKey: "label.not_found" });
+  // Taking a label OFF is gated the same way putting one on is. #227 asks which
+  // labels an operator may USE, and an operator who may not apply a label is not
+  // somebody who should be able to clear it off a colleague's record either —
+  // the removal is the more destructive half, since the mark it deletes was a
+  // claim somebody made.
+  await assertLabelUsable(actor, label);
+  // Removing a label that is not there is a no-op, for the same reason applying
+  // one twice is: the caller's intent is the END STATE.
+  await prisma.labelAssignment.deleteMany({
+    where: { labelId: label.id, ownerType, ownerId },
+  });
+}
+
+/** The labels on one record — the admin detail screen's read. */
+export async function labelsFor(ownerType: string, ownerId: string) {
+  const rows = await prisma.labelAssignment.findMany({
+    where: { ownerType, ownerId },
+    include: { label: true },
+    orderBy: { label: { sortOrder: "asc" } },
+  });
+  return rows.map((row) => ({
+    key: row.label.key,
+    name: row.label.name,
+    colour: row.label.colour,
+    assignedAt: row.createdAt.toISOString(),
+  }));
+}
+
+/**
+ * The ids of the records carrying a label — the filter's half of a list query.
+ *
+ * Returned as ids rather than joined into each resource's query: the owner
+ * types are a mix of models with different scoping, and one indexed lookup here
+ * plus an `id IN (...)` in the caller's already-narrowed query keeps the
+ * organisation and visibility rules where they already are.
+ */
+export async function ownerIdsWithLabel(labelKey: string, ownerType: string): Promise<string[]> {
+  const rows = await prisma.labelAssignment.findMany({
+    where: { ownerType, label: { key: labelKey } },
+    select: { ownerId: true },
+  });
+  return rows.map((row) => row.ownerId);
+}

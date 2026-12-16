@@ -1,0 +1,20 @@
+meta {
+  name: Get WebAuthn assertion options for a two-step login
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/2fa/webauthn/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /auth/2fa/webauthn/options
+  Tier: public-unauthenticated · Auth: public
+}

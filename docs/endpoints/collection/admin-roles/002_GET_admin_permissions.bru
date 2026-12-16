@@ -1,0 +1,20 @@
+meta {
+  name: The permission catalog, grouped for the panel's matrix
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/permissions
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/permissions
+  Tier: authenticated-read · Auth: admin
+}

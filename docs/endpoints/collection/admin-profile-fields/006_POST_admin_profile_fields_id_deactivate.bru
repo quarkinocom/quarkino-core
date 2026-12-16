@@ -1,0 +1,28 @@
+meta {
+  name: Retire a profile field, keeping the answers
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/admin/profile-fields/:id/deactivate
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/profile-fields/{id}/deactivate
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,700 @@
+import type { Prisma } from "../../generated/prisma/client.js";
+import { captureChanges } from "../history/capture.js";
+import { prisma } from "../../database/prisma.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { pageMeta } from "../../utils/pagination.js";
+import { isDeveloperCapability, type Capability } from "./capabilities.js";
+import {
+  capabilityOwners,
+  composedCapabilities,
+  isComposedCapability,
+  isKeptCapability,
+} from "./capability-registry.js";
+import {
+  invalidateRole,
+  invalidateUser,
+  parseScopedCapability,
+  resolveCapabilities,
+} from "./capability-resolver.js";
+import { roleListContract } from "../../models/admin/role.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { actorFromUser } from "../actor/actor.js";
+import { isExpired } from "./grant-expiry.js";
+import {
+  assertFloorSurvives,
+  administratorFloorTransaction,
+  lockAdministratorFloor,
+  countFloorHolders,
+  assertMayGrant,
+  assertNotSystemRole,
+  assertOutranks,
+  resolveActorAuthority,
+} from "./guards.js";
+import { listDateContext } from "../settings/report-settings.js";
+
+/**
+ * Roles, grants and assignment as an admin surface (M33 T33.1c).
+ *
+ * **This module is the only place role data is written.** Every write busts the
+ * capability cache for exactly the users whose answer changed, and a cache that
+ * is busted from six different call sites is a cache that will one day be
+ * busted from five. `test/endpoint/_meta/role-writes.test.ts` enforces it.
+ *
+ * Every write takes an **actor**, because the grant path is the attack surface:
+ * without the four guards in `guards.ts`, "edit roles" silently means "become a
+ * developer". They are applied here rather than in the routes so a service
+ * caller — a script, another service — is guarded too.
+ */
+
+export interface RoleBody {
+  key?: string;
+  name?: string;
+  description?: string | null;
+  level?: number;
+  sortOrder?: number;
+  capabilities?: string[];
+}
+
+export interface RoleView {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  level: number;
+  isSystem: boolean;
+  sortOrder: number;
+  capabilities: string[];
+  userCount: number;
+}
+
+const ROLE_SELECT = {
+  id: true,
+  key: true,
+  name: true,
+  description: true,
+  level: true,
+  isSystem: true,
+  sortOrder: true,
+  capabilities: { select: { capability: true, scope: true } },
+  _count: { select: { assignments: true } },
+} satisfies Prisma.RoleSelect;
+
+type RoleRow = Prisma.RoleGetPayload<{ select: typeof ROLE_SELECT }>;
+
+function toView(row: RoleRow): RoleView {
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    description: row.description,
+    level: row.level,
+    isSystem: row.isSystem,
+    sortOrder: row.sortOrder,
+    // Read back in the SAME form a PUT accepts (#989): `users:manage@own`, not
+    // a bare name beside a scope field the client would have to re-join. A panel
+    // that round-trips this array must not silently drop the scope.
+    //
+    // A disabled module's grant is kept and not listed (M72 T72.5): the role
+    // editor offers only what this instance has, so a PUT of what it read
+    // back must not be refused for one, and `setRoleCapabilities` keeps it.
+    capabilities: row.capabilities
+      .filter((c) => !isKeptCapability(c.capability))
+      .map((c) => (c.scope ? `${c.capability}@${c.scope}` : c.capability))
+      .sort(),
+    userCount: row._count.assignments,
+  };
+}
+
+/**
+ * Refuse an unknown capability by naming it.
+ *
+ * The schema already rejects one, so reaching this means a caller bypassed the
+ * route — a service call, a script. Deny-by-default belongs at both layers:
+ * an unrecognised permission is never a permission.
+ */
+function assertKnownCapabilities(capabilities: readonly string[]): void {
+  const unknown = capabilities.filter((c) => {
+    const { capability, scope } = parseScopedCapability(c);
+    // A suffix this build does not know must be REFUSED here rather than
+    // parsed away (#989). `parseScopedCapability` resolves an unrecognised one
+    // to "unscoped", which is the right reading for a value already in the
+    // database and the wrong one for a value somebody is writing now: it would
+    // answer 200 and silently store a grant wider on the record axis than the
+    // one they asked for.
+    if (c.includes("@") && scope === null) return true;
+    // What this instance has (M72 T72.5): a capability of a module that is not
+    // enabled here is refused like one that does not exist.
+    return !isComposedCapability(capability);
+  });
+  if (unknown.length === 0) return;
+  // The field map carries a catalog KEY, not an English sentence — the handler
+  // localizes any value that resolves to one (M27 T27.4). The offenders are
+  // named through the message's params instead.
+  const offenders = unknown.join(", ");
+  throw new ValidationError(
+    { capabilities: "role.unknown_capability" },
+    { messageKey: "role.unknown_capability", params: { capabilities: offenders } },
+  );
+}
+
+/**
+ * The capability names in a grant list, scopes stripped (#989).
+ *
+ * `assertMayGrant` and the administrator floor ask what a role may DO; the
+ * scope says how far it reaches and is not part of that question. Handing them
+ * `users:manage@own` would make an authority check miss a grant it exists to
+ * catch.
+ */
+function bareCapabilities(capabilities: readonly string[]): Capability[] {
+  return capabilities.map((c) => parseScopedCapability(c).capability as Capability);
+}
+
+/**
+ * Refuse a body that names one capability twice.
+ *
+ * The primary key is `(roleId, capability)`, so `users:manage` beside
+ * `users:manage@own` is not a richer grant — it is two rows that cannot both
+ * exist and an unanswered question about which the operator meant. Refused by
+ * name rather than resolved by `widestScope`: that function reconciles what two
+ * separate ROLES happen to grant, which nobody wrote on purpose; this is one
+ * body, written on purpose, and guessing at it would be the wrong kind of help.
+ */
+function assertNoDuplicateCapabilities(capabilities: readonly string[]): void {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const raw of capabilities) {
+    const { capability } = parseScopedCapability(raw);
+    if (seen.has(capability)) twice.add(capability);
+    seen.add(capability);
+  }
+  if (twice.size === 0) return;
+  throw new ValidationError(
+    { capabilities: "role.capability_granted_twice" },
+    {
+      messageKey: "role.capability_granted_twice",
+      params: { capabilities: [...twice].join(", ") },
+    },
+  );
+}
+
+export async function listRolesForAdmin(query: ListQueryInput) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = roleListContract.resolve(query, dateContext);
+  const [rows, total] = await Promise.all([
+    prisma.role.findMany({
+      where,
+      select: ROLE_SELECT,
+      orderBy,
+      skip: page.skip,
+      take: page.take,
+    }),
+    prisma.role.count({ where }),
+  ]);
+  return { roles: rows.map(toView), ...pageMeta(total, page) };
+}
+
+export interface CapabilityCatalogueEntry {
+  key: string;
+  owner: string;
+  grantedTo: string[];
+  developerOnly: boolean;
+}
+
+/**
+ * The role editor's catalogue (M72 T72.5): every capability this instance has,
+ * by key, with the unit that declares it. A disabled module's are not listed,
+ * and a grant of one a role already holds is kept (`setRoleCapabilities`).
+ */
+export function listGrantableCapabilities(): { capabilities: CapabilityCatalogueEntry[] } {
+  const owners = capabilityOwners();
+  return {
+    capabilities: composedCapabilities()
+      .map((declaration) => ({
+        key: declaration.key,
+        owner: owners.get(declaration.key) ?? "kernel",
+        grantedTo: [...declaration.grantedTo],
+        developerOnly: isDeveloperCapability(declaration.key),
+      }))
+      .sort((a, b) => a.key.localeCompare(b.key)),
+  };
+}
+
+export async function getRoleForAdmin(id: string): Promise<{ role: RoleView }> {
+  const row = await prisma.role.findUnique({ where: { id }, select: ROLE_SELECT });
+  if (!row) throw new NotFoundError({ messageKey: "role.not_found" });
+  return { role: toView(row) };
+}
+
+export async function createRoleForAdmin(
+  body: RoleBody,
+  actorId: string,
+): Promise<{ role: RoleView }> {
+  const key = body.key!;
+  const capabilities = body.capabilities ?? [];
+  assertKnownCapabilities(capabilities);
+  assertNoDuplicateCapabilities(capabilities);
+
+  const actor = await resolveActorAuthority(actorId);
+  // The BARE names: authority is about what a role may do, never how far it
+  // reaches (#989).
+  assertMayGrant(actor, bareCapabilities(capabilities));
+  // The level a role is CREATED at is the same escalation wearing a different
+  // verb: without this an actor mints a role above themselves and takes it.
+  assertOutranks(actor, body.level ?? 0, key);
+
+  if (await prisma.role.findUnique({ where: { key }, select: { id: true } })) {
+    throw new ConflictError({ messageKey: "role.key_already_exists", params: { key } });
+  }
+
+  const created = await prisma.role.create({
+    data: {
+      key,
+      name: body.name!,
+      description: body.description ?? null,
+      level: body.level ?? 0,
+      sortOrder: body.sortOrder ?? 0,
+      isSystem: false,
+      capabilities: { create: capabilities.map((raw) => parseScopedCapability(raw)) },
+    },
+    select: ROLE_SELECT,
+  });
+  return { role: toView(created) };
+}
+
+export async function updateRoleForAdmin(
+  id: string,
+  body: RoleBody,
+  actorId: string,
+): Promise<{ role: RoleView }> {
+  const existing = await prisma.role.findUnique({
+    where: { id },
+    select: { id: true, key: true, level: true, isSystem: true },
+  });
+  if (!existing) throw new NotFoundError({ messageKey: "role.not_found" });
+
+  const actor = await resolveActorAuthority(actorId);
+  assertOutranks(actor, existing.level, existing.key);
+  // Promoting a role above the actor would hand them a ladder.
+  if (body.level !== undefined) assertOutranks(actor, body.level, existing.key);
+  // The route schema has no `key`, so reaching this means a service caller —
+  // refused here too, because a key is the address code and seeds resolve.
+  if (body.key !== undefined && body.key !== existing.key) {
+    assertNotSystemRole(true, "rekey");
+  }
+
+  const updated = await prisma.role.update({
+    where: { id },
+    data: {
+      ...(body.name !== undefined ? { name: body.name } : {}),
+      ...(body.description !== undefined ? { description: body.description } : {}),
+      ...(body.level !== undefined ? { level: body.level } : {}),
+      ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
+    },
+    select: ROLE_SELECT,
+  });
+  // `level` is part of the answer to "may A act on B", so an edit can change
+  // what a holder may do even when no grant moved.
+  await invalidateRole(id);
+  return { role: toView(updated) };
+}
+
+/** Replace a role's grants wholesale — a PUT, so the body is the new truth. */
+export async function setRoleCapabilities(
+  id: string,
+  capabilities: readonly string[],
+  actorId: string,
+): Promise<{ role: RoleView; before: string[]; after: string[] }> {
+  const existing = await prisma.role.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      key: true,
+      level: true,
+      capabilities: { select: { capability: true, scope: true } },
+    },
+  });
+  if (!existing) throw new NotFoundError({ messageKey: "role.not_found" });
+  assertKnownCapabilities(capabilities);
+  assertNoDuplicateCapabilities(capabilities);
+
+  const actor = await resolveActorAuthority(actorId);
+  assertOutranks(actor, existing.level, existing.key);
+  assertMayGrant(actor, bareCapabilities(capabilities));
+
+  // As the view reads them, so the audit's before and after name one list.
+  const before = existing.capabilities
+    .filter((c) => !isKeptCapability(c.capability))
+    .map((c) => (c.scope ? `${c.capability}@${c.scope}` : c.capability))
+    .sort();
+  const wanted = [...new Set(capabilities)].map((raw) => parseScopedCapability(raw));
+  // Keyed by the BARE name, because that is the primary key: a row whose only
+  // change is its scope must be replaced, not left standing beside itself.
+  //
+  // A disabled module's grant is not in the body, because nothing listed it,
+  // and it is not the caller's to drop (M72 T72.5): it stands, untouched, and
+  // is back in force when its module is.
+  const kept = existing.capabilities
+    .map((c) => c.capability)
+    .filter((capability) => isKeptCapability(capability));
+  const wantedNames = [...wanted.map((w) => w.capability), ...kept];
+  await administratorFloorTransaction(async (tx) => {
+    // #1078. The lock first, then the before-count INSIDE the transaction it
+    // belongs to. Counted outside, `holdersBefore` is a number about a moment
+    // that has already passed, and `assertFloorSurvives` compares it against a
+    // count that cannot see another transaction's uncommitted removal — so two
+    // callers revoking the last two grants each saw the other's holder still
+    // standing and both committed.
+    await lockAdministratorFloor(tx);
+    const holdersBefore = await countFloorHolders(tx);
+    const removed = await tx.roleCapability.findMany({
+      where: { roleId: id, capability: { notIn: wantedNames } },
+    });
+    const held = new Map(
+      (await tx.roleCapability.findMany({ where: { roleId: id } })).map((row) => [
+        row.capability,
+        row.scope,
+      ]),
+    );
+    await tx.roleCapability.deleteMany({
+      where: { roleId: id, capability: { notIn: wantedNames } },
+    });
+    // 🔴 `createMany` with `skipDuplicates` cannot change an EXISTING row's
+    // scope (#989), and the primary key is the capability alone — so a grant
+    // moving from unscoped to `@own` would be skipped as a duplicate and the
+    // wider grant would stand. The rows whose scope actually moves are updated
+    // by name; the rest are created.
+    const changed = wanted.filter(
+      (w) => held.has(w.capability) && held.get(w.capability) !== w.scope,
+    );
+    for (const row of changed) {
+      await tx.roleCapability.update({
+        where: { roleId_capability: { roleId: id, capability: row.capability } },
+        data: { scope: row.scope },
+      });
+    }
+    await tx.roleCapability.createMany({
+      data: wanted.map((row) => ({ roleId: id, ...row })),
+      skipDuplicates: true,
+    });
+    // The other half of the grant path (M37 T37.1b). A scope change is a grant
+    // change and is captured as one: `before` carries the old scope.
+    await captureChanges(tx, "role_capability", [
+      ...removed.map((row) => ({ before: { ...row }, after: null })),
+      ...changed.map((row) => ({
+        before: { roleId: id, capability: row.capability, scope: held.get(row.capability) ?? null },
+        after: { roleId: id, capability: row.capability, scope: row.scope },
+      })),
+      ...wanted
+        .filter((row) => !held.has(row.capability))
+        .map((row) => ({ before: null, after: { roleId: id, ...row } })),
+    ]);
+    // Checked after the write, inside the transaction: a simulation would have
+    // to model every way the last holder can vanish and would one day miss one.
+    await assertFloorSurvives(tx, holdersBefore);
+  });
+  await invalidateRole(id);
+
+  const { role } = await getRoleForAdmin(id);
+  return { role, before, after: role.capabilities };
+}
+
+/**
+ * Delete a role.
+ *
+ * Refused while anyone holds it, because the alternative — cascading the
+ * assignments away — silently removes people's access. `reassignTo` is the
+ * documented way to say where they go instead, so the destructive path is a
+ * sentence the caller wrote rather than a default they inherited.
+ */
+export async function deleteRoleForAdmin(
+  id: string,
+  reassignTo: string | undefined,
+  actorId: string,
+): Promise<void> {
+  const role = await prisma.role.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      key: true,
+      level: true,
+      isSystem: true,
+      _count: { select: { assignments: true } },
+    },
+  });
+  if (!role) throw new NotFoundError({ messageKey: "role.not_found" });
+
+  assertNotSystemRole(role.isSystem, "delete");
+  const actor = await resolveActorAuthority(actorId);
+  assertOutranks(actor, role.level, role.key);
+
+  const holders = role._count.assignments;
+  if (holders > 0 && !reassignTo) {
+    throw new ConflictError({
+      messageKey: "role.still_assigned",
+      params: { count: String(holders) },
+    });
+  }
+
+  const affected = await prisma.roleAssignment.findMany({
+    where: { roleId: id },
+    select: { userId: true },
+  });
+
+  if (holders > 0 && reassignTo) {
+    const target = await prisma.role.findUnique({
+      where: { id: reassignTo },
+      // `level` and `key` are read because the guard below needs them (#965).
+      // `select: { id: true }` proved the row existed and read nothing an
+      // authorisation could be decided from, which is exactly how the
+      // reassignment became an escalation: the role being DELETED was checked
+      // against the actor's rank and the role people were moved ONTO was not.
+      select: { id: true, key: true, level: true },
+    });
+    if (!target) throw new NotFoundError({ messageKey: "role.reassignment_target_not_found" });
+    if (target.id === id) {
+      throw new ConflictError({ messageKey: "role.cannot_reassign_to_itself" });
+    }
+    // Deliberately AFTER the 404 and the self-reassignment conflict. An actor
+    // who may not act on the target must not be able to tell "it outranks me"
+    // from "it does not exist" — the refusal order is the disclosure.
+    //
+    // Reassigning IS assigning. `PUT /admin/users/:id/roles` has run this guard
+    // since T33.1d; reaching the same write through a deletion's query string
+    // reached it without one.
+    assertOutranks(actor, target.level, target.key);
+    await prisma.roleAssignment.createMany({
+      data: affected.map((a) => ({ userId: a.userId, roleId: target.id })),
+      skipDuplicates: true,
+    });
+    // Reassignment moves the people, so it has to move the entry restrictions
+    // too (M33 T33.3b) — otherwise the very operators who were just reassigned
+    // lose the entries the old role could see, which is the opposite of what
+    // reassigning meant. `DISTINCT` handles a row that already listed both.
+    await prisma.$executeRaw`
+      UPDATE entries
+         SET visible_to_role_ids = (
+           SELECT array_agg(DISTINCT role_id)
+             FROM unnest(array_replace(visible_to_role_ids, ${id}, ${target.id})) AS role_id
+         )
+       WHERE ${id} = ANY(visible_to_role_ids)
+    `;
+  }
+
+  // Bust BEFORE the row goes: afterwards no assignment remains to say whose
+  // answer changed.
+  await invalidateRole(id);
+  await administratorFloorTransaction(async (tx) => {
+    // #1078. The lock first, then the before-count INSIDE the transaction it
+    // belongs to. Counted outside, `holdersBefore` is a number about a moment
+    // that has already passed, and `assertFloorSurvives` compares it against a
+    // count that cannot see another transaction's uncommitted removal — so two
+    // callers revoking the last two grants each saw the other's holder still
+    // standing and both committed.
+    await lockAdministratorFloor(tx);
+    const holdersBefore = await countFloorHolders(tx);
+    await tx.role.delete({ where: { id } });
+    await assertFloorSurvives(tx, holdersBefore);
+  });
+  for (const a of affected) await invalidateUser(a.userId);
+}
+
+/**
+ * Every id must name a real role, or a `ValidationError` naming the missing
+ * ones (M33 T33.3b).
+ *
+ * There is no foreign key behind `Entry.visibleToRoleIds` — Postgres cannot
+ * reference from an array — so a typo would otherwise persist as a restriction
+ * nobody can satisfy, hiding the entry from everyone but the install tier. The
+ * check at write time is what keeps that from being a silent outcome.
+ */
+export async function assertRolesExist(roleIds: readonly string[]): Promise<void> {
+  const wanted = [...new Set(roleIds)];
+  if (wanted.length === 0) return;
+  const found = await prisma.role.findMany({
+    where: { id: { in: wanted } },
+    select: { id: true },
+  });
+  if (found.length === wanted.length) return;
+  const missing = wanted.filter((id) => !found.some((r) => r.id === id)).join(", ");
+  throw new ValidationError(
+    { visibleToRoleIds: "role.unknown_role" },
+    { messageKey: "role.unknown_role", params: { roles: missing } },
+  );
+}
+
+/** Replace a user's roles wholesale. */
+export async function setUserRoles(userId: string, roleIds: readonly string[], actorId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      deletedAt: true,
+      roleAssignments: { select: { role: { select: { key: true, level: true } } } },
+    },
+  });
+  if (!user) throw new NotFoundError({ messageKey: "user.not_found" });
+
+  const wanted = [...new Set(roleIds)];
+  const found = await prisma.role.findMany({
+    where: { id: { in: wanted } },
+    select: { id: true, key: true, name: true, level: true },
+  });
+  if (found.length !== wanted.length) {
+    const missing = wanted.filter((id) => !found.some((r) => r.id === id)).join(", ");
+    throw new ValidationError(
+      { roleIds: "role.unknown_role" },
+      { messageKey: "role.unknown_role", params: { roles: missing } },
+    );
+  }
+
+  const actor = await resolveActorAuthority(actorId);
+  // Both directions are guarded. Granting a role above the actor is the obvious
+  // escalation; STRIPPING one is the quiet one — a level-40 operator must not be
+  // able to remove a super-admin's role and then be the most powerful account
+  // left standing.
+  for (const role of found) assertOutranks(actor, role.level, role.key);
+  const removed = user.roleAssignments
+    .map((a) => a.role)
+    .filter((role) => !wanted.some((id) => found.some((f) => f.id === id && f.key === role.key)));
+  for (const role of removed) assertOutranks(actor, role.level, role.key);
+
+  await administratorFloorTransaction(async (tx) => {
+    // #1078. The lock first, then the before-count INSIDE the transaction it
+    // belongs to. Counted outside, `holdersBefore` is a number about a moment
+    // that has already passed, and `assertFloorSurvives` compares it against a
+    // count that cannot see another transaction's uncommitted removal — so two
+    // callers revoking the last two grants each saw the other's holder still
+    // standing and both committed.
+    await lockAdministratorFloor(tx);
+    const holdersBefore = await countFloorHolders(tx);
+    // The grants this replaces, read inside the transaction so the history
+    // records what was actually taken away rather than what was there a moment
+    // ago (M37 T37.1b). "When did this account become an administrator" has to
+    // be answerable from rows: the grant path is the attack surface of the
+    // whole authorisation model.
+    const removed = await tx.roleAssignment.findMany({
+      where: { userId, roleId: { notIn: wanted } },
+    });
+    const existing = await tx.roleAssignment.findMany({ where: { userId } });
+    const held = new Set(existing.map((row) => row.roleId));
+
+    await tx.roleAssignment.deleteMany({ where: { userId, roleId: { notIn: wanted } } });
+    // `skipDuplicates` leaves an existing row alone, which is what preserves an
+    // expiry already set on it (#150): replacing the set is not the act that
+    // changes a grant's window, and silently clearing one here would be a
+    // permanent grant handed out by a call that never mentioned time.
+    await tx.roleAssignment.createMany({
+      data: wanted.map((roleId) => ({ userId, roleId })),
+      skipDuplicates: true,
+    });
+    await captureChanges(tx, "role_assignment", [
+      ...removed.map((row) => ({ before: { ...row }, after: null })),
+      // `skipDuplicates` leaves a held role alone, so only the genuinely new
+      // ones are a grant — recording the rest would report a change that the
+      // write did not make.
+      ...wanted
+        .filter((roleId) => !held.has(roleId))
+        .map((roleId) => ({ before: null, after: { userId, roleId } })),
+    ]);
+    await assertFloorSurvives(tx, holdersBefore);
+  });
+  await invalidateUser(userId);
+
+  return readUserRoles(userId);
+}
+
+/**
+ * Put an end date on one grant, or take it off (#150).
+ *
+ * Its own act, and its own endpoint, rather than a field on the wholesale
+ * replace. Bounding a grant is what an operator does for a contractor, and it
+ * wants to be visible in the audit log as that rather than as a side effect of
+ * "set this person's roles". It also keeps `PUT /users/:id/roles` meaning
+ * exactly what it meant.
+ *
+ * Guarded like every other change to a grant: an actor may only act on a role
+ * ranked below their own, and the lock-out floor is re-counted afterwards.
+ * That second guard is what refuses the subtle case — putting an end date on
+ * the last `instance:manage` holder is a scheduled lock-out, and
+ * `countFloorHolders` counts only unbounded grants, so the existing guard
+ * catches it at the moment it is scheduled.
+ */
+export async function setRoleAssignmentExpiry(
+  userId: string,
+  roleId: string,
+  expiresAt: Date | null,
+  actorId: string,
+) {
+  const assignment = await prisma.roleAssignment.findUnique({
+    where: { userId_roleId: { userId, roleId } },
+    select: { expiresAt: true, role: { select: { key: true, level: true } } },
+  });
+  if (!assignment) throw new NotFoundError({ messageKey: "role.assignment_not_found" });
+
+  const actor = await resolveActorAuthority(actorId);
+  assertOutranks(actor, assignment.role.level, assignment.role.key);
+
+  await administratorFloorTransaction(async (tx) => {
+    // #1078. The lock first, then the before-count INSIDE the transaction it
+    // belongs to. Counted outside, `holdersBefore` is a number about a moment
+    // that has already passed, and `assertFloorSurvives` compares it against a
+    // count that cannot see another transaction's uncommitted removal — so two
+    // callers revoking the last two grants each saw the other's holder still
+    // standing and both committed.
+    await lockAdministratorFloor(tx);
+    const holdersBefore = await countFloorHolders(tx);
+    // The before-state, read inside the transaction the write happens in (#756).
+    // `assignment` above was read outside it and is the shape the guards needed,
+    // not the row this write replaces.
+    const before = await tx.roleAssignment.findUnique({
+      where: { userId_roleId: { userId, roleId } },
+    });
+    const after = await tx.roleAssignment.update({
+      where: { userId_roleId: { userId, roleId } },
+      data: { expiresAt },
+    });
+    // `expiresAt` is tracked with its values, and it is the whole of a grant's
+    // window: extending one is a privilege change that left no trace, in a file
+    // that already captures the grant being given and taken away. An expiry
+    // pushed out is the quietest way to keep a capability somebody was meant to
+    // lose.
+    await captureChanges(tx, "role_assignment", [{ before, after }]);
+    await assertFloorSurvives(tx, holdersBefore);
+  });
+  await invalidateUser(userId);
+
+  return readUserRoles(userId);
+}
+
+/** The roles a user holds, with each grant's window. One shape, one query. */
+async function readUserRoles(userId: string) {
+  const assignments = await prisma.roleAssignment.findMany({
+    // Expired rows INCLUDED on purpose: this is the administration surface, and
+    // a panel that cannot show "expired last Tuesday" leaves an operator staring
+    // at a person who has quietly lost access for no visible reason.
+    where: { userId },
+    select: {
+      expiresAt: true,
+      role: { select: { id: true, key: true, name: true, level: true } },
+    },
+  });
+  return {
+    userId,
+    roles: assignments
+      .map((a) => ({ ...a.role, expiresAt: a.expiresAt, expired: isExpired(a.expiresAt) }))
+      .sort((a, b) => b.level - a.level),
+    capabilities: (await resolveCapabilities(userId)).sort(),
+  };
+}
+
+export async function getUserRoles(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, firstName: true, lastName: true, email: true, deletedAt: true },
+  });
+  if (!user) throw new NotFoundError({ messageKey: "user.not_found" });
+  return { ...(await readUserRoles(userId)), user: actorFromUser(user) };
+}

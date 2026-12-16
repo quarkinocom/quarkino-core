@@ -1,0 +1,20 @@
+meta {
+  name: List the customer's wallets with balances
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/me/wallets/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/wallets/
+  Tier: authenticated-read · Auth: user
+}

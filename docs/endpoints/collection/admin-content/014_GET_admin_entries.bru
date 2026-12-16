@@ -1,0 +1,20 @@
+meta {
+  name: List content entries (filter by type/status/author, search, paginate)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/admin/entries/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/entries/
+  Tier: authenticated-read · Auth: admin
+}

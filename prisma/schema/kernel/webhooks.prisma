@@ -1,0 +1,71 @@
+// ---------------------------------------------------------------------
+// Outbound webhooks (#1246, docs/milestones/1246-outbound-webhooks.md).
+// An operator subscribes a URL to domain events; the dispatcher of the
+// outbox writes one delivery per subscription to an event in its own
+// transaction, and a worker sends it, signed by the Standard Webhooks
+// rules, retried for about three days. Both tables are the instance's: a
+// subscription speaks for the instance, and an event may name no
+// organisation.
+// ---------------------------------------------------------------------
+
+/// A URL an operator subscribed to domain events (#1246, W9).
+model WebhookSubscription {
+  id                      String            @id @default(cuid())
+  /// `https:` only, refused when it names a private, loopback or local host (W7).
+  url                     String
+  description             String?
+  /// The keys of the domain events it receives.
+  events                  String[]
+  enabled                 Boolean           @default(true)
+  /// `whsec_` and 32 random bytes, sealed by the secret box (W8). Never read back.
+  secret                  String
+  /// The secret before the last rotation, sealed, signing beside the new one until it expires (W8).
+  previousSecret          String?           @map("previous_secret")
+  previousSecretExpiresAt DateTime?         @map("previous_secret_expires_at")
+  /// Why the system switched it off: `gone` (a 410) or `failing` (W6). Null when on, or switched off by an operator.
+  disabledReason          String?           @map("disabled_reason")
+  disabledAt              DateTime?         @map("disabled_at")
+  /// The last 2xx it answered.
+  lastSuccessAt           DateTime?         @map("last_success_at")
+  /// The first failure since its last 2xx; null while it answers (W6).
+  failingSince            DateTime?         @map("failing_since")
+  /// The operator who created it. A plain reference: a subscription outlives that account.
+  createdById             String            @map("created_by_id")
+  createdAt               DateTime          @default(now()) @map("created_at")
+  updatedAt               DateTime          @updatedAt @map("updated_at")
+  deliveries              WebhookDelivery[]
+
+  @@map("webhook_subscriptions")
+}
+
+/// One event to one subscription, and what became of sending it (#1246, W4, W5).
+model WebhookDelivery {
+  id             String              @id @default(cuid())
+  subscriptionId String              @map("subscription_id")
+  subscription   WebhookSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  /// The event's id, sent as `webhook-id`: the outbox row, or a test event's own (W2).
+  eventId        String              @map("event_id")
+  eventKey       String              @map("event_key")
+  /// The event's payload, copied: the outbox row is pruned once dispatched. Ids and the minimum fields.
+  payload        Json
+  occurredAt     DateTime            @map("occurred_at")
+  /// PENDING | DELIVERED | FAILED, checked in code.
+  status         String              @default("PENDING")
+  /// Attempts made since it was made, or last re-sent.
+  attempts       Int                 @default(0)
+  /// Times an operator sent it again (W9); part of the job's id, so a re-send is a new job.
+  resends        Int                 @default(0)
+  nextAttemptAt  DateTime?           @map("next_attempt_at")
+  lastAttemptAt  DateTime?           @map("last_attempt_at")
+  /// The status code of the last answer; null when there was none (a timeout, a refusal).
+  lastStatusCode Int?                @map("last_status_code")
+  /// The first line of the last failure, cut at 500 characters. Never the response's body.
+  lastError      String?             @map("last_error")
+  deliveredAt    DateTime?           @map("delivered_at")
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  @@unique([eventId, subscriptionId])
+  @@index([subscriptionId, createdAt])
+  @@index([createdAt])
+  @@map("webhook_deliveries")
+}

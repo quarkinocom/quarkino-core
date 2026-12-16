@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/fiscal-documents/",
+  "tier": 4,
+  "p50": 24,
+  "p90": 32,
+  "p95": 37,
+  "p99": 41,
+  "mean": 25.17,
+  "rps": 389.1,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "6cc03dfe2",
+  "date": "2026-12-01T13:26:29.504Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2008,
+      "entry": 4045,
+      "order": 6000
+    }
+  },
+  "note": "over 6600 legalDocument rows; 10 connections; as admin"
+}

@@ -1,0 +1,20 @@
+meta {
+  name: The plan categories a customer may hold one membership from
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/membership-plans/categories
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/membership-plans/categories
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,155 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { adminAccess } from "../../services/authz/admin-access.js";
+import {
+  listUnitsForAdmin,
+  setUnitThresholds,
+  type ThresholdsBody,
+} from "../../services/inventory/unit-admin.service.js";
+import {
+  adjustUnitStock,
+  type StockAdjustBody,
+} from "../../services/inventory/stock-adjust.service.js";
+import {
+  createVariant,
+  retireUnit,
+  updateUnit,
+  type UnitPatchBody,
+  type VariantBody,
+} from "../../services/inventory/variant-admin.service.js";
+import {
+  listOptionMediaForAdmin,
+  setOptionMedia,
+  type OptionMediaBody,
+} from "../../services/inventory/option-media.service.js";
+
+/**
+ * A product's units, and the stock thresholds an operator sets on one (#1280).
+ * The organisation reach is the route's own permission's.
+ */
+
+export async function getProductUnits(
+  request: FastifyRequest<{ Params: { entryId: string } }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await listUnitsForAdmin(
+        request.params.entryId,
+        adminAccess(request.adminUser!, "inventory.view"),
+      ),
+    );
+}
+
+export async function patchProductUnitThresholds(
+  request: FastifyRequest<{ Params: { id: string }; Body: ThresholdsBody }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await setUnitThresholds(
+        request.params.id,
+        request.body,
+        adminAccess(request.adminUser!, "inventory.config"),
+        request.adminUser!.id,
+      ),
+    );
+}
+
+export async function postProductVariant(
+  request: FastifyRequest<{ Params: { entryId: string }; Body: VariantBody }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(201)
+    .send(
+      await createVariant(
+        request.params.entryId,
+        request.body,
+        adminAccess(request.adminUser!, "inventory.config"),
+        request.adminUser!.id,
+      ),
+    );
+}
+
+export async function patchProductUnit(
+  request: FastifyRequest<{ Params: { id: string }; Body: UnitPatchBody }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await updateUnit(
+        request.params.id,
+        request.body,
+        adminAccess(request.adminUser!, "inventory.config"),
+        request.adminUser!.id,
+      ),
+    );
+}
+
+export async function postProductUnitRetire(
+  request: FastifyRequest<{ Params: { id: string }; Body: { reason: string } }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await retireUnit(
+        request.params.id,
+        request.body,
+        adminAccess(request.adminUser!, "inventory.config"),
+        request.adminUser!.id,
+      ),
+    );
+}
+
+export async function postProductUnitMovement(
+  request: FastifyRequest<{ Params: { id: string }; Body: StockAdjustBody }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(201)
+    .send(
+      await adjustUnitStock(
+        request.params.id,
+        request.body,
+        adminAccess(request.adminUser!, "inventory.config"),
+        request.adminUser!.id,
+      ),
+    );
+}
+
+/** The images of each value of a product's options (#1347). */
+export async function getProductOptionImages(
+  request: FastifyRequest<{ Params: { entryId: string } }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await listOptionMediaForAdmin(
+        request.params.entryId,
+        adminAccess(request.adminUser!, "inventory.view"),
+        request.server.config.PUBLIC_APP_URL,
+      ),
+    );
+}
+
+export async function putProductOptionImages(
+  request: FastifyRequest<{ Params: { entryId: string }; Body: OptionMediaBody }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await setOptionMedia(
+        request.params.entryId,
+        request.body,
+        adminAccess(request.adminUser!, "inventory.config"),
+        request.adminUser!.id,
+        request.server.config.PUBLIC_APP_URL,
+      ),
+    );
+}

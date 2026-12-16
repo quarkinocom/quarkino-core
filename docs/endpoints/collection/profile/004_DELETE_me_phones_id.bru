@@ -1,0 +1,24 @@
+meta {
+  name: Delete a contact number (any address naming it keeps its other details)
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/me/phones/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  DELETE /me/phones/{id}
+  Tier: authenticated-write · Auth: user
+}

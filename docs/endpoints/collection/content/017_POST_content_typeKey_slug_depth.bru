@@ -1,0 +1,25 @@
+meta {
+  name: Report how far this read got
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/content/:typeKey/:slug/depth
+  body: json
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /content/{typeKey}/{slug}/depth
+  Tier: public-unauthenticated · Auth: public
+}

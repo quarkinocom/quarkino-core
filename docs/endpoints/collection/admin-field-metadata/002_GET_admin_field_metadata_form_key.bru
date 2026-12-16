@@ -1,0 +1,24 @@
+meta {
+  name: Field metadata for a form
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/field-metadata/form/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/field-metadata/form/{key}
+  Tier: authenticated-read · Auth: admin
+}

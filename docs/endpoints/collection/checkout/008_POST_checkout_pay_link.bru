@@ -1,0 +1,20 @@
+meta {
+  name: Pay an order from a link an operator sent
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/checkout/pay-link
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /checkout/pay-link
+  Tier: public-unauthenticated · Auth: public
+}

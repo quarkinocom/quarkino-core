@@ -1,0 +1,20 @@
+meta {
+  name: The imports this administrator may run
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/imports/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/imports/
+  Tier: authenticated-read · Auth: admin
+}

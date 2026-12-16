@@ -1,0 +1,1387 @@
+/** Shared JSON schema for an order DTO (checkout + order read APIs). */
+import {
+  actorSchema,
+  openResponse,
+  paginationMetaProperties,
+  paginationQueryProperties,
+} from "../common.schemas.js";
+import { defineListContract } from "../../utils/list-query.js";
+import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
+import { REPORT_CALENDARS } from "../../services/reports/period.js";
+
+/**
+ * One line of an order: the `OrderLine` component (#1133).
+ *
+ * The order shapes below are named components rather than inlined copies. The
+ * order alone was written into 28 operations, so a generated client had 28
+ * identical order types and no `Order`. Each `…ComponentSchema` is the
+ * definition, registered once as commerce's shared schema; the constant without
+ * `Component` is the reference a route uses.
+ */
+export const orderLineComponentSchema = {
+  $id: "OrderLine",
+  type: "object",
+  required: ["id", "title", "unitPriceCents"],
+  properties: {
+    id: { type: "string" },
+    productEntryId: { type: ["string", "null"] },
+    title: { type: "string" },
+    reference: { type: ["string", "null"] },
+    unitPriceCents: { type: "integer" },
+    /** How many, in the unit's declared increment (M38 T38.1d). */
+    quantity: { type: "integer" },
+    /** `catalogue`, or `free` for a line an operator typed in (M39 T39.2a). */
+    origin: { type: "string" },
+    description: { type: ["string", "null"] },
+    /** Why a free line is on the order (M39 T39.2b). */
+    reason: { type: ["string", "null"] },
+    /** The tax class this line was charged under. */
+    taxClassKey: { type: ["string", "null"] },
+    /** What was agreed for this piece, this once; null if nobody negotiated. */
+    overriddenUnitPriceCents: { type: ["integer", "null"] },
+    overrideReason: { type: ["string", "null"] },
+    /**
+     * When this line's piece was noticed to be gone (M39 T39.1c). A
+     * recomputation flags a line, it never deletes one, and a flagged line
+     * blocks finalisation until somebody decides what to do about it.
+     */
+    unavailableAt: { type: ["string", "null"] },
+    /**
+     * What was sold (M29 T29.15) — `PHYSICAL`, `DIGITAL`, `SERVICE`, or a
+     * kind an enabled module contributes (M76 T76.5). The
+     * storefront and the invoice label a digital line differently and show it
+     * no tracking. Read from the ORDER, never from the catalog entry, which
+     * may have been re-typed since.
+     */
+    kind: { type: "string" },
+    /**
+     * False while no enabled module answers to `kind` (M76 T76.5 AC3): its
+     * module is off. The line is kept and read as it was sold; a change to
+     * the order that needs the kind answers 503 until the module is back.
+     */
+    kindAvailable: { type: "boolean" },
+  },
+} as const;
+
+const orderLineSchema = { $ref: "OrderLine#" } as const;
+
+/** Something that happened to an order, as the operator's timeline shows it. */
+export const orderEventComponentSchema = {
+  $id: "OrderEvent",
+  type: "object",
+  required: ["type", "createdAt"],
+  properties: {
+    type: { type: "string" },
+    message: { type: ["string", "null"] },
+    createdAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+const orderEventSchema = { $ref: "OrderEvent#" } as const;
+
+/**
+ * Where an order is going: the address as it stood when it was set, frozen
+ * (#1096) — `AddressSnapshot` in `order-composition.ts`.
+ *
+ * 🔴 This was the largest single open node in the document — 28 operations —
+ * and it was open by inheritance, not by decision. A snapshot IS a reason to
+ * keep a shape loose when its writers disagree over time; these do not. Every
+ * path that writes one (checkout's `addressSchema`, the desk's
+ * `draftOrderAddressBodySchema`, the post-sale correction that reuses it)
+ * refuses an undeclared key, so what is stored is exactly this set. Open, the
+ * node would have passed whatever a future writer put beside it — including,
+ * for the reason `order-desk.service.ts` gives about a third party's name, data
+ * the customer projection must not carry.
+ *
+ * `divisionId` is the one member the desk does not write: an address set there
+ * resolves to no place, as a saved address with a stale id does at checkout.
+ * Nothing is `required`, because a snapshot older than a field lacks it.
+ */
+export const orderAddressComponentSchema = {
+  $id: "OrderAddress",
+  type: ["object", "null"],
+  additionalProperties: false,
+  properties: {
+    firstName: { type: ["string", "null"] },
+    lastName: { type: ["string", "null"] },
+    company: { type: ["string", "null"] },
+    address1: { type: "string" },
+    address2: { type: ["string", "null"] },
+    city: { type: "string" },
+    province: { type: ["string", "null"] },
+    zip: { type: "string" },
+    countryCode: { type: "string" },
+    phone: { type: ["string", "null"] },
+    divisionId: { type: ["string", "null"] },
+  },
+} as const;
+
+const shipToSchema = { $ref: "OrderAddress#" } as const;
+
+/**
+ * The order as an order read returns it: the `Order` component (#1133).
+ *
+ * The customer's and the operator's components below spread this one and set
+ * their own `$id` after the spread, so neither carries this one's.
+ */
+export const orderComponentSchema = {
+  $id: "Order",
+  type: "object",
+  required: ["id", "orderNumber", "status", "paymentStatus", "totalCents", "lines"],
+  properties: {
+    id: { type: "string" },
+    orderNumber: { type: "string" },
+    email: { type: "string" },
+    status: { type: "string" },
+    workflowVersion: { type: "integer" },
+    paymentStatus: { type: "string" },
+    currency: { type: "string" },
+    subtotalCents: { type: "integer" },
+    discountCents: { type: "integer" },
+    shippingCents: { type: "integer" },
+    totalCents: { type: "integer" },
+    netCents: { type: "integer" },
+    vatCents: { type: "integer" },
+    shippingVatInclusive: { type: "boolean" },
+    walletAppliedCents: { type: "integer" },
+    couponCode: { type: ["string", "null"] },
+    giftPackaging: { type: "boolean" },
+    deliveryType: { type: "string" },
+    deliveryRequest: { type: ["string", "null"] },
+    shippingMethodTitle: { type: ["string", "null"] },
+    shippingCourier: { type: ["string", "null"] },
+    shipTo: shipToSchema,
+    trackingCode: { type: ["string", "null"] },
+    estimatedDeliveryAt: { type: ["string", "null"] },
+    paidAt: { type: ["string", "null"] },
+    invoiceNumber: { type: ["string", "null"] },
+    cancelledAt: { type: ["string", "null"] },
+    /**
+     * When this order was frozen into a settled period (M50 T50.5a, #278).
+     *
+     * On the response so the panel can grey the edit controls out rather than
+     * letting an operator compose a change and meet a 409 at the end of it —
+     * the same reasoning `amountChangesRefusedBecause` carries on the policy.
+     */
+    closedAt: { type: ["string", "null"] },
+    /** Who closed it (M50 T50.5a). */
+    closedByAdminId: { type: ["string", "null"] },
+    /**
+     * When the goods were physically handed over (M50 T50.7, #280).
+     *
+     * Customer-facing: it is their delivery. `handedOverTo` is NOT here and
+     * must not be added — see `adminOrderSchema` and D50.7.
+     */
+    handedOverAt: { type: ["string", "null"] },
+    /** When an unfinished DRAFT stops being kept (M39 T39.1b). */
+    expiresAt: { type: ["string", "null"] },
+    /** How consent was obtained — `customer_accepted` or `operator_recorded`. */
+    consentMethod: { type: ["string", "null"] },
+    /** The operator who built this order, when one did (M39 T39.1g). */
+    createdByAdminId: { type: ["string", "null"] },
+    /**
+     * The DISCRETIONARY slice of `discountCents` (M39 T39.3a). What a code took
+     * off is the difference, so the two can never be read as one figure.
+     */
+    manualDiscountCents: { type: "integer" },
+    manualDiscountReason: { type: ["string", "null"] },
+    /** What has actually been RECEIVED, derived from the transactions. */
+    paidCents: { type: "integer" },
+    /**
+     * The version a desk mutation must echo back (M39 T39.1i). Bumped by every
+     * change an operator makes, never by a read that re-prices.
+     */
+    version: { type: "integer" },
+    /** Whether the operator's line prices survive a recomputation. */
+    priceLocked: { type: "boolean" },
+    priceLockedBy: { type: ["string", "null"] },
+    /** Who gets credit for the sale (M39 T39.1h). Never affects pricing. */
+    referrerUserId: { type: ["string", "null"] },
+    /** The date the sale actually happened, when it is not `createdAt`. */
+    effectiveAt: { type: ["string", "null"] },
+    /** The language the order was placed in. */
+    locale: { type: ["string", "null"] },
+    /** Whether the CUSTOMER hears anything about this order. */
+    notificationsSuppressed: { type: "boolean" },
+    suppressionReason: { type: ["string", "null"] },
+    createdAt: { type: "string", format: "date-time" },
+    lines: { type: "array", items: orderLineSchema },
+    events: { type: "array", items: orderEventSchema },
+  },
+} as const;
+
+export const orderSchema = { $ref: "Order#" } as const;
+
+export const orderResponseSchema = {
+  type: "object",
+  required: ["order"],
+  properties: { order: orderSchema },
+} as const;
+
+/**
+ * The order as the CUSTOMER may see it (M50 T50.8, #229, D50.3).
+ *
+ * `orderSchema` without `events`. The subtraction is done here rather than by
+ * writing a second property list, so a field added to the order above reaches
+ * the customer's schema and has to be removed deliberately — the direction that
+ * fails loudly. The mapper makes the same subtraction, so both layers agree.
+ */
+const { events: _events, ...customerOrderProperties } = orderComponentSchema.properties;
+
+export const customerOrderComponentSchema = {
+  ...orderComponentSchema,
+  $id: "CustomerOrder",
+  properties: customerOrderProperties,
+} as const;
+
+export const customerOrderSchema = { $ref: "CustomerOrder#" } as const;
+
+export const customerOrderResponseSchema = {
+  type: "object",
+  required: ["order"],
+  properties: { order: customerOrderSchema },
+} as const;
+
+export const customerOrderListResponseSchema = {
+  type: "object",
+  required: ["orders", "total", "page", "pageSize"],
+  properties: {
+    orders: { type: "array", items: customerOrderSchema },
+    ...paginationMetaProperties,
+  },
+} as const;
+
+/**
+ * The order as an operator may see it (M50 T50.7, #280).
+ *
+ * `handedOverTo` is a person's name and frequently a third party's, so it is
+ * added here rather than to `orderSchema`, which the customer's own order read
+ * serialises with. The two fields travel together: the recipient without the
+ * operator who recorded them is half a chain of custody.
+ */
+export const adminOrderComponentSchema = {
+  ...orderComponentSchema,
+  $id: "AdminOrder",
+  properties: {
+    ...orderComponentSchema.properties,
+    /** Who physically received the goods. Personal data; operator-only. */
+    handedOverTo: { type: ["string", "null"] },
+    /** The operator who handed them over. */
+    handedOverByUserId: { type: ["string", "null"] },
+    /**
+     * Whether the gateway that took this payment can reverse it (#736).
+     *
+     * Operator-only for the same reason the pair above is: it is a fact about
+     * the shop's plumbing, and a customer told "this cannot be refunded" would
+     * read it as a decision about their order. It answers only the GATEWAY's
+     * capability — whether this particular order may be refunded also depends
+     * on the payment having settled and not already been reversed, which the
+     * `refunded` transition's guards answer with a reason.
+     */
+    refundSupported: { type: "boolean" },
+  },
+} as const;
+
+export const adminOrderSchema = { $ref: "AdminOrder#" } as const;
+
+export const adminOrderResponseSchema = {
+  type: "object",
+  required: ["order"],
+  properties: { order: adminOrderSchema },
+} as const;
+
+/**
+ * The customer's order tracker (M50 T50.8, #229).
+ *
+ * No `message`, no `actor`, no `payload`. The tracker is a list of things that
+ * happened and when, rendered from the catalogue — there is deliberately no
+ * field on this shape that could carry an operator's words.
+ *
+ * Unpaginated, against the house contract, and bounded rather than merely
+ * small (D50.22): it is one order's own lifetime, so it cannot grow however
+ * long the shop runs. The operator's timeline has no such bound and stays
+ * paginated. `list-pagination-contract.test.ts` carries the exemption.
+ */
+export const orderTrackerResponseSchema = {
+  type: "object",
+  required: ["orderNumber", "entries"],
+  properties: {
+    orderNumber: { type: "string" },
+    entries: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["kind", "type", "label", "occurredAt"],
+        properties: {
+          kind: { type: "string" },
+          type: { type: "string" },
+          label: { type: "string" },
+          occurredAt: { type: "string", format: "date-time" },
+          /** The claim number, for a return's entries. Null for everything else. */
+          reference: { type: ["string", "null"] },
+        },
+      },
+    },
+  },
+} as const;
+
+/**
+ * The guest lookup's answer (M50 T50.8, D50.21).
+ *
+ * The order AND its tracker in one response. A guest has no session, so there
+ * is nowhere to hang a second authenticated request — and the lookup is a POST
+ * precisely so an email never travels in a URL, which rules out a guest tracker
+ * endpoint. Without this, removing `events` from the customer projection would
+ * have taken the guest's only view of what happened and given nothing back.
+ */
+export const orderLookupResponseSchema = {
+  type: "object",
+  required: ["order", "tracker"],
+  properties: { order: customerOrderSchema, tracker: orderTrackerResponseSchema },
+} as const;
+
+/** Recording who received the goods, and when (M50 T50.7, #280). */
+export const orderHandoverBodySchema = {
+  type: "object",
+  required: ["handedOverTo"],
+  additionalProperties: false,
+  properties: {
+    /** The recipient's name. Free text — it is whatever the operator wrote. */
+    handedOverTo: { type: "string", minLength: 1, maxLength: 200 },
+    /**
+     * When, ISO. Optional; defaults to now. A past value is bounded by the
+     * desk's own backdating window rather than by a second rule (AC 3).
+     */
+    handedOverAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+/**
+ * Opening a draft at the desk (M39 T39.1b). Either an existing customer or a
+ * bare email — the same two shapes checkout accepts, because a desk order is
+ * not a different kind of order.
+ */
+export const draftOrderCreateBodySchema = {
+  type: "object",
+  required: ["lines"],
+  properties: {
+    userId: { type: ["string", "null"], maxLength: 64 },
+    email: { type: ["string", "null"], format: "email", maxLength: 320 },
+    /** The language the SALE is in — of the call, not of the operator's panel. */
+    locale: { type: ["string", "null"], maxLength: 10 },
+    lines: {
+      type: "array",
+      minItems: 1,
+      maxItems: 100,
+      items: {
+        type: "object",
+        required: ["productEntryId"],
+        properties: {
+          productEntryId: { type: "string", minLength: 1, maxLength: 64 },
+          // The variant, for a product sold in several (M79, #1350).
+          productUnitId: { type: "string", minLength: 1, maxLength: 64 },
+          quantity: { type: "integer", minimum: 1, maximum: 10000 },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+/** Putting one more piece on a draft. */
+export const draftOrderLineBodySchema = {
+  type: "object",
+  required: ["productEntryId"],
+  properties: {
+    productEntryId: { type: "string", minLength: 1, maxLength: 64 },
+    // The variant, for a product sold in several (M79, #1350).
+    productUnitId: { type: "string", minLength: 1, maxLength: 64 },
+    quantity: { type: "integer", minimum: 1, maximum: 10000 },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * A line an operator typed in (M39 T39.2a).
+ *
+ * `kind`, `taxClassKey` and `reason` are all REQUIRED and none has a default.
+ * The precedent refused is Quark's `has_tax` boolean, which cannot express a
+ * reduced rate, an exemption, a reverse charge or an export — and the real
+ * failure mode is a rushed operator taking whatever is offered first, which
+ * only a mandatory choice prevents.
+ */
+export const draftOrderFreeLineBodySchema = {
+  type: "object",
+  required: ["title", "unitPriceCents", "kind", "taxClassKey", "reason"],
+  properties: {
+    title: { type: "string", minLength: 1, maxLength: 200 },
+    description: { type: ["string", "null"], maxLength: 1000 },
+    quantity: { type: "integer", minimum: 1, maximum: 10000 },
+    // Non-negative: a minus line as a discount is what T39.3's first-class
+    // adjustment exists to replace.
+    unitPriceCents: { type: "integer", minimum: 0, maximum: 100_000_000 },
+    /**
+     * `PHYSICAL`, `DIGITAL`, `SERVICE`, or a kind an enabled module contributes
+     * (M76 T76.5). Checked against the kinds composed here, not by the schema:
+     * one nobody answers to is a 422 naming this field.
+     */
+    kind: { type: "string", minLength: 1, maxLength: LINE_KIND_NAME_MAX_LENGTH },
+    taxClassKey: { type: "string", minLength: 1, maxLength: 64 },
+    reason: { type: "string", minLength: 1, maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * An operator's own amount off the whole order (M39 T39.3a).
+ *
+ * Either an amount or a percentage, and a REASON either way. D39.1 removed the
+ * ceiling; it did not remove the reason, which is one of the two things that
+ * make this a decision rather than a repeat of the precedent's plain setter.
+ */
+/**
+ * The version the caller read, carried as `If-Match` (M39 T39.1i).
+ *
+ * A HEADER rather than a body field, because it has to work identically on a
+ * DELETE — and because this is exactly what `If-Match` is for. Required on
+ * every mutating desk endpoint: a request without one is refused rather than
+ * treated as "latest", since a client that forgot to send it is a client whose
+ * concurrency check has silently stopped working.
+ */
+export const draftMutationHeadersSchema = {
+  type: "object",
+  required: ["if-match"],
+  properties: { "if-match": { type: "string", minLength: 1, maxLength: 20 } },
+  additionalProperties: true,
+} as const;
+
+/** Freezing, or unfreezing, the operator's quoted prices (M39 T39.1i). */
+export const draftOrderPriceLockBodySchema = {
+  type: "object",
+  required: ["priceLocked"],
+  properties: { priceLocked: { type: "boolean" } },
+  additionalProperties: false,
+} as const;
+
+export const draftOrderAdjustmentBodySchema = {
+  type: "object",
+  required: ["reason"],
+  properties: {
+    amountCents: { type: "integer", minimum: 0, maximum: 100_000_000 },
+    percent: { type: "number", minimum: 0, maximum: 100 },
+    reason: { type: "string", minLength: 1, maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
+/** A price agreed for one line, this once. Null puts the catalogue price back. */
+export const draftOrderOverrideBodySchema = {
+  type: "object",
+  required: ["unitPriceCents"],
+  properties: {
+    unitPriceCents: { type: ["integer", "null"], minimum: 0, maximum: 100_000_000 },
+    reason: { type: "string", maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * A customer created from the desk (M39 T39.1e).
+ *
+ * No password field, deliberately and permanently: an operator choosing
+ * somebody's password is a credential they now know. The account is created
+ * unverified with a welcome and a verification link, exactly as the users
+ * screen creates one.
+ */
+export const deskCustomerCreateBodySchema = {
+  type: "object",
+  required: ["email"],
+  properties: {
+    email: { type: "string", format: "email", maxLength: 320 },
+    firstName: { type: ["string", "null"], maxLength: 120 },
+    lastName: { type: ["string", "null"], maxLength: 120 },
+    phone: { type: ["string", "null"], maxLength: 40 },
+    locale: { type: "string", maxLength: 10 },
+    tax: {
+      type: "object",
+      properties: {
+        isBusiness: { type: "boolean" },
+        businessName: { type: ["string", "null"], maxLength: 200 },
+        vatId: { type: ["string", "null"], maxLength: 40 },
+      },
+      additionalProperties: false,
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+/** What comes back: an id and an email. Never a token, never a credential. */
+export const deskCustomerCreateResponseSchema = {
+  type: "object",
+  required: ["customer"],
+  properties: {
+    customer: {
+      type: "object",
+      required: ["userId", "email"],
+      properties: { userId: { type: "string" }, email: { type: ["string", "null"] } },
+      additionalProperties: false,
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+/** Provenance an operator sets on a draft (M39 T39.1h). */
+export const draftOrderProvenanceBodySchema = {
+  type: "object",
+  properties: {
+    referrerUserId: { type: ["string", "null"], maxLength: 64 },
+    effectiveAt: { type: ["string", "null"], maxLength: 40 },
+    locale: { type: ["string", "null"], maxLength: 10 },
+  },
+  additionalProperties: false,
+} as const;
+
+/** Silencing the CUSTOMER's copies for one order (M39 T39.1h). */
+export const draftOrderSuppressionBodySchema = {
+  type: "object",
+  required: ["suppressed"],
+  properties: {
+    suppressed: { type: "boolean" },
+    reason: { type: "string", maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
+/* --- paying an order somebody else built (M39 T39.5) ---------------------- */
+
+export const paymentLinkMintBodySchema = {
+  type: "object",
+  properties: {
+    ttlHours: { type: "integer", minimum: 1, maximum: 8760 },
+    /** Revoke every live link first, so one order has one working link. */
+    replaceExisting: { type: "boolean" },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * The token comes back ONCE. It is not readable afterwards and the database
+ * holds only its hash, so this response is the single point at which it exists
+ * outside the customer's inbox.
+ */
+export const paymentLinkMintResponseSchema = {
+  type: "object",
+  required: ["link"],
+  properties: {
+    link: {
+      type: "object",
+      required: ["id", "token", "expiresAt", "amountCents"],
+      properties: {
+        id: { type: "string" },
+        token: { type: "string" },
+        expiresAt: { type: "string" },
+        amountCents: { type: "integer" },
+      },
+      additionalProperties: false,
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const paymentLinkListResponseSchema = {
+  type: "object",
+  required: ["links"],
+  properties: {
+    links: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "status", "expiresAt"],
+        properties: {
+          id: { type: "string" },
+          amountCents: { type: "integer" },
+          expiresAt: { type: "string" },
+          createdAt: { type: "string" },
+          useCount: { type: "integer" },
+          usedAt: { type: ["string", "null"] },
+          revokedAt: { type: ["string", "null"] },
+          status: { type: "string" },
+        },
+        // No `token` and no `tokenHash`: the operator sees that a link exists
+        // and whether it works, never anything they could pay with.
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const paymentLinkParamsSchema = {
+  type: "object",
+  required: ["id", "linkId"],
+  properties: { id: { type: "string" }, linkId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+/**
+ * What the PAYER is shown when they open a link (M39 T39.5a AC3).
+ *
+ * A deliberate disclosure decision, not an afterthought: anybody who obtains
+ * the URL sees this. An order number to recognise it by and an amount to
+ * approve — no address, no line detail, no email.
+ */
+export const paymentLinkLandingResponseSchema = {
+  type: "object",
+  required: ["orderNumber", "amountCents", "currency"],
+  properties: {
+    orderNumber: { type: "string" },
+    amountCents: { type: "integer" },
+    currency: { type: "string" },
+    clientSecret: { type: "string" },
+    publishableKey: { type: "string" },
+  },
+  additionalProperties: false,
+} as const;
+
+export const paymentLinkTokenBodySchema = {
+  type: "object",
+  required: ["token"],
+  properties: { token: { type: "string", minLength: 1, maxLength: 200 } },
+  additionalProperties: false,
+} as const;
+
+/** An operator recording money that arrived somewhere else (M39 T39.5c). */
+export const orderPaymentRecordBodySchema = {
+  type: "object",
+  required: ["amountCents", "method"],
+  properties: {
+    amountCents: { type: "integer", minimum: 1, maximum: 100_000_000 },
+    method: { type: "string", minLength: 1, maxLength: 60 },
+    effectiveAt: { type: ["string", "null"], maxLength: 40 },
+    bankRef: { type: ["string", "null"], maxLength: 120 },
+    receiptAssetId: { type: ["string", "null"], maxLength: 64 },
+    idempotencyKey: { type: ["string", "null"], maxLength: 120 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const orderPaymentRecordResponseSchema = {
+  type: "object",
+  required: ["transactionId", "paidCents", "status"],
+  properties: {
+    transactionId: { type: "string" },
+    paidCents: { type: "integer" },
+    status: { type: "string" },
+  },
+  additionalProperties: false,
+} as const;
+
+/* --- editing an order that already exists (M39 T39.1j) -------------------- */
+
+/**
+ * What may be done to this order, and what an edit would leave owing.
+ *
+ * A read rather than a guess: the panel has to know whether to draw the buttons
+ * at all, and the policy is derived from the state's FLAGS, so a shop's own
+ * state gets a real answer instead of a shrug.
+ */
+export const orderEditPolicyResponseSchema = {
+  type: "object",
+  required: ["policy", "settlement"],
+  properties: {
+    policy: {
+      type: "object",
+      required: ["mayEditLines", "mayEditAddress"],
+      properties: {
+        mayEditLines: { type: "boolean" },
+        mayEditAddress: { type: "boolean" },
+        amountChangesNeedSettlement: { type: "boolean" },
+        stockFollows: { type: "boolean" },
+        /** Set when the TOTAL may not change — an issued invoice, today. */
+        amountChangesRefusedBecause: { type: ["string", "null"] },
+        refusedBecause: { type: ["string", "null"] },
+      },
+      additionalProperties: false,
+    },
+    settlement: {
+      type: "object",
+      required: ["owedCents", "refundableCents"],
+      properties: {
+        owedCents: { type: "integer" },
+        refundableCents: { type: "integer" },
+      },
+      additionalProperties: false,
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const orderEditLineBodySchema = {
+  type: "object",
+  required: ["productEntryId", "title", "unitPriceCents", "kind"],
+  properties: {
+    productEntryId: { type: "string", minLength: 1, maxLength: 64 },
+    // The variant, for a product sold in several (M79, #1350).
+    productUnitId: { type: "string", minLength: 1, maxLength: 64 },
+    title: { type: "string", minLength: 1, maxLength: 200 },
+    reference: { type: ["string", "null"], maxLength: 120 },
+    unitPriceCents: { type: "integer", minimum: 0, maximum: 100_000_000 },
+    quantity: { type: "integer", minimum: 1, maximum: 10000 },
+    /**
+     * `PHYSICAL`, `DIGITAL`, `SERVICE`, or a kind an enabled module contributes
+     * (M76 T76.5). Checked against the kinds composed here, not by the schema:
+     * one nobody answers to is a 422 naming this field.
+     */
+    kind: { type: "string", minLength: 1, maxLength: LINE_KIND_NAME_MAX_LENGTH },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * The order after the edit, AND what it leaves owing in each direction.
+ *
+ * Both numbers are derived; there is no column for either. That is what makes
+ * "no edit moves money implicitly" a property of the shape rather than a rule
+ * somebody has to keep following.
+ */
+export const orderEditResponseSchema = {
+  type: "object",
+  required: ["order", "settlement"],
+  properties: {
+    order: orderSchema,
+    settlement: {
+      type: "object",
+      required: ["owedCents", "refundableCents"],
+      properties: {
+        owedCents: { type: "integer" },
+        refundableCents: { type: "integer" },
+      },
+      additionalProperties: false,
+    },
+  },
+} as const;
+
+export const orderLineParamsSchema = {
+  type: "object",
+  required: ["id", "lineId"],
+  properties: { id: { type: "string" }, lineId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+export const draftOrderLineParamsSchema = {
+  type: "object",
+  required: ["id", "lineId"],
+  properties: { id: { type: "string" }, lineId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+/* --- the rest of a draft (M39 T39.1f) ------------------------------------- */
+
+const addressSnapshotSchema = {
+  type: "object",
+  required: ["address1", "city", "zip", "countryCode"],
+  properties: {
+    firstName: { type: ["string", "null"], maxLength: 120 },
+    lastName: { type: ["string", "null"], maxLength: 120 },
+    company: { type: ["string", "null"], maxLength: 200 },
+    address1: { type: "string", minLength: 1, maxLength: 250 },
+    address2: { type: ["string", "null"], maxLength: 250 },
+    city: { type: "string", minLength: 1, maxLength: 120 },
+    province: { type: ["string", "null"], maxLength: 120 },
+    zip: { type: "string", minLength: 1, maxLength: 32 },
+    countryCode: { type: "string", minLength: 2, maxLength: 2 },
+    phone: { type: ["string", "null"], maxLength: 40 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const draftOrderAddressBodySchema = {
+  type: "object",
+  required: ["address"],
+  properties: { address: { ...addressSnapshotSchema, type: ["object", "null"] } },
+  additionalProperties: false,
+} as const;
+
+export const draftOrderShippingBodySchema = {
+  type: "object",
+  required: ["shippingMethodId"],
+  properties: {
+    shippingMethodId: { type: ["string", "null"], maxLength: 64 },
+    deliverySlotId: { type: ["string", "null"], maxLength: 64 },
+    deliveryDate: { type: ["string", "null"], maxLength: 10 },
+    deliveryFormAnswers: { type: ["object", "null"], additionalProperties: true },
+  },
+  additionalProperties: false,
+} as const;
+
+export const draftOrderCouponBodySchema = {
+  type: "object",
+  required: ["code"],
+  properties: { code: { type: "string", minLength: 1, maxLength: 64 } },
+  additionalProperties: false,
+} as const;
+
+export const draftOrderCouponParamsSchema = {
+  type: "object",
+  required: ["id", "code"],
+  properties: { id: { type: "string" }, code: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+/**
+ * Finalising a draft (M39 T39.1g).
+ *
+ * Consent is the only thing the operator supplies, and it is REQUIRED rather
+ * than defaulted: consent is never inferred, and consent to text nobody can
+ * reproduce is not a record of anything.
+ */
+export const draftOrderFinaliseBodySchema = {
+  type: "object",
+  required: ["consent"],
+  properties: {
+    consent: {
+      type: "object",
+      required: ["channel", "docVersion"],
+      properties: {
+        channel: { type: "string", minLength: 1, maxLength: 60 },
+        docVersion: { type: "string", minLength: 1, maxLength: 60 },
+      },
+      additionalProperties: false,
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+/* --- the operator's lookup surface (M39 T39.1d) --------------------------- */
+
+export const deskLookupQuerySchema = {
+  type: "object",
+  required: ["q"],
+  properties: { q: { type: "string", minLength: 1, maxLength: 120 } },
+  additionalProperties: false,
+} as const;
+
+/**
+ * The whole disclosure decision for a piece lookup, written down.
+ *
+ * `additionalProperties: false` is the point of it: Fastify strips anything the
+ * schema does not declare, so a field added to `Entry` later cannot reach an
+ * operator by simply existing.
+ */
+export const deskPieceLookupResponseSchema = {
+  type: "object",
+  required: ["pieces"],
+  properties: {
+    pieces: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["productEntryId", "title", "sellable"],
+        properties: {
+          productEntryId: { type: "string" },
+          title: { type: "string" },
+          reference: { type: ["string", "null"] },
+          unitPriceCents: { type: ["integer", "null"] },
+          currency: { type: "string" },
+          kind: { type: "string" },
+          availability: { type: ["string", "null"] },
+          sellable: { type: "boolean" },
+          status: { type: "string" },
+          heldUntil: { type: ["string", "null"] },
+          heldBy: { type: ["string", "null"] },
+          // The variants on sale of a product sold in several (#1350): the desk
+          // adds one by its `productUnitId`. Absent for a product without any.
+          variants: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["productUnitId", "options", "availability"],
+              properties: {
+                productUnitId: { type: "string" },
+                code: { type: ["string", "null"] },
+                options: openResponse(
+                  "a variant's option values, keyed by the type's own option fields",
+                ),
+                availability: { type: "string" },
+                unitPriceCents: { type: ["integer", "null"] },
+              },
+              additionalProperties: false,
+            },
+          },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * A customer SUMMARY — not a profile. No address, no locale, no status, no
+ * consent: nothing an operator does not need to tell two people apart.
+ */
+export const deskCustomerLookupResponseSchema = {
+  type: "object",
+  required: ["customers"],
+  properties: {
+    customers: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["userId", "email"],
+        properties: {
+          userId: { type: "string" },
+          email: { type: ["string", "null"] },
+          firstName: { type: ["string", "null"] },
+          lastName: { type: ["string", "null"] },
+          phone: { type: ["string", "null"] },
+          orderCount: { type: "integer" },
+          lastOrderAt: { type: ["string", "null"] },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const deskAddressListResponseSchema = {
+  type: "object",
+  required: ["addresses"],
+  properties: {
+    addresses: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "address1", "city", "zip", "countryCode"],
+        properties: {
+          id: { type: "string" },
+          label: { type: ["string", "null"] },
+          firstName: { type: ["string", "null"] },
+          lastName: { type: ["string", "null"] },
+          company: { type: ["string", "null"] },
+          address1: { type: "string" },
+          address2: { type: ["string", "null"] },
+          city: { type: "string" },
+          province: { type: ["string", "null"] },
+          zip: { type: "string" },
+          countryCode: { type: "string" },
+          phone: { type: ["string", "null"] },
+          isDefault: { type: "boolean" },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const deskCustomerParamsSchema = {
+  type: "object",
+  required: ["userId"],
+  properties: { userId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+/** Giving up on a draft. The reason is optional but recorded when given. */
+export const draftOrderAbandonBodySchema = {
+  type: "object",
+  properties: { reason: { type: ["string", "null"], maxLength: 500 } },
+  additionalProperties: false,
+} as const;
+
+export const orderIdParamsSchema = {
+  type: "object",
+  required: ["id"],
+  properties: { id: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+/**
+ * Order states are DATA since M29 T29.13, so neither of these can be an enum
+ * in the schema any more: a shop that adds `awaiting_pickup` would have its own
+ * state rejected by its own API. The workflow is the validator — an unknown
+ * state is a 409 from the executor, naming what the order can actually reach.
+ */
+const STATE_KEY = { type: "string", minLength: 1, maxLength: 64 } as const;
+
+/**
+ * What the admin order list can be sorted and bounded by (#544 T544.3).
+ *
+ * `defaultSort` is the order this list ALREADY had — `orderBy: { createdAt:
+ * "desc" }`, hard-coded in the repository — so adopting the contract changes
+ * nothing a client can observe until it asks for something else.
+ */
+export const orderListContract = defineListContract({
+  model: "Order",
+  sortable: {
+    createdAt: "createdAt",
+    total: "totalCents",
+    number: "orderNumber",
+    paidAt: "paidAt",
+  },
+  defaultSort: "-createdAt",
+  dateRanges: ["createdAt", "paidAt", "updatedAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+  // The one model where the two are genuinely different people (#560): the
+  // operator who keyed the order in at the desk, and the customer it belongs
+  // to. "Everything this operator did last week" is the M39 supervisory
+  // question; "everything this customer bought" is the support one.
+  ownership: { createdBy: "createdByAdminId", ownerId: "userId" },
+  search: ["orderNumber", "email", "trackingCode", "invoiceNumber"],
+});
+
+export const orderAdminListQuerySchema = {
+  type: "object",
+  properties: {
+    ...orderListContract.queryProperties,
+    status: STATE_KEY,
+    ...paginationQueryProperties,
+  },
+  additionalProperties: false,
+} as const;
+
+export const orderAdminListResponseSchema = {
+  type: "object",
+  required: ["orders", "total", "page", "pageSize"],
+  properties: {
+    orders: { type: "array", items: orderSchema },
+    total: { type: "integer" },
+    page: { type: "integer" },
+    pageSize: { type: "integer" },
+  },
+} as const;
+
+export const orderStatusUpdateBodySchema = {
+  type: "object",
+  required: ["status"],
+  properties: {
+    status: STATE_KEY,
+    trackingCode: { type: ["string", "null"], maxLength: 120 },
+    estimatedDeliveryAt: { type: ["string", "null"], format: "date-time" },
+    note: { type: ["string", "null"], maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const orderCancelBodySchema = {
+  type: "object",
+  required: ["confirm"],
+  properties: {
+    confirm: { type: "boolean" },
+    reason: { type: ["string", "null"], maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const orderWithdrawBodySchema = {
+  type: "object",
+  properties: {
+    reason: { type: ["string", "null"], maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const invoiceResponseSchema = {
+  type: "object",
+  required: ["invoice"],
+  properties: {
+    invoice: {
+      type: "object",
+      required: ["invoiceNumber", "orderNumber", "issuedAt", "seller", "customer", "totals"],
+      properties: {
+        invoiceNumber: { type: "string" },
+        orderNumber: { type: "string" },
+        issuedAt: { type: "string", format: "date-time" },
+        currency: { type: "string" },
+        seller: {
+          type: "object",
+          properties: {
+            legalName: { type: "string" },
+            vatNumber: { type: ["string", "null"] },
+            address: { type: ["string", "null"] },
+            governingLaw: { type: ["string", "null"] },
+          },
+        },
+        customer: {
+          type: "object",
+          properties: {
+            name: { type: ["string", "null"] },
+            email: { type: "string" },
+          },
+        },
+        lines: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              reference: { type: ["string", "null"] },
+              unitPriceCents: { type: "integer" },
+              netCents: { type: ["integer", "null"] },
+              taxCents: { type: ["integer", "null"] },
+              taxClassKey: { type: ["string", "null"] },
+            },
+          },
+        },
+        totals: {
+          type: "object",
+          properties: {
+            subtotalCents: { type: "integer" },
+            discountCents: { type: "integer" },
+            shippingCents: { type: "integer" },
+            totalCents: { type: "integer" },
+            netCents: { type: "integer" },
+            vatCents: { type: "integer" },
+            // Derived from the frozen figures, so it can be fractional (two
+            // components, or an exempt line, rarely give a whole percentage).
+            vatRatePercent: { type: "number" },
+          },
+        },
+        taxBreakdown: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              key: { type: "string" },
+              label: { type: "string" },
+              percent: { type: "number" },
+              amountMinor: { type: "integer" },
+            },
+          },
+        },
+        jurisdictions: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              countryCode: { type: ["string", "null"] },
+              regionCode: { type: ["string", "null"] },
+              zoneKey: { type: ["string", "null"] },
+              components: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    key: { type: "string" },
+                    percent: { type: "number" },
+                    kind: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+        },
+        reverseCharge: { type: "boolean" },
+        taxNoteKey: { type: ["string", "null"] },
+        taxNoteKeys: { type: "array", items: { type: "string" } },
+        refundedCents: { type: "integer" },
+        shipTo: shipToSchema,
+      },
+    },
+  },
+} as const;
+
+export const orderWithdrawalResponseSchema = {
+  type: "object",
+  required: ["order", "withdrawal"],
+  properties: {
+    // The customer's shape: this is their own withdrawal (M50 T50.8).
+    order: customerOrderSchema,
+    withdrawal: {
+      type: "object",
+      required: ["deadline", "notes"],
+      properties: {
+        deadline: { type: "string", format: "date-time" },
+        notes: { type: "array", items: { type: "string" } },
+      },
+    },
+  },
+} as const;
+
+export const orderDocumentListResponseSchema = {
+  type: "object",
+  required: ["documents"],
+  properties: {
+    documents: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "kind", "documentNumber", "issuedAt", "grossMinor"],
+        properties: {
+          id: { type: "string" },
+          kind: { type: "string", enum: ["INVOICE", "CREDIT_NOTE"] },
+          documentNumber: { type: "string" },
+          issuedAt: { type: "string", format: "date-time" },
+          currency: { type: "string" },
+          netMinor: { type: "integer" },
+          taxMinor: { type: "integer" },
+          grossMinor: { type: "integer" },
+          reversesDocumentNumber: { type: ["string", "null"] },
+          lines: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                reference: { type: ["string", "null"] },
+                quantity: { type: "integer" },
+                unit: { type: "string" },
+                netMinor: { type: "integer" },
+                taxMinor: { type: "integer" },
+                grossMinor: { type: "integer" },
+              },
+              additionalProperties: false,
+            },
+          },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+} as const;
+
+export const orderDocumentPdfParamsSchema = {
+  type: "object",
+  required: ["id", "documentId"],
+  properties: { id: { type: "string" }, documentId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+/** The 202 body when the PDF is still rendering — the state the client retries on (T62.5 AC 7). */
+export const orderDocumentRenderPendingSchema = {
+  type: "object",
+  required: ["render"],
+  properties: {
+    render: {
+      type: "object",
+      required: ["id", "status"],
+      properties: {
+        id: { type: "string" },
+        status: { type: "string", enum: ["PENDING", "RUNNING", "FAILED"] },
+      },
+      additionalProperties: false,
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const orderLookupBodySchema = {
+  type: "object",
+  required: ["orderNumber", "email"],
+  properties: {
+    orderNumber: { type: "string", minLength: 1, maxLength: 40 },
+    email: { type: "string", format: "email" },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * Reopening a closed order (M50 T50.5a, #278 AC 5).
+ *
+ * The reason is REQUIRED at the schema, so a blank one is a 422 naming the
+ * field rather than a row with an empty explanation. `minLength: 1` catches the
+ * empty string; the service trims and refuses whitespace, because `"   "` is a
+ * string of length three and a reason of length zero.
+ */
+export const orderReopenBodySchema = {
+  type: "object",
+  required: ["reason"],
+  additionalProperties: false,
+  properties: { reason: { type: "string", minLength: 1, maxLength: 1000 } },
+} as const;
+
+/**
+ * What a reopen history can be sorted and bounded by.
+ *
+ * `createdAt` only, and that is the whole of it: a row has an actor, a reason
+ * and two timestamps, and the two timestamps move together — a reopen is always
+ * after the closure it reverses. Sorting by anything else here would be a
+ * filter nobody asked for on a list that is short by construction.
+ *
+ * The date range is what earns the contract. "Which periods were reopened in
+ * March" is the question an auditor arrives with, and until it exists the only
+ * way to answer it is to page.
+ */
+export const orderReopenListContract = defineListContract({
+  model: "OrderReopen",
+  sortable: { createdAt: "createdAt" },
+  // Oldest first: this is a sequence, not a queue. An order reopened three
+  // times is read forwards.
+  defaultSort: "createdAt",
+  dateRanges: ["createdAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+});
+
+export const orderReopenListQuerySchema = {
+  type: "object",
+  properties: {
+    ...orderReopenListContract.queryProperties,
+    ...paginationQueryProperties,
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * One order's reopen history, oldest first.
+ *
+ * Paginated like every other list here, although one order's history is small
+ * and bounded in practice. The contract is the point: a client that learned the
+ * shape from another endpoint does not have to learn a second one, and "it will
+ * never be long" is a prediction about a table people can append to.
+ */
+export const orderReopenListResponseSchema = {
+  type: "object",
+  required: ["reopens", "total", "page", "pageSize"],
+  properties: {
+    reopens: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "actorId", "reason", "closedAt", "createdAt"],
+        properties: {
+          id: { type: "string" },
+          actorId: { type: "string" },
+          // Beside the id, never instead of it (#545). Resolved in one query
+          // for the page rather than one per row, and an operator whose account
+          // has gone renders as a tombstone rather than vanishing — the record
+          // that a period was reopened must not thin out when somebody leaves.
+          actor: actorSchema,
+          reason: { type: "string" },
+          /** The closure this row reversed, copied at reopen time. */
+          closedAt: { type: "string" },
+          createdAt: { type: "string" },
+        },
+      },
+    },
+    ...paginationMetaProperties,
+  },
+} as const;
+
+/**
+ * Releasing a coupon redemption (M50 T50.6, #284 AC 7).
+ *
+ * The reason is required and is kept in the audit entry, because the question
+ * asked of a released redemption months later is "why does this campaign show
+ * one fewer use than orders sold" — and a capability check cannot answer it.
+ */
+export const couponReleaseBodySchema = {
+  type: "object",
+  required: ["reason"],
+  additionalProperties: false,
+  properties: { reason: { type: "string", minLength: 1, maxLength: 1000 } },
+} as const;
+
+export const couponReleaseResponseSchema = {
+  type: "object",
+  required: ["order", "restoredCents"],
+  properties: {
+    order: orderSchema,
+    /**
+     * What the code was worth, in minor units — the money AC 2 asks to be
+     * visible. Zero for a draft, whose codes were never a redemption.
+     */
+    restoredCents: { type: "integer" },
+  },
+} as const;

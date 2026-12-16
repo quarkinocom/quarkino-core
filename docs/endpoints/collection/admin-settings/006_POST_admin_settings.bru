@@ -1,0 +1,24 @@
+meta {
+  name: Create a typed setting field
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/admin/settings/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/settings/
+  Tier: authenticated-write · Auth: admin
+}

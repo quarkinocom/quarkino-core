@@ -1,0 +1,68 @@
+---
+id: GET /me/dashboard
+auth: user
+feature: "—"
+test: test/endpoint/dashboard/me-dashboard.test.ts
+dependsOn:
+  - GET /me/notifications
+  - GET /me/saved-articles
+  - GET /me/profile-completion
+settings: []
+i18n: n/a
+notes: "🔴 Six aggregates in one body with no schema — a scoping mistake in ONE would look like a correct dashboard."
+---
+
+# GET /me/dashboard — scenarios
+
+- **Auth:** user
+- **Depends on:** `GET /me/notifications`, `GET /me/saved-articles`, `GET /me/profile-completion`
+- **Test:** `test/endpoint/dashboard/me-dashboard.test.ts`
+
+## 🔴 There is no serialisation net on this whole surface
+
+Every one of the seven responses in `me-dashboard.routes.ts` declares
+`{ type: "object", additionalProperties: true }`. Fastify strips **nothing** on any of them, so the
+explicit maps in `me-dashboard.service.ts` are the only thing shaping these payloads — which is why
+every scoping assertion in this bundle is written over the **whole serialised body**.
+
+## 🔴 AC 3 — six aggregates, and any one of them could be the one that leaks
+
+`getMeDashboard` runs six queries in parallel: the caller's cases, their notification feed, their
+saved count, their completion, plus two instance-wide content reads. Five of the six are scoped by
+`userId` and each is scoped **separately**.
+
+That is what makes the criterion sharp. A scoping mistake in exactly one of them produces a
+dashboard that is correct in every visible way — the right name, the right case, the right
+completion — with one number or one row belonging to somebody else. A test that checked the shape,
+or even checked each aggregate's value, could pass while `recentNotifications` carried a
+stranger's.
+
+So the assertion is over the **whole serialised body**, against values only the second account has:
+their notification's title and id, their saved article's id, their account id and their address.
+With no response schema on this route, a leak arrives intact.
+
+## The count is not the length of the list
+
+`recentNotifications` is five rows; `unreadNotifications` is the count over the whole feed. S4
+seeds eight and asserts the list is five and the count is eight — a "simplification" that derived
+the badge from the returned rows would tell a member with two hundred notices that they have five.
+
+## `latestCase` is null, not absent
+
+An account with no case gets `latestCase: null`. A client destructuring the response needs the key
+to exist, and "no case yet" is the normal state of a new member rather than an error.
+
+| #   | Given / When                                  | Then                                                                        | Class     |
+| --- | --------------------------------------------- | --------------------------------------------------------------------------- | --------- |
+| S1  | one saved article and one notification        | 200; the exact eight-key set; the counts agree; `latestCase: null`          | happy     |
+| S2  | 🔴 a second account with its own data (AC 3)  | every count zero, and **none** of their five identifying values in the body | ownership |
+| S3  | a **different** input: an account with a case | `caseCount: 1` and `latestCase` naming it                                   | happy     |
+| S4  | eight notifications                           | five rows, and the count says **eight**                                     | list      |
+| S5  | no credentials, then a garbage bearer token   | 401 both                                                                    | unauth    |
+| S6  | any read                                      | `cache-control: private, no-store`                                          | happy     |
+
+**Not applicable:** `validation` (no body, no query), `forbidden`, `notfound`, `round-trip`
+(read-only — the writes it reflects are asserted on the endpoints that make them), `conflict`,
+`feature-gate` (the announcement and FAQ content types are read if they exist and yield an empty
+list if they do not, which is a content decision rather than a flag), `locale`, `ratelimit` (app
+default; it is the page's one call, so metering it would meter the page).

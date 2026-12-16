@@ -1,0 +1,25 @@
+meta {
+  name: Delete a group (cascades its keys/values)
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/admin/spec-forms/:id/groups/:groupId
+  body: none
+  auth: none
+}
+
+params:path {
+  groupId: replace-me-groupId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/spec-forms/{id}/groups/{groupId}
+  Tier: authenticated-write · Auth: admin
+}

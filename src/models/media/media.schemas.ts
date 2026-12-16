@@ -1,0 +1,396 @@
+import { defineListContract } from "../../utils/list-query.js";
+import { REPORT_CALENDARS } from "../../services/reports/period.js";
+/**
+ * JSON schemas for the media admin API + the public /media proxy. The response
+ * shapes mirror {@link import("./media-view.js").AssetDto}.
+ */
+
+const assetVariantSchema = {
+  type: "object",
+  required: ["url", "width", "height"],
+  properties: {
+    url: { type: "string", examples: ["https://api.example.com/media/clx.../card"] },
+    width: { type: "integer" },
+    height: { type: "integer" },
+  },
+} as const;
+
+/**
+ * A media asset: the `Asset` component (#1133). Every media read, upload and
+ * confirm answers with one.
+ */
+export const assetComponentSchema = {
+  $id: "Asset",
+  type: "object",
+  required: [
+    "id",
+    "kind",
+    "mimeType",
+    "sizeBytes",
+    "originalName",
+    "altText",
+    "title",
+    "caption",
+    "url",
+    "variants",
+    "poster",
+    "createdAt",
+  ],
+  properties: {
+    id: { type: "string" },
+    kind: { type: "string", enum: ["IMAGE", "VIDEO", "RAW", "SVG"] },
+    mimeType: { type: "string", examples: ["image/png", "video/mp4"] },
+    sizeBytes: { type: "integer" },
+    width: { type: ["integer", "null"] },
+    height: { type: ["integer", "null"] },
+    durationSec: { type: ["integer", "null"] },
+    originalName: { type: "string" },
+    altText: {
+      type: "object",
+      additionalProperties: { type: "string" },
+      description:
+        "What a screen reader says, by locale. Empty means nobody has written one, which " +
+        "is not the same as the image being decorative.",
+    },
+    title: { type: "object", additionalProperties: { type: "string" }, description: "By locale." },
+    caption: {
+      type: "object",
+      additionalProperties: { type: "string" },
+      description: "By locale.",
+    },
+    folder: {
+      type: ["string", "null"],
+      description: "The folder an operator filed it under. Admin answers only; null is the root.",
+    },
+    url: { type: "string", description: "Proxied media URL (never a raw bucket URL)." },
+    variants: {
+      type: "object",
+      additionalProperties: assetVariantSchema,
+      description: "Named image renditions (webp/thumb/card/full); empty for videos.",
+    },
+    // ⚠️ `fast-json-stringify` strips any property the response schema does not
+    // model, so omitting this here would silently delete the focal point from
+    // the wire while every service-level test kept passing.
+    focalPoint: {
+      type: ["object", "null"],
+      required: ["x", "y"],
+      properties: {
+        x: { type: "number", minimum: 0, maximum: 1 },
+        y: { type: "number", minimum: 0, maximum: 1 },
+      },
+      description:
+        "Where the subject is, as FRACTIONS of the original's dimensions — not pixels. " +
+        "0.5/0.5 is the centre. Apply it as the anchor of any further crop. Null means " +
+        "nobody has set one, which is not the same as the centre.",
+    },
+    poster: {
+      type: ["object", "null"],
+      required: ["id", "url", "variants"],
+      properties: {
+        id: { type: "string" },
+        url: { type: "string", description: "Proxied URL of the poster image (WebP)." },
+        variants: {
+          type: "object",
+          additionalProperties: assetVariantSchema,
+          description: "The poster's renditions, so a player can be given the size it needs.",
+        },
+      },
+      description:
+        "The image a player shows before this video plays (#1129), supplied by the client. " +
+        "Null for a video without one and for every asset that is not a video.",
+    },
+    createdAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+/** An asset, by reference to the `Asset` component. */
+export const assetSchema = { $ref: "Asset#" } as const;
+
+/**
+ * Setting a video's poster (#1129). `null` clears it.
+ */
+export const posterBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["posterAssetId"],
+  properties: {
+    posterAssetId: {
+      type: ["string", "null"],
+      minLength: 1,
+      // An asset id is a cuid. The bound is the conformance sweep's: an
+      // unbounded string on a request is a field anybody may fill with a
+      // megabyte.
+      maxLength: 40,
+      description: "An IMAGE asset in your organisation, with the video's privacy; null clears.",
+    },
+  },
+} as const;
+
+/**
+ * Setting the focal point (M60 T60.8 AC 3).
+ *
+ * Both axes required together: a hotspot with one coordinate is not a hotspot,
+ * and allowing one would make "is it set" a question with three answers.
+ * `null` for the whole body is how it is CLEARED — distinguishable from
+ * 0.5/0.5, which is a person saying the middle is right.
+ */
+export const focalPointBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["focalPoint"],
+  properties: {
+    focalPoint: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["x", "y"],
+      properties: {
+        x: { type: "number", minimum: 0, maximum: 1 },
+        y: { type: "number", minimum: 0, maximum: 1 },
+      },
+    },
+  },
+} as const;
+
+export const assetResponseSchema = {
+  type: "object",
+  required: ["asset"],
+  properties: { asset: assetSchema },
+} as const;
+
+export const editorMediaResponseSchema = {
+  type: "object",
+  required: ["assetId", "kind", "url"],
+  properties: {
+    assetId: { type: "string" },
+    kind: { type: "string", enum: ["IMAGE", "VIDEO", "RAW", "SVG"] },
+    url: { type: "string", description: "Proxied media URL to embed (WebP for images)." },
+  },
+} as const;
+
+export const assetListResponseSchema = {
+  type: "object",
+  required: ["assets", "total", "page", "pageSize"],
+  properties: {
+    assets: { type: "array", items: assetSchema },
+    total: { type: "integer" },
+    page: { type: "integer" },
+    pageSize: { type: "integer" },
+  },
+} as const;
+
+/** What the media library can be sorted and bounded by (#544 T544.3). */
+export const mediaListContract = defineListContract({
+  model: "Asset",
+  sortable: {
+    createdAt: "createdAt",
+    name: "originalName",
+    size: "sizeBytes",
+  },
+  defaultSort: "-createdAt",
+  dateRanges: ["createdAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+});
+
+/** A text map: a locale code to a text, each bounded (the conformance sweep's rule). */
+const textMapSchema = (maxLength: number) =>
+  ({
+    type: "object",
+    maxProperties: 20,
+    propertyNames: { pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$", maxLength: 16 },
+    additionalProperties: { type: "string", maxLength },
+  }) as const;
+
+/**
+ * An asset's alt text, title, caption and folder (#1470 D3). A map that is sent
+ * replaces the stored one; a property left out is not touched. An empty folder
+ * clears it.
+ */
+export const assetMetadataBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    altText: { ...textMapSchema(500), description: "By locale; replaces the stored map." },
+    title: { ...textMapSchema(200), description: "By locale; replaces the stored map." },
+    caption: { ...textMapSchema(1000), description: "By locale; replaces the stored map." },
+    folder: {
+      type: ["string", "null"],
+      maxLength: 120,
+      description: "A label, not a tree. Null or blank puts the asset back at the root.",
+    },
+  },
+} as const;
+
+export const assetFoldersQuerySchema = {
+  type: "object",
+  properties: {
+    page: { type: "integer", minimum: 1, default: 1 },
+    pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const assetFoldersResponseSchema = {
+  type: "object",
+  required: ["folders", "total", "page", "pageSize"],
+  properties: {
+    folders: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["name", "count"],
+        properties: { name: { type: "string" }, count: { type: "integer" } },
+      },
+    },
+    total: { type: "integer" },
+    page: { type: "integer" },
+    pageSize: { type: "integer" },
+  },
+} as const;
+
+export const listMediaQuerySchema = {
+  type: "object",
+  properties: {
+    ...mediaListContract.queryProperties,
+    kind: { type: "string", enum: ["IMAGE", "VIDEO", "RAW", "SVG"] },
+    q: {
+      type: "string",
+      minLength: 1,
+      maxLength: 120,
+      description:
+        "Words in the file name or folder (any case), or in an alt text, title or caption " +
+        "under an enabled locale (exact case).",
+    },
+    folder: { type: "string", minLength: 1, maxLength: 120 },
+    unfiled: { type: "boolean", description: "Only assets in no folder. Not with `folder`." },
+    mimeFamily: {
+      type: "string",
+      enum: ["image", "video", "audio", "application", "text", "font"],
+    },
+    page: { type: "integer", minimum: 1, default: 1 },
+    pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const idParamsSchema = {
+  type: "object",
+  required: ["id"],
+  properties: { id: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+/**
+ * The two proxy routes take different parameters, so they get one schema each
+ * (#1131). A shared schema declared `variant` on `/media/{assetId}` too, and a
+ * path parameter that is not in its path template makes the document invalid.
+ */
+export const mediaProxyParamsSchema = {
+  type: "object",
+  required: ["assetId"],
+  properties: { assetId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+export const mediaVariantParamsSchema = {
+  type: "object",
+  required: ["assetId", "variant"],
+  properties: {
+    assetId: { type: "string" },
+    variant: { type: "string", examples: ["webp", "thumb", "card", "full", "original"] },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * Where an asset is used (M36 T36.2c). Not paginated: it is the list an
+ * operator reads BEFORE deciding whether to force a deletion, and page 2 of
+ * "what will break" is not an answer anybody can act on.
+ */
+export const assetUsagesResponseSchema = {
+  type: "object",
+  properties: {
+    usages: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          ownerType: { type: "string" },
+          ownerId: { type: "string" },
+          group: { type: "string" },
+          sortOrder: { type: "integer" },
+        },
+      },
+    },
+    total: { type: "integer" },
+  },
+} as const;
+
+/** `force` proceeds despite the usages, and is audited. */
+export const deleteMediaQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { force: { type: "boolean", default: false } },
+} as const;
+
+/** The orphan report's paging (M56 T56.4, #212). */
+export const orphanAssetsQuerySchema = {
+  type: "object",
+  properties: {
+    page: { type: "integer", minimum: 1, default: 1 },
+    pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+  },
+  additionalProperties: false,
+} as const;
+
+/**
+ * Assets nothing references (M56 T56.4, #212).
+ *
+ * `definition` is not decoration. "Orphan" has two meanings in this tree — an
+ * `Asset` row nothing points at, and a storage object with no `Asset` row — and
+ * a report that did not say which it meant would be read as whichever the
+ * reader had in mind.
+ */
+export const orphanAssetsResponseSchema = {
+  type: "object",
+  required: [
+    "definition",
+    "graceDays",
+    "total",
+    "totalBytes",
+    "byKind",
+    "contentScanComplete",
+    "assets",
+    "page",
+    "pageSize",
+  ],
+  properties: {
+    definition: { type: "string" },
+    graceDays: { type: "integer" },
+    total: { type: "integer" },
+    totalBytes: { type: "integer" },
+    byKind: { type: "object", additionalProperties: { type: "integer" } },
+    // False when more candidates existed than the scan looks at, so `total` is
+    // an upper bound rather than a measurement.
+    contentScanComplete: { type: "boolean" },
+    assets: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "kind", "sizeBytes", "originalName", "createdAt", "ageDays"],
+        properties: {
+          id: { type: "string" },
+          kind: { type: "string" },
+          sizeBytes: { type: "integer" },
+          originalName: { type: "string" },
+          createdAt: { type: "string", format: "date-time" },
+          ageDays: { type: "integer" },
+          // No `storageKey` and no URL, deliberately: a report that counts
+          // private files must not become a way to fetch them.
+        },
+      },
+    },
+    page: { type: "integer" },
+    pageSize: { type: "integer" },
+  },
+} as const;

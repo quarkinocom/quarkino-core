@@ -1,0 +1,25 @@
+meta {
+  name: Post a review (rating + text) on an entry — one per user
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/content/:typeKey/:slug/reviews
+  body: json
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /content/{typeKey}/{slug}/reviews
+  Tier: public-unauthenticated · Auth: public
+}

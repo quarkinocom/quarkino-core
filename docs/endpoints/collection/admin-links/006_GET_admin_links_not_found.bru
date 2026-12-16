@@ -1,0 +1,20 @@
+meta {
+  name: Collected broken URLs, busiest first
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/links/not-found
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/links/not-found
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,212 @@
+import type { FastifyInstance } from "fastify";
+import { ANY_MEDIA, errorRef, fileResponse } from "../../models/common.schemas.js";
+import {
+  adminCaseDetailSchema,
+  adminCaseListQuerySchema,
+  adminCaseListSchema,
+  adminCaseSummarySchema,
+  caseDocumentSchema,
+  caseDownloadTokenSchema,
+} from "../../models/case/case.schemas.js";
+import type { AdminCaseListQuery } from "../../controllers/case/admin-case.controller.js";
+import {
+  getAdminCase,
+  getAdminCaseDocumentDownload,
+  getAdminCases,
+  patchAdminCaseStatus,
+  patchCaseDocumentReview,
+  postAdminCaseAssign,
+  postAdminCaseDocumentToken,
+} from "../../controllers/case/admin-case.controller.js";
+
+/**
+ * Admin case management (M22). All routes require `cases:manage`. T22.4 landed the
+ * document review + document access; T22.6 adds the case CRM
+ * (list / detail / status / assign).
+ */
+export default function adminCaseRoutes(fastify: FastifyInstance) {
+  fastify.addHook("onRequest", fastify.authenticateAdmin);
+  const can_list = fastify.requirePermission("cases.list", "cases.list");
+  const can_view = fastify.requirePermission("cases.view", "cases.view");
+  const can_process = fastify.requirePermission("cases.process", "cases.process");
+  const can_edit = fastify.requirePermission("cases.edit", "cases.edit");
+
+  // --- Case CRM (T22.6) -----------------------------------------------------
+  fastify.get<{ Querystring: AdminCaseListQuery }>(
+    "/",
+    {
+      onRequest: can_list,
+      // #560 — naming somebody other than yourself in `?ownerId=` needs the
+      // supervisory permission. A preHandler, so it reads the validated query.
+      preHandler: fastify.requireSupervisionToNameAnother("GET /admin/cases"),
+      schema: {
+        tags: ["admin-cases"],
+        summary: "List cases (filter by status / type / assignee / owner)",
+        operationId: "listCases",
+        security: [{ cookieAuth: [] }],
+        // Declared in `src/models` rather than inline, so #530's strictness
+        // rule can see it: two querystrings escaped that rule by being written
+        // in their route file, and this was a third.
+        querystring: adminCaseListQuerySchema,
+        response: {
+          200: adminCaseListSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+        },
+      },
+    },
+    getAdminCases,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/:id",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: ["admin-cases"],
+        summary: "Case detail (data + documents + timeline)",
+        operationId: "getCase",
+        security: [{ cookieAuth: [] }],
+        response: {
+          200: adminCaseDetailSchema,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getAdminCase,
+  );
+
+  fastify.patch<{ Params: { id: string }; Body: { status: string; note?: string } }>(
+    "/:id/status",
+    {
+      onRequest: can_process,
+      schema: {
+        tags: ["admin-cases"],
+        summary: "Change a case status (config-guarded → timeline + notify)",
+        operationId: "updateCaseStatus",
+        security: [{ cookieAuth: [] }],
+        body: {
+          type: "object",
+          required: ["status"],
+          properties: { status: { type: "string" }, note: { type: "string" } },
+          additionalProperties: false,
+        },
+        response: {
+          200: adminCaseSummarySchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    patchAdminCaseStatus,
+  );
+
+  fastify.post<{ Params: { id: string }; Body: { assigneeId: string | null } }>(
+    "/:id/assign",
+    {
+      onRequest: can_process,
+      schema: {
+        tags: ["admin-cases"],
+        summary: "Assign / unassign a case to a case-managing admin",
+        operationId: "assignCase",
+        security: [{ cookieAuth: [] }],
+        body: {
+          type: "object",
+          required: ["assigneeId"],
+          properties: { assigneeId: { type: ["string", "null"] } },
+          additionalProperties: false,
+        },
+        response: {
+          200: adminCaseSummarySchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    postAdminCaseAssign,
+  );
+
+  // --- Document review + hardened access (T22.4) ----------------------------
+  fastify.patch<{
+    Params: { id: string; docId: string };
+    Body: { status: "approved" | "rejected"; note?: string };
+  }>(
+    "/:id/documents/:docId/review",
+    {
+      onRequest: can_edit,
+      schema: {
+        tags: ["admin-cases"],
+        summary: "Review a case document (approve / reject + note)",
+        operationId: "reviewCaseDocument",
+        security: [{ cookieAuth: [] }],
+        body: {
+          type: "object",
+          required: ["status"],
+          properties: {
+            status: { type: "string", enum: ["approved", "rejected"] },
+            note: { type: "string" },
+          },
+          additionalProperties: false,
+        },
+        response: {
+          200: caseDocumentSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    patchCaseDocumentReview,
+  );
+
+  fastify.post<{ Params: { id: string; docId: string } }>(
+    "/:id/documents/:docId/download-token",
+    {
+      onRequest: can_process,
+      schema: {
+        tags: ["admin-cases"],
+        summary: "Mint a single-use download token for a case document",
+        operationId: "mintCaseDocumentDownloadToken",
+        security: [{ cookieAuth: [] }],
+        response: {
+          201: caseDownloadTokenSchema,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    postAdminCaseDocumentToken,
+  );
+
+  fastify.get<{ Params: { id: string; docId: string }; Querystring: { token?: string } }>(
+    "/:id/documents/:docId/download",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: ["admin-cases"],
+        summary: "Download a case document by redeeming a single-use token (forced-attachment)",
+        operationId: "downloadCaseDocument",
+        security: [{ cookieAuth: [] }],
+        response: {
+          200: fileResponse(ANY_MEDIA, "The document, as an attachment under its own type."),
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          410: errorRef,
+        },
+      },
+    },
+    getAdminCaseDocumentDownload,
+  );
+}

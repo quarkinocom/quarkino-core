@@ -1,0 +1,20 @@
+meta {
+  name: Resolve the chosen options of a product to its one variant on sale, or null
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/catalog/products/:slug/variant
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+}
+
+docs {
+  GET /catalog/products/{slug}/variant
+  Tier: public-unauthenticated · Auth: public
+}

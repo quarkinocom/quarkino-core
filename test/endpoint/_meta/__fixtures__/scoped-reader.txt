@@ -1,0 +1,9 @@
+// FIXTURE — the compliant counterpart of `unscoped-reader.txt`.
+// Same read, now taking a viewer and putting it in the query.
+
+export async function listNotesForAdmin(contentTypeId: string, viewer: Viewer) {
+  return prisma.entry.findMany({
+    where: { contentTypeId, deletedAt: null, ...whereFor(viewer) },
+    orderBy: { createdAt: "desc" },
+  });
+}

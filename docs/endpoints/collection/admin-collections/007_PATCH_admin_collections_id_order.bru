@@ -1,0 +1,28 @@
+meta {
+  name: Apply a whole new order in one request
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/collections/:id/order
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/collections/{id}/order
+  Tier: authenticated-write · Auth: admin
+}

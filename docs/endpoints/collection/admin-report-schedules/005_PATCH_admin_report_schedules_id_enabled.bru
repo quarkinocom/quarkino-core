@@ -1,0 +1,28 @@
+meta {
+  name: Switch a schedule on or off
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/admin/report-schedules/:id/enabled
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/report-schedules/{id}/enabled
+  Tier: authenticated-write · Auth: admin
+}

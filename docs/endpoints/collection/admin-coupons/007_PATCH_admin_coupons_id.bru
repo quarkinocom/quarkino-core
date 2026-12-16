@@ -1,0 +1,28 @@
+meta {
+  name: Update a coupon
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/coupons/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/coupons/{id}
+  Tier: authenticated-write · Auth: admin
+}

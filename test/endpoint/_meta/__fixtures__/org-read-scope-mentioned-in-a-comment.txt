@@ -1,0 +1,7 @@
+export async function listEntries(params: { scope?: ScopedQuery; status?: string }) {
+  // Narrowed through params.scope.where, which the engine resolved once on the
+  // entity's list permission — see the exporter definitions for the precedent.
+  //
+  // It is not. The comment is the whole narrowing, and prose has no CI.
+  return prisma.entry.findMany({ where: { status: params.status } });
+}

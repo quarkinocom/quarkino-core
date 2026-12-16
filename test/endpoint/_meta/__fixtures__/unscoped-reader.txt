@@ -1,0 +1,10 @@
+// FIXTURE — deliberately violates the scope rule (M33 T33.3c).
+// A read over an ownable model that never asks who is calling. `.txt`, so the
+// suite's glob never picks it up; the meta-test asserts its verdict instead.
+
+export async function listNotesForAdmin(contentTypeId: string) {
+  return prisma.entry.findMany({
+    where: { contentTypeId, deletedAt: null },
+    orderBy: { createdAt: "desc" },
+  });
+}

@@ -1,0 +1,90 @@
+{
+  "entry": {
+    "id": "<generated>",
+    "type": "landing",
+    "slug": "home",
+    "urlEncode": "home",
+    "locale": "en",
+    "title": "Home",
+    "fields": {},
+    "blocks": [
+      {
+        "id": "<generated>",
+        "type": "hero",
+        "fields": {
+          "headline": "First"
+        }
+      },
+      {
+        "id": "<generated>",
+        "type": "quote",
+        "fields": {
+          "body": "Second"
+        }
+      },
+      {
+        "id": "<generated>",
+        "type": "hero",
+        "fields": {
+          "headline": "Third"
+        }
+      }
+    ],
+    "terms": [],
+    "availableLocales": [
+      {
+        "locale": "en",
+        "slug": "home",
+        "urlEncode": "home",
+        "direction": "ltr"
+      }
+    ],
+    "seo": {
+      "metaTitle": "Home",
+      "metaDescription": null,
+      "ogImage": null,
+      "ogImageUrl": null,
+      "ogType": null,
+      "canonicalPath": null,
+      "keywords": [],
+      "noindex": false,
+      "twitterCard": null,
+      "twitterHandle": null,
+      "jsonLd": []
+    },
+    "publishedAt": "2026-01-01T00:00:00.000Z",
+    "price": null,
+    "engagement": {
+      "views": {
+        "thisLocale": 0,
+        "translationGroup": 0
+      },
+      "botFilteringSince": null,
+      "reactions": {
+        "up": {
+          "thisLocale": 0,
+          "translationGroup": 0
+        },
+        "down": {
+          "thisLocale": 0,
+          "translationGroup": 0
+        },
+        "mine": null
+      },
+      "favourites": {
+        "thisLocale": 0,
+        "translationGroup": 0,
+        "mine": null
+      }
+    }
+  },
+  "breadcrumbs": [
+    {
+      "kind": "entry",
+      "key": "landing",
+      "slug": "home",
+      "title": "Home"
+    }
+  ],
+  "reverse": {}
+}

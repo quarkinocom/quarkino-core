@@ -1,0 +1,480 @@
+{
+  "phases": [
+    {
+      "number": 1,
+      "title": "Access"
+    },
+    {
+      "number": 2,
+      "title": "Shell and shared kits"
+    },
+    {
+      "number": 3,
+      "title": "Dashboard"
+    },
+    {
+      "number": 4,
+      "title": "Settings and everything configurable"
+    },
+    {
+      "number": 5,
+      "title": "Content modelling"
+    },
+    {
+      "number": 6,
+      "title": "People"
+    },
+    {
+      "number": 7,
+      "title": "Content"
+    },
+    {
+      "number": 8,
+      "title": "Commerce"
+    },
+    {
+      "number": 9,
+      "title": "Engagement"
+    },
+    {
+      "number": 10,
+      "title": "Data and oversight"
+    }
+  ],
+  "screens": [
+    {
+      "id": "sign-in",
+      "phase": 1,
+      "title": "Sign in, second factor, password reset",
+      "navigation": null,
+      "match": ["/admin/auth/login", "/admin/auth/logout", "/admin/auth/password-reset"],
+      "also": [
+        "POST /auth/2fa",
+        "POST /auth/2fa/webauthn/options",
+        "GET /auth/config",
+        "POST /auth/refresh",
+        "POST /auth/logout-all",
+        "GET /config/"
+      ]
+    },
+    {
+      "id": "my-account",
+      "phase": 1,
+      "title": "My account and security",
+      "navigation": null,
+      "match": ["/admin/auth/me"],
+      "also": ["/me/security", "/me/preferences", "/me/notification-preferences"]
+    },
+    {
+      "id": "shell",
+      "phase": 2,
+      "title": "Shell: sidebar, user menu, organisation switcher, inbox",
+      "navigation": null,
+      "match": ["/admin/me", "/admin/navigation"],
+      "also": [
+        "/me/organizations",
+        "/me/inbox",
+        "/me/notifications",
+        "/realtime",
+        "POST /auth/impersonate/stop"
+      ],
+      "gaps": ["A2"]
+    },
+    {
+      "id": "global-search",
+      "phase": 2,
+      "title": "Global search (command palette)",
+      "navigation": null,
+      "match": ["/admin/search"]
+    },
+    {
+      "id": "saved-views",
+      "phase": 2,
+      "title": "Grid kit: saved views",
+      "navigation": null,
+      "match": ["/admin/saved-views"]
+    },
+    {
+      "id": "bulk",
+      "phase": 2,
+      "title": "Grid kit: bulk actions",
+      "navigation": null,
+      "match": ["/admin/bulk"]
+    },
+    {
+      "id": "record-kit",
+      "phase": 2,
+      "title": "Record kit: history, timeline, remarks, labels",
+      "navigation": null,
+      "match": ["/admin/history", "/admin/timeline", "/admin/remarks", "/admin/labels"]
+    },
+    {
+      "id": "form-kit",
+      "phase": 2,
+      "title": "Form kit: field metadata, assist",
+      "navigation": null,
+      "match": ["/admin/field-metadata", "/admin/assist"]
+    },
+    {
+      "id": "dashboard",
+      "phase": 3,
+      "title": "Dashboard and widgets",
+      "navigation": "overview.dashboard",
+      "match": ["/admin/dashboard"]
+    },
+    {
+      "id": "settings",
+      "phase": 4,
+      "title": "Settings",
+      "navigation": "system.settings",
+      "match": ["/admin/settings"]
+    },
+    {
+      "id": "features",
+      "phase": 4,
+      "title": "Features",
+      "navigation": "system.features",
+      "match": ["/admin/features"]
+    },
+    {
+      "id": "roles",
+      "phase": 4,
+      "title": "Roles and permissions",
+      "navigation": "people.roles",
+      "match": ["/admin/roles", "/admin/permissions"]
+    },
+    {
+      "id": "organizations",
+      "phase": 4,
+      "title": "Organisations, members, storefront keys",
+      "navigation": "people.organizations",
+      "match": ["/admin/organizations"]
+    },
+    {
+      "id": "notifications",
+      "phase": 4,
+      "title": "Notification channels, events, templates, reminders",
+      "navigation": "system.notifications",
+      "match": ["/admin/notifications", "/admin/chat-bots"]
+    },
+    {
+      "id": "security",
+      "phase": 4,
+      "title": "Security centre",
+      "navigation": "system.security",
+      "match": ["/admin/security"]
+    },
+    {
+      "id": "documents",
+      "phase": 4,
+      "title": "Legal documents",
+      "navigation": "system.documents",
+      "match": ["/admin/documents"]
+    },
+    {
+      "id": "profile-fields",
+      "phase": 4,
+      "title": "Profile fields",
+      "navigation": "people.profile_fields",
+      "match": ["/admin/profile-fields"]
+    },
+    {
+      "id": "upload-policies",
+      "phase": 4,
+      "title": "Upload policies",
+      "navigation": "system.upload_policies",
+      "match": ["/admin/upload-policies"]
+    },
+    {
+      "id": "currencies",
+      "phase": 4,
+      "title": "Currencies and rates",
+      "navigation": "system.currencies",
+      "match": ["/admin/currencies"]
+    },
+    {
+      "id": "divisions",
+      "phase": 4,
+      "title": "Divisions (countries, provinces, cities)",
+      "navigation": "system.divisions",
+      "match": ["/admin/divisions"]
+    },
+    {
+      "id": "payment-methods",
+      "phase": 4,
+      "title": "Payment methods",
+      "navigation": "commerce.payment_methods",
+      "match": ["/admin/payments/methods"],
+      "gaps": ["B1"]
+    },
+    {
+      "id": "shipping",
+      "phase": 4,
+      "title": "Shipping",
+      "navigation": "commerce.shipping",
+      "match": ["/admin/shipping"]
+    },
+    {
+      "id": "tax",
+      "phase": 4,
+      "title": "Tax",
+      "navigation": "commerce.tax",
+      "match": ["/admin/tax"],
+      "gaps": ["D7"]
+    },
+    {
+      "id": "order-workflow",
+      "phase": 4,
+      "title": "Order workflow",
+      "navigation": "commerce.order_workflow",
+      "match": ["/admin/order-workflow"]
+    },
+    {
+      "id": "service-clients",
+      "phase": 4,
+      "title": "Service clients",
+      "navigation": "system.service_clients",
+      "match": ["/admin/service-clients"]
+    },
+    {
+      "id": "webhooks",
+      "phase": 4,
+      "title": "Outbound webhooks",
+      "navigation": "system.webhooks",
+      "match": ["/admin/webhooks"]
+    },
+    {
+      "id": "links",
+      "phase": 4,
+      "title": "Redirects, broken links, short links",
+      "navigation": "content.links",
+      "match": ["/admin/links"]
+    },
+    {
+      "id": "instance",
+      "phase": 4,
+      "title": "Instance: version, queues, extension points, retention, connections",
+      "navigation": "system.instance, system.retention, system.realtime",
+      "match": ["/admin/system", "/admin/retention", "/admin/realtime"]
+    },
+    {
+      "id": "content-types",
+      "phase": 5,
+      "title": "Content types, fields, field sets",
+      "navigation": "content.types",
+      "match": ["/admin/content-types", "/admin/content-fields", "/admin/field-sets"]
+    },
+    {
+      "id": "taxonomies",
+      "phase": 5,
+      "title": "Taxonomies and terms",
+      "navigation": "content.taxonomy",
+      "match": ["/admin/taxonomies"]
+    },
+    {
+      "id": "spec-forms",
+      "phase": 5,
+      "title": "Spec forms",
+      "navigation": "content.specs",
+      "match": ["/admin/spec-forms"]
+    },
+    {
+      "id": "layout-templates",
+      "phase": 5,
+      "title": "Layout templates",
+      "navigation": "content.layout_templates",
+      "match": ["/admin/layout-templates"]
+    },
+    {
+      "id": "users",
+      "phase": 6,
+      "title": "Users",
+      "navigation": "people.users",
+      "match": ["/admin/users", "/admin/privacy"],
+      "also": ["POST /auth/impersonate/stop"]
+    },
+    {
+      "id": "customer-groups",
+      "phase": 6,
+      "title": "Customer groups and price lists",
+      "navigation": "commerce.customer_groups",
+      "match": ["/admin/commerce"]
+    },
+    {
+      "id": "entries",
+      "phase": 7,
+      "title": "Entries: list, editor, layout, versions, publishing",
+      "navigation": "content.entries",
+      "match": ["/admin/entries"]
+    },
+    {
+      "id": "media",
+      "phase": 7,
+      "title": "Media library",
+      "navigation": "content.media",
+      "match": ["/admin/media"]
+    },
+    {
+      "id": "menus",
+      "phase": 7,
+      "title": "Menus",
+      "navigation": "content.menus",
+      "match": ["/admin/menus"]
+    },
+    {
+      "id": "collections",
+      "phase": 7,
+      "title": "Collections",
+      "navigation": "content.collections",
+      "match": ["/admin/collections"]
+    },
+    {
+      "id": "translation",
+      "phase": 7,
+      "title": "Translation: coverage, bulk, review, glossary, memory",
+      "navigation": "content.translation",
+      "match": ["/admin/i18n"],
+      "gaps": ["D14"]
+    },
+    {
+      "id": "orders",
+      "phase": 8,
+      "title": "Orders and the order desk",
+      "navigation": "commerce.orders",
+      "match": ["/admin/orders", "/admin/fiscal-documents"]
+    },
+    {
+      "id": "transactions",
+      "phase": 8,
+      "title": "Payments to review, refund attempts",
+      "navigation": "commerce.payment_transactions, commerce.refund_attempts",
+      "match": ["/admin/payments/transactions", "/admin/refund-attempts"]
+    },
+    {
+      "id": "reservations",
+      "phase": 8,
+      "title": "Reservations",
+      "navigation": "commerce.reservations",
+      "match": ["/admin/reservations"]
+    },
+    {
+      "id": "claims",
+      "phase": 8,
+      "title": "Claims and returns",
+      "navigation": "commerce.claims",
+      "match": ["/admin/claims"],
+      "gaps": ["D6"]
+    },
+    {
+      "id": "inventory",
+      "phase": 8,
+      "title": "Inventory",
+      "navigation": "commerce.inventory",
+      "match": ["/admin/inventory"]
+    },
+    {
+      "id": "coupons",
+      "phase": 8,
+      "title": "Coupons and rulebooks",
+      "navigation": "commerce.coupons",
+      "match": ["/admin/coupons", "/admin/coupon-rulebooks"]
+    },
+    {
+      "id": "campaigns",
+      "phase": 8,
+      "title": "Price campaigns",
+      "navigation": "commerce.campaigns",
+      "match": ["/admin/campaigns"]
+    },
+    {
+      "id": "membership-plans",
+      "phase": 8,
+      "title": "Membership plans",
+      "navigation": "commerce.membership_plans",
+      "match": ["/admin/membership-plans", "/admin/memberships"]
+    },
+    {
+      "id": "wallets",
+      "phase": 8,
+      "title": "Wallets, deposits, top-up products",
+      "navigation": "commerce.wallets, commerce.wallet_deposits, commerce.wallet_top_up_products",
+      "match": ["/admin/wallets", "/admin/wallet"]
+    },
+    {
+      "id": "submissions",
+      "phase": 9,
+      "title": "Leads",
+      "navigation": "engagement.leads",
+      "match": ["/admin/submissions"]
+    },
+    {
+      "id": "forms",
+      "phase": 9,
+      "title": "Forms",
+      "navigation": "engagement.forms",
+      "match": ["/admin/forms", "/admin/form-fields"]
+    },
+    {
+      "id": "newsletter",
+      "phase": 9,
+      "title": "Newsletter",
+      "navigation": "engagement.newsletter",
+      "match": ["/admin/newsletter"],
+      "gaps": ["D7"]
+    },
+    {
+      "id": "cases",
+      "phase": 9,
+      "title": "Cases and document reviews",
+      "navigation": "engagement.cases, engagement.case_documents",
+      "match": ["/admin/cases"]
+    },
+    {
+      "id": "ugc",
+      "phase": 9,
+      "title": "Reviews and comments",
+      "navigation": "engagement.ugc, engagement.ugc_reported",
+      "match": ["/admin/ugc"]
+    },
+    {
+      "id": "broadcasts",
+      "phase": 9,
+      "title": "Broadcasts",
+      "navigation": "system.broadcasts",
+      "match": ["/admin/broadcasts"]
+    },
+    {
+      "id": "reports",
+      "phase": 10,
+      "title": "Reports and schedules",
+      "navigation": "data.reports",
+      "match": ["/admin/reports", "/admin/report-schedules"]
+    },
+    {
+      "id": "exports",
+      "phase": 10,
+      "title": "Exports, presets, destinations, schedules",
+      "navigation": "data.exports, data.export_destinations",
+      "match": [
+        "/admin/exports",
+        "/admin/export-presets",
+        "/admin/export-destinations",
+        "/admin/export-schedules"
+      ]
+    },
+    {
+      "id": "imports",
+      "phase": 10,
+      "title": "Imports",
+      "navigation": "data.imports",
+      "match": ["/admin/imports"]
+    },
+    {
+      "id": "audit",
+      "phase": 10,
+      "title": "Audit log and support visits",
+      "navigation": "system.audit",
+      "match": ["/admin/audit-logs", "/admin/support-visits"]
+    }
+  ]
+}

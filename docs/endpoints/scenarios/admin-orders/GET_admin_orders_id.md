@@ -1,0 +1,64 @@
+---
+id: GET /admin/orders/{id}
+auth: admin
+feature: "—"
+test: test/endpoint/admin/orders-and-workflow.test.ts
+dependsOn: [GET /admin/orders/]
+settings: []
+i18n: error messages only
+notes: "Lines and events come with the order. `orders.view` is a different capability from `orders.list` — reading one order and reading the queue are separate rights. Carries `refundSupported` (#736): whether the gateway that took the payment can reverse it."
+---
+
+# GET /admin/orders/{id} — one order, with its history
+
+- **Tier:** 3 · **Auth:** admin (`orders.view`)
+- **Test:** `test/endpoint/admin/orders-and-workflow.test.ts`
+
+## The detail carries the trail
+
+The response includes the order's lines and its `OrderEvent`s, which is what makes this the endpoint an
+operator opens to answer "what happened to this order". `test/integration/admin-orders.test.ts` proves
+the shape and the 404 under _shows an order's detail (lines + events) and 404s an unknown id_.
+
+The scenario worth adding is what the trail says about **who** acted. Every event carries
+`metadata.actor` — the actor's _kind_ — and, since #930, `metadata.adminUserId` where there is an
+individual behind it. An admin-driven move used to record `system`, because the handler passed no
+actor at all; S3 pinned that and is now the scenario that says the fix reached the surface an
+operator actually reads.
+
+Since **#987** there is a fourth kind, `operator`: an automatic move a named person caused — an
+offline receipt confirmed, a payment recorded at the desk. It carries both the person and the reason
+the workflow moved. A reader treating `actor` as a closed set of three will see it.
+
+## Whether the gateway can give the money back — #736
+
+`refundSupported` says whether the gateway that took this payment can reverse it, so the desk can
+avoid offering an action the shop's gateway has never been able to perform. It answers **only** that
+question: whether this particular order may be refunded also depends on the payment having settled
+and not already been reversed, which the `refunded` transition's guards answer with a reason.
+
+It is `false` for three different facts — no gateway behind the order, a gateway the shop has since
+unregistered, and a gateway that declares it cannot refund (ZarinPal). They collapse deliberately:
+all three mean _do not offer this_, and whoever needs them apart is fixing the shop, not reading an
+order. The attempt's own refusal names its reason.
+
+Operator-only, on the `handedOverTo` reasoning: it is a fact about the shop's plumbing, and a
+customer told "this cannot be refunded" would read it as a decision about their order.
+
+## Two capabilities, one order
+
+`orders.list` and `orders.view` are separate. An operator granted only the queue cannot open a row,
+and one granted only the detail cannot browse. S5 asserts the pair from both directions, because the
+guards are two adjacent lines in the route file and swapping them is invisible to any service test.
+
+| #   | Given / When                                          | Then                                                                          | Class              |
+| --- | ----------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
+| S1  | an order with lines and a transition behind it        | 200; the lines and at least one event come with it                            | happy              |
+| S2  | an unknown id                                         | 404 `NOT_FOUND`                                                               | notfound           |
+| S3  | 🔴 the events after an admin moved the order          | `metadata.actor` is `"admin"` with the individual behind it (**#930**, fixed) | round-trip         |
+| S6  | 🔴 an order paid through a gateway that cannot refund | `refundSupported: false`; `true` for one that can (**#736**)                  | happy              |
+| S4  | 🔴 any detail read                                    | no internal annotations in the body                                           | pii                |
+| S5  | no cookie; an admin without `orders.view`; a customer | 401, 403, 403                                                                 | unauth + forbidden |
+
+**Not applicable:** `validation` (an id is the only input), `conflict`, `list`, `ownership`
+(instance-wide), `feature-gate`, `locale`, `ratelimit`.

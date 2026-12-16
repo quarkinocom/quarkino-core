@@ -1,0 +1,25 @@
+meta {
+  name: Remove a block (force to confirm removing the rows it contains)
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/admin/entries/:id/blocks/:blockId
+  body: none
+  auth: none
+}
+
+params:path {
+  blockId: replace-me-blockId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/entries/{id}/blocks/{blockId}
+  Tier: authenticated-write · Auth: admin
+}

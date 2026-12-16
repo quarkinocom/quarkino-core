@@ -1,0 +1,28 @@
+meta {
+  name: Record stock for a unit
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/admin/inventory/units/:id/movements
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/inventory/units/{id}/movements
+  Tier: authenticated-write · Auth: admin
+}

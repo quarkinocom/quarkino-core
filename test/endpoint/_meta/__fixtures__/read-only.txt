@@ -1,0 +1,7 @@
+// FIXTURE — a read-only endpoint. The round-trip rule must NOT fire here.
+describe("GET /admin/things", () => {
+  it("200 — lists things", async () => {
+    const res = await app.inject({ method: "GET", url: "/admin/things" });
+    expect(res.statusCode).toBe(200);
+  });
+});

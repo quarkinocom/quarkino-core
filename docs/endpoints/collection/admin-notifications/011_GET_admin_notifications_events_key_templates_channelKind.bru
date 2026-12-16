@@ -1,0 +1,25 @@
+meta {
+  name: Get an event's template (subject/body + allowed variables)
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/admin/notifications/events/:key/templates/:channelKind
+  body: none
+  auth: none
+}
+
+params:path {
+  channelKind: email
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/notifications/events/{key}/templates/{channelKind}
+  Tier: authenticated-read · Auth: admin
+}

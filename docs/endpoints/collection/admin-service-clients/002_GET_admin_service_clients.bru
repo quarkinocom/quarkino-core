@@ -1,0 +1,20 @@
+meta {
+  name: List service clients (paginated)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/service-clients/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/service-clients/
+  Tier: authenticated-read · Auth: admin
+}

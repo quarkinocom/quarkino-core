@@ -1,0 +1,21 @@
+{
+  "id": "DELETE /me/profile/phone",
+  "tier": 2,
+  "p50": 6,
+  "p90": 8,
+  "p95": 9,
+  "p99": 10,
+  "mean": 6.6,
+  "rps": 1415,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "9f632ac2",
+  "date": "2026-09-21T23:17:40.082Z",
+  "seedProfile": "commerce-2000p-6000o",
+  "note": "Nothing pending: the idempotent cancel a client sends on leaving the form. With a change pending the first request clears it and every later one is this path."
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Change a reason's name or rules
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/admin/claims/reasons/:key
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/claims/reasons/{key}
+  Tier: authenticated-write · Auth: admin
+}

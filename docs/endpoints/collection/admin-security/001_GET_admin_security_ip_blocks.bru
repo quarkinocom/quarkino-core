@@ -1,0 +1,20 @@
+meta {
+  name: Active blocks, with the reason, the creator and the expiry
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/security/ip-blocks
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/security/ip-blocks
+  Tier: authenticated-read · Auth: admin
+}

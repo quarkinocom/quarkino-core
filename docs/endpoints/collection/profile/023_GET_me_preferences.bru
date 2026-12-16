@@ -1,0 +1,20 @@
+meta {
+  name: List the authenticated user's preferences and what they mean
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/me/preferences
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/preferences
+  Tier: authenticated-read · Auth: user
+}

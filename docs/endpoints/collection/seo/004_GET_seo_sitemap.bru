@@ -1,0 +1,16 @@
+meta {
+  name: Sitemap data: every indexable published URL with lastmod
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/seo/sitemap
+  body: none
+  auth: none
+}
+
+docs {
+  GET /seo/sitemap
+  Tier: public-unauthenticated · Auth: public
+}

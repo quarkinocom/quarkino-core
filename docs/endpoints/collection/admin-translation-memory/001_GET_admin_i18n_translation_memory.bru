@@ -1,0 +1,20 @@
+meta {
+  name: The approved translation units this organisation's memory holds
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/translation-memory/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/translation-memory/
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Stream a media asset or one of its variants
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/media/:assetId/:variant
+  body: none
+  auth: none
+}
+
+params:path {
+  assetId: replace-me-assetId
+  variant: replace-me-variant
+}
+
+docs {
+  GET /media/{assetId}/{variant}
+  Tier: public-unauthenticated · Auth: public
+}

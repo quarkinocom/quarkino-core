@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "engine-fail",
+  "version": "1.0.0",
+  "title": "Engine test: a step a service refuses",
+  "description": "Its entry is longer than the operator's field allows, until the operator widens it.",
+  "steps": [
+    { "key": "site-title", "kind": "setting", "data": { "key": "site_title", "value": "Resumed" } },
+    {
+      "key": "page-long",
+      "kind": "entry",
+      "data": {
+        "type": "eng_operator_page",
+        "slug": "long",
+        "title": "Long",
+        "data": { "eng_operator_title": "A title longer than ten characters" }
+      }
+    },
+    { "key": "taxonomy-after", "kind": "taxonomy", "data": { "key": "eng_after", "name": "After" } }
+  ]
+}

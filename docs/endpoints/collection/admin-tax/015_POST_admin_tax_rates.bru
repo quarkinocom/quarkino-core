@@ -1,0 +1,24 @@
+meta {
+  name: Create an effective-dated tax rate
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/admin/tax/rates
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/tax/rates
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/shipping/methods/{methodId}/window",
+  "tier": 4,
+  "p50": 8,
+  "p90": 10,
+  "p95": 11,
+  "p99": 12,
+  "mean": 7.91,
+  "rps": 1189.1,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "379e414f",
+  "date": "2026-09-22T13:17:05.334Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2011,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "10 connections; as admin"
+}

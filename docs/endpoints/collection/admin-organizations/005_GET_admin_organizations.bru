@@ -1,0 +1,20 @@
+meta {
+  name: List organizations (paginated)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/organizations
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/organizations
+  Tier: authenticated-read · Auth: admin
+}

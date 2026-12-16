@@ -1,0 +1,28 @@
+meta {
+  name: Schedule (or clear) an entry's future publish/unpublish
+  type: http
+  seq: 38
+}
+
+patch {
+  url: {{baseUrl}}/admin/entries/:id/schedule
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/entries/{id}/schedule
+  Tier: authenticated-write · Auth: admin
+}

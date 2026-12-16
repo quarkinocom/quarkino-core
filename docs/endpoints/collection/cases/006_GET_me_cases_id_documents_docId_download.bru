@@ -1,0 +1,25 @@
+meta {
+  name: Download a case document by redeeming a single-use token (forced-attachment)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/me/cases/:id/documents/:docId/download
+  body: none
+  auth: none
+}
+
+params:path {
+  docId: replace-me-docId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/cases/{id}/documents/{docId}/download
+  Tier: authenticated-read · Auth: user
+}

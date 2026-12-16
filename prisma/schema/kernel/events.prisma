@@ -1,0 +1,21 @@
+// ---------------------------------------------------------------------
+// The domain event outbox (M76 T76.3). An emitter writes its event here in
+// the transaction that makes the fact true, so an event exists exactly when
+// its data committed. The dispatcher claims undispatched rows, enqueues one
+// delivery per enabled handler, and stamps the row; a handler therefore
+// never sees an event whose data rolled back. Rows are pruned by the
+// retention sweep once dispatched.
+// ---------------------------------------------------------------------
+model DomainEventOutbox {
+  id           String    @id @default(cuid())
+  /// The event's key, `<unit>.<subject>.<fact>`, as its definition declares it.
+  eventKey     String    @map("event_key")
+  /// What the event's schema describes: ids and the minimum fields, never a secret or a personal record.
+  payload      Json
+  occurredAt   DateTime  @default(now()) @map("occurred_at")
+  /// When every enabled handler's delivery was enqueued. Null while it waits for the dispatcher.
+  dispatchedAt DateTime? @map("dispatched_at")
+
+  @@index([dispatchedAt, occurredAt])
+  @@map("domain_event_outbox")
+}

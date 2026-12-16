@@ -1,0 +1,164 @@
+// Field type of a spec key (M15). Drives the admin input widget and the
+// value-validation engine (spec-validation.ts).
+enum SpecKeyType {
+  TEXT // single-line text
+  TEXTAREA // multi-line text
+  BOOLEAN // checkbox (strict true/false)
+  NUMBER // finite number, optional presentational `unit`
+  SELECT // exactly one of `options`
+  MULTISELECT // a subset of `options`
+
+  /// A repeatable field-set (M35 T35.2b) — a spec row with structure, so
+  /// "2 kg dry / 2.4 kg with battery" is one key rather than two unrelated
+  /// ones. Its items live in the `value` JSONB column the key already had.
+  GROUP
+
+  @@map("spec_key_type")
+}
+
+// ---------------------------------------------------------------------
+// Specs (M15) — structured technical specification tables (the Amazon/Digikala
+// "Specifications" block, a course's per-offering requirement tables). A
+// reusable `SpecForm → SpecGroup → SpecKey` template is authored once and
+// auto-selected for an entry from its category (`Term.specFormId`) or its
+// content type (`ContentType.config.specFormKey`). An entry fills `SpecValue`s
+// and may hide a whole group or a single key via `EntrySpec` disable-lists.
+// ---------------------------------------------------------------------
+
+model SpecForm {
+  id          String  @id @default(cuid())
+  key         String  @unique // machine key, e.g. "phone-specs", "program-requirements"
+  name        String
+  description String?
+  isActive    Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  groups     SpecGroup[]
+  // Reverse sides of the attach points (SetNull keeps them from dangling).
+  terms      Term[]      @relation("TermSpecForm")
+  entrySpecs EntrySpec[]
+
+  @@map("spec_forms")
+}
+
+model SpecGroup {
+  id     String   @id @default(cuid())
+  formId String   @map("form_id")
+  form   SpecForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  keys SpecKey[]
+
+  /// The target of `SpecKey`'s composite foreign key (#913).
+  ///
+  /// Redundant on its own — `id` is already the primary key — and it exists so
+  /// that a key can reference `(group_id, form_id)` and have the DATABASE
+  /// guarantee its `formId` is its group's. Without it the column would be a
+  /// denormalisation kept true by whoever remembers.
+  @@unique([id, formId])
+  @@index([formId, sortOrder])
+  @@map("spec_groups")
+}
+
+model SpecKey {
+  id      String @id @default(cuid())
+  groupId String @map("group_id")
+
+  /// The form this key belongs to, carried so it can be constrained (#913).
+  ///
+  /// Not a shortcut for a join: it is half of the composite foreign key below,
+  /// so Postgres — not the writer — guarantees it equals the group's form. A
+  /// group never moves between forms (`toGroupWrite` cannot change `formId`),
+  /// and if one ever does, `ON UPDATE CASCADE` carries its keys with it.
+  formId String @map("form_id")
+
+  group SpecGroup @relation(fields: [groupId, formId], references: [id, formId], onDelete: Cascade, onUpdate: Cascade)
+
+  key   String // machine key, unique within its FORM (e.g. "ram_gb")
+  label String
+  type  SpecKeyType
+
+  // Presentational unit for NUMBER (e.g. "GB", "kg"); echoed, not validated.
+  unit String?
+
+  // SELECT/MULTISELECT allowed values (string[]).
+  options Json @default("[]")
+
+  // Per-type extras: { min, max, maxLength, required, placeholder, help }.
+  config Json @default("{}")
+
+  /// The field set this key's GROUP members came from (M58 T58.4, #193).
+  fieldSetKey String? @map("field_set_key")
+
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  values SpecValue[]
+
+  /// Unique per FORM, not per group (#913, §6.10 option A).
+  ///
+  /// 🔴 It was `@@unique([groupId, key])`, so one form could hold two keys
+  /// called `ram` in two different groups. `GET /admin/field-metadata/spec/{k}`
+  /// flattens the groups away, so the document it answered with carried two
+  /// fields under one `key` — a flat list an admin form renderer is built from,
+  /// in which the two are indistinguishable. The per-group constraint is
+  /// implied by this one and is dropped rather than kept beside it.
+  @@unique([formId, key])
+  @@index([groupId, sortOrder])
+  @@map("spec_keys")
+}
+
+// EntrySpec — one row per entry that has spec data: the resolved-form snapshot
+// plus the per-entry hide-lists (the owner's must-have "disable a group or a
+// single item"). SetNull on the form so a deleted form never dangles.
+model EntrySpec {
+  id      String @id @default(cuid())
+  entryId String @unique @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  specFormId String?   @map("spec_form_id")
+  specForm   SpecForm? @relation(fields: [specFormId], references: [id], onDelete: SetNull)
+
+  disabledGroupIds String[] @default([]) @map("disabled_group_ids")
+  disabledKeyIds   String[] @default([]) @map("disabled_key_ids")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([specFormId])
+  @@map("entry_specs")
+}
+
+// SpecValue — one entry's value for one spec key. `entryId` is denormalized so
+// both the single-sheet read (`WHERE entry_id = ?`) and the compare matrix
+// (`WHERE entry_id IN (…)`) are single indexed queries with no join.
+model SpecValue {
+  id      String @id @default(cuid())
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  specKeyId String  @map("spec_key_id")
+  specKey   SpecKey @relation(fields: [specKeyId], references: [id], onDelete: Cascade)
+
+  value Json
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([entryId, specKeyId])
+  @@index([specKeyId])
+  @@map("spec_values")
+}

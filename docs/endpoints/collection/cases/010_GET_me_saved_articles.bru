@@ -1,0 +1,20 @@
+meta {
+  name: List my saved articles
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/me/saved-articles
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/saved-articles
+  Tier: authenticated-read · Auth: user
+}

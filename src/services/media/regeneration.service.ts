@@ -1,0 +1,220 @@
+import type { FastifyBaseLogger } from "fastify";
+import type { Asset, Prisma } from "../../generated/prisma/client.js";
+import { prisma } from "../../database/prisma.js";
+import { findUploadPolicyById } from "../../repositories/media/upload-policy.repository.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
+import { readObjectBytes, type MediaStorage } from "../../lib/storage/media-storage.js";
+import {
+  focalPointOf,
+  processImage,
+  type FocalPoint,
+  type ImageVariant,
+} from "./image-pipeline.js";
+import { resolvePolicy, type RenditionSet } from "./upload-policy.js";
+import { NotFoundError } from "../../utils/app-error.js";
+import { notify } from "../notifications/notify.js";
+
+/**
+ * Rebuild the renditions of every asset a policy accepted (M36 T36.4b).
+ *
+ * The reason `Asset.uploadPolicyId` exists: change a policy's rendition set and
+ * the existing library can be brought up to it without anybody re-uploading
+ * anything.
+ *
+ * ## Resumability without a progress table
+ *
+ * An asset whose stored variant NAMES already equal the policy's declared ones
+ * is skipped. That makes re-running free rather than merely safe, and it makes
+ * an interrupted run resume by construction: the assets that finished are
+ * already correct, so the second run walks past them.
+ *
+ * A progress table would have been the other way, and it would have been a
+ * second source of truth about work that the data itself already records — with
+ * the failure mode that a crash between "did the work" and "wrote the progress"
+ * makes the two disagree forever.
+ *
+ * ## The original is never touched
+ *
+ * Variants are re-derived FROM the original and written to their own keys. The
+ * original is read and never written, which deserves an explicit assertion
+ * because a regeneration that damages originals is unrecoverable — there is
+ * nothing left to regenerate from.
+ */
+
+export interface RegenerationJobData {
+  policyId: string;
+  /** Who asked, so the completion notice can reach them. */
+  actorId?: string | null;
+}
+
+export interface RegenerationCounts {
+  processed: number;
+  skipped: number;
+  failed: number;
+}
+
+/** How many assets one job pass pulls at a time. A library is not a page. */
+const BATCH_SIZE = 50;
+
+/** Does this asset already carry exactly the variants the policy declares? */
+export function variantsMatch(
+  variants: Record<string, unknown>,
+  declared: Record<string, unknown>,
+): boolean {
+  const have = Object.keys(variants).sort();
+  const want = Object.keys(declared).sort();
+  return have.length === want.length && have.every((name, index) => name === want[index]);
+}
+
+/**
+ * Run one pass of the regeneration for a policy.
+ *
+ * Returns the counts rather than logging them, so the caller decides what to do
+ * with a run that skipped everything — and so a test can assert them.
+ */
+/**
+ * Re-derive a named subset of ONE asset's renditions from its stored original.
+ *
+ * Lives here rather than beside its caller for a reason the serving-rule guard
+ * makes concrete: this file is the one that re-derives renditions from an
+ * original, and it is exempt from that rule because the bytes go to `sharp` and
+ * back to storage with no audience. Putting the read in `media.service.ts`
+ * would have meant exempting a large file that has no business reading objects
+ * at all — an exemption that would then cover every read anybody added to it
+ * later.
+ *
+ * The original is passed as `stored`, so re-deriving does not re-upload the
+ * bytes it just read back (#751).
+ */
+export async function rebuildRenditions(
+  asset: Asset,
+  renditions: RenditionSet,
+  focal: FocalPoint | null,
+  storage: MediaStorage,
+): Promise<Record<string, ImageVariant>> {
+  const original = await readObjectBytes(storage, asset.storageKey);
+  const processed = await processImage(
+    {
+      body: original,
+      contentType: asset.mimeType,
+      renditions,
+      stored: { storageKey: asset.storageKey, checksum: asset.checksum },
+      ...(focal ? { focal } : {}),
+    },
+    storage,
+  );
+  return processed.variants;
+}
+
+export async function regeneratePolicyRenditions(
+  policyId: string,
+  /**
+   * The driver to use for every asset in the pass. Omitted in production, where
+   * each asset is read and written through ITS OWN target (M60 T60.9) — a pass
+   * over one policy is not a pass over one bucket, because a policy repointed
+   * after some of its assets were accepted leaves them behind in the old one.
+   */
+  storage?: MediaStorage,
+  logger?: FastifyBaseLogger,
+): Promise<RegenerationCounts> {
+  const row = await findUploadPolicyById(policyId);
+  if (!row) throw new NotFoundError({ messageKey: "upload_policy.not_found" });
+  const policy = resolvePolicy(row);
+
+  const counts: RegenerationCounts = { processed: 0, skipped: 0, failed: 0 };
+  let cursor: string | undefined;
+
+  for (;;) {
+    const batch = await prisma.asset.findMany({
+      // Only images have renditions. A video or a document is not a failure
+      // here, and counting it as a skip would drown the count that matters.
+      where: { uploadPolicyId: policyId, kind: "IMAGE" },
+      orderBy: { id: "asc" },
+      take: BATCH_SIZE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    if (batch.length === 0) break;
+    cursor = batch[batch.length - 1]!.id;
+
+    for (const asset of batch) {
+      const existing = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
+      if (variantsMatch(existing, policy.renditionSet)) {
+        counts.skipped += 1;
+        continue;
+      }
+
+      try {
+        const driver = storage ?? storageForTarget(asset.storageTarget);
+        const original = await readObjectBytes(driver, asset.storageKey);
+        const focal = focalPointOf(asset);
+        const processed = await processImage(
+          {
+            body: original,
+            contentType: asset.mimeType,
+            renditions: policy.renditionSet,
+            // The original is ALREADY stored — this pass rebuilds the derived
+            // renditions and nothing else (#751). Without this the pipeline
+            // re-hashes the body and `put`s it back: content-addressing means
+            // the bytes land where they already were, so nothing breaks and
+            // nothing says anything, and a library-wide pass pays a full
+            // re-hash and a full upload per asset for an object it does not
+            // change.
+            stored: { storageKey: asset.storageKey, checksum: asset.checksum },
+            // The asset's OWN hotspot (M60 T60.8). A regeneration that dropped
+            // it would re-derive every cropping rendition anchored at the
+            // centre — silently undoing an editor's decision on a pass whose
+            // whole purpose is to make renditions match the policy.
+            ...(focal ? { focal } : {}),
+          },
+          driver,
+        );
+
+        // Remove the objects for renditions the policy no longer declares, so
+        // "loses removed ones" is true of storage and not only of the row.
+        const removed = Object.entries(existing).filter(([name]) => !(name in processed.variants));
+        for (const [, variant] of removed) {
+          await driver.delete(variant.key);
+        }
+
+        await prisma.asset.update({
+          where: { id: asset.id },
+          data: { variants: processed.variants as unknown as Prisma.InputJsonValue },
+        });
+        counts.processed += 1;
+      } catch (error) {
+        // An asset whose original has gone is skipped and REPORTED, never
+        // fatal: one missing object must not stop the other four thousand.
+        counts.failed += 1;
+        logger?.warn(
+          { assetId: asset.id, err: error },
+          "rendition regeneration failed for one asset",
+        );
+      }
+    }
+  }
+
+  return counts;
+}
+
+/** Run the pass and tell the operator how it went (AC4). */
+export async function runRegenerationJob(
+  data: RegenerationJobData,
+  /** Passed straight through; omitted in production. See the pass above. */
+  storage?: MediaStorage,
+  logger?: FastifyBaseLogger,
+): Promise<RegenerationCounts> {
+  const row = await findUploadPolicyById(data.policyId);
+  if (!row) throw new NotFoundError({ messageKey: "upload_policy.not_found" });
+
+  const counts = await regeneratePolicyRenditions(data.policyId, storage, logger);
+  await notify("media.regeneration_completed", {
+    policyKey: row.key,
+    policyName: row.name,
+    // The render context is a string map; the counts are what the operator
+    // reads, so they are formatted here rather than in every template.
+    processed: String(counts.processed),
+    skipped: String(counts.skipped),
+    failed: String(counts.failed),
+  });
+  return counts;
+}

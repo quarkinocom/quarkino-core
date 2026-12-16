@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "events",
+  "version": "1.0.0",
+  "title": "Events",
+  "description": "An event type with a start date and a venue, and a menu that lists what is on.",
+  "requires": { "modules": ["content"] },
+  "inputs": {
+    "menuName": {
+      "type": "string",
+      "description": "The events menu's name.",
+      "default": "Events"
+    }
+  },
+  "steps": [
+    {
+      "key": "field-starts-on",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "event_starts_on", "label": "Starts on", "type": "DATE" }
+    },
+    {
+      "key": "field-venue",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "event_venue", "label": "Venue", "type": "TEXT" }
+    },
+    {
+      "key": "type-event",
+      "kind": "contentType",
+      "data": {
+        "key": "event",
+        "name": "Event",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [{ "field": "event_starts_on", "required": true }, { "field": "event_venue" }]
+      }
+    },
+    {
+      "key": "menu-events",
+      "kind": "menu",
+      "data": {
+        "slug": "events",
+        "name": "{{inputs.menuName}}",
+        "location": "header",
+        "items": [
+          {
+            "label": "What is on",
+            "href": "/events",
+            "children": [{ "label": "Past events", "href": "/events/past" }]
+          },
+          { "label": "Tickets", "linkType": "EXTERNAL", "href": "https://tickets.example.com" }
+        ]
+      }
+    }
+  ]
+}

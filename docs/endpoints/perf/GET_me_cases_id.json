@@ -1,0 +1,34 @@
+{
+  "id": "GET /me/cases/{id}",
+  "tier": 2,
+  "p50": 8,
+  "p90": 10,
+  "p95": 12,
+  "p99": 15,
+  "mean": 7.96,
+  "rps": 1182.64,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T13:38:56.510Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "10 connections; as user"
+}

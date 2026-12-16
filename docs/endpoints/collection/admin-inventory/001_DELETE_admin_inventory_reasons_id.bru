@@ -1,0 +1,24 @@
+meta {
+  name: Delete an unused stock-movement reason
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/admin/inventory/reasons/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/inventory/reasons/{id}
+  Tier: authenticated-write · Auth: admin
+}

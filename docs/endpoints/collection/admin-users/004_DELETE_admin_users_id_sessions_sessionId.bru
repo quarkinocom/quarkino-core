@@ -1,0 +1,25 @@
+meta {
+  name: End one of this account's sessions
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/admin/users/:id/sessions/:sessionId
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  sessionId: replace-me-sessionId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/users/{id}/sessions/{sessionId}
+  Tier: authenticated-write · Auth: admin
+}

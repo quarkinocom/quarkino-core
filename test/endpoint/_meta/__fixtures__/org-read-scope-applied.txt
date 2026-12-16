@@ -1,0 +1,12 @@
+export async function listEntries(params: ListEntriesParams = {}): Promise<ListEntriesResult> {
+  // The narrowing ARRIVES, already folded, and this spreads it. `scopedQuery`
+  // put the organisation predicate into `where` before the caller got here, so
+  // re-deriving one from an `organizationId` parameter would be a second source
+  // of truth for the same decision.
+  const where: Prisma.EntryWhereInput = {
+    deletedAt: null,
+    ...(params.filter ?? {}),
+    ...(params.scope?.where ?? {}),
+  };
+  return prisma.entry.findMany({ where, take: params.take ?? 20 });
+}

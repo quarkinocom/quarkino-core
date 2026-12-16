@@ -1,0 +1,28 @@
+meta {
+  name: Approve — verdict on the paying call, lesson to the memory, release to publish
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/admin/i18n/review/:id/approve
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/i18n/review/{id}/approve
+  Tier: authenticated-write · Auth: admin
+}

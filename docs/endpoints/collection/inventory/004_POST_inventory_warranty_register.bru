@@ -1,0 +1,20 @@
+meta {
+  name: Register a warranty
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/inventory/warranty/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /inventory/warranty/register
+  Tier: public-unauthenticated · Auth: public
+}

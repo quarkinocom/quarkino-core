@@ -1,0 +1,490 @@
+import { Prisma } from "../../../generated/prisma/client.js";
+import type { TaxClassKind } from "../../../generated/prisma/enums.js";
+import {
+  countRatesForClass,
+  countRatesForZone,
+  createTaxRate,
+  createTaxZone,
+  findSiblingRates,
+  findTaxClassByKey,
+  findTaxClassById,
+  findTaxRateById,
+  findTaxZoneById,
+  findTaxZoneByKey,
+  listTaxClasses,
+  listTaxClassesPage,
+  listTaxRatesPage,
+  listTaxZones,
+  listTaxZonesPage,
+  updateTaxClass,
+  updateTaxRate,
+  updateTaxZone,
+  upsertTaxClass,
+  deleteTaxRate,
+  deleteTaxZone,
+  deleteTaxZoneUnlessDefault,
+} from "../../../repositories/commerce/tax.repository.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../../authz/org-reach.js";
+import { effectivePercent, type TaxComponent } from "./types.js";
+import { readComponents } from "./tax.service.js";
+import { pageMeta } from "../../../utils/pagination.js";
+import {
+  taxClassListContract,
+  taxRateListContract,
+  taxZoneListContract,
+} from "../../../models/commerce/tax.schemas.js";
+import type { ListQueryInput } from "../../../utils/list-query.js";
+import { listDateContext } from "../../settings/report-settings.js";
+
+/**
+ * Tax administration (M29 T29.6): classes, zones and effective-dated rates.
+ *
+ * The rule this file exists to enforce is **one answer per (class, zone,
+ * moment)**. Two active rates whose date windows overlap would make the tax on
+ * an order depend on query order, so an overlapping write is refused with both
+ * rates named. Everything else — a class that still has rates, a zone that does
+ * — is likewise refused rather than silently orphaning history.
+ */
+
+const KEY_RE = /^[a-z][a-z0-9_-]*$/;
+const MAX_PERCENT = 100;
+
+function assertKey(key: string, field: string): string {
+  const normalized = key.trim().toLowerCase();
+  if (!KEY_RE.test(normalized)) {
+    throw new ValidationError({ [field]: "tax.invalid_key" }, { messageKey: "validation.failed" });
+  }
+  return normalized;
+}
+
+/**
+ * Validate a component list: at least one, unique keys, sane percentages. A
+ * blank list would make a rate that exists but taxes nothing — which is what a
+ * ZERO class is for, said explicitly.
+ */
+export function normalizeComponents(raw: unknown): TaxComponent[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new ValidationError(
+      { components: "tax.components_required" },
+      { messageKey: "validation.failed" },
+    );
+  }
+  const seen = new Set<string>();
+  const out: TaxComponent[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) {
+      throw new ValidationError(
+        { components: "tax.component_invalid" },
+        { messageKey: "validation.failed" },
+      );
+    }
+    const value = item as Record<string, unknown>;
+    if (typeof value.key !== "string") {
+      throw new ValidationError(
+        { components: "tax.component_invalid" },
+        { messageKey: "validation.failed" },
+      );
+    }
+    const key = assertKey(value.key, "components");
+    if (seen.has(key)) {
+      throw new ValidationError(
+        { components: "tax.component_duplicate" },
+        { messageKey: "validation.failed" },
+      );
+    }
+    seen.add(key);
+
+    const percent = value.percent;
+    if (
+      typeof percent !== "number" ||
+      !Number.isFinite(percent) ||
+      percent < 0 ||
+      percent > MAX_PERCENT
+    ) {
+      throw new ValidationError(
+        { components: "tax.component_percent_range" },
+        { messageKey: "validation.failed" },
+      );
+    }
+    out.push({
+      key,
+      percent,
+      ...(typeof value.label === "string" && value.label ? { label: value.label } : {}),
+      ...(value.compound === true ? { compound: true } : {}),
+      ...(value.kind === "WITHHOLDING" ? { kind: "WITHHOLDING" as const } : {}),
+      ...(typeof value.priority === "number" && Number.isFinite(value.priority)
+        ? { priority: value.priority }
+        : {}),
+    });
+  }
+  return out;
+}
+
+// --- classes ---------------------------------------------------------------
+
+export interface TaxClassBody {
+  key?: string;
+  name?: string;
+  kind?: TaxClassKind;
+  isDefault?: boolean;
+  sortOrder?: number;
+}
+
+export async function listTaxClassesForAdmin(query: ListQueryInput = {}) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = taxClassListContract.resolve(query, dateContext);
+  const { rows, total } = await listTaxClassesPage({
+    filter: where,
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  return {
+    classes: rows.map(toClassDTO),
+    ...pageMeta(total, page),
+  };
+}
+
+function toClassDTO(c: NonNullable<Awaited<ReturnType<typeof findTaxClassById>>>) {
+  return {
+    id: c.id,
+    key: c.key,
+    name: c.name,
+    kind: c.kind,
+    isDefault: c.isDefault,
+    sortOrder: c.sortOrder,
+  };
+}
+
+/** One class, in the shape its list gives (#1470 D7). */
+export async function getTaxClassForAdmin(id: string) {
+  const found = await findTaxClassById(id);
+  if (!found) throw new NotFoundError({ messageKey: "tax.class_not_found", params: { key: id } });
+  return toClassDTO(found);
+}
+
+export async function createTaxClassForAdmin(body: TaxClassBody & { key: string; name: string }) {
+  const key = assertKey(body.key, "key");
+  if (await findTaxClassByKey(key)) {
+    throw new ConflictError({ messageKey: "tax.class_exists", params: { key } });
+  }
+  return upsertTaxClass(key, { ...body, key, name: body.name });
+}
+
+export async function updateTaxClassForAdmin(id: string, body: TaxClassBody) {
+  const existing = await findTaxClassById(id);
+  if (!existing)
+    throw new NotFoundError({ messageKey: "tax.class_not_found", params: { key: id } });
+  if (body.isDefault === false && existing.isDefault) {
+    // Without a default class a product that names none has no rate at all.
+    throw new ConflictError({ messageKey: "tax.default_class_required" });
+  }
+  return updateTaxClass(id, body);
+}
+
+// --- zones -----------------------------------------------------------------
+
+export interface TaxZoneBody {
+  key?: string;
+  name?: string;
+  countryCodes?: string[];
+  regionCodes?: string[];
+  postcodePrefixes?: string[];
+  priority?: number;
+  isDefault?: boolean;
+}
+
+export async function listTaxZonesForAdmin(query: ListQueryInput = {}) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = taxZoneListContract.resolve(query, dateContext);
+  const { rows, total } = await listTaxZonesPage({
+    filter: where,
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  return {
+    zones: rows.map(toZoneDTO),
+    ...pageMeta(total, page),
+  };
+}
+
+function toZoneDTO(z: NonNullable<Awaited<ReturnType<typeof findTaxZoneById>>>) {
+  return {
+    id: z.id,
+    key: z.key,
+    name: z.name,
+    countryCodes: z.countryCodes,
+    regionCodes: z.regionCodes,
+    postcodePrefixes: z.postcodePrefixes,
+    priority: z.priority,
+    isDefault: z.isDefault,
+  };
+}
+
+/** One zone, in the shape its list gives (#1470 D7). */
+export async function getTaxZoneForAdmin(id: string) {
+  const found = await findTaxZoneById(id);
+  if (!found) throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
+  return toZoneDTO(found);
+}
+
+/**
+ * Delete a zone nothing names (#1470 D7). A rate that names it, or the default
+ * zone, refuses with a 409 and nothing is deleted; the returned key is for the
+ * audit row.
+ */
+export async function deleteTaxZoneForAdmin(id: string, reach: OrgReach): Promise<{ key: string }> {
+  assertSpeaksForTheInstance(reach, "tax.zones_are_the_instances");
+  const existing = await findTaxZoneById(id);
+  if (!existing) throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
+  if (existing.isDefault) throw new ConflictError({ messageKey: "tax.default_zone_required" });
+  await assertNoDependentRates("zone", id);
+  let deleted: boolean;
+  try {
+    deleted = await deleteTaxZoneUnlessDefault(id);
+  } catch (error) {
+    // A rate that named the zone after the check: the key refused, and the
+    // answer is the check's own.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      await assertNoDependentRates("zone", id);
+    }
+    throw error;
+  }
+  if (!deleted) {
+    // Made the default, or deleted, since it was read.
+    if (await findTaxZoneById(id)) {
+      throw new ConflictError({ messageKey: "tax.default_zone_required" });
+    }
+    throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
+  }
+  return { key: existing.key };
+}
+
+export async function createTaxZoneForAdmin(body: TaxZoneBody & { key: string; name: string }) {
+  const key = assertKey(body.key, "key");
+  if (await findTaxZoneByKey(key)) {
+    throw new ConflictError({ messageKey: "tax.zone_exists", params: { key } });
+  }
+  return createTaxZone({ ...body, key, name: body.name });
+}
+
+export async function updateTaxZoneForAdmin(id: string, body: TaxZoneBody) {
+  if (!(await findTaxZoneById(id))) {
+    throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
+  }
+  return updateTaxZone(id, body);
+}
+
+// --- rates -----------------------------------------------------------------
+
+export interface TaxRateBody {
+  taxClassKey?: string;
+  taxZoneKey?: string;
+  name?: string;
+  components?: unknown;
+  validFrom?: string;
+  validTo?: string | null;
+  isActive?: boolean;
+  priority?: number;
+}
+
+function parseDate(value: string | undefined | null, field: string): Date | null {
+  if (value === undefined || value === null) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new ValidationError({ [field]: "tax.invalid_date" }, { messageKey: "validation.failed" });
+  }
+  return date;
+}
+
+/** Half-open windows `[from, to)` overlap when each starts before the other ends. */
+function windowsOverlap(
+  a: { from: Date; to: Date | null },
+  b: { from: Date; to: Date | null },
+): boolean {
+  const aEnds = a.to?.getTime() ?? Number.POSITIVE_INFINITY;
+  const bEnds = b.to?.getTime() ?? Number.POSITIVE_INFINITY;
+  return a.from.getTime() < bEnds && b.from.getTime() < aEnds;
+}
+
+async function assertNoOverlap(
+  taxClassId: string,
+  taxZoneId: string,
+  window: { from: Date; to: Date | null },
+  excludeId?: string,
+): Promise<void> {
+  const siblings = await findSiblingRates(taxClassId, taxZoneId, excludeId);
+  const clash = siblings.find((s) => windowsOverlap(window, { from: s.validFrom, to: s.validTo }));
+  if (clash) {
+    throw new ConflictError({
+      messageKey: "tax.rate_overlap",
+      params: { rate: clash.id, name: clash.name },
+    });
+  }
+}
+
+export async function listTaxRatesForAdmin(
+  filter: { classKey?: string; zoneKey?: string } & ListQueryInput = {},
+) {
+  const [taxClass, zone] = await Promise.all([
+    filter.classKey ? findTaxClassByKey(filter.classKey) : null,
+    filter.zoneKey ? findTaxZoneByKey(filter.zoneKey) : null,
+  ]);
+  const dateContext = filter.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = taxRateListContract.resolve(filter, dateContext);
+  const { rows, total } = await listTaxRatesPage(
+    {
+      ...(taxClass ? { taxClassId: taxClass.id } : {}),
+      ...(zone ? { taxZoneId: zone.id } : {}),
+    },
+    { listFilter: where, orderBy, skip: page.skip, take: page.take },
+  );
+  const [classes, zones] = await Promise.all([listTaxClasses(), listTaxZones()]);
+  const classKeyById = new Map(classes.map((c) => [c.id, c.key]));
+  const zoneKeyById = new Map(zones.map((z) => [z.id, z.key]));
+
+  return {
+    rates: rows.map((r) =>
+      toRateDTO(r, classKeyById.get(r.taxClassId) ?? "", zoneKeyById.get(r.taxZoneId) ?? ""),
+    ),
+    ...pageMeta(total, page),
+  };
+}
+
+function toRateDTO(
+  r: NonNullable<Awaited<ReturnType<typeof findTaxRateById>>>,
+  taxClassKey: string,
+  taxZoneKey: string,
+) {
+  return {
+    id: r.id,
+    name: r.name,
+    taxClassKey,
+    taxZoneKey,
+    components: readComponents(r.components),
+    effectivePercent: effectivePercent(readComponents(r.components)),
+    validFrom: r.validFrom.toISOString(),
+    validTo: r.validTo?.toISOString() ?? null,
+    isActive: r.isActive,
+    priority: r.priority,
+  };
+}
+
+/** One rate, in the shape its list gives (#1470 D7). */
+export async function getTaxRateForAdmin(id: string) {
+  const found = await findTaxRateById(id);
+  if (!found) throw new NotFoundError({ messageKey: "tax.rate_not_found" });
+  const [taxClass, zone] = await Promise.all([
+    findTaxClassById(found.taxClassId),
+    findTaxZoneById(found.taxZoneId),
+  ]);
+  return toRateDTO(found, taxClass?.key ?? "", zone?.key ?? "");
+}
+
+export async function createTaxRateForAdmin(
+  body: TaxRateBody & { taxClassKey: string; taxZoneKey: string; name: string },
+) {
+  const [taxClass, zone] = await Promise.all([
+    findTaxClassByKey(body.taxClassKey),
+    findTaxZoneByKey(body.taxZoneKey),
+  ]);
+  if (!taxClass) {
+    throw new NotFoundError({
+      messageKey: "tax.class_not_found",
+      params: { key: body.taxClassKey },
+    });
+  }
+  if (!zone) {
+    throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: body.taxZoneKey } });
+  }
+
+  const components = normalizeComponents(body.components);
+  const validFrom = parseDate(body.validFrom, "validFrom") ?? new Date();
+  const validTo = parseDate(body.validTo, "validTo");
+  if (validTo && validTo <= validFrom) {
+    throw new ValidationError(
+      { validTo: "tax.window_inverted" },
+      { messageKey: "validation.failed" },
+    );
+  }
+  if (body.isActive !== false) {
+    await assertNoOverlap(taxClass.id, zone.id, { from: validFrom, to: validTo });
+  }
+
+  return createTaxRate({
+    taxClassId: taxClass.id,
+    taxZoneId: zone.id,
+    name: body.name,
+    components: components as unknown as never,
+    validFrom,
+    ...(validTo !== null ? { validTo } : {}),
+    ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+    ...(body.priority !== undefined ? { priority: body.priority } : {}),
+  });
+}
+
+export async function updateTaxRateForAdmin(id: string, body: TaxRateBody) {
+  const existing = await findTaxRateById(id);
+  if (!existing) throw new NotFoundError({ messageKey: "tax.rate_not_found" });
+
+  const components =
+    body.components !== undefined ? normalizeComponents(body.components) : undefined;
+  const validFrom = parseDate(body.validFrom, "validFrom") ?? existing.validFrom;
+  const validTo =
+    body.validTo === undefined ? existing.validTo : parseDate(body.validTo, "validTo");
+  if (validTo && validTo <= validFrom) {
+    throw new ValidationError(
+      { validTo: "tax.window_inverted" },
+      { messageKey: "validation.failed" },
+    );
+  }
+  const willBeActive = body.isActive ?? existing.isActive;
+  if (willBeActive) {
+    await assertNoOverlap(
+      existing.taxClassId,
+      existing.taxZoneId,
+      { from: validFrom, to: validTo },
+      existing.id,
+    );
+  }
+
+  return updateTaxRate(id, {
+    ...(body.name !== undefined ? { name: body.name } : {}),
+    ...(components ? { components: components as unknown as never } : {}),
+    validFrom,
+    validTo,
+    ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+    ...(body.priority !== undefined ? { priority: body.priority } : {}),
+  });
+}
+
+/** Guard for deleting a class/zone elsewhere: refuse while rates reference it. */
+export async function assertNoDependentRates(kind: "class" | "zone", id: string): Promise<void> {
+  const count = kind === "class" ? await countRatesForClass(id) : await countRatesForZone(id);
+  if (count > 0) {
+    throw new ConflictError({ messageKey: "tax.still_referenced", params: { count } });
+  }
+}
+
+/**
+ * Take back a zone a recipe created (M71 T71.8). There is no admin route to
+ * delete a zone — an operator retires one by lowering its priority — so this
+ * exists for removing a recipe, and refuses while any rate names the zone.
+ */
+export async function removeTaxZone(id: string): Promise<void> {
+  await assertNoDependentRates("zone", id);
+  if (!(await deleteTaxZone(id))) {
+    throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
+  }
+}
+
+/**
+ * Take back a rate a recipe created (M71 T71.8). An order keeps a frozen copy
+ * of the rules it was taxed under (`taxSnapshot`), so nothing already sold
+ * changes; a checkout after it finds the zone's other rates, or none.
+ */
+export async function removeTaxRate(id: string): Promise<void> {
+  if (!(await deleteTaxRate(id))) throw new NotFoundError({ messageKey: "tax.rate_not_found" });
+}

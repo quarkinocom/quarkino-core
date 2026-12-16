@@ -1,0 +1,255 @@
+import { prisma } from "../../database/prisma.js";
+import { findOrderInOrganization, updateOrder } from "../../repositories/order/order.repository.js";
+import type { OrgReach } from "../authz/org-reach.js";
+import { assertMayDriveOrderToPaid, driveOrderToPaid } from "./order-payment-settlement.service.js";
+import type { TransitionActor } from "./workflow/types.js";
+import { payableCentsOf } from "../checkout/payment-link.service.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+
+/**
+ * Money that arrived somewhere other than the gateway (M39 T39.5c, T39.5d).
+ *
+ * Not in issue #70, and surfaced by the Quark study: for a relationship sale
+ * most money arrives by bank transfer, in cash, or on a card machine. Without
+ * this the operator has no way to say so and the order never settles.
+ *
+ * The offline path that already existed is CUSTOMER-initiated — the customer
+ * claims a payment with a receipt and an admin confirms it. This is the other
+ * direction, and it is exactly as sensitive as the refund endpoint: it marks an
+ * order paid on an operator's word. So it has its own capability
+ * (`order_desk.payments.create`, held by no seeded role that also builds
+ * drafts — D39.5), it is audited, it is idempotent, and it settles through the
+ * SAME `driveOrderToPaid` a Stripe webhook uses rather than writing
+ * `paymentStatus` directly.
+ */
+
+export interface RecordPaymentInput {
+  /** In minor units. Must not exceed what is still owed. */
+  amountCents: number;
+  /** The offline method — `bank_transfer`, `cash`, `card_machine`, … */
+  method: string;
+  /** When the money actually arrived. Defaults to now. */
+  effectiveAt?: string | null;
+  /** The bank's own reference, when there is one. */
+  bankRef?: string | null;
+  /** A receipt image, stored non-public. */
+  receiptAssetId?: string | null;
+  /** So a double-click settles once. */
+  idempotencyKey?: string | null;
+}
+
+/**
+ * `paidCents`, recomputed from the transactions (T39.5d AC2/AC10).
+ *
+ * DERIVED and never incremented. A counter that is written is a counter that
+ * drifts, and a payment total that drifts is a reconciliation nobody can close.
+ * Confirmed IN transactions minus confirmed OUT ones — a refund reduces what
+ * has been received, so the status follows back down by the same derivation
+ * rather than by a second rule (AC13).
+ */
+export async function recomputePaidCents(orderId: string): Promise<number> {
+  const rows = await prisma.paymentTransaction.groupBy({
+    by: ["direction"],
+    where: {
+      relatedType: "order",
+      relatedId: orderId,
+      status: "CONFIRMED",
+    },
+    _sum: { amountMinor: true },
+  });
+  const inbound = rows.find((row) => row.direction === "IN")?._sum.amountMinor ?? 0;
+  const outbound = rows.find((row) => row.direction === "OUT")?._sum.amountMinor ?? 0;
+  const paid = Math.max(0, inbound - outbound);
+
+  await prisma.order.update({ where: { id: orderId }, data: { paidCents: paid } });
+  return paid;
+}
+
+/**
+ * What `paymentStatus` should be, given what has arrived.
+ *
+ * `PARTIALLY_PAID` is a NEW member of the enum and nothing may silently treat
+ * it as PAID (D39.2). This is the ONE place the three states are decided from
+ * an amount, so a reader looking for "when does an order become partially paid"
+ * finds one answer.
+ *
+ * A fully-paid order is byte-identical to what it was before this task: the
+ * same status through the same transition with the same effects.
+ */
+export function paymentStatusFor(
+  paidCents: number,
+  payableTotalCents: number,
+): "PENDING" | "PARTIALLY_PAID" | "PAID" {
+  if (paidCents <= 0) return "PENDING";
+  if (paidCents >= payableTotalCents) return "PAID";
+  return "PARTIALLY_PAID";
+}
+
+/**
+ * Records money an operator received, and settles the order if it covers it.
+ *
+ * The order settles through `driveOrderToPaid` — the same transition a Stripe
+ * webhook drives, with the same effects and the same event sequence. The
+ * money's provenance differs; the fulfilment does not.
+ *
+ * Resolved inside the caller's organisation, and refused with the order's own
+ * 404 otherwise (#1110): it read `findOrderById`, and an operator in one
+ * organisation moved another's order to `PARTIALLY_PAID` while the order's
+ * by-id read told them it did not exist.
+ */
+export async function recordOrderPayment(
+  orderId: string,
+  access: OrgReach,
+  input: RecordPaymentInput,
+  actor: { adminUserId: string; capabilities: ReadonlySet<string> },
+): Promise<{ transactionId: string; paidCents: number; status: string }> {
+  const order = await findOrderInOrganization(orderId, access);
+  if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+
+  // Idempotency FIRST, before any amount check. A double-click's second request
+  // arrives when the first has already been recorded, so the order may have
+  // nothing left owing — refusing it for that would turn "you clicked twice"
+  // into an error, which is precisely what the key exists to prevent.
+  const idempotencyKey =
+    input.idempotencyKey ?? `desk-payment:${orderId}:${input.amountCents}:${input.method}`;
+  const already = await prisma.paymentTransaction.findUnique({ where: { idempotencyKey } });
+  if (already) {
+    const paidCents = await recomputePaidCents(orderId);
+    return {
+      transactionId: already.id,
+      paidCents,
+      status: paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents),
+    };
+  }
+
+  if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) {
+    throw new ValidationError(
+      { amountCents: "order_desk.payment_amount_invalid" },
+      { messageKey: "order_desk.payment_amount_invalid" },
+    );
+  }
+  // Never more than is owed (AC3). What is "owed" is `payableCentsOf`, which
+  // already subtracts store credit and everything received so far — so this
+  // stays correct once deposits exist rather than needing a second rule.
+  const owed = payableCentsOf(order);
+  if (input.amountCents > owed) {
+    throw new ValidationError(
+      { amountCents: "order_desk.payment_exceeds_owed" },
+      { messageKey: "order_desk.payment_exceeds_owed", params: { owed } },
+    );
+  }
+  if (owed === 0) throw new ConflictError({ messageKey: "checkout.order_not_payable" });
+
+  // 🔒 If this payment SETTLES the order, ask now whether the operator may make
+  // the move it will drive (#987) — before the ledger row exists. A refusal
+  // afterwards leaves money recorded against an order that never moved, and the
+  // idempotency key above means the retry returns the stranded row rather than
+  // driving it. A deposit drives nothing and is asked nothing: `amountCents`
+  // has already been clamped to `owed`, so equality is exactly "this finishes
+  // it", and refusing a part payment for a capability it never needs would be
+  // the opposite error.
+  const operatorActor: TransitionActor = {
+    kind: "operator",
+    adminUserId: actor.adminUserId,
+    capabilities: actor.capabilities,
+    reason: "operator-recorded-payment",
+  };
+  if (input.amountCents === owed) await assertMayDriveOrderToPaid(orderId, operatorActor);
+
+  const effectiveAt = input.effectiveAt ? new Date(input.effectiveAt) : new Date();
+  if (Number.isNaN(effectiveAt.getTime())) {
+    throw new ValidationError(
+      { effectiveAt: "order_desk.effective_at_invalid" },
+      { messageKey: "order_desk.effective_at_invalid" },
+    );
+  }
+
+  // The unique index on `idempotencyKey` is the other half of the guard above:
+  // two genuinely simultaneous requests both miss the read and one loses here.
+  //
+  // 🔒 The one terminal write outside `settle` (M81 T81.8, D81.6), and pinned
+  // as that in `test/unit/payment-terminal-writer.test.ts`. An operator
+  // recording a payment by hand is its own authority: there is no attempt
+  // that was open, no gateway's word to compare with an amount, and the
+  // amount is the one the operator states, under a capability of its own
+  // (`order_payments:manage`). A second writer beside this one is a defect.
+  const transaction = await prisma.paymentTransaction.create({
+    data: {
+      providerKey: input.method,
+      direction: "IN",
+      amountMinor: input.amountCents,
+      currencyCode: order.currency,
+      // CONFIRMED on creation: an operator saying the money arrived IS the
+      // confirmation here, which is exactly why the capability is separate
+      // from the one that builds the order.
+      status: "CONFIRMED",
+      confirmedAt: effectiveAt,
+      relatedType: "order",
+      relatedId: orderId,
+      userId: order.userId,
+      bankRef: input.bankRef ?? null,
+      receiptAssetId: input.receiptAssetId ?? null,
+      reason: `Recorded by an operator (${actor.adminUserId}).`,
+      idempotencyKey,
+    },
+  });
+
+  const paidCents = await recomputePaidCents(orderId);
+  const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
+
+  if (status === "PAID") {
+    // The same transition a webhook drives — stock commit, coupon count, both
+    // notifications — rather than a direct write of `paymentStatus`.
+    // 🔒 An `operator` move, not a system one (#987). This is the third path
+    // through `driveOrderToPaid` and the second with a person behind it: the
+    // operator recorded the MONEY and the workflow chose the state, so the
+    // order's event names them and the settling transition's own capability is
+    // put to them. It said `{ kind: "system" }` here until the census, and the
+    // reason string it passed — "operator-recorded-payment" — said so.
+    await driveOrderToPaid(orderId, operatorActor, "Payment recorded at the desk.");
+  } else {
+    // A deposit. The order is NOT paid and must not read as though it is; the
+    // workflow stays where it is and the balance is owed.
+    // Through the repository's edit path, which reads the before-state inside
+    // the write's own transaction and captures (#756). `paymentStatus` is
+    // tracked with its values, and a deposit recorded at the desk moved it —
+    // the one paymentStatus writer that recorded nothing while the Stripe
+    // refund beside it already went through this same function.
+    await updateOrder(orderId, { paymentStatus: status });
+  }
+
+  return { transactionId: transaction.id, paidCents, status };
+}
+
+/**
+ * Reports orders whose stored `paidCents` disagrees with their transactions
+ * (T39.5d AC2/AC5).
+ *
+ * The derived column exists so a list view does not sum a join on every row.
+ * This is the thing that proves the shortcut is honest — and it reports rather
+ * than repairs, because a silent repair would hide whatever caused the drift.
+ */
+export async function reconcilePaidCents(): Promise<
+  { orderId: string; stored: number; derived: number }[]
+> {
+  const orders = await prisma.order.findMany({ select: { id: true, paidCents: true } });
+  const drift: { orderId: string; stored: number; derived: number }[] = [];
+  for (const order of orders) {
+    const rows = await prisma.paymentTransaction.groupBy({
+      by: ["direction"],
+      where: { relatedType: "order", relatedId: order.id, status: "CONFIRMED" },
+      _sum: { amountMinor: true },
+    });
+    const inbound = rows.find((row) => row.direction === "IN")?._sum.amountMinor ?? 0;
+    const outbound = rows.find((row) => row.direction === "OUT")?._sum.amountMinor ?? 0;
+    const derived = Math.max(0, inbound - outbound);
+    // An order settled before M29's transaction table existed has no rows to
+    // sum and was backfilled from its status; that is not drift, it is the
+    // absence of a history nobody recorded.
+    if (derived === 0 && order.paidCents > 0) continue;
+    if (derived !== order.paidCents) {
+      drift.push({ orderId: order.id, stored: order.paidCents, derived });
+    }
+  }
+  return drift;
+}

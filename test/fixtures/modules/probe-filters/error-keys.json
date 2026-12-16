@@ -1,0 +1,16 @@
+{
+  "keys": [
+    {
+      "key": "probe_filters.needs_summary",
+      "unit": "probe_filters",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "probe_filters.one_per_cart",
+      "unit": "probe_filters",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    }
+  ]
+}

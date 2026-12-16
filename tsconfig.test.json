@@ -1,0 +1,17 @@
+{
+  // The test project. It covers BOTH test trees, and the second one is the
+  // point: 52 test files live beside the code under `src/`, vitest runs them,
+  // and until #549 no tsconfig project read a single one of them —
+  // `tsconfig.build.json` excludes `**/*.test.ts` so they stay out of `dist`,
+  // and this file used to look only at `test/`. Each rule was individually
+  // sensible; nobody wrote the one that covers a test file under `src/`.
+  //
+  // `test/unit/typecheck-coverage.test.ts` now fails naming any file vitest
+  // runs that no project typechecks, so the gap cannot reopen quietly.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["test/**/*.ts", "src/**/*.test.ts"],
+  "exclude": ["node_modules", "dist", "src/generated"]
+}

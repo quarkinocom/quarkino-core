@@ -1,0 +1,29 @@
+/** Persian catalog — checkout & payment (M27 T27.8 batch C). */
+export const faCheckout: Readonly<Record<string, string>> = {
+  "checkout.signin_required": "برای تکمیل سفارش لطفاً وارد شوید.",
+  "checkout.terms_required": "برای ثبت سفارش باید شرایط را بپذیرید.",
+  "checkout.email_required": "برای تسویه‌حساب یک آدرس ایمیل الزامی است.",
+  "checkout.shipping_option_invalid": "یک گزینهٔ ارسال معتبر انتخاب کنید.",
+  "checkout.field_required": "این اطلاعات برای تسویه لازم است.",
+  "checkout.digital_requires_account":
+    "فایل‌ها فقط به دارندگان حساب کاربری فروخته می‌شوند. لطفاً وارد شوید یا حساب بسازید.",
+  "checkout.shipping_address_required": "برای تحویل درب منزل یک آدرس ارسال الزامی است.",
+  "checkout.billing_country_required":
+    "کشور صورت‌حساب خود را وارد کنید: مالیات فایل‌ها و خدمات بر اساس محل شما محاسبه می‌شود.",
+  "checkout.shipping_option_unavailable": "آن گزینهٔ ارسال برای مقصد شما در دسترس نیست.",
+  "checkout.piece_unavailable": "یکی از قطعات سبد خرید شما دیگر در دسترس نیست.",
+  // بازه‌ها، اسلات‌ها و فیلدهای اختصاصی تحویل (T29.22).
+  "checkout.delivery_window_missing": "برای این روش هنوز بازهٔ تحویلی تنظیم نشده است.",
+  "checkout.delivery_form_missing":
+    "این روش اطلاعات تحویلی می‌خواهد که هنوز تنظیم نشده است. لطفاً روش دیگری انتخاب کنید یا با ما تماس بگیرید.",
+  "checkout.delivery_slot_required": "لطفاً تاریخ و بازهٔ زمانی تحویل را انتخاب کنید.",
+  "checkout.delivery_slot_invalid": "آن بازهٔ تحویل برای این روش معتبر نیست.",
+  "checkout.delivery_date_unavailable":
+    "آن تاریخ تحویل در دسترس نیست — لطفاً تاریخ دیگری انتخاب کنید.",
+  "checkout.delivery_slot_full":
+    "ظرفیت آن بازهٔ تحویل همین حالا تکمیل شد — لطفاً بازهٔ دیگری انتخاب کنید.",
+  "checkout.delivery_fields_invalid": "برخی جزئیات تحویل نیاز به بررسی دارند.",
+  "checkout.order_not_payable": "این سفارش دیگر قابل پرداخت نیست.",
+  "checkout.price_changed":
+    "مبلغ کل هنگام تسویه تغییر کرد — حالا {actual} است به‌جای {expected}. لطفاً بررسی و تأیید کنید.",
+};

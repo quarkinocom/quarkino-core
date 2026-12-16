@@ -1,0 +1,28 @@
+meta {
+  name: Update a currency (including activate / deactivate)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/admin/currencies/:code
+  body: json
+  auth: none
+}
+
+params:path {
+  code: replace-me-code
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/currencies/{code}
+  Tier: authenticated-write · Auth: admin
+}

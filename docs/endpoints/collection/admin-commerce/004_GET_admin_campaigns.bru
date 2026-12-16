@@ -1,0 +1,20 @@
+meta {
+  name: List campaigns (paginated)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/campaigns/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/campaigns/
+  Tier: authenticated-read · Auth: admin
+}

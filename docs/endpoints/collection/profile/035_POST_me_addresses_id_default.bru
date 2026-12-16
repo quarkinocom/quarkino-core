@@ -1,0 +1,28 @@
+meta {
+  name: Make an address the default
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{baseUrl}}/me/addresses/:id/default
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/addresses/{id}/default
+  Tier: authenticated-write · Auth: user
+}

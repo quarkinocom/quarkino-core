@@ -1,0 +1,209 @@
+import type { FastifyInstance } from "fastify";
+import {
+  deleteLabelAssignment,
+  deleteLabelById,
+  getLabelOperators,
+  getLabels,
+  postLabel,
+  putLabelAssignment,
+  putLabelOperators,
+} from "../../controllers/admin/admin-label.controller.js";
+import {
+  createLabelBodySchema,
+  labelAssignParamsSchema,
+  labelIdParamsSchema,
+  labelListQuerySchema,
+  labelListResponseSchema,
+  labelOperatorsBodySchema,
+  labelOperatorsResponseSchema,
+  labelResponseSchema,
+  labelsOnRecordResponseSchema,
+} from "../../models/labels/label.schemas.js";
+import { errorRef } from "../../models/common.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+
+/**
+ * Cross-entity labels (M37 T37.4a).
+ *
+ * Assignment is idempotent by design: `PUT` and `DELETE` state the END STATE
+ * rather than an operation, which is what makes a bulk apply over a selection
+ * that already includes labelled rows the normal case instead of a partial
+ * failure.
+ */
+export default function adminLabelRoutes(fastify: FastifyInstance) {
+  fastify.addHook("onRequest", fastify.authenticateAdmin);
+
+  fastify.get<{ Querystring: ListQueryInput }>(
+    "/",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "List the operational labels",
+        operationId: "listLabels",
+        security: [{ cookieAuth: [] }],
+        querystring: labelListQuerySchema,
+        response: { 200: labelListResponseSchema, 400: errorRef, 401: errorRef, 403: errorRef },
+      },
+    },
+    getLabels,
+  );
+
+  fastify.post<{
+    Body: {
+      key: string;
+      name: string;
+      colour?: string | null;
+      description?: string | null;
+      applicableOwnerTypes?: string[];
+      sortOrder?: number;
+      parentId?: string | null;
+    };
+  }>(
+    "/",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "Create a label",
+        operationId: "createLabel",
+        security: [{ cookieAuth: [] }],
+        body: createLabelBodySchema,
+        response: {
+          201: labelResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          409: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    postLabel,
+  );
+
+  fastify.delete<{ Params: { id: string } }>(
+    "/:id",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "Delete a label and every mark it made",
+        operationId: "deleteLabel",
+        description:
+          "The assignments go with it. How many were removed is recorded in the audit log, " +
+          "because that count cannot be recovered afterwards.",
+        security: [{ cookieAuth: [] }],
+        params: labelIdParamsSchema,
+        response: {
+          204: { type: "null" },
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    deleteLabelById,
+  );
+
+  /**
+   * Who may use a label (M56 T56.7, #227).
+   *
+   * Declared before `/:key/on/...` so `:id/operators` cannot be read as an
+   * assignment path, and gated by the same capability that edits the label:
+   * deciding who may use a label is deciding what the label IS.
+   */
+  fastify.get<{ Params: { id: string } }>(
+    "/:id/operators",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "Which operators may use this label",
+        operationId: "listLabelOperators",
+        description:
+          "An EMPTY list means every operator holding the labels gate — which is the state every " +
+          "label starts in, so an instance that has never restricted one is unchanged. Ids only: " +
+          "a permission list is not a directory.",
+        security: [{ cookieAuth: [] }],
+        params: labelIdParamsSchema,
+        response: {
+          200: labelOperatorsResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getLabelOperators,
+  );
+
+  fastify.put<{ Params: { id: string }; Body: { userIds: string[] } }>(
+    "/:id/operators",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "Replace the operators who may use this label",
+        operationId: "setLabelOperators",
+        description:
+          "The END STATE, like every other write here. An empty array gives the label back to " +
+          "everybody. The list is enforced on the ASSIGNMENT endpoints as well as on the list " +
+          "read: an operator who is not on it cannot apply the label by naming its key, which " +
+          "is the difference between a control and a filtered dropdown.",
+        security: [{ cookieAuth: [] }],
+        params: labelIdParamsSchema,
+        body: labelOperatorsBodySchema,
+        response: {
+          200: labelOperatorsResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    putLabelOperators,
+  );
+
+  fastify.put<{ Params: { key: string; ownerType: string; ownerId: string } }>(
+    "/:key/on/:ownerType/:ownerId",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "Put a label on a record (idempotent)",
+        operationId: "applyLabelToRecord",
+        security: [{ cookieAuth: [] }],
+        params: labelAssignParamsSchema,
+        response: {
+          200: labelsOnRecordResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    putLabelAssignment,
+  );
+
+  fastify.delete<{ Params: { key: string; ownerType: string; ownerId: string } }>(
+    "/:key/on/:ownerType/:ownerId",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "Take a label off a record (idempotent)",
+        operationId: "removeLabelFromRecord",
+        security: [{ cookieAuth: [] }],
+        params: labelAssignParamsSchema,
+        response: {
+          200: labelsOnRecordResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    deleteLabelAssignment,
+  );
+}

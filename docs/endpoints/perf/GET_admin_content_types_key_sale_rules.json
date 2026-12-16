@@ -1,0 +1,21 @@
+{
+  "id": "GET /admin/content-types/{key}/sale-rules",
+  "tier": 4,
+  "p50": 18,
+  "p90": 22,
+  "p95": 24,
+  "p99": 26,
+  "mean": 18.63,
+  "rps": 522.6,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "a3fb3d9d",
+  "date": "2026-09-21T22:48:51.981Z",
+  "seedProfile": "commerce-2000p-6000o",
+  "note": "key=product, super_admin."
+}

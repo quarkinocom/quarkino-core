@@ -1,0 +1,400 @@
+/**
+ * S3-backed {@link MediaStorage} for Contabo's S3-compatible object store.
+ *
+ * Contabo requires path-style addressing and a custom endpoint/region, so this
+ * is a plain AWS SDK v3 `S3Client` configured from our own env — no bucket URL
+ * structure leaks above the interface.
+ */
+import type { Readable } from "node:stream";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+  type S3ClientConfig,
+} from "@aws-sdk/client-s3";
+import { createPresignedPost, type PresignedPostOptions } from "@aws-sdk/s3-presigned-post";
+import { requireEnv } from "../../config/load-env.js";
+import { contentKey, extFromMimeSafe, joinPublicUrl } from "./keys.js";
+import { createLocalStorage, readLocalConfigFromEnv } from "./local-storage.js";
+import { resolveStorageMode } from "./storage-mode.js";
+import { findStorageTarget, TARGET_ENV_PREFIX } from "./targets.js";
+import {
+  IMMUTABLE_CACHE_CONTROL,
+  type MediaStorage,
+  type ObjectHead,
+  type PutInput,
+  type PutStreamInput,
+  type UploadGrant,
+  type UploadGrantInput,
+} from "./media-storage.js";
+
+export interface S3StorageConfig {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  forcePathStyle: boolean;
+  /** Public prefix objects are served from, e.g. `https://…/<account>:<bucket>`. */
+  publicBaseUrl: string;
+  /**
+   * Where a browser POSTs a presigned upload, when it is not the URL the SDK
+   * computes. See {@link uploadUrlFor} — this exists because on Contabo the
+   * SDK's URL is refused for every request, valid ones included.
+   */
+  uploadUrl?: string;
+}
+
+/**
+ * The address a presigned POST is actually sent to.
+ *
+ * `createPresignedPost` builds its URL from the endpoint and the bucket NAME —
+ * `https://eu2.contabostorage.com/quarkino-core-dev` under path style. Contabo
+ * addresses a bucket by `<account>:<bucket>`, and its gateway answers that URL
+ * with `401 {"message":"Unauthorized"}` — a JSON body, not an S3 error — for
+ * **every** post, including one that satisfies every condition.
+ *
+ * That is worth stating plainly because of how it fails: a suite that checks
+ * "an over-sized post is refused" passes against a URL that refuses
+ * everything. The evidence that the conditions are enforced is the
+ * DISCRIMINATION between them, which is why the live test asserts the accepted
+ * case and the stored length as well as the four refusals, and why it asserts
+ * the S3 error CODES (`EntityTooLarge`, `EntityTooSmall`, `AccessDenied`)
+ * rather than merely "not 2xx".
+ *
+ * Measured against `eu2.contabostorage.com`, 2026-09-05, posting to
+ * `<endpoint>/<account>:<bucket>`: over-size `400 EntityTooLarge`, under-size
+ * `400 EntityTooSmall`, wrong type `403 AccessDenied`, moved key `403
+ * AccessDenied` with nothing written at either key, expired `403 AccessDenied`,
+ * valid `204` with the stored length matching the body.
+ *
+ * The default is derived rather than configured because the bucket's own URL is
+ * what `publicBaseUrl` already is whenever objects are served straight from the
+ * store — the same `<endpoint>/<account>:<bucket>`. When it is NOT (a CDN in
+ * front, a different host), there is nothing to derive from and the SDK's URL
+ * is the honest answer; a deployment that needs a third address sets
+ * `S3_UPLOAD_URL` and says so.
+ */
+export function uploadUrlFor(
+  config: Pick<S3StorageConfig, "endpoint" | "publicBaseUrl" | "uploadUrl">,
+): string | undefined {
+  if (config.uploadUrl) return config.uploadUrl;
+  const origin = originOf(config.endpoint);
+  // Same host as the S3 API ⇒ this IS the bucket's path-style URL, and the
+  // extra path segment is exactly the addressing the SDK does not know about.
+  return origin && originOf(config.publicBaseUrl) === origin ? config.publicBaseUrl : undefined;
+}
+
+function originOf(value: string): string | undefined {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+export function createS3Storage(config: S3StorageConfig): MediaStorage {
+  const client = new S3Client({
+    endpoint: config.endpoint,
+    region: config.region,
+    forcePathStyle: config.forcePathStyle,
+    credentials: {
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+    },
+  } satisfies S3ClientConfig);
+
+  return {
+    async put({ body, contentType, key, cacheControl }: PutInput): Promise<string> {
+      const objectKey = key ?? contentKey(body, extFromMimeSafe(contentType));
+      await client.send(
+        new PutObjectCommand({
+          Bucket: config.bucket,
+          Key: objectKey,
+          Body: body,
+          ContentType: contentType,
+          CacheControl: cacheControl ?? IMMUTABLE_CACHE_CONTROL,
+        }),
+      );
+      return objectKey;
+    },
+
+    async putStream({
+      body,
+      contentType,
+      key,
+      cacheControl,
+      contentLength,
+    }: PutStreamInput): Promise<string> {
+      await client.send(
+        new PutObjectCommand({
+          Bucket: config.bucket,
+          Key: key,
+          Body: body,
+          ContentType: contentType,
+          CacheControl: cacheControl ?? IMMUTABLE_CACHE_CONTROL,
+          // S3 cannot sign a body of unknown length without buffering it, so
+          // the caller's own stat is what keeps this a single PUT. Omitting it
+          // is legal and makes the SDK read the stream into memory first,
+          // which is exactly what this method exists to avoid.
+          ...(contentLength === undefined ? {} : { ContentLength: contentLength }),
+        }),
+      );
+      return key;
+    },
+
+    async getObject(key: string) {
+      const res = await client.send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
+      return {
+        body: res.Body as Readable,
+        contentType: res.ContentType,
+        contentLength: res.ContentLength,
+      };
+    },
+
+    async delete(key: string): Promise<void> {
+      // S3 DeleteObject is idempotent — deleting a missing key succeeds — so no
+      // existence check is needed.
+      await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
+    },
+
+    publicUrl(key: string): string {
+      return joinPublicUrl(config.publicBaseUrl, key);
+    },
+
+    async createUploadGrant({
+      key,
+      minBytes,
+      maxBytes,
+      contentTypePrefix,
+      expiresInSeconds,
+    }: UploadGrantInput): Promise<UploadGrant> {
+      // A presigned POST, never a presigned PUT (D60.1). A PUT URL pins bucket,
+      // key and expiry and NOTHING about the body — the holder decides the size
+      // and the type of whatever lands. These conditions are evaluated by S3
+      // before it accepts a byte, which is the only reading of "enforced by
+      // storage" that survives contact with a client that lies.
+      const conditions: NonNullable<PresignedPostOptions["Conditions"]> = [
+        ["content-length-range", minBytes, maxBytes],
+      ];
+      // Absent for an empty policy allow-list, which documents itself as "no
+      // constraint of this sort" — see `UploadGrantInput.contentTypePrefix`.
+      if (contentTypePrefix !== undefined) {
+        conditions.push(["starts-with", "$Content-Type", contentTypePrefix]);
+      }
+      const { url, fields } = await createPresignedPost(client, {
+        Bucket: config.bucket,
+        Key: key,
+        Conditions: conditions,
+        Expires: expiresInSeconds,
+      });
+      return {
+        // The SDK's URL only when nothing better is derivable — see
+        // `uploadUrlFor` for why it is wrong on the provider we run on.
+        url: uploadUrlFor(config) ?? url,
+        fields,
+        key,
+        expiresAt: new Date(Date.now() + expiresInSeconds * 1000),
+      };
+    },
+
+    async headObject(key: string): Promise<ObjectHead | null> {
+      try {
+        const res = await client.send(new HeadObjectCommand({ Bucket: config.bucket, Key: key }));
+        return {
+          contentLength: res.ContentLength ?? 0,
+          contentType: res.ContentType,
+          etag: res.ETag,
+        };
+      } catch (error) {
+        // A missing key is an ANSWER, not a failure: "nothing was uploaded" is
+        // the ordinary outcome of a grant nobody used. S3 reports it as a 404
+        // `NotFound`/`NoSuchKey`; anything else — a credential problem, a
+        // network fault — is a real error and must not be flattened into
+        // "the object is not there", which would let the sweep read an outage
+        // as a bucket full of nothing.
+        if (isNotFound(error)) return null;
+        throw error;
+      }
+    },
+  };
+}
+
+/**
+ * Whether an S3 error means "no such object" rather than "could not ask".
+ *
+ * Read from the HTTP status as well as the name because the two SDK paths
+ * differ: `HeadObject` has no response body to carry an error code, so v3
+ * surfaces a bare `NotFound` with a 404, while `GetObject` gives `NoSuchKey`.
+ */
+function isNotFound(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const candidate = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+  return (
+    candidate.$metadata?.httpStatusCode === 404 ||
+    candidate.name === "NotFound" ||
+    candidate.name === "NoSuchKey"
+  );
+}
+
+/** Env keys the storage layer needs; used both to read and to assert config. */
+export const S3_ENV_KEYS = [
+  "S3_ENDPOINT",
+  "S3_REGION",
+  "S3_BUCKET",
+  "S3_ACCESS_KEY_ID",
+  "S3_SECRET_ACCESS_KEY",
+  "S3_PUBLIC_BASE_URL",
+] as const;
+
+/** Read the S3 config from the environment, failing fast on any missing value. */
+export function readS3ConfigFromEnv(): S3StorageConfig {
+  return {
+    endpoint: requireEnv("S3_ENDPOINT"),
+    region: requireEnv("S3_REGION"),
+    bucket: requireEnv("S3_BUCKET"),
+    accessKeyId: requireEnv("S3_ACCESS_KEY_ID"),
+    secretAccessKey: requireEnv("S3_SECRET_ACCESS_KEY"),
+    // Defaults to path-style (Contabo's requirement); opt out only explicitly.
+    forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
+    publicBaseUrl: requireEnv("S3_PUBLIC_BASE_URL"),
+    // Optional, and deliberately not in `S3_ENV_KEYS`: an instance whose public
+    // URL is the bucket's own needs no value here, which is every instance we
+    // run today.
+    ...(process.env.S3_UPLOAD_URL ? { uploadUrl: process.env.S3_UPLOAD_URL } : {}),
+  };
+}
+
+/**
+ * Boot-time guard: in production every S3 var must be present, so a
+ * misconfigured deploy fails fast instead of accepting uploads it can't store.
+ * `env` is the record to check (usually `process.env`).
+ */
+export function assertMediaStorageConfigured(env: Record<string, string | undefined>): void {
+  // Each shape asserts what IT needs, and nothing the other needs (M60 T60.7).
+  // Demanding the S3 variables of an instance that deliberately has no bucket
+  // would make the in-process shape impossible to boot — the same failure as a
+  // silent fallback, arriving as a refusal instead of as a lie.
+  if (resolveStorageMode(env) === "in_process") {
+    if (!env.MEDIA_LOCAL_ROOT) {
+      throw new Error(
+        "MEDIA_STORAGE_MODE=in_process needs MEDIA_LOCAL_ROOT: the directory objects live under. " +
+          "It is required rather than defaulted because a default inside the working directory " +
+          "would put a production library somewhere a redeploy removes.",
+      );
+    }
+    return;
+  }
+  const missing = S3_ENV_KEYS.filter((key) => !env[key]);
+  if (missing.length > 0) {
+    throw new Error(`Missing required S3 configuration in production: ${missing.join(", ")}`);
+  }
+}
+
+let cached: MediaStorage | undefined;
+
+/**
+ * The process-wide storage singleton, and the ONE place the deployment shape is
+ * chosen (M60 T60.7 AC 3).
+ *
+ * ## Why the accessor did not move when it grew a branch
+ *
+ * This file is named for one driver and now builds either. Moving the accessor
+ * to a neutrally-named module would rewrite one import line in forty-six files
+ * — twenty-one under `src/` and twenty-five test files belonging to four other
+ * milestones being written concurrently — for no behavioural change. What AC 3
+ * actually asks is that the DECISION be written once, and
+ * `test/unit/storage-mode.test.ts` pins that by deriving the set of files that
+ * construct a driver from the source rather than by listing it.
+ *
+ * ## There is no fallback here, deliberately (AC 5)
+ *
+ * Nothing catches a storage failure and reaches for the other driver — the
+ * guard asserts the absence of `try` and `catch` in this function, because the
+ * absence of code is what is being promised. An instance configured for
+ * `direct` whose bucket is unreachable fails loudly and keeps failing. A silent
+ * fallback is how a deployment comes to believe it has been using object
+ * storage for a year while the objects sit on a disk nobody backs up: the
+ * uploads work, the dashboard is green, and the discovery is a restore that
+ * finds nothing.
+ */
+export function getMediaStorage(): MediaStorage {
+  cached ??=
+    resolveStorageMode() === "in_process"
+      ? createLocalStorage(readLocalConfigFromEnv())
+      : createS3Storage(readS3ConfigFromEnv());
+  return cached;
+}
+
+/** Drivers for named targets, one per target. See {@link storageForTarget}. */
+const byTarget = new Map<string, MediaStorage>();
+
+/**
+ * The driver for a named target, or the default when the name is null (M60 T60.9).
+ *
+ * ## This is the resolution point, and there is only one
+ *
+ * T60.9's target state is that resolution happens where `getMediaStorage()` is
+ * called today, so no call site learns about it. That is what this function is:
+ * a call site that used to write `getMediaStorage()` now writes
+ * `storageForTarget(asset.storageTarget)` and is otherwise unchanged. It does
+ * not know what a target is, only that a row carries one.
+ *
+ * ## Null is the DEFAULT, not "unknown"
+ *
+ * Every asset written before this task has `storageTarget = null`, and null
+ * resolves here to exactly the driver they were written through (AC 3). That is
+ * why the column is nullable rather than defaulted to a string: a backfilled
+ * `"default"` would be a claim about where old objects are, and the honest
+ * statement is that they are wherever the unnamed configuration pointed when
+ * they were written — which is what null means and what this returns.
+ *
+ * ## Mocking this in a test
+ *
+ * A `vi.mock` of this module that overrides only `getMediaStorage` does NOT
+ * stub an asset path. `storageForTarget(null)` calls the module's own binding,
+ * and that call never leaves the module for a mock to intercept. Three suites
+ * discovered this the loud way when targets landed; each now hands the SAME
+ * fake back from both accessors, which is also the honest shape — there is one
+ * driver, reached two ways.
+ *
+ * ## An unconfigured name throws, and that is the second line of defence
+ *
+ * A policy naming an unconfigured target is refused at CONFIGURATION time
+ * (AC 2), so reaching here with an unknown name means the environment changed
+ * under rows that already exist — a target removed from the deployment while
+ * assets still live in it. Throwing names the target and the fix. Returning the
+ * default instead would send a private document to the public bucket, quietly,
+ * which is the failure this whole task exists to make impossible.
+ */
+export function storageForTarget(target: string | null | undefined): MediaStorage {
+  if (!target) return getMediaStorage();
+  const existing = byTarget.get(target);
+  if (existing) return existing;
+  const configured = findStorageTarget(target);
+  if (!configured) {
+    throw new Error(
+      `No storage target named "${target}" is configured, but a row points at it. Restore its ` +
+        `${TARGET_ENV_PREFIX}${target.toUpperCase()}_* configuration, or migrate the objects ` +
+        `that live there. Nothing falls back to the default bucket: a private policy's objects ` +
+        `must not silently move to a public one.`,
+    );
+  }
+  const driver = createS3Storage(configured.config);
+  byTarget.set(target, driver);
+  return driver;
+}
+
+/**
+ * Forget the memoised driver.
+ *
+ * For a test that changes the mode between cases. Production never calls it:
+ * the shape is a fact about the machine and does not change while the process
+ * runs.
+ */
+export function resetMediaStorage(): void {
+  cached = undefined;
+  byTarget.clear();
+}

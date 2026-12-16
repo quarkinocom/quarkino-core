@@ -1,0 +1,887 @@
+{
+  "$schema": "../../../recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "corporate-site",
+  "version": "1.0.0",
+  "title": "Corporate site",
+  "description": "A small company site: pages composed of blocks, a blog with categories and tags, a header and a footer, their menus, and a contact form. Every word is a placeholder to replace.",
+  "requires": { "modules": ["content"] },
+  "inputs": {
+    "siteName": {
+      "type": "string",
+      "description": "The site's name: the site title, the header's brand name and the footer's copyright line.",
+      "default": "Example Company"
+    }
+  },
+  "steps": [
+    {
+      "key": "site-title",
+      "kind": "setting",
+      "data": { "key": "site_title", "value": "{{inputs.siteName}}" }
+    },
+    {
+      "key": "site-description",
+      "kind": "setting",
+      "data": {
+        "key": "seo_default_description",
+        "value": "{{inputs.siteName}}: sample pages, a blog and a contact form, ready to be replaced with your own."
+      }
+    },
+    {
+      "key": "site-tagline",
+      "kind": "setting",
+      "data": { "key": "tagline", "value": "Clear work, done well." }
+    },
+    {
+      "key": "site-logo",
+      "kind": "setting",
+      "data": { "key": "logo", "value": { "asset": "logo" } }
+    },
+    {
+      "key": "site-favicon",
+      "kind": "setting",
+      "data": { "key": "favicon", "value": { "asset": "logo" } }
+    },
+    {
+      "key": "site-share-image",
+      "kind": "setting",
+      "data": { "key": "og_image", "value": { "asset": "hero" } }
+    },
+    {
+      "key": "contact-email",
+      "kind": "setting",
+      "data": { "key": "contact_email", "value": "hello@example.com" }
+    },
+    {
+      "key": "copyright",
+      "kind": "setting",
+      "data": { "key": "copyright_text", "value": "© {{inputs.siteName}}. All rights reserved." }
+    },
+    {
+      "key": "social-instagram",
+      "kind": "setting",
+      "data": { "key": "instagram_url", "value": "https://www.example.com/social/instagram" }
+    },
+    {
+      "key": "social-tiktok",
+      "kind": "setting",
+      "data": { "key": "tiktok_url", "value": "https://www.example.com/social/tiktok" }
+    },
+    {
+      "key": "social-pinterest",
+      "kind": "setting",
+      "data": { "key": "pinterest_url", "value": "https://www.example.com/social/pinterest" }
+    },
+    {
+      "key": "field-overline",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "overline", "label": "Overline", "type": "TEXT" }
+    },
+    {
+      "key": "field-headline",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "headline", "label": "Headline", "type": "TEXT" }
+    },
+    {
+      "key": "field-headline-line-1",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "headline_line_1",
+        "label": "Headline line 1",
+        "type": "TEXT"
+      }
+    },
+    {
+      "key": "field-headline-line-2",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "headline_line_2",
+        "label": "Headline line 2",
+        "type": "TEXT"
+      }
+    },
+    {
+      "key": "field-subtitle",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "subtitle", "label": "Subtitle", "type": "TEXT" }
+    },
+    {
+      "key": "field-description",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "description", "label": "Description", "type": "TEXT" }
+    },
+    {
+      "key": "field-heading",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "heading", "label": "Heading", "type": "TEXT" }
+    },
+    {
+      "key": "field-link-text",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "link_text", "label": "Link text", "type": "TEXT" }
+    },
+    {
+      "key": "field-view-all-label",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "view_all_label",
+        "label": "View-all label",
+        "type": "TEXT"
+      }
+    },
+    {
+      "key": "field-badge-label",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "badge_label", "label": "Badge label", "type": "TEXT" }
+    },
+    {
+      "key": "field-button-label",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "button_label", "label": "Button label", "type": "TEXT" }
+    },
+    {
+      "key": "field-menu-label",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "menu_label", "label": "Menu label", "type": "TEXT" }
+    },
+    {
+      "key": "field-brand-name",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "brand_name", "label": "Brand name", "type": "TEXT" }
+    },
+    {
+      "key": "field-newsletter-title",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "newsletter_title",
+        "label": "Newsletter title",
+        "type": "TEXT"
+      }
+    },
+    {
+      "key": "field-newsletter-description",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "newsletter_description",
+        "label": "Newsletter description",
+        "type": "TEXT"
+      }
+    },
+    {
+      "key": "field-email-placeholder",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "email_placeholder",
+        "label": "Email placeholder",
+        "type": "TEXT"
+      }
+    },
+    {
+      "key": "field-social-title",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "social_title", "label": "Social title", "type": "TEXT" }
+    },
+    {
+      "key": "field-copyright-text",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "copyright_text",
+        "label": "Copyright text",
+        "type": "TEXT"
+      }
+    },
+    {
+      "key": "field-cta-label",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "cta_label", "label": "CTA label", "type": "TEXT" }
+    },
+    {
+      "key": "field-excerpt",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "excerpt", "label": "Excerpt", "type": "TEXT" }
+    },
+    {
+      "key": "field-category",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "category", "label": "Category", "type": "TEXT" }
+    },
+    {
+      "key": "field-link-url",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "link_url", "label": "Link URL", "type": "URL" }
+    },
+    {
+      "key": "field-button-url",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "button_url", "label": "Button URL", "type": "URL" }
+    },
+    {
+      "key": "field-instagram-url",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "instagram_url", "label": "Instagram URL", "type": "URL" }
+    },
+    {
+      "key": "field-tiktok-url",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "tiktok_url", "label": "TikTok URL", "type": "URL" }
+    },
+    {
+      "key": "field-pinterest-url",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "pinterest_url", "label": "Pinterest URL", "type": "URL" }
+    },
+    {
+      "key": "field-image",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "image", "label": "Image", "type": "IMAGE" }
+    },
+    {
+      "key": "field-logo",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "logo", "label": "Logo", "type": "IMAGE" }
+    },
+    {
+      "key": "field-left-image",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "left_image", "label": "Left image", "type": "IMAGE" }
+    },
+    {
+      "key": "field-right-image",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "right_image", "label": "Right image", "type": "IMAGE" }
+    },
+    {
+      "key": "field-cover",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "cover", "label": "Cover image", "type": "IMAGE" }
+    },
+    {
+      "key": "field-body",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "body", "label": "Body", "type": "RICHTEXT" }
+    },
+    {
+      "key": "field-published-date",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "published_date",
+        "label": "Published date",
+        "type": "DATE"
+      }
+    },
+    {
+      "key": "field-hero-slides",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "hero_slides",
+        "label": "Hero slides",
+        "type": "GROUP",
+        "config": {
+          "subFields": [
+            { "key": "overline", "type": "TEXT" },
+            { "key": "headline_line_1", "type": "TEXT" },
+            { "key": "headline_line_2", "type": "TEXT" },
+            { "key": "headline_accent", "type": "TEXT" },
+            { "key": "subtitle", "type": "TEXT" },
+            { "key": "image", "type": "IMAGE" },
+            { "key": "logo", "type": "IMAGE" }
+          ]
+        }
+      }
+    },
+    {
+      "key": "field-nav-items",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "nav_items",
+        "label": "Navigation items",
+        "type": "GROUP",
+        "config": {
+          "subFields": [
+            { "key": "label", "type": "TEXT", "required": true },
+            { "key": "href", "type": "TEXT", "required": true }
+          ]
+        }
+      }
+    },
+    {
+      "key": "field-footer-columns",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "footer_columns",
+        "label": "Footer columns",
+        "type": "GROUP",
+        "config": {
+          "subFields": [
+            { "key": "title", "type": "TEXT", "required": true },
+            {
+              "key": "links",
+              "type": "GROUP",
+              "config": {
+                "subFields": [
+                  { "key": "label", "type": "TEXT", "required": true },
+                  { "key": "url", "type": "URL", "required": true }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "type-header",
+      "kind": "contentType",
+      "data": {
+        "key": "header",
+        "name": "Header",
+        "kind": "SINGLETON",
+        "fields": [
+          { "field": "menu_label" },
+          { "field": "brand_name" },
+          { "field": "logo" },
+          { "field": "nav_items" }
+        ]
+      }
+    },
+    {
+      "key": "type-footer",
+      "kind": "contentType",
+      "data": {
+        "key": "footer",
+        "name": "Footer",
+        "kind": "SINGLETON",
+        "fields": [
+          { "field": "footer_columns" },
+          { "field": "newsletter_title" },
+          { "field": "newsletter_description" },
+          { "field": "social_title" },
+          { "field": "instagram_url" },
+          { "field": "tiktok_url" },
+          { "field": "pinterest_url" },
+          { "field": "copyright_text" }
+        ]
+      }
+    },
+    {
+      "key": "type-landing",
+      "kind": "contentType",
+      "data": {
+        "key": "landing",
+        "name": "Landing",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": []
+      }
+    },
+    {
+      "key": "type-page",
+      "kind": "contentType",
+      "data": {
+        "key": "page",
+        "name": "Page",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": []
+      }
+    },
+    {
+      "key": "type-blog-post",
+      "kind": "contentType",
+      "data": {
+        "key": "blog-post",
+        "name": "Blog post",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [
+          { "field": "excerpt" },
+          { "field": "body" },
+          { "field": "cover" },
+          { "field": "category" },
+          { "field": "published_date" }
+        ]
+      }
+    },
+    {
+      "key": "type-hero",
+      "kind": "contentType",
+      "data": {
+        "key": "hero",
+        "name": "Hero",
+        "kind": "BLOCK",
+        "fields": [{ "field": "hero_slides" }]
+      }
+    },
+    {
+      "key": "type-philosophy-section",
+      "kind": "contentType",
+      "data": {
+        "key": "philosophy_section",
+        "name": "Philosophy section",
+        "kind": "BLOCK",
+        "fields": [
+          { "field": "subtitle" },
+          { "field": "heading" },
+          { "field": "description" },
+          { "field": "link_text" },
+          { "field": "link_url" },
+          { "field": "left_image" },
+          { "field": "right_image" }
+        ]
+      }
+    },
+    {
+      "key": "type-collection-section",
+      "kind": "contentType",
+      "data": {
+        "key": "collection_section",
+        "name": "Collection section",
+        "kind": "BLOCK",
+        "fields": [
+          { "field": "overline" },
+          { "field": "heading" },
+          { "field": "view_all_label" },
+          { "field": "badge_label" }
+        ]
+      }
+    },
+    {
+      "key": "type-quality-section",
+      "kind": "contentType",
+      "data": {
+        "key": "quality_section",
+        "name": "Quality section",
+        "kind": "BLOCK",
+        "fields": [
+          { "field": "overline" },
+          { "field": "headline" },
+          { "field": "description" },
+          { "field": "button_label" },
+          { "field": "button_url" },
+          { "field": "image" }
+        ]
+      }
+    },
+    {
+      "key": "type-journal-hero",
+      "kind": "contentType",
+      "data": {
+        "key": "journal_hero",
+        "name": "Journal hero",
+        "kind": "BLOCK",
+        "fields": [
+          { "field": "overline" },
+          { "field": "headline_line_1" },
+          { "field": "headline_line_2" },
+          { "field": "description" },
+          { "field": "cta_label" },
+          { "field": "image" },
+          { "field": "logo" }
+        ]
+      }
+    },
+    {
+      "key": "type-journal-newsletter",
+      "kind": "contentType",
+      "data": {
+        "key": "journal_newsletter",
+        "name": "Journal newsletter",
+        "kind": "BLOCK",
+        "fields": [
+          { "field": "overline" },
+          { "field": "headline" },
+          { "field": "description" },
+          { "field": "email_placeholder" },
+          { "field": "button_label" }
+        ]
+      }
+    },
+    {
+      "key": "taxonomy-blog-category",
+      "kind": "taxonomy",
+      "data": {
+        "key": "blog_category",
+        "name": "Blog category",
+        "hierarchical": true,
+        "contentTypes": ["blog-post"]
+      }
+    },
+    {
+      "key": "term-guides",
+      "kind": "term",
+      "data": { "taxonomy": "blog_category", "slug": "guides", "name": "Guides" }
+    },
+    {
+      "key": "term-getting-started",
+      "kind": "term",
+      "data": {
+        "taxonomy": "blog_category",
+        "slug": "getting-started",
+        "name": "Getting started",
+        "parent": "guides"
+      }
+    },
+    {
+      "key": "term-how-we-work",
+      "kind": "term",
+      "data": {
+        "taxonomy": "blog_category",
+        "slug": "how-we-work",
+        "name": "How we work",
+        "parent": "guides"
+      }
+    },
+    {
+      "key": "term-news",
+      "kind": "term",
+      "data": { "taxonomy": "blog_category", "slug": "news", "name": "News" }
+    },
+    {
+      "key": "taxonomy-blog-tag",
+      "kind": "taxonomy",
+      "data": {
+        "key": "blog_tag",
+        "name": "Blog tag",
+        "hierarchical": false,
+        "contentTypes": ["blog-post"]
+      }
+    },
+    {
+      "key": "term-featured",
+      "kind": "term",
+      "data": { "taxonomy": "blog_tag", "slug": "featured", "name": "Featured" }
+    },
+    {
+      "key": "term-how-to",
+      "kind": "term",
+      "data": { "taxonomy": "blog_tag", "slug": "how-to", "name": "How-to" }
+    },
+    {
+      "key": "header",
+      "kind": "entry",
+      "data": {
+        "type": "header",
+        "slug": "header",
+        "title": "Site header",
+        "status": "PUBLISHED",
+        "data": {
+          "menu_label": "Menu",
+          "brand_name": "{{inputs.siteName}}",
+          "logo": { "asset": "logo" },
+          "nav_items": [
+            { "label": "Services", "href": "/services" },
+            { "label": "Journal", "href": "/journal" },
+            { "label": "Contact", "href": "/contact" }
+          ]
+        }
+      }
+    },
+    {
+      "key": "footer",
+      "kind": "entry",
+      "data": {
+        "type": "footer",
+        "slug": "footer",
+        "title": "Site footer",
+        "status": "PUBLISHED",
+        "data": {
+          "footer_columns": [
+            {
+              "title": "Explore",
+              "links": [
+                { "label": "Services", "url": "https://www.example.com/services" },
+                { "label": "Journal", "url": "https://www.example.com/journal" }
+              ]
+            },
+            {
+              "title": "Company",
+              "links": [
+                { "label": "About", "url": "https://www.example.com/about" },
+                { "label": "Contact", "url": "https://www.example.com/contact" }
+              ]
+            }
+          ],
+          "newsletter_title": "Join the newsletter",
+          "newsletter_description": "News and articles from {{inputs.siteName}}, now and then.",
+          "social_title": "Follow us",
+          "instagram_url": "https://www.example.com/social/instagram",
+          "tiktok_url": "https://www.example.com/social/tiktok",
+          "pinterest_url": "https://www.example.com/social/pinterest",
+          "copyright_text": "{{inputs.siteName}}. Sample content: replace it with your own."
+        }
+      }
+    },
+    {
+      "key": "page-home",
+      "kind": "entry",
+      "data": {
+        "type": "landing",
+        "slug": "home",
+        "title": "Home",
+        "status": "PUBLISHED",
+        "data": {},
+        "blocks": [
+          {
+            "type": "hero",
+            "data": {
+              "hero_slides": [
+                {
+                  "overline": "Welcome",
+                  "headline_line_1": "Clear work,",
+                  "headline_line_2": "done well,",
+                  "headline_accent": "and on time.",
+                  "subtitle": "Sample content: every page, menu and text here is a placeholder to replace.",
+                  "image": { "asset": "hero" },
+                  "logo": { "asset": "logo" }
+                }
+              ]
+            }
+          },
+          {
+            "type": "philosophy_section",
+            "data": {
+              "subtitle": "Our approach",
+              "heading": "Fewer, better things",
+              "description": "We agree the goal first, write down what done looks like, and check the work against it before we hand it over.",
+              "link_text": "About us",
+              "link_url": "https://www.example.com/about",
+              "left_image": { "asset": "hero" },
+              "right_image": { "asset": "hero" }
+            }
+          },
+          {
+            "type": "collection_section",
+            "data": {
+              "overline": "What we do",
+              "heading": "Featured work",
+              "view_all_label": "View all",
+              "badge_label": "New"
+            }
+          },
+          {
+            "type": "quality_section",
+            "data": {
+              "overline": "Support",
+              "headline": "Here when you need us",
+              "description": "Questions before, during or after a project get an answer within one working day.",
+              "button_label": "Contact us",
+              "button_url": "https://www.example.com/contact",
+              "image": { "asset": "hero" }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "page-journal",
+      "kind": "entry",
+      "data": {
+        "type": "page",
+        "slug": "journal",
+        "title": "Journal",
+        "status": "PUBLISHED",
+        "data": {},
+        "blocks": [
+          {
+            "type": "journal_hero",
+            "data": {
+              "overline": "Journal",
+              "headline_line_1": "Notes on",
+              "headline_line_2": "how we work",
+              "description": "Guides and news from the {{inputs.siteName}} team.",
+              "cta_label": "Read the latest",
+              "image": { "asset": "hero" },
+              "logo": { "asset": "logo" }
+            }
+          },
+          {
+            "type": "journal_newsletter",
+            "data": {
+              "overline": "Stay informed",
+              "headline": "The newsletter",
+              "description": "New articles, first.",
+              "email_placeholder": "Your email address",
+              "button_label": "Subscribe"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "page-about",
+      "kind": "entry",
+      "data": {
+        "type": "page",
+        "slug": "about",
+        "title": "About us",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "page-contact",
+      "kind": "entry",
+      "data": {
+        "type": "page",
+        "slug": "contact",
+        "title": "Contact",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "post-getting-started",
+      "kind": "entry",
+      "data": {
+        "type": "blog-post",
+        "slug": "getting-started",
+        "title": "Getting started",
+        "status": "PUBLISHED",
+        "data": {
+          "excerpt": "What to expect in the first week of working together.",
+          "body": "<p>Every project starts with a short call, a written goal and a date. This article walks through each.</p>",
+          "cover": { "asset": "hero" },
+          "category": "Guides",
+          "published_date": "2026-01-15"
+        },
+        "terms": ["blog_category/getting-started", "blog_tag/how-to"]
+      }
+    },
+    {
+      "key": "menu-header",
+      "kind": "menu",
+      "data": {
+        "slug": "header",
+        "name": "Header",
+        "location": "header",
+        "layout": "STANDARD",
+        "items": [
+          { "label": "Home", "href": "/" },
+          { "label": "Services", "href": "/services" },
+          { "label": "Work", "href": "/work" },
+          { "label": "Journal", "href": "/journal" },
+          { "label": "About", "href": "/about" },
+          { "label": "Contact", "href": "/contact" }
+        ]
+      }
+    },
+    {
+      "key": "menu-footer",
+      "kind": "menu",
+      "data": {
+        "slug": "footer",
+        "name": "Footer",
+        "location": "footer",
+        "layout": "MULTI_COLUMN",
+        "items": [
+          {
+            "label": "Explore",
+            "linkType": "NONE",
+            "config": { "columnIndex": 0 },
+            "children": [
+              { "label": "Services", "href": "/services" },
+              { "label": "Work", "href": "/work" }
+            ]
+          },
+          {
+            "label": "Company",
+            "linkType": "NONE",
+            "config": { "columnIndex": 1 },
+            "children": [
+              { "label": "About", "href": "/about" },
+              { "label": "Journal", "href": "/journal" },
+              { "label": "FAQ", "href": "/faq" }
+            ]
+          },
+          {
+            "label": "Support",
+            "linkType": "NONE",
+            "config": { "columnIndex": 2 },
+            "children": [
+              { "label": "Contact", "href": "/contact" },
+              { "label": "Help", "href": "/help" }
+            ]
+          },
+          {
+            "label": "Legal",
+            "linkType": "NONE",
+            "config": { "columnIndex": 3 },
+            "children": [
+              { "label": "Terms", "href": "/terms" },
+              { "label": "Privacy", "href": "/privacy" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "form-field-full-name",
+      "kind": "formField",
+      "optional": true,
+      "data": {
+        "key": "full_name",
+        "label": "Full name",
+        "type": "TEXT",
+        "requiredByDefault": true,
+        "maxLength": 120
+      }
+    },
+    {
+      "key": "form-field-email",
+      "kind": "formField",
+      "optional": true,
+      "data": {
+        "key": "email",
+        "label": "Email address",
+        "type": "EMAIL",
+        "requiredByDefault": true
+      }
+    },
+    {
+      "key": "form-field-phone",
+      "kind": "formField",
+      "optional": true,
+      "data": { "key": "phone", "label": "Phone number", "type": "PHONE" }
+    },
+    {
+      "key": "form-field-message",
+      "kind": "formField",
+      "optional": true,
+      "data": {
+        "key": "message",
+        "label": "Message",
+        "type": "TEXTAREA",
+        "maxLength": 2000,
+        "placeholder": "How can we help?"
+      }
+    },
+    {
+      "key": "form-contact",
+      "kind": "form",
+      "optional": true,
+      "data": {
+        "slug": "contact-us",
+        "title": "Contact us",
+        "status": "PUBLISHED",
+        "ackHeadline": "Thank you for getting in touch",
+        "ackBody": "We have your message and will reply shortly.",
+        "fields": [
+          { "field": "full_name", "required": true },
+          { "field": "email", "required": true },
+          { "field": "phone", "required": false },
+          { "field": "message", "required": true }
+        ]
+      }
+    }
+  ]
+}

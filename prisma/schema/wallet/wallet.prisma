@@ -1,0 +1,303 @@
+// --- Customer wallet / store credit (M29 T29.17) ---------------------------
+// A person may hold SEVERAL wallets, each for a purpose and a currency (the
+// Quark model, generalised). The owner is modelled polymorphically so an
+// organisation can own a wallet later without a ledger migration; today only
+// USER is issued. Money safety rests on three rules the schema encodes: the
+// `WalletLedgerEntry` table is append-only (no update path exists), every
+// mutation carries a unique `idempotencyKey` so a retry can never double-charge,
+// and `balanceMinor` is a materialised cache that the service cross-checks
+// against the ledger sum on every write. `WalletHold` blocks part of the
+// balance without spending it; a settle turns a hold into a DEBIT, a release
+// frees it. A transfer is a DEBIT/CREDIT pair sharing a `transferId`.
+
+enum WalletOwnerType {
+  USER
+  // ORGANIZATION reserved — organizations exist (M33) but do not own wallets yet.
+
+  @@map("wallet_owner_type")
+}
+
+enum WalletStatus {
+  ACTIVE
+  FROZEN // no spend or transfer; credits (e.g. a refund) still land
+
+  @@map("wallet_status")
+}
+
+enum WalletDirection {
+  CREDIT // money in  (+balance)
+  DEBIT // money out (−balance)
+
+  @@map("wallet_direction")
+}
+
+enum WalletEntryKind {
+  ADMIN_ADJUST
+  ORDER_PAYMENT
+  ORDER_REFUND
+  CASHBACK
+  DEPOSIT
+  TRANSFER
+
+  @@map("wallet_entry_kind")
+}
+
+enum WalletHoldStatus {
+  ACTIVE
+  RELEASED // freed without spending
+  SETTLED // converted into a DEBIT
+
+  @@map("wallet_hold_status")
+}
+
+enum WalletDepositStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  /// Its receipt was credited on another deposit of the same person (M80 T80.5): closed, and worth nothing.
+  SUPERSEDED
+  /// Credited, and later taken back because the purchase was refunded (M80 T80.5).
+  REVERSED
+
+  @@map("wallet_deposit_status")
+}
+
+model Wallet {
+  id           String          @id @default(cuid())
+  ownerType    WalletOwnerType @default(USER) @map("owner_type")
+  ownerUserId  String?         @map("owner_user_id")
+  owner        User?           @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  /// A stable, per-owner code (e.g. "STORE-CREDIT"); unique within the owner.
+  code         String
+  title        String
+  /// Free-form purpose tag (store_credit, gift, refunds, …) — the owner's intent.
+  purpose      String?
+  /// Exactly one wallet per (owner, currency) is the default; enforced in code.
+  isDefault    Boolean         @default(false) @map("is_default")
+  currencyCode String          @map("currency_code")
+  currency     Currency        @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+  status       WalletStatus    @default(ACTIVE)
+  /// Materialised settled balance (Σ CREDIT − Σ DEBIT). The ledger is the truth;
+  /// the service asserts this equals the recomputed sum on every mutation.
+  balanceMinor Int             @default(0) @map("balance_minor")
+  // The entry that left `balanceMinor` (M80 T80.3). A write checks the counter
+  // against that entry's `balanceAfterMinor`, one row by its key, and sums the
+  // ledger only when the two disagree. A plain reference: the ledger is
+  // append-only, so the row it names is never removed.
+  lastEntryId  String?         @map("last_entry_id")
+
+  ledger   WalletLedgerEntry[]
+  holds    WalletHold[]
+  deposits WalletDeposit[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([ownerUserId, code])
+  @@index([ownerUserId, currencyCode])
+  @@map("wallets")
+}
+
+model WalletLedgerEntry {
+  id                   String          @id @default(cuid())
+  /// The number a person quotes for this entry (M80 T80.3): unique across the
+  /// instance, drawn from a sequence of the database's own, so it costs a write
+  /// nothing and needs no other module. A gap is a write that was rolled back,
+  /// and means nothing: this is a reference, not a fiscal series.
+  code                 Int?            @unique @default(autoincrement())
+  walletId             String          @map("wallet_id")
+  wallet               Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  direction            WalletDirection
+  /// Always positive; `direction` carries the sign.
+  amountMinor          Int             @map("amount_minor")
+  /// The six kinds 1.0 knew, as the enum that release reads. Written for those
+  /// six only, and null for a kind a module registered (M80 T80.3): what an
+  /// entry is, is `kindKey`. This column goes a release after 1.1 (expand and
+  /// contract, `docs/migrations.md`).
+  kind                 WalletEntryKind?
+  /// What the entry is: a key from the registry of entry kinds, which modules
+  /// add to (`walletEntryKinds`). Null only on a row the previous release wrote
+  /// after the upgrade and before a rollback was undone; read as `kind` then.
+  kindKey              String?         @map("kind_key")
+  reason               String?
+  /// Provenance — plain ids (no FK) so a scrubbed order/admin never orphans a row.
+  orderId              String?         @map("order_id")
+  /// The calling module's own record this entry is about: a type it names and
+  /// an id it owns. The wallet stores them and never follows them.
+  referenceType        String?         @map("reference_type")
+  referenceId          String?         @map("reference_id")
+  depositId            String?         @map("deposit_id")
+  transferId           String?         @map("transfer_id")
+  counterpartyWalletId String?         @map("counterparty_wallet_id")
+  adminId              String?         @map("admin_id")
+  /// On a cross-currency conversion leg (M29 T29.17e): the exact rate applied
+  /// (units of THIS leg's currency per 1 counterparty unit) and any fee charged
+  /// in the SOURCE currency's minor units, snapshotted so the conversion stays
+  /// explainable long after the live rate has moved.
+  exchangeRate         Decimal?        @map("exchange_rate") @db.Decimal(24, 10)
+  feeMinor             Int?            @map("fee_minor")
+  /// Idempotency: a repeated mutation with the same key writes NO second row.
+  idempotencyKey       String?         @unique @map("idempotency_key")
+  /// The wallet's balance once this entry is applied, written under the wallet
+  /// lock. Null only on a row the previous release wrote (see `kindKey`).
+  balanceAfterMinor    Int?            @map("balance_after_minor")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([walletId, createdAt])
+  @@index([walletId, code])
+  @@index([orderId])
+  @@index([transferId])
+  @@index([referenceType, referenceId])
+  @@map("wallet_ledger_entries")
+}
+
+model WalletHold {
+  id             String           @id @default(cuid())
+  walletId       String           @map("wallet_id")
+  wallet         Wallet           @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  /// Positive amount blocked while ACTIVE — reduces available, not balance.
+  amountMinor    Int              @map("amount_minor")
+  status         WalletHoldStatus @default(ACTIVE)
+  reason         String?
+  orderId        String?          @map("order_id")
+  /// What the hold is for, as on a ledger entry: the caller's type and id.
+  referenceType  String?          @map("reference_type")
+  referenceId    String?          @map("reference_id")
+  /// The kind its capture is written with, chosen when the hold is placed.
+  kindKey        String?          @map("kind_key")
+  /// The DEBIT entry a settle produced (audit link).
+  settledEntryId String?          @map("settled_entry_id")
+  idempotencyKey String?          @unique @map("idempotency_key")
+
+  createdAt  DateTime  @default(now()) @map("created_at")
+  resolvedAt DateTime? @map("resolved_at")
+  /// When the hold is given back if nobody has captured or released it (M80
+  /// T80.3): the answer to a caller that died between the two. Null for a hold
+  /// whose owner resolves it on its own clock, as an order does.
+  expiresAt  DateTime? @map("expires_at")
+
+  @@index([walletId, status])
+  @@index([orderId])
+  @@index([referenceType, referenceId])
+  @@index([status, expiresAt])
+  @@map("wallet_holds")
+}
+
+model WalletDeposit {
+  id              String              @id @default(cuid())
+  walletId        String              @map("wallet_id")
+  wallet          Wallet              @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  amountMinor     Int                 @map("amount_minor")
+  currencyCode    String              @map("currency_code")
+  status          WalletDepositStatus @default(PENDING)
+  /// The Stripe PaymentIntent funding this top-up.
+  paymentIntentId String?             @unique @map("payment_intent_id")
+  /// The CREDIT entry created when it was paid (idempotency link).
+  creditedEntryId String?             @map("credited_entry_id")
+  reason          String?
+  idempotencyKey  String?             @unique @map("idempotency_key")
+
+  // --- a top-up bought as a product, confirmed by a receipt (M80 T80.5) -----
+
+  /// The product this deposit buys. Null for a deposit of a free amount.
+  productId          String?             @map("product_id")
+  product            WalletTopUpProduct? @relation(fields: [productId], references: [id], onDelete: Restrict)
+  /// The receipt provider the product named when the deposit was opened. Kept on the deposit: a product edited later does not change who verifies a purchase already started.
+  receiptProviderKey String?             @map("receipt_provider_key")
+  /// An opaque value the client hands to the store with the purchase, and the store hands back inside the receipt. It ties a receipt to the deposit it was bought for.
+  payload            String?             @unique
+  /// SHA-256 of the provider and its purchase id (the receipt itself where the provider gives none). UNIQUE: one purchase credits one deposit. The receipt is never stored.
+  receiptHash        String?             @unique @map("receipt_hash")
+  /// The provider's own id for the purchase, for an operator and for a refund the provider reports later.
+  providerPurchaseId String?             @map("provider_purchase_id")
+  /// The deposit this one's receipt was credited on, when it was closed as superseded.
+  supersededById     String?             @map("superseded_by_id")
+  /// The DEBIT entry that took the credit back when the purchase was refunded.
+  reversalEntryId    String?             @map("reversal_entry_id")
+  /// When the provider's refund was first acted on: reversed, or the wallet frozen because the balance no longer covered it. Set once, so ops is told once.
+  refundReportedAt   DateTime?           @map("refund_reported_at")
+  /// When the store last answered a re-check of this purchase (M80 T80.13). What orders the re-check, so every recent top-up is asked about in turn.
+  refundCheckedAt    DateTime?           @map("refund_checked_at")
+
+  // --- a top-up product paid for through a payment method (M81 T81.9) ------
+
+  /// What the buyer pays for a product's deposit, as the product priced it when the deposit was opened. A price edited later does not reach a deposit already open. Null for a deposit of a free amount, which is paid at `amountMinor`.
+  priceMinor        Int?    @map("price_minor")
+  /// The currency of `priceMinor`, which need not be the wallet's: what is paid and what is credited are separate (D81.7).
+  priceCurrencyCode String? @map("price_currency_code")
+
+  // --- what a purchase history shows of it (M81 T81.10) ---------------------
+
+  /// The product's key as it was when the deposit was opened. Kept on the deposit, as its price is: a history names what was bought, not what the product is called today. Null for a deposit of a free amount.
+  productKey       String? @map("product_key")
+  /// The product's title as it was, in the instance's default language.
+  productTitle     String? @map("product_title")
+  /// The payment method the deposit is being paid through, or the provider's key where the payer chose none: what the payments module said when it took the attempt. Null for a deposit bought at a store, and for one no payment was started for. A key and no relation: the method is the payments module's row.
+  paymentMethodKey String? @map("payment_method_key")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  paidAt    DateTime? @map("paid_at")
+
+  @@index([walletId, status])
+  @@index([receiptProviderKey, providerPurchaseId])
+  // The staff list reads every wallet's deposits newest first (M81 T81.10).
+  @@index([createdAt, id])
+  @@map("wallet_deposits")
+}
+
+/**
+ * A top-up a person can buy (M80 T80.5): a fixed amount of credit at a fixed
+ * price, sold at a store under that store's own product id, through a payment
+ * method the instance takes itself, or both (M81 T81.9, D81.7).
+ *
+ * An app store sells only fixed products, so a wallet topped up through one
+ * needs a list of them. `creditMinor` is what reaches the wallet, and it is the
+ * only number a deposit credits. `priceMinor` is what the buyer pays, in a
+ * currency of its own. At a store it is for the list and for reports: the price
+ * a store charges is the store's, and nothing is credited because of it. By a
+ * payment method it is what the payment is for, and what its confirmation is
+ * compared with.
+ */
+model WalletTopUpProduct {
+  id String @id @default(cuid())
+
+  /// What a client names the product by when it starts a deposit.
+  key String @unique
+
+  /// What a buyer reads on the list. Translatable (`walletTopUpProduct`). An instance that upgraded has its key here until an operator renames it.
+  title       String
+  description String?
+
+  /// What reaches the wallet, in the minor units of `currencyCode`.
+  creditMinor       Int    @map("credit_minor")
+  /// The currency of the credit: the currency of the wallet it can be bought into.
+  currencyCode      String @map("currency_code")
+  /// What the buyer pays, in the minor units of `priceCurrencyCode`.
+  priceMinor        Int    @map("price_minor")
+  /// The currency of the price, which need not be the credit's (M81 T81.9).
+  priceCurrencyCode String @map("price_currency_code")
+
+  /// The receipt provider that verifies a purchase of it at a store (`wallet.topUp.receiptProvider`). Null with `providerProductId`: not sold at a store.
+  providerKey       String? @map("provider_key")
+  /// The provider's own id for the product: a store's SKU.
+  providerProductId String? @map("provider_product_id")
+  /// Sold through a payment method the instance takes itself (`wallet.topUp.payment`). A product is sold at a store, by payment, or both.
+  soldByPayment     Boolean @default(false) @map("sold_by_payment")
+
+  /// `listed` or `unlisted`, checked in code. An unlisted product is absent from the public list and bought by its key like any other: a sale an operator arranges.
+  visibility String @default("listed")
+
+  sortOrder Int     @default(0) @map("sort_order")
+  /// Listed and buyable. A product is switched off, never deleted: deposits point at it.
+  enabled   Boolean @default(false)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  deposits WalletDeposit[]
+
+  @@index([enabled, priceMinor])
+  @@map("wallet_top_up_products")
+}

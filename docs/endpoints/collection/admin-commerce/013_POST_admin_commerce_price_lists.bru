@@ -1,0 +1,24 @@
+meta {
+  name: Create a price list
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/admin/commerce/price-lists
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/commerce/price-lists
+  Tier: authenticated-write · Auth: admin
+}

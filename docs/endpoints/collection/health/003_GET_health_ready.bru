@@ -1,0 +1,16 @@
+meta {
+  name: Readiness check (database + Redis)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/health/ready
+  body: none
+  auth: none
+}
+
+docs {
+  GET /health/ready
+  Tier: public-unauthenticated · Auth: public
+}

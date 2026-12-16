@@ -1,0 +1,20 @@
+meta {
+  name: Search places by name in any locale, each with its ancestor path
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/divisions/search
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/divisions/search
+  Tier: authenticated-read · Auth: admin
+}

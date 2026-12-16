@@ -1,0 +1,6 @@
+export async function listEntriesForAdmin(params: ListEntriesParams) {
+  return prisma.entry.findMany({
+    where: { status: params.status, ...whereForOrg("own_org", params.organizationId) },
+    orderBy: { createdAt: "desc" },
+  });
+}

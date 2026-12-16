@@ -1,0 +1,196 @@
+# The cart
+
+A person gathers pieces they may buy, sees what they cost now, and may keep them off the shelf for a while. It works before there is an account, so that deciding to buy does not start with a form.
+
+## Who, and what must be true first
+
+- **Visitor or customer.** Every route reads the session if there is one and works without it.
+- The `cart` switch is on.
+- A visitor's cart is named by the `cart_token` cookie (HttpOnly, 30 days; on a second storefront `cart_token-<key>`). A customer's cart is one per organisation; the storefront key of the request chooses the organisation [src/services/cart/cart-session.ts].
+- Sale rules of the product type: `reserve_enabled`, `reserve_ttl_hours` (48), `reserve_expiry_notice_hours` (6; 0 is off), `inventory_transitions_enabled` [src/services/cart/reservation.sale-panel.ts].
+- Pricing on, a price for the piece in the buyer's currency and customer group.
+
+Every answer is the whole basket, `private, no-store`.
+
+## The map
+
+```mermaid
+flowchart TD
+  A["First touch, even a read"] --> B["Cart made, cookie set"]
+  B --> C{"Add a piece"}
+  C -->|"on sale, has a price, not already in"| D["Line, quantity 1"]
+  C -->|"refused"| C
+  D --> E["Read: prices followed, dead lines dropped"]
+  E -->|"sold, retired, out of season"| F["removed"]
+  E -->|"price moved"| G["repriced, told once"]
+  D --> H{"Hold all pieces"}
+  H -->|"all free or ours"| I["Held until the end of the time"]
+  H -->|"any one taken"| J["Nothing held, piece not named"]
+  I -->|"time is up"| E
+  D -->|"line removed"| K["Line gone, hold stays"]
+  B -->|"sign in"| L["Guest cart merged into the account's"]
+  E --> M["Checkout"]
+```
+
+## Journeys
+
+### J1. A visitor puts a piece in the basket and looks at it
+
+**Where they are.** A product page ([browsing the shop](../09-catalogue/browsing-the-shop.md)), not signed in, no cookie.
+
+1. The header asks `GET /cart/` to show a number. That read makes a cart and a cookie. 200 with no lines.
+2. They choose a size. The page knows the variant's `id`.
+3. "Add to basket" → `POST /cart/lines` with `productId` and, for a product sold by variant, `productUnitId` → 201 with the basket. The quantity is always one; there is no field for it.
+4. The basket page reads `GET /cart/` again: lines with title, reference, price, the total, tax as the shop's own place would charge it (no address is known yet; the tax block is null when nothing is charged), `requiresShipping`, codes, and three lists of what the server changed by itself: `removed`, `repriced`, `couponsDropped`.
+5. They take one out → `DELETE /cart/lines/{productId}`; with `?productUnitId=` only that size, without it every line of the product. 200 with the basket.
+
+**Result.** A line with the price it was added at. Nothing is kept off the shelf: another buyer can still take the piece.
+
+**If, and else.**
+
+| What is different                                              | Answer                                                                                | What the person sees                          | What next                                                                                      |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Unpublished, or not in this storefront                         | 404 `cart.product_not_found`                                                          | "Not found"                                   | Back to the shop                                                                               |
+| Sold by variant, none named                                    | 422 `cart.variant_required` (field `productUnitId`)                                   | Error at the size picker                      | Choose one                                                                                     |
+| The variant is not on sale, or is another product's            | 404 `cart.product_not_found`                                                          | "Not found" for a product they are looking at | Reload the page                                                                                |
+| A physical piece not `in_stock`: reserved or sold              | 409 `cart.piece_no_longer_available`                                                  | "No longer available"                         | The [waitlist](../09-catalogue/back-in-stock-waitlist.md). It also means "you hold it": see J3 |
+| Before or after the sale window                                | 409 `cart.sale_not_started` / `cart.sale_ended` with the date                         | The date                                      | Come back                                                                                      |
+| Pricing is off                                                 | 422 `cart.pricing_disabled`                                                           | Error                                         | **Dead end** for a buyer                                                                       |
+| No price for this buyer                                        | 409 `cart.piece_unavailable_now`                                                      | "Unavailable now"                             | **Dead end**: nothing says it is the price that is missing                                     |
+| Another currency than the pieces already in                    | 422 `cart.currency_mismatch` with the currencies                                      | Both codes                                    | Empty the basket or leave this piece                                                           |
+| The sum no longer fits a whole number column                   | 422 of the money guard (field `productEntryId`)                                       | Error                                         | Fewer pieces                                                                                   |
+| A module refuses the line                                      | 422 with the module's own key                                                         | The module's words                            | As it says                                                                                     |
+| The module of this kind of line is off                         | 503                                                                                   | "Try later"                                   | **Dead end** until it is on; an existing line of that kind is dropped as `removed`             |
+| Already in the basket; second click; the first answer was lost | 409 `cart.piece_already_in_cart`                                                      | An error for something that worked            | Read the basket; a screen should treat this answer as success                                  |
+| Removing a line that is not there                              | 200, the basket                                                                       | Nothing changes                               | —                                                                                              |
+| A cookie of another shop, or of a cart that is gone            | 200, a new empty cart                                                                 | Empty basket                                  | —                                                                                              |
+| Cookies blocked                                                | 201, then an empty basket on the next read                                            | The piece disappears                          | **Dead end**: no route takes the cart any other way                                            |
+| The access token ran out                                       | 200 as a guest; a new guest cart                                                      | "My basket is empty"                          | Renew the session; the guest cart made meanwhile merges                                        |
+| A support visit that has ended                                 | 200 as a guest, with a new guest cart; the code's own comment says it must be refused | An empty basket                               | Seen as a product, 11                                                                          |
+| Both a cookie session and a bearer token                       | 400                                                                                   | Error                                         | The client sends one                                                                           |
+| Another language                                               | Titles and slugs are in the language of the entry that was added                      | A Persian page with an English line           | The client must look the sister entry up itself                                                |
+| Right to left                                                  | References and amounts are plain strings                                              | Mixed direction                               | The screen isolates them                                                                       |
+
+**What else changes.** The entry's own counters, if any, are not told (_unverified_). A cart left alone later brings an abandoned-basket reminder, which the checkout cancels [src/services/checkout/checkout.service.ts:544]. No audit row, no event.
+
+**Order and time.** Two first reads sent at once by a new visitor make two carts; the last cookie wins and the other is never reached. For a customer the pair `(userId, organizationId)` is unique, so one of two concurrent first touches meets the unique index (_unverified_ what it answers). The general ceiling on public routes is 100 a minute by default [src/config/rate-limit-tiers.ts].
+
+**Can it be taken back.** Yes, line by line. There is no "empty the basket".
+
+### J2. A buyer comes back a week later and the basket has changed
+
+**Where they are.** The basket page, from the same browser.
+
+1. `GET /cart/`. The server goes through the lines [src/services/cart/cart.service.ts:299]:
+   - unpublished, retired, or of a kind whose module is off → deleted, `removed` with that reason;
+   - sold → deleted, `removed` as `sold`;
+   - outside its sale window → deleted, `out_of_season`;
+   - **reserved** by somebody → kept, and nothing on the line says that checking out will fail;
+   - price moved → the line follows it, `repriced` with `fromMinor` and `toMinor`;
+   - no price now → the old price is kept;
+   - a code that no longer holds → taken off, `couponsDropped` with a sentence in the request's language.
+2. The page shows the three lists once. The second read has them empty: the read itself is the confirmation.
+
+**Result.** The basket is what it would cost now. The change is written by a GET.
+
+**If, and else.**
+
+| What is different                                     | Answer                     | What the person sees                               | What next                                                      |
+| ----------------------------------------------------- | -------------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
+| The header widget read it first and ignores the lists | 200, then 200 with nothing | A line vanished with no word                       | **Dead end** for the explanation: it cannot be asked for again |
+| Two tabs                                              | The first one is told      | The second tab keeps the old figure until it reads | —                                                              |
+| Their own paid order is why the piece is sold         | `removed` as `sold`        | "Your piece was sold" under a piece they bought    | See Seen as a product, 3                                       |
+| Everything was dropped                                | 200, no lines              | Empty basket with a list of what went              | Shop                                                           |
+| The network dies after the server pruned              | Nothing arrives            | Next read shows fewer lines and no list            | As above                                                       |
+
+**What else changes.** Cart rows only.
+
+**Order and time.** A piece reserved by another buyer stays in this basket for up to that hold's time and becomes buyable again if it lapses.
+
+**Can it be taken back.** No; the piece has to be added again.
+
+### J3. A buyer asks to have the pieces kept for them
+
+**Where they are.** The basket, with physical pieces.
+
+1. "Keep these for me" → `POST /cart/reserve`, no body → 200 with the basket.
+2. Every physical piece is taken from `in_stock` to `reserved` and an `ACTIVE` hold is written, all in one transaction, in a fixed order so that two baskets wait for one another instead of locking each other out [src/repositories/cart/reservation.repository.ts:376].
+3. The page can say "kept", but not until when: no hold and no end is in the answer.
+4. Six hours before the end, the holder gets `reservation.expiring` by email in their own language; a guest without an order has no address and hears nothing [src/services/cart/reservation-admin.service.ts:365].
+5. At the end, the release job puts the pieces back on the shelf. The lines stay in the basket.
+
+**Result.** No other basket can hold or check out these pieces until the hold ends.
+
+**If, and else.**
+
+| What is different                                        | Answer                                         | What the person sees                               | What next                                                                                   |
+| -------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Holding is off, or stock moves are off                   | 403 `cart.reservations_disabled`               | A button that never works                          | **Dead end**: hide it. The cart's answer does not say whether it may be pressed             |
+| Empty basket                                             | 409 `cart.empty`                               | —                                                  | Add a piece                                                                                 |
+| One of five is taken                                     | 409 `cart.pieces_unavailable_to_reserve`       | "One or more pieces"; none is held, none is named  | Remove by guessing, or try again                                                            |
+| Second press, or a retry after a lost answer             | 200; own holds kept as they are                | Same                                               | The end does not move. Extending is an operator's act (11-order-desk)                       |
+| Two presses at once                                      | Both 200                                       | Same                                               | The loser finds its own cart's hold                                                         |
+| Only files or services in the basket                     | 200, nothing held                              | "Kept" although nothing was                        | —                                                                                           |
+| The unit is at its stop-sell level, or retired meanwhile | 409, as taken                                  | As above                                           | —                                                                                           |
+| They remove a held piece from the basket, then want it   | 200, then 409 `cart.piece_no_longer_available` | "No longer available": they are the one holding it | **Dead end** until the hold ends or an operator releases it                                 |
+| They add a piece after holding                           | 201; the new one is not held                   | "Kept" covers only some lines                      | Press again                                                                                 |
+| They sign in                                             | Holds move to the account's cart               | Still kept                                         | —                                                                                           |
+| They clear cookies                                       | A new cart                                     | The piece shows as unavailable to its own holder   | Wait                                                                                        |
+| Checkout after the hold ended                            | Held again at once if still free               | Nothing                                            | Unless `checkout_auto_reserve` is off: then they must press again ([checkout](checkout.md)) |
+
+**What else changes.** The unit's `availability`, its copy on the entry and on every translation of it, so all pages of the shop show it reserved. No stock movement: a hold is not one. The unmet-demand report is refreshed when a hold is released. The operator's list of reservations (11-order-desk) shows it.
+
+**Order and time.** One active hold per one-of-a-kind unit, enforced by a partial unique index. The release job runs on an interval; until it runs, a hold past its end still holds. It runs even when `cart` is off.
+
+**Can it be taken back.** Not by the buyer: there is no "let go", and removing the line does not do it.
+
+### J4. A buyer wants it wrapped, with a card
+
+1. They tick "gift" and write a note → `POST /cart/gift` with `giftPackaging` (required) and `note` (up to 500, or null) → 200 with the basket.
+2. At the checkout both go onto the order.
+
+**If, and else.** Leaving `note` out keeps the old one; `null` clears it. Unticking does not clear the note. A note over 500 → 400 at the field. An empty basket is fine: 200. The same press twice: same end. Wrapping costs nothing here: the money part has a place for charges and nothing fills it _(checked: `buildCartView` passes none)_.
+
+**What else changes.** Nothing until the order. **Order and time.** Last write wins between two tabs. **Can it be taken back.** Yes, until the checkout.
+
+### J5. A visitor with a basket signs in
+
+1. They sign in anywhere ([signing in](../01-access/signing-in.md)). Nothing happens to the cart yet.
+2. The next cart or checkout call carries the session and the cookie: in one transaction the guest's lines join the account's, the cookie is cleared [src/repositories/cart/cart.repository.ts:236].
+3. A line whose product is already there is left out, whatever its size. Gift and note are taken only where the account had none. Codes join; more than the limit may be carried until the next read takes the surplus off. Holds move.
+
+**If, and else.**
+
+| What is different                              | Answer                             | What the person sees                               | What next                             |
+| ---------------------------------------------- | ---------------------------------- | -------------------------------------------------- | ------------------------------------- |
+| Size M in the account's, size L in the guest's | 200; L is lost                     | One line; L's hold lives on with no line to it     | L cannot be added until its hold ends |
+| The guest cart was of another shop             | 200; not merged, cookie cleared    | That basket is gone from the browser               | —                                     |
+| Two calls at the first moment                  | One merges; the other _unverified_ | —                                                  | Read again                            |
+| A shared computer                              | 200                                | The stranger's basket is now theirs                | Remove the lines                      |
+| Mixed currencies after the merge               | Not checked at merge               | Found at the checkout (_unverified_ which refusal) | —                                     |
+
+**Can it be taken back.** No.
+
+## Seen as a product
+
+1. **Removing a piece should free it.** checked. The hold outlives the line and then refuses the person who placed it. **Found:** `src/services/cart/cart.service.ts:206` deletes the line only.
+2. **The merge should compare sizes, not products.** checked. **Found:** `src/repositories/cart/cart.repository.ts:257` keys on `productEntryId`; a guest's other size is dropped and its hold is left with no line (line 297 moves it).
+3. **Paying should empty the basket.** checked. **Found:** no path removes lines after an order is paid (`removeCartLine` is called only at `src/services/cart/cart.service.ts:212` and `:321`); the next read tells buyers their own pieces were sold, and files and codes stay to be bought again.
+4. A held piece's end is not in any answer. A countdown is the point of a hold.
+5. A 409 that names no piece, in a basket of one-of-a-kind pieces, is the most common refusal and the least useful.
+6. A `reserved` line should say so on read.
+7. `repriced` and `removed` are told once, to whoever reads first. A header widget eats them.
+8. There is no quantity. For counted goods a person adds one and cannot add a second.
+9. No "empty the basket", no "save for later", no sharing a basket between devices as a guest.
+10. Whether holding is offered (`reserve_enabled`) is not in the cart's answer.
+11. **An ended support visit becomes a guest.** checked by reading. **Found:** `src/plugins/auth.plugin.ts:779` throws inside the `try` whose `catch` (line 781) downgrades to a guest, against the comment above it.
+
+## Operations told here
+
+| Operation                        | Journey | Scenario document                                                                               |
+| -------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `GET /cart/`                     | J1, J2  | [GET_cart.md](../../endpoints/scenarios/cart/GET_cart.md)                                       |
+| `POST /cart/lines`               | J1      | [POST_cart_lines.md](../../endpoints/scenarios/cart/POST_cart_lines.md)                         |
+| `DELETE /cart/lines/{productId}` | J1      | [DELETE_cart_lines_productId.md](../../endpoints/scenarios/cart/DELETE_cart_lines_productId.md) |
+| `POST /cart/reserve`             | J3      | [POST_cart_reserve.md](../../endpoints/scenarios/cart/POST_cart_reserve.md)                     |
+| `POST /cart/gift`                | J4      | [POST_cart_gift.md](../../endpoints/scenarios/cart/POST_cart_gift.md)                           |

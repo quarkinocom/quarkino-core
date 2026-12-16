@@ -1,0 +1,74 @@
+# Where the work stands
+
+The state of the project when it moved to GitHub (December 2026), and the order of what comes next.
+Keep this file current: it is the first thing a new contributor or agent reads after
+[`AGENTS.md`](../AGENTS.md).
+
+## Released
+
+- **Last release: `2.0.0-rc.6`** (2026-12-01), cut on the previous tracker: install, upgrade and
+  rollback tested, image signed. Its image lives in a private registry; the first GitHub release
+  will publish to `ghcr.io/quarkinocom/quarkino-core`.
+- **2.0.0 final is on hold** by the maintainer's decision while the project moves to GitHub.
+- This repository starts from a single commit. The earlier history (about 3 500 commits, 1 500
+  issues) stays in the private tracker; `docs/milestones/`, `docs/mr/` and `docs/ISSUES.md` keep its
+  readable record.
+
+## What exists
+
+- 895 operations, all in OpenAPI, all told in [`docs/journeys/`](journeys/README.md).
+- A kernel and modules (content, commerce, payments, wallet, engagement, chat bots), English and
+  Persian, multi-tenant by organisation, white-label settings per instance.
+- The gate: 20 commands (`npm run gate -- --list`), about 15 000 tests against PostgreSQL and Redis.
+- The admin panel's contract: [`docs/admin-panel/`](admin-panel/README.md). The panel itself is a
+  separate application and will join this organisation on GitHub.
+
+## Next, in order
+
+### 1. Move the tooling to GitHub
+
+- **CI**: `.github/workflows/ci.yml` runs the gate in two shards. Check its first runs, fix what
+  differs from the GitLab runners (timings, heap, the renderer toolchain), and keep it green.
+- **Release**: `.releaserc.json` and the release jobs are still GitLab's (`@semantic-release/gitlab`,
+  the GitLab registry, cosign with a key). Port to `@semantic-release/github`, publish the image to
+  GHCR, sign keyless with GitHub's OIDC (`cosign sign` with `id-token: write`), and keep the
+  install / upgrade / rollback tests of each release. The first GitHub release continues from
+  `2.0.0-rc.6`: tag the starting commit `v2.0.0-rc.6` before the first release run, so numbering
+  does not restart.
+- **Issues**: open the files of [`docs/backlog/issues/`](backlog/issues/) as GitHub issues (title =
+  first line), with labels for kind and priority; then delete the folder.
+- **Skills**: adapt `issue-tracking`, `merge-request`, `parallel-sessions`, `parallel-milestones`
+  and `.claude/commands/` from `scripts/gitlab/*` and GitLab merge requests to `gh` and pull
+  requests. Replace or retire `scripts/gitlab/` and the tests that pin it, and the
+  `.gitlab-ci.yml`-reading parts of the gate definition test, once GitHub Actions is the only CI.
+- Add the repository settings a public project needs: branch protection on `main` (CI required),
+  Dependabot or Renovate, private vulnerability reporting (see [`SECURITY.md`](../SECURITY.md)).
+
+### 2. Fix what was found
+
+[`docs/journeys/FINDINGS.md`](journeys/FINDINGS.md) has 652 findings; its last section,
+**Order of work**, groups them into 48 steps, each meant as one branch. Start with step 1 (queue
+job ids: three background jobs can never be queued, and later repairs depend on them), then sign-in
+proofs and lockouts, sessions, holds, refunds and payments. Open one GitHub issue per step, with
+its findings as a checklist, before the first branch.
+
+The four the admin panel will meet first: an operator cannot cancel an order; a panel export can
+never be collected; file scans and link checks are never queued; a counted unit is sold as one.
+
+### 3. Then
+
+- **2.0.0 final**: what is left is in the backlog issues for 2.0.0 final, production readiness,
+  real-world verification (real payment gateway, SMS, push, SMTP, bots, load) and panel endpoints
+  (D6 claim reasons and flow, D7 small holes, D14 locale overrides are not built).
+- **Node.js 26** for 2.1 (backlog issue 1459).
+- **Later, by product decision**: 64-bit money columns, a workflow engine, core packaging, a second
+  Iranian gateway, an MCP server, an external security audit.
+- The `IDEA-*` files in the backlog are ideas that were triaged and parked; do not reopen without a
+  reason.
+
+## Housekeeping notes
+
+- The neutrality guard's names are stored as digests, so the guard can run in public without
+  naming anybody. Add a name with the helper the policy file describes.
+- Persian is the maintainer's working language; the repository, its issues and its pull requests
+  are in English.

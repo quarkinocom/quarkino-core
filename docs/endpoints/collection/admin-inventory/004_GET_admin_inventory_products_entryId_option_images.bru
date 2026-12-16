@@ -1,0 +1,24 @@
+meta {
+  name: The images of each value of a product's options
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/inventory/products/:entryId/option-images
+  body: none
+  auth: none
+}
+
+params:path {
+  entryId: replace-me-entryId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/inventory/products/{entryId}/option-images
+  Tier: authenticated-read · Auth: admin
+}

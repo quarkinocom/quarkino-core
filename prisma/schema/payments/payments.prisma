@@ -1,0 +1,127 @@
+// ---------------------------------------------------------------------
+// Payment transactions (M29 T29.24) — the gateway-agnostic ledger.
+// ---------------------------------------------------------------------
+
+/// IN = money coming to us (a purchase, a wallet top-up); OUT = a payout.
+enum PaymentDirection {
+  IN
+  OUT
+
+  @@map("payment_direction")
+}
+
+enum PaymentTransactionStatus {
+  PENDING
+  /// An offline payment whose receipt has been submitted, awaiting an admin's
+  /// confirmation (M29 T29.25) — the manual path's PENDING→CLAIMED→CONFIRMED.
+  CLAIMED
+  CONFIRMED
+  FAILED
+  CANCELLED
+
+  @@map("payment_transaction_status")
+}
+
+/// One attempt to move money through a payment PROVIDER (M29 T29.24), modelled
+/// on Quark's `PaymentTransaction`. The provider is named, never hardcoded, so
+/// the same ledger records a Stripe card charge, a future PayPal payment, or an
+/// offline bank transfer identically. `relatedType`/`relatedId` are Quark's
+/// polymorphic link — what the payment is FOR (an order, a wallet deposit) —
+/// which is how a verification finds its way back without the payment layer
+/// knowing anything about carts or wallets.
+model PaymentTransaction {
+  id             String                   @id @default(cuid())
+  providerKey    String                   @map("provider_key")
+  direction      PaymentDirection         @default(IN)
+  amountMinor    Int                      @map("amount_minor")
+  currencyCode   String                   @map("currency_code")
+  status         PaymentTransactionStatus @default(PENDING)
+  /// The gateway's own id for this payment (Stripe PaymentIntent id, bank token).
+  providerRef    String?                  @unique @map("provider_ref")
+  /// The bank/gateway tracking or reference number from a verification receipt.
+  bankRef        String?                  @map("bank_ref")
+  /// The gateway's own id of the CHARGE that paid this attempt, where the
+  /// gateway names one apart from the attempt's reference (review P3): a
+  /// messenger's `telegram_payment_charge_id`, which Bale is asked about before
+  /// anything is settled. Written with the confirmation and unique per provider,
+  /// so one charge pays one attempt. Not `bankRef`, which also holds what a
+  /// payer typed on a receipt and an operator's reason for refusing one.
+  providerChargeId String?                @map("provider_charge_id")
+  /// Human, unguessable code (`PAY-<year>-<seq>`) for receipts and the admin grid.
+  trackingCode   String?                  @unique @map("tracking_code")
+  /// An offline receipt image the customer submitted (M29 T29.25); never public.
+  receiptAssetId String?                  @map("receipt_asset_id")
+
+  /// What the payment is FOR (polymorphic): "order" | "wallet_deposit" | …
+  relatedType String? @map("related_type")
+  relatedId   String? @map("related_id")
+
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  reason         String?
+  /// The payment method the payer chose (M81 T81.8): `PaymentMethod.key`. Null
+  /// for an attempt started through the default provider, which names none.
+  methodKey      String? @map("method_key")
+  /// What an operator must look at about this attempt (M81 T81.8): a key.
+  /// `payments.amount_mismatch` for a confirmation whose amount or currency was
+  /// not the attempt's; `payments.kind_undeclared` for one settled while no
+  /// composed module declared what it paid for; and the marks of money that
+  /// arrived and was not applied (the review of M81): `payments.not_applied`,
+  /// `payments.apply_refused`, `payments.follow_up_failed`,
+  /// `payments.charge_reused`, `payments.second_charge`. `docs/payments.md`
+  /// says what each means and what an operator does with it.
+  opsFlag        String? @map("ops_flag")
+  /// A retried start writes at most one row; a redelivered webhook confirms once.
+  idempotencyKey String? @unique @map("idempotency_key")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  claimedAt   DateTime? @map("claimed_at")
+  confirmedAt DateTime? @map("confirmed_at")
+  failedAt    DateTime? @map("failed_at")
+  cancelledAt DateTime? @map("cancelled_at")
+
+  /// One charge of a gateway pays one attempt (review P3). NULLs are distinct, so
+  /// an attempt whose gateway names no charge is not held to it.
+  @@unique([providerKey, providerChargeId])
+  @@index([relatedType, relatedId])
+  @@index([userId, createdAt])
+  @@index([providerKey, status])
+  @@map("payment_transactions")
+}
+
+/// A configured payment method ("مسیر پرداخت"/path in Quark) — M29 T29.25. A
+/// named instance that binds a registered PROVIDER (`providerKey`) to its own
+/// credentials, currencies and branding, so an owner can run two Stripe accounts,
+/// a PayPal, and an offline bank-transfer side by side. The ShippingCarrier twin:
+/// credentials are encrypted, write-only, never returned. `isOffline` marks a
+/// manual path (bank transfer + receipt + admin confirmation) rather than an
+/// online gateway. Soft-deleted (a Trash tab) via `deletedAt`.
+model PaymentMethod {
+  id            String   @id @default(cuid())
+  /// Stable slug a checkout selection references.
+  key           String   @unique
+  title         String
+  displayTitle  String?  @map("display_title")
+  description   String?
+  /// Which registered provider drives this method (e.g. "stripe", "offline").
+  providerKey   String   @map("provider_key")
+  /// Encrypted credential blobs `{ field: secretBoxBlob }` — write-only.
+  credentials   Json?
+  /// Non-secret provider settings.
+  settings      Json     @default("{}")
+  /// The currencies this method accepts (ISO codes); empty = any.
+  currencyCodes String[] @default([]) @map("currency_codes")
+  logoAssetId   String?  @map("logo_asset_id")
+  /// A manual/offline path (bank transfer + receipt), vs an online gateway.
+  isOffline     Boolean  @default(false) @map("is_offline")
+  enabled       Boolean  @default(true)
+  sortOrder     Int      @default(0) @map("sort_order")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([enabled, isOffline])
+  @@map("payment_methods")
+}

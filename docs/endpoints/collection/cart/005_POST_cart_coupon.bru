@@ -1,0 +1,20 @@
+meta {
+  name: Apply a private code to the cart
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/cart/coupon
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /cart/coupon
+  Tier: public-unauthenticated · Auth: public
+}

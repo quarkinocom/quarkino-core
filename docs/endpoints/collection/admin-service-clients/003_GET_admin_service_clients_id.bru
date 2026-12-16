@@ -1,0 +1,24 @@
+meta {
+  name: Read a service client and its keys
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/service-clients/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/service-clients/{id}
+  Tier: authenticated-read · Auth: admin
+}

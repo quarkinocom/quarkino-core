@@ -1,0 +1,20 @@
+meta {
+  name: Confirm a double-opt-in subscription (redirects to the storefront)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/newsletter/confirm/:token
+  body: none
+  auth: none
+}
+
+params:path {
+  token: replace-me-token
+}
+
+docs {
+  GET /newsletter/confirm/{token}
+  Tier: public-unauthenticated · Auth: public
+}

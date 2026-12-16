@@ -1,0 +1,24 @@
+meta {
+  name: Log out of all devices
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/auth/logout-all
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /auth/logout-all
+  Tier: authenticated-write · Auth: user
+}

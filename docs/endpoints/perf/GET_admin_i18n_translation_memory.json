@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/i18n/translation-memory/",
+  "tier": 4,
+  "p50": 10,
+  "p90": 13,
+  "p95": 16,
+  "p99": 18,
+  "mean": 10.8,
+  "rps": 885.1,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T14:00:48.681Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "10 connections; as admin"
+}

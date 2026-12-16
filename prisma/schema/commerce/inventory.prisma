@@ -1,0 +1,981 @@
+// =====================================================================
+// M38 — Inventory depth & product variants
+//
+// Appended as one block, per the parallel-milestone registry protocol: a
+// feature milestone WRITES this file, so it appends at the end and never
+// reorders or reformats what is already here.
+//
+// The through-line of the whole milestone is D38.1: **a quantity is an
+// integer**. This repository settled the argument once for money —
+// `amountMinor`, `netCents`, `taxCents` are all `Int` — and a stock quantity
+// is the same kind of value. The Quark precedent this milestone studied keeps
+// quantity, price and ratio in `float(15,2)`, and a ledger whose balance is a
+// sum of floats cannot reconcile exactly, which is a ledger's only purpose.
+// `test/unit/inventory-schema.test.ts` enforces it against this file rather
+// than against reviewers' memory.
+// =====================================================================
+
+/// A declared unit a quantity is counted in (M38 T38.1a).
+///
+/// `concept` groups the units that can convert into one another — `weight`
+/// holds g/kg/lb, `count` holds `piece` — and a conversion ACROSS concepts is
+/// refused rather than guessed, because there is no honest answer to "how many
+/// kilograms is a piece".
+///
+/// ## The two numbers, and why they are different types
+///
+/// `ratioToBase` is how many of the concept's base unit one of this unit is:
+/// `g` is 1, `kg` is 1000, `lb` is 453.59237. It is a RATIO, not a count, so it
+/// is an exact `Decimal` on the `ExchangeRate.rate` precedent above — a float
+/// would make 1 lb inexact in a way no amount of downstream care recovers.
+///
+/// `decimals` says where the point sits for QUANTITIES in this unit: a quantity
+/// is an integer count of the unit's smallest increment, which is 10^-decimals
+/// of the unit. `piece` declares 0, so a piece is indivisible and a one-of-one
+/// shop needs no configuration to behave exactly as it always has; `kg`
+/// declares 3, so 0.5 kg is stored as the integer 500 and gram arithmetic is
+/// exact by construction.
+model UnitOfMeasure {
+  id String @id @default(cuid())
+
+  /// The conversion group. Units convert freely within one and never across.
+  concept String
+  /// Stable machine key, unique instance-wide: `piece`, `g`, `kg`.
+  key     String @unique
+  name    String
+
+  /// How many base units one of this unit is. Exactly 1 for the concept's base.
+  ratioToBase Decimal @map("ratio_to_base") @db.Decimal(24, 12)
+
+  /// Fractional places a quantity in this unit may carry. 0 = indivisible.
+  decimals Int @default(0)
+
+  /// Exactly one unit per concept is the base, and its ratio is 1. Kept as a
+  /// flag rather than derived from `ratioToBase = 1` so a second unit that
+  /// happens to be 1:1 cannot silently become a second base.
+  isBase Boolean @default(false) @map("is_base")
+
+  sortOrder Int @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  productUnits ProductUnit[]
+
+  @@index([concept, sortOrder])
+  @@map("units_of_measure")
+}
+
+/// The thing you BUY, as distinct from the thing you browse (M38 T38.1b).
+///
+/// A product is a content `Entry` and stays one: the entry is the editorial and
+/// SEO surface, and every existing product gets exactly ONE implicit unit
+/// carrying today's values. That is what makes the milestone's central claim
+/// testable — a shop selling one-of-one pieces cannot tell this shipped, proved
+/// by `test/integration/one-of-one-golden-master.test.ts` rather than asserted.
+///
+/// ## Why the unit binds to the translation GROUP (D38.5, owner 2026-08-30)
+///
+/// A translation group is ONE product written in several languages; the unit on
+/// the shelf is one object. If the `en` row and the `fa` row each carried their
+/// own stock, selling from both would sell the same physical item twice — and
+/// it would surface as a ledger that does not reconcile, which is the one thing
+/// a ledger exists to do.
+///
+/// So the unit carries its own `organizationId` and `translationGroupId` and has
+/// **no foreign key to `entries`**. That is the shape `EntryFieldClaim` already
+/// has, for the same reason: the row belongs to a group, not to any one of the
+/// rows in it. #533 had already made reference uniqueness a per-group fact; this
+/// makes stock one too.
+///
+/// `code` still carries no unique index of its own — the claim table remains the
+/// one place a product code is made unique, which is what T38.1b AC4 asks for
+/// when it says the old uniqueness must not be duplicated.
+///
+/// `Entry.data.availability` stays per row and stays a DISPLAY PROJECTION of the
+/// group's stock, written to every sister in the same transaction as the
+/// movement that caused it. That is what keeps a one-of-one shop unable to tell
+/// this shipped while removing the double-sell.
+model ProductUnit {
+  id String @id @default(cuid())
+
+  /// The organisation that owns this stock. Its own column, like
+  /// `EntryFieldClaim`'s, because there is no single parent row to inherit
+  /// from — a translation group is not a table.
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The product this is a unit OF, identified the way #533 identifies a
+  /// product: by its translation group. No FK — `entries` has no row for a
+  /// group, and pointing at any one sister would make that sister special.
+  translationGroupId String @map("translation_group_id")
+
+  /// The unit's own code. Defaults to the entry's `reference` for the implicit
+  /// unit, so a one-of-one shop's codes are exactly what they were.
+  code String?
+
+  /// What distinguishes this unit from its siblings — `{ size: "42" }`. Filled
+  /// from the M35 field registry in T38.1c; `{}` on every implicit unit, which
+  /// is what "this product has no variants" looks like.
+  optionValues Json @default("{}") @map("option_values")
+
+  /// The combination this unit is, as one comparable value (M79 T79.2, D79.4):
+  /// `optionSignature(optionValues)`, sorted keys and normalised values. Two
+  /// live units of one product may not share it, which the database refuses
+  /// (`product_units_one_live_combination`, partial on `retired_at IS NULL`):
+  /// an application check alone is one a race gets past. `''` on a unit with no
+  /// options, so a product has at most one live unit with none.
+  optionSignature String @default("") @map("option_signature")
+
+  /// When the variant was retired (D79.5). Retired, never deleted: every order
+  /// that sold it reads unchanged, it leaves the storefront and cannot be
+  /// added, and its combination and its code are free again for a new variant.
+  retiredAt DateTime? @map("retired_at")
+
+  unitOfMeasureId String        @map("unit_of_measure_id")
+  unitOfMeasure   UnitOfMeasure @relation(fields: [unitOfMeasureId], references: [id], onDelete: Restrict)
+
+  /// Physical facts shipping needs, in whole millimetres and grams — integers
+  /// for the same reason quantities are (D38.1). Null means "not recorded",
+  /// which is what every product means today.
+  heightMm    Int? @map("height_mm")
+  widthMm     Int? @map("width_mm")
+  lengthMm    Int? @map("length_mm")
+  weightGrams Int? @map("weight_grams")
+  /// 🔴 `fragile` was HERE and is retired (M67 T67.5, D67.4a, #251).
+  ///
+  /// It said "shipping rate selection ignores it today; recording it is what
+  /// makes that possible later" — and later arrived to find the flag
+  /// unreachable. The rate context is built from the ENTRY's `shipping` field
+  /// group and stays pure; a `ProductUnit` query to fetch one boolean would
+  /// have broken that on a hot path. So the flag moved to
+  /// `shipping.fragile` beside the dimensions and the weight, which is where
+  /// every other shipping attribute already was, and this column was dropped
+  /// rather than left beside it — M58 T58.8: a milestone that adds without
+  /// retiring produces the duplicate it was meant to remove.
+
+  /// `in_stock` | `reserved` | `sold`. Authoritative from T38.1d; until then
+  /// the entry's jsonb is still the guard and this is written beside it in the
+  /// same transaction, so the two can never disagree.
+  availability String @default("in_stock")
+
+  /// The season this unit is on sale in — `sale_period`, M55 T55.8 (#250).
+  ///
+  /// Both nullable and both INCLUSIVE, so an unset pair means "always on sale"
+  /// and every unit that existed before this column did keeps behaving exactly
+  /// as it did (AC3). A product outside its window stays PUBLISHED and listed —
+  /// that is the whole feature: seasonal availability without unpublishing.
+  ///
+  /// Civil DATES rather than instants, deliberately. A season that ends "on the
+  /// 31st" ends at the close of the 31st where the shop is, not at UTC
+  /// midnight, so the guard resolves today in the instance's report time zone
+  /// and compares civil days — the same rule the price series follows
+  /// (T55.1b AC11). Storing an instant would put a shop's opening hour in a
+  /// column nobody meant to set.
+  saleFrom DateTime? @map("sale_from") @db.Date
+  saleTo   DateTime? @map("sale_to") @db.Date
+
+  /// The precedent's `fee_unit`: how many of the declared unit this price BUYS.
+  /// "12.00 per 1000 g" is `priceQuantity = 1000` against a gram unit. 1 for
+  /// every implicit unit, which is what "the price is the price" looks like.
+  priceQuantity Int @default(1) @map("price_quantity")
+
+  /// The derived balance (T38.3c), in the unit of measure's smallest declared
+  /// increment. Cached here and reconciled against the movement ledger; it is
+  /// never the source of truth for anything a customer is told.
+  quantity Int @default(0)
+
+  /// Whether this unit is COUNTED or is a single indivisible piece.
+  ///
+  /// False — the default, and what every unit the T38.1b backfill minted is —
+  /// means the classic one-of-one behaviour: availability is a state, and at
+  /// most one hold may exist at a time. True means the unit carries a stock
+  /// figure and several customers may hold some of it at once (T38.1d AC3).
+  ///
+  /// A hold SNAPSHOTS this as `Reservation.exclusive`, because a partial unique
+  /// index can only see its own row.
+  tracksQuantity Boolean @default(false) @map("tracks_quantity")
+
+  /// Warn when the balance falls to or below this (M38 T38.4a). Null = never,
+  /// which is what every unit means today: a one-of-one piece cannot run low.
+  lowStockThreshold Int? @map("low_stock_threshold")
+
+  /// Refuse to sell at or below this. Null = never. Distinct from
+  /// `lowStockThreshold` because warning and stopping are different decisions —
+  /// a shop may want telling at 5 and want selling to continue to 0.
+  stopSellThreshold Int? @map("stop_sell_threshold")
+
+  /// Ordering among a product's units, so a size list reads 38, 39, 40.
+  position Int @default(0)
+
+  /// True for the one unit the T38.1b migration minted from the entry itself.
+  /// A shop that never adds a second unit has only implicit units, and every
+  /// payload it serves is the one it served before this milestone.
+  isImplicit Boolean @default(true) @map("is_implicit")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  prices         EntryPrice[]
+  cartLines      CartLine[]
+  orderLines     OrderLine[]
+  reservations   Reservation[]
+  stockMovements StockMovement[]
+  inventoryItems InventoryItem[]
+
+  /// The sets this unit is a PART of, and the parts this unit is MADE of
+  /// (M38 T38.5a). Two NAMED relations, because both ends of a bill-of-
+  /// materials row are a `ProductUnit` and without the names Prisma cannot tell
+  /// which side of it this unit is on.
+  partOfSets           UnitComponent[]      @relation("CompositeComponent")
+  components           UnitComponent[]      @relation("CompositeParent")
+  stockWaitlistEntries StockWaitlistEntry[]
+  stocktakeLines       StocktakeLine[]
+
+  @@index([translationGroupId, position])
+  @@index([organizationId])
+  @@index([unitOfMeasureId])
+  @@map("product_units")
+}
+
+/// Where stock physically is (M38, D38.3).
+///
+/// M38 creates the AXIS and not the feature. One `default` location is seeded
+/// per organisation, every movement names one, and that is the whole of it —
+/// transfers, per-location thresholds and per-location availability are a later
+/// milestone (IDEA-38.1).
+///
+/// The axis cannot be deferred, and that is the only reason it is here. The
+/// ledger is append-only, so a dimension it never recorded cannot be
+/// back-filled later by definition: the history would be permanently
+/// location-less. Creating it now costs one table and one seeded row; skipping
+/// it costs the ability to ever answer "where was this stock".
+model StockLocation {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// Stable key, unique per organisation. `default` is the seeded one.
+  key  String
+  name String
+
+  /// The one a movement lands in when nothing says otherwise. Exactly one per
+  /// organisation, enforced by a partial unique index.
+  isDefault Boolean @default(false) @map("is_default")
+
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  stockMovements StockMovement[]
+  stocktakes     Stocktake[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@map("stock_locations")
+}
+
+/// Why stock moved, beneath the kind that says which way (M38 T38.3a).
+///
+/// Rows rather than an enum, following the precedent's
+/// `market_inventory_change_reasons`: "damaged" and "lost" are both a
+/// `written_off`, and telling them apart must not need a deploy. A reason
+/// belongs to exactly ONE kind, and using it under another is refused — that is
+/// what keeps "how much did we write off" answerable.
+///
+/// `isSystem` marks the ones a write path names in code. They may be renamed,
+/// because the wording is the operator's, but not deleted, because deleting one
+/// breaks checkout rather than a preference.
+model StockReason {
+  id String @id @default(cuid())
+
+  /// The kind this reason lives under; see `services/inventory/movement-kinds.ts`.
+  kind String
+  /// Stable machine key, unique instance-wide.
+  key  String @unique
+  name String
+
+  isSystem Boolean @default(false) @map("is_system")
+  /// Hidden from the operator's picker without breaking the movements that
+  /// already name it — a reason in use can never simply go (AC4).
+  isActive Boolean @default(true) @map("is_active")
+
+  sortOrder Int @default(0) @map("sort_order")
+
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  stockMovements StockMovement[]
+
+  @@index([kind, sortOrder])
+  @@map("stock_reasons")
+}
+
+/// The stock ledger (M38 T38.3b) — append-only, and the reason a figure can be
+/// explained rather than merely read.
+///
+/// Stock is an asset, and this is its journal. Every change to a unit's
+/// availability or quantity writes exactly one row here, inside the same
+/// transaction as the change itself, through the single `recordMovement()`
+/// write point. `test/unit/inventory-single-write-point.test.ts` is what keeps
+/// that true as the codebase grows — a rule enforced by review is a rule that
+/// lasts until the first busy week.
+///
+/// ## Append-only means append-only
+///
+/// No update, no delete. A correction is a COMPENSATING ENTRY, never an edit,
+/// because the whole value of a ledger is that its rows are evidence — and
+/// evidence you can edit is not evidence. The service refuses both, and a
+/// database trigger refuses them again for anything that goes around the
+/// service.
+///
+/// ## Integers, in the unit's declared increment
+///
+/// `quantity` is signed: positive is stock arriving, negative is stock leaving,
+/// and the KIND declares which a given row may be. Money — `unitCostMinor` —
+/// stays in integer minor units like every other amount in this schema. The
+/// precedent keeps both in `float(15,2)`, and a balance that is a sum of floats
+/// cannot reconcile exactly, which is a ledger's only purpose.
+model StockMovement {
+  id String @id @default(cuid())
+
+  productUnitId String      @map("product_unit_id")
+  productUnit   ProductUnit @relation(fields: [productUnitId], references: [id], onDelete: Restrict)
+
+  /// Where the stock was (D38.3). NOT NULL from the first row, because an
+  /// append-only ledger cannot be back-filled with a dimension it never
+  /// recorded — the history would be permanently location-less.
+  stockLocationId String        @map("stock_location_id")
+  stockLocation   StockLocation @relation(fields: [stockLocationId], references: [id], onDelete: Restrict)
+
+  /// WHICH physical piece moved, when the unit is serial-tracked (M38 T38.2a).
+  /// Null for a counted unit, where "which one" has no answer and inventing one
+  /// would be worse than saying so.
+  inventoryItemId String?        @map("inventory_item_id")
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  /// Signed, in the unit of measure's smallest declared increment (D38.1).
+  quantity Int
+
+  /// One of the six declared kinds; see `services/inventory/movement-kinds.ts`.
+  kind String
+
+  reasonId String      @map("reason_id")
+  reason   StockReason @relation(fields: [reasonId], references: [id], onDelete: Restrict)
+
+  /// Who did it (M33 T33.3). Null for a movement the SYSTEM wrote — an expiry
+  /// sweep has no actor, and inventing one would be worse than saying so.
+  actorId String? @map("actor_id")
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  /// What caused it, as a loose reference: `order`, `reservation`, `import`.
+  /// Deliberately not a FK — the ledger outlives the documents it cites, and a
+  /// cascade from an order would delete the evidence of the sale.
+  documentType String? @map("document_type")
+  documentId   String? @map("document_id")
+
+  /// What a unit of this movement cost, in minor units, **as incurred** (M67
+  /// T67.1, #247). Optional — the seam IDEA-38.2 asked for — and since M67 it
+  /// is one third of a cost rather than the whole of one.
+  unitCostMinor Int? @map("unit_cost_minor")
+
+  /// The currency the cost was INCURRED in, and the same amount expressed in
+  /// the instance's base currency (D67.2).
+  ///
+  /// 🔴 Both, not either. `#686` is the precedent and it was found one
+  /// milestone ago: a naive sum of minor units across currencies is not money
+  /// in any currency, and COGS is a summation over exactly this column. The
+  /// original belongs to the supplier and the invoice; the base equivalent is
+  /// what the books are kept in and **the only column any aggregation reads**.
+  /// That is what makes #686's shape structurally impossible here rather than
+  /// merely avoided: there is nowhere to add two currencies together.
+  ///
+  /// Null on both when no cost was recorded. A movement with no cost is
+  /// EXCLUDED from margin and its exclusion is reported — never valued at zero,
+  /// which would produce a margin of 100% and is the most flattering possible
+  /// wrong answer (T67.1 AC 6).
+  costCurrencyCode  String? @map("cost_currency_code")
+  unitCostBaseMinor Int?    @map("unit_cost_base_minor")
+
+  /// The rate that connects the two, and the row it came from.
+  ///
+  /// The id is a LOOSE reference, deliberately not a foreign key — the same
+  /// decision `documentType`/`documentId` above make, for the same reason: the
+  /// ledger outlives the rows it cites and `ExchangeRate` cascades from
+  /// `Currency`. Deleting a currency must not delete the evidence of what a
+  /// movement cost. The rate itself is stored beside it so the arithmetic
+  /// remains checkable even when the row it came from is gone, and so a later
+  /// correction to a rate can be asked which costs fed from it (AC 5).
+  ///
+  /// Null id with a rate of 1 is the single-currency shop: cost currency IS the
+  /// base currency, and no rate was ever looked up (AC 3a). An operator's
+  /// manual override also stores a null id — that rate belongs to this cost
+  /// alone and is never written back as an `ExchangeRate` (AC 3b).
+  costRateId      String?  @map("cost_rate_id")
+  costRateApplied Decimal? @map("cost_rate_applied") @db.Decimal(24, 10)
+
+  note String?
+
+  /// When it HAPPENED, which is not always when it was recorded.
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([productUnitId, occurredAt])
+  @@index([stockLocationId])
+  @@index([reasonId])
+  @@index([inventoryItemId])
+  @@map("stock_movements")
+}
+
+/// What state a physical, individually-tracked thing is in (M38 T38.2a).
+///
+/// An ENUM with four values, deliberately, because the precedent's
+/// `market_inventory_uniques` is `ware_id`, `code`, `used(bool)` and nothing
+/// else. A boolean cannot express "withdrawn but kept for history", which is
+/// exactly the state an authenticated piece ends up in when it is damaged
+/// beyond sale — and a shop that cannot say that ends up deleting the row,
+/// which takes the provenance with it.
+/// How the cost of goods SOLD is computed from the costs of goods bought
+/// (M67 D67.1, #247).
+///
+/// A closed set of two, on `RELATION_TYPES`' and `CAPABILITIES`' reasoning: an
+/// operator SELECTS a method, they never invent one, because each method is
+/// code that must compute it. Buy the same product at 100 and at 120, sell one
+/// — FIFO says 100, weighted average says 110, and both are correct. Which is
+/// an accounting policy, not an implementation detail, which is why it is a
+/// stored choice rather than a constant somebody picked.
+///
+/// Standard costing was considered and declined: it needs a second mechanism
+/// entirely — declared costs, variance accounting, periodic revision — and this
+/// set is open to it if a client ever needs one.
+/// Where a count is in its life (M67 T67.4, #249).
+enum StocktakeState {
+  /// Lines are being snapshotted and counted. Stock may still move.
+  OPEN
+  /// Reconciled and closed; its adjusting movements are in the ledger.
+  COMPLETED
+  /// Abandoned without adjusting anything. Kept, because "we started counting
+  /// and stopped" is itself an answer to "why does it say two".
+  ABANDONED
+
+  @@map("stocktake_state")
+}
+
+/// What a counted line disagreed about, when the disagreement is not a quantity
+/// (M67 T67.4 AC 6).
+enum StocktakeDiscrepancy {
+  /// A serial-tracked piece found on the shelf that the system believed was
+  /// SOLD. Not a quantity delta: the quantity is right and the HISTORY is
+  /// wrong, and folding it into a number would lose the only part anybody can
+  /// act on.
+  PRESENT_BUT_SOLD
+  /// A serial-tracked piece the system believed was available and the counter
+  /// could not find.
+  MISSING
+  /// A serial nobody has a record of at all.
+  UNKNOWN_SERIAL
+
+  @@map("stocktake_discrepancy")
+}
+
+enum CostingMethod {
+  /// The default, because it is the safest answer for somebody who has not yet
+  /// decided: simple, defensible, low-variance. Cost is the running average of
+  /// everything received, so no layer has to be tracked.
+  WEIGHTED_AVERAGE
+  /// Oldest layer first. Usual where stock is serial-tracked or perishable, and
+  /// the method a shop selling phones chooses deliberately.
+  FIFO
+
+  @@map("costing_method")
+}
+
+enum InventoryItemState {
+  /// On the shelf and sellable.
+  AVAILABLE
+  /// Held for a specific cart or order.
+  RESERVED
+  /// Gone to a customer. The row stays; this is what a year-later question asks.
+  SOLD
+  /// Not sellable and not gone — damaged, lost, recalled, held back. Excluded
+  /// from availability, retained for history.
+  WITHDRAWN
+
+  @@map("inventory_item_state")
+}
+
+/// One physical thing, tracked individually (M38 T38.2a).
+///
+/// The count says how many; this says WHICH. A year after a sale somebody asks
+/// which piece an order contained, and before this the answer was not recorded
+/// anywhere: `OrderLine` snapshots the reference, which preserves WHAT was
+/// bought and not WHICH ONE.
+///
+/// ## The floor the precedent set, and why this clears it
+///
+/// `market_inventory_uniques` carries a code and a used-flag. That cannot say
+/// when a piece was acquired, what it cost, what condition it is in, or that it
+/// exists but is not for sale. Each of those is a question a one-of-one shop
+/// actually asks, so each is a column — and the certificates that prove
+/// provenance hang off the M36 attachment group `certificate`, which needs no
+/// column at all because attachments are polymorphic.
+///
+/// ## State moves only through the ledger
+///
+/// There is no direct state write. A piece becoming sold, reserved or withdrawn
+/// is a stock event, and stock events are movements — so the item's state and
+/// its unit's balance move together or not at all.
+model InventoryItem {
+  id String @id @default(cuid())
+
+  productUnitId String      @map("product_unit_id")
+  productUnit   ProductUnit @relation(fields: [productUnitId], references: [id], onDelete: Restrict)
+
+  /// The organisation, denormalised from the unit so the serial's uniqueness can
+  /// be an INDEX (M38 T38.2a).
+  ///
+  /// A copy, and it is the same trade-off `Reservation.exclusive` makes for the
+  /// same reason: a partial unique index can only see columns of its own row,
+  /// and a check-then-write in the service loses a race. It must always equal
+  /// `productUnit.organizationId`, which the service sets it from and a test
+  /// asserts.
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The serial, certificate number or house code identifying this one piece.
+  /// Unique per organisation — two shops on one instance may legitimately use
+  /// the same numbering, and a GLOBAL unique would turn the 409 into a side
+  /// channel telling one tenant that another holds a serial (the #533 lesson).
+  serial String
+
+  state InventoryItemState @default(AVAILABLE)
+
+  /// Free-text grading — "unworn", "light wear to corners". Deliberately not an
+  /// enum: a condition vocabulary is a shop's own language, and the four states
+  /// above are the part the software reasons about.
+  condition String?
+
+  /// Provenance: when it came in and what it cost, in integer minor units like
+  /// every other amount here — and since M67 T67.1 with the currency it was
+  /// incurred in, its base-currency equivalent and the rate between them. The
+  /// reasoning is `StockMovement`'s, verbatim: a bare integer in a
+  /// multi-currency system is a number that cannot be added up.
+  ///
+  /// One physical piece may not hold two costs. `recordItemAcquisitionCost`
+  /// refuses a movement cost that disagrees with the item's own, because two
+  /// costs for one serial is a reconciliation nobody wins (T67.2 AC 3).
+  acquiredAt               DateTime? @map("acquired_at")
+  acquisitionCostMinor     Int?      @map("acquisition_cost_minor")
+  acquisitionCurrencyCode  String?   @map("acquisition_currency_code")
+  acquisitionCostBaseMinor Int?      @map("acquisition_cost_base_minor")
+  acquisitionRateId        String?   @map("acquisition_rate_id")
+  acquisitionRateApplied   Decimal?  @map("acquisition_rate_applied") @db.Decimal(24, 10)
+
+  note String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  movements            StockMovement[]
+  reservations         Reservation[]
+  orderLines           OrderLine[]
+  /// The returns this specific piece came back on (M40 T40.1a).
+  claimItems           ClaimItem[]
+  stocktakeLines       StocktakeLine[]
+  warrantyRegistration WarrantyRegistration?
+
+  @@unique([organizationId, serial])
+  @@unique([productUnitId, serial])
+  @@index([productUnitId, state])
+  @@index([serial])
+  @@map("inventory_items")
+}
+
+/// A warranty somebody registered on a piece they bought (M67 T67.6, D67.5, #252).
+///
+/// ## 🔒 The task is not the registration — it is not becoming a serial oracle
+///
+/// `InventoryItem.serial` is unique **per organisation**, and the model already
+/// says why: *"a GLOBAL unique would turn the 409 into a side channel telling
+/// one tenant that another holds a serial (the #533 lesson)."* A public
+/// registration endpoint is that side channel opened deliberately, on the front
+/// door — and it is worth more to an attacker than the 409 was, because a valid
+/// serial is what a counterfeiter needs to make a fake look real, and an
+/// enumerable serial space hands them a list.
+///
+/// So registration is **bound to the purchase**: the serial AND the order it was
+/// sold on, which is something only the buyer has. Rate-limiting a bare serial
+/// field is the alternative, and it slows enumeration rather than preventing it.
+///
+/// ## What it grants, and where the clock starts
+///
+/// Cover runs from the ORDER, not from the registration (AC 6). Registering late
+/// must not extend cover — otherwise the warranty period is set by whenever
+/// somebody got round to filling in a form, and two buyers of the same batch get
+/// different cover for the same reason.
+model WarrantyRegistration {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The piece. One registration per piece — a second one by somebody else is
+  /// the case AC 5 refuses, and it is refused with the SAME response an unknown
+  /// serial gets.
+  inventoryItemId String        @unique @map("inventory_item_id")
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  /// The order that proves the purchase. Not a foreign key to `Order` by
+  /// accident: it IS one, because a registration whose order was deleted is a
+  /// claim nobody can check.
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  /// Who registered it. The account when there is one, and the address always —
+  /// a guest checkout has no user, and a warranty that only signed-in customers
+  /// could register would exclude exactly the buyers most likely to need it.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email  String
+
+  /// From the ORDER's payment date, not from this row's creation.
+  startsAt DateTime @map("starts_at")
+  endsAt   DateTime @map("ends_at")
+  /// The period applied, kept because the setting it came from can change and
+  /// this row must still say what was granted.
+  months   Int
+
+  registeredAt DateTime @default(now()) @map("registered_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([organizationId, endsAt])
+  @@index([orderId])
+  @@map("warranty_registrations")
+}
+
+/// A count of what is actually on the shelf (M67 T67.4, D67.3, #249).
+///
+/// ## Why a document rather than a batch of movements
+///
+/// The ledger already forbids the alternative #249 describes — there is no
+/// figure to edit, because a level is a running total of signed movements. So
+/// the task was never "stop people editing"; it was making a count into
+/// **one event that can be recognised, reviewed and explained**, which is what
+/// `documentType`/`documentId` on `StockMovement` exist for and why they are
+/// deliberately not foreign keys: the ledger outlives the documents it cites.
+///
+/// ## 🔴 Stock keeps moving, and the count reconciles (D67.3a)
+///
+/// A counter starts at 09:00 and finishes at 11:00, and orders ship in between.
+/// Computing the adjustment against the 09:00 figure **writes in a discrepancy
+/// that never existed** — which is the defect stocktake features actually ship
+/// with. Freezing the warehouse is simpler, and the business pays for it rather
+/// than the code: two hours of counting is two hours of not selling, and a shop
+/// trading around the clock would then never count at all.
+///
+/// So each line records the balance it snapshotted and when, and the adjustment
+/// is `counted − (snapshot + everything that moved since)`. The ledger was built
+/// for exactly this: `occurredAt` is distinct from `createdAt`, so every
+/// movement during the count is already recorded, timestamped and subtractable.
+model Stocktake {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// Narrowed to one place when the count is partial. Null counts everywhere
+  /// the organisation holds stock.
+  stockLocationId String?        @map("stock_location_id")
+  stockLocation   StockLocation? @relation(fields: [stockLocationId], references: [id], onDelete: Restrict)
+
+  state StocktakeState @default(OPEN)
+
+  /// Who opened it and who closed it. Two people, often — the counter and the
+  /// supervisor — and completing one can write off any quantity with a reason,
+  /// which is why it is gated apart from recording a movement (AC 8).
+  openedById String? @map("opened_by_id")
+  openedBy   User?   @relation("StocktakeOpenedBy", fields: [openedById], references: [id], onDelete: SetNull)
+  closedById String? @map("closed_by_id")
+  closedBy   User?   @relation("StocktakeClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+
+  note String?
+
+  openedAt    DateTime  @default(now()) @map("opened_at")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  lines StocktakeLine[]
+
+  @@index([organizationId, state])
+  @@map("stocktakes")
+}
+
+/// One thing counted, and everything needed to explain the adjustment later.
+///
+/// Counted, expected, moved-since and delta are all KEPT rather than derived at
+/// read time (AC 9). "Why did stock drop by 40 in March" is asked in September,
+/// by which time the ledger has moved on and a recomputation would answer with
+/// today's arithmetic over a different history.
+model StocktakeLine {
+  id String @id @default(cuid())
+
+  stocktakeId String    @map("stocktake_id")
+  stocktake   Stocktake @relation(fields: [stocktakeId], references: [id], onDelete: Cascade)
+
+  productUnitId String      @map("product_unit_id")
+  productUnit   ProductUnit @relation(fields: [productUnitId], references: [id], onDelete: Restrict)
+
+  /// The specific piece, when the unit is serial-tracked. A serial count is of
+  /// ITEMS, and an item is not a quantity (AC 6).
+  inventoryItemId String?        @map("inventory_item_id")
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  /// The balance when this line was snapshotted, and the instant it was taken.
+  /// Both are the count race's whole answer: without the instant, "what moved
+  /// since" has no from.
+  expectedAtSnapshot Int      @map("expected_at_snapshot")
+  snapshotAt         DateTime @map("snapshot_at")
+
+  countedQuantity Int?      @map("counted_quantity")
+  countedAt       DateTime? @map("counted_at")
+
+  /// Filled at completion, and kept: what moved while the count ran, and the
+  /// adjustment that reconciled it.
+  movedSinceSnapshot Int? @map("moved_since_snapshot")
+  adjustment         Int? @map("adjustment")
+
+  /// The adjusting movement, as a loose reference for the reason the ledger's
+  /// own document columns are loose ones.
+  movementId String? @map("movement_id")
+
+  /// A disagreement that is not a quantity (AC 6).
+  discrepancy StocktakeDiscrepancy? @map("discrepancy")
+
+  note String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One line per thing counted. A second line for the same unit would make
+  /// "what did we count" a sum of two claims about one shelf.
+  /// The name Postgres kept: the migration's 66-character name cut at 63
+  /// (20260908230000), where Prisma cuts differently and would rename it
+  /// (M73 T73.3, db:check invariant 2). `NULLS NOT DISTINCT` is the
+  /// migration's, which the schema cannot say.
+  @@unique([stocktakeId, productUnitId, inventoryItemId], map: "stocktake_lines_stocktake_id_product_unit_id_inventory_item_id_")
+  @@index([stocktakeId])
+  @@index([productUnitId])
+  @@map("stocktake_lines")
+}
+
+/// The costing method in force, from a date (M67 T67.1, D67.1 + D67.1a).
+///
+/// ## Why a table and not a setting
+///
+/// D67.1 called for an instance setting with a per-organisation override, and
+/// D67.1a then said a change carries an **effective date** — and a `Setting`
+/// row holds one value with no history, so it cannot express "movements before
+/// the 1st still compute under the old method". The two decisions together
+/// describe an effective-dated series, which is `ExchangeRate`'s shape exactly:
+/// **the answer for an instant is the newest row with `effectiveFrom <= that
+/// instant`.**
+///
+/// The instance/override semantics survive whole. A row on the root
+/// organisation IS the instance's policy — root is the instance, as T33.4b
+/// settled — and a row on any other organisation overrides it for that
+/// organisation alone, falling back to root when it has none. That is the same
+/// direction `setting-resolution.ts` narrows in, so a missing override still
+/// means "the instance's answer" and never "no answer".
+///
+/// ## Append-only, for the reason the ledger is
+///
+/// Rows are never edited or deleted. Changing the method restates every margin
+/// figure the instance will produce from its date, and in most jurisdictions it
+/// is an accounting-policy change requiring disclosure — so it is recorded as an
+/// act with an actor and a reason, not flipped in a dropdown. A report whose
+/// window spans two rows names both methods and the boundary in its `meta`
+/// (T67.1 AC 1b), because one figure covering two bases presented as one is the
+/// defect D67.1a exists to prevent.
+model InventoryCostingPolicy {
+  id String @id @default(cuid())
+
+  /// Whose policy. The root organisation's row is the instance's.
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  method CostingMethod
+
+  /// When this method starts applying. A resolution reads the newest row with
+  /// `effectiveFrom <= at`, so a change can be staged ahead of its date and the
+  /// history before it keeps its own answer.
+  effectiveFrom DateTime @map("effective_from")
+
+  /// Who decided, and why. Null actor is the seeded default — the instance's
+  /// starting policy was nobody's decision, and inventing an author for it
+  /// would be worse than saying so.
+  actorId String? @map("actor_id")
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  note    String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// One method per organisation per instant — a second row on the same date
+  /// would make "the newest row" a coin flip.
+  @@unique([organizationId, effectiveFrom])
+  @@index([organizationId, effectiveFrom])
+  @@map("inventory_costing_policies")
+}
+
+/// A gift set's bill of materials (M38 T38.5a).
+///
+/// The precedent's `market_inventory_dependencies` carries `ware_id`,
+/// `dependent_id` and `ratio(15,2)` — and the ratio is a FLOAT, which is the
+/// one thing this does differently. A bill of materials is a count of things,
+/// so `quantity` is an integer in the component's declared increment, like
+/// every other quantity here (D38.1).
+///
+/// A composite has no stock of its own. Its availability is DERIVED — the
+/// minimum over `floor(component balance / quantity needed)` — so a set is
+/// unavailable the moment any part of it is, with no flag to forget to set and
+/// no second figure to reconcile.
+model UnitComponent {
+  id String @id @default(cuid())
+
+  /// The set.
+  parentUnitId String      @map("parent_unit_id")
+  parentUnit   ProductUnit @relation("CompositeParent", fields: [parentUnitId], references: [id], onDelete: Cascade)
+
+  /// The part. RESTRICT, not Cascade: deleting something that other products
+  /// are built from must be refused rather than silently emptying a set.
+  componentUnitId String      @map("component_unit_id")
+  componentUnit   ProductUnit @relation("CompositeComponent", fields: [componentUnitId], references: [id], onDelete: Restrict)
+
+  /// How many of the component one of the set needs.
+  quantity Int @default(1)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// One part appears once in a set; needing two of something is `quantity`,
+  /// not two rows.
+  @@unique([parentUnitId, componentUnitId])
+  @@index([componentUnitId])
+  @@map("unit_components")
+}
+
+/// Somebody waiting for a product to come back (M38 T38.6a).
+///
+/// ## Why the waiter is not removed when they are told
+///
+/// A notified waiter stays on the list; only a purchase or an unsubscribe takes
+/// them off. That is what lets a second restock reach the people the first one
+/// could not — and it is what makes the queue a queue rather than a lottery run
+/// afresh each time.
+///
+/// ## First come, first served, and only as many as there is stock (D38.2)
+///
+/// Notifying every waiter when there is less stock than waiters guarantees that
+/// most of them arrive to find it gone; the industry's own writing is blunt
+/// that 500 notifications for 20 units produces 480 disappointed customers. So
+/// a restock of N notifies N people, oldest subscription first, and the rest
+/// stay queued. A notified waiter who does not buy within
+/// `waitlist_claim_window_hours` frees their slot for the next unnotified one.
+///
+/// Deliberately NOT tiering by customer value: it converts measurably better
+/// and it is the wrong default for an instance with no loyalty concept
+/// (IDEA-38.8).
+model StockWaitlistEntry {
+  id String @id @default(cuid())
+
+  productUnitId String      @map("product_unit_id")
+  productUnit   ProductUnit @relation(fields: [productUnitId], references: [id], onDelete: Cascade)
+
+  /// The address to write to. Present even for a signed-in waiter, because the
+  /// promise was made to an address and an account's email can change.
+  email String
+
+  /// The account, when there was one. Nulled rather than cascaded on erasure —
+  /// see `personal-data.ts`.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  /// The language the promise was made in. Resolved at JOIN time, not at send
+  /// time, so somebody who signed up in Persian is written to in Persian.
+  locale String @default("en")
+
+  /// When they agreed to be written to. The consent IS the record.
+  consentAt DateTime @default(now()) @map("consent_at")
+
+  /// When they were told. Null = still queued. Not cleared by a claim window
+  /// expiring: the slot passes to the next unnotified waiter rather than
+  /// circling back, so nobody is told twice about one restock.
+  notifiedAt DateTime? @map("notified_at")
+
+  /// Set when they bought, and when they asked to stop. Either takes them off
+  /// the list; nothing else does.
+  purchasedAt    DateTime? @map("purchased_at")
+  unsubscribedAt DateTime? @map("unsubscribed_at")
+
+  /// The opaque token an unsubscribe link carries, so leaving needs no login.
+  unsubscribeToken String @unique @map("unsubscribe_token")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// One live subscription per address per unit. A second join is the same
+  /// promise stated twice, and the service makes it idempotent rather than an
+  /// error — telling somebody "you are already on this list" would disclose
+  /// that they are.
+  @@unique([productUnitId, email])
+  /// The queue read: oldest first, among those still waiting.
+  @@index([productUnitId, notifiedAt, createdAt])
+  @@index([userId])
+  @@map("stock_waitlist_entries")
+}
+
+/// The images one value of a product's option carries (#1347, IDEA-79.2):
+/// "colour = red" of one product, whose photographs every red variant of it
+/// shows.
+///
+/// Per option VALUE rather than per variant, as the owner approved it: a shirt
+/// in three sizes and two colours has six variants and two sets of photographs,
+/// and hanging them on each variant would upload the red photographs three
+/// times and let the three copies drift apart. A per-variant override is left
+/// out until somebody asks for one.
+///
+/// Not an option vocabulary (`inventory-schema.test.ts` refuses one, and this
+/// is not one): the option and the value are the product type's own `select`
+/// field and one value of its list, checked against it on every write by the
+/// same `validateFieldValue` the content editor uses. This row adds no option,
+/// no value, no label and no translation; it only holds images for one.
+///
+/// The images themselves are `Attachment` rows (owner type
+/// `product_option_media`, group `image`), not a column here: the attachment
+/// index is the media module's one register of where an asset is used, so an
+/// image in use is refused deletion like every other (D36.2), and a forced
+/// deletion takes the attachment with it rather than leaving an id that points
+/// at nothing.
+///
+/// Keyed like `ProductUnit`, by organisation and translation group, and for the
+/// same reason: a product is its translation group, and no one sister's row is
+/// the product. The value is the option's stored value, not its label, so a
+/// label translated or renamed keeps its images.
+model ProductOptionMedia {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  translationGroupId String @map("translation_group_id")
+
+  /// The option field's key on the product type (`colour`), and one value of
+  /// its list (`red`).
+  optionKey String @map("option_key")
+  value     String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One row per value of one product: a second would be a second gallery for
+  /// the same red, and a storefront could show only one of them.
+  @@unique([organizationId, translationGroupId, optionKey, value])
+  @@map("commerce_product_option_media")
+}

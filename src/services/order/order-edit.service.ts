@@ -1,0 +1,417 @@
+import type { Prisma } from "../../generated/prisma/client.js";
+import {
+  findOrderInOrganization,
+  type OrgReach,
+} from "../../repositories/order/order.repository.js";
+import { prisma } from "../../database/prisma.js";
+import {
+  findOrderById,
+  updateOrder,
+  type OrderWithDetail,
+} from "../../repositories/order/order.repository.js";
+import { captureChange } from "../history/capture.js";
+import { resolveOrderState } from "./workflow/workflow.service.js";
+import type { OrderStateShape } from "./workflow/types.js";
+import {
+  markProductSold,
+  releaseProduct,
+  restockSoldProduct,
+} from "../../repositories/cart/reservation.repository.js";
+import { unitForAdd } from "../../repositories/catalog/product-unit.repository.js";
+import { lineKindFor, namedLineKind, type ProductKind } from "../catalog/product-kind.js";
+import { notify } from "../notifications/notify.js";
+import { logger } from "../../lib/logger.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { findProductEntriesByIdsInOrganization } from "../../repositories/cart/cart.repository.js";
+
+/**
+ * Editing an order that already exists (M39 T39.1j).
+ *
+ * The hard half of "create and edit". Real orders change after they are placed:
+ * a forgotten piece, a wrong address, an agreed extra. What makes this an
+ * accounting liability rather than a feature is the temptation to let an edit
+ * move money — so the rule the whole file is arranged around is:
+ *
+ *   **No edit ever moves money implicitly.** It records what is owed or what is
+ *   refundable and leaves the settlement to an explicit act.
+ *
+ * That is why the settlement below is DERIVED rather than written: there is no
+ * column an edit could quietly adjust, and no code path where a refund could be
+ * issued as a side effect of changing an address.
+ */
+
+/**
+ * What may be done to an order in a given state.
+ *
+ * **Derived from the state's FLAGS, never from its key** (AC8). A switch on
+ * `stateKey` works until a shop adds `awaiting_collection`, at which point the
+ * policy silently has no opinion about it — and an owner who renames a state
+ * discovers the edit surface changed behaviour. The flags are the vocabulary
+ * M29 T29.13 put there for exactly this; a test invents a state and watches the
+ * policy follow its flags.
+ */
+export interface OrderEditPolicy {
+  /** Lines may be added or removed. */
+  mayEditLines: boolean;
+  /** The destination and the courier may change. */
+  mayEditAddress: boolean;
+  /**
+   * An amount-changing edit produces a balance to settle rather than a
+   * silently-charged difference.
+   */
+  amountChangesNeedSettlement: boolean;
+  /** Adding or removing a line has to move stock as well as the row. */
+  stockFollows: boolean;
+  /**
+   * Set when the TOTAL may not change, with the reason — currently only
+   * because an invoice has been issued and the credit-note path is M40's.
+   *
+   * On the policy rather than only in the refusal, so the panel can grey the
+   * button out instead of letting an operator compose a change and meet a 409
+   * at the end of it.
+   */
+  amountChangesRefusedBecause: string | null;
+  /** Set when nothing may be edited, with the reason to tell the operator. */
+  refusedBecause: string | null;
+}
+
+export function orderEditPolicy(
+  state: OrderStateShape | null,
+  order: { invoiceNumber: string | null; closedAt: Date | null },
+): OrderEditPolicy {
+  // CLOSED, and checked before anything else (M50 T50.5a, #278 AC 2).
+  //
+  // First because it is the most specific and the most actionable thing that
+  // can be true of an order. A closed order is usually terminal too, and
+  // `order_desk.edit_terminal` would be a true but useless answer — it tells an
+  // operator the order is finished, when what they need to know is that
+  // somebody closed the period and that a reopen is the way back. AC 2 asks for
+  // an error that names the closure, and an error that names it second does
+  // not.
+  //
+  // One branch, and it covers every ordinary mutation: lines, address, price
+  // overrides and discretionary discounts all reach the edit surface through
+  // this policy, which is why the freeze belongs here rather than on each
+  // route. What does NOT reach it is the refund path, deliberately — AC 3.
+  if (order.closedAt) {
+    return {
+      mayEditLines: false,
+      mayEditAddress: false,
+      amountChangesNeedSettlement: false,
+      stockFollows: false,
+      amountChangesRefusedBecause: "order_close.edit_closed",
+      refusedBecause: "order_close.edit_closed",
+    };
+  }
+  // A state the workflow no longer knows: an order sitting in a retired state
+  // reads fine and has nowhere to go (T29.13 AC7), and nothing is editable on
+  // it either — the flags that would decide are gone.
+  if (!state) {
+    return {
+      mayEditLines: false,
+      mayEditAddress: false,
+      amountChangesNeedSettlement: false,
+      stockFollows: false,
+      amountChangesRefusedBecause: "order_desk.edit_state_unknown",
+      refusedBecause: "order_desk.edit_state_unknown",
+    };
+  }
+  if (state.isTerminal) {
+    return {
+      mayEditLines: false,
+      mayEditAddress: false,
+      amountChangesNeedSettlement: false,
+      stockFollows: false,
+      amountChangesRefusedBecause: "order_desk.edit_terminal",
+      refusedBecause: "order_desk.edit_terminal",
+    };
+  }
+
+  return {
+    // The goods have LEFT us. Their lines are what is in the parcel, and an
+    // order whose lines disagree with what was shipped is a dispute waiting to
+    // be had.
+    mayEditLines: !state.fulfilled,
+    // An address may be corrected right up until the courier has it.
+    mayEditAddress: !state.fulfilled,
+    // Money has settled, so a change to the total is a debt in one direction or
+    // the other — never a silent re-charge.
+    amountChangesNeedSettlement: state.paid,
+    // The pieces are spoken for, so adding one has to take it off the shelf and
+    // removing one has to put it back.
+    stockFollows: state.stockCommitted,
+    // An invoice has been issued, so the total is a figure somebody may already
+    // have filed. Reissuing it or raising a credit note is M40's.
+    amountChangesRefusedBecause: order.invoiceNumber ? "order_desk.edit_invoiced" : null,
+    refusedBecause: null,
+  };
+}
+
+/**
+ * What an edit has left owing, in each direction.
+ *
+ * DERIVED, both of them (AC2/AC3). There is no column for "owed" and none for
+ * "refundable", which is what makes "no edit moves money implicitly" a property
+ * of the shape rather than a rule somebody has to keep following: an edit
+ * changes the total, and these two numbers change with it. Issuing the refund
+ * or taking the extra payment remains a separate, explicit act.
+ */
+export interface OrderSettlement {
+  owedCents: number;
+  refundableCents: number;
+}
+
+export function settlementOf(order: {
+  totalCents: number;
+  walletAppliedCents: number;
+  paidCents: number;
+}): OrderSettlement {
+  const payable = order.totalCents - order.walletAppliedCents;
+  return {
+    owedCents: Math.max(0, payable - order.paidCents),
+    refundableCents: Math.max(0, order.paidCents - payable),
+  };
+}
+
+/** Loads an order and the policy that applies to it, or says why not. */
+export async function loadEditableOrder(
+  orderId: string,
+  access: OrgReach,
+): Promise<{ order: OrderWithDetail; policy: OrderEditPolicy }> {
+  const order = await findOrderInOrganization(orderId, access);
+  if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+  const state = await resolveOrderState(order.stateKey);
+  return { order, policy: orderEditPolicy(state, order) };
+}
+
+/**
+ * An edit that changes the total is refused once an invoice exists (AC5).
+ *
+ * Deliberately a REFUSAL rather than a silent divergence. Reissuing an invoice
+ * or raising a credit note is M40's, and until that exists the honest outcome
+ * is a blocked operator — an invoice that no longer matches its order is a
+ * document somebody will rely on.
+ */
+function assertInvoiceAllowsAmountChange(order: { invoiceNumber: string | null }): void {
+  if (order.invoiceNumber) {
+    throw new ConflictError({ messageKey: "order_desk.edit_invoiced" });
+  }
+}
+
+function assertPolicyAllows(policy: OrderEditPolicy, permission: keyof OrderEditPolicy): void {
+  if (policy.refusedBecause) {
+    throw new ConflictError({ messageKey: policy.refusedBecause });
+  }
+  if (permission === "mayEditLines" && !policy.mayEditLines) {
+    throw new ConflictError({ messageKey: "order_desk.edit_lines_frozen" });
+  }
+  if (permission === "mayEditAddress" && !policy.mayEditAddress) {
+    throw new ConflictError({ messageKey: "order_desk.edit_address_frozen" });
+  }
+}
+
+/** Tell the customer their order changed, unless the order is suppressed. */
+async function notifyEdited(order: OrderWithDetail, summary: string): Promise<void> {
+  if (order.notificationsSuppressed) return;
+  try {
+    await notify(
+      "order.edited",
+      { orderNumber: order.orderNumber, summary },
+      {
+        user: order.email,
+        ...(order.locale ? { locale: order.locale } : {}),
+        // Per order and per change, so two different edits both send and the
+        // same edit retried does not.
+        dedupeKey: `order-edited:${order.id}:${summary}`,
+      },
+    );
+  } catch (err) {
+    // An edit must not fail because an SMTP host was slow.
+    logger.error({ err, orderId: order.id }, "order-edited notification failed");
+  }
+}
+
+export interface EditOrderLineInput {
+  productEntryId: string;
+  /** Which variant, for a product sold in several (M79, #1350). */
+  productUnitId?: string | null;
+  title: string;
+  reference?: string | null;
+  unitPriceCents: number;
+  quantity?: number;
+  kind: ProductKind;
+}
+
+/**
+ * Puts another line on an order that already exists.
+ *
+ * When the state says the stock is committed, the piece is marked SOLD through
+ * the same movement path a settled order uses — not held, because the order it
+ * is joining is past the point where holding means anything.
+ */
+export async function addLineToOrder(
+  orderId: string,
+  input: EditOrderLineInput,
+  access: OrgReach,
+): Promise<{ order: OrderWithDetail; settlement: OrderSettlement }> {
+  const { order, policy } = await loadEditableOrder(orderId, access);
+  assertPolicyAllows(policy, "mayEditLines");
+  assertInvoiceAllowsAmountChange(order);
+
+  // The product must be the ORDER's organisation's, and must exist (#1115).
+  // This wrote the body's id as given and then `markProductSold` on it: any
+  // organisation's piece went SOLD on an id alone, with nothing read at all.
+  // Refused as the desk refuses an unknown piece, before anything is written.
+  const [product] = await findProductEntriesByIdsInOrganization(
+    [input.productEntryId],
+    order.organizationId,
+  );
+  if (!product || product.deletedAt) {
+    throw new ValidationError(
+      { productEntryId: "order_desk.piece_not_sellable" },
+      {
+        messageKey: "order_desk.piece_not_sellable",
+        params: { reference: input.productEntryId },
+      },
+    );
+  }
+
+  // Asked before anything is written (M76 T76.5): any kind composed here, a
+  // module's included, and one nobody answers to is the field typed wrong.
+  const { kind, lineKind } = namedLineKind(input.kind);
+
+  // Which unit, also before anything is written (#1350). A product sold by
+  // variant has no unit of its own to mark sold: asked after the line and the
+  // money were written, the order kept both and answered 409.
+  const chosen = await unitForAdd(product.id, input.productUnitId ?? null);
+  if (!chosen.ok) {
+    if (chosen.reason === "required") {
+      throw new ValidationError(
+        { productUnitId: "cart.variant_required" },
+        { messageKey: "cart.variant_required" },
+      );
+    }
+    throw new ValidationError(
+      { productUnitId: "order_desk.piece_not_sellable" },
+      { messageKey: "order_desk.piece_not_sellable", params: { reference: product.title } },
+    );
+  }
+  const productUnitId = chosen.unit?.id ?? null;
+  const quantity = Math.max(1, input.quantity ?? 1);
+  const addedCents = input.unitPriceCents * quantity;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.orderLine.create({
+      data: {
+        orderId,
+        productEntryId: input.productEntryId,
+        // Which unit was sold, so taking the line off returns that one.
+        productUnitId,
+        quantity,
+        title: input.title,
+        reference: input.reference ?? null,
+        unitPriceCents: input.unitPriceCents,
+        kind,
+      },
+    });
+    // The money moves with the line. Deliberately NOT a re-run of the
+    // composition pipeline: an order's frozen figures are what its invoice and
+    // its refunds are built on, and recomputing them against today's rules
+    // would rewrite the sale a year after it happened.
+    // The before-state, inside the transaction the money moves in (#756). It
+    // cannot be `order` from `loadEditableOrder` above: that was read outside
+    // this transaction, and the figures below are ATOMIC increments precisely
+    // because another writer may have moved them since.
+    const before = await tx.order.findUnique({ where: { id: orderId } });
+    const after = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        subtotalCents: { increment: addedCents },
+        totalCents: { increment: addedCents },
+        netCents: { increment: addedCents },
+      },
+    });
+    // What somebody EDITED, which is exactly what the registry says an order's
+    // history is for: "the total used to be 128000" is not a transition and
+    // `order_events` does not hold it.
+    await captureChange(tx, "order", { before, after });
+  });
+
+  if (policy.stockFollows && lineKind.holdsStock) {
+    await markProductSold({ productEntryId: input.productEntryId, productUnitId });
+  }
+
+  const updated = await findOrderById(orderId);
+  if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });
+  await notifyEdited(updated, `added ${input.title}`);
+  return { order: updated, settlement: settlementOf(updated) };
+}
+
+/** Takes a line off an order, returning its piece to stock if it was committed. */
+export async function removeLineFromOrder(
+  orderId: string,
+  lineId: string,
+  access: OrgReach,
+): Promise<{ order: OrderWithDetail; settlement: OrderSettlement }> {
+  const { order, policy } = await loadEditableOrder(orderId, access);
+  assertPolicyAllows(policy, "mayEditLines");
+  assertInvoiceAllowsAmountChange(order);
+
+  const line = order.lines.find((candidate) => candidate.id === lineId);
+  if (!line) throw new NotFoundError({ messageKey: "order_desk.line_not_found" });
+  if (order.lines.length === 1) {
+    throw new ConflictError({ messageKey: "order_desk.lines_required" });
+  }
+  const removedCents = line.unitPriceCents * line.quantity;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.orderLine.delete({ where: { id: lineId } });
+    const before = await tx.order.findUnique({ where: { id: orderId } });
+    const after = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        subtotalCents: { decrement: removedCents },
+        totalCents: { decrement: removedCents },
+        netCents: { decrement: removedCents },
+      },
+    });
+    await captureChange(tx, "order", { before, after });
+  });
+
+  if (policy.stockFollows && line.productEntryId) {
+    const piece = { productEntryId: line.productEntryId, productUnitId: line.productUnitId };
+    // 🔴 A committed piece is SOLD, and a release moves only a held one: the
+    // line went and its piece stayed sold for ever. A line of a kind that holds
+    // stock gives its piece back as a cancelled sale does, with its movement; a
+    // service line never took one, and must not return one another order sold.
+    const restocked =
+      lineKindFor(line.kind)?.holdsStock === true &&
+      (await restockSoldProduct(piece).catch(() => false));
+    // Still held rather than sold (a state that commits before it settles).
+    if (!restocked) await releaseProduct(piece).catch(() => undefined);
+  }
+
+  const updated = await findOrderById(orderId);
+  if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });
+  await notifyEdited(updated, `removed ${line.title}`);
+  return { order: updated, settlement: settlementOf(updated) };
+}
+
+/** Corrects where an order is going. Changes no money, so no invoice gate. */
+export async function setOrderAddress(
+  orderId: string,
+  address: Prisma.InputJsonValue | null,
+  access: OrgReach,
+): Promise<OrderWithDetail> {
+  const { policy } = await loadEditableOrder(orderId, access);
+  assertPolicyAllows(policy, "mayEditAddress");
+
+  // Through the repository's own edit path, which reads the before-state inside
+  // the write's transaction and captures (#756). `shipTo` is tracked as
+  // `changed` rather than `values` — it is a person's address, and `Order`
+  // survives an erasure as a fiscal record — so the history says that the
+  // destination moved without keeping a copy of where it was.
+  const updated = await updateOrder(orderId, { shipTo: address ?? undefined });
+  await notifyEdited(updated, "address corrected");
+  return updated;
+}

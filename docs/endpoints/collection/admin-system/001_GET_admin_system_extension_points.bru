@@ -1,0 +1,20 @@
+meta {
+  name: The extension points of the running app, and what it composed into them
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/system/extension-points
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/system/extension-points
+  Tier: authenticated-read · Auth: admin
+}

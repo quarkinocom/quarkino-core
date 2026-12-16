@@ -1,0 +1,120 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { prisma, resetDatabase } from "../helpers/db.js";
+import { syncNotificationEvents } from "../../src/services/notifications/events/sync.js";
+import { everyNotificationEvent } from "../../src/services/notifications/events/registry.js";
+import { composeFirstParty } from "../helpers/composition.js";
+
+// The notification events are the modules' (M76 D76.4): this file reads them with no app.
+await composeFirstParty();
+
+/**
+ * T10.4 — the registry→DB sync. Proves idempotency, backfill of new
+ * routing/template rows, audience-driven routing, and that an admin's edits
+ * survive a re-sync.
+ */
+describe("syncNotificationEvents (M10 T10.4)", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  afterAll(async () => {
+    await resetDatabase();
+  });
+
+  it("seeds an event, routing, and template row per definition", async () => {
+    await syncNotificationEvents(prisma);
+
+    const events = await prisma.notificationEvent.count();
+    expect(events).toBe(everyNotificationEvent().length);
+
+    // A user-audience event gets a USER email route + template.
+    const conf = await prisma.notificationEvent.findUnique({
+      where: { key: "order.confirmation" },
+      include: { channels: true, templates: true },
+    });
+    expect(conf?.audienceUser).toBe(true);
+    expect(conf?.channels).toHaveLength(1);
+    expect(conf?.channels[0]).toMatchObject({
+      channelKind: "email",
+      audience: "USER",
+      position: 0,
+    });
+    expect(conf?.templates[0]).toMatchObject({ audience: "USER", isCustomized: false });
+    expect(conf?.templates[0]?.subject).toContain("confirmed");
+  });
+
+  it("routes the lead notification to the ADMIN audience", async () => {
+    await syncNotificationEvents(prisma);
+    const lead = await prisma.notificationEventChannel.findFirst({
+      where: { eventKey: "form.lead_notification" },
+    });
+    expect(lead?.audience).toBe("ADMIN");
+  });
+
+  it("is idempotent — a second run makes no duplicates", async () => {
+    await syncNotificationEvents(prisma);
+    await syncNotificationEvents(prisma);
+
+    expect(await prisma.notificationEvent.count()).toBe(everyNotificationEvent().length);
+    const routes = await prisma.notificationEventChannel.count();
+    const templates = await prisma.notificationTemplate.count();
+    // One route + one template per (event × audience × KIND) since M41 T41.1d —
+    // an event that also reaches the inbox has two of each. Computed from the
+    // registry rather than pinned: a literal here would have to be edited by
+    // every milestone that adds an event, and would be wrong on a merged tree
+    // where two lanes each added one.
+    const expected = everyNotificationEvent().reduce(
+      (total, def) =>
+        total + def.channels.length * ((def.audience.user ? 1 : 0) + (def.audience.admin ? 1 : 0)),
+      0,
+    );
+    expect(routes).toBe(expected);
+    expect(templates).toBe(expected);
+  });
+
+  it("preserves an admin's isEnabled toggle and customized template on re-sync", async () => {
+    await syncNotificationEvents(prisma);
+
+    // Admin disables an event and edits + marks its template customized.
+    await prisma.notificationEvent.update({
+      where: { key: "account.welcome" },
+      data: { isEnabled: false },
+    });
+    const tpl = await prisma.notificationTemplate.findFirst({
+      where: { eventKey: "account.welcome" },
+    });
+    await prisma.notificationTemplate.update({
+      where: { id: tpl!.id },
+      data: { subject: "Bespoke welcome", body: "<p>custom</p>", isCustomized: true },
+    });
+
+    await syncNotificationEvents(prisma);
+
+    const event = await prisma.notificationEvent.findUnique({ where: { key: "account.welcome" } });
+    expect(event?.isEnabled).toBe(false); // toggle survived
+    const after = await prisma.notificationTemplate.findFirst({
+      where: { eventKey: "account.welcome" },
+    });
+    expect(after?.subject).toBe("Bespoke welcome"); // edit survived
+    expect(after?.body).toBe("<p>custom</p>");
+  });
+
+  it("refreshes a NON-customized template to the current default on re-sync", async () => {
+    await syncNotificationEvents(prisma);
+    const tpl = await prisma.notificationTemplate.findFirst({
+      where: { eventKey: "order.delivered" },
+    });
+    // Simulate a stale default still marked non-customized.
+    await prisma.notificationTemplate.update({
+      where: { id: tpl!.id },
+      data: { subject: "stale", body: "stale" },
+    });
+
+    await syncNotificationEvents(prisma);
+
+    const after = await prisma.notificationTemplate.findFirst({
+      where: { eventKey: "order.delivered" },
+    });
+    expect(after?.subject).toContain("delivered"); // reset to the definition default
+  });
+});

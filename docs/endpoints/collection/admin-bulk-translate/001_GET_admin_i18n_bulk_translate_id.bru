@@ -1,0 +1,24 @@
+meta {
+  name: A bulk run's progress, derived from its per-entry jobs
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/bulk-translate/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/bulk-translate/{id}
+  Tier: authenticated-read · Auth: admin
+}

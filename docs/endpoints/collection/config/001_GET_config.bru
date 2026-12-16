@@ -1,0 +1,16 @@
+meta {
+  name: Public white-label config: enabled features + branding theme + settings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/config/
+  body: none
+  auth: none
+}
+
+docs {
+  GET /config/
+  Tier: public-unauthenticated · Auth: public
+}

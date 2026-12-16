@@ -1,0 +1,24 @@
+meta {
+  name: Create a rulebook (its draft is not validated until publish)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/admin/coupon-rulebooks/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/coupon-rulebooks/
+  Tier: authenticated-write · Auth: admin
+}

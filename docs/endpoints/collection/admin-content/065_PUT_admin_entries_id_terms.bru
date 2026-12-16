@@ -1,0 +1,28 @@
+meta {
+  name: Set an entry's taxonomy term assignments
+  type: http
+  seq: 65
+}
+
+put {
+  url: {{baseUrl}}/admin/entries/:id/terms
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/entries/{id}/terms
+  Tier: authenticated-write · Auth: admin
+}

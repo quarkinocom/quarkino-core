@@ -1,0 +1,28 @@
+meta {
+  name: Move a held piece onto a draft order
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/admin/reservations/:id/convert
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/reservations/{id}/convert
+  Tier: authenticated-write · Auth: admin
+}

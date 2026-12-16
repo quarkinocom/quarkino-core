@@ -1,0 +1,24 @@
+meta {
+  name: Create a collection
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/admin/collections/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/collections/
+  Tier: authenticated-write · Auth: admin
+}

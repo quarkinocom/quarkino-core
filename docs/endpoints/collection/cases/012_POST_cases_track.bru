@@ -1,0 +1,20 @@
+meta {
+  name: Track a case publicly by tracking code + email (when the type allows it)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/cases/track
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /cases/track
+  Tier: public-unauthenticated · Auth: public
+}

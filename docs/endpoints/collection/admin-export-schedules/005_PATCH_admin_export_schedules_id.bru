@@ -1,0 +1,28 @@
+meta {
+  name: Switch a recurring export off, or back on
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/admin/export-schedules/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/export-schedules/{id}
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,20 @@
+meta {
+  name: My profile-completion percentage
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/me/profile-completion
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/profile-completion
+  Tier: authenticated-read · Auth: user
+}

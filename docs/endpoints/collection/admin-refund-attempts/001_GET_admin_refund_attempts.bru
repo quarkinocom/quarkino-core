@@ -1,0 +1,20 @@
+meta {
+  name: Refund attempts that need a decision
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/refund-attempts/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/refund-attempts/
+  Tier: authenticated-read · Auth: admin
+}

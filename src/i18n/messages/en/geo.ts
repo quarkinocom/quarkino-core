@@ -1,0 +1,40 @@
+/**
+ * English catalog — places, and the tree they live in (M54).
+ *
+ * ## Every refusal names the RULE, and the three that overlap say which one fired
+ *
+ * A move can be refused for three different reasons with the same status code:
+ * the new parent is inside the moved node's own subtree, the child's level is
+ * not deeper than the parent's, or the depth bound was reached. An operator
+ * told only "invalid parent" cannot tell those apart, and neither can a test —
+ * which is how a guard gets deleted and its test stays green.
+ */
+export const enGeo: Readonly<Record<string, string>> = {
+  // --- the tree rules (T54.3) -----------------------------------------------
+  "geo.level_not_deeper":
+    "A {child} cannot sit inside a {parent}. A place must be at a deeper level than the one it is in — though it may skip a level, so a city directly inside a country is fine.",
+  "geo.cycle": "A place cannot be moved inside itself or inside one of the places it contains.",
+  "geo.too_deep": "Places can be nested up to {max} levels deep.",
+  "geo.parent_not_found": "No such parent place.",
+  // A sibling name is unique per (parent, level): two cities called Tabriz in
+  // one province are one city with two rows, and every address written against
+  // either of them is then ambiguous. Refused as a 409, not a 500 (#977's
+  // census) — the collision is an ordinary mistake with an ordinary answer.
+  "geo.sibling_name_taken":
+    'A {level} called "{name}" is already in this place. Rename one of them, or put this one somewhere else.',
+  "geo.not_found": "No such place.",
+  // Refused rather than cascaded, deliberately: removing a province would
+  // otherwise take every city in it and silently unlink every address there.
+  "geo.has_children":
+    "This place still contains other places. Move or remove those first — deleting it would take all of them with it.",
+  "geo.country_code_required": "A country-level place must say which country it is.",
+  "geo.country_code_not_allowed":
+    "Only a country-level place carries a country code; the country is already known from where this place sits.",
+  // --- administering the tree (T54.4) ---------------------------------------
+  "geo.country_unknown": "No such country. Add the country first, then the place that is in it.",
+  "geo.reorder_siblings":
+    "A new order must list every place that sits in the same place, each exactly once. Reorder one " +
+    "set at a time, and list all of it.",
+  "geo.named_by_promotion":
+    "A published promotion is limited to this place. Retire or edit that promotion first — removing the place would quietly stop every code behind it from working.",
+};

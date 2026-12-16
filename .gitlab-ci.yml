@@ -1,0 +1,860 @@
+# CI for Quarkino Core (M9 · T9.5).
+#
+# Two stages, for now: `test` (lint + typecheck + build + full test suite against
+# a real Postgres) and `build` (build the runtime image and push it to the
+# GitLab registry on `main`). Coverage gating + a deploy stage come later.
+#
+# Env note: the test suite is HERMETIC — every secret it needs is baked into
+# vitest.config.ts (`test.env`), so this file only has to point the harness at a
+# database. That was true of Vitest and not of the two artifact generators
+# below, which boot the same app under `tsx` and so never saw those values; they
+# now fill in the same placeholders themselves from `test/setup/hermetic-env.ts`
+# (BUG-CI-01), which is why no secret is declared here either. `test/setup/global-setup.ts` creates the dedicated `*_test` database
+# and runs `prisma migrate deploy` before the suite. Most Redis use is mocked in
+# tests, but a few suites (docs/security/cors) build the whole app, which eagerly
+# opens the BullMQ queue connections at import — so a real Redis service + the
+# REDIS_URL variable are provided below (locally this comes from `.env`).
+
+# One pipeline per change instead of three.
+#
+# The work pattern here is several pushes to a branch and then a merge request,
+# and every one of those pushes was starting a full ~15-minute branch pipeline
+# on a shared runner. Only two pipelines are ever looked at: the one on the
+# merge request, and the one on `main` after it merges. Anything else is a
+# rehearsal nobody reads.
+#
+# The consequence is deliberate and worth stating: a branch with no merge
+# request open gets NO ci at all. Pushing to save work is then free, and the
+# first feedback arrives when the merge request is opened — which is the moment
+# the work is being offered for review anyway. The local gate
+# (`npm run gate`) is what covers the gap in between, as it always was.
+#
+# That parenthetical used to spell out five commands, in the file whose disagreement
+# with the documentation is what #698 was filed about — a third copy of the gate,
+# shorter than either of the two the issue knew about. The list lives in
+# `scripts/gate/definition.ts` now, and nowhere else.
+#
+# `$CI_OPEN_MERGE_REQUESTS` was the other candidate and it is a beat too late:
+# it only becomes true once the merge request exists, so the pushes that precede
+# it still each build a branch pipeline.
+#
+# Releases (M74 T74.2, D-005) add three more, and nothing else: a release tag
+# (`vX.Y.Z` or `vX.Y.Z-rc.N`, whose pipeline builds the release image, T74.4),
+# `next` (where `-rc.N` prereleases are cut), and a maintenance branch `N.N.x`
+# (where backports are released). `test/unit/release/workflow-rules.test.ts`
+# evaluates these rules for each kind of ref.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/
+    - if: $CI_COMMIT_BRANCH == "next"
+    - if: $CI_COMMIT_BRANCH =~ /^\d+\.\d+\.x$/
+    - when: never
+
+stages:
+  - prepare
+  - test
+  - build
+  - deploy
+  - release
+
+default:
+  # Superseded pipelines on the same branch are cancelled automatically, which
+  # is what keeps a queue of three concurrent jobs moving when a branch is
+  # pushed several times in a row. It needs "Auto-cancel redundant pipelines"
+  # switched on in the project's CI/CD settings as well — the keyword alone
+  # only marks the jobs as eligible.
+  interruptible: true
+  retry:
+    max: 2
+    # Infrastructure only. `script_failure` is deliberately absent: a lint or a
+    # test that genuinely fails will fail again, and retrying it twice burns a
+    # runner slot for ~15 minutes to reach the same red.
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - api_failure
+      - scheduler_failure
+
+variables:
+  DOCKER_BUILDKIT: "1"
+  # Packages come from the team's Verdaccio mirror rather than from npmjs, at a
+  # public HTTPS address: the runners sit on more than one network, so a
+  # runner-host address (it was `http://10.0.10.55:4873/`) reaches only the
+  # runners beside it. `package-lock.json` still records `registry.npmjs.org`
+  # in every `resolved` URL, which does not matter: npm 11 rewrites the host to
+  # the configured registry. Verified rather than assumed — a clean-room
+  # `npm ci` against an unreachable registry fails with ECONNREFUSED on *that*
+  # address, so no lockfile regeneration is needed for this to take effect.
+  NPM_CONFIG_REGISTRY: "https://registry.npmjs.org/"
+  # The mirror is across the internet for some runners: a hiccup is worth
+  # waiting out, and ten sockets cost nothing.
+  NPM_CONFIG_FETCH_RETRIES: "5"
+  NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "10000"
+  NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: "60000"
+  NPM_CONFIG_MAXSOCKETS: "10"
+
+# --- The images the jobs run in (#1306) ---------------------------------------
+# The test jobs installed two Debian packages, and the Docker-driving jobs two
+# to four Alpine ones, from the internet at the start of every run (the bundle
+# jobs twice: `after_script` is a new container). On 2026-09-30 the runner could
+# not reach deb.debian.org for forty minutes, and nine jobs of two pipelines
+# failed on code that was fine: `script_failure`, which nothing retries.
+#
+# So the packages are in two images of the project's own registry
+# (`ci/node.Dockerfile`, `ci/docker.Dockerfile`), and this job is the only one
+# that can reach for the internet: it builds and pushes a version the registry
+# does not hold, which happens once per change to a Dockerfile, and otherwise
+# confirms in a few seconds that each image is the one this commit describes.
+# `ci/images.txt` says what a version is and how one is changed.
+#
+# It runs in the plain Docker CLI, because it is what makes the other image,
+# and in a stage of its own before every job that names one. A job that starts
+# out of stage order `needs:` it.
+ci_images:
+  stage: prepare
+  image: docker:28-cli
+  tags:
+    - international
+  timeout: 20 minutes
+  before_script:
+    - echo -n "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - sh scripts/ci/images.sh
+
+# --- Test stage -------------------------------------------------------------
+# Debian-based node image (not alpine) so the native deps (argon2, sharp) load
+# from prebuilt binaries without an apk toolchain: `node:24` with pdftotext and
+# unzip in it (`ci/node.Dockerfile`).
+test_job:
+  stage: test
+  image: $CI_REGISTRY_IMAGE/ci-node:1
+  # Sharded across four jobs, because raising the ceiling did not work and could
+  # not have.
+  #
+  # The history, so nobody repeats it: this job outgrew the one-hour default on
+  # 2026-08-30 (the suite alone took 3317s of 3600s). `timeout: 3h` was set —
+  # and the next run died at exactly 7200s anyway, because GitLab caps a job's
+  # timeout at the RUNNER's `maximum_timeout` and runner 77 is capped at two
+  # hours. All three runners carry the `international` tag, so which one takes
+  # the job is a lottery; raising the number in this file could never win it.
+  #
+  # So the suite is split instead. `--shard=$CI_NODE_INDEX/$CI_NODE_TOTAL`
+  # divides the FILES between four jobs, each of which still forks across
+  # TEST_WORKERS internally and still gets its own postgres and redis services —
+  # services are per-job, so the four cannot collide.
+  #
+  # The steps that are not the suite run on node 1 only. Linting the same tree
+  # four times proves nothing, and `gen:*:check` boots the app: running it four
+  # times over would be four app boots to answer one question.
+  #
+  # TWO, not four. Four was tried first and overloaded the runner: each shard
+  # brings up its own postgres and redis, so four concurrent shards meant eight
+  # service containers on one host, and pipeline 5656 lost three of four jobs to
+  # `EHOSTUNREACH 172.20.0.2:5432` — the database container going unreachable
+  # mid-run, not any test failing. The first sharded pipeline (5653) happened to
+  # survive it, which is exactly what makes over-subscription worth writing down
+  # rather than rediscovering.
+  #
+  # Two shards still solve the problem the cap posed. Measured on 5653, a quarter
+  # of the suite ran in 698-873s; a half is roughly 1500-1800s against a two-hour
+  # ceiling, with half the container pressure.
+  #
+  # This scales with the suite instead of against it. Each milestone adds 60-90
+  # tests; raise `parallel` when a shard approaches the cap — but raise it one at
+  # a time and watch the service containers, because the ceiling here is the
+  # runner's resources, not the clock.
+  parallel: 2
+  timeout: 2h
+  # One shard of each index at a time, across every pipeline. The cap above is
+  # per pipeline; two pipelines pushed within the hour put four shards on the
+  # runner again, which is 5656's overload by another route: pipelines 7785 and
+  # 7786 overlapped for 70 minutes and lost both of each's shards to 15s test
+  # timeouts in files that pass alone (squash, the app-building contract suites,
+  # a whole-tree scan). A second pipeline's shard now waits for the first's,
+  # which costs its wall-clock and none of its budget: time spent waiting for a
+  # resource is not job time. Should `$CI_NODE_INDEX` ever stop expanding here,
+  # the two shards share one group and run one after the other — slower, never
+  # wrong. (GitLab: resource groups are in every tier, and a `resource_group`
+  # value expands job variables like `environment:url` does.)
+  resource_group: test-shard-$CI_NODE_INDEX
+  tags:
+    - international
+  services:
+    # Durability off, exactly as `docker-compose.yml` runs it for dev and test.
+    #
+    # This is load-bearing, not a micro-optimisation. M30 T30.7 measured a single
+    # checkpoint doing `write=27.188s, sync=401.154s, total=431.496s` — 93% fsync —
+    # while a second concurrent suite could not start at all. CI runs the suite
+    # across TEST_WORKERS forks, each cloning and dropping its own database, which
+    # is precisely that shape.
+    #
+    # Measured on job 16810 before this change: every CPU-bound step ran at about
+    # dev-box speed (lint 53s, typecheck 18s, build 22s) while `npm test` took
+    # 2257s against ~180s locally — 12.5x, in the one step that is database-bound.
+    # So the cost was never the runner.
+    #
+    # The trade is the same one the compose file makes: an unclean shutdown can
+    # corrupt this instance, and a CI database is rebuilt from scratch every run.
+    #
+    # Pinned to 17 to match dev and the deployed database; it was 16 here, which
+    # meant testing against a different major than we develop on.
+    - name: postgres:17-alpine
+      alias: postgres
+      command:
+        [
+          "postgres",
+          "-c",
+          "fsync=off",
+          "-c",
+          "synchronous_commit=off",
+          "-c",
+          "full_page_writes=off",
+          "-c",
+          "wal_level=minimal",
+          "-c",
+          "max_wal_senders=0",
+        ]
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_HOST_AUTH_METHOD: trust
+    # global-setup derives the maintenance DB from this URL, creates the test DB
+    # if missing, and migrates it. Host = the `postgres` service alias.
+    TEST_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/quarkino_core_test"
+    # `prisma.config.ts` resolves `DATABASE_URL` at load time (for `prisma generate`
+    # and any CLI call). `generate` never connects, but the var must be present or
+    # the config loader throws. The test suite ignores this and uses TEST_DATABASE_URL.
+    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/quarkino_core_test"
+    # The full-app suites open BullMQ queue connections at import; point them at
+    # the Redis service so the connection factory doesn't throw on a missing var.
+    REDIS_URL: "redis://redis:6379"
+    # M30 T30.1 — shard the suite across N forks, each with its own clone of the
+    # test database (`..._test_w1`…) and its own Redis logical DB. Kept modest so
+    # it fits a shared runner; `TEST_WORKERS: "1"` restores the old serial run if
+    # a pipeline ever needs to bisect a failure deterministically.
+    TEST_WORKERS: "4"
+    # #1305 — the cases that used 60% or more of their timeout, written by
+    # `test/setup/timeout-margin-reporter.ts` and kept below. Reporting only:
+    # the list is also printed at the end of the suite's output, and nothing
+    # fails on it yet.
+    TEST_TIMEOUT_REPORT: "$CI_PROJECT_DIR/timeout-margin-report.json"
+  # T62.5 (#316): the invoice renderer's pinned toolchain, on EVERY shard —
+  # the suite is divided by file, so the renderer tests can land on any of
+  # them. Plain `node`, deliberately not an npm script: the gate-definition
+  # drift test reads this file's npm-run lines as gate commands, and a
+  # download is setup, not a check. The script verifies sha256 unconditionally
+  # even on a cache hit, so a poisoned cache entry fails the job rather than
+  # rendering with it — the cache only ever saves the download.
+  # poppler-utils is pdftotext, AC 3's extraction instrument — the layer the
+  # exit code cannot see; unzip unpacks the pinned font archive. Both are in
+  # the job's image (#1306), and asked for here by name so an image without
+  # them fails loudly at the start, not in the middle of the suite.
+  before_script:
+    - command -v pdftotext >/dev/null && command -v unzip >/dev/null
+    - node scripts/vendor/renderer.mjs
+  cache:
+    key:
+      files:
+        - scripts/vendor/renderer.mjs
+    paths:
+      - vendor/
+  script:
+    - npm ci
+    - npx --no prisma generate
+    # Once, not four times over: the tree is identical in every shard.
+    #
+    # The COMMANDS come from `scripts/gate/definition.ts` (#698). They used to
+    # be written out here, which is how `gen:index:check` and `spec:diff` came
+    # to run in CI and appear in no document anybody had — a gate defined in two
+    # places is two gates, and only one of them is read.
+    # `test/unit/gate-definition.test.ts` fails if a command appears in this
+    # file and not in the definition, so the duplication is gone rather than
+    # moved.
+    #
+    # 🔴 The static group gets a 4 GB heap, and only it (#1135). V8 sizes its
+    # default from the host's memory, and on this runner that is ~2 048 MB; the
+    # four-tsconfig typecheck outgrew it — `tsc -p tsconfig.test.json` peaks at
+    # 3.48 GB RSS, measured 2026-09-22 — and `typecheck` and `lint` died of heap
+    # exhaustion on every pipeline from 2026-09-15 on, which kept `main` red and
+    # `build_and_push_job` skipped. The suite's forks are not given it: they
+    # never needed it, and four of them raised on a shared runner is how a
+    # shard loses its service containers (the EHOSTUNREACH history above). If
+    # this number ever has to grow again, shrink what tsc loads instead.
+    - |
+      if [ "$CI_NODE_INDEX" = "1" ]; then
+        NODE_OPTIONS="--max-old-space-size=4096" npx tsx scripts/gate/run.ts --ci --group static
+      fi
+    # M73 T73.3 — the migration invariants. Node 1, on every pipeline: the
+    # question is about the whole folder, and it needs this job's Postgres. Its
+    # database is `quarkino_core_test_dbcheck`, created and dropped by the step.
+    - |
+      if [ "$CI_NODE_INDEX" = "1" ]; then
+        npx tsx scripts/gate/run.ts --ci --group database
+      fi
+    - npx tsx scripts/gate/run.ts --ci --group suite
+    # Node 1 only, and for a stronger reason than saving time. Both of these boot
+    # the app to answer a question about the WHOLE tree, which no shard has a
+    # partial view of — running them four times would be four identical answers
+    # at four times the cost.
+    #
+    # M30 T30.3 — the endpoint inventory, dependency graph and Mermaid diagram
+    # are generated artifacts. This fails the pipeline when a committed copy is
+    # stale, which is what lets the matrix stay a derived file that nobody edits
+    # by hand. It boots the app, so it belongs in this stage where the database
+    # service exists.
+    #
+    # M30 T30.7 — the bundle sections of the milestone breakdown are generated
+    # from scripts/endpoint-inventory/bundle-map.ts. This also fails when an
+    # endpoint belongs to no bundle, or when two lanes claim one route file.
+    #
+    # M49 T49.10 (#25) — the API collection is generated from the committed spec
+    # and checked in both directions, so a stale tree fails here whether it is
+    # missing a request or still carrying one for an endpoint that was deleted.
+    # It boots nothing; it reads openapi.json, which gen:inventory:check has
+    # already proved current on the line above.
+    #
+    # The chain order is in the definition and enforced by the runner: a
+    # downstream generator succeeds on stale input, so a failure stops the group
+    # rather than letting the next one answer a question about yesterday's tree.
+    - |
+      if [ "$CI_NODE_INDEX" = "1" ]; then
+        npx tsx scripts/gate/run.ts --ci --group generators
+      fi
+    # M49 T49.7 (#21) — does this branch break the API contract?
+    #
+    # Node 1 only, like its neighbours, and for the same reason: it answers a
+    # question about the whole tree. Unlike them it does NOT boot the app — the
+    # spec is a committed artefact since T49.6, so this step reads two files and
+    # exits. On a branch that changed no route it is two JSON.parses.
+    #
+    # The base is `$CI_MERGE_REQUEST_DIFF_BASE_SHA`, the MERGE BASE. Comparing
+    # against origin/main's tip would report somebody else's merged change as
+    # this branch's breakage every time main moves; comparing against a cached
+    # artefact would miss that it moved at all. The variable only exists on a
+    # merge request pipeline, which is also the only pipeline where the question
+    # means anything — on `main` there is nothing to compare against.
+    #
+    # The fetch is because merge request pipelines clone shallow (GIT_DEPTH 20),
+    # so the merge base may not be in the local history. `|| true` because a
+    # failure to fetch it is a CI configuration problem, not a contract
+    # violation, and the script says so and passes rather than failing somebody
+    # for an API change they did not make.
+    #
+    # Two labels pass it, and they mean different things (#748). `breaking-change`
+    # is an owner-approved break. `gate-override::spec-diff` is a spec:diff
+    # false positive, and passes only when the merge request description cites
+    # the issue recording the defect (`spec-diff false positive: #N`, near the
+    # top — CI sees the first 2 700 characters). Either way the gate exits 0 and
+    # STILL prints the change list, and its summary says which label passed it.
+    # A merge request carrying both is a decision, so `breaking-change` wins.
+    # See docs/api-versioning.md.
+    - |
+      if [ "$CI_NODE_INDEX" = "1" ] && [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
+        git fetch --depth=1 origin "$CI_MERGE_REQUEST_DIFF_BASE_SHA" 2>/dev/null || true
+        case ",$CI_MERGE_REQUEST_LABELS," in
+          *,breaking-change,*) ALLOW="--accepted-by=breaking-change" ;;
+          *,gate-override::spec-diff,*) ALLOW="--accepted-by=false-positive" ;;
+          *) ALLOW="" ;;
+        esac
+        npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
+      fi
+  # Each shard's list of its near-timeout cases (#1305), kept when the suite
+  # fails too: a case that ran out is the first line of it.
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - timeout-margin-report.json
+  rules:
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_MERGE_REQUEST_ID
+
+# M74 T74.3 — release hygiene, on every merge request (scripts/release/hygiene.ts).
+#
+# Two things a merge request must not forget. The `breaking-change` label and a
+# breaking commit marker (`type!:` or a `BREAKING CHANGE:` footer) go together:
+# the label is what a reviewer sees, the marker is what the release reads. And a
+# merge request that adds a migration, changes the env schema or changes a
+# module's `id` or `dependsOn` adds an upgrade note (docs/upgrade-notes/).
+#
+# The range is `$CI_MERGE_REQUEST_DIFF_BASE_SHA` to HEAD, as `spec:diff` reads
+# it. The clone is 20 commits deep and a merge request can be far longer, so the
+# script deepens it when it does not reach the base, and fails when it still
+# does not rather than checking part of the range. The labels are read when the
+# pipeline is created: after changing one, run a new pipeline.
+#
+# Its own job, not a gate step: it needs the merge request (its labels and its
+# base), which the local gate does not have. `needs: []` so it answers
+# in a minute instead of after the suite.
+release:hygiene:
+  stage: test
+  image: node:24
+  tags:
+    - international
+  needs: []
+  script:
+    - npm ci --ignore-scripts
+    - npx tsx scripts/release/hygiene.ts
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# #1224 — the SBOM a release attaches (`npm run sbom`, scripts/sbom/).
+#
+# The release job writes it in semantic-release's `prepare` step and attaches
+# it (`scripts/release/sbom.mjs`, `.releaserc.json`). This runs the same command
+# on a merge request that changes what it is made of, so a dependency the
+# generator cannot hold to the lockfile is met in review and not at the release
+# button. Not a gate step: the first run installs the pinned generator from the
+# registry, and the gate needs no network. The document is kept for two weeks.
+sbom:
+  stage: test
+  image: node:24
+  tags:
+    - international
+  needs: []
+  script:
+    - npm ci --ignore-scripts
+    - npm run sbom
+  artifacts:
+    expire_in: 2 weeks
+    paths:
+      - sbom.cdx.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - package.json
+        - package-lock.json
+        - scripts/sbom/**/*
+        - scripts/licences/**/*
+        - scripts/release/sbom.mjs
+        - .releaserc.json
+
+# M75 T75.1 — the contract the last release promised (scripts/spec-diff/release.ts).
+#
+# `test_job` compares the branch with its merge base. This compares it with the
+# `openapi.json` the newest release published as an asset, so a break that
+# arrived in several merge requests is still seen against what an installation
+# runs. The two labels pass it as they pass the other, and the change list is
+# printed either way. Before the first release there is no released contract,
+# and the job says so and passes.
+#
+# A break the merge base already has against that release is listed apart and
+# not counted (#1417): `main` holds an accepted break until the release is
+# cut, and it was answered for, with its label, in the merge request that made
+# it. The fetch is for the same reason as in `test_job`, and a merge base that
+# cannot be read sets nothing aside.
+#
+# Its own job, like `release:hygiene`: it needs the merge request's labels and
+# GitLab's release API.
+spec:release:
+  stage: test
+  image: node:24
+  tags:
+    - international
+  needs: []
+  script:
+    - npm ci --ignore-scripts
+    - |
+      case ",$CI_MERGE_REQUEST_LABELS," in
+        *,breaking-change,*) ALLOW="--accepted-by=breaking-change" ;;
+        *,gate-override::spec-diff,*) ALLOW="--accepted-by=false-positive" ;;
+        *) ALLOW="" ;;
+      esac
+      BASE=""
+      if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
+        git fetch --depth=1 origin "$CI_MERGE_REQUEST_DIFF_BASE_SHA" 2>/dev/null || true
+        BASE="--merge-base $CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      fi
+      npx tsx scripts/spec-diff/run.ts --against-release latest $BASE $ALLOW
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# --- Install, upgrade and rollback (M74 T74.10) ------------------------------
+# The compose bundle (deploy/compose) on the runner's Docker daemon, with the
+# image this pipeline's commit builds. `scripts/ci/bundle-test.ts` drives each
+# job, and its JUnit report is the pipeline's test summary. The report names the
+# previous release the upgrade starts from, or, before the first release, the
+# commit standing in for it (D74.6, `scripts/ci/previous-release.ts`).
+#
+#   - install_test: an install with no recipe, with `corporate-site`, and with
+#     `corporate-site` and `shop`, each followed by the HTTP smoke checks.
+#   - upgrade_test: the previous release installs and takes data through the
+#     API; this commit upgrades it from a backup, and the data reads back
+#     unchanged, an edited setting included (#1149 AC6).
+#   - rollback_test: after the same upgrade, the previous release's API and
+#     worker run on the upgraded database and serve the smoke reads (#1149 AC8).
+#
+# Each job is its own Compose project on the shared daemon (qc-$CI_JOB_ID),
+# publishes no port, and removes its containers, volumes and images in
+# `after_script`, which runs on failure and on cancel too. The owner's password
+# is read from `install --json` and never printed; the driver searches the job's
+# output and the containers' logs for it. `GIT_DEPTH: 0`: the previous release
+# is found from the tags and the history.
+#
+# On a merge request they run when it touches what an install or an upgrade is
+# made of (AC1); on the default branch and on a release tag, always.
+#
+# `bundle_image` builds the two images once for the pipeline (#1299): the image
+# under test, and the previous release's (pulled, or its stand-in built). It
+# tags them on the daemon every job of the runner shares, `qc-p$CI_PIPELINE_ID`,
+# and pushes nothing: its `bundle-images.env` hands the two names to the three
+# jobs, which `needs:` it. A job whose daemon does not hold the image it was
+# given builds it itself and says so, so a second runner costs time, not a
+# failure. The pipeline untags its own two when its jobs are done (`bundle_image_release`); each run first untags what a run more than two hours old left without getting there.
+#
+# The budget (AC5, docs/performance-budget.md): 15 minutes of script for each
+# of the three, side by side, and 35 for `bundle_image`. It was 12 for a job
+# that also built, until the first pipeline on the runner (7781): three builds
+# of one context at once on one daemon took 7.5 minutes each, so it became 25;
+# and on 7919 two cold builds in one job took 24 to 27 minutes, and
+# `rollback_test` was stopped twice with nothing wrong in the code. A job that
+# reaches the JOB timeout skips `after_script` and would leave its stack on the
+# shared daemon, so the script's own limit comes first and the clean-up keeps 3
+# minutes after it, inside the job's (the runner's configure_runners page: the
+# two must fit in the job's). A timeout is not retried: the default retry would
+# hide a budget overrun behind a second run that happened to be faster.
+#
+# `after_script` runs in a NEW container from the job's image (the docker
+# executor), so what `before_script` installs is not there: on 7781 the
+# clean-up died with `node: not found`, and both stopped jobs' stacks were never
+# taken down. Node and git are in the image itself now (`ci/docker.Dockerfile`,
+# #1306), which is the same guarantee without a second install.
+.bundle_test:
+  stage: test
+  image: $CI_REGISTRY_IMAGE/ci-docker:1
+  tags:
+    - international
+  needs:
+    - bundle_image
+  timeout: 20 minutes
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - api_failure
+      - scheduler_failure
+  variables:
+    GIT_DEPTH: "0"
+    COMPOSE_PROJECT_NAME: qc-$CI_JOB_ID
+    RUNNER_SCRIPT_TIMEOUT: 15m
+    RUNNER_AFTER_SCRIPT_TIMEOUT: 3m
+  before_script:
+    - echo -n "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - node --disable-warning=ExperimentalWarning scripts/ci/bundle-test.ts "$BUNDLE_TEST"
+  after_script:
+    - node --disable-warning=ExperimentalWarning scripts/ci/bundle-test.ts clean
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    reports:
+      junit: bundle-test-report.xml
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - prisma/migrations/**/*
+        - src/data/**/*
+        - src/cli/**/*
+        - src/recipes/**/*
+        - src/modules/**/*
+        - src/services/**/reference-data.ts
+        - deploy/**/*
+        - scripts/ci/**/*
+        - Dockerfile
+        - package-lock.json
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/
+
+bundle_image:
+  extends: .bundle_test
+  # Not the stage's turn but the image's: it starts as soon as its own image is
+  # known to be there.
+  needs:
+    - ci_images
+  timeout: 40 minutes
+  variables:
+    BUNDLE_TEST: images
+    # The pipeline's, not the job's: the three jobs run on what this one tags.
+    COMPOSE_PROJECT_NAME: qc-p$CI_PIPELINE_ID
+    RUNNER_SCRIPT_TIMEOUT: 35m
+  artifacts:
+    reports:
+      dotenv: bundle-images.env
+
+install_test:
+  extends: .bundle_test
+  variables:
+    BUNDLE_TEST: install
+
+upgrade_test:
+  extends: .bundle_test
+  variables:
+    BUNDLE_TEST: upgrade
+
+rollback_test:
+  extends: .bundle_test
+  variables:
+    BUNDLE_TEST: rollback
+
+# The pipeline's two images go when its three jobs are done, whatever they
+# answered: they are several gigabytes on a daemon every pipeline shares, and
+# three pipelines' worth filled it (7939). `needs` orders it; `when: always`
+# runs it after a failure too. Named after the pipeline, as `bundle_image` is,
+# so the inherited clean-up untags the same two if the script was stopped.
+bundle_image_release:
+  extends: .bundle_test
+  needs:
+    - job: install_test
+      artifacts: false
+    - job: upgrade_test
+      artifacts: false
+    - job: rollback_test
+      artifacts: false
+  when: always
+  timeout: 10 minutes
+  variables:
+    BUNDLE_TEST: release
+    COMPOSE_PROJECT_NAME: qc-p$CI_PIPELINE_ID
+    RUNNER_SCRIPT_TIMEOUT: 5m
+
+# --- Build & push stage -----------------------------------------------------
+# The runtime image (M74 T74.4, D-005 §3): `scripts/release/image.ts publish`
+# builds and pushes it, and decides every tag.
+#
+#   - The default branch pushes `edge` and points `cache` at it. `latest` is
+#     stable releases only, so the first such build deletes the `latest` that
+#     older builds of `main` pushed.
+#   - A release tag pushes `X.Y.Z` (or `X.Y.Z-rc.N`), then moves each rolling
+#     tag (`X.Y`, `X`, `latest`) it is the newest stable release for: a backport
+#     moves only its own line. GitLab Free/CE has no protected container tags,
+#     so the script's check is what keeps `X.Y.Z` immutable. An `X.Y.Z` this
+#     commit built is not pushed again, so a re-run after a half push still moves
+#     the rolling tags; one another commit built fails the job. Then the GitLab
+#     release records the image's digest, which a deploy checks.
+#
+# The digest it pushed goes to `image.env`, for `deploy_stage`.
+build_and_push_job:
+  stage: build
+  # The CLI only. The runner mounts the host's Docker socket, so this job talks
+  # to the host daemon and needs no daemon of its own — `docker:24.0.5` shipped
+  # one it never used.
+  #
+  # There is no `services:` block, and its absence is load-bearing rather than
+  # tidy: the runner is not privileged, so a dind service would be started, fail,
+  # and cost a minute on every build before anything else ran.
+  #
+  # This is also what finally fixes the base-image pull. dind ran its own daemon
+  # and never read the host's /etc/docker/daemon.json, which is why the registry
+  # mirror configured there never reached `node:24-bookworm-slim`. Talking to the
+  # host daemon means the host's mirror applies, and the explicit
+  # `--registry-mirror` flag that dind needed is gone with it.
+  #
+  # Pinned rather than `docker:cli`, matching how everything else here is pinned
+  # (node:24, postgres:17-alpine). Client API 1.49 against the host's 1.55 is
+  # comfortably above its stated minimum of 1.40. Alpine's Node (22.23 on
+  # 2026-09-29) runs the script: it strips the types itself, and the script
+  # imports nothing but Node's own modules. git reads the release tags. Both
+  # are in the image (`ci/docker.Dockerfile`, #1306).
+  image: $CI_REGISTRY_IMAGE/ci-docker:1
+  # `test_job` is optional, so a tag pipeline, where it does not run, can
+  # create this job: the tagged commit was tested on `main` before it was
+  # released. `ci_images` is there because `needs:` takes a job out of stage
+  # order, and in that tag pipeline nothing else would hold this one back.
+  needs:
+    - job: test_job
+      optional: true
+    - job: ci_images
+  tags:
+    - international
+  before_script:
+    - echo -n "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    # Only a registry with no image for a tag is an image to build. The
+    # per-commit tag this job once pushed left a 565 MB image behind every merge
+    # (~15 GB by 2026-09-23, deleted then); the commit now lives in the image's
+    # `org.opencontainers.image.revision` label and `QUARKINO_COMMIT`.
+    - node --disable-warning=ExperimentalWarning scripts/release/image.ts publish
+  artifacts:
+    reports:
+      dotenv: image.env
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/
+
+# #1224 — a release's image signed, and its SBOM attached as a signed
+# attestation (`scripts/release/sign.ts`, docs/supply-chain.md).
+#
+# On a release tag, after the image is pushed: it signs the DIGEST the build
+# job hands on (`IMAGE_DIGEST_REF`), never a tag, with cosign and a key pair
+# the owner made on his own machine. The private half and its password are
+# the protected variables `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD`; until
+# they exist the job says so and passes, and from then on a signature that
+# cannot be made fails it. The SBOM attested is the release's own asset,
+# checked to be of this version. With `cosign.pub` committed, the job verifies
+# both before it ends. Nothing goes to the public transparency log.
+#
+# Not interruptible: cancelled between the signature and the attestation, it
+# leaves an image signed without its SBOM. Run again, it signs once more and
+# attests; a second signature by the same key is harmless.
+sign_image:
+  stage: build
+  image: $CI_REGISTRY_IMAGE/ci-sign:1
+  needs:
+    - job: build_and_push_job
+    - job: ci_images
+  tags:
+    - international
+  interruptible: false
+  script:
+    - node --disable-warning=ExperimentalWarning scripts/release/sign.ts
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/
+
+# --- Deploy stage -----------------------------------------------------------
+# Ships an image to the stage box (#535). A deploy pins a DIGEST, never the
+# name `edge` or `latest` (D-005 §3): `scripts/release/image.ts deploy-target`
+# prints it, or fails.
+#
+#   - `deploy_stage` pins the digest of the `edge` image its own pipeline's
+#     build pushed (`IMAGE_DIGEST_REF`, from the build job's `image.env`).
+#   - `deploy_stage_tag`, run by hand with `TAG` set to a release version,
+#     resolves that tag to its digest and refuses it unless the GitLab release
+#     records the same digest: without protected container tags, a tag could
+#     have been overwritten since.
+#
+# The box runs the compose bundle (deploy/compose, M74 T74.9) with the stage's
+# override. The job copies both files there on every deploy, so the box always
+# runs the compose files of the commit it deploys.
+#
+# CI holds exactly two things: an SSH key and the registry credentials it
+# already had. Every application secret was generated ON the box by
+# `docker compose run --rm secrets` and never leaves it — so a compromised
+# pipeline can redeploy the box, and still cannot read what the box knows.
+#
+# Required project variables, all protected + masked:
+#   STAGE_SSH_KEY    a deploy key whose public half is on the box
+#   STAGE_HOST       user@host
+#   STAGE_PATH       the bundle's directory on the box, holding its .env
+#   STAGE_HEALTH_URL the readiness probe to poll, e.g. https://stage…/health/ready
+# `deploy_stage_tag` also reads the release through `GITLAB_TOKEN`.
+.stage_deploy:
+  stage: deploy
+  # The build job's image: the Docker CLI resolves a tag to its digest, and
+  # Alpine's Node runs the script that decides what to pin. ssh and curl are in
+  # it too (#1306).
+  image: $CI_REGISTRY_IMAGE/ci-docker:1
+  tags:
+    - international
+  before_script:
+    - echo -n "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - install -m 700 -d ~/.ssh
+    - install -m 600 /dev/null ~/.ssh/id_deploy
+    - echo "$STAGE_SSH_KEY" > ~/.ssh/id_deploy
+    - ssh-keyscan -H "${STAGE_HOST#*@}" >> ~/.ssh/known_hosts 2>/dev/null
+  script:
+    - DEPLOY_IMAGE="$(node --disable-warning=ExperimentalWarning scripts/release/image.ts deploy-target)"
+    - echo "deploying $DEPLOY_IMAGE"
+    - scp -i ~/.ssh/id_deploy deploy/compose/docker-compose.yml deploy/compose/docker-compose.stage.yml "$STAGE_HOST:$STAGE_PATH/"
+    # Pull by digest; back up; upgrade with that backup, which preflight asks
+    # for when a migration is pending; then recreate the stack, whose own
+    # `upgrade` then has nothing to do. Any refusal fails the job before the
+    # API is touched. The bundle builds nothing, so a missing image fails the
+    # pull rather than building on the box. One archive per deploy stays in
+    # the `backups` volume.
+    - |
+      ssh -i ~/.ssh/id_deploy "$STAGE_HOST" "
+        set -eu
+        cd '$STAGE_PATH'
+        export QUARKINO_IMAGE='$DEPLOY_IMAGE'
+        compose='docker compose -f docker-compose.yml -f docker-compose.stage.yml'
+        \$compose pull --quiet
+        backup=\$(\$compose run --rm -T backup | tail -n 1)
+        \$compose run --rm -T upgrade --backup-file \"\$backup\"
+        \$compose up -d --remove-orphans
+      "
+    # AC1: the pipeline is red if the box does not come back healthy. Readiness
+    # is asserted on `db` AND `redis` being true — a 200 whose body says the
+    # database is down is exactly the answer a naive check would accept.
+    - |
+      for attempt in $(seq 1 30); do
+        body=$(curl -fsS --max-time 10 "$STAGE_HEALTH_URL" 2>/dev/null || true)
+        case "$body" in
+          *'"db":true'*) case "$body" in *'"redis":true'*) echo "ready: $body"; exit 0;; esac;;
+        esac
+        echo "not ready yet (attempt $attempt): ${body:-no response}"
+        sleep 5
+      done
+      echo "stage did not become ready — leaving the pipeline red on purpose"
+      exit 1
+
+# Every merge to `main` deploys the commit it built. No human step (AC1).
+#
+# Gated on `$STAGE_HOST` as well as the branch, and that is not belt-and-braces:
+# until the box exists the variable is unset, the job does not run, and `main`
+# stays green. Setting the four variables is what turns the deploy on — and from
+# that moment a box that does not come back healthy turns the pipeline red,
+# which is the whole point of AC1. `allow_failure` would have been the other way
+# to keep `main` green, and it would have kept it green afterwards too.
+deploy_stage:
+  extends: .stage_deploy
+  # Its artifacts carry `IMAGE_DIGEST_REF`: the digest this pipeline pushed.
+  needs:
+    - build_and_push_job
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $STAGE_HOST
+
+# Redeploy a release by hand — the way back from a bad deploy, and the way AC6
+# (destroy and rebuild from a tag) is exercised without a new commit. Set `TAG`
+# when running the job: a release version, `1.2.3` or `v1.2.3`.
+deploy_stage_tag:
+  extends: .stage_deploy
+  needs: []
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $STAGE_HOST
+      when: manual
+      allow_failure: true
+
+# --- Release stage ----------------------------------------------------------
+# Cuts a release (M74 T74.2, D-005 §2): semantic-release reads the Conventional
+# Commits since the last `v*` tag, derives the number and the notes, creates the
+# tag and the GitLab release (`.releaserc.json`). It publishes nothing to npm
+# and writes nothing back: the tag is the version.
+#
+# Before the tag, its `prepare` step writes the SBOM of the shipped dependency
+# tree at the version being released (#1224, `scripts/release/sbom.mjs`), which
+# the release attaches beside `openapi.json`. Installing the pinned generator is
+# the one network step it adds, from the registry mirror like `npm ci`.
+#
+# Manual, so a person decides when; `allow_failure` keeps an unpressed button
+# from holding the pipeline at "blocked". Not interruptible: cancelled halfway,
+# it could leave a tag without its release. `GIT_DEPTH: 0` because the analyzer
+# needs every tag and every commit since the last release.
+#
+# `GITLAB_TOKEN` is a project access token (role Maintainer, scopes `api` and
+# `write_repository`), a masked and protected variable the owner creates. What
+# keeps it from pushing a branch is branch protection: `main`, `next` and
+# `*.*.x` allow a push to no one, and `v*` tags only to Maintainers.
+release:
+  stage: release
+  image: node:24
+  tags:
+    - international
+  needs:
+    - test_job
+  interruptible: false
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - npm ci --ignore-scripts
+    - npx tsx scripts/release/stable-guard.ts
+    - npx --no semantic-release
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "next" || $CI_COMMIT_BRANCH =~ /^\d+\.\d+\.x$/
+      when: manual
+      allow_failure: true

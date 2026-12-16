@@ -1,0 +1,187 @@
+import type { FastifyInstance } from "fastify";
+import {
+  deleteCoupon,
+  deleteLine,
+  getCart,
+  postCoupon,
+  postGift,
+  postLine,
+  postReserve,
+} from "../../controllers/cart/cart.controller.js";
+import {
+  addLineBodySchema,
+  applyCouponBodySchema,
+  cartResponseSchema,
+  couponCodeParamsSchema,
+  giftBodySchema,
+  productIdParamsSchema,
+  removeLineQuerySchema,
+} from "../../models/cart/cart.schemas.js";
+import { errorRef } from "../../models/common.schemas.js";
+import { featureGated } from "../../plugins/require-feature.js";
+
+/**
+ * The public cart surface. Every route is `authenticateOptional` — a guest cart
+ * is keyed by the HttpOnly `cart_token` cookie, a signed-in user's by their id
+ * (their guest bag merges in on first authenticated access). Cart responses are
+ * `private, no-store` (set in the controller) so they're never cached.
+ */
+export default async function cartRoutes(fastify: FastifyInstance) {
+  fastify.addHook("onRequest", fastify.authenticateOptional);
+
+  fastify.get(
+    "/",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Get the current cart (guest via cookie, user via session)",
+        operationId: "getCart",
+        response: { 200: cartResponseSchema },
+      },
+    },
+    getCart,
+  );
+
+  fastify.post<{ Body: { productId: string; productUnitId?: string } }>(
+    "/lines",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Add a one-of-one piece to the cart",
+        operationId: "addCartLine",
+        description:
+          "The piece must be a published, in-stock product. A sold/unavailable piece → 409, a " +
+          "duplicate → 409, an unknown product → 404. Adding does not reserve. A product sold " +
+          "by variant is added one variant at a time: `productUnitId` names it, each variant is " +
+          "its own line at its own price, and leaving it out is a 422. A unit that is not one " +
+          "of the product's on sale is the same 404 as an unknown product.",
+        body: addLineBodySchema,
+        response: {
+          201: cartResponseSchema,
+          400: errorRef,
+          404: errorRef,
+          409: errorRef,
+          422: errorRef,
+          503: errorRef,
+        },
+      },
+    },
+    postLine,
+  );
+
+  fastify.delete<{ Params: { productId: string }; Querystring: { productUnitId?: string } }>(
+    "/lines/:productId",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Remove a piece from the cart",
+        operationId: "removeCartLine",
+        description:
+          "Removes the product from the cart. A cart may hold several variants of one product, " +
+          "each on its own line: `productUnitId` removes that variant's line alone, and without " +
+          "it every line of the product goes.",
+        params: productIdParamsSchema,
+        querystring: removeLineQuerySchema,
+        response: { 200: cartResponseSchema, 400: errorRef },
+      },
+    },
+    deleteLine,
+  );
+
+  fastify.post<{ Body: { giftPackaging: boolean; note?: string | null } }>(
+    "/gift",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Toggle gift packaging (and an optional note)",
+        operationId: "setCartGift",
+        body: giftBodySchema,
+        response: { 200: cartResponseSchema, 400: errorRef },
+      },
+    },
+    postGift,
+  );
+
+  fastify.post(
+    "/reserve",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Reserve every piece in the cart for the hold window (all-or-nothing)",
+        operationId: "reserveCart",
+        description:
+          "Places a hold on all in-cart pieces atomically. If any piece isn't available the whole " +
+          "reservation is rolled back (409). Refused with 403 when reservations are disabled.",
+        response: { 200: cartResponseSchema, 403: errorRef, 409: errorRef, 422: errorRef },
+      },
+    },
+    postReserve,
+  );
+
+  /*
+   * The three coupon routes carry the `coupons` feature as well as `cart`
+   * (#839).
+   *
+   * 🔴 They were under `cart` alone, so "Coupons & discounts: off" removed the
+   * admin screens and left the customer-facing door wide open. Registered as a
+   * nested scope rather than moved to their own prefix: the paths are part of
+   * the cart's contract and a client should not have to learn a second one to
+   * find them. An outer scope's hooks run first, so `cart` is still checked
+   * before `coupons` — a shop with no cart at all does not disclose that it has
+   * a coupon engine.
+   *
+   * The gate here closes the door. `resolveCartDiscounts` is what stops the
+   * money, because a cart that already carries codes never comes back through
+   * these routes.
+   */
+  await fastify.register(featureGated("coupons", couponRoutes));
+}
+
+function couponRoutes(fastify: FastifyInstance, _options: unknown, done: () => void) {
+  fastify.post<{ Body: { code: string } }>(
+    "/coupon",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Apply a private code to the cart",
+        operationId: "applyCartCoupon",
+        description:
+          "A cart may carry up to `coupons_max_per_cart` codes (M29 T29.12); codes compound in " +
+          "the order they were applied. An unknown/inactive code, one already on the cart, one " +
+          "over the limit, or an ineligible one → 422 with the reason; nothing is attached.",
+        body: applyCouponBodySchema,
+        response: { 200: cartResponseSchema, 400: errorRef, 422: errorRef },
+      },
+    },
+    postCoupon,
+  );
+
+  fastify.delete(
+    "/coupon",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Remove every applied code from the cart",
+        operationId: "clearCartCoupons",
+        response: { 200: cartResponseSchema },
+      },
+    },
+    deleteCoupon,
+  );
+
+  fastify.delete<{ Params: { code: string } }>(
+    "/coupon/:code",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Remove one applied code from the cart",
+        operationId: "removeCartCoupon",
+        description: "A code the cart is not carrying → 404; the other codes are left alone.",
+        params: couponCodeParamsSchema,
+        response: { 200: cartResponseSchema, 400: errorRef, 404: errorRef },
+      },
+    },
+    deleteCoupon,
+  );
+  done();
+}

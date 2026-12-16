@@ -1,0 +1,379 @@
+import type { AssetScanStatus } from "../../generated/prisma/enums.js";
+import { prisma } from "../../database/prisma.js";
+import { whereForOrg } from "../../services/authz/scope.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { AssetKind } from "../../generated/prisma/enums.js";
+
+/**
+ * Asset repository — persistence for uploaded media records. Bytes live in
+ * object storage; these rows are the canonical metadata + variant map. Assets
+ * are content-addressed, so callers dedupe by `checksum` before uploading.
+ */
+
+export interface CreateAssetInput {
+  /**
+   * The organisation this asset belongs to (#755, the remainder of #707).
+   *
+   * Required, not optional, and the column's `@default("org_root")` is exactly
+   * why: a create that omits the field compiles, runs, and writes root — the
+   * same defect the constant here used to be, spelled as an absence. Only the
+   * type keeps it out.
+   *
+   * Every door has a source. An administrator's upload takes their acting
+   * organisation; a case document, a UGC attachment and a form file each take
+   * the organisation of the parent the caller has already loaded in order to
+   * check the upload is allowed at all.
+   */
+  organizationId: string;
+  kind: AssetKind;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  originalName: string;
+  checksum: string;
+  width?: number | null;
+  height?: number | null;
+  durationSec?: number | null;
+  variants?: Prisma.InputJsonValue;
+  createdById?: string | null;
+  /**
+   * What this upload was accepted FOR (#910). Empty string = declares none,
+   * and empty is a value rather than an absence — it is part of the row's
+   * uniqueness, where a NULL would stop colliding with other NULLs and end the
+   * dedupe. Optional here only so the paths that declare no intent need not
+   * type it out.
+   */
+  uploadIntent?: string;
+  isPrivate?: boolean;
+  /**
+   * Which storage target these bytes actually landed in (M60 T60.9). Null is
+   * the default target.
+   *
+   * Declared here rather than left to ride in on a spread, for the reason
+   * `organizationId` above is required: a field the type does not know about
+   * survives only as long as nobody replaces the spread with an explicit pick,
+   * and the day somebody does, every asset silently records the default bucket
+   * while its bytes are in another one. The type is the only thing that makes
+   * that a compile error rather than a support ticket about missing images.
+   */
+  storageTarget?: string | null;
+  /** The policy this asset was accepted under (M36 T36.1c). */
+  uploadPolicyId?: string | null;
+  /**
+   * The scan verdict this row starts life with (M60 T60.6).
+   *
+   * Set at CREATION rather than left to the scan job, because between the row
+   * being written and the job running there is a window in which the asset is
+   * servable — and on an instance with scanning on, closing that window is the
+   * whole of AC 2. The column's own default is `SKIPPED`, which is the right
+   * answer for every caller that does not scan.
+   */
+  scanStatus?: AssetScanStatus;
+}
+
+export function createAsset(input: CreateAssetInput) {
+  const { variants, ...rest } = input;
+  return prisma.asset.create({ data: { ...rest, variants: variants ?? {} } });
+}
+
+export function findAssetById(id: string) {
+  return prisma.asset.findUnique({ where: { id } });
+}
+
+/**
+ * One asset, and only if the named organisation owns it (#1093).
+ *
+ * `findAssetById` above is unscoped by design — it is by-id hydration behind a
+ * list that IS narrowed, and its callers are pinned in the scope registry. This
+ * is the sibling for a caller that has an organisation to narrow by and must,
+ * written as its own function rather than as a `where` clause somebody remembers
+ * to add: `findFormByIdForOrg` exists for exactly the same reason, and the
+ * reason is that a lookup which silently drops the tenancy clause is
+ * indistinguishable from one that never had it.
+ */
+export function findAssetByIdForOrg(id: string, organizationId: string) {
+  return prisma.asset.findFirst({ where: { id, ...whereForOrg("own_org", organizationId) } });
+}
+
+/**
+ * Spend the upload intents of the assets a record has just referenced (#910).
+ *
+ * A conditional update rather than a blind one: `uploadIntentUsedAt: null`
+ * narrows it to intents that are still unspent, so a second caller racing the
+ * first updates nothing instead of overwriting the moment the first spent it.
+ * The count it returns is how many were actually spent, which is what makes the
+ * race observable to a test rather than only to production.
+ */
+export async function markAssetIntentsUsed(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const { count } = await prisma.asset.updateMany({
+    where: { id: { in: ids }, uploadIntentUsedAt: null },
+    data: { uploadIntentUsedAt: new Date() },
+  });
+  return count;
+}
+
+/** Full asset rows for a set of ids (public read resolution). */
+export function findAssetsByIds(ids: string[]) {
+  if (ids.length === 0) return Promise.resolve([]);
+  return prisma.asset.findMany({ where: { id: { in: ids } } });
+}
+
+/**
+ * Batch-resolves asset ids to their kind — the write-time validator's asset
+ * existence/typing check (mirrors `findEntryTypeKeys` for references). Ids that
+ * don't exist are simply absent from the map.
+ */
+export async function findAssetKinds(
+  ids: string[],
+  organizationId: string,
+): Promise<Map<string, AssetKind>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.asset.findMany({
+    where: { id: { in: ids }, ...whereForOrg("own_org", organizationId) },
+    select: { id: true, kind: true },
+  });
+  return new Map(rows.map((row) => [row.id, row.kind]));
+}
+
+/**
+ * Dedupe lookup, bounded by the POLICY the bytes are being accepted under
+ * (#739).
+ *
+ * Unbounded, this was a privacy defect rather than an untidiness: the same
+ * bytes uploaded once publicly and once under a private policy returned the
+ * FIRST asset, carrying the first upload's `isPrivate` — and `isPrivate` is
+ * what the media proxy reads to decide whether anybody holding the id receives
+ * the object. Public-then-private hands the private caller a public asset;
+ * private-then-public merely 404s. Reachable by ordinary use: one person
+ * attaching the same logo, scanned form or template PDF publicly and to a
+ * private case.
+ *
+ * Two rows may now point at one stored object, so the reuse question is "these
+ * bytes, under THIS policy" and nothing wider. The policy also decides the
+ * rendition set, so sharing a row across two policies was wrong in a second
+ * way that nobody had hit yet.
+ *
+ * And nothing wider includes the TENANT (#755). This read is the pre-check for
+ * the unique key, so the two must agree on every column or the pre-check misses
+ * and the insert throws — or worse, matches and hands the caller a row from an
+ * organisation they cannot see. It is narrowed for the same reason the key was
+ * widened, and the two changes are one change.
+ */
+export function findAssetForPolicy(
+  checksum: string,
+  uploadPolicyId: string | null,
+  organizationId: string,
+  /**
+   * The fourth member of the key since #910. REQUIRED rather than defaulted:
+   * this read exists to return the row the unique index would have collided
+   * with, and a caller that forgot the intent would be handed somebody else's
+   * upload of the same bytes — which is the class of defect the column exists
+   * to close.
+   */
+  uploadIntent: string,
+) {
+  return prisma.asset.findFirst({
+    where: { checksum, uploadPolicyId, uploadIntent, ...whereForOrg("own_org", organizationId) },
+  });
+}
+
+/**
+ * Any asset holding these bytes IN THIS TARGET, for its `storageKey` alone.
+ *
+ * The object is content-addressed and already stored, so a second asset under
+ * a different policy points at the SAME key rather than uploading it again.
+ * This is the read that makes one object serve many rows.
+ *
+ * ## Why the target narrows it (M60 T60.9)
+ *
+ * A key is content-addressed, not location-addressed: `media/<sha256>.<ext>`
+ * says what the bytes are and nothing about which bucket holds them. Before
+ * per-policy targets there was one bucket and the distinction did not exist.
+ * Now it does, and an unnarrowed read would hand a policy writing to `docs` a
+ * key whose object is in the default bucket — the row would be created, the
+ * upload would report success, and every later read of it would 404 from a
+ * bucket that never held it.
+ *
+ * Null narrows to null, so an instance with no targets configured runs exactly
+ * the query it ran before.
+ */
+export function findStoredObjectByChecksum(checksum: string, storageTarget: string | null) {
+  return prisma.asset.findFirst({
+    where: { checksum, storageTarget },
+    select: { storageKey: true, mimeType: true },
+  });
+}
+
+export interface ListAssetsParams {
+  kind?: AssetKind;
+  skip?: number;
+  take?: number;
+  /** The list contract's date-range predicate (#544 T544.3). */
+  filter?: Prisma.AssetWhereInput;
+  /** The contract's resolved sort. Absent means newest-first. */
+  orderBy?: Prisma.AssetOrderByWithRelationInput[];
+  /** The acting organisation (M33 T33.5b). */
+  organizationId: string;
+}
+
+/**
+ * The folders of an organisation's library, each with the assets filed in it.
+ * A folder is a label on the asset and has no row of its own, so this is read
+ * off the assets: a folder with nothing in it does not exist.
+ */
+export async function listAssetFolders(organizationId: string) {
+  const groups = await prisma.asset.groupBy({
+    by: ["folder"],
+    where: { folder: { not: null }, ...whereForOrg("own_org", organizationId) },
+    _count: { _all: true },
+    orderBy: { folder: "asc" },
+  });
+  return groups.map((group) => ({ name: group.folder as string, count: group._count._all }));
+}
+
+/** Newest-first page of assets (optionally filtered by kind) plus a total. */
+export function listAssets({
+  kind,
+  filter,
+  orderBy,
+  skip = 0,
+  take = 20,
+  organizationId,
+}: ListAssetsParams) {
+  // One fragment, both queries — a page narrowed and a total that is not is the
+  // leak #531 fixed for settings.
+  const where = {
+    ...(filter ?? {}),
+    ...(kind ? { kind } : {}),
+    ...whereForOrg("own_org", organizationId),
+  };
+  return prisma.$transaction([
+    prisma.asset.findMany({
+      where,
+      // From the list contract (#544 T544.3); its default is newest-first.
+      orderBy: orderBy ?? { createdAt: "desc" },
+      skip,
+      take,
+    }),
+    prisma.asset.count({ where }),
+  ]);
+}
+
+/**
+ * Change an asset's own columns — never its bytes (M60 T60.8).
+ *
+ * Deliberately narrow. `storageKey`, `checksum` and `sizeBytes` describe the
+ * stored object and are not editable through here: a row that disagreed with
+ * its object is the one failure the content-addressed design exists to make
+ * impossible.
+ */
+export interface UpdateAssetInput {
+  /** What an operator wrote (#1470 D3): maps of locale to text, and a folder label. */
+  altText?: Prisma.InputJsonValue;
+  title?: Prisma.InputJsonValue;
+  caption?: Prisma.InputJsonValue;
+  folder?: string | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  variants?: Prisma.InputJsonValue;
+  /** A video's poster (#1129). The database refuses one that does not match the video. */
+  posterAssetId?: string | null;
+}
+
+export function updateAsset(id: string, data: UpdateAssetInput) {
+  return prisma.asset.update({ where: { id }, data });
+}
+
+export function deleteAsset(id: string) {
+  return prisma.asset.delete({ where: { id } });
+}
+
+/**
+ * How many content records reference this asset — the delete guard. Assets are
+ * embedded by id inside entry / block `data` (jsonb); a conservative text scan
+ * finds any usage regardless of which field holds it. The id is a cuid, so the
+ * parameterized `LIKE` cannot be spoofed and substring collisions are
+ * negligible. (T3.4 adds first-class media fields; this guard already covers
+ * them.)
+ */
+/**
+ * Where an asset is referenced by a DECLARED relation — the orphan report's own
+ * question, asked where the delete guard and the usages read can both see it
+ * (#935).
+ *
+ * 🔴 Two modules each knew half the fact. `orphans.ts` has always counted a menu
+ * icon, a term image, an avatar, a case document and a UGC attachment as uses —
+ * that list is checked against the schema by `test/unit/asset-references.test.ts`
+ * — while the delete guard counted `Attachment` rows plus a text scan of entry
+ * JSON. A menu icon is neither, so the report said an asset was in use and the
+ * delete said it was free, about the same asset on the same instance.
+ *
+ * Returned as USAGES rather than as a count, deliberately. The refusal's number
+ * and the `/usages` list are read from one place, which is the property
+ * `media-library.test.ts` states in its own words: _two counts from two queries
+ * drifting apart is how "it says it is used but shows nothing" happens_. A count
+ * added beside the list would have been exactly that.
+ */
+export async function assetRelationUsages(
+  id: string,
+): Promise<{ ownerType: string; ownerId: string; group: string; sortOrder: number }[]> {
+  const row = await prisma.asset.findUnique({
+    where: { id },
+    select: {
+      menuItemIcons: { select: { id: true } },
+      termImages: { select: { id: true } },
+      profileAvatars: { select: { id: true } },
+      caseDocuments: { select: { id: true } },
+      ugcAttachments: { select: { id: true } },
+      videoPosters: { select: { id: true } },
+    },
+  });
+  if (!row) return [];
+  const shapes: [keyof typeof row, string, string][] = [
+    ["menuItemIcons", "menu_item", "icon"],
+    ["termImages", "term", "image"],
+    ["profileAvatars", "public_profile", "avatar"],
+    ["caseDocuments", "case_document", "document"],
+    ["ugcAttachments", "ugc_post", "attachment"],
+    // A video showing this image before it plays (#1129).
+    ["videoPosters", "asset", "poster"],
+  ];
+  return shapes.flatMap(([relation, ownerType, group]) =>
+    (row[relation] as { id: string }[]).map((owner) => ({
+      ownerType,
+      ownerId: owner.id,
+      group,
+      sortOrder: 0,
+    })),
+  );
+}
+
+export async function countAssetReferences(assetId: string): Promise<number> {
+  const pattern = `%${assetId}%`;
+  const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
+    SELECT
+      (SELECT count(*) FROM "entries" WHERE "data"::text LIKE ${pattern})
+      + (SELECT count(*) FROM "entry_blocks" WHERE "data"::text LIKE ${pattern})
+      AS count`;
+  return Number(rows[0]?.count ?? 0n);
+}
+
+/**
+ * Does any OTHER asset share these bytes?
+ *
+ * Keyed on the CHECKSUM rather than on the storage key, and the difference
+ * matters (M36 T36.2c). `storage_key` is UNIQUE, so two rows can never claim
+ * one object and a check on it would be unreachable code. `checksum` is not:
+ * it is only indexed, and every VARIANT key is derived from it
+ * (`media/<checksum>/<name>.webp`). Two assets with the same bytes and
+ * different extensions would therefore have distinct originals and IDENTICAL
+ * variants, and deleting one asset would strip the other's renditions.
+ *
+ * The upload dedupe makes that rare rather than impossible — it returns the
+ * existing asset for known bytes — and "rare" is not a property to delete
+ * somebody's files on.
+ */
+export function countOtherAssetsWithChecksum(assetId: string, checksum: string) {
+  return prisma.asset.count({ where: { checksum, id: { not: assetId } } });
+}

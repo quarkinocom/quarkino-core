@@ -1,0 +1,24 @@
+meta {
+  name: List the bulk actions the admin may run on a resource
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/bulk/:resource/actions
+  body: none
+  auth: none
+}
+
+params:path {
+  resource: replace-me-resource
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/bulk/{resource}/actions
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,306 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FastifyInstance } from "fastify";
+import type { Customer } from "./_fixtures.js";
+
+/**
+ * Endpoint QA — GET /me/orders/ and GET /me/orders/{id}  (tier 2, user).
+ * Scenarios: docs/endpoints/scenarios/orders/GET_me_orders.md
+ *            docs/endpoints/scenarios/orders/GET_me_orders_id.md
+ * Depends on: POST /auth/otp/verify (the session), POST /checkout (the order).
+ *
+ * 🔴 THE TWO 404s ARE COMPARED TO EACH OTHER, NOT EACH CHECKED AGAINST 404.
+ *
+ * A stranger's order id and an id that never existed must be indistinguishable,
+ * or the endpoint is an oracle for which order ids are real. Two separate
+ * `toBe(404)` assertions pass against a system that returns two different
+ * bodies, so the responses are compared instead — the shape #229 AC 6 used for
+ * the tracker, applied to the read it hangs off.
+ */
+const mockQueues = vi.hoisted(() => ({
+  transactionalEmailQueue: { add: vi.fn() },
+  reservationReleaseQueue: { add: vi.fn() },
+  notificationDeliveryQueue: { add: vi.fn() },
+  documentRenderQueue: { add: vi.fn() },
+  scheduleReservationRelease: vi.fn(),
+}));
+vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
+
+const { buildApp } = await import("../../../src/app.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
+const { expectError, expectValidationError, expectNoPii } =
+  await import("../../helpers/contract.js");
+const { makeCustomer, makeOrder } = await import("./_fixtures.js");
+
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  app = await buildApp();
+  await app.ready();
+});
+afterAll(async () => app.close());
+beforeEach(async () => {
+  await resetDatabase();
+  await seedOrderWorkflowForTest();
+  vi.clearAllMocks();
+});
+
+const list = (customer: Customer, query = "") =>
+  app.inject({ method: "GET", url: `/me/orders/${query}`, headers: { cookie: customer.cookie } });
+
+describe("GET /me/orders/ — the customer's own order history", () => {
+  it("S1 200 — lists the caller's orders, newest first, with the page metadata", async () => {
+    const customer = await makeCustomer(app);
+    const older = await makeOrder({ userId: customer.id, email: customer.email });
+    const newer = await makeOrder({ userId: customer.id, email: customer.email });
+    await prisma.order.update({
+      where: { id: older.id },
+      data: { createdAt: new Date(Date.now() - 60_000) },
+    });
+
+    const res = await list(customer);
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { orders: { id: string }[]; total: number; page: number };
+    expect(body.total).toBe(2);
+    expect(body.orders.map((order) => order.id)).toEqual([newer.id, older.id]);
+    // A private history must never be cached by a shared proxy.
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+  });
+
+  it("S2 200 — the empty history is an empty list, not a 404", async () => {
+    const customer = await makeCustomer(app);
+    const res = await list(customer);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ orders: [], total: 0 });
+  });
+
+  it("S3 200 — 🔴 another customer's order is absent, and absent from the total", async () => {
+    const mine = await makeCustomer(app);
+    const theirs = await makeCustomer(app);
+    await makeOrder({ userId: mine.id, email: mine.email });
+    const foreign = await makeOrder({ userId: theirs.id, email: theirs.email });
+
+    const res = await list(mine);
+    const body = res.json() as { orders: { id: string }[]; total: number };
+    expect(body.orders.map((order) => order.id)).not.toContain(foreign.id);
+    // The total as well as the rows: a list that filtered the page but counted
+    // everything would still tell me how many orders my neighbour has.
+    expect(body.total).toBe(1);
+  });
+
+  it("S4 200 — 🔴 a DRAFT an operator is still building is not in the history", async () => {
+    const customer = await makeCustomer(app);
+    await makeOrder({ userId: customer.id, email: customer.email });
+    const draft = await makeOrder({
+      userId: customer.id,
+      email: customer.email,
+      stateKey: "draft",
+    });
+
+    const body = (await list(customer)).json() as { orders: { id: string }[]; total: number };
+    expect(body.orders.map((order) => order.id)).not.toContain(draft.id);
+    expect(body.total).toBe(1);
+  });
+
+  it("S5 200 — the date filter narrows the rows AND the total together", async () => {
+    const customer = await makeCustomer(app);
+    await makeOrder({ userId: customer.id, email: customer.email });
+    await makeOrder({ userId: customer.id, email: customer.email });
+
+    const res = await list(customer, "?createdFrom=2999-01-01");
+    const body = res.json() as { orders: unknown[]; total: number };
+    // Both halves, deliberately. A `count` that does not take the same `where`
+    // the `findMany` took reports rows the caller cannot reach — the shape #855
+    // found on the wallet history, asserted here so this list cannot acquire it.
+    expect(body.orders).toEqual([]);
+    expect(body.total).toBe(0);
+  });
+
+  it("S6 200 — page and pageSize walk the history without repeating a row", async () => {
+    const customer = await makeCustomer(app);
+    for (let i = 0; i < 3; i += 1) {
+      await makeOrder({ userId: customer.id, email: customer.email });
+    }
+    const first = (await list(customer, "?page=1&pageSize=2")).json() as {
+      orders: { id: string }[];
+      total: number;
+    };
+    const second = (await list(customer, "?page=2&pageSize=2")).json() as {
+      orders: { id: string }[];
+    };
+    expect(first.total).toBe(3);
+    expect(first.orders).toHaveLength(2);
+    expect(second.orders).toHaveLength(1);
+    expect(first.orders.map((o) => o.id)).not.toContain(second.orders[0]!.id);
+  });
+
+  it("S7 400 — the pagination bounds and an unknown parameter each name their field", async () => {
+    const customer = await makeCustomer(app);
+    expectValidationError(await list(customer, "?pageSize=0"), "pageSize");
+    expectValidationError(await list(customer, "?pageSize=9999"), "pageSize");
+    // `listQuerySchema` is `additionalProperties: false`, so a typo'd filter is
+    // refused rather than silently ignored — which is the difference between
+    // "your filter did nothing" and "your filter is misspelled".
+    expectValidationError(await list(customer, "?statuss=paid"), "statuss");
+  });
+
+  it("S8 401 — no cookie and a garbage token are both refused", async () => {
+    const anonymous = await app.inject({ method: "GET", url: "/me/orders/" });
+    expectError(anonymous, 401);
+    const forged = await app.inject({
+      method: "GET",
+      url: "/me/orders/",
+      headers: { cookie: "access_token=not-a-jwt" },
+    });
+    expectError(forged, 401);
+  });
+
+  it("S9 200 — 🔴 no payment secret and no credential material reaches the list", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { paymentIntentId: `pi_secret_${order.id}` },
+    });
+
+    const res = await list(customer);
+    expectNoPii(res.json());
+    // Named as well as scanned: `paymentIntentId` is not on the PII key list
+    // because it is not a credential, and it is still the one field on this row
+    // that must never leave the server.
+    expect(res.body).not.toContain("pi_secret_");
+    expect(res.body).not.toContain("paymentIntentId");
+  });
+
+  it("S10 200 — the response carries the per-route rate-limit ceiling", async () => {
+    const customer = await makeCustomer(app);
+    const res = await list(customer);
+    // Read from the header rather than by exhausting the budget: the limiter's
+    // state is not reset between tests the way the database is, so spending it
+    // here would leave every later scenario in this file sharing the remainder.
+    expect(Number(res.headers["x-ratelimit-limit"])).toBeGreaterThan(0);
+  });
+});
+
+describe("GET /me/orders/{id} — one of the customer's own orders", () => {
+  const read = (customer: Customer, id: string) =>
+    app.inject({ method: "GET", url: `/me/orders/${id}`, headers: { cookie: customer.cookie } });
+
+  it("S1 200 — reads an order, in two different states, with its lines", async () => {
+    const customer = await makeCustomer(app);
+    const pending = await makeOrder({ userId: customer.id, email: customer.email });
+    const delivered = await makeOrder({
+      userId: customer.id,
+      email: customer.email,
+      stateKey: "delivered",
+      paid: true,
+    });
+
+    const first = await read(customer, pending.id);
+    expect(first.statusCode).toBe(200);
+    expect(first.json().order).toMatchObject({
+      id: pending.id,
+      orderNumber: pending.orderNumber,
+      status: "pending_payment",
+      totalCents: 12000,
+    });
+    expect(first.json().order.lines).toHaveLength(1);
+
+    const second = await read(customer, delivered.id);
+    expect(second.statusCode).toBe(200);
+    expect(second.json().order.status).toBe("delivered");
+    expect(second.json().order.paidAt).toBeTruthy();
+  });
+
+  it("S2 404 — 🔴 a stranger's order and an id that never existed are the same answer", async () => {
+    const mine = await makeCustomer(app);
+    const theirs = await makeCustomer(app);
+    const foreign = await makeOrder({ userId: theirs.id, email: theirs.email });
+
+    const cross = await read(mine, foreign.id);
+    const nowhere = await read(mine, "cmnot0000000000000000000");
+    expectError(cross, 404, "NOT_FOUND");
+    // Compared, not each checked: two different bodies would tell an attacker
+    // which ids are real, and two `toBe(404)` assertions would not notice.
+    expect(cross.statusCode).toBe(nowhere.statusCode);
+    expect(cross.body).toBe(nowhere.body);
+  });
+
+  it("S3 404 — an id that is not an identifier at all is a 404, never a 500", async () => {
+    const customer = await makeCustomer(app);
+    const res = await read(customer, "../../etc/passwd");
+    expect([404, 400]).toContain(res.statusCode);
+    expect(res.statusCode).not.toBe(500);
+  });
+
+  it("S4 404 — 🔴 a DRAFT is refused to the customer it belongs to", async () => {
+    const customer = await makeCustomer(app);
+    const draft = await makeOrder({
+      userId: customer.id,
+      email: customer.email,
+      stateKey: "draft",
+    });
+    // Their own order, and still 404: `customerVisible` is a property of the
+    // STATE, so an operator's half-built order is not visible to the person it
+    // is being built for.
+    expectError(await read(customer, draft.id), 404, "NOT_FOUND");
+  });
+
+  it("S5 401 — no cookie and a garbage token are both refused", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    expectError(await app.inject({ method: "GET", url: `/me/orders/${order.id}` }), 401);
+    expectError(
+      await app.inject({
+        method: "GET",
+        url: `/me/orders/${order.id}`,
+        headers: { cookie: "access_token=not-a-jwt" },
+      }),
+      401,
+    );
+  });
+
+  it("S6 200 — 🔴 `events` is absent, and absent because the schema strips it", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    // The row HAS events — `createOrder` writes `created` — so the assertion is
+    // about the projection rather than about an empty table (M50 T50.8, #229).
+    const stored = await prisma.orderEvent.count({ where: { orderId: order.id } });
+    expect(stored).toBeGreaterThan(0);
+
+    const res = await read(customer, order.id);
+    expect(res.json().order).not.toHaveProperty("events");
+  });
+
+  it("S7 200 — no payment secret and no credential material reaches the read", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { paymentIntentId: `pi_secret_${order.id}` },
+    });
+    const res = await read(customer, order.id);
+    expectNoPii(res.json());
+    expect(res.body).not.toContain("pi_secret_");
+  });
+
+  it("S8 200 — the operator-only handover fields never reach the customer's shape", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({
+      userId: customer.id,
+      email: customer.email,
+      stateKey: "delivered",
+      paid: true,
+    });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { handedOverAt: new Date(), handedOverTo: "The concierge, Mr Babbage" },
+    });
+
+    const res = await read(customer, order.id);
+    // `handedOverAt` is theirs — it is their delivery. `handedOverTo` is
+    // frequently a third party's name and is operator-only (D50.7).
+    expect(res.json().order.handedOverAt).toBeTruthy();
+    expect(res.json().order).not.toHaveProperty("handedOverTo");
+    expect(res.body).not.toContain("Babbage");
+  });
+});

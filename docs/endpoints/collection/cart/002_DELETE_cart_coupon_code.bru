@@ -1,0 +1,20 @@
+meta {
+  name: Remove one applied code from the cart
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/cart/coupon/:code
+  body: none
+  auth: none
+}
+
+params:path {
+  code: replace-me-code
+}
+
+docs {
+  DELETE /cart/coupon/{code}
+  Tier: public-unauthenticated · Auth: public
+}

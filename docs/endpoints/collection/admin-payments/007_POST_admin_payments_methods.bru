@@ -1,0 +1,24 @@
+meta {
+  name: Create a payment method
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin/payments/methods
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/payments/methods
+  Tier: authenticated-write · Auth: admin
+}

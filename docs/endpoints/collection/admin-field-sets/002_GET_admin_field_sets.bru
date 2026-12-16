@@ -1,0 +1,20 @@
+meta {
+  name: List field sets
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/field-sets/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/field-sets/
+  Tier: authenticated-read · Auth: admin
+}

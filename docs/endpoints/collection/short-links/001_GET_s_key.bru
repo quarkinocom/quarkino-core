@@ -1,0 +1,20 @@
+meta {
+  name: Follow a short link
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/s/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+docs {
+  GET /s/{key}
+  Tier: public-unauthenticated · Auth: public
+}

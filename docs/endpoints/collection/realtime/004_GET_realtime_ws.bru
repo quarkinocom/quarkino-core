@@ -1,0 +1,20 @@
+meta {
+  name: Subscribe to topics over a WebSocket, and change them while connected
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/realtime/ws
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /realtime/ws
+  Tier: authenticated-read · Auth: user
+}

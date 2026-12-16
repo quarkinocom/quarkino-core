@@ -1,0 +1,28 @@
+meta {
+  name: Accept a suggestion — an ordinary validated write, marked machine-assisted
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/admin/assist/actions/:action/accept
+  body: json
+  auth: none
+}
+
+params:path {
+  action: replace-me-action
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/assist/actions/{action}/accept
+  Tier: metered · Auth: admin
+}

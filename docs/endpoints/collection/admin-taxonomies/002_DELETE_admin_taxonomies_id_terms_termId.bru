@@ -1,0 +1,25 @@
+meta {
+  name: Delete a term (cascades its subtree + assignments)
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/admin/taxonomies/:id/terms/:termId
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  termId: replace-me-termId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/taxonomies/{id}/terms/{termId}
+  Tier: authenticated-write · Auth: admin
+}

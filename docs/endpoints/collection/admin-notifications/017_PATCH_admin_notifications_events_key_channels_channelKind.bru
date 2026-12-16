@@ -1,0 +1,29 @@
+meta {
+  name: Toggle a channel route and bind it to a provider config
+  type: http
+  seq: 17
+}
+
+patch {
+  url: {{baseUrl}}/admin/notifications/events/:key/channels/:channelKind
+  body: json
+  auth: none
+}
+
+params:path {
+  channelKind: email
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/notifications/events/{key}/channels/{channelKind}
+  Tier: authenticated-write · Auth: admin
+}

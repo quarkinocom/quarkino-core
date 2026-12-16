@@ -1,0 +1,20 @@
+meta {
+  name: The reports this administrator may run
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/reports/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/reports/
+  Tier: authenticated-read · Auth: admin
+}

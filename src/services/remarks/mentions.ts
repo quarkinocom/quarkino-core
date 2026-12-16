@@ -1,0 +1,170 @@
+import { contactAddressOf } from "../notifications/contact-address.js";
+import { prisma } from "../../database/prisma.js";
+import { logger } from "../../lib/logger.js";
+import { resolveCapabilities } from "../authz/capability-resolver.js";
+import {
+  capabilitiesForContext,
+  pickActingOrganization,
+} from "../organization/acting-organization.js";
+import { resolveMemberships } from "../organization/membership.service.js";
+import { assertTargetReadable } from "./remark.service.js";
+
+/**
+ * Who a remark mentions, and whether they may be told (M51 T51.7a, #228).
+ *
+ * 🔒 **Resolution here is AUTHORISATION-CHECKED, not merely a lookup.** #228 is
+ * a disclosure feature wearing a convenience's clothes: a mention notifies
+ * somebody about a record, and the notification necessarily carries what record
+ * it is and a piece of what was said about it. An operator who may not read that
+ * record must not be told it exists, so `canRead` runs the mentioned person's
+ * OWN capability and organisation context against the target — the same
+ * question `assertTargetReadable` asks of the caller, asked again of the
+ * recipient.
+ *
+ * Every function that turns an `@handle` into somebody to notify is in this
+ * file, so there is one place where that check can be forgotten and one place
+ * to look for it. A second resolver elsewhere would be the leak.
+ *
+ * The author is told which mentions did not deliver, and **never why** (#228
+ * AC3): learning that a colleague lacks `orders:manage` is a smaller disclosure
+ * than the record, but it is still one.
+ */
+
+/**
+ * `@handle` in a remark body.
+ *
+ * Deliberately narrow: letters, digits, dot, dash and underscore, which is what
+ * `User.username` allows. A handle must not be preceded by a word character, so
+ * an email address in the body does not read as a mention of the domain.
+ */
+const MENTION_PATTERN = /(^|[^\w@])@([A-Za-z0-9._-]{2,64})/g;
+
+/** Every distinct handle in a body, lowercased, in the order they appear. */
+export function parseMentions(body: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const match of body.matchAll(MENTION_PATTERN)) {
+    const handle = match[2]!.toLowerCase().replace(/[.]+$/, "");
+    // Mentioned twice in one remark is notified once (#228 AC4) — and the
+    // deduplication is here rather than at the send, so the count the author is
+    // shown matches the number of people who were told.
+    if (handle.length >= 2 && !seen.has(handle)) {
+      seen.add(handle);
+      out.push(handle);
+    }
+  }
+  return out;
+}
+
+export interface MentionTarget {
+  targetType: string;
+  targetId: string;
+}
+
+export interface ResolvedMention {
+  handle: string;
+  userId: string;
+  /** Where the mention is sent: the operator's email, or the phone of one with none. */
+  address: string | undefined;
+}
+
+export interface MentionOutcome {
+  /** Mentions that will be notified. */
+  delivered: ResolvedMention[];
+  /**
+   * Handles that resolved to somebody who may not read the record.
+   *
+   * A handle matching NOBODY is in neither list: it is plain text, and the
+   * author is not told about it, because there is nothing to tell (#228 AC3).
+   */
+  undelivered: string[];
+}
+
+/**
+ * Turn handles into people who may be told about this record.
+ *
+ * `authorId` is excluded: mentioning yourself sends nothing (#228 AC5).
+ */
+export async function resolveMentions(
+  handles: readonly string[],
+  target: MentionTarget,
+  authorId: string,
+): Promise<MentionOutcome> {
+  if (handles.length === 0) return { delivered: [], undelivered: [] };
+
+  const users = await prisma.user.findMany({
+    where: { username: { in: [...handles], mode: "insensitive" } },
+    select: { id: true, email: true, phone: true, username: true },
+  });
+
+  const delivered: ResolvedMention[] = [];
+  const undelivered: string[] = [];
+
+  for (const handle of handles) {
+    const user = users.find((candidate) => candidate.username?.toLowerCase() === handle);
+    // No such operator: left as plain text, nothing sent, nothing reported
+    // (#228 AC3).
+    if (!user) continue;
+    if (user.id === authorId) continue;
+
+    if (await canRead(user.id, target)) {
+      delivered.push({ handle, userId: user.id, address: contactAddressOf(user) });
+    } else {
+      undelivered.push(handle);
+    }
+  }
+  return { delivered, undelivered };
+}
+
+/**
+ * May THIS person read THIS record?
+ *
+ * Built the way the request pipeline builds it — memberships, acting
+ * organisation, capabilities narrowed to that organisation — so the answer is
+ * the one they would get by opening the record themselves, rather than a second
+ * approximation of it that drifts.
+ *
+ * Any refusal along the way is a no. `pickActingOrganization` throws for
+ * somebody with several active memberships and no chosen context: we cannot
+ * know which organisation they would be reading in, so we do not notify. A
+ * missed notification is recoverable; a leaked one is not.
+ */
+async function canRead(userId: string, target: MentionTarget): Promise<boolean> {
+  try {
+    const [globalCapabilities, memberships] = await Promise.all([
+      resolveCapabilities(userId),
+      resolveMemberships(userId),
+    ]);
+    const organization = pickActingOrganization(undefined, memberships);
+    const capabilities = await capabilitiesForContext(new Set(globalCapabilities), organization);
+
+    await assertTargetReadable(target.targetType, target.targetId, {
+      id: userId,
+      capabilities,
+      organizationId: organization.id,
+    });
+    return true;
+  } catch (err) {
+    logger.debug({ userId, ...target, err }, "mention not delivered — record not readable");
+    return false;
+  }
+}
+
+/** The excerpt a notification carries instead of the remark (#228 AC9). */
+export const MENTION_EXCERPT_LENGTH = 140;
+
+/**
+ * A short excerpt, never the whole note.
+ *
+ * A notification travels to an inbox and possibly out to an email, and an
+ * internal remark is the back office's working memory — the least of it that
+ * makes the mention actionable is what should leave the building. Cut on a word
+ * boundary where there is one, so the excerpt does not end mid-word.
+ */
+export function mentionExcerpt(body: string): string {
+  const flat = body.replace(/\s+/g, " ").trim();
+  if (flat.length <= MENTION_EXCERPT_LENGTH) return flat;
+  const cut = flat.slice(0, MENTION_EXCERPT_LENGTH);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > MENTION_EXCERPT_LENGTH / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}

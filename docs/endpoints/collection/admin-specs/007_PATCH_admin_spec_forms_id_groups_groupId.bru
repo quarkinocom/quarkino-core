@@ -1,0 +1,29 @@
+meta {
+  name: Update a group
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/spec-forms/:id/groups/:groupId
+  body: json
+  auth: none
+}
+
+params:path {
+  groupId: replace-me-groupId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/spec-forms/{id}/groups/{groupId}
+  Tier: authenticated-write · Auth: admin
+}

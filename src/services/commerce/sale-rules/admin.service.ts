@@ -1,0 +1,231 @@
+import type {} from "../../../generated/prisma/enums.js";
+import type { Prisma } from "../../../generated/prisma/client.js";
+import {
+  findContentTypeByKey,
+  updateContentType,
+} from "../../../repositories/content/content-type.repository.js";
+import {
+  readContentTypeConfig,
+  type ContentTypeConfig,
+  type SaleRuleValue,
+} from "../../../models/content/content-relations.config.js";
+import { hasCapability, type CapabilitySet } from "../../authz/capabilities.js";
+import { getFeatureStates } from "../../features/feature-flags.service.js";
+import { resolveMessage } from "../../../i18n/message-catalog.js";
+import { bustSaleRulesCache } from "../../../lib/cache/sale-rules-cache.js";
+import { ConflictError, ForbiddenError, NotFoundError } from "../../../utils/app-error.js";
+import { loadSaleOptions } from "./options-port.js";
+import { forReader, resolveSaleRules, type SaleRuleSource } from "./resolve.js";
+import { allSalePanels, describeSalePanels, visibleSalePanels } from "./registry.js";
+import { validateSaleValues } from "./validate.js";
+import type { SalePanelContext, SalePanelDescriptor, SaleValue } from "./types.js";
+
+/**
+ * The admin sale-rules surface (M29 T29.4) — the screen behind Quark's
+ * `عملیات → قوانین فروش`, as a **self-describing** API.
+ *
+ * One read returns the FORM (which panels exist for this reader, with their
+ * fields, constraints and localized labels) together with the current values and
+ * where each one came from; one write validates and saves it; one preview shows
+ * what a candidate change would do without touching a row. The admin panel
+ * renders from the descriptor, so a new rule needs no frontend release.
+ *
+ * Everything reader-dependent (capabilities, redaction, locale) is applied here,
+ * never inside the cached rule bundle — the cache always holds the full truth.
+ */
+
+export interface SaleRulesActor {
+  capabilities: CapabilitySet;
+  /** The admin's panel locale — panel titles and labels resolve in it. */
+  locale: string;
+  /** The acting organisation (M33 T33.5c) — the `forms` option list narrows by it. */
+  organizationId: string;
+}
+
+export interface SaleRulesView {
+  typeKey: string;
+  enabled: boolean;
+  panels: SalePanelDescriptor[];
+  values: Record<string, SaleValue>;
+  source: Record<string, SaleRuleSource>;
+  /** Optimistic-concurrency token — echo it back on write. */
+  updatedAt: string;
+}
+
+export interface SaveSaleRulesBody {
+  enabled?: boolean;
+  values?: Record<string, unknown>;
+  /** The `updatedAt` the caller read; a mismatch is a 409. */
+  updatedAt?: string;
+}
+
+/** One key's before/after in a preview or an audit diff. */
+export interface SaleRuleChange {
+  key: string;
+  panel: string;
+  from: SaleValue;
+  to: SaleValue;
+}
+
+export interface SaleRulesPreview {
+  typeKey: string;
+  before: { values: Record<string, SaleValue>; source: Record<string, SaleRuleSource> };
+  after: { values: Record<string, SaleValue>; source: Record<string, SaleRuleSource> };
+  changes: SaleRuleChange[];
+}
+
+/** Load the type or 404 — the sale-rules resource is addressed by type key. */
+async function requireType(typeKey: string) {
+  const type = await findContentTypeByKey(typeKey);
+  if (!type) throw new NotFoundError({ messageKey: "content.type_not_found" });
+  return type;
+}
+
+/**
+ * Build the panel context for a reader: which features are on, what the reader
+ * may touch, the current values (so `dependsOn` can be evaluated), the resolved
+ * option lists, and the reader's locale for labels.
+ */
+async function buildContext(
+  actor: SaleRulesActor,
+  values: Record<string, SaleValue>,
+): Promise<SalePanelContext> {
+  const featureStates = await getFeatureStates();
+  const base: SalePanelContext = {
+    featureEnabled: (key) => featureStates[key] === true,
+    hasCapability: (capability) => hasCapability(actor.capabilities, capability),
+    values,
+    translate: (key) => resolveMessage(key, actor.locale, { fallback: key }),
+  };
+  // Only the panels this reader can actually see need their options loaded.
+  return {
+    ...base,
+    options: await loadSaleOptions(visibleSalePanels(base), actor.organizationId),
+  };
+}
+
+/** The panel that owns a field key (for diffs and audit detail). */
+function panelKeyOf(fieldKey: string): string {
+  return allSalePanels().find((p) => p.fields.some((f) => f.key === fieldKey))?.key ?? "unknown";
+}
+
+/** GET — the descriptor plus the current values, filtered for this reader. */
+export async function getSaleRulesForAdmin(
+  typeKey: string,
+  actor: SaleRulesActor,
+): Promise<SaleRulesView> {
+  const type = await requireType(typeKey);
+  const resolved = await resolveSaleRules(typeKey);
+  const ctx = await buildContext(actor, resolved.values);
+  const visible = forReader(resolved, ctx);
+
+  return {
+    typeKey,
+    enabled: resolved.enabled,
+    panels: describeSalePanels(ctx),
+    values: visible.values,
+    source: visible.source,
+    updatedAt: type.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * PUT — validate, normalize and persist a PARTIAL patch. Only the submitted keys
+ * change; every other stored rule (and every other `config` block) survives
+ * untouched, so two admins editing different panels never overwrite each other.
+ */
+export async function saveSaleRulesForAdmin(
+  typeKey: string,
+  body: SaveSaleRulesBody,
+  actor: SaleRulesActor,
+): Promise<{ view: SaleRulesView; changes: SaleRuleChange[] }> {
+  const type = await requireType(typeKey);
+
+  // Optimistic concurrency: a stale read must not silently clobber a newer save.
+  if (body.updatedAt && body.updatedAt !== type.updatedAt.toISOString()) {
+    throw new ConflictError({ messageKey: "sale_rules.stale_write" });
+  }
+  // Flipping a type into (or out of) being a shop is an instance-level act.
+  if (body.enabled !== undefined && !hasCapability(actor.capabilities, "settings:manage")) {
+    throw new ForbiddenError({
+      messageKey: "sale_rules.panel_forbidden",
+      params: { fields: "enabled" },
+    });
+  }
+
+  const resolved = await resolveSaleRules(typeKey);
+  const ctx = await buildContext(actor, resolved.values);
+
+  const patch = body.values
+    ? validateSaleValues({ values: body.values, current: resolved.values, ctx })
+    : {};
+
+  const config = readContentTypeConfig(type.config);
+  const stored = config.sale ?? { enabled: false, values: {} };
+  const nextValues: Record<string, SaleRuleValue> = { ...stored.values, ...patch };
+  const nextConfig: ContentTypeConfig = {
+    ...config,
+    sale: { enabled: body.enabled ?? stored.enabled, values: nextValues },
+  };
+
+  const changes: SaleRuleChange[] = Object.entries(patch)
+    .filter(([key, value]) => resolved.values[key] !== value)
+    .map(([key, value]) => ({
+      key,
+      panel: panelKeyOf(key),
+      from: resolved.values[key] ?? null,
+      to: value,
+    }));
+
+  const updated = await updateContentType(type.id, {
+    config: nextConfig as unknown as Prisma.InputJsonValue,
+  });
+  await bustSaleRulesCache(updated.key);
+
+  return { view: await getSaleRulesForAdmin(typeKey, actor), changes };
+}
+
+/**
+ * POST /preview — apply candidate values IN MEMORY and return the before/after
+ * rule set. Nothing is written: a money mistake gets caught while it is still a
+ * proposal. (The money projection lands with the tax engine, T29.7 — the shape
+ * of this response is the seam it plugs into.)
+ */
+export async function previewSaleRulesForAdmin(
+  typeKey: string,
+  body: SaveSaleRulesBody,
+  actor: SaleRulesActor,
+): Promise<SaleRulesPreview> {
+  await requireType(typeKey);
+  const resolved = await resolveSaleRules(typeKey);
+  const ctx = await buildContext(actor, resolved.values);
+
+  // The candidate patch goes through the SAME validation as a real write, so a
+  // preview can never suggest a change the save would reject.
+  const patch = body.values
+    ? validateSaleValues({ values: body.values, current: resolved.values, ctx })
+    : {};
+
+  const afterValues: Record<string, SaleValue> = { ...resolved.values };
+  const afterSource: Record<string, SaleRuleSource> = { ...resolved.source };
+  const changes: SaleRuleChange[] = [];
+  for (const [key, value] of Object.entries(patch)) {
+    if (resolved.values[key] !== value) {
+      changes.push({ key, panel: panelKeyOf(key), from: resolved.values[key] ?? null, to: value });
+    }
+    afterValues[key] = value;
+    afterSource[key] = "type";
+  }
+
+  const before = forReader(resolved, ctx);
+  const after = forReader(
+    { enabled: resolved.enabled, values: afterValues, source: afterSource },
+    ctx,
+  );
+  return {
+    typeKey,
+    before: { values: before.values, source: before.source },
+    after: { values: after.values, source: after.source },
+    changes,
+  };
+}

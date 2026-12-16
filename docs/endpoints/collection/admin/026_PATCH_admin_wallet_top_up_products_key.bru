@@ -1,0 +1,28 @@
+meta {
+  name: Change a wallet top-up product, or switch it on or off
+  type: http
+  seq: 26
+}
+
+patch {
+  url: {{baseUrl}}/admin/wallet/top-up-products/:key
+  body: json
+  auth: none
+}
+
+params:path {
+  key: coins_100
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/wallet/top-up-products/{key}
+  Tier: authenticated-write · Auth: admin
+}

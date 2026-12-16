@@ -1,0 +1,20 @@
+meta {
+  name: Read the order workflow: states, transitions and the effect registry
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/order-workflow/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/order-workflow/
+  Tier: authenticated-read · Auth: admin
+}

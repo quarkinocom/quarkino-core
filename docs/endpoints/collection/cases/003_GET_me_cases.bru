@@ -1,0 +1,20 @@
+meta {
+  name: List my cases
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/me/cases/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/cases/
+  Tier: authenticated-read · Auth: user
+}

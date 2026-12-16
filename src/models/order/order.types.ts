@@ -1,0 +1,149 @@
+export interface OrderLineDTO {
+  id: string;
+  productEntryId: string | null;
+  title: string;
+  reference: string | null;
+  unitPriceCents: number;
+  quantity: number;
+  /** When this line's piece was noticed to be gone (M39 T39.1c). */
+  unavailableAt: string | null;
+  /** `catalogue`, or `free` for a line an operator typed in (M39 T39.2a). */
+  origin: string;
+  description: string | null;
+  /** Why a free line is on the order (M39 T39.2b). */
+  reason: string | null;
+  taxClassKey: string | null;
+  /** What was agreed for this piece, this once; null if nobody negotiated. */
+  overriddenUnitPriceCents: number | null;
+  overrideReason: string | null;
+  /** What was sold, as the line stores it (M29 T29.15). */
+  kind: string;
+  /** False while no enabled module answers to `kind` (M76 T76.5 AC3). */
+  kindAvailable: boolean;
+}
+
+export interface OrderEventDTO {
+  type: string;
+  message: string | null;
+  createdAt: string;
+}
+
+export interface OrderDTO {
+  id: string;
+  orderNumber: string;
+  email: string;
+  status: string;
+  workflowVersion: number;
+  paymentStatus: string;
+  currency: string;
+  subtotalCents: number;
+  discountCents: number;
+  shippingCents: number;
+  totalCents: number;
+  netCents: number;
+  vatCents: number;
+  shippingVatInclusive: boolean;
+  /** Store credit applied to this order (M29 T29.17c); the card covers the rest. */
+  walletAppliedCents: number;
+  couponCode: string | null;
+  giftPackaging: boolean;
+  deliveryType: string;
+  deliveryRequest: string | null;
+  shippingMethodTitle: string | null;
+  shippingCourier: string | null;
+  shipTo: unknown;
+  trackingCode: string | null;
+  estimatedDeliveryAt: string | null;
+  paidAt: string | null;
+  invoiceNumber: string | null;
+  cancelledAt: string | null;
+  /** When this order was frozen into a settled period (M50 T50.5a, #278). */
+  closedAt: string | null;
+  closedByAdminId: string | null;
+  /**
+   * When the goods were physically handed over (M50 T50.7, #280).
+   *
+   * The customer sees this — it is their delivery. WHO signed for it is not
+   * here and is not on this type at all; see `AdminOrderDTO`.
+   */
+  handedOverAt: string | null;
+  /** When an unfinished DRAFT stops being kept; null for a placed order. */
+  expiresAt: string | null;
+  /** How consent was obtained — `customer_accepted` or `operator_recorded`. */
+  consentMethod: string | null;
+  /** The operator who built this order, when one did (M39 T39.1g). */
+  createdByAdminId: string | null;
+  /** The discretionary slice of `discountCents` (M39 T39.3a). */
+  manualDiscountCents: number;
+  manualDiscountReason: string | null;
+  /** What has actually been RECEIVED, derived from the transactions. */
+  paidCents: number;
+  /** The version a desk mutation must echo back (M39 T39.1i). */
+  version: number;
+  priceLocked: boolean;
+  priceLockedBy: string | null;
+  /** Who gets credit for the sale (M39 T39.1h). */
+  referrerUserId: string | null;
+  /** The date the sale actually happened, when it is not `createdAt`. */
+  effectiveAt: string | null;
+  locale: string | null;
+  notificationsSuppressed: boolean;
+  suppressionReason: string | null;
+  createdAt: string;
+  lines: OrderLineDTO[];
+  events: OrderEventDTO[];
+}
+
+/**
+ * The order as an OPERATOR may see it (M50 T50.7, #280).
+ *
+ * One extra pair of fields, and the reason they are a separate type rather
+ * than two optional properties on `OrderDTO`: `handedOverTo` is a person's
+ * name, frequently a THIRD PARTY's — an assistant, a partner, a concierge —
+ * and D50.7 decided the customer may see that their order was handed over and
+ * when, but not who signed for it, because that may be somebody who never
+ * agreed to be named to them.
+ *
+ * Making it a separate type means the customer projection cannot acquire the
+ * field by an oversight in a mapper: `toOrderDTO` has no branch that could
+ * emit it, and a caller who wants it has to ask for `toAdminOrderDTO` by name.
+ * A response schema that merely omits the property would be one
+ * `additionalProperties: true` away from leaking it.
+ */
+export interface AdminOrderDTO extends OrderDTO {
+  /** Who physically received the goods. Personal data; never customer-facing. */
+  handedOverTo: string | null;
+  /** The operator who handed them over. */
+  handedOverByUserId: string | null;
+  /**
+   * Whether the gateway that took this payment can give it back (#736).
+   *
+   * 🔴 It answers ONE question — can the provider perform a refund at all —
+   * and deliberately not "may this order be refunded", which also depends on
+   * the payment having settled and not already been reversed. Those are the
+   * `refunded` transition's own guards, they answer with a reason, and folding
+   * them together here would give the desk a boolean that says no for three
+   * different causes with no way to tell an operator which.
+   *
+   * Operator-only, on the same reasoning as `handedOverTo` beside it: it is a
+   * fact about the shop's plumbing, and a customer told "this cannot be
+   * refunded" would read it as a decision about their order.
+   */
+  refundSupported: boolean;
+}
+
+/**
+ * The order as the CUSTOMER may see it (M50 T50.8, #229, D50.3).
+ *
+ * `OrderDTO` minus `events`. That list was every `OrderEvent` row for the
+ * order, free-text `message` and all — including whatever an operator typed for
+ * their colleagues — and it was returned verbatim by three customer-facing
+ * reads. What replaces it is the tracker: the same timeline, through an
+ * allow-list, rendered from the catalogue.
+ *
+ * Expressed as an `Omit` rather than as a hand-written second interface so the
+ * two shapes cannot drift: a field added to the order tomorrow reaches the
+ * customer's view unless somebody subtracts it here, which is the direction
+ * that fails loudly.
+ */
+export type CustomerOrderDTO = Omit<OrderDTO, "events">;

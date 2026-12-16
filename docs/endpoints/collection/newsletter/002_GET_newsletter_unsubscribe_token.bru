@@ -1,0 +1,20 @@
+meta {
+  name: One-click unsubscribe (GDPR); redirects to the storefront
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/newsletter/unsubscribe/:token
+  body: none
+  auth: none
+}
+
+params:path {
+  token: replace-me-token
+}
+
+docs {
+  GET /newsletter/unsubscribe/{token}
+  Tier: public-unauthenticated · Auth: public
+}

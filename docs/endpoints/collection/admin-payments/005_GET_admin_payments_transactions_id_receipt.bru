@@ -1,0 +1,24 @@
+meta {
+  name: Read the receipt a payer sent for a payment
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/payments/transactions/:id/receipt
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/payments/transactions/{id}/receipt
+  Tier: authenticated-read · Auth: admin
+}

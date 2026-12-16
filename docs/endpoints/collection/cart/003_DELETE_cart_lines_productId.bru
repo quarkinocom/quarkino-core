@@ -1,0 +1,20 @@
+meta {
+  name: Remove a piece from the cart
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/cart/lines/:productId
+  body: none
+  auth: none
+}
+
+params:path {
+  productId: replace-me-productId
+}
+
+docs {
+  DELETE /cart/lines/{productId}
+  Tier: public-unauthenticated · Auth: public
+}

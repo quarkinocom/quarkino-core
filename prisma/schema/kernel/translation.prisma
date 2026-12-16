@@ -1,0 +1,231 @@
+// ---------------------------------------------------------------------
+// Translation (M28) — the generic mapping-i18n store. One row per
+// (entityType, entityId, field, locale) holds the localized value of a small
+// model's field: `Term.name`, `SpecKey.label`, `Setting.label`, a per-locale
+// `urlEncode`, and so on. Keeping translations in ONE normalized table — rather
+// than a JSON column per model — means adding a new translatable field is a
+// registry entry (`src/i18n/translatable.ts`), never a migration, and a list
+// read hydrates every row's translations in a SINGLE batched query
+// (`WHERE entity_type = ? AND entity_id IN (...)`). Adding a new language is
+// purely more rows — zero schema change. `entityType`/`field` are constrained
+// to the registry allow-list at the service layer, so a request can never write
+// an arbitrary pair; `value` is opaque author text (JSON-typed fields serialize
+// through the registry). `Entry` uses row-per-locale sisterhood instead and is
+// NOT stored here.
+// ---------------------------------------------------------------------
+model Translation {
+  id         String @id @default(cuid())
+  entityType String @map("entity_type") // registry key, e.g. "term", "specKey", "setting"
+  entityId   String @map("entity_id")
+  field      String // the translatable field name, e.g. "name", "label", "urlEncode"
+  locale     String // BCP-47-ish code; only ENABLED locales are ever written
+  value      String // the localized text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([entityType, entityId, field, locale])
+  // Batched hydration: WHERE entity_type = ? AND entity_id IN (...).
+  @@index([entityType, entityId])
+  // Coverage scans (T28.9): which entities of a type lack a given locale.
+  @@index([entityType, locale])
+  // Reverse lookup (D5): resolve a resource by its per-locale `urlEncode` value.
+  @@index([entityType, field, locale, value])
+  @@map("translations")
+}
+
+// ---------------------------------------------------------------------
+// Content automation & AI (M45) — BEGIN
+//
+// One provider seam and ONE usage ledger, shared by machine translation
+// (T45.2a) and the assist actions (T45.3d). Two ledgers would be two half
+// answers: the monthly spend an alert is measured against has to be the WHOLE
+// spend, and the precedent's AI module records no cost at all.
+//
+// There is deliberately NO hard spend ceiling (T45.0a, owner). Usage is counted
+// and reported, and two alerts fire — a monthly threshold and a rate anomaly.
+// The controls that remain are the kill switch and the per-actor rate limits,
+// and the rate alert is the one that catches a runaway loop while it is
+// happening rather than after it has finished being expensive.
+//
+// The provider is behind an interface and NOT in the schema. Quark's
+// `ai_assistant_threads.thread_id` is commented "OpenAI thread ID" — one
+// vendor's concept in a column name, so the vendor cannot be changed without a
+// migration. Nothing here names a vendor.
+// ---------------------------------------------------------------------
+
+/// One configured external model provider (M45 T45.2a).
+///
+/// The shape is `ShippingCarrier`, deliberately: a `providerKey` naming a
+/// registered adapter, a per-field credentials blob written through the M10
+/// secret box and never returned by any endpoint, and free-form `settings` the
+/// adapter reads. That pattern is proven here for a metered external vendor,
+/// and a second shape for the same idea is how a codebase acquires two.
+model AutomationProvider {
+  id String @id @default(cuid())
+
+  /// The instance's own name for this configuration, e.g. "primary".
+  key  String @unique
+  name String
+
+  /// Which registered adapter talks to the vendor.
+  providerKey String @map("provider_key")
+
+  /// `translation` or `assist`. One row serves one purpose, so an instance can
+  /// translate through one vendor and generate through another — #103 says
+  /// plainly that they may differ.
+  purpose String
+
+  /// Off by default. A provider that exists is not a provider that is allowed
+  /// to spend money.
+  enabled Boolean @default(false)
+
+  /// The provider's place in its purpose's ordered route (M61 T61.3, #460) —
+  /// M41's route shape: 0 is the primary, the rest are its fallbacks, in
+  /// order. Ties break on `key`, which is exactly the pre-fallback selection
+  /// rule, so existing rows (all defaulted to 0) resolve as they always did.
+  position Int @default(0)
+
+  /// `{ field: <secret-boxed blob> }`. Never returned — the admin read serves
+  /// the FIELD NAMES that are set, never their values.
+  credentials Json?
+
+  /// Adapter configuration: the endpoint, the model name, the price per million
+  /// units. Non-secret by definition; anything secret belongs above.
+  settings Json @default("{}")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  usage  ModelUsage[]
+  health AutomationProviderHealth?
+
+  @@index([purpose, enabled])
+  @@map("automation_providers")
+}
+
+/// An automation provider's breaker state (M61 T61.3, #460) — the twin of
+/// `NotificationChannelHealth`, sharing its state machine (`lib/breaker.ts`)
+/// rather than its table, because the row points at a different thing.
+///
+/// 🔒 Deliberately NO `lastError` column. M41's row stores a redacted error
+/// string for the operator surface; M45's rule for this domain is stricter —
+/// no provider text at rest, anywhere — so this row records the CLASS and
+/// nothing the vendor said.
+model AutomationProviderHealth {
+  providerId String             @id @map("provider_id")
+  provider   AutomationProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  /// Consecutive UNAVAILABLE-classified failures. Reset by any success. A
+  /// refusal (rate limit, invalid request) does not touch it: a batch of bad
+  /// requests is not an outage.
+  consecutiveOutages Int @default(0) @map("consecutive_outages")
+
+  /// Set while the breaker is open. Past it, the next call is the probe that
+  /// closes it — recovery by trying, not by a timer alone.
+  openedAt      DateTime? @map("opened_at")
+  cooldownUntil DateTime? @map("cooldown_until")
+
+  lastSuccessAt  DateTime? @map("last_success_at")
+  lastFailureAt  DateTime? @map("last_failure_at")
+  /// The last failure's CLASS — never the provider's words.
+  lastErrorClass String?   @map("last_error_class")
+
+  successCount Int @default(0) @map("success_count")
+  failureCount Int @default(0) @map("failure_count")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([cooldownUntil])
+  @@map("automation_provider_health")
+}
+
+/// One invocation of an external model, and what it cost (M45 T45.2a, T45.3d).
+///
+/// Written for every outcome including a refusal: "we declined to spend this"
+/// is as much a fact about the month as "we spent it", and a ledger that
+/// recorded only successes would make a kill switch or a rate limit
+/// unexplainable to the person who hit it.
+///
+/// The precedent is the argument. Quark's AI module has a table for THREADS and
+/// no field for cost anywhere — a metered external dependency with no usage
+/// accounting, which is how a bill arrives unexplained.
+model ModelUsage {
+  id String @id @default(cuid())
+
+  /// The organisation the spend belongs to (M33 T33.5b).
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// `translation` or `assist` — the two halves that share this ledger.
+  purpose String
+
+  /// What the OPERATOR did with the answer (M61 T61.4, #457): `accepted`,
+  /// `edited`, `discarded` — or null, which is reported as UNKNOWN and never
+  /// inferred (AC 3). 🔴 A SEPARATE axis from `outcome`, deliberately: a call
+  /// that succeeded and produced a discarded answer is `OK` AND `discarded`,
+  /// and collapsing the two would destroy the cost record the row exists for
+  /// (AC 2). Last verdict wins (AC 7).
+  verdict String?
+
+  /// For an `edited` verdict: how close the kept text stayed to the machine's,
+  /// 0–100 (100 = untouched). 🔒 The MEASURE, never the texts (AC 6) — the
+  /// operator's edit may be personal data and is not needed for the figure.
+  verdictSimilarity Int?      @map("verdict_similarity")
+  verdictAt         DateTime? @map("verdict_at")
+
+  /// sha256/16 of each answer this call produced — what lets a later verdict
+  /// prove the "original" it measures against really came from this call,
+  /// without storing any answer text (AC 6).
+  answerDigests String[] @default([]) @map("answer_digests")
+
+  providerId  String?             @map("provider_id")
+  provider    AutomationProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  /// The adapter key, recorded as a VALUE so the row survives the configuration
+  /// being deleted. A spend that happened cannot become a spend by nobody.
+  providerKey String              @map("provider_key")
+
+  /// The assist action, or null for a translation.
+  actionKey String? @map("action_key")
+
+  /// Who asked. Null = a job with no operator behind it; `actorKind` says which.
+  actorId   String? @map("actor_id")
+  actorKind String  @map("actor_kind")
+
+  /// What it was about, for the "why did this cost so much" read.
+  targetType String? @map("target_type")
+  targetId   String? @map("target_id")
+
+  /// How much was sent and returned, in the unit the provider bills in.
+  units    Int
+  unitKind String @map("unit_kind")
+
+  /// The cost in minor units of `currencyCode`, derived from the provider's
+  /// declared price. Never a float — the money rule applies to a vendor bill
+  /// exactly as it does to an order.
+  costMinor        Int    @map("cost_minor")
+  /// What serving this from the translation memory did NOT cost (M61 T61.1,
+  /// D61.2): the units priced at the primary provider's rate at serve time,
+  /// frozen here exactly as `costMinor` freezes a real spend. Zero on every
+  /// other outcome. Kept apart from `costMinor` so the spend alerts — the one
+  /// control the no-ceiling policy rests on — never sum an avoided cost.
+  avoidedCostMinor Int    @default(0) @map("avoided_cost_minor")
+  currencyCode     String @map("currency_code")
+
+  /// `OK`, `FAILED`, `REFUSED` or `MEMORY_HIT`. A refusal costs nothing and is
+  /// still recorded; a memory hit (M61 T61.1, D61.2) is an AVOIDED spend —
+  /// `costMinor` stays 0 and `avoidedCostMinor` carries what was not paid.
+  outcome    String
+  /// The classified failure, never the provider's raw message — which can carry
+  /// a key back in an error string.
+  errorClass String? @map("error_class")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// The alerting read: this period's spend, in one indexed scan.
+  @@index([organizationId, createdAt])
+  @@index([purpose, createdAt])
+  @@index([providerId])
+  @@map("model_usage")
+}

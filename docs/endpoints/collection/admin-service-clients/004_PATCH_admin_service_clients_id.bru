@@ -1,0 +1,28 @@
+meta {
+  name: Change a service client
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/admin/service-clients/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/service-clients/{id}
+  Tier: authenticated-write · Auth: admin
+}

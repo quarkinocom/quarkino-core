@@ -1,0 +1,20 @@
+meta {
+  name: Receive a direct upload on an instance that stores media in-process
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/media/uploads/local
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /media/uploads/local
+  Tier: public-unauthenticated · Auth: public
+}

@@ -1,0 +1,274 @@
+enum NewsletterConsentStatus {
+  PENDING // double opt-in email sent, not confirmed yet
+  SUBSCRIBED
+  UNSUBSCRIBED
+
+  @@map("newsletter_consent_status")
+}
+
+enum NewsletterSource {
+  FOOTER
+  CHECKOUT
+  REGISTRATION
+  ADMIN
+  JOURNAL // opt-in from a journal/editorial page
+
+  @@map("newsletter_source")
+}
+
+enum FormFieldType {
+  TEXT
+  TEXTAREA
+  EMAIL
+  PHONE
+  NUMBER
+  SELECT
+  MULTISELECT
+  CHECKBOX
+  RADIO
+  DATE
+  FILE // stores an uploaded Asset's id; the file is uploaded first via the form upload endpoint
+
+  @@map("form_field_type")
+}
+
+enum FormStatus {
+  DRAFT
+  PUBLISHED
+  DISABLED
+
+  @@map("form_status")
+}
+
+/// Lead pipeline state for a submission — independent of the read/unread flag.
+enum FormSubmissionStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+  ARCHIVED
+
+  @@map("form_submission_status")
+}
+
+model NewsletterSubscriber {
+  id    String @id @default(cuid())
+  email String @unique
+
+  consentStatus NewsletterConsentStatus @default(PENDING) @map("consent_status")
+  source        NewsletterSource        @default(FOOTER)
+
+  confirmationToken          String?   @unique @map("confirmation_token")
+  confirmationTokenExpiresAt DateTime? @map("confirmation_token_expires_at")
+
+  // Durable, hashed one-click unsubscribe token (GDPR). Unlike the confirmation
+  // token it is NOT cleared on use, so re-clicking the link stays idempotent.
+  unsubscribeToken String? @unique @map("unsubscribe_token")
+
+  confirmedAt    DateTime? @map("confirmed_at")
+  unsubscribedAt DateTime? @map("unsubscribed_at")
+
+  // Backfilled if/when this email later becomes a full account, so we can
+  // merge consent state instead of keeping two disconnected records.
+  userId String? @unique @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("newsletter_subscribers")
+}
+
+// ---------------------------------------------------------------------
+// Form builder — a small, data-driven form engine (contact-us, private
+// concierge requests, and whatever the business needs next) with no code
+// or migration required to add a new form or field.
+//
+// FormFieldDefinition is the shared pool of reusable fields. A Form picks a
+// subset of them through FormField (the join carries per-form order and
+// required-ness). Submissions/replies live in a later migration.
+// ---------------------------------------------------------------------
+
+model FormFieldDefinition {
+  id    String        @id @default(cuid())
+  // Stable machine key referenced in submission payloads, e.g. "full_name".
+  key   String        @unique
+  label String // default display label
+  type  FormFieldType
+
+  placeholder String?
+  helpText    String? @map("help_text")
+
+  // For SELECT/MULTISELECT/RADIO only: ordered array of { value, label }.
+  // Stored as JSON on the field (atomic, ordered, no orphan rows) — can be
+  // promoted to its own table later if options ever need richer metadata.
+  options Json?
+
+  // Per-type extras, the mirror of `ContentFieldDefinition.config` (M36 T36.1b).
+  // A FILE field names its upload policy here, the same way a content IMAGE or
+  // ALBUM field does — one mechanism for "which rules govern this upload",
+  // rather than a second one invented for forms.
+  config Json?
+
+  // Field-level validation defaults. `required` can be overridden per form
+  // on the FormField join; min/max length apply to text-like inputs.
+  requiredByDefault Boolean @default(false) @map("required_by_default")
+  minLength         Int?    @map("min_length")
+  maxLength         Int?    @map("max_length")
+
+  // Soft on/off so a retired field disappears from the picker without
+  // breaking historical submissions that referenced it.
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  assignments FormField[]
+
+  @@map("form_field_definitions")
+}
+
+model Form {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id          String     @id @default(cuid())
+  slug        String     @unique // "contact-us", "sales-enquiry"
+  title       String
+  description String?
+  status      FormStatus @default(DRAFT)
+
+  // Per-form acknowledgement email copy. All optional — the ack template
+  // falls back to sensible defaults, so a brand-new form needs no template
+  // change to start emailing a thank-you.
+  ackSubject  String? @map("ack_subject")
+  ackHeadline String? @map("ack_headline")
+  ackBody     String? @map("ack_body")
+
+  // Optional honeypot field name; if a submission fills it, it's a bot.
+  honeypotKey String? @map("honeypot_key")
+
+  // Ops addresses notified when a submission (lead) arrives for this form. Empty
+  // → fall back to the global `lead_notification_emails` setting. Trusted config
+  // only (admin/settings), never the submission payload.
+  notifyEmails String[] @default([]) @map("notify_emails")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  fields      FormField[]
+  submissions FormSubmission[]
+
+  @@index([organizationId])
+  @@map("forms")
+}
+
+model FormField {
+  id     String @id @default(cuid())
+  formId String @map("form_id")
+  form   Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  fieldId String              @map("field_id")
+  // Restrict: a field definition in use by any form can't be hard-deleted —
+  // deactivate it instead. Protects the integrity of published forms.
+  field   FormFieldDefinition @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+
+  sortOrder     Int     @default(0) @map("sort_order")
+  required      Boolean @default(false) // overrides the definition's default
+  labelOverride String? @map("label_override")
+
+  /// Shown only while another of THIS form's fields holds a value (M58 T58.2,
+  /// #188) — the most common form request, and the same shape the sale-rules
+  /// panels have used since M29. Per assignment for the reason
+  /// `ContentTypeField.visibleWhen` gives.
+  visibleWhen Json? @map("visible_when")
+
+  @@unique([formId, fieldId])
+  @@index([formId])
+  @@map("form_fields")
+}
+
+// ---------------------------------------------------------------------
+// FormSubmission — one filled-in form. Linked to a User when the submitter
+// was logged in, otherwise a guest (userId null). Contact fields and the
+// answered values are snapshotted so the record stays complete and readable
+// even if the profile or the form definition changes later.
+// ---------------------------------------------------------------------
+
+model FormSubmission {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id     String @id @default(cuid())
+  formId String @map("form_id")
+  form   Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  // Null for a guest submission; set from the auth token when present.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Snapshot of the submitter's contact details at submit time (a logged-in
+  // user's email is taken from their account, not the payload, to prevent
+  // spoofing under an account).
+  contactName  String? @map("contact_name")
+  contactEmail String  @map("contact_email")
+  contactPhone String? @map("contact_phone")
+
+  // Immutable answer snapshot: [{ key, label, type, value }] captured against
+  // the form as it was when submitted.
+  valuesJson Json @map("values_json")
+
+  isRead Boolean @default(false) @map("is_read")
+
+  // Lead pipeline state, orthogonal to isRead. Every new submission starts NEW.
+  status FormSubmissionStatus @default(NEW)
+
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  replies FormSubmissionReply[]
+
+  @@index([formId, isRead, createdAt])
+  @@index([formId, status, createdAt])
+  @@index([userId])
+  @@index([organizationId])
+  @@map("form_submissions")
+}
+
+// ---------------------------------------------------------------------
+// FormSubmissionReply — an admin's reply to a submission. A thread (many
+// replies per submission) so follow-ups are supported.
+//
+// `queuedAt` is stamped when the reply is handed to the notifier — and that is
+// ALL it records (#915). It was called `emailedAt`, which claimed a delivery
+// nothing here can observe: `notify()` returns void and swallows by design. The
+// delivery itself is read from `NotificationDelivery` (`status`, `sentAt`),
+// which the delivery worker owns and keeps current; it is derived at read time
+// rather than copied here, because a second copy of somebody else's fact is a
+// second copy to go stale.
+// ---------------------------------------------------------------------
+
+model FormSubmissionReply {
+  id           String         @id @default(cuid())
+  submissionId String         @map("submission_id")
+  submission   FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  // Which admin wrote the reply (nulled, not deleted, if that admin is ever
+  // removed — the reply text and its email trail must survive).
+  adminUserId String? @map("admin_user_id")
+  admin       User?   @relation("AdminReplies", fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  body     String
+  /// When the notifier was handed this reply — NOT when it arrived (#915).
+  queuedAt DateTime? @map("queued_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([submissionId])
+  @@map("form_submission_replies")
+}

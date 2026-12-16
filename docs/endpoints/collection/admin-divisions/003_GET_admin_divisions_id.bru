@@ -1,0 +1,24 @@
+meta {
+  name: Get one place with its ancestor path
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/divisions/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/divisions/{id}
+  Tier: authenticated-read · Auth: admin
+}

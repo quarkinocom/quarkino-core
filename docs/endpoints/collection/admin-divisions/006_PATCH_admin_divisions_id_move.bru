@@ -1,0 +1,28 @@
+meta {
+  name: Move a place and everything inside it (one transaction)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/admin/divisions/:id/move
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/divisions/{id}/move
+  Tier: authenticated-write · Auth: admin
+}

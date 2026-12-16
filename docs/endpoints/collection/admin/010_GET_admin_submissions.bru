@@ -1,0 +1,20 @@
+meta {
+  name: List submissions (filter by form/type, read state and submitter)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/admin/submissions/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/submissions/
+  Tier: authenticated-read · Auth: admin
+}

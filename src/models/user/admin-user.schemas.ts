@@ -1,0 +1,281 @@
+/** JSON schemas for the admin user-management API. Mirror the DTOs in admin-user.types.ts. */
+import { paginationMetaProperties } from "../common.schemas.js";
+import { defineListContract } from "../../utils/list-query.js";
+import { REPORT_CALENDARS } from "../../services/reports/period.js";
+
+const nullableString = { type: ["string", "null"] } as const;
+
+// E.164 international phone format, e.g. +393401234567.
+const E164 = "^\\+[1-9]\\d{6,14}$";
+// BCP-47-ish locale: "en", "it", "en-US".
+const LOCALE = "^[a-z]{2}(-[A-Z]{2})?$";
+
+/** Admin creates a new customer account. Unknown fields are rejected (400). */
+export const createUserBodySchema = {
+  type: "object",
+  description:
+    "Which of `email` and `phone` must be present is the instance's `auth_required_identifiers`; " +
+    "the default requires an email.",
+  properties: {
+    email: { type: ["string", "null"], format: "email", examples: ["new-customer@example.com"] },
+    firstName: { type: ["string", "null"], maxLength: 100 },
+    lastName: { type: ["string", "null"], maxLength: 100 },
+    phone: { type: ["string", "null"], pattern: E164, examples: ["+393401234567"] },
+    locale: { type: "string", pattern: LOCALE, examples: ["it"] },
+    marketingConsent: { type: "boolean" },
+    // Admin vouches the address is already valid → no verification email is sent.
+    emailVerified: { type: "boolean", default: false },
+  },
+  additionalProperties: false,
+} as const;
+
+/** Admin changes a user's email; `markVerified` skips the re-verification email. */
+export const changeEmailBodySchema = {
+  type: "object",
+  required: ["email"],
+  properties: {
+    // Null removes the address, and is refused where the account would then
+    // lack an identifier this instance requires.
+    email: { type: ["string", "null"], format: "email", examples: ["corrected@example.com"] },
+    markVerified: { type: "boolean", default: false },
+  },
+  additionalProperties: false,
+} as const;
+
+/** Promote/demote a user. `password` is required (min 8) only when promoting to ADMIN. */
+export const changeRoleBodySchema = {
+  type: "object",
+  required: ["role"],
+  properties: {
+    role: { type: "string", enum: ["CUSTOMER", "ADMIN"] },
+    password: { type: "string", minLength: 8, examples: ["a-fresh-strong-passphrase"] },
+  },
+  additionalProperties: false,
+} as const;
+
+/** Assign an admin's capability tier (M9 RBAC). */
+
+export const verifyEmailParamsSchema = {
+  type: "object",
+  required: ["token"],
+  properties: { token: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+const adminUserListItemSchema = {
+  type: "object",
+  required: ["id", "email", "role", "status", "createdAt"],
+  properties: {
+    id: { type: "string" },
+    email: nullableString,
+    firstName: nullableString,
+    lastName: nullableString,
+    phone: nullableString,
+    role: { type: "string", enum: ["CUSTOMER", "ADMIN"] },
+    status: { type: "string", enum: ["ACTIVE", "DISABLED"] },
+    emailVerifiedAt: nullableString,
+    lastLoginAt: nullableString,
+    createdAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+export const addressSchema = {
+  type: "object",
+  required: ["id", "address1", "city", "zip", "countryCode", "isDefault"],
+  properties: {
+    id: { type: "string" },
+    label: nullableString,
+    firstName: nullableString,
+    lastName: nullableString,
+    company: nullableString,
+    address1: { type: "string" },
+    address2: nullableString,
+    city: { type: "string" },
+    province: nullableString,
+    zip: { type: "string" },
+    countryCode: { type: "string" },
+    phone: nullableString,
+    isDefault: { type: "boolean" },
+  },
+} as const;
+
+const adminUserDetailSchema = {
+  type: "object",
+  required: [
+    ...adminUserListItemSchema.required,
+    "locale",
+    "marketingConsent",
+    "counts",
+    "addresses",
+  ],
+  properties: {
+    ...adminUserListItemSchema.properties,
+    phoneVerifiedAt: nullableString,
+    locale: { type: "string" },
+    marketingConsent: { type: "boolean" },
+    updatedAt: { type: "string", format: "date-time" },
+    deletedAt: nullableString,
+    counts: {
+      type: "object",
+      required: ["addresses", "submissions"],
+      properties: { addresses: { type: "integer" }, submissions: { type: "integer" } },
+    },
+    addresses: { type: "array", items: addressSchema },
+    // Who the person is to other systems (M81 T81.11). The subject is the
+    // provider's id for them: what an operator searches the list by.
+    identities: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["provider", "label", "subject", "linkedAt", "verifiedAt", "lastSeenAt"],
+        properties: {
+          provider: { type: "string" },
+          label: { type: "string" },
+          subject: { type: "string" },
+          linkedAt: { type: "string", format: "date-time" },
+          verifiedAt: { type: "string", format: "date-time" },
+          lastSeenAt: nullableString,
+        },
+      },
+    },
+  },
+} as const;
+
+/** What the admin user list can be sorted and bounded by (#544 T544.3). */
+export const userListContract = defineListContract({
+  model: "User",
+  sortable: { createdAt: "createdAt", email: "email", lastLoginAt: "lastLoginAt" },
+  defaultSort: "-createdAt",
+  dateRanges: ["createdAt", "updatedAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+});
+
+export const listUsersQuerySchema = {
+  type: "object",
+  properties: {
+    ...userListContract.queryProperties,
+    q: { type: "string" },
+    role: { type: "string", enum: ["CUSTOMER", "ADMIN"] },
+    status: { type: "string", enum: ["ACTIVE", "DISABLED"] },
+    page: { type: "integer", minimum: 1, default: 1 },
+    pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const exportUsersQuerySchema = {
+  type: "object",
+  properties: {
+    q: { type: "string" },
+    role: { type: "string", enum: ["CUSTOMER", "ADMIN"] },
+    status: { type: "string", enum: ["ACTIVE", "DISABLED"] },
+  },
+  additionalProperties: false,
+} as const;
+
+export const adminUserListResponseSchema = {
+  type: "object",
+  required: ["users", "total", "page", "pageSize"],
+  properties: {
+    users: { type: "array", items: adminUserListItemSchema },
+    total: { type: "integer" },
+    page: { type: "integer" },
+    pageSize: { type: "integer" },
+  },
+} as const;
+
+export const adminUserResponseSchema = {
+  type: "object",
+  required: ["user"],
+  properties: { user: adminUserDetailSchema },
+} as const;
+
+/**
+ * The answer to the coarse ADMIN↔CUSTOMER flip (#817).
+ *
+ * `roleKeys` is the whole point. Demotion clears the password and leaves the
+ * role assignments standing, so "demote" takes away the ability to sign in as
+ * an administrator and not the grants — and a re-promotion the operator
+ * believes creates a blank admin restores every capability the account had.
+ * Nothing in the response, the audit row or the panel said which of those had
+ * happened; an operator could only find out by reading `RoleAssignment`.
+ *
+ * ALWAYS present, in both directions, and deliberately one field rather than
+ * `retained` and `restored`: it is one fact — what this account still holds —
+ * and two names for it would disagree the first time somebody read only one.
+ */
+export const adminUserRoleResponseSchema = {
+  type: "object",
+  required: ["user", "roleKeys"],
+  properties: {
+    user: adminUserDetailSchema,
+    roleKeys: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "The role grants this account holds AFTER the change. Demotion does not remove them and " +
+        "promotion does not create them, so a non-empty list here after a demotion is the account " +
+        "keeping its grants, and a non-empty list after a promotion is the account getting them back.",
+    },
+  },
+} as const;
+
+export const idParamsSchema = {
+  type: "object",
+  required: ["id"],
+  properties: { id: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+export const userAddressParamsSchema = {
+  type: "object",
+  required: ["id", "addressId"],
+  properties: { id: { type: "string" }, addressId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+export const addressListResponseSchema = {
+  type: "object",
+  required: ["addresses", "total", "page", "pageSize"],
+  properties: { addresses: { type: "array", items: addressSchema }, ...paginationMetaProperties },
+} as const;
+
+/**
+ * `POST /admin/users/{id}/absorb` (M81 T81.12): the account in the path
+ * absorbs `fromUserId`. The reason is the operator's own words, kept on the
+ * audit entry; a merge is not undone, so it is never made without one.
+ */
+export const absorbUserBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["fromUserId", "reason"],
+  properties: {
+    fromUserId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description: "The account that is absorbed, and closed for good.",
+    },
+    reason: {
+      type: "string",
+      minLength: 1,
+      maxLength: 500,
+      description: "Why the two accounts are one person's. Kept on the audit entry.",
+    },
+  },
+} as const;
+
+export const absorbUserResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["fromUserId", "intoUserId", "absorbed"],
+  properties: {
+    fromUserId: { type: "string", description: "The absorbed account: a tombstone now." },
+    intoUserId: { type: "string", description: "The surviving account." },
+    absorbed: {
+      type: "boolean",
+      description:
+        "False where the account had already been absorbed into this one: nothing was written.",
+    },
+  },
+} as const;

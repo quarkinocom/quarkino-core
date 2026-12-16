@@ -1,0 +1,185 @@
+import {
+  appendOrderEvent,
+  findOrderById,
+  updateOrder,
+} from "../../repositories/order/order.repository.js";
+import {
+  assertTransitionPermitted,
+  resolvePaidTargetState,
+  transitionOrder,
+} from "./workflow/transition.service.js";
+import { actorAdminId } from "./workflow/types.js";
+import type { TransitionActor } from "./workflow/types.js";
+import { logger } from "../../lib/logger.js";
+import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
+
+/**
+ * Settling a payment onto its order (M29 T29.25) — the shared follow-on that
+ * both the offline admin-confirm and the generic payment webhook use, so a
+ * gateway callback and an operator's click drive an order to paid (or fail it)
+ * the exact same way, through the workflow, once.
+ *
+ * The order's half of `payment-settlement.service.ts`, which is the payments
+ * module's since M81 T81.7 and imports no order: it reaches these three through
+ * the shop's `order` payable kind (`order-payable-kind.ts`, M81 T81.8), which
+ * calls them once the settlement's transaction has committed. The shop's own
+ * callers (a gateway event with no attempt in the ledger, a payment an operator
+ * records) call them here.
+ */
+
+/**
+ * The 403 `driveOrderToPaid` would throw, asked BEFORE any money is written
+ * (#987).
+ *
+ * Both operator-driven callers record the payment first and drive the order
+ * second, which is the right order for everything except a refusal: a 403
+ * raised after the ledger row exists leaves an attempt marked settled against
+ * an order that never moved, and both callers are idempotent on that row, so
+ * the retry returns early and the order stays stranded. Called at the top of
+ * the two paths a person drives; the webhook has nothing to ask.
+ *
+ * Silent where the drive itself would be a no-op — an unknown or already-paid
+ * order, or a state the workflow offers no paid move from — so it can never
+ * refuse something that was not going to happen.
+ */
+export async function assertMayDriveOrderToPaid(
+  relatedId: string | null,
+  actor: TransitionActor,
+): Promise<void> {
+  if (!relatedId) return;
+  const order = await findOrderById(relatedId);
+  if (!order || order.paymentStatus === "PAID") return;
+  const toStateKey = await resolvePaidTargetState(order.stateKey);
+  if (!toStateKey) return;
+  await assertTransitionPermitted(order.stateKey, toStateKey, actor);
+}
+
+/**
+ * What became of a drive to paid (review P2). The three that move nothing
+ * used to be one silent `return`, which is right for a caller repeating
+ * itself and wrong for one holding money: a payment confirmed for an order
+ * that is paid already, or that the workflow can no longer take to paid, is
+ * money with nowhere to go, and its caller has to be able to say so.
+ */
+export type DriveToPaid = "paid" | "already_paid" | "no_order" | "no_paid_state";
+
+/**
+ * Drive a related order to its paid state, once — idempotent on `paymentStatus`.
+ *
+ * 🔒 The ACTOR is a parameter and has no default (#987). It used to be
+ * `{ kind: "system", reason }` written here, which was truthful for the one
+ * caller that is a gateway callback and a lie for the two that are a person at
+ * a desk — and a lie with teeth, because `permitted()` grants the system every
+ * transition. A default would have kept both properties: the webhook's actor is
+ * one line at its own call site, and the next caller has to say who it is.
+ */
+export async function driveOrderToPaid(
+  relatedId: string | null,
+  actor: TransitionActor,
+  note = "Payment confirmed.",
+): Promise<DriveToPaid> {
+  if (!relatedId) return "no_order";
+  const order = await findOrderById(relatedId);
+  if (!order) return "no_order";
+  if (order.paymentStatus === "PAID") return "already_paid"; // settled before
+
+  const toStateKey = await resolvePaidTargetState(order.stateKey);
+  if (!toStateKey) {
+    logger.error(
+      { orderId: order.id, stateKey: order.stateKey },
+      "payment confirmed but the workflow offers no paid state from here",
+    );
+    return "no_paid_state";
+  }
+  // `settle_payment`'s effects (stock commit, coupon count, both emails) run here
+  // just as they do for a Stripe webhook — the money's provenance differs, the
+  // fulfilment does not.
+  await transitionOrder(order.id, toStateKey, actor, { note });
+
+  // The reason for an unpaid-order reminder has just disappeared (M41 T41.5b).
+  // Cancelling is an OPTIMISATION — the send re-checks the payment status
+  // anyway, which is what makes a forgotten path cost a queue entry rather than
+  // a wrong message — but a customer who paid should not have a job sitting
+  // there with their name on it either.
+  await cancelRemindersFor("order", order.id, "the order was paid");
+  return "paid";
+}
+
+/**
+ * An attempt ended without money, so the ORDER goes back to payable (#734).
+ *
+ * ## What this used to do, and the road it closed
+ *
+ * It set `Order.paymentStatus = "FAILED"`, and `startPaymentForOrder` refuses an
+ * order that is not `PENDING` or `PARTIALLY_PAID`. While Stripe and offline were
+ * the only providers nobody could reach that state by choice. A redirect gateway
+ * makes it one click: the customer lands on the bank page, thinks better of it,
+ * presses cancel — and the order they merely abandoned is now unpayable, by
+ * them or by anybody.
+ *
+ * ## Why the order is released rather than failed, for a decline too
+ *
+ * The argument for failing it was visibility: an attempt left `PENDING` for ever
+ * is a dead end nobody can see. That argument is answered somewhere better now.
+ * Every attempt is a `PaymentTransaction` row with its own terminal status, and
+ * since #703 that ledger is the instance's own record rather than a thing hanging
+ * off one order — so "how many times did this customer go to a gateway, and what
+ * did each one say" is a query, not an inference from a single column on the
+ * order.
+ *
+ * A decline is released for the same reason an abandonment is, and the reason is
+ * a real customer's: a card that was refused is a reason to try another card, or
+ * another gateway. Leaving the order `FAILED` after a decline means the customer
+ * whose bank glitched has to ring somebody. The ORDER's status answers "has this
+ * been paid for"; it was never meant to answer "did the last attempt work".
+ *
+ * ## The event says WHICH, because the ledger cannot say it twice
+ *
+ * `payment_abandoned` and `payment_failed` are separate event types (AC 3). An
+ * operator reading an order's history can tell "they changed their mind" from
+ * "the bank said no" without opening the transaction ledger, and the two are
+ * genuinely different: one is a lost sale to follow up, the other may be a
+ * broken payment method.
+ *
+ * Clearing `paymentIntentId` is what makes the next attempt a NEW one rather
+ * than a resume of the dead one — see `startPaymentForOrder`, which would
+ * otherwise take the resume branch into a gateway authority that has expired.
+ */
+export async function releaseRelatedOrder(
+  relatedId: string | null,
+  outcome: "FAILED" | "CANCELLED",
+  message?: string,
+  /**
+   * The operator who decided it, when one did (#987). A gateway decline has
+   * none and passes nothing; an offline receipt an operator refused has a name,
+   * and the event is the only place the order itself records it — this path
+   * writes an event rather than driving a transition, so there is no
+   * `OrderEvent.metadata.adminUserId` coming from `transitionOrder`.
+   */
+  actor?: TransitionActor,
+): Promise<void> {
+  if (!relatedId) return;
+  const order = await findOrderById(relatedId);
+  // Never touch an order that has money against it. `PARTIALLY_PAID` is
+  // deliberately not released either: a deposit has arrived, and the balance is
+  // owed on an order that is already payable — there is nothing to release.
+  if (!order || order.paymentStatus !== "PENDING") return;
+  await updateOrder(order.id, { paymentIntentId: null, paymentProviderKey: null });
+  const adminId = actor ? actorAdminId(actor) : null;
+  await appendOrderEvent(order.id, {
+    type: outcome === "CANCELLED" ? "payment_abandoned" : "payment_failed",
+    message:
+      message ??
+      (outcome === "CANCELLED"
+        ? "The customer left the payment page without paying."
+        : "Payment failed."),
+    ...(actor
+      ? {
+          metadata: {
+            actor: actor.kind,
+            ...(adminId ? { adminUserId: adminId } : {}),
+          },
+        }
+      : {}),
+  });
+}

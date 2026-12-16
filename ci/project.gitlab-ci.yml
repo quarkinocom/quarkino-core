@@ -1,0 +1,370 @@
+# The CI of a project built as a fork (M82 T82.7, D82.5; #1380's fourth slice).
+#
+# A project does not use the core's `.gitlab-ci.yml`. That file is a core file
+# (`project:check` refuses an edit to it), and left as it is it runs the core's
+# sharded suite, red in a fork by design, builds and signs the core's release
+# image for every core tag the fork carries, and offers a manual release job
+# that would number a release from the project's commits (D-009, "What a
+# fork's pipeline runs").
+#
+# This template is a core file too, so it moves with every rebase and always
+# matches the core the fork carries. The project copies
+# `ci/project-starter.gitlab-ci.yml` to `projects/ci/gitlab-ci.yml`, a file of
+# its own, which includes this one, and sets its GitLab project's
+# Settings > CI/CD > General pipelines > CI/CD configuration file to
+# `projects/ci/gitlab-ci.yml`, once. The starter carries what is the
+# project's: the runner tag and the npm mirror. Nothing here reaches into the
+# core's GitLab project, its registry or its variables: a job token reaches
+# only its own project unless the core allow-lists every fork (GitLab, "CI/CD
+# job token"), so the one CI image this pipeline needs is built into the
+# fork's own registry from the Dockerfile the fork already carries.
+#
+# What runs, and when (`test/unit/release/project-ci-template.test.ts`
+# evaluates these rules for each kind of ref):
+#
+#   job            merge request   default branch   project tag (<name>-v…)
+#   check          yes             yes              yes
+#   gate:static    yes             yes              —
+#   gate:database  yes             yes              —
+#   gate:suite     yes             yes              —
+#   contract       yes             yes              —
+#   ci_images      —               yes              yes
+#   project_image  —               yes              yes
+#   deploy         —               manual, when the project sets its variables
+#
+# A core tag (`v2.0.0`) creates no pipeline: the core's image is the core's
+# to publish. The tag carries no projects/ci/gitlab-ci.yml, so GitLab runs Auto
+# DevOps on it unless the project turns that off. A branch with no merge request creates none either, as in the
+# core: the local `npm run project:gate` covers the gap.
+#
+# The gate's steps and their groups are `scripts/project/gate.ts`, and nowhere
+# else: each job runs `npm run project:gate -- --group <group>`, so a step
+# added to the project gate reaches this pipeline without an edit here.
+#
+# Measured on the trial (T82.8): see docs/project-gate.md, "A fork's pipeline".
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # A project's own tag, `<name>-v<anything>`: `name` in projects/project.json
+    # is a lower-case slug, and the project_image job refuses a tag of another name.
+    - if: $CI_COMMIT_TAG =~ /^[a-z][a-z0-9-]*-v[0-9A-Za-z.+_-]+$/
+    - when: never
+
+stages:
+  - prepare
+  - check
+  - gate
+  - build
+  - deploy
+
+default:
+  interruptible: true
+  retry:
+    max: 2
+    # Infrastructure only, as in the core: a check that fails will fail again.
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - api_failure
+      - scheduler_failure
+
+variables:
+  DOCKER_BUILDKIT: "1"
+  NPM_CONFIG_FETCH_RETRIES: "5"
+  NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "10000"
+  NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: "60000"
+  NPM_CONFIG_MAXSOCKETS: "10"
+
+# The node jobs. `node:24`, the image the core's own merge-request jobs use:
+# the core's `ci-node` image adds the invoice renderer's tools, which only the
+# core's integration suite reads, and the project gate does not run it.
+#
+# The database variables are the core's test job's. `prisma generate` needs
+# `DATABASE_URL` set and never connects; the jobs that carry the services
+# below connect to them.
+.project_node:
+  image: node:24
+  variables:
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_HOST_AUTH_METHOD: trust
+    TEST_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/quarkino_core_test"
+    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/quarkino_core_test"
+    REDIS_URL: "redis://redis:6379"
+  before_script:
+    - npm ci
+    - npx --no prisma generate
+
+# Postgres with durability off and Redis, exactly as the core's test job runs
+# them (its comments say why: a CI database is rebuilt every run, and fsync
+# was 93% of a checkpoint).
+.project_services:
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+      command:
+        [
+          "postgres",
+          "-c",
+          "fsync=off",
+          "-c",
+          "synchronous_commit=off",
+          "-c",
+          "full_page_writes=off",
+          "-c",
+          "wal_level=minimal",
+          "-c",
+          "max_wal_senders=0",
+        ]
+    - name: redis:7-alpine
+      alias: redis
+
+# `project:check` and `db:check` compare with `core` in projects/project.json,
+# so they need its history: the whole clone, and the tag fetched when `core`
+# names one (a clone follows only the tags it fetched history for).
+.core_history:
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - &fetch_core |
+      CORE="$(node -p 'require("./projects/project.json").core')"
+      case "$CORE" in
+        v*) git fetch --quiet origin "refs/tags/$CORE:refs/tags/$CORE" || true ;;
+      esac
+
+# --- check -------------------------------------------------------------------
+# First and alone, with no `needs`: the one rule of a fork (D80.6), in
+# seconds once `npm ci` is done. Every later job `needs` it, so a merge request
+# that edits a core file stops here and starts nothing else.
+check:
+  extends:
+    - .project_node
+    - .core_history
+  stage: check
+  needs: []
+  timeout: 15 minutes
+  script:
+    - *fetch_core
+    - npm run project:gate -- --group check
+
+# --- the gate, by group --------------------------------------------------------
+# `project:openapi:check` boots the app to render the document, which opens
+# the queues' Redis connections and no database: Redis only.
+gate:static:
+  extends: .project_node
+  stage: gate
+  needs:
+    - check
+  timeout: 40 minutes
+  services:
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    # The four-tsconfig typecheck peaks at 3.5 GB; V8's default on a shared
+    # runner is about 2 GB (the core's test job, #1135).
+    NODE_OPTIONS: "--max-old-space-size=4096"
+  script:
+    - npm run project:gate -- --group static
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+gate:database:
+  extends:
+    - .project_node
+    - .project_services
+    - .core_history
+  stage: gate
+  needs:
+    - check
+  timeout: 30 minutes
+  script:
+    - *fetch_core
+    - npm run project:gate -- --group database
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+gate:suite:
+  extends:
+    - .project_node
+    - .project_services
+  stage: gate
+  needs:
+    - check
+  timeout: 90 minutes
+  # One suite of this project's at a time on the runner: two overlapping
+  # suites, each with its own services, is how the core's shards lost their
+  # database mid-run (the core's test job, pipelines 7785 and 7786).
+  resource_group: project-suite
+  variables:
+    TEST_WORKERS: "4"
+    TEST_TIMEOUT_REPORT: "$CI_PROJECT_DIR/timeout-margin-report.json"
+  script:
+    - npm run project:gate -- --group suite
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - timeout-margin-report.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The project's API contract. On a merge request, `spec:diff` compares the
+# project's document at the merge base with the branch's, and fails on a
+# breaking change unless the merge request is labelled `breaking-change`, or
+# `gate-override::spec-diff` for a defect of the tool, as the core's does
+# (docs/api-versioning.md). The labels are read when the pipeline is created:
+# after changing one, run a new pipeline. Then the typed client is generated,
+# compiled under strict, and kept as an artifact for a front end.
+contract:
+  extends: .project_node
+  stage: gate
+  needs:
+    - check
+  timeout: 20 minutes
+  script:
+    - |
+      if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
+        git fetch --depth=1 origin "$CI_MERGE_REQUEST_DIFF_BASE_SHA" 2>/dev/null || true
+        case ",$CI_MERGE_REQUEST_LABELS," in
+          *,breaking-change,*) ALLOW="--accepted-by=breaking-change" ;;
+          *,gate-override::spec-diff,*) ALLOW="--accepted-by=false-positive" ;;
+          *) ALLOW="" ;;
+        esac
+        npm run spec:diff -- --file docs/projects/openapi.json --base $CI_MERGE_REQUEST_DIFF_BASE_SHA $ALLOW
+      fi
+    - npm run project:gate -- --group contract -- --out client
+  artifacts:
+    name: "api-client-$CI_COMMIT_SHORT_SHA"
+    expire_in: 2 weeks
+    paths:
+      - client/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# --- the image -------------------------------------------------------------------
+# The Docker-driving image, from `ci/docker.Dockerfile`, into this project's
+# registry (`scripts/ci/images.sh`, the core's script). Only that one: the
+# core's signing image is a core release's.
+ci_images:
+  stage: prepare
+  image: docker:28-cli
+  timeout: 20 minutes
+  before_script:
+    - echo -n "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - sh scripts/ci/images.sh docker
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+# The project's image, versioned as the core release it carries with its own
+# build counter (`2.0.0+trial.7`, tagged `2.0.0_trial.7` and `trial-edge`,
+# D82.6): `scripts/release/image.ts publish` reads projects/project.json and
+# decides every tag. It prints the keep pattern the project's registry cleanup
+# policy needs. The digest it pushed goes to `image.env`, for `deploy`.
+# Not called `image`: GitLab reads a top-level `image:` as the global default
+# image, not a job, and refuses the file.
+project_image:
+  stage: build
+  image: $CI_REGISTRY_IMAGE/ci-docker:1
+  needs:
+    - job: ci_images
+    - job: check
+    - job: gate:static
+      optional: true
+    - job: gate:database
+      optional: true
+    - job: gate:suite
+      optional: true
+    - job: contract
+      optional: true
+  timeout: 40 minutes
+  before_script:
+    - echo -n "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - node --disable-warning=ExperimentalWarning scripts/release/image.ts publish
+  artifacts:
+    reports:
+      dotenv: image.env
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+# --- deploy (optional) -----------------------------------------------------------
+# The compose bundle's upgrade on the project's host over SSH, pinning the
+# digest this pipeline pushed, never a tag (D-005 §3): back up, upgrade with
+# that backup, recreate the stack, and wait for readiness. Absent until the
+# project sets PROJECT_DEPLOY_HOST; manual once it has.
+#
+# Project variables, each protected and masked where GitLab allows it:
+#   PROJECT_DEPLOY_HOST         user@host
+#   PROJECT_DEPLOY_PATH         the bundle's directory on the host, holding its .env
+#   PROJECT_DEPLOY_SSH_KEY      a deploy key whose public half is on the host
+#   PROJECT_DEPLOY_KNOWN_HOSTS  the host's key line(s), as `ssh-keyscan` printed them once,
+#                               checked by hand; the job trusts no key it is shown on the day
+#   PROJECT_DEPLOY_HEALTH_URL   the readiness probe, e.g. https://…/health/ready
+#
+# The host pulls from this project's registry with a deploy token of its own
+# (`docker login` once on the host, scope read_registry); every application
+# secret is generated on the host (`docker compose run --rm secrets`) and never
+# leaves it. The job prints no variable's value.
+deploy:
+  stage: deploy
+  image: $CI_REGISTRY_IMAGE/ci-docker:1
+  needs:
+    - project_image
+  timeout: 20 minutes
+  interruptible: false
+  before_script:
+    - |
+      for name in PROJECT_DEPLOY_PATH PROJECT_DEPLOY_SSH_KEY PROJECT_DEPLOY_KNOWN_HOSTS PROJECT_DEPLOY_HEALTH_URL; do
+        eval "value=\${$name:-}"
+        if [ -z "$value" ]; then echo "deploy: $name is not set" >&2; exit 1; fi
+      done
+    - install -m 700 -d ~/.ssh
+    - install -m 600 /dev/null ~/.ssh/id_deploy
+    - printf '%s\n' "$PROJECT_DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+    - printf '%s\n' "$PROJECT_DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+  script:
+    - DEPLOY_IMAGE="$(node --disable-warning=ExperimentalWarning scripts/release/image.ts deploy-target)"
+    - echo "deploying $DEPLOY_IMAGE"
+    # A project's override of the bundle, when it has one, beside the core's
+    # file: Compose reads `docker-compose.override.yml` on its own.
+    - |
+      FILES="deploy/compose/docker-compose.yml"
+      if [ -f projects/deploy/docker-compose.override.yml ]; then
+        FILES="$FILES projects/deploy/docker-compose.override.yml"
+      fi
+      scp -o StrictHostKeyChecking=yes -i ~/.ssh/id_deploy $FILES "$PROJECT_DEPLOY_HOST:$PROJECT_DEPLOY_PATH/"
+    - |
+      ssh -o StrictHostKeyChecking=yes -i ~/.ssh/id_deploy "$PROJECT_DEPLOY_HOST" "
+        set -eu
+        cd '$PROJECT_DEPLOY_PATH'
+        export QUARKINO_IMAGE='$DEPLOY_IMAGE'
+        docker compose pull --quiet
+        backup=\$(docker compose run --rm -T backup | tail -n 1)
+        docker compose run --rm -T upgrade --backup-file \"\$backup\"
+        docker compose up -d --remove-orphans
+      "
+    # Ready means `db` and `redis` both true, not a 200 alone.
+    - |
+      for attempt in $(seq 1 30); do
+        body=$(curl -fsS --max-time 10 "$PROJECT_DEPLOY_HEALTH_URL" 2>/dev/null || true)
+        case "$body" in
+          *'"db":true'*) case "$body" in *'"redis":true'*) echo "ready: $body"; exit 0;; esac;;
+        esac
+        echo "not ready yet (attempt $attempt)"
+        sleep 5
+      done
+      echo "the instance did not become ready"
+      exit 1
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROJECT_DEPLOY_HOST
+      when: manual
+      allow_failure: true

@@ -1,0 +1,20 @@
+meta {
+  name: The admin's capability-filtered sidebar with live badges
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/navigation/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/navigation/
+  Tier: authenticated-read · Auth: admin
+}

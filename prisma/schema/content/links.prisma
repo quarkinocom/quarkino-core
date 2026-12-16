@@ -1,0 +1,474 @@
+// Links, redirects & abuse control (M47) — BEGIN
+//
+// Four capabilities that share one theme: a URL is a promise, and this
+// milestone is about keeping it. A path that used to work still works
+// (redirects), a path that never worked is visible (the not-found collector), a
+// short path is measurable without being a tracker (short links), and the list
+// of paths we publish assembles itself (the sitemap registry).
+//
+// Two rules run through the whole block and are worth stating once rather than
+// per model:
+//
+//   · NOTHING here stores a per-visitor row. The precedent has two tables that
+//     do — `forwarder_logs` and `rates`, both carrying ip/os/browser/user_agent
+//     per event — which makes it a habit rather than a slip. Measurement here is
+//     an aggregate counter and a coarse day bucket, and the leak tests assert
+//     the absence rather than trusting the intent.
+//
+//   · Every target is CONSTRAINED. A redirect manager and a short-link manager
+//     are both open redirectors the moment they accept an arbitrary host, and an
+//     open redirector is found and used. One allow-list, one validator, shared
+//     by both (T47.1b, T47.2a).
+// ---------------------------------------------------------------------
+
+/// A path that 404ed, aggregated (M47 T47.1a).
+///
+/// One row per NORMALISED path with a counter, never one row per request. A
+/// crawler hammering a dead URL fifty thousand times is one row that says
+/// fifty thousand, which is both the useful form and the only form that does
+/// not turn a scanner into a table.
+///
+/// Deliberately holds no IP and no user agent. What fixes a broken link is the
+/// path and where it was linked from; who walked into it is a different
+/// question with a consent answer attached, and this table does not ask it.
+model NotFoundPath {
+  id String @id @default(cuid())
+
+  /// The path after `normalisePath` — lower-cased, de-slashed, query dropped.
+  /// The normalisation is what makes the counter mean anything: the same dead
+  /// link arriving as `/Foo/`, `/foo` and `/foo?utm_source=x` is one broken
+  /// URL, not three.
+  path String @unique
+
+  /// How many requests have landed on it since it was first seen.
+  hitCount Int @default(0) @map("hit_count")
+
+  /// The most recent `Referer` header, truncated to `MAX_REFERRER_LENGTH`.
+  ///
+  /// The most recent rather than the first, because a link that has just
+  /// started being wrong is the one somebody can still go and fix. Null when
+  /// the request carried none, which is the ordinary case for a typed URL.
+  referrer String? @db.VarChar(512)
+
+  firstSeenAt DateTime @default(now()) @map("first_seen_at")
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at")
+
+  /// When an operator decided this one is not worth fixing.
+  ///
+  /// Dismissal is sticky: a dismissed path keeps counting but stays out of the
+  /// queue, because a path dismissed once should not come back every time a
+  /// scanner runs. The `not_found_resurface_after_hits` setting is the way back
+  /// for an instance that wants one.
+  dismissedAt DateTime? @map("dismissed_at")
+
+  /// `hitCount` at the moment of dismissal, so "how many hits SINCE it was
+  /// dismissed" is answerable without a second table. Null while undismissed.
+  dismissedAtHitCount Int? @map("dismissed_at_hit_count")
+
+  /// Sorted by count for the operator queue, and by `lastSeenAt`/`hitCount` for
+  /// the eviction sweep that keeps the table bounded.
+  @@index([dismissedAt, hitCount])
+  @@index([hitCount, lastSeenAt])
+  @@map("not_found_paths")
+}
+
+/// A path that used to work, and where it goes now (M47 T47.1b).
+///
+/// There is no redirect table anywhere in the 57-module precedent — neither a
+/// broken-link collector nor a slug-change redirect — which is why changing a
+/// slug there silently discards every link anybody ever made. This is that
+/// table.
+///
+/// 🔒 The `target` is CONSTRAINED, and that is the whole security story of this
+/// model. An unconstrained redirect manager is an open redirector: a phishing
+/// primitive hosted on our domain and wearing our certificate. Every write goes
+/// through `validateRedirectTarget`, which accepts an internal path or an
+/// allow-listed host and nothing else. The column is a plain string because the
+/// constraint cannot be expressed in DDL — so the constraint is a function that
+/// every path calls, and the evasion corpus is what proves it.
+model Redirect {
+  id String @id @default(cuid())
+
+  /// The old path, normalised by `normalisePath` — the SAME normalisation the
+  /// not-found collector keys on, so an operator can turn a collected 404 into
+  /// a redirect and have it actually match the traffic.
+  sourcePath String @unique @map("source_path")
+
+  /// Where to send them: an internal path, or an allow-listed absolute URL.
+  target String @db.VarChar(2048)
+
+  /// `internal` or `external`, recorded at validation time.
+  ///
+  /// Stored rather than re-derived so an allow-list entry being REMOVED later
+  /// is visible as "this redirect points off-site" without re-parsing every
+  /// row — and so a report can answer "what do we still send people away to".
+  targetKind String @default("internal") @map("target_kind")
+
+  /// 301 or 302, and nothing else. A 308/307 preserves the request method,
+  /// which for a link is never what anybody means, and a 303 is a form-POST
+  /// idiom rather than a redirect an operator is choosing.
+  statusCode Int @default(301) @map("status_code")
+
+  /// A disabled redirect is skipped and the 404 is served (T47.1d AC6).
+  /// Disabling rather than deleting is what lets an operator undo a mistake
+  /// without losing the hit count that told them it mattered.
+  enabled Boolean @default(true)
+
+  /// `exact` or `pattern` (M65 T65.1).
+  ///
+  /// An exact rule is a keyed lookup on `sourcePath` and is tried FIRST, so the
+  /// common case keeps the index and the cost it has always had. A pattern rule
+  /// carries one `*` and is evaluated only when the exact lookup misses — see
+  /// `redirect-pattern.ts` for why the syntax is restricted rather than a regex.
+  matchKind String @default("exact") @map("match_kind")
+
+  /// Evaluation order for pattern rules; lower first, ties broken by age.
+  ///
+  /// Operator-visible on purpose (T65.1 AC 3): an ordered rule set has no
+  /// defined answer when two rules match, and "whichever row was inserted
+  /// first" is an answer nobody can see or change. Meaningless for an exact
+  /// rule, which is found by key rather than by scanning.
+  sortOrder Int @default(0) @map("sort_order")
+
+  /// How many times it has been followed. Incremented in batches, never once
+  /// per request — see `redirect-hits.ts`.
+  hitCount Int @default(0) @map("hit_count")
+
+  /// `MANUAL` or `AUTOMATIC`. An automatic one was created by a slug change
+  /// (T47.1c); the distinction is what lets an operator tell "somebody decided
+  /// this" from "the system noticed a move", and both are editable.
+  provenance String @default("MANUAL")
+
+  /// Why it exists, in an operator's own words. Free-form and optional.
+  note String?
+
+  /// The admin who created it, or null when the system did.
+  ///
+  /// A plain column with no relation, on `AuditLog.actorId`'s reasoning: the
+  /// row is the instance's record of a routing decision and must survive the
+  /// account that made it.
+  createdById String? @map("created_by_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// Resolution reads by source path and enabled-ness together; the operator
+  /// list reads by provenance and recency; the pattern pass reads every enabled
+  /// pattern rule in its declared order, and that index is what makes its cost
+  /// the RULE count rather than the table's size (T65.1 AC 9).
+  @@index([enabled, sourcePath])
+  @@index([provenance, createdAt])
+  @@index([matchKind, enabled, sortOrder])
+  @@map("redirects")
+}
+
+/// A short, shareable path that resolves to something (M47 T47.2a).
+///
+/// The precedent's `forwarder_links` started URL-only and later gained
+/// `model_name`/`model_id`, which is the shape arriving at its answer the slow
+/// way: a short link to a PAGE has to survive that page's slug changing, and a
+/// stored URL does not. So the target is one of two things from the start — a
+/// record, or an allow-listed URL — and never a free-typed string.
+///
+/// 🔒 The key's ENTROPY follows the target's visibility, which is the one thing
+/// short links get wrong in the wild. A six-character key in front of a public
+/// article is fine and enumerating it discovers nothing. The same key in front
+/// of an unpublished draft is a directory of everything the marketing team is
+/// about to announce, and the enumeration costs an afternoon.
+model ShortLink {
+  id String @id @default(cuid())
+
+  /// The path segment after the short prefix: `/s/<key>`.
+  ///
+  /// Case-sensitively unique, and stored exactly as generated or typed —
+  /// unlike a redirect source, a short-link key is a TOKEN rather than a path
+  /// somebody might capitalise differently, and lower-casing it would shrink
+  /// the space an unguessable one is drawn from.
+  key String @unique
+
+  /// `ENTRY` or `URL`. An entry target survives the entry being renamed,
+  /// which is the whole reason the precedent had to add it later.
+  targetType String @default("URL") @map("target_type")
+
+  /// The entry this points at, when `targetType` is `ENTRY`.
+  ///
+  /// `SetNull` rather than `Cascade`: a deleted entry must make the link stop
+  /// RESOLVING, not make the link disappear — an operator who printed a short
+  /// code on a box needs to see that it is broken, and a row that vanished
+  /// tells them nothing (T47.2a AC6).
+  targetEntryId String? @map("target_entry_id")
+  targetEntry   Entry?  @relation("ShortLinkTarget", fields: [targetEntryId], references: [id], onDelete: SetNull)
+
+  /// The destination, when `targetType` is `URL`. Validated by the SAME
+  /// `validateRedirectTarget` a redirect uses, against the same allow-list and
+  /// the same evasion corpus — a short link is a redirect with another name.
+  targetUrl String? @map("target_url") @db.VarChar(2048)
+
+  /// Whether the key was chosen by an operator or generated (the precedent's
+  /// `is_manual`). It decides nothing at resolution; it is what tells an
+  /// operator which links they are answerable for.
+  isManual Boolean @default(false) @map("is_manual")
+
+  /// Null means it never expires. An expired link does not resolve.
+  expiresAt DateTime? @map("expires_at")
+
+  enabled Boolean @default(true)
+
+  /// The lifetime total. The per-DAY series lives in `ShortLinkClickDay`; this
+  /// is the number an operator reads in a list without a join.
+  clickCount Int @default(0) @map("click_count")
+
+  /// The admin who created it, or null when a content type minted it
+  /// automatically. A plain column with no relation, on `AuditLog.actorId`'s
+  /// reasoning.
+  createdById String? @map("created_by_id")
+
+  /// The organisation that owns the link (#1006) — the one whose operators may
+  /// read, edit and delete it.
+  ///
+  /// The KEY is not the organisation's: `key @unique` above stays instance-wide,
+  /// because a path in the instance's address space can only go one place. That
+  /// is the whole of what the model's old `global_()` reason argued, and it
+  /// never argued for a table every tenant could write to. The row and the
+  /// namespace are separate questions, and this column answers only the first.
+  ///
+  /// An ENTRY-target link belongs to its entry's organisation, always:
+  /// `resolveTarget` narrows the entry by this column, so a link cannot name
+  /// another tenant's content.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  note String?
+
+  clickDays ShortLinkClickDay[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([targetEntryId])
+  @@index([enabled, expiresAt])
+  @@index([organizationId])
+  @@map("short_links")
+}
+
+/// A short-link key that has been retired, and who retired it (#1124).
+///
+/// A printed code outlives the link it was printed for. Deleting the link
+/// means "this code stops working", not "this code may now point at somebody
+/// else's page" — and the key namespace is the instance's (#1006), so the next
+/// claimant could be a different organisation, carrying the old code's traffic
+/// to its own destination with no way for a visitor to tell.
+///
+/// So a key is never free again. The organisation that retired it may take it
+/// back — the printed codes are its own — and doing so consumes the claim.
+/// When that organisation is deleted the holder becomes null and the key is
+/// gone for good: the `OrganizationKeyClaim` precedent (#971). No operator can
+/// release one.
+///
+/// Only keys retired since this table exists are here. A link deleted before
+/// it left no record, and nothing can recover which keys those were.
+model ShortLinkKeyClaim {
+  /// The retired key, exactly as the link held it.
+  key String @id
+
+  /// The organisation that retired it — the one that may take it back. Null
+  /// once that organisation is deleted.
+  organizationId String?       @map("organization_id")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  retiredAt DateTime @default(now()) @map("retired_at")
+
+  @@index([organizationId])
+  @@map("short_link_key_claims")
+}
+
+/// How many times a short link was followed, per DAY (M47 T47.2b).
+///
+/// 🔴 This is the table that is deliberately NOT `forwarder_logs`. The
+/// precedent stores one row per click carrying `ip`, `os`, `browser` and
+/// `user_agent` — and its `rates` table stores the same four, which makes it a
+/// habit rather than a slip. A thousand clicks here are one row that says a
+/// thousand.
+///
+/// There is no visitor column of any kind and there is deliberately no room for
+/// one: the grain IS the privacy control. "We might want per-click detail
+/// later" is how the PII table gets built; if it is ever wanted it is a
+/// separate decision with a consent question attached.
+model ShortLinkClickDay {
+  id String @id @default(cuid())
+
+  shortLinkId String    @map("short_link_id")
+  shortLink   ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+
+  /// Midnight UTC of the day being counted. UTC and not the instance's
+  /// timezone, so a series does not shift when somebody changes a setting.
+  day DateTime @db.Date
+
+  count Int @default(0)
+
+  /// Which campaign these clicks arrived under (M65 T65.3), or the empty string
+  /// for none.
+  ///
+  /// 🔴 NOT NULL with an empty-string default, and the choice is the point: in
+  /// PostgreSQL two nulls are not equal, so a nullable campaign in the unique
+  /// key below would not constrain the no-campaign rows — the counter's upsert
+  /// would insert a new row on every flush and the count would silently stop
+  /// accumulating. The empty string is also exactly what every row written
+  /// before M65 means.
+  ///
+  /// The value is reduced to a slug charset by `normaliseCampaign`, which is
+  /// what stops one campaign being counted three times for three
+  /// capitalisations a mail client invented — and what makes the overflow
+  /// bucket `(other)` unreachable by any operator-supplied value.
+  campaign String @default("")
+
+  /// One row per link per day PER CAMPAIGN. The unique key is what makes the
+  /// counter an upsert rather than a read-modify-write that two workers can
+  /// race, so it has to name every column that identifies a bucket.
+  @@unique([shortLinkId, day, campaign])
+  @@index([day])
+  /// Named as the migration named it (20260908160000); Prisma would derive
+  /// `…_campaign_day_idx` and rename it (M73 T73.3, db:check invariant 2).
+  @@index([campaign, day], map: "short_link_click_days_campaign_idx")
+  @@map("short_link_click_days")
+}
+
+/// One rendered shard of the sitemap (M47 T47.4a, decision D47.1).
+///
+/// ## Materialised, and that was a decision rather than a default
+///
+/// #111 assumed a STREAMING source and the precedent's `map_links` materialises.
+/// This materialises, for two reasons that only become visible together:
+///
+///   · A sitemap is read by CRAWLERS on their schedule, not by users on theirs.
+///     Building it per request spends the site's capacity on somebody else's
+///     timetable, and a crawler that asks hourly gets a full content walk every
+///     hour whether anything changed or not.
+///   · Once T47.4b splits the index at 50,000 URLs, an unmaterialised build is
+///     a request that walks the WHOLE content tree. That is not a slow endpoint;
+///     it is an endpoint that gets slower as the site succeeds.
+///
+/// The precedent stores one row per URL. This stores one row per SHARD — the
+/// rendered body, ready to serve. Same trade, a thousandth of the rows, and no
+/// per-URL table growing with the site.
+///
+/// A MISS builds exactly the one missing shard synchronously and stores it
+/// (T47.4a AC7), which bounds the worst request to a shard rather than to the
+/// whole site and means a cold instance answers correctly instead of 404ing
+/// until a job has run.
+model SitemapShard {
+  id String @id @default(cuid())
+
+  /// `xml`, `html` or `json`. All three are built from the SAME contributors and
+  /// the SAME exclusion predicate (D47.4), in one pass, so they can never
+  /// disagree about what the site contains. `json` is the storefront's data
+  /// endpoint, paged at the protocol's 50,000 like the XML (#1139).
+  format String
+
+  /// The locale this shard covers, or `*` for a single-locale instance.
+  locale String @default("*")
+
+  /// 0-based. The index document references every shard by (format, locale, index).
+  shardIndex Int @map("shard_index")
+
+  /// The rendered document, served as stored.
+  body String
+
+  /// How many URLs it contains — read by the index and by the ops view without
+  /// parsing the body.
+  urlCount Int @default(0) @map("url_count")
+
+  /// When it was built. The index's `lastmod` comes from this, so a crawler
+  /// that asks "what changed" gets a true answer rather than "everything".
+  builtAt DateTime @default(now()) @map("built_at")
+
+  /// One shard per format, locale and index. The unique key is what makes a
+  /// rebuild an upsert rather than a delete-then-insert with a window in which
+  /// the sitemap does not exist.
+  @@unique([format, locale, shardIndex])
+  @@index([format, locale])
+  @@map("sitemap_shards")
+}
+
+// Links, redirects & abuse control (M47) — END
+
+/// One operator-triggered sweep of the outbound links in entry bodies (M65 T65.5, #503).
+///
+/// A run, not a schedule. D65.5 scoped this to the smallest thing that can use
+/// `safeFetch` honestly: an operator asks, it runs once on the queue, and it
+/// reports. No cron, no retry budget, no classification taxonomy — those are
+/// listed as deferred rather than missing, because a checker that quietly
+/// acquired a scheduler would also acquire a crawler's obligations.
+model LinkCheckRun {
+  id String @id @default(cuid())
+
+  /// The organisation whose entries this run reads.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  requestedById String? @map("requested_by_id")
+
+  /// `PENDING` → `RUNNING` → `COMPLETED` | `FAILED`.
+  status String @default("PENDING")
+
+  startedAt  DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+
+  /// 🔴 The four outcomes are counted SEPARATELY, and that is AC 11 in the
+  /// schema. Folding "refused by policy" into "broken" would tell an operator
+  /// that an editor's link is dead when what actually happened is that this
+  /// server declined to go there — a different fact with a different action.
+  checkedCount   Int @default(0) @map("checked_count")
+  reachableCount Int @default(0) @map("reachable_count")
+  brokenCount    Int @default(0) @map("broken_count")
+  refusedCount   Int @default(0) @map("refused_count")
+  internalCount  Int @default(0) @map("internal_count")
+
+  /// Why the run itself stopped, when it did — not why a link failed.
+  failureReason String? @map("failure_reason")
+
+  results LinkCheckResult[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, createdAt])
+  @@map("link_check_runs")
+}
+
+/// What one URL answered (M65 T65.5, #503).
+///
+/// 🔒 **AC 10 is enforced by what this model does not have.** There is no body
+/// column, no title column, no excerpt: a checker that stored what it fetched
+/// would be a crawler with a database, and this table would quietly fill with
+/// whatever an editor's link pointed at — content from sites nobody here chose,
+/// retained under our policy, exported under our exports. The URL and the
+/// outcome are the whole answer to "is this link still good".
+model LinkCheckResult {
+  id String @id @default(cuid())
+
+  runId String       @map("run_id")
+  run   LinkCheckRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  /// Where the link was found. Nullable so a result survives its entry being
+  /// deleted mid-run — the finding is about the URL, not about the row.
+  entryId String? @map("entry_id")
+  entry   Entry?  @relation(fields: [entryId], references: [id], onDelete: SetNull)
+
+  url String
+
+  /// `REACHABLE` | `BROKEN` | `REFUSED` | `INTERNAL` — see the run's counters.
+  outcome String
+
+  /// The target's answer, when there was one. Absent for a refusal: nothing
+  /// was asked.
+  statusCode Int? @map("status_code")
+
+  /// The refusal's own key (`outbound.address_metadata`, `outbound.timeout`),
+  /// so the report can say WHY rather than "no".
+  reason String?
+
+  checkedAt DateTime @default(now()) @map("checked_at")
+
+  @@index([runId, outcome])
+  @@map("link_check_results")
+}

@@ -1,0 +1,475 @@
+enum AssetKind {
+  IMAGE
+  VIDEO
+  RAW // non-media file stored as-is (e.g. a PDF from a form upload)
+  SVG // sanitized vector image, stored as-is and served as image/svg+xml
+
+  @@map("asset_kind")
+}
+
+// Asset — a first-class media record. Every uploaded image/video resolves
+// through one of these. Bytes live in object storage (S3); this row is the
+// canonical metadata + the map of derived variants (WebP/thumb/card/full for
+// images). Storage keys are content-addressed (sha256), so an object is
+// immutable and cacheable forever and identical bytes dedupe by `checksum`.
+/// A virus scanner's answer about an asset's bytes (M60 T60.6).
+///
+/// `SKIPPED` is NOT `CLEAN`. It means no scanner was configured when these
+/// bytes arrived, and it is deliberately a separate value rather than a null so
+/// that an instance turning scanning on later can tell which of its assets have
+/// actually been looked at.
+enum AssetScanStatus {
+  /// Uploaded, scanner configured, verdict not yet in. Not publicly servable.
+  PENDING
+  /// A scanner examined these bytes and found nothing.
+  CLEAN
+  /// A scanner found malware. Never servable; the row is kept as evidence.
+  INFECTED
+  /// No scanner was configured. Servable, and never to be confused with CLEAN.
+  SKIPPED
+  /// The scanner could not be reached or could not answer within its retries.
+  /// Not servable — failing open would turn the whole control off silently.
+  FAILED
+}
+
+model Asset {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  /// @contract With `id`, the composite key a tenant-scoped module row points at.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// @contract The key a module's reference to a stored file points at.
+  id   String    @id @default(cuid())
+  kind AssetKind
+
+  // Content-addressed object key of the canonical original (media/<sha256>.<ext>).
+  /// NOT unique since #739: one stored object may back several assets, one per
+  /// upload policy. What is unique is `[checksum, uploadPolicyId]` below — the
+  /// bytes AND the policy they were accepted under — because the policy is what
+  /// decides `isPrivate` and the rendition set. Object lifetime is already
+  /// reference-counted by `countOtherAssetsWithChecksum`, which `deleteMedia`
+  /// consults before removing anything from storage; that check was written as
+  /// a precaution and is now load-bearing.
+  storageKey String @map("storage_key")
+  mimeType   String @map("mime_type")
+  sizeBytes  Int    @map("size_bytes")
+
+  // Intrinsic media dimensions, filled by the pipeline when known.
+  width       Int?
+  height      Int?
+  durationSec Int? @map("duration_sec") // VIDEO only, when cheaply probeable
+
+  originalName String @map("original_name") // for display / download filename
+
+  /// What an operator wrote about this asset (#1470 D3). Each is a map of
+  /// locale to text, the mapping pattern small models use (docs/locales.md):
+  /// `altText` is what a screen reader says, `title` and `caption` what a page
+  /// may print. Empty means nobody has written one, never "decorative".
+  altText Json @default("{}") @map("alt_text")
+  title   Json @default("{}")
+  caption Json @default("{}")
+
+  /// The label an operator filed this asset under, or null for the library's
+  /// root. A plain label and not a tree: nothing is nested and no folder row
+  /// exists to delete, so a folder is as many assets as carry its name.
+  folder String?
+  checksum     String // sha256 hex of the original bytes; dedupe key
+
+  // Private assets (e.g. M22 case documents) are NEVER served by the public
+  // /media proxy — only via their own access-checked, signed-token endpoint.
+  isPrivate Boolean @default(false) @map("is_private")
+
+  /// Which storage target these bytes actually landed in (M60 T60.9).
+  ///
+  /// RECORDED, not derived from the policy, and that is the whole point of the
+  /// column. A policy's target can be changed after an asset was accepted under
+  /// it; reading the policy at delete time would then send the sweep to a bucket
+  /// the object was never in — it would find nothing, report success, and leave
+  /// the bytes behind for ever. The asset says where its own bytes are.
+  ///
+  /// Null means the default target, and every row predating this task is null:
+  /// they were written through the unnamed configuration and nothing moves them
+  /// (AC 3).
+  storageTarget String? @map("storage_target")
+
+  /// What a virus scanner said about these bytes (M60 T60.6).
+  ///
+  /// The default is SKIPPED, not PENDING, and that is the whole design in one
+  /// column. Scanning is off by default (D60.3), and an instance that never
+  /// turns it on must not have every asset it has ever stored sitting
+  /// unresolvable behind a verdict nothing will ever produce. What it must
+  /// ALSO not have is those assets recorded as CLEAN — "nobody looked" and "a
+  /// scanner said it was fine" are different facts and stay distinguishable
+  /// forever.
+  ///
+  /// Existing rows backfill to SKIPPED for the same reason: nothing scanned
+  /// them, and saying otherwise would be a claim this system cannot support.
+  scanStatus AssetScanStatus @default(SKIPPED) @map("scan_status")
+  /// When the verdict was reached. Null while PENDING and for SKIPPED rows.
+  scannedAt  DateTime?       @map("scanned_at")
+  /// What was found, for INFECTED, or why the scan could not be completed, for
+  /// FAILED. Evidence — an infected asset's row survives its bytes (AC 5).
+  scanDetail String?         @map("scan_detail")
+
+  /// Where the subject of this image is, as FRACTIONS of the original's own
+  /// dimensions (M60 T60.8). `0.5, 0.5` is the centre; `0, 0` is the top-left
+  /// corner.
+  ///
+  /// Normalised rather than pixels, and that is not a style choice (D60.4): a
+  /// rendition is regenerated at whatever size the policy asks for, and a pixel
+  /// coordinate stops meaning anything the first time it is. A fraction
+  /// survives every resize the pipeline will ever do to this image.
+  ///
+  /// A HOTSPOT, not a crop rectangle. The rect would be what an editor allows
+  /// to be used; this is the point that must survive any FURTHER crop a front
+  /// end applies on its own, which is why it is exposed in the public shape.
+  ///
+  /// Null means "no anchor", and null is not the same as `0.5, 0.5` even though
+  /// the pipeline treats them identically today: one is a person saying the
+  /// middle is right, the other is nobody having looked. Only images carry it.
+  /// `Decimal`, not `Float` — the schema forbids `Float` everywhere (M38 D38.1,
+  /// `inventory-schema-rules.test.ts`) because a float cannot hold money or
+  /// stock exactly, and the rule is absolute rather than per-field so that no
+  /// reader has to judge which columns it applies to. A focal point is neither
+  /// money nor a count; it is a RATIO, which is the one thing the rule permits
+  /// `Decimal` for. `(9, 8)` because the value is bounded to 0..1 by the
+  /// request schema and eight places is far past what a nine-point gravity or
+  /// a pixel offset can distinguish.
+  focalX Decimal? @map("focal_x") @db.Decimal(9, 8)
+  focalY Decimal? @map("focal_y") @db.Decimal(9, 8)
+
+  // Derived variants keyed by name → { key, url, width?, height? }. Empty for
+  // videos (served as-is in M3); populated for images by the WebP pipeline.
+  variants Json @default("{}")
+
+  /// The image a player shows before this video plays (#1129): a frame the
+  /// client captured in the browser, or an image it uploaded. There is no
+  /// server-side frame extraction (#701), so the poster is an ordinary IMAGE
+  /// asset linked here.
+  ///
+  /// Only a VIDEO carries one, and only an IMAGE is one, so a chain of posters
+  /// cannot form. The poster is in the video's organisation and has the
+  /// video's privacy. A poster is a representative frame of the video, so a
+  /// public poster of a private video would disclose what the video shows. The
+  /// migration's trigger holds all of this for every writer, including a later
+  /// change to either asset's privacy.
+  ///
+  /// `SetNull`: deleting the poster leaves the video playable, without a poster.
+  posterAssetId String? @map("poster_asset_id")
+  poster        Asset?  @relation("AssetPoster", fields: [posterAssetId], references: [id], onDelete: SetNull)
+
+  // The policy this asset was accepted under (M36 T36.1a). Nullable because
+  // assets predating the policies exist and must keep working; the backfill
+  // fills in what is derivable and leaves the rest null rather than guessed.
+  uploadPolicyId String?       @map("upload_policy_id")
+  uploadPolicy   UploadPolicy? @relation(fields: [uploadPolicyId], references: [id], onDelete: SetNull)
+
+  /// What this upload was accepted FOR, and whether that has been spent
+  /// (#910, #898).
+  ///
+  /// Before this, a public reference to an asset checked only that the row
+  /// EXISTED: an unauthenticated form submission could carry any asset id in
+  /// the instance — a case document, a data export, another visitor's CV — and
+  /// the operator opening the lead was shown a file the submitter had no right
+  /// to attach. Ownership cannot be reconstructed after the fact: `createdById`
+  /// is null for every guest upload, so it separates no two guests, and
+  /// identical for every upload by one member. What the upload was FOR is a
+  /// fact only the upload holds, so it is recorded when the bytes are accepted.
+  ///
+  /// An opaque string built by `assetIntent()` and never parsed — `form_field`
+  /// carries the form AND the field, because a per-field upload policy (#821)
+  /// is worth exactly what the binding between the upload and the field it is
+  /// submitted as is worth.
+  ///
+  /// EMPTY means "declares no intent", and it is a REFUSAL at every surface
+  /// that asks: the media library, a case document and an import all write
+  /// empty, and none of them is a thing a public submission may reference.
+  /// Every row predating this column is empty, which says what is true of it.
+  ///
+  /// 🔴 Empty rather than NULL **because it is part of the uniqueness below**,
+  /// and Postgres treats NULLs as distinct: a nullable column in that key would
+  /// silently end the dedupe for every upload that declares no intent — one row
+  /// per media-library upload of identical bytes, which is the behaviour #739
+  /// exists to provide. The column is therefore NOT NULL with an empty default.
+  uploadIntent String @default("") @map("upload_intent")
+
+  /// When the intent was spent. Non-null means the asset has already been
+  /// referenced once and may not be again.
+  ///
+  /// Single-use, because no ownership rule can tell two anonymous visitors of
+  /// the same form apart — both are `createdById: null`. It shrinks "any guest
+  /// may reference any guest's upload to this field" to "any guest may, in the
+  /// window before the uploader submits", which is as far as an unauthenticated
+  /// surface can be taken without giving the visitor an identity.
+  uploadIntentUsedAt DateTime? @map("upload_intent_used_at")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  createdById String?  @map("created_by_id")
+  createdBy   User?    @relation("AssetCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  // Menu items using this asset as their icon (set-null on delete so an icon
+  // never dangles — the item keeps its label, just loses the picture).
+  caseDocuments  CaseDocument[]
+  menuItemIcons  MenuItem[]      @relation("MenuItemIcon")
+  // Taxonomy terms using this asset as their image (set-null on delete).
+  termImages     Term[]          @relation("TermImage")
+  // UGC (M24): posts attaching this asset (résumé/image) and profile avatars —
+  // both set-null on delete so the post/profile survives, just loses the file.
+  ugcAttachments UgcPost[]       @relation("UgcAttachment")
+  profileAvatars PublicProfile[] @relation("ProfileAvatar")
+  // The polymorphic join (M36 T36.2a): every record that uses this asset, in
+  // one queryable place. Cascades — an attachment is a LINK, not a document, so
+  // deleting the asset that a link points at leaves nothing worth keeping.
+  attachments    Attachment[]
+  // The grant that produced this asset, when it came from a direct upload
+  // (M60 T60.2). The LINK is on the grant; this is only its back-relation.
+  uploadGrants   UploadGrant[]   @relation("UploadGrantAsset")
+  // The videos using this image as their poster (#1129). A usage: a poster in
+  // use is not an orphan, and deleting it is refused unless forced.
+  videoPosters   Asset[]         @relation("AssetPoster")
+
+  /// #739 — one asset per (bytes, policy). Two uploads of identical bytes under
+  /// the SAME policy are still one row; under different policies they are two,
+  /// each carrying its own privacy and its own renditions over one object.
+  /// …and the INTENT, since #910. Two uploads of identical bytes for two
+  /// different form fields are two rows: the intent is a property of the
+  /// UPLOAD, not of the bytes, and folding them into one row would hand the
+  /// second uploader a row stamped for the first one's field — a refusal at
+  /// submit that re-uploading cannot clear, because the same bytes dedupe to
+  /// the same row again. Empty (no intent) collides with empty, so every
+  /// pre-existing path dedupes exactly as it did.
+  @@unique([checksum, uploadPolicyId, organizationId, uploadIntent], map: "assets_bytes_policy_org_intent_key")
+  @@index([kind, createdAt])
+  @@index([checksum])
+  @@index([storageKey])
+  @@index([organizationId])
+  @@index([uploadPolicyId])
+  @@index([posterAssetId])
+  /// Created by 20260907160000 and never declared, so `migrate diff` dropped it
+  /// (M73 T73.3, db:check invariant 2).
+  @@index([storageTarget], map: "assets_storage_target_idx")
+  /// The composite-key target (M73 T73.4, D-004 rule 7): a tenant-scoped module
+  /// row points at `(organization_id, id)`, and the database refuses one joining
+  /// two organisations.
+  @@unique([organizationId, id])
+  @@map("assets")
+}
+
+// ---------------------------------------------------------------------
+// M36 — Media policies & attachments.
+//
+// `UploadPolicy` is the rule an upload is accepted under, named once and
+// selected wherever an upload happens. It replaces two global settings
+// (`media_document_max_bytes`, `media_document_allowed_mime`) plus whatever
+// each of three upload paths decided for itself, so a product photo and a
+// passport scan stop being governed by the same two numbers.
+// ---------------------------------------------------------------------
+
+/// The rule an upload is accepted under (M36 T36.1a).
+///
+/// Instance-wide, not organisation-scoped (D36.3): a policy is part of the
+/// MODEL of an upload, the way `ContentType` is part of the model of an entry.
+/// If per-organisation policies are ever wanted the shape is the
+/// `OrganizationSetting` overlay, never a scoping column here — an overlay is
+/// additive, a scoping column rewrites every row and every read.
+model UploadPolicy {
+  id String @id @default(cuid())
+
+  /// Machine key a field names. Unique and immutable after creation: it is the
+  /// address every field configuration points at, so renaming it would silently
+  /// re-point them all.
+  key         String  @unique
+  name        String
+  description String?
+
+  /// How many files one selection may carry. `maxFiles = 1` is a single field.
+  minFiles Int @default(0) @map("min_files")
+  maxFiles Int @default(1) @map("max_files")
+
+  /// Sizes are INTEGER BYTES (D36.5). The precedent stores float megabytes,
+  /// and `10.0` MB is not a number of bytes anyone can assert against.
+  minBytes Int @default(0) @map("min_bytes")
+  maxBytes Int @map("max_bytes")
+
+  /// A per-kind cap that overrides `maxBytes` for the kinds it names, as
+  /// `{ "IMAGE": 15728640 }`.
+  ///
+  /// Not decoration, and the reason is the upgrade guarantee: today a media
+  /// library upload is capped at 15 MB for an image, 200 MB for a video and the
+  /// `media_document_max_bytes` setting for a document — three numbers on one
+  /// endpoint. A policy with a single `maxBytes` could not reproduce that, and a
+  /// policy that cannot reproduce today's behaviour cannot replace it.
+  kindMaxBytes Json @default("{}") @map("kind_max_bytes")
+
+  /// The most security-relevant fields of the policy, and therefore first-class
+  /// validated columns rather than the untyped meta bag the precedent uses.
+  /// Empty means "no constraint of this sort".
+  allowedMimeTypes  String[] @default([]) @map("allowed_mime_types")
+  allowedExtensions String[] @default([]) @map("allowed_extensions")
+  allowedKinds      String[] @default([]) @map("allowed_kinds")
+
+  /// Assets accepted here are private: never served by the public /media proxy.
+  isPrivate Boolean @default(false) @map("is_private")
+
+  /// Which configured storage target objects accepted here are written to
+  /// (M60 T60.9). Null is the default target — the unnamed configuration every
+  /// instance already has — which is why it is nullable rather than defaulted
+  /// to a string: a name would be a claim, null is the fact.
+  ///
+  /// Validated against `readStorageTargets()` at WRITE time, not at upload
+  /// time (AC 2), and a private policy is refused a target whose bucket is
+  /// declared public (AC 4) — that combination is a leak that looks like a
+  /// setting.
+  storageTarget String? @map("storage_target")
+
+  /// Seeded by the installer. Non-deletable — a field naming a policy that
+  /// vanished would silently fall back to something looser.
+  isSystem Boolean @default(false) @map("is_system")
+
+  /// The renditions this policy implies, as `{ thumb: { width: 200 } }` (M36
+  /// T36.4a). A policy already knows what it is for, so it declares what it
+  /// implies; the pipeline reads this instead of one constant for every context.
+  renditionSet Json @default("{}") @map("rendition_set")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  assets       Asset[]
+  uploadGrants UploadGrant[]
+
+  @@map("upload_policies")
+}
+
+/// One record's media, in one queryable place (M36 T36.2a).
+///
+/// `group` is a role name declared per owner type (`entry.gallery`,
+/// `ugc_post.attachment`) and refused when undeclared — the closed set the
+/// precedent's free-form `group` column lacked, which is precisely why its data
+/// became unqueryable. `sortOrder` is not optional: a gallery's order has to be
+/// storable somewhere, and the precedent has nowhere to put it.
+model Attachment {
+  id String @id @default(cuid())
+
+  assetId String @map("asset_id")
+  asset   Asset  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  /// The owning record, polymorphic: `entry`, `ugc_post`, `case`, `user`.
+  ownerType String @map("owner_type")
+  ownerId   String @map("owner_id")
+
+  /// The declared role this attachment plays for its owner.
+  group     String
+  sortOrder Int    @map("sort_order")
+
+  /// Per-attachment extras (a caption, a photographer), shaped by the owner's
+  /// declaration rather than by this table.
+  metadata Json @default("{}")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// One asset plays one role once for one owner; a second row would be the
+  /// same fact stored twice with two orders.
+  @@unique([assetId, ownerType, ownerId, group])
+  /// "This record's cover" is one indexed lookup, in the author's order.
+  @@index([ownerType, ownerId, group, sortOrder])
+  @@index([assetId])
+  @@map("attachments")
+}
+
+// ---------------------------------------------------------------------
+// M60 — Media depth and direct uploads.
+//
+// One block, appended, so a milestone built beside another one merges by
+// addition rather than by reordering somebody else's models.
+// ---------------------------------------------------------------------
+
+/// What became of a grant this server minted (M60 T60.2).
+enum UploadGrantStatus {
+  /// Minted, not yet confirmed. The object may or may not exist.
+  PENDING
+  /// The server looked at the bytes and created an `Asset` from them.
+  CONFIRMED
+  /// Past its expiry with no confirm. Storage will no longer accept a post.
+  EXPIRED
+  /// The sweep removed whatever object was left behind (T60.5).
+  SWEPT
+  /// Confirm looked and refused — the bytes were not what the policy allows.
+  /// The row survives so that "somebody uploaded a mislabelled file" is
+  /// answerable afterwards; a deletion would leave a gap instead.
+  REJECTED
+
+  @@map("upload_grant_status")
+}
+
+/// The capability this server issued to upload ONE object (M60 T60.2).
+///
+/// A grant is a capability, and a signed string is not a record of one: it says
+/// what may be written and nothing about who asked, under which rule, whether
+/// it was used, or whether the object it left behind was ever cleaned up. Every
+/// one of those questions is asked afterwards — by the confirm step, by the
+/// sweep, by an operator reading a bill — so the grant is a row.
+model UploadGrant {
+  /// Its own column, not inherited through the policy: `UploadPolicy` is
+  /// instance-wide (D36.3), so a grant that reached its organisation through
+  /// one would have no organisation at all.
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id String @id @default(cuid())
+
+  /// The rule this grant was minted under, and the ONLY rule confirm applies.
+  /// A confirm that read a policy named in the request would let the caller
+  /// choose which limits their own upload is judged by.
+  uploadPolicyId String       @map("upload_policy_id")
+  uploadPolicy   UploadPolicy @relation(fields: [uploadPolicyId], references: [id], onDelete: Restrict)
+
+  /// Who asked. `SetNull` on the person going, like `Asset.createdBy`.
+  requestedById String? @map("requested_by_id")
+  requestedBy   User?   @relation("UploadGrantRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+
+  /// Where the object will land. Derived by the server, never by the client,
+  /// and UNIQUE — two grants pointing at one key would make "whose object is
+  /// this" unanswerable exactly when the sweep needs to know.
+  storageKey String @unique @map("storage_key")
+
+  /// What the caller SAID it was going to upload. Kept because the confirm step
+  /// compares it with what actually arrived, and a mismatch is worth having on
+  /// the record; never trusted as the thing itself.
+  declaredMimeType  String @map("declared_mime_type")
+  declaredSizeBytes Int    @map("declared_size_bytes")
+
+  /// The filename as submitted, kept because the policy's extension allow-list
+  /// is checked against it — at mint AND at confirm. Stored rather than taken
+  /// again at confirm: a name supplied twice is a name that can differ, and the
+  /// second one would be judged by a rule the first one already passed.
+  originalName String @map("original_name")
+
+  status UploadGrantStatus @default(PENDING)
+
+  /// When storage stops accepting a post under this grant. The sweep's window
+  /// is measured from here, not from `createdAt`.
+  expiresAt   DateTime  @map("expires_at")
+  confirmedAt DateTime? @map("confirmed_at")
+
+  /// The asset confirm created, when it did. Nullable for every other status.
+  ///
+  /// `SetNull` rather than a plain unkeyed id, decided deliberately (M60 T60.2).
+  /// A plain `String?` would let the grant go on naming an asset that no longer
+  /// exists, which reads as the more faithful historical record — and it is a
+  /// dangling pointer with nothing to reach. `SetNull` keeps the fact that the
+  /// upload SUCCEEDED, because `status = CONFIRMED` and `confirmedAt` carry it
+  /// and neither is cleared; what goes is only a pointer whose target is gone.
+  /// `Restrict` was never a candidate: it would make an asset undeletable for
+  /// as long as its grant survives.
+  assetId String? @map("asset_id")
+  asset   Asset?  @relation("UploadGrantAsset", fields: [assetId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// The sweep's query: expired, unconfirmed, oldest first.
+  @@index([status, expiresAt])
+  @@index([organizationId])
+  @@index([requestedById, createdAt])
+  @@map("upload_grants")
+}

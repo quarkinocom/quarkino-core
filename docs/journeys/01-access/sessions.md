@@ -1,0 +1,260 @@
+# Sessions
+
+A person stays signed in without noticing it, signs out here or everywhere, sees which devices are in,
+and ends one. An operator who acts as a customer leaves that visit here too.
+
+## Who, and what must be true first
+
+- Staying in needs the refresh token, nothing else: no access token is read.
+- Signing out needs nothing at all. Signing out everywhere and the device list need a session.
+- Leaving a support visit needs the visit's own access token, and the operator's refresh cookie to come
+  back.
+
+## The map
+
+```mermaid
+flowchart TD
+  L["Signed in"] -->|"15 minutes"| E["401 auth.access_expired"]
+  E --> R["POST /auth/refresh"]
+  R -->|"200: new pair, old row revoked"| L
+  R -->|"401 auth.refresh_expired"| O["Sign-in page"]
+  R -->|"401 auth.refresh_reused"| X["Every session revoked"]
+  X --> O
+  L -->|"POST /auth/logout"| O
+  L -->|"POST /auth/logout-all"| X2["Every session revoked"]
+  X2 --> O
+  L -->|"DELETE /me/security/sessions/{id}"| K["That device is out at once"]
+  V["Support visit (10 minutes)"] -->|"POST /auth/impersonate/stop"| OP["Operator's own session"]
+```
+
+## Journeys
+
+### J1. Somebody keeps a page open all day
+
+**Where they are.** Anywhere, signed in.
+
+1. A request answers 401: `auth.access_expired` for a token client. In a browser the cookie usually ends
+   with the token, so the answer there is `auth.missing_or_invalid_access_token`, and the client must try
+   one refresh for that key too.
+2. The client sends **one** `POST /auth/refresh` (cookies, no body; or `{ refreshToken }` with
+   `X-Session-Transport: token`), shared by all waiting requests and locked between tabs.
+3. 200: new cookies and "refreshed", or the new pair. The waiting requests are sent again.
+
+**Result.** The same session goes on, with a new row. The old access token is refused from now on,
+even if it has minutes left, because its row was revoked.
+
+**If, and else.**
+
+| What is different                                                | Answer                                                                          | What the person sees                       | Next                                                      |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
+| No token                                                         | 401 `auth.refresh_missing`                                                      | Sign-in page, with the way back remembered | Sign in                                                   |
+| Unknown token, or a cookie token sent in a body (or the reverse) | 401 `auth.refresh_invalid`; nothing is spent                                    | The same                                   | Sign in                                                   |
+| Unused longer than the idle lifetime, or past the maximum        | 401 `auth.refresh_expired`                                                      | "You were signed out for safety"           | Sign in                                                   |
+| The token was already exchanged, or ended                        | 401 `auth.refresh_reused`, **all** sessions revoked                             | Out on every device                        | Sign in everywhere; look at [history](account-history.md) |
+| The answer was lost and the client repeats it                    | 401 `auth.refresh_reused`                                                       | Out on every device, with no theft         | The same: the repeat cannot be told from a thief          |
+| Two tabs at once, no lock                                        | one 200, the other 401 and everything revoked; at the very same moment both 200 | Random sign-outs                           | The client needs the lock                                 |
+| During a support visit                                           | 401 `auth.impersonated_session_cannot_be_refreshed`                             | "The visit is over"                        | J6                                                        |
+| Account disabled since                                           | 200, and the next request is 401                                                | Sign-in page                               | **Dead end** by design                                    |
+| More than sixty in ten minutes from one address                  | 429 `RATE_LIMITED`                                                              | Wait; a whole office shares it             | Wait                                                      |
+| Offline                                                          | none                                                                            | Must **not** be signed out: keep the page  | Refresh when back                                         |
+| Under a proxy prefix                                             | 401 `auth.refresh_missing`: the cookie's path is `/auth`                        | Out every fifteen minutes                  | Serve the API at its host's root                          |
+
+**What else changes.** One more row in the chain, with address, browser and device id; the old one
+points to it.
+
+**Order and time.** New row first, then the old one is revoked: not one write (Found 4).
+
+**Can it be taken back.** No.
+
+### J2. Somebody signs out of this device
+
+**Where they are.** Menu, sign out.
+
+1. `POST /auth/logout`. Always 200, with or without a session; it clears `access_token` and
+   `refresh_token`, and revokes the presented refresh token. A token client sends the token in the body.
+2. The screen drops everything it holds and opens the sign-in page, also when the call failed.
+
+**Result.** This session is over at once. An operator's own support visits end too.
+
+**If, and else.**
+
+| What is different                      | Answer                                       | What the person sees                            | Next                                                          |
+| -------------------------------------- | -------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| No session, unknown or revoked token   | 200                                          | Signed out                                      | Nothing                                                       |
+| Offline                                | none                                         | Looks signed out, cookies are still there       | The screen should say so and repeat                           |
+| During a support visit                 | 403 `auth.a_support_session_may_not_do_this` | "Leave the visit instead"                       | J6                                                            |
+| From a foreign page                    | 403 `auth.origin_not_allowed`                | Nothing                                         | Nothing                                                       |
+| Somebody else signs in on this browser | 200                                          | `trusted_device` and `step_up` cookies are left | They are bound to the person, so do not serve another account |
+
+**What else changes.** Nothing is sent or audited.
+
+**Order and time.** At once; a page already open fails on its next request.
+
+**Can it be taken back.** Sign in again.
+
+### J3. Somebody signs out everywhere
+
+**Where they are.** Security page, after losing a phone.
+
+1. `POST /auth/logout-all`, with a session. 200; all refresh tokens of the account are revoked, the
+   present one too, and cookies are cleared.
+
+**Result.** Out on every device at once.
+
+**If, and else.**
+
+| What is different             | Answer                                       | What the person sees           | Next                                                                                                    |
+| ----------------------------- | -------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| No live session               | 401 `auth.missing_or_invalid_access_token`   | Sign-in page                   | Sign in first; somebody who cannot, cannot do this: **dead end**, support ends the sessions (02-people) |
+| Second click                  | 401                                          | Treated as done                | Nothing                                                                                                 |
+| Support visit                 | 403 `auth.a_support_session_may_not_do_this` | "Not during a visit"           | Leave                                                                                                   |
+| Remembered browsers, passkeys | stay                                         | The second step may be skipped | Forget the browsers in [second-step.md](second-step.md)                                                 |
+| A step-up                     | stays until its time                         | Nothing                        | Nothing                                                                                                 |
+
+**What else changes.** No notice, no audit line.
+
+**Order and time.** A sign-in that finishes a moment later is not covered.
+
+**Can it be taken back.** No.
+
+### J4. Somebody looks at who is in, and ends one device
+
+**Where they are.** Security page, devices.
+
+1. `GET /me/security/sessions` (paged): device or browser, address, start, last use, `current`, `kind`
+   (`device` or `support`). Support visits that are open now stand first on page one.
+2. "End" on one: `DELETE /me/security/sessions/{id}`. 200. If the device refreshed since the list was
+   read, the chain is followed to its living row.
+3. "End all others": `POST /me/security/sessions/revoke-others`. 200 `{ revoked }`. This one is kept.
+
+**Result.** The ended device is refused on its next request.
+
+**If, and else.**
+
+| What is different                         | Answer                                                              | What the person sees                      | Next                                    |
+| ----------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------- |
+| Ended already, or somebody else's         | 404 `security.session_not_found`                                    | The row goes away                         | Read again                              |
+| The row is a support visit                | 404 `security.session_not_found`                                    | A button that cannot work: **dead end**   | The screen hides it for `kind: support` |
+| Their own current session                 | 200, they are out                                                   | Sign-in page                              | The screen should confirm               |
+| Old session without an id in its token    | `current: false` on every row                                       | No "this device"                          | It goes away at the next refresh        |
+| Only this one is in                       | 200 `{ revoked: 0 }`                                                | "No other device"                         | Nothing                                 |
+| The ended device comes back and refreshes | 401 `auth.refresh_reused`                                           | **The owner is signed out too** (Found 2) | Sign in again                           |
+| In a support visit                        | 403 for both writes                                                 | "Not during a visit"                      | Leave                                   |
+| Session ran out                           | 401 `auth.access_expired` or `auth.missing_or_invalid_access_token` | One refresh; the list's ids still work    | Nothing                                 |
+
+**What else changes.** Nothing is sent or audited when the owner does it. An operator who ends a
+customer's session (02-people) does send a notice.
+
+**Order and time.** Immediate, because the row is read on every request. A request already running
+finishes.
+
+**Can it be taken back.** That device signs in again.
+
+### J5. An app keeps its session without cookies
+
+**Where they are.** A phone app.
+
+1. At sign-in it sent `X-Session-Transport: token` and `X-Device-Id` (8 to 128 of letters, digits,
+   `.`, `_`, `:`, `-`; anything else is ignored). It stores the refresh token in the phone's safe store.
+2. It sends `Authorization: Bearer`, and refreshes as in J1 with `{ refreshToken }`.
+3. It signs out with `{ refreshToken }` in the body of `POST /auth/logout`.
+
+**Result.** The same sessions, visible in the same list under the device's name.
+
+**If, and else.**
+
+| What is different                                 | Answer                                    | What the person sees           | Next                      |
+| ------------------------------------------------- | ----------------------------------------- | ------------------------------ | ------------------------- |
+| A web view that also carries the access cookie    | 400 `auth.two_transports`                 | An error on every page         | The app clears the cookie |
+| Two processes of the app refresh at once          | 401 `auth.refresh_reused`, all revoked    | Out everywhere                 | One process refreshes     |
+| A refresh token got as a cookie is sent in a body | 401 `auth.refresh_invalid`; nothing spent | Sign-in page                   | Sign in on this transport |
+| A device id outside the rule                      | accepted, ignored                         | No device name in the list     | Fix the app               |
+| Reinstalled                                       | nothing is sent                           | An orphan row until it expires | End it in J4              |
+
+**What else changes.** As J1: the device id is kept with the chain.
+
+**Order and time.** As J1 and J2. Answers with tokens are never cached.
+
+**Can it be taken back.** As J2.
+
+### J6. An operator leaves a support visit
+
+**Where they are.** The storefront, as the customer, with a banner (`GET /auth/me` said
+`impersonated: true`). The visit's start is told in 02-people.
+
+1. "Leave": `POST /auth/impersonate/stop`. It is allowed in a read-only visit too.
+2. The server ends **all** open visits of this operator, records `impersonation.stop`, then refreshes
+   the operator's own session from their refresh cookie. 200 "Support session ended." and the
+   operator's cookies.
+3. The screen goes back to the panel and reads `GET /admin/auth/me`.
+
+**Result.** The operator is themselves again; the visit's token is dead.
+
+**If, and else.**
+
+| What is different                                                | Answer                                                                      | What the person sees                                                          | Next                                                         |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Not in a visit                                                   | 409 `auth.this_is_not_a_support_session`                                    | Nothing to leave                                                              | Back to the panel                                            |
+| The mark cannot be written (shared store away)                   | 409 `auth.the_support_session_could_not_be_ended`                           | "Try again": the visit goes on                                                | Again, or wait for its ten minutes                           |
+| Ten minutes passed                                               | 401 `auth.missing_or_invalid_access_token`: the cookie ended with the visit | The client refreshes, and the storefront is now signed in as the **operator** | The page must read `GET /auth/me` after a refresh and say so |
+| The right to impersonate was taken away, or ended in another tab | 401 `auth.support_session_has_ended`                                        | The same                                                                      | The same                                                     |
+| The operator's own session ended meanwhile                       | the visit is ended, then 401 `auth.refresh_missing` or another refresh key  | Sign-in page                                                                  | Sign in                                                      |
+| Second click                                                     | 401 or 409                                                                  | Ignore once the first succeeded                                               | Nothing                                                      |
+| A new visit within the same second as the stop                   | refused as ended                                                            | "Ended"                                                                       | Wait a second                                                |
+| Any security write during the visit                              | 403 `auth.a_support_session_may_not_do_this`, recorded                      | "Not during a visit"                                                          | Leave, or ask the customer                                   |
+| Panel request during the visit                                   | 403 `auth.support_session_cannot_use_the_admin_area`                        | The panel fails                                                               | Leave                                                        |
+
+**What else changes.** Audit lines; the customer's list no longer shows the visit; the notice
+`account.support_access` was sent at the start.
+
+**Order and time.** The visit ends before the operator's session is renewed, so a failure there never
+leaves the visit open.
+
+**Can it be taken back.** A new visit.
+
+## Seen as a product
+
+1. **Found:** src/plugins/impersonation-denylist.ts:196. The rule of what a visit may never do, and the
+   read-only rule, read the token from the cookie alone, while the guards take the same token from
+   `Authorization: Bearer`. An operator who copies the visit's token into a header is refused nothing
+   and no denial is recorded.
+2. **Found:** src/services/auth/token.service.ts:152. A revoked token is treated as replayed, whether it
+   was exchanged (`replacedByTokenId`) or ended by its owner, a sign-out, a password change or support.
+   A lost phone ended in J4 tries to refresh by itself and signs the owner out on every device.
+3. Recorded in the scenario and still true: a client that repeats a refresh after a timeout is signed
+   out everywhere. A short grace for the immediately previous token would end most of it.
+4. **Found:** src/services/auth/token.service.ts:191-201. Check, issue, then revoke, with no condition on
+   the revoke: two refreshes at the same moment make two living chains, and the second overwrites the
+   first's link.
+5. **Found:** src/plugins/auth.plugin.ts:779. In `authenticateOptional` the check of an ended visit
+   throws inside the `try` whose `catch` makes the request a guest, which is what its comment says must
+   not happen. The same guard never asks whether the session is live, so a revoked token still links a
+   form or an order to the account until it expires.
+6. **Found:** src/services/auth/token.service.ts:146. Refresh does not read the account's status; a
+   disabled account's chain can be renewed for ever, though every guarded request refuses it.
+7. The denylist names `/me/security` and `/me/profile/email`, and leaves
+   [contact numbers](contact-numbers.md) and [outside identities](identities-and-hand-off.md) open to an
+   ordinary visit. Removing the customer's outside identity is closing one of their doors. (checked in code)
+8. Ending a device, all devices, or signing out everywhere leaves no line in the
+   [activity](account-history.md), so a thief who throws the owner out leaves no trace there. (checked in code)
+9. Open question: a visit that runs out by itself turns, on the next refresh, into the operator's own
+   session on the same storefront page. A cart or a form begun for the customer is then sent as the
+   operator. Should the client be told that the identity changed? (checked in code: the visit replaces the
+   access cookie only, src/controllers/admin/admin-impersonation.controller.ts:72)
+
+10. **Found:** docs/endpoints/scenarios/account-security/DELETE_me_security_sessions_id.md:10 and
+    docs/endpoints/scenarios/account-security/POST_me_security_sessions_revoke-others.md:10. They say that an ended device keeps access
+    for fifteen minutes (#864); the guard asks whether the session is live on every request
+    (src/plugins/auth.plugin.ts:416). Stale.
+
+## Operations told here
+
+| Operation                                  | Journey | Scenario document                                                                                 |
+| ------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------- |
+| `POST /auth/refresh`                       | J1, J5  | [scenario](../../endpoints/scenarios/auth/POST_auth_refresh.md)                                   |
+| `POST /auth/logout`                        | J2, J5  | [scenario](../../endpoints/scenarios/auth/POST_auth_logout.md)                                    |
+| `POST /auth/logout-all`                    | J3      | [scenario](../../endpoints/scenarios/auth/POST_auth_logout_all.md)                                |
+| `GET /me/security/sessions`                | J4      | [scenario](../../endpoints/scenarios/account-security/GET_me_security_sessions.md)                |
+| `DELETE /me/security/sessions/{id}`        | J4      | [scenario](../../endpoints/scenarios/account-security/DELETE_me_security_sessions_id.md)          |
+| `POST /me/security/sessions/revoke-others` | J4      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_sessions_revoke-others.md) |
+| `POST /auth/impersonate/stop`              | J6      | [scenario](../../endpoints/scenarios/auth/POST_auth_impersonate_stop.md)                          |

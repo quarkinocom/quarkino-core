@@ -1,0 +1,384 @@
+import { contactAddressOf } from "../notifications/contact-address.js";
+import { isExpired } from "../authz/grant-expiry.js";
+import { prisma } from "../../database/prisma.js";
+import { whereForOrg } from "../authz/scope.js";
+import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { pageMeta } from "../../utils/pagination.js";
+import { invalidateUser } from "../authz/capability-resolver.js";
+import { notify } from "../notifications/notify.js";
+import type { MembershipStatus } from "../../generated/prisma/enums.js";
+import { effectiveStatus } from "./membership.service.js";
+import { membershipListContract } from "../../models/admin/organization.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { actorFromUser, type ActorRef } from "../actor/actor.js";
+import { assertOutranks, resolveActorAuthorityIn } from "../authz/guards.js";
+import { listDateContext } from "../settings/report-settings.js";
+
+/**
+ * The membership lifecycle as an admin surface (M33 T33.4c).
+ *
+ * Invite and accept live in `invitation.service.ts`; what remains is what an
+ * administrator does to a membership that already exists — change the role,
+ * suspend it, reactivate it, remove it. Each of those is a change to what
+ * somebody may do, so each raises a notification and each is refused when it
+ * would leave the organisation unadministerable.
+ *
+ * Every write busts the affected user's capability cache. The membership is now
+ * an input to their authorisation answer (T33.4b), so a role changed here and a
+ * cache left standing is a person who keeps the access that was just taken away.
+ */
+
+/** The capability that makes someone able to administer their own organisation. */
+export const ORGANIZATION_ADMIN_CAPABILITY = "memberships:manage";
+
+export interface MemberView {
+  userId: string;
+  /** The shared actor representation (#545). */
+  user: ActorRef;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  roleId: string | null;
+  roleKey: string | null;
+  status: MembershipStatus;
+  /** When this membership stops applying (#150); null means it does not. */
+  expiresAt: string | null;
+  /** Its date has passed — reported separately so a client can tell it from a suspension. */
+  expired: boolean;
+  /** What the status means once the organisation's own, and the expiry, have been applied. */
+  effectiveStatus: MembershipStatus;
+  createdAt: string;
+}
+
+const MEMBER_SELECT = {
+  userId: true,
+  roleId: true,
+  status: true,
+  expiresAt: true,
+  createdAt: true,
+  user: { select: { email: true, phone: true, firstName: true, lastName: true } },
+  // `level` is read for the escalation guard (#978): demoting somebody out of a
+  // role that outranks the actor is the quiet half of the same escalation, and
+  // it cannot be checked from a key.
+  role: { select: { key: true, level: true } },
+  organization: { select: { status: true } },
+} as const;
+
+type MemberRow = {
+  userId: string;
+  roleId: string | null;
+  status: MembershipStatus;
+  expiresAt: Date | null;
+  createdAt: Date;
+  user: { email: string | null; firstName: string | null; lastName: string | null };
+  role: { key: string; level: number } | null;
+  organization: { status: "ACTIVE" | "SUSPENDED" | "ARCHIVED" };
+};
+
+function toView(row: MemberRow): MemberView {
+  return {
+    userId: row.userId,
+    // Built from the row this list already joined — a second query for a name
+    // already in memory would be silly.
+    user: actorFromUser({ id: row.userId, ...row.user }),
+    email: row.user.email,
+    firstName: row.user.firstName,
+    lastName: row.user.lastName,
+    roleId: row.roleId,
+    roleKey: row.role?.key ?? null,
+    status: row.status,
+    // The declared status is left untouched by an expiry, exactly as an
+    // organisation suspension leaves it (#150), so the two facts are reported
+    // separately and extending the date restores what the row already said.
+    expiresAt: row.expiresAt?.toISOString() ?? null,
+    expired: isExpired(row.expiresAt),
+    effectiveStatus: effectiveStatus(row.status, row.organization.status, row.expiresAt),
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function listMembers(organizationId: string, query: ListQueryInput) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where: bounds, orderBy, page } = membershipListContract.resolve(query, dateContext);
+  // One predicate for both the rows and the count (#544 T544.4).
+  const where = { ...bounds, ...whereForOrg("own_org", organizationId) };
+  const [rows, total] = await Promise.all([
+    prisma.membership.findMany({
+      where,
+      select: MEMBER_SELECT,
+      orderBy,
+      skip: page.skip,
+      take: page.take,
+    }),
+    prisma.membership.count({ where }),
+  ]);
+  return { members: rows.map(toView), ...pageMeta(total, page) };
+}
+
+/** One member, as the admin surface sees them. */
+export async function getMember(
+  organizationId: string,
+  userId: string,
+): Promise<{ member: MemberView }> {
+  return { member: toView(await memberOrThrow(organizationId, userId)) };
+}
+
+async function memberOrThrow(organizationId: string, userId: string) {
+  const row = await prisma.membership.findFirst({
+    where: { ...whereForOrg("own_org", organizationId), userId },
+    select: MEMBER_SELECT,
+  });
+  if (!row) throw new NotFoundError({ messageKey: "organization.member_not_found" });
+  return row;
+}
+
+/**
+ * How many people can currently administer this organisation.
+ *
+ * The organisation-level twin of T33.1d's lock-out floor, and it counts the same
+ * way: a LIVE account, actively a member, holding a role that grants the
+ * administering capability. Counting memberships instead would include suspended
+ * ones and deleted accounts, and would answer "there is still an admin" about
+ * people who cannot sign in.
+ */
+export async function countOrganizationAdmins(
+  organizationId: string,
+  excludeUserId?: string,
+): Promise<number> {
+  return prisma.membership.count({
+    where: {
+      ...whereForOrg("own_org", organizationId),
+      status: "ACTIVE",
+      ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
+      user: { role: "ADMIN", status: "ACTIVE", deletedAt: null },
+      role: { capabilities: { some: { capability: ORGANIZATION_ADMIN_CAPABILITY } } },
+    },
+  });
+}
+
+/**
+ * AC5 — refuse a change that would leave the organisation with no administrator.
+ *
+ * Only fires when there IS one to lose: an organisation that never had an admin
+ * is not made worse by a change, and refusing there would make a fresh
+ * organisation impossible to populate. The same shape as `assertFloorSurvives`,
+ * for the same reason — "before" is what decides whether the rule applies.
+ */
+async function assertOrganizationKeepsAnAdmin(
+  organizationId: string,
+  losingUserId: string,
+): Promise<void> {
+  const before = await countOrganizationAdmins(organizationId);
+  if (before === 0) return;
+  if ((await countOrganizationAdmins(organizationId, losingUserId)) === 0) {
+    throw new ConflictError({ messageKey: "organization.would_leave_no_administrator" });
+  }
+}
+
+/** Whether this member currently administers the organisation. */
+async function administersOrganization(organizationId: string, userId: string): Promise<boolean> {
+  return (
+    (await prisma.membership.count({
+      where: {
+        ...whereForOrg("own_org", organizationId),
+        userId,
+        status: "ACTIVE",
+        role: { capabilities: { some: { capability: ORGANIZATION_ADMIN_CAPABILITY } } },
+      },
+    })) > 0
+  );
+}
+
+/**
+ * Change the role a member holds inside this organisation.
+ *
+ * `roleId: null` is a member with no back-office role there — still in the
+ * company, holding nothing. That is a real state, not an omission, so it is
+ * expressible.
+ */
+export async function changeMemberRole(
+  organizationId: string,
+  userId: string,
+  roleId: string | null,
+  actorId: string,
+): Promise<{ member: MemberView }> {
+  const existing = await memberOrThrow(organizationId, userId);
+  // `select: { id: true }` is what this used to read, and it is why the
+  // endpoint was an escalation (#978): the query proved the role existed and
+  // returned nothing an authorisation could be decided from, so an
+  // organisation administrator could name `developer` and be one.
+  const role = roleId
+    ? await prisma.role.findUnique({
+        where: { id: roleId },
+        select: { id: true, key: true, level: true },
+      })
+    : null;
+  if (roleId && !role) throw new NotFoundError({ messageKey: "role.not_found" });
+
+  // The same two directions `setUserRoles` has guarded since T33.1d, for the
+  // same reasons. Granting a role above the actor is the obvious escalation;
+  // taking one AWAY is the quiet one — stripping the organisation's only
+  // super-admin leaves the level-40 operator as the most powerful account in
+  // the company. A membership is an assignment, so it owes both.
+  //
+  // Resolved once, after the lookups, so that an unknown role is still a 404
+  // rather than a 403: an actor who may not act on a role must not be able to
+  // tell it apart from one that does not exist.
+  const actor = await resolveActorAuthorityIn(actorId, organizationId);
+  if (role) assertOutranks(actor, role.level, role.key);
+  if (existing.role && existing.role.key !== role?.key) {
+    assertOutranks(actor, existing.role.level, existing.role.key);
+  }
+
+  // Demoting the last administrator locks the organisation exactly as removing
+  // them would, so it is the same refusal (AC5).
+  if (await administersOrganization(organizationId, userId)) {
+    const target = roleId
+      ? await prisma.role.count({
+          where: {
+            id: roleId,
+            capabilities: { some: { capability: ORGANIZATION_ADMIN_CAPABILITY } },
+          },
+        })
+      : 0;
+    if (target === 0) await assertOrganizationKeepsAnAdmin(organizationId, userId);
+  }
+
+  const updated = await prisma.membership.update({
+    where: { userId_organizationId: { userId, organizationId } },
+    data: { roleId },
+    select: MEMBER_SELECT,
+  });
+  await invalidateUser(userId);
+
+  await notify(
+    "organization.role_changed",
+    {
+      organizationName: await organizationName(organizationId),
+      roleName: updated.role?.key ?? "—",
+    },
+    {
+      user: contactAddressOf(existing.user),
+      dedupeKey: `org-role-${organizationId}-${userId}-${Date.now()}`,
+    },
+  );
+  return { member: toView(updated) };
+}
+
+/**
+ * Suspend or reactivate a membership.
+ *
+ * Separate from removal because they mean different things and undo
+ * differently: a suspension keeps the row, so reactivating restores the role the
+ * person held, while removal forgets it. An operator who suspends the wrong
+ * person can undo it without having to remember what they had.
+ */
+export async function setMemberStatus(
+  organizationId: string,
+  userId: string,
+  status: MembershipStatus,
+): Promise<{ member: MemberView }> {
+  const existing = await memberOrThrow(organizationId, userId);
+  if (status !== "ACTIVE" && (await administersOrganization(organizationId, userId))) {
+    await assertOrganizationKeepsAnAdmin(organizationId, userId);
+  }
+
+  const updated = await prisma.membership.update({
+    where: { userId_organizationId: { userId, organizationId } },
+    data: { status },
+    select: MEMBER_SELECT,
+  });
+  await invalidateUser(userId);
+
+  if (status === "SUSPENDED") {
+    await notify(
+      "organization.membership_suspended",
+      { organizationName: await organizationName(organizationId) },
+      {
+        user: contactAddressOf(existing.user),
+        dedupeKey: `org-suspend-${organizationId}-${userId}-${Date.now()}`,
+      },
+    );
+  }
+  return { member: toView(updated) };
+}
+
+/**
+ * Remove somebody from an organisation.
+ *
+ * Refused for the root organisation: T33.4b resolves an acting context from
+ * memberships and every account is enrolled in root by a database trigger, so
+ * removing a root membership would lock the person out of the whole instance —
+ * and the trigger would put it back on their next account write anyway.
+ * Suspension is the expressible act there.
+ */
+export async function removeMember(
+  organizationId: string,
+  userId: string,
+): Promise<{ removed: true }> {
+  const existing = await memberOrThrow(organizationId, userId);
+  const organization = await prisma.organization.findUniqueOrThrow({
+    where: { id: organizationId },
+    select: { name: true, isRoot: true },
+  });
+  if (organization.isRoot) {
+    throw new ConflictError({ messageKey: "organization.cannot_leave_root" });
+  }
+  if (await administersOrganization(organizationId, userId)) {
+    await assertOrganizationKeepsAnAdmin(organizationId, userId);
+  }
+
+  await prisma.membership.delete({
+    where: { userId_organizationId: { userId, organizationId } },
+  });
+  await invalidateUser(userId);
+
+  await notify(
+    "organization.membership_removed",
+    { organizationName: organization.name },
+    {
+      user: contactAddressOf(existing.user),
+      dedupeKey: `org-remove-${organizationId}-${userId}-${Date.now()}`,
+    },
+  );
+  return { removed: true };
+}
+
+async function organizationName(organizationId: string): Promise<string> {
+  const row = await prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: { name: true },
+  });
+  return row?.name ?? "";
+}
+
+/**
+ * Put an end date on a membership, or take it off (#150).
+ *
+ * For a contractor or somebody covering a colleague. The date narrows the
+ * membership's EFFECTIVE status without touching its declared one, so extending
+ * it restores whatever the row said — the same shape as an organisation
+ * suspension, and for the same reason.
+ *
+ * The last-administrator rule applies. An end date on the only person who
+ * administers a company is a scheduled lock-out of that company, so it is
+ * refused at the moment it is scheduled rather than discovered when it happens.
+ */
+export async function setMemberExpiry(
+  organizationId: string,
+  userId: string,
+  expiresAt: Date | null,
+): Promise<{ member: MemberView }> {
+  await memberOrThrow(organizationId, userId);
+  if (expiresAt !== null && (await administersOrganization(organizationId, userId))) {
+    await assertOrganizationKeepsAnAdmin(organizationId, userId);
+  }
+
+  const updated = await prisma.membership.update({
+    where: { userId_organizationId: { userId, organizationId } },
+    data: { expiresAt },
+    select: MEMBER_SELECT,
+  });
+  await invalidateUser(userId);
+  return { member: toView(updated) };
+}

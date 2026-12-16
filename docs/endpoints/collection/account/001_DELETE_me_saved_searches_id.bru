@@ -1,0 +1,24 @@
+meta {
+  name: Forget a saved search
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/me/saved-searches/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  DELETE /me/saved-searches/{id}
+  Tier: authenticated-write · Auth: user
+}

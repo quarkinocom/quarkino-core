@@ -1,0 +1,253 @@
+/** JSON schemas for the admin settings API + the public settings read. */
+import {
+  openResponse,
+  openValue,
+  paginationMetaProperties,
+  paginationQueryProperties,
+} from "../common.schemas.js";
+import { defineListContract } from "../../utils/list-query.js";
+
+/** What the settings list can be sorted and bounded by (#544 T544.4). */
+export const settingListContract = defineListContract({
+  model: "Setting",
+  sortable: { group: "group", sortOrder: "sortOrder", key: "key" },
+  defaultSort: ["group", "sortOrder"],
+  tiebreaker: "key",
+  search: ["key", "label"],
+});
+
+const SETTING_TYPES = [
+  "TEXT",
+  "TEXTAREA",
+  "NUMBER",
+  "BOOLEAN",
+  "URL",
+  "EMAIL",
+  "PHONE",
+  "IMAGE",
+  "SELECT",
+] as const;
+
+/**
+ * `SettingValue` is `string | number | boolean | null`, and a schema node that
+ * names a type would drop the other three. Untyped passes the value through
+ * while its siblings stay filtered.
+ */
+const settingValueSchema = openValue("a setting's value is a string, number, boolean or null");
+
+/** A setting's options — a SELECT's choices, a NUMBER's bounds (#1096). */
+const configSchema = openResponse(
+  "a setting's config follows its type (a SELECT's options, a NUMBER's bounds)",
+  {
+    nullable: true,
+  },
+);
+
+export const settingSchema = {
+  type: "object",
+  required: [
+    "key",
+    "group",
+    "label",
+    "type",
+    "isPublic",
+    "sortOrder",
+    "overridable",
+    "publishable",
+    "overridden",
+  ],
+  properties: {
+    key: { type: "string" },
+    group: { type: "string" },
+    label: { type: "string" },
+    type: { type: "string", enum: SETTING_TYPES },
+    /** As the ACTING context sees it: an organisation's override, or the instance's (#153). */
+    value: settingValueSchema,
+    config: configSchema,
+    isPublic: { type: "boolean" },
+    sortOrder: { type: "integer" },
+    /** Whether an organisation may answer this key differently at all (#153). */
+    overridable: { type: "boolean" },
+    /**
+     * Whether `isPublic` can be switched on at all — on the public allow-list
+     * and not a secret (#810, #1107). The panel greys the toggle out on false;
+     * the write is refused either way.
+     */
+    publishable: { type: "boolean" },
+    /** The acting organisation has answered it. Always false at the instance. */
+    overridden: { type: "boolean" },
+    /**
+     * What the instance says, beside what the tenant says — so a panel can show
+     * both without a second request, and clearing an override is a visible act
+     * rather than a guess.
+     */
+    instanceValue: settingValueSchema,
+  },
+} as const;
+
+export const settingResponseSchema = {
+  type: "object",
+  required: ["setting"],
+  properties: { setting: settingSchema },
+} as const;
+
+export const settingListResponseSchema = {
+  type: "object",
+  required: ["settings", "total", "page", "pageSize"],
+  properties: { settings: { type: "array", items: settingSchema }, ...paginationMetaProperties },
+} as const;
+
+// A machine key: lowercase, digits, underscores.
+const KEY = "^[a-z][a-z0-9_]*$";
+
+export const createSettingBodySchema = {
+  type: "object",
+  required: ["key", "group", "label", "type"],
+  additionalProperties: false,
+  properties: {
+    key: { type: "string", pattern: KEY, examples: ["site_title"] },
+    group: { type: "string", pattern: KEY, examples: ["general"] },
+    label: { type: "string", minLength: 1, maxLength: 120 },
+    type: { type: "string", enum: SETTING_TYPES },
+    value: settingValueSchema,
+    config: configSchema,
+    isPublic: { type: "boolean" },
+    sortOrder: { type: "integer" },
+  },
+} as const;
+
+export const updateSettingBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    group: { type: "string", pattern: KEY },
+    label: { type: "string", minLength: 1, maxLength: 120 },
+    type: { type: "string", enum: SETTING_TYPES },
+    value: settingValueSchema,
+    config: configSchema,
+    isPublic: { type: "boolean" },
+    sortOrder: { type: "integer" },
+  },
+} as const;
+
+/** 422 body carrying the per-field error map (Fastify would otherwise strip `fields`). */
+export const keyParamsSchema = {
+  type: "object",
+  required: ["key"],
+  properties: { key: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+export const listSettingsQuerySchema = {
+  type: "object",
+  properties: {
+    ...settingListContract.queryProperties,
+    group: { type: "string" },
+    ...paginationQueryProperties,
+  },
+  additionalProperties: false,
+} as const;
+
+// --- the public bootstrap (M23 T23.5, closed for #922) ----------------------
+
+/**
+ * `GET /config` — the storefront's boot call.
+ *
+ * 🔴 Two things were true here at once and neither was visible: the root was
+ * `additionalProperties: true`, and the handler sent a PRE-SERIALISED string,
+ * which makes Fastify skip the serialiser altogether. So the declared schema
+ * was not filtering this response and could not have been — an open root that
+ * would have made no difference had it been closed. The handler now sends the
+ * object; the ETag is still a hash of `JSON.stringify(config)`, which remains a
+ * deterministic function of the config and therefore a valid validator.
+ *
+ * `settings` stays open two levels down, and legitimately: a white-label
+ * instance defines its own setting groups and keys, so there is no key set to
+ * pin. Everything ABOVE it is fixed by `PublicConfig` and is pinned here.
+ */
+/**
+ * group → key → value, for a public read (#1096). A white-label instance
+ * defines its own groups and keys, so the KEYS are free; each value is a
+ * setting value, and says so.
+ */
+export const publicSettingsMapSchema = {
+  type: "object",
+  additionalProperties: { type: "object", additionalProperties: settingValueSchema },
+} as const;
+
+export const publicConfigResponseSchema = {
+  type: "object",
+  required: ["features", "branding", "commerce", "settings", "client", "maintenance"],
+  properties: {
+    features: { type: "array", items: { type: "string" } },
+    client: {
+      type: ["object", "null"],
+      required: ["id", "minimumVersion", "recommendedVersion", "storeUrl"],
+      additionalProperties: false,
+      description:
+        "What the instance says about the client named in `X-Client-Id`: below `minimumVersion` " +
+        "every other route answers 426 `client.upgrade_required`; below `recommendedVersion` the " +
+        "client may suggest an update. `null` when the request named no client or one the " +
+        "instance has no line for.",
+      properties: {
+        id: { type: "string" },
+        minimumVersion: { type: ["string", "null"] },
+        recommendedVersion: { type: ["string", "null"] },
+        storeUrl: { type: ["string", "null"] },
+      },
+    },
+    maintenance: {
+      type: ["object", "null"],
+      required: ["message"],
+      additionalProperties: false,
+      description: "A notice the operator set for every client, when there is one.",
+      properties: { message: { type: "string" } },
+    },
+    branding: {
+      type: "object",
+      required: [
+        "siteTitle",
+        "logo",
+        "favicon",
+        "primaryColor",
+        "secondaryColor",
+        "fontFamily",
+        "defaultLocale",
+        "textDirection",
+      ],
+      properties: {
+        siteTitle: settingValueSchema,
+        logo: settingValueSchema,
+        favicon: settingValueSchema,
+        primaryColor: settingValueSchema,
+        secondaryColor: settingValueSchema,
+        fontFamily: settingValueSchema,
+        defaultLocale: settingValueSchema,
+        textDirection: settingValueSchema,
+      },
+    },
+    commerce: {
+      type: "object",
+      required: ["defaultCurrency", "currencies"],
+      properties: {
+        defaultCurrency: { type: ["string", "null"] },
+        currencies: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["code", "name", "symbol", "minorUnit", "symbolPosition"],
+            properties: {
+              code: { type: "string" },
+              name: { type: "string" },
+              symbol: { type: "string" },
+              minorUnit: { type: "integer" },
+              symbolPosition: { type: "string", enum: ["BEFORE", "AFTER"] },
+            },
+          },
+        },
+      },
+    },
+    settings: publicSettingsMapSchema,
+  },
+} as const;

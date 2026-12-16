@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/notifications/deliveries/",
+  "tier": 4,
+  "p50": 13,
+  "p90": 16,
+  "p95": 18,
+  "p99": 20,
+  "mean": 13.56,
+  "rps": 710.9,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "6cc03dfe2",
+  "date": "2026-12-01T13:28:35.262Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2009,
+      "entry": 4045,
+      "order": 6000
+    }
+  },
+  "note": "over 54006 notificationDelivery rows; 10 connections; as admin"
+}

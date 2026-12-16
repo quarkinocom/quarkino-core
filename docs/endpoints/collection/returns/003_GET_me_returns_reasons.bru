@@ -1,0 +1,20 @@
+meta {
+  name: The reasons a return may be raised under
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/me/returns/reasons
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/returns/reasons
+  Tier: authenticated-read · Auth: user
+}

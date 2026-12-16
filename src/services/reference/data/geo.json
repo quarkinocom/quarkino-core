@@ -1,0 +1,6760 @@
+{
+  "provenance": {
+    "generatedBy": "scripts/geo/build-geo-seed.mjs",
+    "retrieved": "2026-09-06",
+    "sources": [
+      {
+        "name": "countries-list",
+        "version": "3.4.1",
+        "license": "MIT",
+        "licenseFile": "node_modules/countries-list/LICENSE",
+        "url": "https://github.com/annexare/Countries",
+        "provides": "continents; ISO 3166-1 alpha-2 countries with their continent"
+      },
+      {
+        "name": "country-region-data",
+        "version": "4.1.0",
+        "license": "MIT",
+        "licenseFile": "node_modules/country-region-data/LICENSE.txt",
+        "url": "https://github.com/country-regions/country-region-data",
+        "provides": "first-level subdivisions with their ISO 3166-2 sub-parts"
+      }
+    ],
+    "subdivisionFootprint": [
+      "AT",
+      "BE",
+      "BG",
+      "HR",
+      "CY",
+      "CZ",
+      "DK",
+      "EE",
+      "FI",
+      "FR",
+      "DE",
+      "GR",
+      "HU",
+      "IE",
+      "IT",
+      "LV",
+      "LT",
+      "LU",
+      "MT",
+      "NL",
+      "PL",
+      "PT",
+      "RO",
+      "SK",
+      "SI",
+      "ES",
+      "SE",
+      "GB",
+      "CH",
+      "NO",
+      "US",
+      "CA",
+      "AE",
+      "TR",
+      "IR"
+    ]
+  },
+  "continents": [
+    {
+      "code": "AF",
+      "name": "Africa"
+    },
+    {
+      "code": "AN",
+      "name": "Antarctica"
+    },
+    {
+      "code": "AS",
+      "name": "Asia"
+    },
+    {
+      "code": "EU",
+      "name": "Europe"
+    },
+    {
+      "code": "NA",
+      "name": "North America"
+    },
+    {
+      "code": "OC",
+      "name": "Oceania"
+    },
+    {
+      "code": "SA",
+      "name": "South America"
+    }
+  ],
+  "countries": [
+    {
+      "code": "AC",
+      "name": "Ascension Island",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "AD",
+      "name": "Andorra",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "AE",
+      "name": "United Arab Emirates",
+      "continent": "AS",
+      "subdivisions": [
+        {
+          "name": "Ajman",
+          "isoCode": "AE-AJ"
+        },
+        {
+          "name": "Abu Dhabi",
+          "isoCode": "AE-AZ"
+        },
+        {
+          "name": "Dubai",
+          "isoCode": "AE-DU"
+        },
+        {
+          "name": "Fujairah",
+          "isoCode": "AE-FU"
+        },
+        {
+          "name": "Ras al Khaimah",
+          "isoCode": "AE-RK"
+        },
+        {
+          "name": "Sharjah",
+          "isoCode": "AE-SH"
+        },
+        {
+          "name": "Umm Al Quwain",
+          "isoCode": "AE-UQ"
+        }
+      ]
+    },
+    {
+      "code": "AF",
+      "name": "Afghanistan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "AG",
+      "name": "Antigua and Barbuda",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "AI",
+      "name": "Anguilla",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "AL",
+      "name": "Albania",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "AM",
+      "name": "Armenia",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "AO",
+      "name": "Angola",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "AQ",
+      "name": "Antarctica",
+      "continent": "AN",
+      "subdivisions": []
+    },
+    {
+      "code": "AR",
+      "name": "Argentina",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "AS",
+      "name": "American Samoa",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "AT",
+      "name": "Austria",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Burgenland",
+          "isoCode": "AT-1"
+        },
+        {
+          "name": "Kärnten",
+          "isoCode": "AT-2"
+        },
+        {
+          "name": "Niederösterreich",
+          "isoCode": "AT-3"
+        },
+        {
+          "name": "Oberösterreich",
+          "isoCode": "AT-4"
+        },
+        {
+          "name": "Salzburg",
+          "isoCode": "AT-5"
+        },
+        {
+          "name": "Steiermark",
+          "isoCode": "AT-6"
+        },
+        {
+          "name": "Tirol",
+          "isoCode": "AT-7"
+        },
+        {
+          "name": "Vorarlberg",
+          "isoCode": "AT-8"
+        },
+        {
+          "name": "Wien",
+          "isoCode": "AT-9"
+        }
+      ]
+    },
+    {
+      "code": "AU",
+      "name": "Australia",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "AW",
+      "name": "Aruba",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "AX",
+      "name": "Aland",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "AZ",
+      "name": "Azerbaijan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "BA",
+      "name": "Bosnia and Herzegovina",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "BB",
+      "name": "Barbados",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "BD",
+      "name": "Bangladesh",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "BE",
+      "name": "Belgium",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Brussels",
+          "isoCode": "BE-BRU"
+        },
+        {
+          "name": "Flanders",
+          "isoCode": "BE-VLG"
+        },
+        {
+          "name": "Wallonia",
+          "isoCode": "BE-WAL"
+        }
+      ]
+    },
+    {
+      "code": "BF",
+      "name": "Burkina Faso",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "BG",
+      "name": "Bulgaria",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Blagoevgrad",
+          "isoCode": "BG-01"
+        },
+        {
+          "name": "Burgas",
+          "isoCode": "BG-02"
+        },
+        {
+          "name": "Varna",
+          "isoCode": "BG-03"
+        },
+        {
+          "name": "Veliko Turnovo",
+          "isoCode": "BG-04"
+        },
+        {
+          "name": "Vidin",
+          "isoCode": "BG-05"
+        },
+        {
+          "name": "Vraca",
+          "isoCode": "BG-06"
+        },
+        {
+          "name": "Gabrovo",
+          "isoCode": "BG-07"
+        },
+        {
+          "name": "Dobrich",
+          "isoCode": "BG-08"
+        },
+        {
+          "name": "Kurdzhali",
+          "isoCode": "BG-09"
+        },
+        {
+          "name": "Kjustendil",
+          "isoCode": "BG-10"
+        },
+        {
+          "name": "Lovech",
+          "isoCode": "BG-11"
+        },
+        {
+          "name": "Montana",
+          "isoCode": "BG-12"
+        },
+        {
+          "name": "Pazardzhik",
+          "isoCode": "BG-13"
+        },
+        {
+          "name": "Pernik",
+          "isoCode": "BG-14"
+        },
+        {
+          "name": "Pleven",
+          "isoCode": "BG-15"
+        },
+        {
+          "name": "Plovdiv",
+          "isoCode": "BG-16"
+        },
+        {
+          "name": "Razgrad",
+          "isoCode": "BG-17"
+        },
+        {
+          "name": "Ruse",
+          "isoCode": "BG-18"
+        },
+        {
+          "name": "Silistra",
+          "isoCode": "BG-19"
+        },
+        {
+          "name": "Sliven",
+          "isoCode": "BG-20"
+        },
+        {
+          "name": "Smoljan",
+          "isoCode": "BG-21"
+        },
+        {
+          "name": "Sofija-Grad",
+          "isoCode": "BG-22"
+        },
+        {
+          "name": "Sofija",
+          "isoCode": "BG-23"
+        },
+        {
+          "name": "Stara Zagora",
+          "isoCode": "BG-24"
+        },
+        {
+          "name": "Turgovishhe",
+          "isoCode": "BG-25"
+        },
+        {
+          "name": "Khaskovo",
+          "isoCode": "BG-26"
+        },
+        {
+          "name": "Shumen",
+          "isoCode": "BG-27"
+        },
+        {
+          "name": "Jambol",
+          "isoCode": "BG-28"
+        }
+      ]
+    },
+    {
+      "code": "BH",
+      "name": "Bahrain",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "BI",
+      "name": "Burundi",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "BJ",
+      "name": "Benin",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "BL",
+      "name": "Saint Barthelemy",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "BM",
+      "name": "Bermuda",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "BN",
+      "name": "Brunei",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "BO",
+      "name": "Bolivia",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "BQ",
+      "name": "Bonaire",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "BR",
+      "name": "Brazil",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "BS",
+      "name": "Bahamas",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "BT",
+      "name": "Bhutan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "BV",
+      "name": "Bouvet Island",
+      "continent": "AN",
+      "subdivisions": []
+    },
+    {
+      "code": "BW",
+      "name": "Botswana",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "BY",
+      "name": "Belarus",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "BZ",
+      "name": "Belize",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "CA",
+      "name": "Canada",
+      "continent": "NA",
+      "subdivisions": [
+        {
+          "name": "Alberta",
+          "isoCode": "CA-AB"
+        },
+        {
+          "name": "British Columbia",
+          "isoCode": "CA-BC"
+        },
+        {
+          "name": "Manitoba",
+          "isoCode": "CA-MB"
+        },
+        {
+          "name": "New Brunswick",
+          "isoCode": "CA-NB"
+        },
+        {
+          "name": "Newfoundland and Labrador",
+          "isoCode": "CA-NL"
+        },
+        {
+          "name": "Nova Scotia",
+          "isoCode": "CA-NS"
+        },
+        {
+          "name": "Northwest Territories",
+          "isoCode": "CA-NT"
+        },
+        {
+          "name": "Nunavut",
+          "isoCode": "CA-NU"
+        },
+        {
+          "name": "Ontario",
+          "isoCode": "CA-ON"
+        },
+        {
+          "name": "Prince Edward Island",
+          "isoCode": "CA-PE"
+        },
+        {
+          "name": "Quebec",
+          "isoCode": "CA-QC"
+        },
+        {
+          "name": "Saskatchewan",
+          "isoCode": "CA-SK"
+        },
+        {
+          "name": "Yukon",
+          "isoCode": "CA-YT"
+        }
+      ]
+    },
+    {
+      "code": "CC",
+      "name": "Cocos (Keeling) Islands",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "CD",
+      "name": "Democratic Republic of the Congo",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "CF",
+      "name": "Central African Republic",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "CG",
+      "name": "Republic of the Congo",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "CH",
+      "name": "Switzerland",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Aargau",
+          "isoCode": "CH-AG"
+        },
+        {
+          "name": "Appenzell Innerhoden",
+          "isoCode": "CH-AI"
+        },
+        {
+          "name": "Appenzell Ausserrhoden",
+          "isoCode": "CH-AR"
+        },
+        {
+          "name": "Bern",
+          "isoCode": "CH-BE"
+        },
+        {
+          "name": "Basel-Landschaft",
+          "isoCode": "CH-BL"
+        },
+        {
+          "name": "Basel-Stadt",
+          "isoCode": "CH-BS"
+        },
+        {
+          "name": "Fribourg",
+          "isoCode": "CH-FR"
+        },
+        {
+          "name": "Genève",
+          "isoCode": "CH-GE"
+        },
+        {
+          "name": "Glarus",
+          "isoCode": "CH-GL"
+        },
+        {
+          "name": "Graubünden",
+          "isoCode": "CH-GR"
+        },
+        {
+          "name": "Jura",
+          "isoCode": "CH-JU"
+        },
+        {
+          "name": "Luzern",
+          "isoCode": "CH-LU"
+        },
+        {
+          "name": "Neuchâtel",
+          "isoCode": "CH-NE"
+        },
+        {
+          "name": "Nidwalden",
+          "isoCode": "CH-NW"
+        },
+        {
+          "name": "Obwalden",
+          "isoCode": "CH-OW"
+        },
+        {
+          "name": "Sankt Gallen",
+          "isoCode": "CH-SG"
+        },
+        {
+          "name": "Schaffhausen",
+          "isoCode": "CH-SH"
+        },
+        {
+          "name": "Solothurn",
+          "isoCode": "CH-SO"
+        },
+        {
+          "name": "Schwyz",
+          "isoCode": "CH-SZ"
+        },
+        {
+          "name": "Thurgau",
+          "isoCode": "CH-TG"
+        },
+        {
+          "name": "Ticino",
+          "isoCode": "CH-TI"
+        },
+        {
+          "name": "Uri",
+          "isoCode": "CH-UR"
+        },
+        {
+          "name": "Vaud",
+          "isoCode": "CH-VD"
+        },
+        {
+          "name": "Valais",
+          "isoCode": "CH-VS"
+        },
+        {
+          "name": "Zug",
+          "isoCode": "CH-ZG"
+        },
+        {
+          "name": "Zürich",
+          "isoCode": "CH-ZH"
+        }
+      ]
+    },
+    {
+      "code": "CI",
+      "name": "Ivory Coast",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "CK",
+      "name": "Cook Islands",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "CL",
+      "name": "Chile",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "CM",
+      "name": "Cameroon",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "CN",
+      "name": "China",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "CO",
+      "name": "Colombia",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "CR",
+      "name": "Costa Rica",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "CU",
+      "name": "Cuba",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "CV",
+      "name": "Cabo Verde",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "CW",
+      "name": "Curacao",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "CX",
+      "name": "Christmas Island",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "CY",
+      "name": "Cyprus",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Lefkosia",
+          "isoCode": "CY-01"
+        },
+        {
+          "name": "Lemesos",
+          "isoCode": "CY-02"
+        },
+        {
+          "name": "Larnaka",
+          "isoCode": "CY-03"
+        },
+        {
+          "name": "Ammochostos",
+          "isoCode": "CY-04"
+        },
+        {
+          "name": "Pafos",
+          "isoCode": "CY-05"
+        },
+        {
+          "name": "Keryneia",
+          "isoCode": "CY-06"
+        }
+      ]
+    },
+    {
+      "code": "CZ",
+      "name": "Czechia",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Hlavní město Praha",
+          "isoCode": "CZ-10"
+        },
+        {
+          "name": "Středočeský kraj",
+          "isoCode": "CZ-20"
+        },
+        {
+          "name": "Jihočeský kraj",
+          "isoCode": "CZ-31"
+        },
+        {
+          "name": "Plzeňský kraj",
+          "isoCode": "CZ-32"
+        },
+        {
+          "name": "Karlovarský kraj",
+          "isoCode": "CZ-41"
+        },
+        {
+          "name": "Ústecký kraj",
+          "isoCode": "CZ-42"
+        },
+        {
+          "name": "Liberecký kraj",
+          "isoCode": "CZ-51"
+        },
+        {
+          "name": "Královéhradecký kraj",
+          "isoCode": "CZ-52"
+        },
+        {
+          "name": "Pardubický kraj",
+          "isoCode": "CZ-53"
+        },
+        {
+          "name": "Vysočina",
+          "isoCode": "CZ-63"
+        },
+        {
+          "name": "Jihomoravský kraj",
+          "isoCode": "CZ-64"
+        },
+        {
+          "name": "Olomoucký kraj",
+          "isoCode": "CZ-71"
+        },
+        {
+          "name": "Zlínský kraj",
+          "isoCode": "CZ-72"
+        },
+        {
+          "name": "Moravskoslezský kraj",
+          "isoCode": "CZ-80"
+        }
+      ]
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Brandenburg",
+          "isoCode": "DE-BB"
+        },
+        {
+          "name": "Berlin",
+          "isoCode": "DE-BE"
+        },
+        {
+          "name": "Baden-Württemberg",
+          "isoCode": "DE-BW"
+        },
+        {
+          "name": "Bayern",
+          "isoCode": "DE-BY"
+        },
+        {
+          "name": "Bremen",
+          "isoCode": "DE-HB"
+        },
+        {
+          "name": "Hessen",
+          "isoCode": "DE-HE"
+        },
+        {
+          "name": "Hamburg",
+          "isoCode": "DE-HH"
+        },
+        {
+          "name": "Mecklenburg-Vorpommern",
+          "isoCode": "DE-MV"
+        },
+        {
+          "name": "Niedersachsen",
+          "isoCode": "DE-NI"
+        },
+        {
+          "name": "Nordrhein-Westfalen",
+          "isoCode": "DE-NW"
+        },
+        {
+          "name": "Rheinland-Pfalz",
+          "isoCode": "DE-RP"
+        },
+        {
+          "name": "Schleswig-Holstein",
+          "isoCode": "DE-SH"
+        },
+        {
+          "name": "Saarland",
+          "isoCode": "DE-SL"
+        },
+        {
+          "name": "Sachsen",
+          "isoCode": "DE-SN"
+        },
+        {
+          "name": "Sachsen-Anhalt",
+          "isoCode": "DE-ST"
+        },
+        {
+          "name": "Thüringen",
+          "isoCode": "DE-TH"
+        }
+      ]
+    },
+    {
+      "code": "DJ",
+      "name": "Djibouti",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "DK",
+      "name": "Denmark",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Nordjylland",
+          "isoCode": "DK-DK-81"
+        },
+        {
+          "name": "Midtjylland",
+          "isoCode": "DK-DK-82"
+        },
+        {
+          "name": "Syddanmark",
+          "isoCode": "DK-DK-83"
+        },
+        {
+          "name": "Hovedstaden",
+          "isoCode": "DK-DK-84"
+        },
+        {
+          "name": "Sjælland",
+          "isoCode": "DK-DK-85"
+        }
+      ]
+    },
+    {
+      "code": "DM",
+      "name": "Dominica",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "DO",
+      "name": "Dominican Republic",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "DZ",
+      "name": "Algeria",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "EC",
+      "name": "Ecuador",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "EE",
+      "name": "Estonia",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Harjumaa (Tallinn)",
+          "isoCode": "EE-37"
+        },
+        {
+          "name": "Hiiumaa (Kardla)",
+          "isoCode": "EE-39"
+        },
+        {
+          "name": "Järvamaa (Paide)",
+          "isoCode": "EE-41"
+        },
+        {
+          "name": "Ida-Virumaa (Johvi)",
+          "isoCode": "EE-44"
+        },
+        {
+          "name": "Jõgevamaa (Jogeva)",
+          "isoCode": "EE-49"
+        },
+        {
+          "name": "Läänemaa",
+          "isoCode": "EE-57"
+        },
+        {
+          "name": "Lääne-Virumaa (Rakvere)",
+          "isoCode": "EE-59"
+        },
+        {
+          "name": "Põlvamaa (Polva)",
+          "isoCode": "EE-65"
+        },
+        {
+          "name": "Pärnumaa (Parnu)",
+          "isoCode": "EE-67"
+        },
+        {
+          "name": "Raplamaa (Rapla)",
+          "isoCode": "EE-70"
+        },
+        {
+          "name": "Saaremaa (Kuessaare)",
+          "isoCode": "EE-74"
+        },
+        {
+          "name": "Tartumaa (Tartu)",
+          "isoCode": "EE-78"
+        },
+        {
+          "name": "Valgamaa (Valga)",
+          "isoCode": "EE-82"
+        },
+        {
+          "name": "Viljandimaa (Viljandi)",
+          "isoCode": "EE-84"
+        },
+        {
+          "name": "Võrumaa (Voru)",
+          "isoCode": "EE-86"
+        }
+      ]
+    },
+    {
+      "code": "EG",
+      "name": "Egypt",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "EH",
+      "name": "Western Sahara",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "ER",
+      "name": "Eritrea",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Alicante",
+          "isoCode": "ES-A"
+        },
+        {
+          "name": "Albacete",
+          "isoCode": "ES-AB"
+        },
+        {
+          "name": "Almería",
+          "isoCode": "ES-AL"
+        },
+        {
+          "name": "Andalucìa",
+          "isoCode": "ES-AN"
+        },
+        {
+          "name": "Aragòn",
+          "isoCode": "ES-AR"
+        },
+        {
+          "name": "Ávila",
+          "isoCode": "ES-AV"
+        },
+        {
+          "name": "Barcelona",
+          "isoCode": "ES-B"
+        },
+        {
+          "name": "Badajoz",
+          "isoCode": "ES-BA"
+        },
+        {
+          "name": "Bizkaia",
+          "isoCode": "ES-BI"
+        },
+        {
+          "name": "Burgos",
+          "isoCode": "ES-BU"
+        },
+        {
+          "name": "A Coruña",
+          "isoCode": "ES-C"
+        },
+        {
+          "name": "Cádiz",
+          "isoCode": "ES-CA"
+        },
+        {
+          "name": "Cáceres",
+          "isoCode": "ES-CC"
+        },
+        {
+          "name": "Ceuta",
+          "isoCode": "ES-CE"
+        },
+        {
+          "name": "Canarias",
+          "isoCode": "ES-CN"
+        },
+        {
+          "name": "Córdoba",
+          "isoCode": "ES-CO"
+        },
+        {
+          "name": "Ciudad Real",
+          "isoCode": "ES-CR"
+        },
+        {
+          "name": "Castellón/Castelló",
+          "isoCode": "ES-CS"
+        },
+        {
+          "name": "Cuenca",
+          "isoCode": "ES-CU"
+        },
+        {
+          "name": "Las Palmas",
+          "isoCode": "ES-GC"
+        },
+        {
+          "name": "Girona",
+          "isoCode": "ES-GI"
+        },
+        {
+          "name": "Granada",
+          "isoCode": "ES-GR"
+        },
+        {
+          "name": "Guadalajara",
+          "isoCode": "ES-GU"
+        },
+        {
+          "name": "Huelva",
+          "isoCode": "ES-H"
+        },
+        {
+          "name": "Huesca",
+          "isoCode": "ES-HU"
+        },
+        {
+          "name": "Jaén",
+          "isoCode": "ES-J"
+        },
+        {
+          "name": "Lleida",
+          "isoCode": "ES-L"
+        },
+        {
+          "name": "León",
+          "isoCode": "ES-LE"
+        },
+        {
+          "name": "La Rioja",
+          "isoCode": "ES-LO"
+        },
+        {
+          "name": "Lugo",
+          "isoCode": "ES-LU"
+        },
+        {
+          "name": "Madrid",
+          "isoCode": "ES-M"
+        },
+        {
+          "name": "Málaga",
+          "isoCode": "ES-MA"
+        },
+        {
+          "name": "Melilla",
+          "isoCode": "ES-ML"
+        },
+        {
+          "name": "Murcia",
+          "isoCode": "ES-MU"
+        },
+        {
+          "name": "Navarra/Nafarroa",
+          "isoCode": "ES-NA"
+        },
+        {
+          "name": "Asturias",
+          "isoCode": "ES-O"
+        },
+        {
+          "name": "Ourense",
+          "isoCode": "ES-OR"
+        },
+        {
+          "name": "Palencia",
+          "isoCode": "ES-P"
+        },
+        {
+          "name": "Illes Balears",
+          "isoCode": "ES-PM"
+        },
+        {
+          "name": "Pontevedra",
+          "isoCode": "ES-PO"
+        },
+        {
+          "name": "Cantabria",
+          "isoCode": "ES-S"
+        },
+        {
+          "name": "Salamanca",
+          "isoCode": "ES-SA"
+        },
+        {
+          "name": "Sevilla",
+          "isoCode": "ES-SE"
+        },
+        {
+          "name": "Segovia",
+          "isoCode": "ES-SG"
+        },
+        {
+          "name": "Soria",
+          "isoCode": "ES-SO"
+        },
+        {
+          "name": "Gipuzkoa",
+          "isoCode": "ES-SS"
+        },
+        {
+          "name": "Tarragona",
+          "isoCode": "ES-T"
+        },
+        {
+          "name": "Teruel",
+          "isoCode": "ES-TE"
+        },
+        {
+          "name": "Santa Cruz de Tenerife",
+          "isoCode": "ES-TF"
+        },
+        {
+          "name": "Toledo",
+          "isoCode": "ES-TO"
+        },
+        {
+          "name": "Valencia/València",
+          "isoCode": "ES-V"
+        },
+        {
+          "name": "Valladolid",
+          "isoCode": "ES-VA"
+        },
+        {
+          "name": "Araba/Álava",
+          "isoCode": "ES-VI"
+        },
+        {
+          "name": "Zaragoza",
+          "isoCode": "ES-Z"
+        },
+        {
+          "name": "Zamora",
+          "isoCode": "ES-ZA"
+        }
+      ]
+    },
+    {
+      "code": "ET",
+      "name": "Ethiopia",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "FI",
+      "name": "Finland",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Ahvenanmaan maakunta",
+          "isoCode": "FI-FI-01"
+        },
+        {
+          "name": "Etelä-Karjala",
+          "isoCode": "FI-FI-02"
+        },
+        {
+          "name": "Etelä-Pohjanmaa",
+          "isoCode": "FI-FI-03"
+        },
+        {
+          "name": "Etelä-Savo",
+          "isoCode": "FI-FI-04"
+        },
+        {
+          "name": "Kainuu",
+          "isoCode": "FI-FI-05"
+        },
+        {
+          "name": "Kanta-Häme",
+          "isoCode": "FI-FI-06"
+        },
+        {
+          "name": "Keski-Pohjanmaa",
+          "isoCode": "FI-FI-07"
+        },
+        {
+          "name": "Keski-Suomi",
+          "isoCode": "FI-FI-08"
+        },
+        {
+          "name": "Kymenlaakso",
+          "isoCode": "FI-FI-09"
+        },
+        {
+          "name": "Lappi",
+          "isoCode": "FI-FI-10"
+        },
+        {
+          "name": "Pirkanmaa",
+          "isoCode": "FI-FI-11"
+        },
+        {
+          "name": "Pohjanmaa",
+          "isoCode": "FI-FI-12"
+        },
+        {
+          "name": "Pohjois-Karjala",
+          "isoCode": "FI-FI-13"
+        },
+        {
+          "name": "Pohjois-Pohjanmaa",
+          "isoCode": "FI-FI-14"
+        },
+        {
+          "name": "Pohjois-Savo",
+          "isoCode": "FI-FI-15"
+        },
+        {
+          "name": "Päijät-Häme",
+          "isoCode": "FI-FI-16"
+        },
+        {
+          "name": "Satakunta",
+          "isoCode": "FI-FI-17"
+        },
+        {
+          "name": "Uusimaa",
+          "isoCode": "FI-FI-18"
+        },
+        {
+          "name": "Varsinais-Suomi",
+          "isoCode": "FI-FI-19"
+        }
+      ]
+    },
+    {
+      "code": "FJ",
+      "name": "Fiji",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "FK",
+      "name": "Falkland Islands",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "FM",
+      "name": "Micronesia",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "FO",
+      "name": "Faroe Islands",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Auvergne-Rhône-Alpes",
+          "isoCode": "FR-ARA"
+        },
+        {
+          "name": "Bourgogne-Franche-Comté",
+          "isoCode": "FR-BFC"
+        },
+        {
+          "name": "Saint Barthélemy",
+          "isoCode": "FR-BL"
+        },
+        {
+          "name": "Bretagne",
+          "isoCode": "FR-BRE"
+        },
+        {
+          "name": "Corse",
+          "isoCode": "FR-COR"
+        },
+        {
+          "name": "Clipperton",
+          "isoCode": "FR-CP"
+        },
+        {
+          "name": "Centre-Val de Loire",
+          "isoCode": "FR-CVL"
+        },
+        {
+          "name": "Grand Est",
+          "isoCode": "FR-GES"
+        },
+        {
+          "name": "Guyane",
+          "isoCode": "FR-GF"
+        },
+        {
+          "name": "Guadeloupe",
+          "isoCode": "FR-GP"
+        },
+        {
+          "name": "Hauts-de-France",
+          "isoCode": "FR-HDF"
+        },
+        {
+          "name": "Île-de-France",
+          "isoCode": "FR-IDF"
+        },
+        {
+          "name": "Saint Martin",
+          "isoCode": "FR-MF"
+        },
+        {
+          "name": "Martinique",
+          "isoCode": "FR-MQ"
+        },
+        {
+          "name": "Nouvelle-Aquitaine",
+          "isoCode": "FR-NAQ"
+        },
+        {
+          "name": "Nouvelle-Calédonie",
+          "isoCode": "FR-NC"
+        },
+        {
+          "name": "Normandie",
+          "isoCode": "FR-NOR"
+        },
+        {
+          "name": "Occitanie",
+          "isoCode": "FR-OCC"
+        },
+        {
+          "name": "Provence-Alpes-Côte d'Azur",
+          "isoCode": "FR-PAC"
+        },
+        {
+          "name": "Pays de la Loire",
+          "isoCode": "FR-PDL"
+        },
+        {
+          "name": "Polynésie",
+          "isoCode": "FR-PF"
+        },
+        {
+          "name": "Saint-Pierre-et-Miquelon",
+          "isoCode": "FR-PM"
+        },
+        {
+          "name": "Réunion",
+          "isoCode": "FR-RE"
+        },
+        {
+          "name": "Terres Australes Françaises",
+          "isoCode": "FR-TF"
+        },
+        {
+          "name": "Wallis-et-Futuna",
+          "isoCode": "FR-WF"
+        },
+        {
+          "name": "Mayotte",
+          "isoCode": "FR-YT"
+        }
+      ]
+    },
+    {
+      "code": "GA",
+      "name": "Gabon",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "GB",
+      "name": "United Kingdom",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Armagh City, Banbridge and Craigavon",
+          "isoCode": "GB-ABC"
+        },
+        {
+          "name": "Aberdeenshire",
+          "isoCode": "GB-ABD"
+        },
+        {
+          "name": "Aberdeen City",
+          "isoCode": "GB-ABE"
+        },
+        {
+          "name": "Argyll and Bute",
+          "isoCode": "GB-AGB"
+        },
+        {
+          "name": "Isle of Anglesey",
+          "isoCode": "GB-AGY"
+        },
+        {
+          "name": "Ards and North Down",
+          "isoCode": "GB-AND"
+        },
+        {
+          "name": "Antrim and Newtownabbey",
+          "isoCode": "GB-ANN"
+        },
+        {
+          "name": "Angus",
+          "isoCode": "GB-ANS"
+        },
+        {
+          "name": "Bath and North East Somerset",
+          "isoCode": "GB-BAS"
+        },
+        {
+          "name": "Blackburn with Darwen",
+          "isoCode": "GB-BBD"
+        },
+        {
+          "name": "Bournemouth, Christchurch and Poole",
+          "isoCode": "GB-BCP"
+        },
+        {
+          "name": "Bedford",
+          "isoCode": "GB-BDF"
+        },
+        {
+          "name": "Barking and Dagenham",
+          "isoCode": "GB-BDG"
+        },
+        {
+          "name": "Brent",
+          "isoCode": "GB-BEN"
+        },
+        {
+          "name": "Bexley",
+          "isoCode": "GB-BEX"
+        },
+        {
+          "name": "Belfast City",
+          "isoCode": "GB-BFS"
+        },
+        {
+          "name": "Bridgend",
+          "isoCode": "GB-BGE"
+        },
+        {
+          "name": "Blaenau Gwent",
+          "isoCode": "GB-BGW"
+        },
+        {
+          "name": "Birmingham",
+          "isoCode": "GB-BIR"
+        },
+        {
+          "name": "Buckinghamshire",
+          "isoCode": "GB-BKM"
+        },
+        {
+          "name": "Barnet",
+          "isoCode": "GB-BNE"
+        },
+        {
+          "name": "Brighton and Hove",
+          "isoCode": "GB-BNH"
+        },
+        {
+          "name": "Barnsley",
+          "isoCode": "GB-BNS"
+        },
+        {
+          "name": "Bolton",
+          "isoCode": "GB-BOL"
+        },
+        {
+          "name": "Blackpool",
+          "isoCode": "GB-BPL"
+        },
+        {
+          "name": "Bracknell Forest",
+          "isoCode": "GB-BRC"
+        },
+        {
+          "name": "Bradford",
+          "isoCode": "GB-BRD"
+        },
+        {
+          "name": "Berkshire",
+          "isoCode": "GB-BRK"
+        },
+        {
+          "name": "Bromley",
+          "isoCode": "GB-BRY"
+        },
+        {
+          "name": "Bristol, City of",
+          "isoCode": "GB-BST"
+        },
+        {
+          "name": "Bury",
+          "isoCode": "GB-BUR"
+        },
+        {
+          "name": "Cambridgeshire",
+          "isoCode": "GB-CAM"
+        },
+        {
+          "name": "Caerphilly",
+          "isoCode": "GB-CAY"
+        },
+        {
+          "name": "Central Bedfordshire",
+          "isoCode": "GB-CBF"
+        },
+        {
+          "name": "Causeway Coast and Glens",
+          "isoCode": "GB-CCG"
+        },
+        {
+          "name": "Ceredigion",
+          "isoCode": "GB-CGN"
+        },
+        {
+          "name": "Cheshire East",
+          "isoCode": "GB-CHE"
+        },
+        {
+          "name": "Cheshire West and Chester",
+          "isoCode": "GB-CHW"
+        },
+        {
+          "name": "Calderdale",
+          "isoCode": "GB-CLD"
+        },
+        {
+          "name": "Clackmannanshire",
+          "isoCode": "GB-CLK"
+        },
+        {
+          "name": "Cumbria",
+          "isoCode": "GB-CMA"
+        },
+        {
+          "name": "Camden",
+          "isoCode": "GB-CMD"
+        },
+        {
+          "name": "Carmarthenshire",
+          "isoCode": "GB-CMN"
+        },
+        {
+          "name": "Cornwall",
+          "isoCode": "GB-CON"
+        },
+        {
+          "name": "Coventry",
+          "isoCode": "GB-COV"
+        },
+        {
+          "name": "Cardiff",
+          "isoCode": "GB-CRF"
+        },
+        {
+          "name": "Croydon",
+          "isoCode": "GB-CRY"
+        },
+        {
+          "name": "Conwy",
+          "isoCode": "GB-CWY"
+        },
+        {
+          "name": "Darlington",
+          "isoCode": "GB-DAL"
+        },
+        {
+          "name": "Derbyshire",
+          "isoCode": "GB-DBY"
+        },
+        {
+          "name": "Denbighshire",
+          "isoCode": "GB-DEN"
+        },
+        {
+          "name": "Derby",
+          "isoCode": "GB-DER"
+        },
+        {
+          "name": "Devon",
+          "isoCode": "GB-DEV"
+        },
+        {
+          "name": "Dumfries and Galloway",
+          "isoCode": "GB-DGY"
+        },
+        {
+          "name": "Doncaster",
+          "isoCode": "GB-DNC"
+        },
+        {
+          "name": "Dundee City",
+          "isoCode": "GB-DND"
+        },
+        {
+          "name": "Dorset",
+          "isoCode": "GB-DOR"
+        },
+        {
+          "name": "Derry and Strabane",
+          "isoCode": "GB-DRS"
+        },
+        {
+          "name": "Dudley",
+          "isoCode": "GB-DUD"
+        },
+        {
+          "name": "Durham, County",
+          "isoCode": "GB-DUR"
+        },
+        {
+          "name": "Ealing",
+          "isoCode": "GB-EAL"
+        },
+        {
+          "name": "East Ayrshire",
+          "isoCode": "GB-EAY"
+        },
+        {
+          "name": "Edinburgh, City of",
+          "isoCode": "GB-EDH"
+        },
+        {
+          "name": "East Dunbartonshire",
+          "isoCode": "GB-EDU"
+        },
+        {
+          "name": "East Lothian",
+          "isoCode": "GB-ELN"
+        },
+        {
+          "name": "Eilean Siar",
+          "isoCode": "GB-ELS"
+        },
+        {
+          "name": "Enfield",
+          "isoCode": "GB-ENF"
+        },
+        {
+          "name": "East Renfrewshire",
+          "isoCode": "GB-ERW"
+        },
+        {
+          "name": "East Riding of Yorkshire",
+          "isoCode": "GB-ERY"
+        },
+        {
+          "name": "Essex",
+          "isoCode": "GB-ESS"
+        },
+        {
+          "name": "East Sussex",
+          "isoCode": "GB-ESX"
+        },
+        {
+          "name": "Falkirk",
+          "isoCode": "GB-FAL"
+        },
+        {
+          "name": "Fife",
+          "isoCode": "GB-FIF"
+        },
+        {
+          "name": "Flintshire",
+          "isoCode": "GB-FLN"
+        },
+        {
+          "name": "Fermanagh and Omagh",
+          "isoCode": "GB-FMO"
+        },
+        {
+          "name": "Gateshead",
+          "isoCode": "GB-GAT"
+        },
+        {
+          "name": "Glasgow City",
+          "isoCode": "GB-GLG"
+        },
+        {
+          "name": "Gloucestershire",
+          "isoCode": "GB-GLS"
+        },
+        {
+          "name": "Greenwich",
+          "isoCode": "GB-GRE"
+        },
+        {
+          "name": "Gwynedd",
+          "isoCode": "GB-GWN"
+        },
+        {
+          "name": "Halton",
+          "isoCode": "GB-HAL"
+        },
+        {
+          "name": "Hampshire",
+          "isoCode": "GB-HAM"
+        },
+        {
+          "name": "Havering",
+          "isoCode": "GB-HAV"
+        },
+        {
+          "name": "Hackney",
+          "isoCode": "GB-HCK"
+        },
+        {
+          "name": "Herefordshire",
+          "isoCode": "GB-HEF"
+        },
+        {
+          "name": "Hillingdon",
+          "isoCode": "GB-HIL"
+        },
+        {
+          "name": "Highland",
+          "isoCode": "GB-HLD"
+        },
+        {
+          "name": "Hammersmith and Fulham",
+          "isoCode": "GB-HMF"
+        },
+        {
+          "name": "Hounslow",
+          "isoCode": "GB-HNS"
+        },
+        {
+          "name": "Hartlepool",
+          "isoCode": "GB-HPL"
+        },
+        {
+          "name": "Hertfordshire",
+          "isoCode": "GB-HRT"
+        },
+        {
+          "name": "Harrow",
+          "isoCode": "GB-HRW"
+        },
+        {
+          "name": "Haringey",
+          "isoCode": "GB-HRY"
+        },
+        {
+          "name": "Isles of Scilly",
+          "isoCode": "GB-IOS"
+        },
+        {
+          "name": "Isle of Wight",
+          "isoCode": "GB-IOW"
+        },
+        {
+          "name": "Islington",
+          "isoCode": "GB-ISL"
+        },
+        {
+          "name": "Inverclyde",
+          "isoCode": "GB-IVC"
+        },
+        {
+          "name": "Kensington and Chelsea",
+          "isoCode": "GB-KEC"
+        },
+        {
+          "name": "Kent",
+          "isoCode": "GB-KEN"
+        },
+        {
+          "name": "Kingston upon Hull",
+          "isoCode": "GB-KHL"
+        },
+        {
+          "name": "Kirklees",
+          "isoCode": "GB-KIR"
+        },
+        {
+          "name": "Kingston upon Thames",
+          "isoCode": "GB-KTT"
+        },
+        {
+          "name": "Knowsley",
+          "isoCode": "GB-KWL"
+        },
+        {
+          "name": "Lancashire",
+          "isoCode": "GB-LAN"
+        },
+        {
+          "name": "Lisburn and Castlereagh",
+          "isoCode": "GB-LBC"
+        },
+        {
+          "name": "Lambeth",
+          "isoCode": "GB-LBH"
+        },
+        {
+          "name": "Leicester",
+          "isoCode": "GB-LCE"
+        },
+        {
+          "name": "Leeds",
+          "isoCode": "GB-LDS"
+        },
+        {
+          "name": "Leicestershire",
+          "isoCode": "GB-LEC"
+        },
+        {
+          "name": "Lewisham",
+          "isoCode": "GB-LEW"
+        },
+        {
+          "name": "Lincolnshire",
+          "isoCode": "GB-LIN"
+        },
+        {
+          "name": "Liverpool",
+          "isoCode": "GB-LIV"
+        },
+        {
+          "name": "London",
+          "isoCode": "GB-LND"
+        },
+        {
+          "name": "Luton",
+          "isoCode": "GB-LUT"
+        },
+        {
+          "name": "Manchester",
+          "isoCode": "GB-MAN"
+        },
+        {
+          "name": "Middlesbrough",
+          "isoCode": "GB-MDB"
+        },
+        {
+          "name": "Medway",
+          "isoCode": "GB-MDW"
+        },
+        {
+          "name": "Mid and East Antrim",
+          "isoCode": "GB-MEA"
+        },
+        {
+          "name": "Milton Keynes",
+          "isoCode": "GB-MIK"
+        },
+        {
+          "name": "Midlothian",
+          "isoCode": "GB-MLN"
+        },
+        {
+          "name": "Monmouthshire",
+          "isoCode": "GB-MON"
+        },
+        {
+          "name": "Merton",
+          "isoCode": "GB-MRT"
+        },
+        {
+          "name": "Moray",
+          "isoCode": "GB-MRY"
+        },
+        {
+          "name": "Merthyr Tydfil",
+          "isoCode": "GB-MTY"
+        },
+        {
+          "name": "Mid-Ulster",
+          "isoCode": "GB-MUL"
+        },
+        {
+          "name": "North Ayrshire",
+          "isoCode": "GB-NAY"
+        },
+        {
+          "name": "Northumberland",
+          "isoCode": "GB-NBL"
+        },
+        {
+          "name": "North East Lincolnshire",
+          "isoCode": "GB-NEL"
+        },
+        {
+          "name": "Newcastle upon Tyne",
+          "isoCode": "GB-NET"
+        },
+        {
+          "name": "Norfolk",
+          "isoCode": "GB-NFK"
+        },
+        {
+          "name": "Nottingham",
+          "isoCode": "GB-NGM"
+        },
+        {
+          "name": "North Lanarkshire",
+          "isoCode": "GB-NLK"
+        },
+        {
+          "name": "North Lincolnshire",
+          "isoCode": "GB-NLN"
+        },
+        {
+          "name": "Newry, Mourne and Down",
+          "isoCode": "GB-NMD"
+        },
+        {
+          "name": "North Somerset",
+          "isoCode": "GB-NSM"
+        },
+        {
+          "name": "Northamptonshire",
+          "isoCode": "GB-NTH"
+        },
+        {
+          "name": "Neath Port Talbot",
+          "isoCode": "GB-NTL"
+        },
+        {
+          "name": "Nottinghamshire",
+          "isoCode": "GB-NTT"
+        },
+        {
+          "name": "North Tyneside",
+          "isoCode": "GB-NTY"
+        },
+        {
+          "name": "Newham",
+          "isoCode": "GB-NWM"
+        },
+        {
+          "name": "Newport",
+          "isoCode": "GB-NWP"
+        },
+        {
+          "name": "North Yorkshire",
+          "isoCode": "GB-NYK"
+        },
+        {
+          "name": "Oldham",
+          "isoCode": "GB-OLD"
+        },
+        {
+          "name": "Orkney Islands",
+          "isoCode": "GB-ORK"
+        },
+        {
+          "name": "Oxfordshire",
+          "isoCode": "GB-OXF"
+        },
+        {
+          "name": "Pembrokeshire",
+          "isoCode": "GB-PEM"
+        },
+        {
+          "name": "Perth and Kinross",
+          "isoCode": "GB-PKN"
+        },
+        {
+          "name": "Plymouth",
+          "isoCode": "GB-PLY"
+        },
+        {
+          "name": "Portsmouth",
+          "isoCode": "GB-POR"
+        },
+        {
+          "name": "Powys",
+          "isoCode": "GB-POW"
+        },
+        {
+          "name": "Peterborough",
+          "isoCode": "GB-PTE"
+        },
+        {
+          "name": "Redcar and Cleveland",
+          "isoCode": "GB-RCC"
+        },
+        {
+          "name": "Rochdale",
+          "isoCode": "GB-RCH"
+        },
+        {
+          "name": "Rhondda Cynon Taff",
+          "isoCode": "GB-RCT"
+        },
+        {
+          "name": "Redbridge",
+          "isoCode": "GB-RDB"
+        },
+        {
+          "name": "Reading",
+          "isoCode": "GB-RDG"
+        },
+        {
+          "name": "Renfrewshire",
+          "isoCode": "GB-RFW"
+        },
+        {
+          "name": "Richmond upon Thames",
+          "isoCode": "GB-RIC"
+        },
+        {
+          "name": "Rotherham",
+          "isoCode": "GB-ROT"
+        },
+        {
+          "name": "Rutland",
+          "isoCode": "GB-RUT"
+        },
+        {
+          "name": "Sandwell",
+          "isoCode": "GB-SAW"
+        },
+        {
+          "name": "South Ayrshire",
+          "isoCode": "GB-SAY"
+        },
+        {
+          "name": "Scottish Borders",
+          "isoCode": "GB-SCB"
+        },
+        {
+          "name": "Suffolk",
+          "isoCode": "GB-SFK"
+        },
+        {
+          "name": "Sefton",
+          "isoCode": "GB-SFT"
+        },
+        {
+          "name": "South Gloucestershire",
+          "isoCode": "GB-SGC"
+        },
+        {
+          "name": "Sheffield",
+          "isoCode": "GB-SHF"
+        },
+        {
+          "name": "St. Helens",
+          "isoCode": "GB-SHN"
+        },
+        {
+          "name": "Shropshire",
+          "isoCode": "GB-SHR"
+        },
+        {
+          "name": "Stockport",
+          "isoCode": "GB-SKP"
+        },
+        {
+          "name": "Salford",
+          "isoCode": "GB-SLF"
+        },
+        {
+          "name": "Slough",
+          "isoCode": "GB-SLG"
+        },
+        {
+          "name": "South Lanarkshire",
+          "isoCode": "GB-SLK"
+        },
+        {
+          "name": "Sunderland",
+          "isoCode": "GB-SND"
+        },
+        {
+          "name": "Solihull",
+          "isoCode": "GB-SOL"
+        },
+        {
+          "name": "Somerset",
+          "isoCode": "GB-SOM"
+        },
+        {
+          "name": "Southend-on-Sea",
+          "isoCode": "GB-SOS"
+        },
+        {
+          "name": "Surrey",
+          "isoCode": "GB-SRY"
+        },
+        {
+          "name": "Stoke-on-Trent",
+          "isoCode": "GB-STE"
+        },
+        {
+          "name": "Stirling",
+          "isoCode": "GB-STG"
+        },
+        {
+          "name": "Southampton",
+          "isoCode": "GB-STH"
+        },
+        {
+          "name": "Sutton",
+          "isoCode": "GB-STN"
+        },
+        {
+          "name": "Staffordshire",
+          "isoCode": "GB-STS"
+        },
+        {
+          "name": "Stockton-on-Tees",
+          "isoCode": "GB-STT"
+        },
+        {
+          "name": "South Tyneside",
+          "isoCode": "GB-STY"
+        },
+        {
+          "name": "Swansea",
+          "isoCode": "GB-SWA"
+        },
+        {
+          "name": "Swindon",
+          "isoCode": "GB-SWD"
+        },
+        {
+          "name": "Southwark",
+          "isoCode": "GB-SWK"
+        },
+        {
+          "name": "Tameside",
+          "isoCode": "GB-TAM"
+        },
+        {
+          "name": "Telford and Wrekin",
+          "isoCode": "GB-TFW"
+        },
+        {
+          "name": "Thurrock",
+          "isoCode": "GB-THR"
+        },
+        {
+          "name": "Torbay",
+          "isoCode": "GB-TOB"
+        },
+        {
+          "name": "Torfaen",
+          "isoCode": "GB-TOF"
+        },
+        {
+          "name": "Trafford",
+          "isoCode": "GB-TRF"
+        },
+        {
+          "name": "Tower Hamlets",
+          "isoCode": "GB-TWH"
+        },
+        {
+          "name": "Vale of Glamorgan, The",
+          "isoCode": "GB-VGL"
+        },
+        {
+          "name": "Warwickshire",
+          "isoCode": "GB-WAR"
+        },
+        {
+          "name": "West Berkshire",
+          "isoCode": "GB-WBK"
+        },
+        {
+          "name": "West Dunbartonshire",
+          "isoCode": "GB-WDU"
+        },
+        {
+          "name": "Waltham Forest",
+          "isoCode": "GB-WFT"
+        },
+        {
+          "name": "Wigan",
+          "isoCode": "GB-WGN"
+        },
+        {
+          "name": "Wiltshire",
+          "isoCode": "GB-WIL"
+        },
+        {
+          "name": "Wakefield",
+          "isoCode": "GB-WKF"
+        },
+        {
+          "name": "Walsall",
+          "isoCode": "GB-WLL"
+        },
+        {
+          "name": "West Lothian",
+          "isoCode": "GB-WLN"
+        },
+        {
+          "name": "Wolverhampton",
+          "isoCode": "GB-WLV"
+        },
+        {
+          "name": "Wandsworth",
+          "isoCode": "GB-WND"
+        },
+        {
+          "name": "Windsor and Maidenhead",
+          "isoCode": "GB-WNM"
+        },
+        {
+          "name": "Wokingham",
+          "isoCode": "GB-WOK"
+        },
+        {
+          "name": "Worcestershire",
+          "isoCode": "GB-WOR"
+        },
+        {
+          "name": "Wirral",
+          "isoCode": "GB-WRL"
+        },
+        {
+          "name": "Warrington",
+          "isoCode": "GB-WRT"
+        },
+        {
+          "name": "Wrexham",
+          "isoCode": "GB-WRX"
+        },
+        {
+          "name": "Westminster",
+          "isoCode": "GB-WSM"
+        },
+        {
+          "name": "West Sussex",
+          "isoCode": "GB-WSX"
+        },
+        {
+          "name": "York",
+          "isoCode": "GB-YOR"
+        },
+        {
+          "name": "Shetland Islands",
+          "isoCode": "GB-ZET"
+        }
+      ]
+    },
+    {
+      "code": "GD",
+      "name": "Grenada",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "GE",
+      "name": "Georgia",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "GF",
+      "name": "French Guiana",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "GG",
+      "name": "Guernsey",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "GH",
+      "name": "Ghana",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "GI",
+      "name": "Gibraltar",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "GL",
+      "name": "Greenland",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "GM",
+      "name": "Gambia",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "GN",
+      "name": "Guinea",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "GP",
+      "name": "Guadeloupe",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "GQ",
+      "name": "Equatorial Guinea",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "GR",
+      "name": "Greece",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Ágion Óros",
+          "isoCode": "GR-69"
+        },
+        {
+          "name": "Anatolikí Makedonía kai Thráki",
+          "isoCode": "GR-A"
+        },
+        {
+          "name": "Kentrikí Makedonía",
+          "isoCode": "GR-B"
+        },
+        {
+          "name": "Dytikí Makedonía",
+          "isoCode": "GR-C"
+        },
+        {
+          "name": "Ípeiros",
+          "isoCode": "GR-D"
+        },
+        {
+          "name": "Thessalía",
+          "isoCode": "GR-E"
+        },
+        {
+          "name": "Ionía Nísia",
+          "isoCode": "GR-F"
+        },
+        {
+          "name": "Dytikí Elláda",
+          "isoCode": "GR-G"
+        },
+        {
+          "name": "Stereá Elláda",
+          "isoCode": "GR-H"
+        },
+        {
+          "name": "Attikḯ",
+          "isoCode": "GR-I"
+        },
+        {
+          "name": "Peloponnísos",
+          "isoCode": "GR-J"
+        },
+        {
+          "name": "Voreío Aigaío",
+          "isoCode": "GR-K"
+        },
+        {
+          "name": "Notío Aigaío",
+          "isoCode": "GR-L"
+        },
+        {
+          "name": "Krítí",
+          "isoCode": "GR-M"
+        }
+      ]
+    },
+    {
+      "code": "GS",
+      "name": "South Georgia and the South Sandwich Islands",
+      "continent": "AN",
+      "subdivisions": []
+    },
+    {
+      "code": "GT",
+      "name": "Guatemala",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "GU",
+      "name": "Guam",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "GW",
+      "name": "Guinea-Bissau",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "GY",
+      "name": "Guyana",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "HK",
+      "name": "Hong Kong",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "HM",
+      "name": "Heard Island and McDonald Islands",
+      "continent": "AN",
+      "subdivisions": []
+    },
+    {
+      "code": "HN",
+      "name": "Honduras",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "HR",
+      "name": "Croatia",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Zagrebačka županija",
+          "isoCode": "HR-01"
+        },
+        {
+          "name": "Krapinsko-zagorska županija",
+          "isoCode": "HR-02"
+        },
+        {
+          "name": "Sisačko-moslavačka županija",
+          "isoCode": "HR-03"
+        },
+        {
+          "name": "Karlovačka županija",
+          "isoCode": "HR-04"
+        },
+        {
+          "name": "Varaždinska županija",
+          "isoCode": "HR-05"
+        },
+        {
+          "name": "Koprivničko-križevačka županija",
+          "isoCode": "HR-06"
+        },
+        {
+          "name": "Bjelovarsko-bilogorska županija",
+          "isoCode": "HR-07"
+        },
+        {
+          "name": "Primorsko-goranska županija",
+          "isoCode": "HR-08"
+        },
+        {
+          "name": "Ličko-senjska županija",
+          "isoCode": "HR-09"
+        },
+        {
+          "name": "Virovitičko-podravska županija",
+          "isoCode": "HR-10"
+        },
+        {
+          "name": "Požeško-slavonska županija",
+          "isoCode": "HR-11"
+        },
+        {
+          "name": "Brodsko-posavska županija",
+          "isoCode": "HR-12"
+        },
+        {
+          "name": "Zadarska županija",
+          "isoCode": "HR-13"
+        },
+        {
+          "name": "Osječko-baranjska županija",
+          "isoCode": "HR-14"
+        },
+        {
+          "name": "Šibensko-kninska županija",
+          "isoCode": "HR-15"
+        },
+        {
+          "name": "Vukovarsko-srijemska županija",
+          "isoCode": "HR-16"
+        },
+        {
+          "name": "Splitsko-dalmatinska županija",
+          "isoCode": "HR-17"
+        },
+        {
+          "name": "Istarska županija",
+          "isoCode": "HR-18"
+        },
+        {
+          "name": "Dubrovačko-neretvanska županija",
+          "isoCode": "HR-19"
+        },
+        {
+          "name": "Međimurska županija",
+          "isoCode": "HR-20"
+        },
+        {
+          "name": "Grad Zagreb",
+          "isoCode": "HR-21"
+        }
+      ]
+    },
+    {
+      "code": "HT",
+      "name": "Haiti",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "HU",
+      "name": "Hungary",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Baranya",
+          "isoCode": "HU-BA"
+        },
+        {
+          "name": "Békés",
+          "isoCode": "HU-BE"
+        },
+        {
+          "name": "Bács-Kiskun",
+          "isoCode": "HU-BK"
+        },
+        {
+          "name": "Budapest",
+          "isoCode": "HU-BU"
+        },
+        {
+          "name": "Borsod-Abaúj-Zemplén",
+          "isoCode": "HU-BZ"
+        },
+        {
+          "name": "Csongrád-Csanád",
+          "isoCode": "HU-CS"
+        },
+        {
+          "name": "Fejér",
+          "isoCode": "HU-FE"
+        },
+        {
+          "name": "Győr-Moson-Sopron",
+          "isoCode": "HU-GS"
+        },
+        {
+          "name": "Hajdú-Bihar",
+          "isoCode": "HU-HB"
+        },
+        {
+          "name": "Heves",
+          "isoCode": "HU-HE"
+        },
+        {
+          "name": "Jász-Nagykun-Szolnok",
+          "isoCode": "HU-JN"
+        },
+        {
+          "name": "Komárom-Esztergom",
+          "isoCode": "HU-KE"
+        },
+        {
+          "name": "Pest",
+          "isoCode": "HU-PE"
+        },
+        {
+          "name": "Somogy",
+          "isoCode": "HU-SO"
+        },
+        {
+          "name": "Szabolcs-Szatmár-Bereg",
+          "isoCode": "HU-SZ"
+        },
+        {
+          "name": "Tolna",
+          "isoCode": "HU-TO"
+        },
+        {
+          "name": "Vas",
+          "isoCode": "HU-VA"
+        },
+        {
+          "name": "Veszprém",
+          "isoCode": "HU-VE"
+        },
+        {
+          "name": "Zala",
+          "isoCode": "HU-ZA"
+        }
+      ]
+    },
+    {
+      "code": "ID",
+      "name": "Indonesia",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "IE",
+      "name": "Ireland",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Clare",
+          "isoCode": "IE-CE"
+        },
+        {
+          "name": "Cavan",
+          "isoCode": "IE-CN"
+        },
+        {
+          "name": "Cork",
+          "isoCode": "IE-CO"
+        },
+        {
+          "name": "Carlow",
+          "isoCode": "IE-CW"
+        },
+        {
+          "name": "Dublin",
+          "isoCode": "IE-D"
+        },
+        {
+          "name": "Donegal",
+          "isoCode": "IE-DL"
+        },
+        {
+          "name": "Galway",
+          "isoCode": "IE-G"
+        },
+        {
+          "name": "Kildare",
+          "isoCode": "IE-KE"
+        },
+        {
+          "name": "Kilkenny",
+          "isoCode": "IE-KK"
+        },
+        {
+          "name": "Kerry",
+          "isoCode": "IE-KY"
+        },
+        {
+          "name": "Longford",
+          "isoCode": "IE-LD"
+        },
+        {
+          "name": "Louth",
+          "isoCode": "IE-LH"
+        },
+        {
+          "name": "Limerick",
+          "isoCode": "IE-LK"
+        },
+        {
+          "name": "Leitrim",
+          "isoCode": "IE-LM"
+        },
+        {
+          "name": "Laois",
+          "isoCode": "IE-LS"
+        },
+        {
+          "name": "Meath",
+          "isoCode": "IE-MH"
+        },
+        {
+          "name": "Monaghan",
+          "isoCode": "IE-MN"
+        },
+        {
+          "name": "Mayo",
+          "isoCode": "IE-MO"
+        },
+        {
+          "name": "Offaly",
+          "isoCode": "IE-OY"
+        },
+        {
+          "name": "Roscommon",
+          "isoCode": "IE-RN"
+        },
+        {
+          "name": "Sligo",
+          "isoCode": "IE-SO"
+        },
+        {
+          "name": "Tipperary",
+          "isoCode": "IE-TA"
+        },
+        {
+          "name": "Waterford",
+          "isoCode": "IE-WD"
+        },
+        {
+          "name": "Westmeath",
+          "isoCode": "IE-WH"
+        },
+        {
+          "name": "Wicklow",
+          "isoCode": "IE-WW"
+        },
+        {
+          "name": "Wexford",
+          "isoCode": "IE-WX"
+        }
+      ]
+    },
+    {
+      "code": "IL",
+      "name": "Israel",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "IM",
+      "name": "Isle of Man",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "IN",
+      "name": "India",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "IO",
+      "name": "British Indian Ocean Territory",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "IQ",
+      "name": "Iraq",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "IR",
+      "name": "Iran",
+      "continent": "AS",
+      "subdivisions": [
+        {
+          "name": "Āz̄arbāyjān-e Sharqī",
+          "isoCode": "IR-01"
+        },
+        {
+          "name": "Āz̄arbāyjān-e Gharbī",
+          "isoCode": "IR-02"
+        },
+        {
+          "name": "Ardabīl",
+          "isoCode": "IR-03"
+        },
+        {
+          "name": "Eşfahān",
+          "isoCode": "IR-04"
+        },
+        {
+          "name": "Īlām",
+          "isoCode": "IR-05"
+        },
+        {
+          "name": "Būshehr",
+          "isoCode": "IR-06"
+        },
+        {
+          "name": "Tehrān",
+          "isoCode": "IR-07"
+        },
+        {
+          "name": "Chahār Maḩāl va Bakhtīārī",
+          "isoCode": "IR-08"
+        },
+        {
+          "name": "Khūzestān",
+          "isoCode": "IR-10"
+        },
+        {
+          "name": "Zanjān",
+          "isoCode": "IR-11"
+        },
+        {
+          "name": "Semnān",
+          "isoCode": "IR-12"
+        },
+        {
+          "name": "Sīstān va Balūchestān",
+          "isoCode": "IR-13"
+        },
+        {
+          "name": "Fārs",
+          "isoCode": "IR-14"
+        },
+        {
+          "name": "Kermān",
+          "isoCode": "IR-15"
+        },
+        {
+          "name": "Kordestān",
+          "isoCode": "IR-16"
+        },
+        {
+          "name": "Kermānshāh",
+          "isoCode": "IR-17"
+        },
+        {
+          "name": "Kohgīlūyeh va Bowyer Aḩmad",
+          "isoCode": "IR-18"
+        },
+        {
+          "name": "Gīlān",
+          "isoCode": "IR-19"
+        },
+        {
+          "name": "Lorestān",
+          "isoCode": "IR-20"
+        },
+        {
+          "name": "Māzandarān",
+          "isoCode": "IR-21"
+        },
+        {
+          "name": "Markazi",
+          "isoCode": "IR-22"
+        },
+        {
+          "name": "Hormozgān",
+          "isoCode": "IR-23"
+        },
+        {
+          "name": "Hamadān",
+          "isoCode": "IR-24"
+        },
+        {
+          "name": "Yazd",
+          "isoCode": "IR-25"
+        },
+        {
+          "name": "Qom",
+          "isoCode": "IR-26"
+        },
+        {
+          "name": "Golestān",
+          "isoCode": "IR-27"
+        },
+        {
+          "name": "Qazvīn",
+          "isoCode": "IR-28"
+        },
+        {
+          "name": "Khorāsān-e Jonūbī",
+          "isoCode": "IR-29"
+        },
+        {
+          "name": "Khorāsān-e Raẕavī",
+          "isoCode": "IR-30"
+        },
+        {
+          "name": "Alborz",
+          "isoCode": "IR-32"
+        },
+        {
+          "name": "Khorāsān-e Shomālī",
+          "isoCode": "IR-61"
+        }
+      ]
+    },
+    {
+      "code": "IS",
+      "name": "Iceland",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "IT",
+      "name": "Italy",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Piemonte",
+          "isoCode": "IT-21"
+        },
+        {
+          "name": "Valle d'Aosta",
+          "isoCode": "IT-23"
+        },
+        {
+          "name": "Lombardia",
+          "isoCode": "IT-25"
+        },
+        {
+          "name": "Trentino-Alto Adige",
+          "isoCode": "IT-32"
+        },
+        {
+          "name": "Veneto",
+          "isoCode": "IT-34"
+        },
+        {
+          "name": "Friuli-Venezia Giulia",
+          "isoCode": "IT-36"
+        },
+        {
+          "name": "Liguria",
+          "isoCode": "IT-42"
+        },
+        {
+          "name": "Emilia-Romagna",
+          "isoCode": "IT-45"
+        },
+        {
+          "name": "Toscana",
+          "isoCode": "IT-52"
+        },
+        {
+          "name": "Umbria",
+          "isoCode": "IT-55"
+        },
+        {
+          "name": "Marche",
+          "isoCode": "IT-57"
+        },
+        {
+          "name": "Lazio",
+          "isoCode": "IT-62"
+        },
+        {
+          "name": "Abruzzo",
+          "isoCode": "IT-65"
+        },
+        {
+          "name": "Molise",
+          "isoCode": "IT-67"
+        },
+        {
+          "name": "Campania",
+          "isoCode": "IT-72"
+        },
+        {
+          "name": "Puglia",
+          "isoCode": "IT-75"
+        },
+        {
+          "name": "Basilicata",
+          "isoCode": "IT-77"
+        },
+        {
+          "name": "Calabria",
+          "isoCode": "IT-78"
+        },
+        {
+          "name": "Sicilia",
+          "isoCode": "IT-82"
+        },
+        {
+          "name": "Sardegna",
+          "isoCode": "IT-88"
+        }
+      ]
+    },
+    {
+      "code": "JE",
+      "name": "Jersey",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "JM",
+      "name": "Jamaica",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "JO",
+      "name": "Jordan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "KE",
+      "name": "Kenya",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "KG",
+      "name": "Kyrgyzstan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "KH",
+      "name": "Cambodia",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "KI",
+      "name": "Kiribati",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "KM",
+      "name": "Comoros",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "KN",
+      "name": "Saint Kitts and Nevis",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "KP",
+      "name": "North Korea",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "KR",
+      "name": "South Korea",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "KW",
+      "name": "Kuwait",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "KY",
+      "name": "Cayman Islands",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "KZ",
+      "name": "Kazakhstan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "LA",
+      "name": "Laos",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "LB",
+      "name": "Lebanon",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "LC",
+      "name": "Saint Lucia",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "LI",
+      "name": "Liechtenstein",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "LK",
+      "name": "Sri Lanka",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "LR",
+      "name": "Liberia",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "LS",
+      "name": "Lesotho",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "LT",
+      "name": "Lithuania",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Alytaus",
+          "isoCode": "LT-AL"
+        },
+        {
+          "name": "Klaipėdos",
+          "isoCode": "LT-KL"
+        },
+        {
+          "name": "Kauno",
+          "isoCode": "LT-KU"
+        },
+        {
+          "name": "Marijampolės",
+          "isoCode": "LT-MR"
+        },
+        {
+          "name": "Panevėžio",
+          "isoCode": "LT-PN"
+        },
+        {
+          "name": "Šiaulių",
+          "isoCode": "LT-SA"
+        },
+        {
+          "name": "Tauragės",
+          "isoCode": "LT-TA"
+        },
+        {
+          "name": "Telšių",
+          "isoCode": "LT-TE"
+        },
+        {
+          "name": "Utenos",
+          "isoCode": "LT-UT"
+        },
+        {
+          "name": "Vilniaus",
+          "isoCode": "LT-VL"
+        }
+      ]
+    },
+    {
+      "code": "LU",
+      "name": "Luxembourg",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Capellen",
+          "isoCode": "LU-CA"
+        },
+        {
+          "name": "Clevaux",
+          "isoCode": "LU-CL"
+        },
+        {
+          "name": "Diekirch",
+          "isoCode": "LU-DI"
+        },
+        {
+          "name": "Echternach",
+          "isoCode": "LU-EC"
+        },
+        {
+          "name": "Esch-sur-Alzette",
+          "isoCode": "LU-ES"
+        },
+        {
+          "name": "Grevenmacher",
+          "isoCode": "LU-GR"
+        },
+        {
+          "name": "Luxembourg",
+          "isoCode": "LU-LU"
+        },
+        {
+          "name": "Mersch",
+          "isoCode": "LU-ME"
+        },
+        {
+          "name": "Redange",
+          "isoCode": "LU-RD"
+        },
+        {
+          "name": "Remich",
+          "isoCode": "LU-RM"
+        },
+        {
+          "name": "Vianden",
+          "isoCode": "LU-VD"
+        },
+        {
+          "name": "Wiltz",
+          "isoCode": "LU-WI"
+        }
+      ]
+    },
+    {
+      "code": "LV",
+      "name": "Latvia",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Aglona",
+          "isoCode": "LV-001"
+        },
+        {
+          "name": "Aizkraukle",
+          "isoCode": "LV-002"
+        },
+        {
+          "name": "Aizpute",
+          "isoCode": "LV-003"
+        },
+        {
+          "name": "Aknīste",
+          "isoCode": "LV-004"
+        },
+        {
+          "name": "Aloja",
+          "isoCode": "LV-005"
+        },
+        {
+          "name": "Alūksne",
+          "isoCode": "LV-007"
+        },
+        {
+          "name": "Amata",
+          "isoCode": "LV-008"
+        },
+        {
+          "name": "Ape",
+          "isoCode": "LV-009"
+        },
+        {
+          "name": "Auce",
+          "isoCode": "LV-010"
+        },
+        {
+          "name": "Ādaži",
+          "isoCode": "LV-011"
+        },
+        {
+          "name": "Babīte",
+          "isoCode": "LV-012"
+        },
+        {
+          "name": "Baldone",
+          "isoCode": "LV-013"
+        },
+        {
+          "name": "Baltinava",
+          "isoCode": "LV-014"
+        },
+        {
+          "name": "Balvi",
+          "isoCode": "LV-015"
+        },
+        {
+          "name": "Bauska",
+          "isoCode": "LV-016"
+        },
+        {
+          "name": "Beverīna",
+          "isoCode": "LV-017"
+        },
+        {
+          "name": "Brocēni",
+          "isoCode": "LV-018"
+        },
+        {
+          "name": "Burtnieki",
+          "isoCode": "LV-019"
+        },
+        {
+          "name": "Carnikava",
+          "isoCode": "LV-020"
+        },
+        {
+          "name": "Cesvaine",
+          "isoCode": "LV-021"
+        },
+        {
+          "name": "Cēsis",
+          "isoCode": "LV-022"
+        },
+        {
+          "name": "Cibla",
+          "isoCode": "LV-023"
+        },
+        {
+          "name": "Dagda",
+          "isoCode": "LV-024"
+        },
+        {
+          "name": "Daugavpils",
+          "isoCode": "LV-025"
+        },
+        {
+          "name": "Dobele",
+          "isoCode": "LV-026"
+        },
+        {
+          "name": "Dundaga",
+          "isoCode": "LV-027"
+        },
+        {
+          "name": "Durbe",
+          "isoCode": "LV-028"
+        },
+        {
+          "name": "Engure",
+          "isoCode": "LV-029"
+        },
+        {
+          "name": "Ērgļi",
+          "isoCode": "LV-030"
+        },
+        {
+          "name": "Garkalne",
+          "isoCode": "LV-031"
+        },
+        {
+          "name": "Grobiņa",
+          "isoCode": "LV-032"
+        },
+        {
+          "name": "Gulbene",
+          "isoCode": "LV-033"
+        },
+        {
+          "name": "Iecava",
+          "isoCode": "LV-034"
+        },
+        {
+          "name": "Ikšķile",
+          "isoCode": "LV-035"
+        },
+        {
+          "name": "Ilūkste",
+          "isoCode": "LV-036"
+        },
+        {
+          "name": "Inčukalns",
+          "isoCode": "LV-037"
+        },
+        {
+          "name": "Jaunjelgava",
+          "isoCode": "LV-038"
+        },
+        {
+          "name": "Jaunpiebalga",
+          "isoCode": "LV-039"
+        },
+        {
+          "name": "Jaunpils",
+          "isoCode": "LV-040"
+        },
+        {
+          "name": "Jelgava",
+          "isoCode": "LV-041"
+        },
+        {
+          "name": "Jēkabpils",
+          "isoCode": "LV-042"
+        },
+        {
+          "name": "Kandava",
+          "isoCode": "LV-043"
+        },
+        {
+          "name": "Kārsava",
+          "isoCode": "LV-044"
+        },
+        {
+          "name": "Kocēni",
+          "isoCode": "LV-045"
+        },
+        {
+          "name": "Koknese",
+          "isoCode": "LV-046"
+        },
+        {
+          "name": "Krāslava",
+          "isoCode": "LV-047"
+        },
+        {
+          "name": "Krimulda",
+          "isoCode": "LV-048"
+        },
+        {
+          "name": "Krustpils",
+          "isoCode": "LV-049"
+        },
+        {
+          "name": "Kuldīga",
+          "isoCode": "LV-050"
+        },
+        {
+          "name": "Ķegums",
+          "isoCode": "LV-051"
+        },
+        {
+          "name": "Ķekava",
+          "isoCode": "LV-052"
+        },
+        {
+          "name": "Lielvārde",
+          "isoCode": "LV-053"
+        },
+        {
+          "name": "Limbaži",
+          "isoCode": "LV-054"
+        },
+        {
+          "name": "Līgatne",
+          "isoCode": "LV-055"
+        },
+        {
+          "name": "Līvāni",
+          "isoCode": "LV-056"
+        },
+        {
+          "name": "Lubāna",
+          "isoCode": "LV-057"
+        },
+        {
+          "name": "Ludza",
+          "isoCode": "LV-058"
+        },
+        {
+          "name": "Madona",
+          "isoCode": "LV-059"
+        },
+        {
+          "name": "Alsunga",
+          "isoCode": "LV-06"
+        },
+        {
+          "name": "Mazsalaca",
+          "isoCode": "LV-060"
+        },
+        {
+          "name": "Mālpils",
+          "isoCode": "LV-061"
+        },
+        {
+          "name": "Mārupe",
+          "isoCode": "LV-062"
+        },
+        {
+          "name": "Mērsrags",
+          "isoCode": "LV-063"
+        },
+        {
+          "name": "Naukšēni",
+          "isoCode": "LV-064"
+        },
+        {
+          "name": "Nereta",
+          "isoCode": "LV-065"
+        },
+        {
+          "name": "Nīca",
+          "isoCode": "LV-066"
+        },
+        {
+          "name": "Ogre",
+          "isoCode": "LV-067"
+        },
+        {
+          "name": "Olaine",
+          "isoCode": "LV-068"
+        },
+        {
+          "name": "Ozolnieki",
+          "isoCode": "LV-069"
+        },
+        {
+          "name": "Pārgauja",
+          "isoCode": "LV-070"
+        },
+        {
+          "name": "Pāvilosta",
+          "isoCode": "LV-071"
+        },
+        {
+          "name": "Pļaviņas",
+          "isoCode": "LV-072"
+        },
+        {
+          "name": "Preiļi",
+          "isoCode": "LV-073"
+        },
+        {
+          "name": "Priekule",
+          "isoCode": "LV-074"
+        },
+        {
+          "name": "Priekuļi",
+          "isoCode": "LV-075"
+        },
+        {
+          "name": "Rauna",
+          "isoCode": "LV-076"
+        },
+        {
+          "name": "Rēzekne",
+          "isoCode": "LV-077"
+        },
+        {
+          "name": "Riebiņi",
+          "isoCode": "LV-078"
+        },
+        {
+          "name": "Roja",
+          "isoCode": "LV-079"
+        },
+        {
+          "name": "Ropaži",
+          "isoCode": "LV-080"
+        },
+        {
+          "name": "Rucava",
+          "isoCode": "LV-081"
+        },
+        {
+          "name": "Rugāji",
+          "isoCode": "LV-082"
+        },
+        {
+          "name": "Rundāle",
+          "isoCode": "LV-083"
+        },
+        {
+          "name": "Rūjiena",
+          "isoCode": "LV-084"
+        },
+        {
+          "name": "Sala",
+          "isoCode": "LV-085"
+        },
+        {
+          "name": "Salacgrīva",
+          "isoCode": "LV-086"
+        },
+        {
+          "name": "Salaspils",
+          "isoCode": "LV-087"
+        },
+        {
+          "name": "Saldus",
+          "isoCode": "LV-088"
+        },
+        {
+          "name": "Saulkrasti",
+          "isoCode": "LV-089"
+        },
+        {
+          "name": "Sēja",
+          "isoCode": "LV-090"
+        },
+        {
+          "name": "Sigulda",
+          "isoCode": "LV-091"
+        },
+        {
+          "name": "Skrīveri",
+          "isoCode": "LV-092"
+        },
+        {
+          "name": "Skrunda",
+          "isoCode": "LV-093"
+        },
+        {
+          "name": "Smiltene",
+          "isoCode": "LV-094"
+        },
+        {
+          "name": "Stopiņi",
+          "isoCode": "LV-095"
+        },
+        {
+          "name": "Strenči",
+          "isoCode": "LV-096"
+        },
+        {
+          "name": "Talsi",
+          "isoCode": "LV-097"
+        },
+        {
+          "name": "Tērvete",
+          "isoCode": "LV-098"
+        },
+        {
+          "name": "Tukums",
+          "isoCode": "LV-099"
+        },
+        {
+          "name": "Vaiņode",
+          "isoCode": "LV-100"
+        },
+        {
+          "name": "Valka",
+          "isoCode": "LV-101"
+        },
+        {
+          "name": "Varakļāni",
+          "isoCode": "LV-102"
+        },
+        {
+          "name": "Vārkava",
+          "isoCode": "LV-103"
+        },
+        {
+          "name": "Vecpiebalga",
+          "isoCode": "LV-104"
+        },
+        {
+          "name": "Vecumnieki",
+          "isoCode": "LV-105"
+        },
+        {
+          "name": "Ventspils",
+          "isoCode": "LV-106"
+        },
+        {
+          "name": "Viesīte",
+          "isoCode": "LV-107"
+        },
+        {
+          "name": "Viļaka",
+          "isoCode": "LV-108"
+        },
+        {
+          "name": "Viļāni",
+          "isoCode": "LV-109"
+        },
+        {
+          "name": "Zilupe",
+          "isoCode": "LV-110"
+        },
+        {
+          "name": "Daugavpils (City)",
+          "isoCode": "LV-DGV"
+        },
+        {
+          "name": "Jelgava (City)",
+          "isoCode": "LV-JEL"
+        },
+        {
+          "name": "Jēkabpils (City)",
+          "isoCode": "LV-JKB"
+        },
+        {
+          "name": "Jūrmala (City)",
+          "isoCode": "LV-JUR"
+        },
+        {
+          "name": "Liepāja",
+          "isoCode": "LV-LPX"
+        },
+        {
+          "name": "Rēzekne (City)",
+          "isoCode": "LV-REZ"
+        },
+        {
+          "name": "Rīga",
+          "isoCode": "LV-RIX"
+        },
+        {
+          "name": "Ventspils (City)",
+          "isoCode": "LV-VEN"
+        },
+        {
+          "name": "Valmiera",
+          "isoCode": "LV-VMR"
+        }
+      ]
+    },
+    {
+      "code": "LY",
+      "name": "Libya",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "MA",
+      "name": "Morocco",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "MC",
+      "name": "Monaco",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "MD",
+      "name": "Moldova",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "ME",
+      "name": "Montenegro",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "MF",
+      "name": "Saint Martin",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "MG",
+      "name": "Madagascar",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "MH",
+      "name": "Marshall Islands",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "MK",
+      "name": "North Macedonia",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "ML",
+      "name": "Mali",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "MM",
+      "name": "Myanmar",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "MN",
+      "name": "Mongolia",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "MO",
+      "name": "Macao",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "MP",
+      "name": "Northern Mariana Islands",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "MQ",
+      "name": "Martinique",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "MR",
+      "name": "Mauritania",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "MS",
+      "name": "Montserrat",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "MT",
+      "name": "Malta",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Attard",
+          "isoCode": "MT-01"
+        },
+        {
+          "name": "Balzan",
+          "isoCode": "MT-02"
+        },
+        {
+          "name": "Birgu",
+          "isoCode": "MT-03"
+        },
+        {
+          "name": "Birkirkara",
+          "isoCode": "MT-04"
+        },
+        {
+          "name": "Birżebbuġa",
+          "isoCode": "MT-05"
+        },
+        {
+          "name": "Bormla",
+          "isoCode": "MT-06"
+        },
+        {
+          "name": "Dingli",
+          "isoCode": "MT-07"
+        },
+        {
+          "name": "Fgura",
+          "isoCode": "MT-08"
+        },
+        {
+          "name": "Floriana",
+          "isoCode": "MT-09"
+        },
+        {
+          "name": "Fontana",
+          "isoCode": "MT-10"
+        },
+        {
+          "name": "Guda",
+          "isoCode": "MT-11"
+        },
+        {
+          "name": "Gżira",
+          "isoCode": "MT-12"
+        },
+        {
+          "name": "Għajnsielem",
+          "isoCode": "MT-13"
+        },
+        {
+          "name": "Għarb",
+          "isoCode": "MT-14"
+        },
+        {
+          "name": "Għargħur",
+          "isoCode": "MT-15"
+        },
+        {
+          "name": "Għasri",
+          "isoCode": "MT-16"
+        },
+        {
+          "name": "Għaxaq",
+          "isoCode": "MT-17"
+        },
+        {
+          "name": "Ħamrun",
+          "isoCode": "MT-18"
+        },
+        {
+          "name": "Iklin",
+          "isoCode": "MT-19"
+        },
+        {
+          "name": "Isla",
+          "isoCode": "MT-20"
+        },
+        {
+          "name": "Kalkara",
+          "isoCode": "MT-21"
+        },
+        {
+          "name": "Kerċem",
+          "isoCode": "MT-22"
+        },
+        {
+          "name": "Kirkop",
+          "isoCode": "MT-23"
+        },
+        {
+          "name": "Lija",
+          "isoCode": "MT-24"
+        },
+        {
+          "name": "Luqa",
+          "isoCode": "MT-25"
+        },
+        {
+          "name": "Marsa",
+          "isoCode": "MT-26"
+        },
+        {
+          "name": "Marsaskala",
+          "isoCode": "MT-27"
+        },
+        {
+          "name": "Marsaxlokk",
+          "isoCode": "MT-28"
+        },
+        {
+          "name": "Mdina",
+          "isoCode": "MT-29"
+        },
+        {
+          "name": "Mellieħa",
+          "isoCode": "MT-30"
+        },
+        {
+          "name": "Mġarr",
+          "isoCode": "MT-31"
+        },
+        {
+          "name": "Mosta",
+          "isoCode": "MT-32"
+        },
+        {
+          "name": "Mqabba",
+          "isoCode": "MT-33"
+        },
+        {
+          "name": "Msida",
+          "isoCode": "MT-34"
+        },
+        {
+          "name": "Mtarfa",
+          "isoCode": "MT-35"
+        },
+        {
+          "name": "Munxar",
+          "isoCode": "MT-36"
+        },
+        {
+          "name": "Nadur",
+          "isoCode": "MT-37"
+        },
+        {
+          "name": "Naxxar",
+          "isoCode": "MT-38"
+        },
+        {
+          "name": "Paola",
+          "isoCode": "MT-39"
+        },
+        {
+          "name": "Pembroke",
+          "isoCode": "MT-40"
+        },
+        {
+          "name": "Pietà",
+          "isoCode": "MT-41"
+        },
+        {
+          "name": "Qala",
+          "isoCode": "MT-42"
+        },
+        {
+          "name": "Qormi",
+          "isoCode": "MT-43"
+        },
+        {
+          "name": "Qrendi",
+          "isoCode": "MT-44"
+        },
+        {
+          "name": "Rabat Għawdex",
+          "isoCode": "MT-45"
+        },
+        {
+          "name": "Rabat Malta",
+          "isoCode": "MT-46"
+        },
+        {
+          "name": "Safi",
+          "isoCode": "MT-47"
+        },
+        {
+          "name": "San Ġiljan",
+          "isoCode": "MT-48"
+        },
+        {
+          "name": "San Ġwann",
+          "isoCode": "MT-49"
+        },
+        {
+          "name": "San Lawrenz",
+          "isoCode": "MT-50"
+        },
+        {
+          "name": "San Pawl il-Baħar",
+          "isoCode": "MT-51"
+        },
+        {
+          "name": "Sannat",
+          "isoCode": "MT-52"
+        },
+        {
+          "name": "Santa Luċija",
+          "isoCode": "MT-53"
+        },
+        {
+          "name": "Santa Venera",
+          "isoCode": "MT-54"
+        },
+        {
+          "name": "Siġġiewi",
+          "isoCode": "MT-55"
+        },
+        {
+          "name": "Sliema",
+          "isoCode": "MT-56"
+        },
+        {
+          "name": "Swieqi",
+          "isoCode": "MT-57"
+        },
+        {
+          "name": "Tai Xbiex",
+          "isoCode": "MT-58"
+        },
+        {
+          "name": "Tarzien",
+          "isoCode": "MT-59"
+        },
+        {
+          "name": "Valletta",
+          "isoCode": "MT-60"
+        },
+        {
+          "name": "Xagħra",
+          "isoCode": "MT-61"
+        },
+        {
+          "name": "Xewkija",
+          "isoCode": "MT-62"
+        },
+        {
+          "name": "Xgħajra",
+          "isoCode": "MT-63"
+        },
+        {
+          "name": "Żabbar",
+          "isoCode": "MT-64"
+        },
+        {
+          "name": "Żebbuġ Għawde",
+          "isoCode": "MT-65"
+        },
+        {
+          "name": "Żebbuġ Malta",
+          "isoCode": "MT-66"
+        },
+        {
+          "name": "Żejtun",
+          "isoCode": "MT-67"
+        },
+        {
+          "name": "Żurrieq",
+          "isoCode": "MT-68"
+        }
+      ]
+    },
+    {
+      "code": "MU",
+      "name": "Mauritius",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "MV",
+      "name": "Maldives",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "MW",
+      "name": "Malawi",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "MX",
+      "name": "Mexico",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "MY",
+      "name": "Malaysia",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "MZ",
+      "name": "Mozambique",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "NA",
+      "name": "Namibia",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "NC",
+      "name": "New Caledonia",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "NE",
+      "name": "Niger",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "NF",
+      "name": "Norfolk Island",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "NG",
+      "name": "Nigeria",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "NI",
+      "name": "Nicaragua",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "NL",
+      "name": "Netherlands",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Drenthe",
+          "isoCode": "NL-DR"
+        },
+        {
+          "name": "Flevoland",
+          "isoCode": "NL-FL"
+        },
+        {
+          "name": "Friesland",
+          "isoCode": "NL-FR"
+        },
+        {
+          "name": "Gelderland",
+          "isoCode": "NL-GE"
+        },
+        {
+          "name": "Groningen",
+          "isoCode": "NL-GR"
+        },
+        {
+          "name": "Limburg",
+          "isoCode": "NL-LI"
+        },
+        {
+          "name": "Noord-Brabant",
+          "isoCode": "NL-NB"
+        },
+        {
+          "name": "Noord-Holland",
+          "isoCode": "NL-NH"
+        },
+        {
+          "name": "Overijssel",
+          "isoCode": "NL-OV"
+        },
+        {
+          "name": "Utrecht",
+          "isoCode": "NL-UT"
+        },
+        {
+          "name": "Zeeland",
+          "isoCode": "NL-ZE"
+        },
+        {
+          "name": "Zuid-Holland",
+          "isoCode": "NL-ZH"
+        }
+      ]
+    },
+    {
+      "code": "NO",
+      "name": "Norway",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Oslo",
+          "isoCode": "NO-03"
+        },
+        {
+          "name": "Agder",
+          "isoCode": "NO-09"
+        },
+        {
+          "name": "Rogaland",
+          "isoCode": "NO-11"
+        },
+        {
+          "name": "Møre og Romsdal",
+          "isoCode": "NO-15"
+        },
+        {
+          "name": "Nordland",
+          "isoCode": "NO-18"
+        },
+        {
+          "name": "Svalbard",
+          "isoCode": "NO-21"
+        },
+        {
+          "name": "Jan Mayen",
+          "isoCode": "NO-22"
+        },
+        {
+          "name": "Viken",
+          "isoCode": "NO-30"
+        },
+        {
+          "name": "Innlandet",
+          "isoCode": "NO-34"
+        },
+        {
+          "name": "Vestfold og Telemark",
+          "isoCode": "NO-38"
+        },
+        {
+          "name": "Vestland",
+          "isoCode": "NO-46"
+        },
+        {
+          "name": "Trøndelag",
+          "isoCode": "NO-50"
+        },
+        {
+          "name": "Troms og Finnmark",
+          "isoCode": "NO-54"
+        }
+      ]
+    },
+    {
+      "code": "NP",
+      "name": "Nepal",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "NR",
+      "name": "Nauru",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "NU",
+      "name": "Niue",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "NZ",
+      "name": "New Zealand",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "OM",
+      "name": "Oman",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "PA",
+      "name": "Panama",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "PE",
+      "name": "Peru",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "PF",
+      "name": "French Polynesia",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "PG",
+      "name": "Papua New Guinea",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "PH",
+      "name": "Philippines",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "PK",
+      "name": "Pakistan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "PL",
+      "name": "Poland",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Dolnośląskie",
+          "isoCode": "PL-02"
+        },
+        {
+          "name": "Kujawsko-pomorskie",
+          "isoCode": "PL-04"
+        },
+        {
+          "name": "Lubelskie",
+          "isoCode": "PL-06"
+        },
+        {
+          "name": "Lubuskie",
+          "isoCode": "PL-08"
+        },
+        {
+          "name": "Łódzkie",
+          "isoCode": "PL-10"
+        },
+        {
+          "name": "Małopolskie",
+          "isoCode": "PL-12"
+        },
+        {
+          "name": "Mazowieckie",
+          "isoCode": "PL-14"
+        },
+        {
+          "name": "Opolskie",
+          "isoCode": "PL-16"
+        },
+        {
+          "name": "Podkarpackie",
+          "isoCode": "PL-18"
+        },
+        {
+          "name": "Podlaskie",
+          "isoCode": "PL-20"
+        },
+        {
+          "name": "Pomorskie",
+          "isoCode": "PL-22"
+        },
+        {
+          "name": "Śląskie",
+          "isoCode": "PL-24"
+        },
+        {
+          "name": "Świętokrzyskie",
+          "isoCode": "PL-26"
+        },
+        {
+          "name": "Warmińsko-mazurskie",
+          "isoCode": "PL-28"
+        },
+        {
+          "name": "Wielkopolskie",
+          "isoCode": "PL-30"
+        },
+        {
+          "name": "Zachodniopomorskie",
+          "isoCode": "PL-32"
+        }
+      ]
+    },
+    {
+      "code": "PM",
+      "name": "Saint Pierre and Miquelon",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "PN",
+      "name": "Pitcairn Islands",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "PR",
+      "name": "Puerto Rico",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "PS",
+      "name": "Palestine",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "PT",
+      "name": "Portugal",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Aveiro",
+          "isoCode": "PT-01"
+        },
+        {
+          "name": "Beja",
+          "isoCode": "PT-02"
+        },
+        {
+          "name": "Braga",
+          "isoCode": "PT-03"
+        },
+        {
+          "name": "Bragança",
+          "isoCode": "PT-04"
+        },
+        {
+          "name": "Castelo Branco",
+          "isoCode": "PT-05"
+        },
+        {
+          "name": "Coimbra",
+          "isoCode": "PT-06"
+        },
+        {
+          "name": "Évora",
+          "isoCode": "PT-07"
+        },
+        {
+          "name": "Faro",
+          "isoCode": "PT-08"
+        },
+        {
+          "name": "Guarda",
+          "isoCode": "PT-09"
+        },
+        {
+          "name": "Leiria",
+          "isoCode": "PT-10"
+        },
+        {
+          "name": "Lisboa",
+          "isoCode": "PT-11"
+        },
+        {
+          "name": "Portalegre",
+          "isoCode": "PT-12"
+        },
+        {
+          "name": "Porto",
+          "isoCode": "PT-13"
+        },
+        {
+          "name": "Santarém",
+          "isoCode": "PT-14"
+        },
+        {
+          "name": "Setúbal",
+          "isoCode": "PT-15"
+        },
+        {
+          "name": "Viana do Castelo",
+          "isoCode": "PT-16"
+        },
+        {
+          "name": "Vila Real",
+          "isoCode": "PT-17"
+        },
+        {
+          "name": "Viseu",
+          "isoCode": "PT-18"
+        },
+        {
+          "name": "Açores",
+          "isoCode": "PT-20"
+        },
+        {
+          "name": "Madeira",
+          "isoCode": "PT-30"
+        }
+      ]
+    },
+    {
+      "code": "PW",
+      "name": "Palau",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "PY",
+      "name": "Paraguay",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "QA",
+      "name": "Qatar",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "RE",
+      "name": "Reunion",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "RO",
+      "name": "Romania",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Alba",
+          "isoCode": "RO-RO-AB"
+        },
+        {
+          "name": "Arges",
+          "isoCode": "RO-RO-AG"
+        },
+        {
+          "name": "Arad",
+          "isoCode": "RO-RO-AR"
+        },
+        {
+          "name": "Bucharest",
+          "isoCode": "RO-RO-B"
+        },
+        {
+          "name": "Bacau",
+          "isoCode": "RO-RO-BC"
+        },
+        {
+          "name": "Bihor",
+          "isoCode": "RO-RO-BH"
+        },
+        {
+          "name": "Bistrita-Nasaud",
+          "isoCode": "RO-RO-BN"
+        },
+        {
+          "name": "Braila",
+          "isoCode": "RO-RO-BR"
+        },
+        {
+          "name": "Botosani",
+          "isoCode": "RO-RO-BT"
+        },
+        {
+          "name": "Brasov",
+          "isoCode": "RO-RO-BV"
+        },
+        {
+          "name": "Buzau",
+          "isoCode": "RO-RO-BZ"
+        },
+        {
+          "name": "Cluj",
+          "isoCode": "RO-RO-CJ"
+        },
+        {
+          "name": "Calarasi",
+          "isoCode": "RO-RO-CL"
+        },
+        {
+          "name": "Caras-Severin",
+          "isoCode": "RO-RO-CS"
+        },
+        {
+          "name": "Constanta",
+          "isoCode": "RO-RO-CT"
+        },
+        {
+          "name": "Covasna",
+          "isoCode": "RO-RO-CV"
+        },
+        {
+          "name": "Dambovita",
+          "isoCode": "RO-RO-DB"
+        },
+        {
+          "name": "Dolj",
+          "isoCode": "RO-RO-DJ"
+        },
+        {
+          "name": "Gorj",
+          "isoCode": "RO-RO-GJ"
+        },
+        {
+          "name": "Galati",
+          "isoCode": "RO-RO-GL"
+        },
+        {
+          "name": "Giurgiu",
+          "isoCode": "RO-RO-GR"
+        },
+        {
+          "name": "Hunedoara",
+          "isoCode": "RO-RO-HD"
+        },
+        {
+          "name": "Harghita",
+          "isoCode": "RO-RO-HR"
+        },
+        {
+          "name": "Ilfov",
+          "isoCode": "RO-RO-IF"
+        },
+        {
+          "name": "Ialomita",
+          "isoCode": "RO-RO-IL"
+        },
+        {
+          "name": "Iasi",
+          "isoCode": "RO-RO-IS"
+        },
+        {
+          "name": "Mehedinti",
+          "isoCode": "RO-RO-MH"
+        },
+        {
+          "name": "Maramures",
+          "isoCode": "RO-RO-MM"
+        },
+        {
+          "name": "Mures",
+          "isoCode": "RO-RO-MS"
+        },
+        {
+          "name": "Neamt",
+          "isoCode": "RO-RO-NT"
+        },
+        {
+          "name": "Olt",
+          "isoCode": "RO-RO-OT"
+        },
+        {
+          "name": "Prahova",
+          "isoCode": "RO-RO-PH"
+        },
+        {
+          "name": "Sibiu",
+          "isoCode": "RO-RO-SB"
+        },
+        {
+          "name": "Salaj",
+          "isoCode": "RO-RO-SJ"
+        },
+        {
+          "name": "Satu Mare",
+          "isoCode": "RO-RO-SM"
+        },
+        {
+          "name": "Suceava",
+          "isoCode": "RO-RO-SV"
+        },
+        {
+          "name": "Tulcea",
+          "isoCode": "RO-RO-TL"
+        },
+        {
+          "name": "Timis",
+          "isoCode": "RO-RO-TM"
+        },
+        {
+          "name": "Teleorman",
+          "isoCode": "RO-RO-TR"
+        },
+        {
+          "name": "Valcea",
+          "isoCode": "RO-RO-VL"
+        },
+        {
+          "name": "Vrancea",
+          "isoCode": "RO-RO-VN"
+        },
+        {
+          "name": "Vaslui",
+          "isoCode": "RO-RO-VS"
+        }
+      ]
+    },
+    {
+      "code": "RS",
+      "name": "Serbia",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "RU",
+      "name": "Russia",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "RW",
+      "name": "Rwanda",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "SA",
+      "name": "Saudi Arabia",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "SB",
+      "name": "Solomon Islands",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "SC",
+      "name": "Seychelles",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "SD",
+      "name": "Sudan",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "SE",
+      "name": "Sweden",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Stockholm",
+          "isoCode": "SE-AB"
+        },
+        {
+          "name": "Västerbotten",
+          "isoCode": "SE-AC"
+        },
+        {
+          "name": "Norrbotten",
+          "isoCode": "SE-BD"
+        },
+        {
+          "name": "Uppsala",
+          "isoCode": "SE-C"
+        },
+        {
+          "name": "Södermanland",
+          "isoCode": "SE-D"
+        },
+        {
+          "name": "Östergötland",
+          "isoCode": "SE-E"
+        },
+        {
+          "name": "Jönköping",
+          "isoCode": "SE-F"
+        },
+        {
+          "name": "Kronoberg",
+          "isoCode": "SE-G"
+        },
+        {
+          "name": "Kalmar",
+          "isoCode": "SE-H"
+        },
+        {
+          "name": "Gotland",
+          "isoCode": "SE-I"
+        },
+        {
+          "name": "Blekinge",
+          "isoCode": "SE-K"
+        },
+        {
+          "name": "Skåne",
+          "isoCode": "SE-M"
+        },
+        {
+          "name": "Halland",
+          "isoCode": "SE-N"
+        },
+        {
+          "name": "Västra Götaland",
+          "isoCode": "SE-O"
+        },
+        {
+          "name": "Värmland",
+          "isoCode": "SE-S"
+        },
+        {
+          "name": "Örebro",
+          "isoCode": "SE-T"
+        },
+        {
+          "name": "Västmanland",
+          "isoCode": "SE-U"
+        },
+        {
+          "name": "Dalarna",
+          "isoCode": "SE-W"
+        },
+        {
+          "name": "Gävleborg",
+          "isoCode": "SE-X"
+        },
+        {
+          "name": "Västernorrland",
+          "isoCode": "SE-Y"
+        },
+        {
+          "name": "Jämtland",
+          "isoCode": "SE-Z"
+        }
+      ]
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "SH",
+      "name": "Saint Helena",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "SI",
+      "name": "Slovenia",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Ajdovscina",
+          "isoCode": "SI-001"
+        },
+        {
+          "name": "Beltinci",
+          "isoCode": "SI-002"
+        },
+        {
+          "name": "Bled",
+          "isoCode": "SI-003"
+        },
+        {
+          "name": "Bohinj",
+          "isoCode": "SI-004"
+        },
+        {
+          "name": "Borovnica",
+          "isoCode": "SI-005"
+        },
+        {
+          "name": "Bovec",
+          "isoCode": "SI-006"
+        },
+        {
+          "name": "Brda",
+          "isoCode": "SI-007"
+        },
+        {
+          "name": "Brezovica",
+          "isoCode": "SI-008"
+        },
+        {
+          "name": "Brezice",
+          "isoCode": "SI-009"
+        },
+        {
+          "name": "Tisina",
+          "isoCode": "SI-010"
+        },
+        {
+          "name": "Celje",
+          "isoCode": "SI-011"
+        },
+        {
+          "name": "Cerklje na Gorenjskem",
+          "isoCode": "SI-012"
+        },
+        {
+          "name": "Cerknica",
+          "isoCode": "SI-013"
+        },
+        {
+          "name": "Cerkno",
+          "isoCode": "SI-014"
+        },
+        {
+          "name": "Crensovci",
+          "isoCode": "SI-015"
+        },
+        {
+          "name": "Crna na Koroskem",
+          "isoCode": "SI-016"
+        },
+        {
+          "name": "Crnomelj",
+          "isoCode": "SI-017"
+        },
+        {
+          "name": "Destrnik",
+          "isoCode": "SI-018"
+        },
+        {
+          "name": "Divaca",
+          "isoCode": "SI-019"
+        },
+        {
+          "name": "Dobrepolje",
+          "isoCode": "SI-020"
+        },
+        {
+          "name": "Dobrova-Polhov Gradec",
+          "isoCode": "SI-021"
+        },
+        {
+          "name": "Dol pri Ljubljani",
+          "isoCode": "SI-022"
+        },
+        {
+          "name": "Domzale",
+          "isoCode": "SI-023"
+        },
+        {
+          "name": "Dornava",
+          "isoCode": "SI-024"
+        },
+        {
+          "name": "Dravograd",
+          "isoCode": "SI-025"
+        },
+        {
+          "name": "Duplek",
+          "isoCode": "SI-026"
+        },
+        {
+          "name": "Gorenja Vas-Poljane",
+          "isoCode": "SI-027"
+        },
+        {
+          "name": "Gorisnica",
+          "isoCode": "SI-028"
+        },
+        {
+          "name": "Gornja Radgona",
+          "isoCode": "SI-029"
+        },
+        {
+          "name": "Gornji Grad",
+          "isoCode": "SI-030"
+        },
+        {
+          "name": "Gornji Petrovci",
+          "isoCode": "SI-031"
+        },
+        {
+          "name": "Grosuplje",
+          "isoCode": "SI-032"
+        },
+        {
+          "name": "Salovci",
+          "isoCode": "SI-033"
+        },
+        {
+          "name": "Hrastnik",
+          "isoCode": "SI-034"
+        },
+        {
+          "name": "Hrpelje-Kozina",
+          "isoCode": "SI-035"
+        },
+        {
+          "name": "Idrija",
+          "isoCode": "SI-036"
+        },
+        {
+          "name": "Ig",
+          "isoCode": "SI-037"
+        },
+        {
+          "name": "Ilirska Bistrica",
+          "isoCode": "SI-038"
+        },
+        {
+          "name": "Ivancna Gorica",
+          "isoCode": "SI-039"
+        },
+        {
+          "name": "Izola",
+          "isoCode": "SI-040"
+        },
+        {
+          "name": "Jesenice",
+          "isoCode": "SI-041"
+        },
+        {
+          "name": "Jursinci",
+          "isoCode": "SI-042"
+        },
+        {
+          "name": "Kamnik",
+          "isoCode": "SI-043"
+        },
+        {
+          "name": "Kanal",
+          "isoCode": "SI-044"
+        },
+        {
+          "name": "Kidricevo",
+          "isoCode": "SI-045"
+        },
+        {
+          "name": "Kobarid",
+          "isoCode": "SI-046"
+        },
+        {
+          "name": "Kobilje",
+          "isoCode": "SI-047"
+        },
+        {
+          "name": "Kocevje",
+          "isoCode": "SI-048"
+        },
+        {
+          "name": "Komen",
+          "isoCode": "SI-049"
+        },
+        {
+          "name": "Koper",
+          "isoCode": "SI-050"
+        },
+        {
+          "name": "Kozje",
+          "isoCode": "SI-051"
+        },
+        {
+          "name": "Kranj",
+          "isoCode": "SI-052"
+        },
+        {
+          "name": "Kranjska Gora",
+          "isoCode": "SI-053"
+        },
+        {
+          "name": "Krsko",
+          "isoCode": "SI-054"
+        },
+        {
+          "name": "Kungota",
+          "isoCode": "SI-055"
+        },
+        {
+          "name": "Kuzma",
+          "isoCode": "SI-056"
+        },
+        {
+          "name": "Lasko",
+          "isoCode": "SI-057"
+        },
+        {
+          "name": "Lenart",
+          "isoCode": "SI-058"
+        },
+        {
+          "name": "Lendava",
+          "isoCode": "SI-059"
+        },
+        {
+          "name": "Litija",
+          "isoCode": "SI-060"
+        },
+        {
+          "name": "Ljubljana",
+          "isoCode": "SI-061"
+        },
+        {
+          "name": "Ljubno",
+          "isoCode": "SI-062"
+        },
+        {
+          "name": "Ljutomer",
+          "isoCode": "SI-063"
+        },
+        {
+          "name": "Logatec",
+          "isoCode": "SI-064"
+        },
+        {
+          "name": "Loska Dolina",
+          "isoCode": "SI-065"
+        },
+        {
+          "name": "Loski Potok",
+          "isoCode": "SI-066"
+        },
+        {
+          "name": "Luce",
+          "isoCode": "SI-067"
+        },
+        {
+          "name": "Lukovica",
+          "isoCode": "SI-068"
+        },
+        {
+          "name": "Majsperk",
+          "isoCode": "SI-069"
+        },
+        {
+          "name": "Maribor",
+          "isoCode": "SI-070"
+        },
+        {
+          "name": "Medvode",
+          "isoCode": "SI-071"
+        },
+        {
+          "name": "Menges",
+          "isoCode": "SI-072"
+        },
+        {
+          "name": "Metlika",
+          "isoCode": "SI-073"
+        },
+        {
+          "name": "Mezica",
+          "isoCode": "SI-074"
+        },
+        {
+          "name": "Miren-Kostanjevica",
+          "isoCode": "SI-075"
+        },
+        {
+          "name": "Mislinja",
+          "isoCode": "SI-076"
+        },
+        {
+          "name": "Moravce",
+          "isoCode": "SI-077"
+        },
+        {
+          "name": "Moravske Toplice",
+          "isoCode": "SI-078"
+        },
+        {
+          "name": "Mozirje",
+          "isoCode": "SI-079"
+        },
+        {
+          "name": "Murska Sobota",
+          "isoCode": "SI-080"
+        },
+        {
+          "name": "Naklo",
+          "isoCode": "SI-082"
+        },
+        {
+          "name": "Nazarje",
+          "isoCode": "SI-083"
+        },
+        {
+          "name": "Nova Gorica",
+          "isoCode": "SI-084"
+        },
+        {
+          "name": "Novo Mesto",
+          "isoCode": "SI-085"
+        },
+        {
+          "name": "Odranci",
+          "isoCode": "SI-086"
+        },
+        {
+          "name": "Ormoz",
+          "isoCode": "SI-087"
+        },
+        {
+          "name": "Osilnica",
+          "isoCode": "SI-088"
+        },
+        {
+          "name": "Pesnica",
+          "isoCode": "SI-089"
+        },
+        {
+          "name": "Piran",
+          "isoCode": "SI-090"
+        },
+        {
+          "name": "Pivka",
+          "isoCode": "SI-091"
+        },
+        {
+          "name": "Podcetrtek",
+          "isoCode": "SI-092"
+        },
+        {
+          "name": "Podvelka",
+          "isoCode": "SI-093"
+        },
+        {
+          "name": "Postojna",
+          "isoCode": "SI-094"
+        },
+        {
+          "name": "Preddvor",
+          "isoCode": "SI-095"
+        },
+        {
+          "name": "Ptuj",
+          "isoCode": "SI-096"
+        },
+        {
+          "name": "Race-Fram",
+          "isoCode": "SI-098"
+        },
+        {
+          "name": "Radece",
+          "isoCode": "SI-099"
+        },
+        {
+          "name": "Radenci",
+          "isoCode": "SI-100"
+        },
+        {
+          "name": "Radlje ob Dravi",
+          "isoCode": "SI-101"
+        },
+        {
+          "name": "Radovljica",
+          "isoCode": "SI-102"
+        },
+        {
+          "name": "Ravne na Koroskem",
+          "isoCode": "SI-103"
+        },
+        {
+          "name": "Ribnica",
+          "isoCode": "SI-104"
+        },
+        {
+          "name": "Rogasovci",
+          "isoCode": "SI-105"
+        },
+        {
+          "name": "Rogaska Slatina",
+          "isoCode": "SI-106"
+        },
+        {
+          "name": "Rogatec",
+          "isoCode": "SI-107"
+        },
+        {
+          "name": "Ruse",
+          "isoCode": "SI-108"
+        },
+        {
+          "name": "Semic",
+          "isoCode": "SI-109"
+        },
+        {
+          "name": "Sevnica",
+          "isoCode": "SI-110"
+        },
+        {
+          "name": "Sezana",
+          "isoCode": "SI-111"
+        },
+        {
+          "name": "Slovenj Gradec",
+          "isoCode": "SI-112"
+        },
+        {
+          "name": "Slovenska Bistrica",
+          "isoCode": "SI-113"
+        },
+        {
+          "name": "Slovenske Konjice",
+          "isoCode": "SI-114"
+        },
+        {
+          "name": "Starse",
+          "isoCode": "SI-115"
+        },
+        {
+          "name": "Sveti Jurij",
+          "isoCode": "SI-116"
+        },
+        {
+          "name": "Sencur",
+          "isoCode": "SI-117"
+        },
+        {
+          "name": "Sentilj",
+          "isoCode": "SI-118"
+        },
+        {
+          "name": "Sentjernej",
+          "isoCode": "SI-119"
+        },
+        {
+          "name": "Sentjur",
+          "isoCode": "SI-120"
+        },
+        {
+          "name": "Skocjan",
+          "isoCode": "SI-121"
+        },
+        {
+          "name": "Skofja Loka",
+          "isoCode": "SI-122"
+        },
+        {
+          "name": "Skofljica",
+          "isoCode": "SI-123"
+        },
+        {
+          "name": "Smarje pri elsah",
+          "isoCode": "SI-124"
+        },
+        {
+          "name": "Smartno ob Paki",
+          "isoCode": "SI-125"
+        },
+        {
+          "name": "Sostanj",
+          "isoCode": "SI-126"
+        },
+        {
+          "name": "Store",
+          "isoCode": "SI-127"
+        },
+        {
+          "name": "Tolmin",
+          "isoCode": "SI-128"
+        },
+        {
+          "name": "Trbovlje",
+          "isoCode": "SI-129"
+        },
+        {
+          "name": "Trebnje",
+          "isoCode": "SI-130"
+        },
+        {
+          "name": "Trzic",
+          "isoCode": "SI-131"
+        },
+        {
+          "name": "Turnisce",
+          "isoCode": "SI-132"
+        },
+        {
+          "name": "Velenje",
+          "isoCode": "SI-133"
+        },
+        {
+          "name": "Velike Lasce",
+          "isoCode": "SI-134"
+        },
+        {
+          "name": "Videm",
+          "isoCode": "SI-135"
+        },
+        {
+          "name": "Vipava",
+          "isoCode": "SI-136"
+        },
+        {
+          "name": "Vitanje",
+          "isoCode": "SI-137"
+        },
+        {
+          "name": "Vodice",
+          "isoCode": "SI-138"
+        },
+        {
+          "name": "Vojnik",
+          "isoCode": "SI-139"
+        },
+        {
+          "name": "Vrhnika",
+          "isoCode": "SI-140"
+        },
+        {
+          "name": "Vuzenica",
+          "isoCode": "SI-141"
+        },
+        {
+          "name": "Zagorje ob Savi",
+          "isoCode": "SI-142"
+        },
+        {
+          "name": "Zavrc",
+          "isoCode": "SI-143"
+        },
+        {
+          "name": "Zrece",
+          "isoCode": "SI-144"
+        },
+        {
+          "name": "Zelezniki",
+          "isoCode": "SI-146"
+        },
+        {
+          "name": "Ziri",
+          "isoCode": "SI-147"
+        },
+        {
+          "name": "Benedikt",
+          "isoCode": "SI-148"
+        },
+        {
+          "name": "Bistrica ob Sotli",
+          "isoCode": "SI-149"
+        },
+        {
+          "name": "Bloke",
+          "isoCode": "SI-150"
+        },
+        {
+          "name": "Braslovce",
+          "isoCode": "SI-151"
+        },
+        {
+          "name": "Cankova",
+          "isoCode": "SI-152"
+        },
+        {
+          "name": "Cerkvenjak",
+          "isoCode": "SI-153"
+        },
+        {
+          "name": "Dobje",
+          "isoCode": "SI-154"
+        },
+        {
+          "name": "Dobrna",
+          "isoCode": "SI-155"
+        },
+        {
+          "name": "Dobrovnik",
+          "isoCode": "SI-156"
+        },
+        {
+          "name": "Dolenjske Toplice",
+          "isoCode": "SI-157"
+        },
+        {
+          "name": "Grad",
+          "isoCode": "SI-158"
+        },
+        {
+          "name": "Hajdina",
+          "isoCode": "SI-159"
+        },
+        {
+          "name": "Hoce-Slivnica",
+          "isoCode": "SI-160"
+        },
+        {
+          "name": "Hodos",
+          "isoCode": "SI-161"
+        },
+        {
+          "name": "Horjul",
+          "isoCode": "SI-162"
+        },
+        {
+          "name": "Komenda",
+          "isoCode": "SI-164"
+        },
+        {
+          "name": "Kostel",
+          "isoCode": "SI-165"
+        },
+        {
+          "name": "Krizevci",
+          "isoCode": "SI-166"
+        },
+        {
+          "name": "Lovrenc na Pohorju",
+          "isoCode": "SI-167"
+        },
+        {
+          "name": "Markovci",
+          "isoCode": "SI-168"
+        },
+        {
+          "name": "Miklavz na Dravskem Polju",
+          "isoCode": "SI-169"
+        },
+        {
+          "name": "Mirna Pec",
+          "isoCode": "SI-170"
+        },
+        {
+          "name": "Podlehnik",
+          "isoCode": "SI-172"
+        },
+        {
+          "name": "Prebold",
+          "isoCode": "SI-174"
+        },
+        {
+          "name": "Prevalje",
+          "isoCode": "SI-175"
+        },
+        {
+          "name": "Razkrizje",
+          "isoCode": "SI-176"
+        },
+        {
+          "name": "Ribnica na Poboriu",
+          "isoCode": "SI-177"
+        },
+        {
+          "name": "Selnica ob Dravi",
+          "isoCode": "SI-178"
+        },
+        {
+          "name": "Sodrazica",
+          "isoCode": "SI-179"
+        },
+        {
+          "name": "Solcava",
+          "isoCode": "SI-180"
+        },
+        {
+          "name": "Sveta Ana",
+          "isoCode": "SI-181"
+        },
+        {
+          "name": "Sveta Andraz v Slovenskih Goricah",
+          "isoCode": "SI-182"
+        },
+        {
+          "name": "Sempeter-Vrtojba",
+          "isoCode": "SI-183"
+        },
+        {
+          "name": "Tabor",
+          "isoCode": "SI-184"
+        },
+        {
+          "name": "Trnovska Vas",
+          "isoCode": "SI-185"
+        },
+        {
+          "name": "Trzin",
+          "isoCode": "SI-186"
+        },
+        {
+          "name": "Velika Polana",
+          "isoCode": "SI-187"
+        },
+        {
+          "name": "Verzej",
+          "isoCode": "SI-188"
+        },
+        {
+          "name": "Vransko",
+          "isoCode": "SI-189"
+        },
+        {
+          "name": "Zalec",
+          "isoCode": "SI-190"
+        },
+        {
+          "name": "Zetale",
+          "isoCode": "SI-191"
+        },
+        {
+          "name": "Zirovnica",
+          "isoCode": "SI-192"
+        },
+        {
+          "name": "Zuzemberk",
+          "isoCode": "SI-193"
+        },
+        {
+          "name": "Smartno pri Litiji",
+          "isoCode": "SI-194"
+        },
+        {
+          "name": "Apace",
+          "isoCode": "SI-195"
+        },
+        {
+          "name": "Cirkulane",
+          "isoCode": "SI-196"
+        },
+        {
+          "name": "Kodanjevica na Krki",
+          "isoCode": "SI-197"
+        },
+        {
+          "name": "Makole",
+          "isoCode": "SI-198"
+        },
+        {
+          "name": "Mokronog-Trebelno",
+          "isoCode": "SI-199"
+        },
+        {
+          "name": "Poljcane",
+          "isoCode": "SI-200"
+        },
+        {
+          "name": "Rence-Vogrsko",
+          "isoCode": "SI-201"
+        },
+        {
+          "name": "Sredisce ob Dravi",
+          "isoCode": "SI-202"
+        },
+        {
+          "name": "Straza",
+          "isoCode": "SI-203"
+        },
+        {
+          "name": "Sveta Trojica v Slovenskih Goricah",
+          "isoCode": "SI-204"
+        },
+        {
+          "name": "Sveti Tomaz",
+          "isoCode": "SI-205"
+        },
+        {
+          "name": "Smarjeske Toplice",
+          "isoCode": "SI-206"
+        },
+        {
+          "name": "Gorje",
+          "isoCode": "SI-207"
+        },
+        {
+          "name": "Log-Dragomer",
+          "isoCode": "SI-208"
+        },
+        {
+          "name": "Recica ob Savinji",
+          "isoCode": "SI-209"
+        },
+        {
+          "name": "Sveti Jurij v Slovenskih Goricah",
+          "isoCode": "SI-210"
+        },
+        {
+          "name": "Sentrupert",
+          "isoCode": "SI-211"
+        },
+        {
+          "name": "Mirna",
+          "isoCode": "SI-212"
+        }
+      ]
+    },
+    {
+      "code": "SJ",
+      "name": "Svalbard and Jan Mayen",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "SK",
+      "name": "Slovakia",
+      "continent": "EU",
+      "subdivisions": [
+        {
+          "name": "Banskobystricky",
+          "isoCode": "SK-BC"
+        },
+        {
+          "name": "Bratislavsky",
+          "isoCode": "SK-BL"
+        },
+        {
+          "name": "Kosicky",
+          "isoCode": "SK-KI"
+        },
+        {
+          "name": "Nitriansky",
+          "isoCode": "SK-NI"
+        },
+        {
+          "name": "Presovsky",
+          "isoCode": "SK-PV"
+        },
+        {
+          "name": "Trnavsky",
+          "isoCode": "SK-TA"
+        },
+        {
+          "name": "Trenciansky",
+          "isoCode": "SK-TC"
+        },
+        {
+          "name": "Zilinsky",
+          "isoCode": "SK-ZI"
+        }
+      ]
+    },
+    {
+      "code": "SL",
+      "name": "Sierra Leone",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "SM",
+      "name": "San Marino",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "SN",
+      "name": "Senegal",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "SO",
+      "name": "Somalia",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "SR",
+      "name": "Suriname",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "SS",
+      "name": "South Sudan",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "ST",
+      "name": "Sao Tome and Principe",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "SV",
+      "name": "El Salvador",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "SX",
+      "name": "Sint Maarten",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "SY",
+      "name": "Syria",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "SZ",
+      "name": "Eswatini",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "TA",
+      "name": "Tristan da Cunha",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "TC",
+      "name": "Turks and Caicos Islands",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "TD",
+      "name": "Chad",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "TF",
+      "name": "French Southern Territories",
+      "continent": "AN",
+      "subdivisions": []
+    },
+    {
+      "code": "TG",
+      "name": "Togo",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "TH",
+      "name": "Thailand",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "TJ",
+      "name": "Tajikistan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "TK",
+      "name": "Tokelau",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "TL",
+      "name": "East Timor",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "TM",
+      "name": "Turkmenistan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "TN",
+      "name": "Tunisia",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "TO",
+      "name": "Tonga",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "TR",
+      "name": "Türkiye",
+      "continent": "AS",
+      "subdivisions": [
+        {
+          "name": "Adana",
+          "isoCode": "TR-01"
+        },
+        {
+          "name": "Adiyaman",
+          "isoCode": "TR-02"
+        },
+        {
+          "name": "Afyonkarahisar",
+          "isoCode": "TR-03"
+        },
+        {
+          "name": "Agri",
+          "isoCode": "TR-04"
+        },
+        {
+          "name": "Amasya",
+          "isoCode": "TR-05"
+        },
+        {
+          "name": "Ankara",
+          "isoCode": "TR-06"
+        },
+        {
+          "name": "Antalya",
+          "isoCode": "TR-07"
+        },
+        {
+          "name": "Artvin",
+          "isoCode": "TR-08"
+        },
+        {
+          "name": "Aydin",
+          "isoCode": "TR-09"
+        },
+        {
+          "name": "Balikesir",
+          "isoCode": "TR-10"
+        },
+        {
+          "name": "Bilecik",
+          "isoCode": "TR-11"
+        },
+        {
+          "name": "Bingol",
+          "isoCode": "TR-12"
+        },
+        {
+          "name": "Bitlis",
+          "isoCode": "TR-13"
+        },
+        {
+          "name": "Bolu",
+          "isoCode": "TR-14"
+        },
+        {
+          "name": "Burdur",
+          "isoCode": "TR-15"
+        },
+        {
+          "name": "Bursa",
+          "isoCode": "TR-16"
+        },
+        {
+          "name": "Canakkale",
+          "isoCode": "TR-17"
+        },
+        {
+          "name": "Cankiri",
+          "isoCode": "TR-18"
+        },
+        {
+          "name": "Corum",
+          "isoCode": "TR-19"
+        },
+        {
+          "name": "Denizli",
+          "isoCode": "TR-20"
+        },
+        {
+          "name": "Diyarbakir",
+          "isoCode": "TR-21"
+        },
+        {
+          "name": "Edirne",
+          "isoCode": "TR-22"
+        },
+        {
+          "name": "Elazig",
+          "isoCode": "TR-23"
+        },
+        {
+          "name": "Erzincan",
+          "isoCode": "TR-24"
+        },
+        {
+          "name": "Erzurum",
+          "isoCode": "TR-25"
+        },
+        {
+          "name": "Eskisehir",
+          "isoCode": "TR-26"
+        },
+        {
+          "name": "Gaziantep",
+          "isoCode": "TR-27"
+        },
+        {
+          "name": "Giresun",
+          "isoCode": "TR-28"
+        },
+        {
+          "name": "Gumushane",
+          "isoCode": "TR-29"
+        },
+        {
+          "name": "Hakkari",
+          "isoCode": "TR-30"
+        },
+        {
+          "name": "Hatay",
+          "isoCode": "TR-31"
+        },
+        {
+          "name": "Isparta",
+          "isoCode": "TR-32"
+        },
+        {
+          "name": "Mersin",
+          "isoCode": "TR-33"
+        },
+        {
+          "name": "Istanbul",
+          "isoCode": "TR-34"
+        },
+        {
+          "name": "Izmir",
+          "isoCode": "TR-35"
+        },
+        {
+          "name": "Kars",
+          "isoCode": "TR-36"
+        },
+        {
+          "name": "Kastamonu",
+          "isoCode": "TR-37"
+        },
+        {
+          "name": "Kayseri",
+          "isoCode": "TR-38"
+        },
+        {
+          "name": "Kirklareli",
+          "isoCode": "TR-39"
+        },
+        {
+          "name": "Kirsehir",
+          "isoCode": "TR-40"
+        },
+        {
+          "name": "Kocaeli",
+          "isoCode": "TR-41"
+        },
+        {
+          "name": "Konya",
+          "isoCode": "TR-42"
+        },
+        {
+          "name": "Kutahya",
+          "isoCode": "TR-43"
+        },
+        {
+          "name": "Malatya",
+          "isoCode": "TR-44"
+        },
+        {
+          "name": "Manisa",
+          "isoCode": "TR-45"
+        },
+        {
+          "name": "Kahramanmaras",
+          "isoCode": "TR-46"
+        },
+        {
+          "name": "Mardin",
+          "isoCode": "TR-47"
+        },
+        {
+          "name": "Mugla",
+          "isoCode": "TR-48"
+        },
+        {
+          "name": "Mus",
+          "isoCode": "TR-49"
+        },
+        {
+          "name": "Nevsehir",
+          "isoCode": "TR-50"
+        },
+        {
+          "name": "Nigde",
+          "isoCode": "TR-51"
+        },
+        {
+          "name": "Ordu",
+          "isoCode": "TR-52"
+        },
+        {
+          "name": "Rize",
+          "isoCode": "TR-53"
+        },
+        {
+          "name": "Sakarya",
+          "isoCode": "TR-54"
+        },
+        {
+          "name": "Samsun",
+          "isoCode": "TR-55"
+        },
+        {
+          "name": "Siirt",
+          "isoCode": "TR-56"
+        },
+        {
+          "name": "Sinop",
+          "isoCode": "TR-57"
+        },
+        {
+          "name": "Sivas",
+          "isoCode": "TR-58"
+        },
+        {
+          "name": "Tekirdag",
+          "isoCode": "TR-59"
+        },
+        {
+          "name": "Tokat",
+          "isoCode": "TR-60"
+        },
+        {
+          "name": "Trabzon",
+          "isoCode": "TR-61"
+        },
+        {
+          "name": "Tunceli",
+          "isoCode": "TR-62"
+        },
+        {
+          "name": "Sanliurfa",
+          "isoCode": "TR-63"
+        },
+        {
+          "name": "Usak",
+          "isoCode": "TR-64"
+        },
+        {
+          "name": "Van",
+          "isoCode": "TR-65"
+        },
+        {
+          "name": "Yozgat",
+          "isoCode": "TR-66"
+        },
+        {
+          "name": "Zonguldak",
+          "isoCode": "TR-67"
+        },
+        {
+          "name": "Aksaray",
+          "isoCode": "TR-68"
+        },
+        {
+          "name": "Bayburt",
+          "isoCode": "TR-69"
+        },
+        {
+          "name": "Karaman",
+          "isoCode": "TR-70"
+        },
+        {
+          "name": "Kirikkale",
+          "isoCode": "TR-71"
+        },
+        {
+          "name": "Batman",
+          "isoCode": "TR-72"
+        },
+        {
+          "name": "Sirnak",
+          "isoCode": "TR-73"
+        },
+        {
+          "name": "Bartin",
+          "isoCode": "TR-74"
+        },
+        {
+          "name": "Ardahan",
+          "isoCode": "TR-75"
+        },
+        {
+          "name": "Igdir",
+          "isoCode": "TR-76"
+        },
+        {
+          "name": "Yalova",
+          "isoCode": "TR-77"
+        },
+        {
+          "name": "Karabuk",
+          "isoCode": "TR-78"
+        },
+        {
+          "name": "Kilis",
+          "isoCode": "TR-79"
+        },
+        {
+          "name": "Osmaniye",
+          "isoCode": "TR-80"
+        },
+        {
+          "name": "Duzce",
+          "isoCode": "TR-81"
+        }
+      ]
+    },
+    {
+      "code": "TT",
+      "name": "Trinidad and Tobago",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "TV",
+      "name": "Tuvalu",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "TW",
+      "name": "Taiwan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "TZ",
+      "name": "Tanzania",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "UA",
+      "name": "Ukraine",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "UG",
+      "name": "Uganda",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "UM",
+      "name": "U.S. Minor Outlying Islands",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "US",
+      "name": "United States",
+      "continent": "NA",
+      "subdivisions": [
+        {
+          "name": "Armed Forces Americas",
+          "isoCode": "US-AA"
+        },
+        {
+          "name": "Armed Forces Europe, Canada, Africa and Middle East",
+          "isoCode": "US-AE"
+        },
+        {
+          "name": "Alaska",
+          "isoCode": "US-AK"
+        },
+        {
+          "name": "Alabama",
+          "isoCode": "US-AL"
+        },
+        {
+          "name": "Armed Forces Pacific",
+          "isoCode": "US-AP"
+        },
+        {
+          "name": "Arkansas",
+          "isoCode": "US-AR"
+        },
+        {
+          "name": "American Samoa",
+          "isoCode": "US-AS"
+        },
+        {
+          "name": "Arizona",
+          "isoCode": "US-AZ"
+        },
+        {
+          "name": "California",
+          "isoCode": "US-CA"
+        },
+        {
+          "name": "Colorado",
+          "isoCode": "US-CO"
+        },
+        {
+          "name": "Connecticut",
+          "isoCode": "US-CT"
+        },
+        {
+          "name": "District of Columbia",
+          "isoCode": "US-DC"
+        },
+        {
+          "name": "Delaware",
+          "isoCode": "US-DE"
+        },
+        {
+          "name": "Florida",
+          "isoCode": "US-FL"
+        },
+        {
+          "name": "Micronesia",
+          "isoCode": "US-FM"
+        },
+        {
+          "name": "Georgia",
+          "isoCode": "US-GA"
+        },
+        {
+          "name": "Guam",
+          "isoCode": "US-GU"
+        },
+        {
+          "name": "Hawaii",
+          "isoCode": "US-HI"
+        },
+        {
+          "name": "Iowa",
+          "isoCode": "US-IA"
+        },
+        {
+          "name": "Idaho",
+          "isoCode": "US-ID"
+        },
+        {
+          "name": "Illinois",
+          "isoCode": "US-IL"
+        },
+        {
+          "name": "Indiana",
+          "isoCode": "US-IN"
+        },
+        {
+          "name": "Kansas",
+          "isoCode": "US-KS"
+        },
+        {
+          "name": "Kentucky",
+          "isoCode": "US-KY"
+        },
+        {
+          "name": "Louisiana",
+          "isoCode": "US-LA"
+        },
+        {
+          "name": "Massachusetts",
+          "isoCode": "US-MA"
+        },
+        {
+          "name": "Maryland",
+          "isoCode": "US-MD"
+        },
+        {
+          "name": "Maine",
+          "isoCode": "US-ME"
+        },
+        {
+          "name": "Marshall Islands",
+          "isoCode": "US-MH"
+        },
+        {
+          "name": "Michigan",
+          "isoCode": "US-MI"
+        },
+        {
+          "name": "Minnesota",
+          "isoCode": "US-MN"
+        },
+        {
+          "name": "Missouri",
+          "isoCode": "US-MO"
+        },
+        {
+          "name": "Northern Mariana Islands",
+          "isoCode": "US-MP"
+        },
+        {
+          "name": "Mississippi",
+          "isoCode": "US-MS"
+        },
+        {
+          "name": "Montana",
+          "isoCode": "US-MT"
+        },
+        {
+          "name": "North Carolina",
+          "isoCode": "US-NC"
+        },
+        {
+          "name": "North Dakota",
+          "isoCode": "US-ND"
+        },
+        {
+          "name": "Nebraska",
+          "isoCode": "US-NE"
+        },
+        {
+          "name": "New Hampshire",
+          "isoCode": "US-NH"
+        },
+        {
+          "name": "New Jersey",
+          "isoCode": "US-NJ"
+        },
+        {
+          "name": "New Mexico",
+          "isoCode": "US-NM"
+        },
+        {
+          "name": "Nevada",
+          "isoCode": "US-NV"
+        },
+        {
+          "name": "New York",
+          "isoCode": "US-NY"
+        },
+        {
+          "name": "Ohio",
+          "isoCode": "US-OH"
+        },
+        {
+          "name": "Oklahoma",
+          "isoCode": "US-OK"
+        },
+        {
+          "name": "Oregon",
+          "isoCode": "US-OR"
+        },
+        {
+          "name": "Pennsylvania",
+          "isoCode": "US-PA"
+        },
+        {
+          "name": "Puerto Rico",
+          "isoCode": "US-PR"
+        },
+        {
+          "name": "Palau",
+          "isoCode": "US-PW"
+        },
+        {
+          "name": "Rhode Island",
+          "isoCode": "US-RI"
+        },
+        {
+          "name": "South Carolina",
+          "isoCode": "US-SC"
+        },
+        {
+          "name": "South Dakota",
+          "isoCode": "US-SD"
+        },
+        {
+          "name": "Tennessee",
+          "isoCode": "US-TN"
+        },
+        {
+          "name": "Texas",
+          "isoCode": "US-TX"
+        },
+        {
+          "name": "Utah",
+          "isoCode": "US-UT"
+        },
+        {
+          "name": "Virginia",
+          "isoCode": "US-VA"
+        },
+        {
+          "name": "Virgin Islands",
+          "isoCode": "US-VI"
+        },
+        {
+          "name": "Vermont",
+          "isoCode": "US-VT"
+        },
+        {
+          "name": "Washington",
+          "isoCode": "US-WA"
+        },
+        {
+          "name": "Wisconsin",
+          "isoCode": "US-WI"
+        },
+        {
+          "name": "West Virginia",
+          "isoCode": "US-WV"
+        },
+        {
+          "name": "Wyoming",
+          "isoCode": "US-WY"
+        }
+      ]
+    },
+    {
+      "code": "UY",
+      "name": "Uruguay",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "UZ",
+      "name": "Uzbekistan",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "VA",
+      "name": "Vatican City",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "VC",
+      "name": "Saint Vincent and the Grenadines",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "VE",
+      "name": "Venezuela",
+      "continent": "SA",
+      "subdivisions": []
+    },
+    {
+      "code": "VG",
+      "name": "British Virgin Islands",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "VI",
+      "name": "U.S. Virgin Islands",
+      "continent": "NA",
+      "subdivisions": []
+    },
+    {
+      "code": "VN",
+      "name": "Vietnam",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "VU",
+      "name": "Vanuatu",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "WF",
+      "name": "Wallis and Futuna",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "WS",
+      "name": "Samoa",
+      "continent": "OC",
+      "subdivisions": []
+    },
+    {
+      "code": "XK",
+      "name": "Kosovo",
+      "continent": "EU",
+      "subdivisions": []
+    },
+    {
+      "code": "YE",
+      "name": "Yemen",
+      "continent": "AS",
+      "subdivisions": []
+    },
+    {
+      "code": "YT",
+      "name": "Mayotte",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "ZA",
+      "name": "South Africa",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "ZM",
+      "name": "Zambia",
+      "continent": "AF",
+      "subdivisions": []
+    },
+    {
+      "code": "ZW",
+      "name": "Zimbabwe",
+      "continent": "AF",
+      "subdivisions": []
+    }
+  ]
+}

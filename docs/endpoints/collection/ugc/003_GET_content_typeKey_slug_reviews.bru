@@ -1,0 +1,21 @@
+meta {
+  name: List approved reviews on an entry + the rating aggregate
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug/reviews
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}/reviews
+  Tier: public-unauthenticated · Auth: public
+}

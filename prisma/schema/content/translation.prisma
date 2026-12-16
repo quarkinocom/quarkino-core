@@ -1,0 +1,219 @@
+// ---------------------------------------------------------------------
+// Machine translation of entries (M45, M61) — content's since M76 T76.2 (#1288).
+//
+// The jobs that translate an entry into its missing locales, the bulk run over
+// a selection, the memory of approved segments they serve from, and the
+// glossary they must preserve. Every row here is about an entry's text or a
+// tenant's choices for it, and only content's translation services read or
+// write them. The provider seam and the usage ledger that records what they
+// spend (`AutomationProvider`, `ModelUsage`) stay the kernel's, in
+// `kernel/translation.prisma`, beside the mapping store.
+// ---------------------------------------------------------------------
+
+/// One approved source→target translation segment (M61 T61.1, #451).
+///
+/// The memory serves EXACT matches only (D61.1) — fuzzy matching is IDEA-61.1
+/// and deliberately absent. A unit enters this table only through a HUMAN act
+/// (an operator editing a machine-written field, and later T61.7's review
+/// approval) — never from raw machine output, because a memory populated with
+/// unreviewed output propagates errors at scale (AC 5).
+///
+/// 🔒 Scoped per organisation (AC 7): a tenant's language choices are theirs,
+/// and a shared memory would leak one tenant's copy into another tenant's
+/// page. Sharing across instances by consent is IDEA-61.2, a product decision.
+///
+/// Invalidation is BY KEY (AC 6): the key contains the hash of the normalised
+/// source text, so a changed source is a different key and simply misses. A
+/// glossary change (T61.2 AC 5) bumps `glossaryRevision` past the unit's,
+/// which marks it stale without deleting the record of the approval.
+model TranslationUnit {
+  id String @id @default(cuid())
+
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  sourceLocale String @map("source_locale")
+  targetLocale String @map("target_locale")
+
+  /// sha256 (first 32 hex chars) of the NFC-normalised, trimmed source text —
+  /// the indexed half of the lookup key (AC 8). Lookup is by this hash, never
+  /// a scan of `sourceText`.
+  sourceHash String @map("source_hash")
+
+  /// The context discriminator (AC 2): `<contentType.key>:<root field key>`.
+  /// The same source word translates differently in different fields, and a
+  /// context-free memory would propagate one field's choice into every other.
+  context String
+
+  /// The source text as approved, for the operator read and for audit. The
+  /// hash is the key; this is the evidence behind it.
+  sourceText String @map("source_text")
+  targetText String @map("target_text")
+
+  /// How the unit was approved: `human_edit` (an operator corrected or
+  /// confirmed a machine field) — T61.7 adds `review`.
+  approvedVia String @map("approved_via")
+
+  /// The glossary revision this unit was approved under (T61.2 AC 5). Units
+  /// older than the current revision are stale and are not served.
+  glossaryRevision Int @default(0) @map("glossary_revision")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, sourceLocale, targetLocale, context, sourceHash])
+  @@map("translation_units")
+}
+
+/// One glossary entry (M61 T61.2, #452): a term that must survive machine
+/// translation intact — a brand, a material, a model designation.
+///
+/// `targets` decides what "intact" means per target locale: a locale with a
+/// fixed target in the map gets THAT string (AC 4); a locale absent from the
+/// map keeps the source term unchanged (do-not-translate, AC 1). One model for
+/// both, because "protect this word" and "this word is always X in Persian"
+/// are one editorial act with and without an answer attached.
+///
+/// Matching is case-sensitive and literal — a brand's casing is part of the
+/// brand — with letter/digit boundaries so `Quark` never fires inside
+/// `Quarks`, and longest-first so `Quarkino` wins over `Quark` (AC 7).
+///
+/// 🔒 Scoped per organisation (AC 6): a glossary is a tenant's brand
+/// vocabulary, and sharing it would write one tenant's brand into another's
+/// content.
+model GlossaryTerm {
+  id String @id @default(cuid())
+
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The source-text surface to protect. Unique per organisation — two rows
+  /// for one term would race over which target wins.
+  term String
+
+  /// locale → fixed target. `{}` = keep the term unchanged everywhere.
+  targets Json @default("{}")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, term])
+  @@map("glossary_terms")
+}
+
+/// One run of the translation job (M45 T45.2c).
+///
+/// A record rather than a queue entry, because the queue forgets: an operator
+/// asking "what happened to the Persian version" a day later needs the per-field
+/// reasons, and BullMQ has removed the job by then.
+model TranslationJob {
+  id String @id @default(cuid())
+
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  sourceLocale  String   @map("source_locale")
+  targetLocales String[] @map("target_locales")
+
+  /// `QUEUED` · `RUNNING` · `COMPLETED` · `PARTIAL` · `FAILED`. `PARTIAL` is its
+  /// own state and not a flavour of completed: some sisters were written and
+  /// some were not, and an operator has to be able to tell which.
+  status String @default("QUEUED")
+
+  /// Overwrite a sister that already exists. The precedent's `$force`.
+  force      Boolean  @default(false)
+  /// Limit the run to these field paths — the precedent's `$only`, and what
+  /// makes "re-translate only the stale ones" (T45.2e) a parameter rather than
+  /// a second job.
+  onlyFields String[] @default([]) @map("only_fields")
+
+  requestedById String? @map("requested_by_id")
+
+  /// Per-locale, per-field outcomes: `[{ locale, path, ok, errorClass }]`.
+  ///
+  /// JSON rather than a table, and the reason is what it is FOR: it is a report
+  /// an operator reads once, addressed by the job it belongs to and never
+  /// queried across jobs. The per-field facts that ARE queried — which fields a
+  /// machine wrote, and against which revision — live in `EntryFieldOrigin`,
+  /// where they can be indexed.
+  results Json @default("[]")
+
+  usageUnits Int @default(0) @map("usage_units")
+  costMinor  Int @default(0) @map("cost_minor")
+
+  /// The bulk run this job belongs to (M61 T61.6), or null for a job asked for
+  /// on its own. `SetNull` so a run being removed never takes a job's record of
+  /// what was spent with it.
+  bulkRunId String?             @map("bulk_run_id")
+  bulkRun   BulkTranslationRun? @relation(fields: [bulkRunId], references: [id], onDelete: SetNull)
+
+  startedAt  DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([entryId, createdAt])
+  @@index([status, createdAt])
+  @@index([bulkRunId])
+  @@map("translation_jobs")
+}
+
+/// One bulk translation request (M61 T61.6, #454) — a selection into locales
+/// as ONE operator act, with the estimate the operator confirmed FROZEN on it.
+///
+/// A parent over ordinary `TranslationJob` children rather than a job of its
+/// own kind: each entry keeps the per-field report, the retries and the
+/// all-or-none sister rule it already had, and one entry failing never rolls
+/// back another (AC 4). The run's status is DERIVED from its children at read
+/// time, so it cannot go stale.
+///
+/// 🔴 The estimate columns are the record of what the operator was told before
+/// money moved (AC 2) — in a system with a deliberate absence of a hard spend
+/// ceiling, this row is what makes "sixty translations in one click" an
+/// informed act rather than a surprise on the invoice. Frozen at start exactly
+/// as `ModelUsage.costMinor` freezes a real spend; the memory's expected share
+/// is priced apart (AC 3) so the saving is visible in the same breath.
+model BulkTranslationRun {
+  id String @id @default(cuid())
+
+  /// The organisation whose content — and whose glossary and memory — this run
+  /// works under (T61.1 AC 7's scoping, inherited).
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  requestedById String? @map("requested_by_id")
+
+  targetLocales String[] @map("target_locales")
+  force         Boolean  @default(false)
+
+  /// Entries the run did NOT make a job for, with the reason:
+  /// `[{ entryId, reason }]` — `already_translated` (AC 5: a repeated request
+  /// re-buys nothing, and says so) or `nothing_translatable`.
+  skipped Json @default("[]")
+
+  /// The confirmed estimate (AC 2/AC 3), frozen at start: characters to buy,
+  /// characters the memory serves, and both priced at the primary provider's
+  /// rate of that moment. Never recomputed — a figure that moved with the
+  /// price would not be what the operator agreed to.
+  estimatedUnits            Int    @default(0) @map("estimated_units")
+  estimatedCostMinor        Int    @default(0) @map("estimated_cost_minor")
+  estimatedMemoryUnits      Int    @default(0) @map("estimated_memory_units")
+  estimatedAvoidedCostMinor Int    @default(0) @map("estimated_avoided_cost_minor")
+  currencyCode              String @map("currency_code")
+
+  /// What the operator was QUOTED, as the caller reported it (#967). The start
+  /// refuses with 409 when its own recomputation disagrees, so a non-null pair
+  /// means this run was confirmed against a figure AND matched it.
+  ///
+  /// Null is the informative value: the caller sent no quote, so the confirm
+  /// step confirmed nothing. Rows before this column exist are null for the
+  /// same reason and mean the same thing.
+  quotedCostMinor Int? @map("quoted_cost_minor")
+  quotedUnits     Int? @map("quoted_units")
+
+  jobs TranslationJob[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, createdAt])
+  @@map("bulk_translation_runs")
+}

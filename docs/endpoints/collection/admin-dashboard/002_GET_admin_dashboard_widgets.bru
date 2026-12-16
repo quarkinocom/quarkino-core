@@ -1,0 +1,20 @@
+meta {
+  name: The widget catalog the admin may add (capability-filtered)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/dashboard/widgets
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/dashboard/widgets
+  Tier: authenticated-read · Auth: admin
+}

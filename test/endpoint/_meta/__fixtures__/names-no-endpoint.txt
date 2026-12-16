@@ -1,0 +1,10 @@
+// FIXTURE — a file whose describes name no endpoint. Before #1027 this escaped
+// BOTH rules: the orphan rule skipped it by design, and the round-trip rule
+// then read the method out of the same titles and got nothing. It must now be
+// reported unless it is declared in `cross-cutting.ts`.
+describe("the four guards on the grant path", () => {
+  it("nobody grants what they do not hold", async () => {
+    const res = await app.inject({ method: "POST", url: "/admin/roles/r1/capabilities" });
+    expect(res.statusCode).toBe(403);
+  });
+});

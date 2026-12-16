@@ -1,0 +1,24 @@
+meta {
+  name: Submit a form (guest or logged-in)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/forms/:slug/submissions
+  body: json
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /forms/{slug}/submissions
+  Tier: public-unauthenticated · Auth: public
+}

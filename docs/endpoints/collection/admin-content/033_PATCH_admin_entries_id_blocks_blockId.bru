@@ -1,0 +1,29 @@
+meta {
+  name: Update a block's data
+  type: http
+  seq: 33
+}
+
+patch {
+  url: {{baseUrl}}/admin/entries/:id/blocks/:blockId
+  body: json
+  auth: none
+}
+
+params:path {
+  blockId: replace-me-blockId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/entries/{id}/blocks/{blockId}
+  Tier: authenticated-write · Auth: admin
+}

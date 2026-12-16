@@ -1,0 +1,20 @@
+meta {
+  name: Open-tracking pixel (returns a 1×1 GIF for any token)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/notifications/track/open/:token
+  body: none
+  auth: none
+}
+
+params:path {
+  token: replace-me-token
+}
+
+docs {
+  GET /notifications/track/open/{token}
+  Tier: public-unauthenticated · Auth: public
+}

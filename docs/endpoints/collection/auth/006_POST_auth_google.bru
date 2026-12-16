@@ -1,0 +1,20 @@
+meta {
+  name: Sign in with Google
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/google
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /auth/google
+  Tier: public-unauthenticated · Auth: public
+}

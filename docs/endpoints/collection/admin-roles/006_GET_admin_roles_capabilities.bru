@@ -1,0 +1,20 @@
+meta {
+  name: What a role may be granted on this instance
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/roles/capabilities
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/roles/capabilities
+  Tier: authenticated-read · Auth: admin
+}

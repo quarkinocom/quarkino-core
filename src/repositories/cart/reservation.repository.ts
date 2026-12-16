@@ -1,0 +1,675 @@
+import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { ensureImplicitUnit, projectToSisters } from "../catalog/product-unit.repository.js";
+import { recordMovement } from "../../services/inventory/ledger.js";
+import { NotFoundError } from "../../utils/app-error.js";
+import { reportsChangedForUnit } from "../../services/reports/invalidation.js";
+
+/**
+ * The availability state machine, now stated about the UNIT (M38 T38.1d).
+ *
+ * Every transition is a **guarded conditional update**, so two concurrent
+ * reserves cannot both win: the second sees a row that is no longer `in_stock`
+ * and affects 0 rows. That was true before M38 and is still the mechanism —
+ * what changed is which row is guarded.
+ *
+ * ## Which column is the truth, and which is the copy
+ *
+ * `product_units.availability` is authoritative: it is what every guard tests
+ * and what decides whether a hold may be taken. `entries.data->>'availability'`
+ * is a PROJECTION, written in the same transaction, and it exists because the
+ * public payload serialises an entry's `data` wholesale — a storefront reads
+ * the entry, and this milestone's whole promise is that what it reads does not
+ * change. `test/integration/one-of-one-golden-master.test.ts` is what holds
+ * that promise to its word.
+ *
+ * The direction is the reverse of T38.1b's, deliberately: while the entry was
+ * still the guard, the unit was the copy. Now that the unit decides, the entry
+ * is. Nothing was ever authoritative in two places at once.
+ *
+ * ## At most one active hold, and when that stops being true
+ *
+ * `reservations_one_active_per_unit` is a partial unique index — the real
+ * guarantee, of which the guarded update is the polite half. It applies only to
+ * `exclusive` holds, because a quantity-bearing unit may legitimately be held
+ * by several carts at once (AC3). A hold snapshots its own exclusivity for the
+ * same reason it snapshots its own `expiresAt`: an index cannot join.
+ *
+ * The three single-piece transitions take an optional transaction client (M29
+ * T29.13): the order workflow runs them inside the same transaction as the
+ * state change, so "the effect failed" and "the order moved" can never both be
+ * true. Called without one they open their own, exactly as before.
+ */
+
+/** Run `body` in the caller's transaction, or in one of our own. */
+function inTransaction<T>(
+  client: Prisma.TransactionClient | undefined,
+  body: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return client ? body(client) : prisma.$transaction(body);
+}
+
+/**
+ * Moves a unit from one availability to another, guarded.
+ *
+ * Returns true when THIS call made the change. The entry's projection is
+ * rewritten only then, and only inside the same transaction — a projection
+ * written outside the transaction that moved the state is wrong exactly when it
+ * matters.
+ *
+ * The soft-delete check stays on the ENTRY, where it has always been: a deleted
+ * product's units are not sellable, and the unit deliberately does not carry a
+ * `deleted_at` of its own to disagree about it.
+ */
+async function moveUnitAvailability(
+  tx: Prisma.TransactionClient,
+  unitId: string,
+  from: readonly string[],
+  to: string,
+  opts: { requireLiveEntry?: boolean } = {},
+): Promise<boolean> {
+  const unit = await tx.productUnit.findUnique({
+    where: { id: unitId },
+    select: { translationGroupId: true },
+  });
+  if (!unit) return false;
+
+  if (opts.requireLiveEntry !== false) {
+    // The unit has no `deleted_at` of its own and no FK to a row (D38.5), so
+    // "is this product still live" is a question about its GROUP: a piece is
+    // sellable while any sister of it is. Deleting only the Persian
+    // translation must not take the product off sale.
+    const live = await tx.entry.count({
+      where: { translationGroupId: unit.translationGroupId, deletedAt: null },
+    });
+    if (live === 0) return false;
+  }
+
+  // Raw, because the stop-sell rule compares two COLUMNS — `quantity` against
+  // `stop_sell_threshold` — which Prisma's `where` cannot express, and because
+  // the whole point is that it is part of the guarded write rather than a check
+  // before it. A read-then-decide would let two concurrent customers both pass
+  // it and both take the last piece: the BUG-WALLET-02 shape.
+  //
+  // The threshold applies only when stock is LEAVING. Putting something back
+  // must never be refused for being below a selling threshold, or a cancelled
+  // order could not be restocked.
+  //
+  // A retired unit (M79 D79.5) is refused the same way, and only on the way
+  // out: what was held or sold before it was retired can still come back.
+  const leaving = to === "reserved" || to === "sold";
+  const count = await tx.$executeRaw`
+    UPDATE "product_units"
+       SET "availability" = ${to}
+     WHERE "id" = ${unitId}
+       AND "availability" = ANY(${[...from]}::text[])
+       AND (${!leaving} OR "retired_at" IS NULL)
+       AND (${!leaving} OR "stop_sell_threshold" IS NULL OR "quantity" > "stop_sell_threshold")`;
+  if (count === 0) return false;
+
+  await projectToSisters(tx, unit.translationGroupId);
+  return true;
+}
+
+/**
+ * What is held, sold or put back: a product, and the unit of it when the caller
+ * knows which (M79 T79.5).
+ *
+ * A product without variants has one unit, and a bare product id means it, as
+ * it always did. A product sold by variant has several, and "the product" is
+ * then not something that can be held: holding size M must not hold size L. So
+ * every caller that has a line or a hold in its hand passes that row's unit,
+ * and only a caller with nothing but a product id leaves it out.
+ */
+export interface Piece {
+  productEntryId: string;
+  productUnitId?: string | null;
+}
+export type PieceRef = string | Piece;
+
+const pieceOf = (ref: PieceRef): Piece => (typeof ref === "string" ? { productEntryId: ref } : ref);
+
+/** One key per thing that can be held: the unit where one is named, else the product. */
+const pieceKey = (piece: Piece): string =>
+  piece.productUnitId ? `${piece.productEntryId}:${piece.productUnitId}` : piece.productEntryId;
+
+/** Narrows a reservation query to the piece: its unit where one is named. */
+const holdsOf = (piece: Piece) => ({
+  productEntryId: piece.productEntryId,
+  ...(piece.productUnitId ? { productUnitId: piece.productUnitId } : {}),
+});
+
+/**
+ * The unit a call acts on: the one it names, or the product's own.
+ *
+ * A named unit is checked against the product it is named with. The two arrive
+ * together from a row that was written together, so a mismatch is a caller
+ * bug, and acting on another product's stock is not the way to find it out.
+ */
+async function unitOf(
+  tx: Prisma.TransactionClient,
+  ref: PieceRef,
+): Promise<{ id: string; exclusive: boolean }> {
+  const piece = pieceOf(ref);
+  if (!piece.productUnitId) {
+    const unit = await ensureImplicitUnit(piece.productEntryId, tx);
+    const row = await tx.productUnit.findUniqueOrThrow({
+      where: { id: unit.id },
+      select: { tracksQuantity: true },
+    });
+    return { id: unit.id, exclusive: !row.tracksQuantity };
+  }
+  const [unit, entry] = await Promise.all([
+    tx.productUnit.findUnique({
+      where: { id: piece.productUnitId },
+      select: { id: true, tracksQuantity: true, translationGroupId: true },
+    }),
+    tx.entry.findUnique({
+      where: { id: piece.productEntryId },
+      select: { translationGroupId: true },
+    }),
+  ]);
+  if (!unit || !entry || unit.translationGroupId !== entry.translationGroupId) {
+    throw new NotFoundError({ messageKey: "inventory.unit_not_found" });
+  }
+  return { id: unit.id, exclusive: !unit.tracksQuantity };
+}
+
+/**
+ * Places a 48h-style hold: flips `in_stock → reserved` (guarded) and creates an
+ * ACTIVE reservation, in one transaction. Returns the reservation, or `null`
+ * when the piece wasn't `in_stock` (already reserved/sold or missing).
+ */
+export function reserveProduct(
+  ref: PieceRef,
+  cartId: string | null,
+  expiresAt: Date,
+): Promise<{ id: string; expiresAt: Date } | null> {
+  const { productEntryId } = pieceOf(ref);
+  return prisma.$transaction(async (tx) => {
+    const unit = await unitOf(tx, ref);
+    if (!(await moveUnitAvailability(tx, unit.id, ["in_stock"], "reserved"))) return null;
+    return tx.reservation.create({
+      data: {
+        productEntryId,
+        productUnitId: unit.id,
+        exclusive: unit.exclusive,
+        cartId,
+        expiresAt,
+      },
+      select: { id: true, expiresAt: true },
+    });
+  });
+}
+
+/**
+ * Releases the active hold(s) on a product: flips `reserved → in_stock`
+ * (guarded) and marks the reservation RELEASED. Idempotent — releasing an
+ * already-released/in-stock piece is a no-op. Returns true if a hold was
+ * released.
+ */
+export function releaseProduct(ref: PieceRef, client?: Prisma.TransactionClient): Promise<boolean> {
+  const piece = pieceOf(ref);
+  return inTransaction(client, async (tx) => {
+    const { count } = await tx.reservation.updateMany({
+      where: { ...holdsOf(piece), status: "ACTIVE" },
+      data: { status: "RELEASED", releasedAt: new Date() },
+    });
+    const unit = await unitOf(tx, piece);
+    // A release must still reach a piece whose product has since been
+    // soft-deleted: the hold is going either way, and leaving the unit
+    // `reserved` for ever would be the worse of the two wrongs.
+    await moveUnitAvailability(tx, unit.id, ["reserved"], "in_stock", { requireLiveEntry: false });
+    // A released hold is what the unmet-demand report counts, and it writes no
+    // stock movement — so the invalidation the ledger does for every other
+    // stock change does not reach this path (M43 T43.1c AC4).
+    if (count > 0) await reportsChangedForUnit(tx, unit.id);
+    return count > 0;
+  });
+}
+
+/**
+ * Terminal sale transition: flips `in_stock|reserved → sold` (guarded) and marks
+ * the active hold CONSUMED. Returns false if the piece was already sold/gone.
+ */
+export function markProductSold(
+  ref: PieceRef,
+  client?: Prisma.TransactionClient,
+): Promise<boolean> {
+  const piece = pieceOf(ref);
+  return inTransaction(client, async (tx) => {
+    const unit = await unitOf(tx, piece);
+    if (!(await moveUnitAvailability(tx, unit.id, ["in_stock", "reserved"], "sold"))) return false;
+
+    // If the unit is serial-tracked, a SPECIFIC piece is what was sold — the
+    // one already held if there is one, else the oldest available (M38 T38.2b).
+    // Oldest-first is deliberate: a shop that acquired two of something sells
+    // the one it has been carrying longest.
+    const held = await tx.reservation.findFirst({
+      where: { productUnitId: unit.id, status: "ACTIVE", inventoryItemId: { not: null } },
+      select: { inventoryItemId: true },
+    });
+    const item =
+      held?.inventoryItemId ??
+      (
+        await tx.inventoryItem.findFirst({
+          where: { productUnitId: unit.id, state: "AVAILABLE" },
+          orderBy: [{ acquiredAt: "asc" }, { createdAt: "asc" }],
+          select: { id: true },
+        })
+      )?.id ??
+      null;
+    if (item) {
+      await tx.inventoryItem.update({ where: { id: item }, data: { state: "SOLD" } });
+    }
+
+    // The goods have left. One movement, in the same transaction as the state
+    // change, so "the sale happened" and "the ledger says so" cannot come apart.
+    await recordMovement(tx, {
+      productUnitId: unit.id,
+      inventoryItemId: item,
+      quantity: -1,
+      kind: "sold_out",
+      reasonKey: "sale",
+      documentType: "reservation",
+    });
+    await tx.reservation.updateMany({
+      where: { ...holdsOf(piece), status: "ACTIVE" },
+      data: { status: "CONSUMED", releasedAt: new Date() },
+    });
+    return true;
+  });
+}
+
+/**
+ * Returns a *sold* piece to stock — used when a paid, pre-dispatch order is
+ * cancelled. Flips `sold → in_stock` (guarded so a shipped/gone piece is never
+ * silently resurrected) and marks any consumed hold RELEASED. Returns false if
+ * the piece wasn't `sold` (already restocked, shipped, or removed).
+ */
+export function restockSoldProduct(
+  ref: PieceRef,
+  client?: Prisma.TransactionClient,
+): Promise<boolean> {
+  const piece = pieceOf(ref);
+  return inTransaction(client, async (tx) => {
+    const unit = await unitOf(tx, piece);
+    if (!(await moveUnitAvailability(tx, unit.id, ["sold"], "in_stock"))) return false;
+
+    // The piece that went is the piece that comes back (M38 T38.2b AC5): the
+    // most recently sold one, which is the sale being undone.
+    const sold = await tx.inventoryItem.findFirst({
+      where: { productUnitId: unit.id, state: "SOLD" },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true },
+    });
+    if (sold) {
+      await tx.inventoryItem.update({ where: { id: sold.id }, data: { state: "AVAILABLE" } });
+    }
+
+    // The goods came back. A compensating entry, not an edit of the sale.
+    await recordMovement(tx, {
+      productUnitId: unit.id,
+      inventoryItemId: sold?.id ?? null,
+      quantity: 1,
+      kind: "returned_in",
+      reasonKey: "sale_cancelled",
+      documentType: "reservation",
+    });
+    await tx.reservation.updateMany({
+      where: { ...holdsOf(piece), status: "CONSUMED" },
+      data: { status: "RELEASED", releasedAt: new Date() },
+    });
+    return true;
+  });
+}
+
+/**
+ * Releases every hold whose `expiresAt` has passed (the worker's job). Each is
+ * released in its own transaction so one failure doesn't block the rest.
+ * Idempotent: a second run finds nothing ACTIVE. Returns how many were released.
+ */
+export async function releaseExpiredReservations(now: Date = new Date()): Promise<number> {
+  const expired = await prisma.reservation.findMany({
+    where: { status: "ACTIVE", expiresAt: { lte: now } },
+    select: { productEntryId: true, productUnitId: true },
+  });
+  let released = 0;
+  // By the hold's own unit: an expired hold on one size frees that size.
+  for (const r of expired) {
+    if (await releaseProduct(r)) released++;
+  }
+  return released;
+}
+
+/** Internal rollback signal: a piece wasn't available mid-transaction. */
+class UnavailablePiece extends Error {
+  constructor(public readonly productId: string) {
+    super("piece unavailable");
+  }
+}
+
+/**
+ * Reserves every product in one transaction — **all or nothing**. If any piece
+ * isn't `in_stock` the whole transaction rolls back and its id is returned;
+ * `null` means every piece is held by this cart.
+ *
+ * A piece this cart ALREADY holds is kept as it is, not refused and not
+ * extended (#1137). It used to be refused: the unit was `reserved`, so the move
+ * from `in_stock` failed, and a buyer who pressed Reserve twice — or whose
+ * first request was retried — was told their own pieces were "no longer
+ * available to reserve". Kept rather than extended, because extending a hold is
+ * an operator's action (`POST /admin/reservations/{id}/extend`), and a Reserve
+ * button pressed every two days would otherwise hold a one-of-one piece for
+ * ever. `holdCartForCheckout` below has kept an own hold since it was written;
+ * this is the same rule at the other door.
+ *
+ * "Holds" is the same test there too: an `ACTIVE` row. A hold past its end
+ * that the release job has not reached yet still holds the unit, and the job,
+ * not a second press, is what ends it.
+ *
+ * The pieces are taken in a deterministic (sorted) order, so two carts holding
+ * overlapping pieces queue behind one another rather than each holding what the
+ * other needs next. It costs nothing here and is the same rule T38.5b needs for
+ * composite components.
+ */
+export async function reserveManyAtomic(
+  refs: readonly PieceRef[],
+  cartId: string,
+  expiresAt: Date,
+): Promise<string | null> {
+  const pieces = refs.map(pieceOf);
+  // What this cart already holds, in ONE read rather than one per piece: the
+  // repeat is the common case (a retry, a double click), and one read per line
+  // put five round trips in front of every repeat of a five-piece basket. A
+  // basket that holds everything needs no transaction at all.
+  const own = await prisma.reservation.findMany({
+    where: {
+      productEntryId: { in: pieces.map((piece) => piece.productEntryId) },
+      status: "ACTIVE",
+      cartId,
+    },
+    select: { productEntryId: true, productUnitId: true },
+  });
+  // A hold is on a unit. A piece that names one is held when that unit is; one
+  // that names none is held when the product is, as it was before variants.
+  const held = new Set(own.flatMap((r) => [r.productEntryId, pieceKey(r)]));
+  const toHold = pieces
+    .filter((piece) => !held.has(pieceKey(piece)))
+    .sort((a, b) => pieceKey(a).localeCompare(pieceKey(b)));
+  if (toHold.length === 0) return null;
+  try {
+    await prisma.$transaction(async (tx) => {
+      const ownHold = (piece: Piece) =>
+        tx.reservation.findFirst({
+          where: { ...holdsOf(piece), status: "ACTIVE", cartId },
+          select: { id: true },
+        });
+      for (const piece of toHold) {
+        const id = piece.productEntryId;
+        const unit = await unitOf(tx, piece);
+        if (!(await moveUnitAvailability(tx, unit.id, ["in_stock"], "reserved"))) {
+          // Lost to a concurrent request. If that request was this cart's own
+          // (a double click), the hold it committed is ours: a fresh statement
+          // sees it, and the piece is held rather than refused.
+          if (await ownHold(piece)) continue;
+          throw new UnavailablePiece(id);
+        }
+        await tx.reservation.create({
+          data: {
+            productEntryId: id,
+            productUnitId: unit.id,
+            exclusive: unit.exclusive,
+            cartId,
+            expiresAt,
+          },
+        });
+      }
+    });
+    return null;
+  } catch (error) {
+    if (error instanceof UnavailablePiece) return error.productId;
+    throw error;
+  }
+}
+
+/**
+ * Ensures every cart piece is held for checkout, **all or nothing**. A piece
+ * already ACTIVE-held by this cart is kept; an `in_stock` piece is reserved when
+ * `autoReserve` is on; a piece held by another cart, sold, or (with autoReserve
+ * off) not yet held makes the whole transaction roll back with that piece's id.
+ * `null` means every piece is held.
+ */
+export async function holdCartForCheckout(
+  refs: readonly PieceRef[],
+  cartId: string,
+  expiresAt: Date,
+  autoReserve: boolean,
+): Promise<string | null> {
+  const pieces = refs.map(pieceOf).sort((a, b) => pieceKey(a).localeCompare(pieceKey(b)));
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const piece of pieces) {
+        const id = piece.productEntryId;
+        // Any cart's hold on the piece, which is the question: is it someone
+        // else's. Addressed by the product, and by its unit where one is named.
+        const active = await tx.reservation.findFirst({
+          where: {
+            productEntryId: id,
+            ...(piece.productUnitId ? { productUnitId: piece.productUnitId } : {}),
+            status: "ACTIVE",
+          },
+        });
+        if (active) {
+          if (active.cartId !== cartId) throw new UnavailablePiece(id); // held by someone else
+          continue; // already ours
+        }
+        if (!autoReserve) throw new UnavailablePiece(id); // must be pre-reserved
+
+        const unit = await unitOf(tx, piece);
+        if (!(await moveUnitAvailability(tx, unit.id, ["in_stock"], "reserved"))) {
+          throw new UnavailablePiece(id); // not in_stock
+        }
+        await tx.reservation.create({
+          data: {
+            productEntryId: id,
+            productUnitId: unit.id,
+            exclusive: unit.exclusive,
+            cartId,
+            expiresAt,
+          },
+        });
+      }
+    });
+    return null;
+  } catch (error) {
+    if (error instanceof UnavailablePiece) return error.productId;
+    throw error;
+  }
+}
+
+/**
+ * Holds every piece for a DRAFT ORDER, all or nothing (M39 T39.1b).
+ *
+ * The cart twin above, with the hold bound to the order instead of to a cart —
+ * same guarded update, same deterministic ordering, same rollback. A separate
+ * function rather than a nullable `cartId` parameter on `reserveManyAtomic`
+ * because the two callers mean different things by "who is holding this", and a
+ * hold that belongs to nobody in particular is the bug T39.4c exists to avoid.
+ */
+export async function reserveManyForOrder(
+  refs: readonly PieceRef[],
+  orderId: string,
+  expiresAt: Date,
+  client?: Prisma.TransactionClient,
+): Promise<string | null> {
+  const pieces = refs.map(pieceOf).sort((a, b) => pieceKey(a).localeCompare(pieceKey(b)));
+  try {
+    await inTransaction(client, async (tx) => {
+      for (const piece of pieces) {
+        const id = piece.productEntryId;
+        const unit = await unitOf(tx, piece);
+        if (!(await moveUnitAvailability(tx, unit.id, ["in_stock"], "reserved"))) {
+          throw new UnavailablePiece(id);
+        }
+        await tx.reservation.create({
+          data: {
+            productEntryId: id,
+            productUnitId: unit.id,
+            exclusive: unit.exclusive,
+            orderId,
+            expiresAt,
+          },
+        });
+      }
+    });
+    return null;
+  } catch (error) {
+    if (error instanceof UnavailablePiece) return error.productId;
+    throw error;
+  }
+}
+
+/**
+ * Releases every hold a draft order is keeping, and puts its pieces back on the
+ * shelf. Idempotent — a second call finds nothing ACTIVE — which is what lets
+ * the expiry job run twice and change nothing further (AC4).
+ */
+export async function releaseOrderReservations(
+  orderId: string,
+  client?: Prisma.TransactionClient,
+): Promise<number> {
+  return inTransaction(client, async (tx) => {
+    const held = await tx.reservation.findMany({
+      where: { orderId, status: "ACTIVE" },
+      select: { productEntryId: true, productUnitId: true },
+    });
+    if (held.length === 0) return 0;
+    await tx.reservation.updateMany({
+      where: { orderId, status: "ACTIVE" },
+      data: { status: "RELEASED", releasedAt: new Date() },
+    });
+    for (const hold of held) {
+      const unit = await unitOf(tx, hold);
+      // `requireLiveEntry: false` for the same reason `releaseProduct` uses it:
+      // the hold is going either way, and leaving a soft-deleted product's unit
+      // `reserved` for ever is the worse of the two wrongs.
+      await moveUnitAvailability(tx, unit.id, ["reserved"], "in_stock", {
+        requireLiveEntry: false,
+      });
+    }
+    return held.length;
+  });
+}
+
+/**
+ * Releases the ONE hold a draft is keeping on a given piece, and puts that
+ * piece back on the shelf — in the caller's transaction, so removing a line and
+ * freeing what it held commit together (M39 T39.1c AC3).
+ *
+ * Deliberately scoped to `(orderId, productEntryId)` rather than to the product
+ * alone: releasing by product would free a hold another cart or another draft
+ * legitimately owns.
+ */
+export function releaseOrderReservationForProduct(
+  orderId: string,
+  ref: PieceRef,
+  client?: Prisma.TransactionClient,
+): Promise<boolean> {
+  const piece = pieceOf(ref);
+  return inTransaction(client, async (tx) => {
+    const { count } = await tx.reservation.updateMany({
+      where: { orderId, ...holdsOf(piece), status: "ACTIVE" },
+      data: { status: "RELEASED", releasedAt: new Date() },
+    });
+    if (count === 0) return false;
+    const unit = await unitOf(tx, piece);
+    await moveUnitAvailability(tx, unit.id, ["reserved"], "in_stock", { requireLiveEntry: false });
+    return true;
+  });
+}
+
+/**
+ * MOVES a hold from a cart to a draft order, in the caller's transaction
+ * (M39 T39.4c).
+ *
+ * An UPDATE, and that is the entire point. The obvious implementation —
+ * release, then reserve for the order — passes a naive test and is wrong: it
+ * puts the unit back to `in_stock` for the length of a transaction, and the
+ * partial unique index that guarantees one active hold per unit is satisfied by
+ * a row that has been deleted. A concurrent buyer racing that window gets the
+ * piece the operator was holding for somebody on the phone, which is precisely
+ * what the operator was preventing.
+ *
+ * Updating in place never touches `product_units.availability`, so the piece is
+ * `reserved` before, during and after. The guard is a conditional update on the
+ * hold's own id AND status, so two operators converting the same hold cannot
+ * both win.
+ *
+ * `heldSince` is deliberately NOT reset: the piece has been off the shelf since
+ * the customer first asked, and the total-lifetime bound has to measure that
+ * rather than restarting every time the hold changes hands.
+ */
+export async function transferHoldToOrder(
+  holdId: string,
+  orderId: string,
+  client?: Prisma.TransactionClient,
+  fromCartId?: string,
+): Promise<boolean> {
+  return inTransaction(client, async (tx) => {
+    const { count } = await tx.reservation.updateMany({
+      // `fromCartId` narrows the claim to a hold this CART is still holding
+      // (#863). Without it the guard is only "is this hold still ACTIVE", which
+      // two concurrent checkouts of one cart both satisfy — the hold stays
+      // ACTIVE across the transfer, so the second would win it away from the
+      // first order. With it, the second finds `cartId` already null and gets
+      // nothing, which is what makes the storefront checkout a claim.
+      where: { id: holdId, status: "ACTIVE", ...(fromCartId ? { cartId: fromCartId } : {}) },
+      data: { orderId, cartId: null },
+    });
+    return count === 1;
+  });
+}
+
+/**
+ * Every ACTIVE hold a cart is keeping, with the piece each one holds.
+ *
+ * The `productEntryId` is not decoration (#1083). A checkout claims these holds,
+ * and an EMPTY list claims nothing — so the caller has to be able to ask whether
+ * every piece it needs is still here, which a list of bare ids cannot answer.
+ */
+export function listCartHolds(
+  cartId: string,
+): Promise<{ id: string; productEntryId: string; productUnitId: string }[]> {
+  return prisma.reservation.findMany({
+    where: { cartId, status: "ACTIVE" },
+    select: { id: true, productEntryId: true, productUnitId: true },
+  });
+}
+
+/** Every ACTIVE hold a draft order is keeping, for its read payload. */
+export function listOrderReservations(orderId: string) {
+  return prisma.reservation.findMany({
+    where: { orderId, status: "ACTIVE" },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+export function findActiveReservationForProduct(productEntryId: string) {
+  return prisma.reservation.findFirst({
+    where: { productEntryId, status: "ACTIVE" },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/** Reassigns a cart's active holds to another cart (used on guest→user merge). */
+export async function reassignActiveReservations(
+  fromCartId: string,
+  toCartId: string,
+): Promise<number> {
+  const { count } = await prisma.reservation.updateMany({
+    where: { cartId: fromCartId, status: "ACTIVE" },
+    data: { cartId: toCartId },
+  });
+  return count;
+}

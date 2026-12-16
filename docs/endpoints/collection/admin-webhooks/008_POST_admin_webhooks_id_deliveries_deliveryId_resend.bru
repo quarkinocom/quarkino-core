@@ -1,0 +1,29 @@
+meta {
+  name: Send a delivery again
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/admin/webhooks/:id/deliveries/:deliveryId/resend
+  body: json
+  auth: none
+}
+
+params:path {
+  deliveryId: replace-me-deliveryId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/webhooks/{id}/deliveries/{deliveryId}/resend
+  Tier: authenticated-write · Auth: admin
+}

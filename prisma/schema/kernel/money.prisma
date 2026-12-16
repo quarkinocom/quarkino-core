@@ -1,0 +1,98 @@
+// ---------------------------------------------------------------------
+// Money (M29 T29.1) — currency stops being a `"EUR"` literal in code and
+// becomes data. A `Currency` carries everything the money layer needs to be
+// correct for a NON-2-decimal currency too (`minorUnit`: JPY 0, TND 3), plus how
+// it is written (symbol + side + separators) and how it rounds. `ExchangeRate`
+// is an append-only time series: a conversion always reads the newest rate whose
+// `effectiveAt` has passed, so history is never rewritten.
+//
+// Deliberately NOT Quark's model: it generates a price COLUMN per currency
+// (`sale_price_usd`, …) via a manual `market:migrate` run. Here, adding a
+// currency is rows only — authored per-currency prices land in `EntryPrice`
+// (T29.9), never in new columns.
+//
+// The kernel's since M76 T76.2 (IDEA-76.4, #1315), moved out of
+// `commerce/pricing.prisma` with no change to a table or a column: the
+// kernel converts a metered spend into the base currency and `/config` lists
+// the currencies, with commerce on or off. Commerce's prices, price lists,
+// campaigns and wallets point at `code` through the data contract.
+// ---------------------------------------------------------------------
+
+/// How a fractional minor unit is resolved. HALF_UP is the arithmetic the core
+/// has always used; HALF_EVEN (banker's) is the accounting alternative.
+enum RoundingMode {
+  HALF_UP
+  HALF_EVEN
+  DOWN
+  UP
+
+  @@map("rounding_mode")
+}
+
+enum SymbolPosition {
+  BEFORE
+  AFTER
+
+  @@map("symbol_position")
+}
+
+model Currency {
+  /// ISO-4217 alphabetic code, upper-case (also the natural primary key).
+  /// @contract The key a module's row in a currency points at: a price and its history, a price list, a campaign, a wallet.
+  code   String @id
+  name   String
+  symbol String
+
+  /// Digits after the decimal point: 2 for EUR/USD, 0 for JPY/IRT, 3 for TND.
+  /// Every amount in the system is an integer number of these minor units.
+  minorUnit         Int            @default(2) @map("minor_unit")
+  symbolPosition    SymbolPosition @default(BEFORE) @map("symbol_position")
+  /// Null = use the reader's locale conventions (Intl); set to override.
+  decimalSeparator  String?        @map("decimal_separator")
+  thousandSeparator String?        @map("thousand_separator")
+  roundingMode      RoundingMode   @default(HALF_UP) @map("rounding_mode")
+
+  /// Exactly one row may be the instance default (enforced in a transaction).
+  isDefault Boolean @default(false) @map("is_default")
+  isActive  Boolean @default(true) @map("is_active")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  ratesFrom    ExchangeRate[]      @relation("ExchangeRateFrom")
+  ratesTo      ExchangeRate[]      @relation("ExchangeRateTo")
+  entryPrices  EntryPrice[]
+  priceHistory EntryPriceHistory[]
+  priceLists   PriceList[]
+  campaigns    Campaign[]
+  wallets      Wallet[]
+
+  @@index([isActive, sortOrder])
+  @@map("currencies")
+}
+
+model ExchangeRate {
+  id String @id @default(cuid())
+
+  fromCode String   @map("from_code")
+  from     Currency @relation("ExchangeRateFrom", fields: [fromCode], references: [code], onDelete: Cascade)
+  toCode   String   @map("to_code")
+  to       Currency @relation("ExchangeRateTo", fields: [toCode], references: [code], onDelete: Cascade)
+
+  /// Units of `toCode` per 1 unit of `fromCode`, in MAJOR units. Decimal (not
+  /// float) so a stored rate is exact; the money layer converts it to an exact
+  /// fraction before multiplying.
+  rate Decimal @db.Decimal(24, 10)
+
+  /// When this rate starts applying. A conversion reads the newest row with
+  /// `effectiveAt <= now`, so future rates can be staged and history is kept.
+  effectiveAt DateTime @map("effective_at")
+  /// "manual" (an admin typed it) or a provider key — never trusted blindly.
+  source      String   @default("manual")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([fromCode, toCode, effectiveAt])
+  @@map("exchange_rates")
+}

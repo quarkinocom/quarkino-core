@@ -1,0 +1,113 @@
+# Customer tax and VAT numbers
+
+Some customers owe no tax here: a business in another country of the union with a confirmed number, or somebody with a certificate. This file tells the desk's side; what the customer enters is in [their tax profile](../02-people/tax-profile.md). Whoever works here decides who is charged less, and if they are wrong the seller pays the difference.
+
+## Who, and what must be true first
+
+- `users.view`: read a profile, check a number. `users.edit`: write a profile, **exemption included**. `users.tax_confirm.create`: confirm a number, and see it in full.
+- The customer's account, of the caller's reach and not deleted.
+- Sale rules `tax_reverse_charge`, `tax_export_zero_rated` (both on by default), `tax_origin_country`.
+- **Screen.** `tax`, or the person's own page in `users`.
+
+## The map
+
+```mermaid
+stateDiagram-v2
+  [*] --> NoNumber
+  NoNumber --> FormOnly: "number typed, its form is right"
+  FormOnly --> Confirmed: "confirm, valid true"
+  FormOnly --> Refuted: "confirm, valid false"
+  Refuted --> Confirmed: "confirm, valid true"
+  Confirmed --> FormOnly: "the number is saved again, or revalidate, by anybody"
+  Refuted --> FormOnly: "the same"
+  FormOnly --> NoNumber: "emptied"
+  Confirmed --> NoNumber: "emptied"
+  Refuted --> NoNumber: "emptied"
+```
+
+Only `Confirmed` on a business in another country of the union takes the tax off. The working-out asks in this order: export, reverse charge, exemption, standard [src/services/commerce/tax/treatment.ts].
+
+## Journeys
+
+### J1. A business asks to be billed without tax
+
+**Where they are.** A mail with a VAT number; the operator has the person's page open.
+
+1. Check the typed number → `POST /admin/tax/vat-id/validate` `{vatId}` → `200`: the number tidied, country, `valid` (of its form), `checksumVerified`, `source: "format"`, `unverified`, `confirmed`. Nothing is stored.
+2. See what there is → `GET /admin/tax/customers/{userId}/tax-profile` → `200`; all empty if they never had one. The number is masked unless the reader may confirm.
+3. Write it → `PUT /admin/tax/customers/{userId}/tax-profile` `{isBusiness: true, businessName, vatId}` → `200`. Keys left out stay, although it is a `PUT`.
+4. Somebody with the right to vouch looks the number up in the registry themselves, outside, and confirms → `POST /admin/tax/customers/{userId}/vat-id/confirm` `{valid: true, note: "…"}` → `200`, `vatIdConfirmed: true`, `vatIdValidationSource: "manual"`.
+5. Check the effect: [resolve](tax-rates.md) with this `userId`.
+
+**Result.** From the next basket: 0 %, with the sentence for the invoice, for sales across the border. Domestic sales stay taxed.
+
+**If, and else.**
+
+| What is different                                                                                                | The answer                                                                            | What the person sees                                 | What they can do next                     |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------- |
+| a wrong form at step 1                                                                                           | `200`, `valid: false`, `reason`                                                       | the reason                                           |                                           |
+| the same at step 3                                                                                               | `422` `vatId`: `tax.vat_id_` and the reason; nothing stored                           |                                                      |                                           |
+| **the screen saves the whole form with the masked number in it**                                                 | `422` on `vatId`                                                                      | an error on a field nobody touched                   | never send the number unless it was typed |
+| `isBusiness` not set                                                                                             | `200`; denied with `not_business`                                                     | taxed though confirmed                               | tick it                                   |
+| confirm, and there is no number                                                                                  | `422` `vatId`: `tax.vat_id_empty`                                                     |                                                      | step 3                                    |
+| confirm without `valid`                                                                                          | `400`                                                                                 |                                                      |                                           |
+| `valid: false`                                                                                                   | `200`, refuted; taxed                                                                 |                                                      | confirm again                             |
+| no right to vouch                                                                                                | `403`                                                                                 | hide the button                                      | ask                                       |
+| **the customer presses Save on their own form afterwards**                                                       | their `200`; the number is checked again, for form only, and the confirmation is gone | taxed again, nobody told                             | confirm again                             |
+| **any colleague saves the number again, or sends `revalidate: true`**                                            | the same                                                                              |                                                      |                                           |
+| unknown or deleted person                                                                                        | `404` `user.not_found`                                                                |                                                      |                                           |
+| the seller's own country                                                                                         | `domestic`: the reverse charge is not for it                                          |                                                      |                                           |
+| the number is of one country and the parcel goes to another, even when the number is of the **seller's** country | not compared: 0 %                                                                     | a confirmed number of any country opens every border | see Seen as a product, 5                  |
+| second click on confirm                                                                                          | `200`, a new date and a second audit row                                              |                                                      |                                           |
+| right to left                                                                                                    | the number and its mask stay left to right                                            |                                                      |                                           |
+| they change the number                                                                                           | confirmation cleared with it, as it must be                                           |                                                      |                                           |
+
+**What else changes.** Audit `customer_tax_profile.write` (masked number, the exemption flag) and `vat_id.confirm` (masked number, yes or no). The note takes the place of the registered name. Nobody is written to: the customer learns from the price.
+
+**Order and time.** An order made before stays taxed, also if unpaid. A draft changes at its next working-out. Checked numbers are remembered in the process for a day (five minutes for a no), unless `force` is sent; with no registry installed there is nothing to remember.
+
+**Can it be taken back.** `valid: false`, or empty the number. Orders made meanwhile stay tax-free.
+
+### J2. A customer shows an exemption certificate
+
+1. `PUT …/tax-profile` `{taxExempt: true, exemptionReference: "…", exemptionValidUntil: "2027-06-30", exemptionNote}` → `200`.
+2. The day it ends, they are taxed again by the clock; the flag on the record stays on. The screen must show "lapsed", not "exempt".
+
+**If, and else.**
+
+| What is different                                   | The answer                                                                      | What the person sees | What they can do next   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------- | ----------------------- |
+| no reference; or the reference cleared while exempt | `422` `exemptionReference`: `tax.exemption_reference_required`                  |                      | untick as well          |
+| a date that is none                                 | `422` `exemptionValidUntil`: `tax.invalid_date`                                 |                      |                         |
+| no end                                              | open for good                                                                   |                      |                         |
+| a date without an hour                              | midnight of the universal clock at its **start**: the last day is already taxed | a day short          | send the end of the day |
+| a date in the past                                  | `200`, exempt and taxed at once                                                 |                      |                         |
+| two people                                          | by key, the later                                                               |                      |                         |
+
+**What else changes.** Audit, with the flag and not the reference. Nobody is warned that a certificate is about to lapse.
+
+**Can it be taken back.** `taxExempt: false`; orders keep.
+
+### J3. A group that pays no tax
+
+Set on the [customer group](../09-catalogue/customer-groups.md), not here. A person with neither certificate nor number may therefore be untaxed; the profile does not say so, only [resolve](tax-rates.md) does.
+
+## Seen as a product
+
+1. **Found (checked):** src/services/commerce/tax/vat-id-validator.ts:52: the function that installs a registry is called by tests only, and the setting that src/services/commerce/tax/vies.provider.ts:6 promises is read nowhere. **No instance can check a number**; every confirmation is by hand.
+2. **Found (checked):** src/services/commerce/tax/customer-tax.service.ts:182-193 and :195-202: saving or "re-checking" an unchanged number replaces a hand-made confirmation with "form only". The customer themselves, or any holder of `users.edit`, undoes what only `users.tax_confirm.create` may do, without an audit row that says so; with 1, the "re-check" button can only do harm.
+3. **Found (checked):** src/services/commerce/tax/customer-tax.service.ts:225 stores the note of a confirmation as the registered name, so "checked by phone" is later read as the company's name.
+4. **Found (checked):** src/routes/admin/customer-tax.routes.ts:49: an exemption, which takes the tax off at home too, needs only `users.edit`; confirming a number, which is weaker, has its own right. A decision is needed.
+5. **Found (checked):** src/services/commerce/tax/treatment.ts:238-256 never compares the number's country with the seller's or the destination's. Whether a number of the seller's own country may take the tax off is for a tax adviser to say.
+6. No list "who is exempt, whose certificate lapses, who is confirmed and by whom".
+7. Stale: the scenarios still name `users.create` for confirming and a read of the number in full; the code asks `users.tax_confirm.create` and masks [src/controllers/commerce/customer-tax.controller.ts:107].
+8. Open: should losing a confirmation be told to the customer before they pay tax?
+
+## Operations told here
+
+| Operation                                           | Where  | Scenario                                                                                          |
+| --------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `POST /admin/tax/vat-id/validate`                   | J1     | [scenario](../../endpoints/scenarios/admin-tax/POST_admin_tax_vat-id_validate.md)                 |
+| `GET /admin/tax/customers/{userId}/tax-profile`     | J1     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_customers_userId_tax-profile.md)     |
+| `PUT /admin/tax/customers/{userId}/tax-profile`     | J1, J2 | [scenario](../../endpoints/scenarios/admin-tax/PUT_admin_tax_customers_userId_tax-profile.md)     |
+| `POST /admin/tax/customers/{userId}/vat-id/confirm` | J1     | [scenario](../../endpoints/scenarios/admin-tax/POST_admin_tax_customers_userId_vat-id_confirm.md) |

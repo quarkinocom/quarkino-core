@@ -1,0 +1,20 @@
+meta {
+  name: List the caller's trusted (remembered) devices
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/me/security/trusted-devices
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/security/trusted-devices
+  Tier: authenticated-read · Auth: user
+}

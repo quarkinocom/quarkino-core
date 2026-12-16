@@ -1,0 +1,52 @@
+// ---------------------------------------------------------------------
+// ChatBotUpdate — what a messenger posted to a bot's webhook (M81 T81.16).
+// ---------------------------------------------------------------------
+
+/// Where an update is on its way to the module's handler.
+enum ChatBotUpdateStatus {
+  /// Received, and waiting for its turn in its chat.
+  PENDING
+  /// Its handler returned.
+  HANDLED
+  /// Its handler threw on every try. Kept for an operator.
+  FAILED
+  /// Nothing could be done with it and nothing will be: a payment notice that names no open transaction. Kept for an operator.
+  KEPT
+
+  @@map("chat_bots_update_status")
+}
+
+/// One update a messenger posted to a channel's webhook (M81 T81.16). The row is the dedupe (a channel sees an update id once), the order (a chat's updates are handled by rising id, one at a time) and what an operator is shown of an update nobody could handle.
+model ChatBotUpdate {
+  id        String @id @default(cuid())
+  /// The notification channel (one bot) it was posted to. No relation: the channel is the kernel's row.
+  channelId String @map("channel_id")
+  /// The messenger's own id for the update: a whole number that rises. Unique in a channel, and the order of a chat.
+  updateId  BigInt @map("update_id")
+  /// The chat it belongs to, which is what its order is kept in. The sender's subject where the update names no chat.
+  chatId    String @map("chat_id")
+  /// The account the sender's identity named when the update was handled. Null where it named none.
+  userId    String? @map("user_id")
+  kind      String
+  /// The messenger's own object, as it sent it. Untrusted, and personal.
+  payload   Json
+
+  status        ChatBotUpdateStatus @default(PENDING)
+  attempts      Int                 @default(0)
+  /// Not before this: the backoff after a handler that threw.
+  nextAttemptAt DateTime            @default(now()) @map("next_attempt_at")
+  /// Why it failed or was kept, in the module's words. Never the messenger's prose, never a credential.
+  reason        String?
+  /// What an operator needs of a kept update: a payment notice's amount and references.
+  detail        Json?
+
+  receivedAt DateTime  @default(now()) @map("received_at")
+  handledAt  DateTime? @map("handled_at")
+
+  @@unique([channelId, updateId])
+  @@index([channelId, chatId, status])
+  @@index([status, receivedAt])
+  @@index([receivedAt])
+  @@index([userId])
+  @@map("chat_bots_updates")
+}

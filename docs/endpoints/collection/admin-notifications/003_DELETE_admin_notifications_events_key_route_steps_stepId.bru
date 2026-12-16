@@ -1,0 +1,25 @@
+meta {
+  name: Remove a fallback step (the primary is not removable)
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/admin/notifications/events/:key/route-steps/:stepId
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+  stepId: replace-me-stepId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/notifications/events/{key}/route-steps/{stepId}
+  Tier: authenticated-write · Auth: admin
+}

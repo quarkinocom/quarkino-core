@@ -1,0 +1,188 @@
+# What a site reads before its first screen
+
+The few public answers a website or a phone app needs before it can draw anything: which features
+exist, the brand, the currencies, the public settings, whether this version of the app is still
+served, and the countries and provinces of an address form. All are cacheable, none needs a session,
+and all must be safe to show to anybody.
+
+## Who, and what must be true first
+
+- **The site or app**, on behalf of a visitor nobody knows yet. If the site sends `x-storefront-key`, a wrong one is refused here as on every public address, and a right one changes nothing in these four answers (checked [src/plugins/storefront.plugin.ts]).
+- An app that wants to be told it is out of date sends `X-Client-Id` and `X-Client-Version`.
+- What comes out was put in by an operator: [settings](settings.md), [features](features.md),
+  [places](places.md), and the currencies of 09-catalogue.
+- No feature switch gates any of the four. No permission.
+
+## The map
+
+```mermaid
+flowchart TD
+  START["App starts"] --> C["GET /config/"]
+  C -->|"client says this version is too old"| UP["Ask to update, link to the store"]
+  C -->|"maintenance set"| NOTE["Show the notice, keep working"]
+  C --> DRAW["Draw: brand, language, features"]
+  DRAW --> S["GET /settings/ for a contact page, footer, social links"]
+  DRAW --> ADDR["Address form"]
+  ADDR --> CO["GET /reference/countries"]
+  CO -->|"a country chosen"| PR["GET /reference/countries/{code}/provinces"]
+  PR -->|"a list"| SEL["Choose a province"]
+  PR -->|"empty list"| FREE["Type the province by hand"]
+```
+
+## Journeys
+
+### J1. A visitor opens the site, and the site becomes this shop
+
+**Where they are.** A blank page with a loading mark. Nothing is known: not the colours, not the
+direction of the text.
+
+1. → `GET /config/?locale=fa` (or the browser's `Accept-Language`) → one object
+   [src/services/config/config.service.ts]: `features` (the public ones that are on), `branding`
+   (title, logo, favicon, colours, font, default locale, text direction), `commerce` (default
+   currency and every active currency with its name in that language, symbol, decimals and which side
+   the symbol goes), `settings` (the public ones by group), `client`, `maintenance`.
+2. The site sets the language and the direction, loads the logo, and hides what is not in `features`:
+   no heart icon without reviews, no basket without the cart.
+3. It keeps the `ETag`. A minute later, → `GET /config/` with `If-None-Match` → 304 and nothing to do.
+
+**Result.** The site looks like its owner's. Nothing was recorded.
+
+**If, and else.**
+
+| What is different                        | Answer                                                 | What the visitor sees           | What next                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| An operator has set nothing              | 200, every brand field `null`                          | The site's own defaults         | Never print "null"                                                                          |
+| The logo's file was deleted              | `logo: null`                                           | The title as text               | —                                                                                           |
+| No default currency                      | `defaultCurrency: null`                                | No prices can be formatted      | The site must treat commerce as closed                                                      |
+| A maintenance message is set             | 200, `maintenance: {message}`                          | A banner                        | It is a notice. The server refuses nothing because of it: the site decides whether to block |
+| The asked language is not enabled        | 200 in the default one, `Content-Language` says which  | Another language than asked for | Read `Content-Language`, not what you sent                                                  |
+| A shared cache between                   | `public, max-age=60`, varies by client id and language | Up to a minute old              | —                                                                                           |
+| The network is lost                      | none                                                   | A blank page                    | Keep the last configuration on the device and start from it                                 |
+| Too many calls from one office           | 429 with `Retry-After`                                 | —                               | Start from the kept copy                                                                    |
+| The site sends a key no organisation has | 400 `storefront.unknown_key`                           | Nothing can be drawn            | A deployment mistake, not the visitor's                                                     |
+
+**What else changes.** Nothing.
+
+**Order and time.** A feature switched off is gone here within the feature cache's time in other
+processes (30 s at most) plus the minute of `max-age`. Meanwhile its routes already answer 404
+`feature.not_found`: a visitor with the old list presses a button that no longer exists. The site
+should treat that 404 as "this part is closed", and re-read the configuration.
+
+**Can it be taken back.** Not applicable.
+
+### J2. A phone app finds it is too old
+
+**Where they are.** The app's start screen, after months without an update.
+
+1. → `GET /config/` with `X-Client-Id: ios-app` and `X-Client-Version: 1.2.0` → 200 always: this
+   address is exempt from the version gate so the app can learn what to do. `client` holds the policy
+   for that id: the minimum, the recommended version, the store's address.
+2. Below the minimum, the app shows a page with one button to the store.
+3. Any other call from this version → 426 `client.upgrade_required`.
+
+**Result.** An app that cannot work any more says so instead of failing strangely.
+
+**If, and else.**
+
+| What is different                       | Answer                               | What they see                                                  | What next                                     |
+| --------------------------------------- | ------------------------------------ | -------------------------------------------------------------- | --------------------------------------------- |
+| The id is not in the operator's list    | `client: null`, everything is served | Nothing                                                        | —                                             |
+| Only one of the two headers             | Served                               | Nothing                                                        | Send both                                     |
+| A version that cannot be read (`beta`)  | Served                               | Nothing                                                        | —                                             |
+| The operator raises the minimum at noon | Up to 30 s later in other processes  | A person in the middle of a checkout gets 426 on the next call | Their basket is on the server; after updating |
+| No store address set                    | Policy without an address            | A page with no button                                          | **Dead end**: a setting is missing            |
+
+**What else changes.** Nothing.
+
+**Order and time.** The `client_versions` value is cached 30 s per process; the process that saved it
+knows at once [src/services/clients/client-versions.ts].
+
+**Can it be taken back.** The operator lowers the minimum ([settings](settings.md), J3).
+
+### J3. The contact page shows what the owner typed
+
+**Where they are.** The page with the address, phone, opening hours and social links.
+
+1. → `GET /settings/` → the public settings as `{group: {key: value}}`. A setting appears only if it
+   is marked public **and** is on the list of keys that may ever be public **and** is not a secret
+   [src/services/settings/public-settings.ts]. Images are addresses, ready to use.
+2. The site draws what is there and leaves out what is not: a key that is not public is absent, not
+   `null`.
+
+**Result.** The page matches the panel, within five minutes.
+
+**If, and else.**
+
+| What is different                   | Answer                        | What they see          | What next                                                                   |
+| ----------------------------------- | ----------------------------- | ---------------------- | --------------------------------------------------------------------------- |
+| Nothing is public                   | 200 `{}`-like, groups missing | An empty contact page  | Guard every read                                                            |
+| The image's file is gone            | `null`                        | No image               | —                                                                           |
+| The operator just changed the phone | Old for up to 300 s           | The old number         | `GET /config/` carries the same settings and is at most 60 s old: read that |
+| An organisation overrode the value  | The instance's value          | Not the organisation's | By design today; see "Seen as a product" 3                                  |
+| Another language                    | Values are not translated     | One language for all   | Labels are translated in the panel only                                     |
+
+**What else changes.** Nothing.
+
+**Order and time.** `public, max-age=300`, no `ETag` handling of its own.
+
+**Can it be taken back.** Not applicable.
+
+### J4. A customer fills in an address
+
+**Where they are.** Checkout (12-buying) or the address book (02-people), on the country field.
+
+1. → `GET /reference/countries` → every country by name: code, name, region, whether it is in the
+   EU. A day of cache.
+2. They choose one → `GET /reference/countries/{code}/provinces` → the places of level PROVINCE under
+   that country, by name, each with the code to store.
+3. A list: the form shows a select. An empty list: the form shows a text field.
+4. They go on to the postcode, and the address is saved there.
+
+**Result.** An address whose province can be matched by shipping zones and promotions.
+
+**If, and else.**
+
+| What is different                             | Answer                                | What they see                         | What next                                                                |
+| --------------------------------------------- | ------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------ |
+| Unknown code                                  | 404 `reference.country_not_found`     | The field keeps the old list          | Choose from the list                                                     |
+| Lower-case code                               | 200                                   | —                                     | —                                                                        |
+| The country has no node in the tree           | 200 `[]`                              | A text field                          | Must not block the form                                                  |
+| The country's places start at cities          | 200 `[]`: only level PROVINCE is read | A text field, although places exist   | The address cannot name the city's node from here                        |
+| They change the country after choosing        | —                                     | The old province would remain         | Clear it: the server may otherwise be sent a province of another country |
+| Persian page                                  | 200, names in the base language       | English names on a right-to-left form | **Dead end** for a reader of one script: see Found 2                     |
+| A province was renamed or deleted an hour ago | Old for up to 24 h                    | A name that is gone                   | The save refuses or stores free text ; re-read on refusal                |
+| The network is lost between the two calls     | none                                  | An empty select                       | Fall back to a text field and retry                                      |
+
+**What else changes.** Nothing.
+
+**Order and time.** Two calls; the second depends on the first.
+
+**Can it be taken back.** Not applicable.
+
+## Seen as a product
+
+1. **Found:** the scenario document of `GET /config/` still says its answer has no serialisation net;
+   the route declares a closed schema now (checked:
+   `src/models/settings/setting.schemas.ts:179` against `docs/endpoints/scenarios/config/GET_config.md:29`). The document is stale.
+2. **Found:** a place's translated name is stored and never served here: the provinces are read by
+   their base name (checked; see [places](places.md), Found 3).
+3. Settings an organisation overrides never reach its site: both public answers read the instance's
+   values (checked [src/services/config/config.service.ts, src/services/settings/settings.service.ts]).
+   For a multi-brand instance the brand is therefore one.
+4. The same settings travel twice with two cache lives (60 s and 300 s). A site that reads both can
+   show two phone numbers.
+5. `maintenance` closes nothing. An owner who writes "we are closed" still receives orders from a
+   site that shows the banner and leaves the button.
+6. `branding.default_locale` (a brand setting) and the instance's default language (group `locales`)
+   are two settings. Nothing keeps them equal (checked); a site that trusts the first may ask for a
+   language the second has switched off.
+7. Country names are not translated (checked); a Persian form lists "Germany".
+
+## Operations told here
+
+| Operation                                   | Journey | Scenario document                                                          |
+| ------------------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `GET /config/`                              | J1, J2  | [scenario](../../endpoints/scenarios/config/GET_config.md)                 |
+| `GET /settings/`                            | J3      | [scenario](../../endpoints/scenarios/settings/GET_settings.md)             |
+| `GET /reference/countries`                  | J4      | [scenario](../../endpoints/scenarios/reference/GET_reference_countries.md) |
+| `GET /reference/countries/{code}/provinces` | J4      | [scenario](../../endpoints/scenarios/reference/GET_reference_provinces.md) |

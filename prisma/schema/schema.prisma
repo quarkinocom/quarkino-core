@@ -1,0 +1,16 @@
+// =====================================================================
+// Quarkino Core — Backend database schema
+// Prisma ORM 7 (rust-free client, driver-adapter based — see prisma.config.ts)
+// =====================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  // The actual connection string lives in prisma.config.ts (datasource.url),
+  // which is the recommended pattern for Prisma ORM 7. This block only
+  // declares which database engine we're targeting.
+  provider = "postgresql"
+}

@@ -1,0 +1,20 @@
+meta {
+  name: List taxonomies (paginated)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/taxonomies/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/taxonomies/
+  Tier: authenticated-read · Auth: admin
+}

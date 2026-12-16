@@ -1,0 +1,34 @@
+/**
+ * The real-time layer, as a module sees it (M81 T81.2, D81.1).
+ *
+ * A module declares a **kind** of stream (`defineStreamKind`, contributed
+ * through `streamKinds`) and publishes events on a **topic** of it, from a
+ * request or from a job: both processes write the same log. A person's client
+ * subscribes over one of the transports and is handed what it missed when it
+ * comes back.
+ *
+ * The log is a hot cache, not a record. What a module publishes it has already
+ * written to its own table, and the request that created something also
+ * returns it: if this layer is switched off or its store is down, a client is
+ * slower to learn something and never wrong about it.
+ */
+export {
+  defineStreamKind,
+  type StreamAudience,
+  type StreamKind,
+  type StreamSubject,
+} from "../../../services/realtime/define.js";
+export {
+  realtimeApi,
+  type PublishOptions,
+  type PublishedEvent,
+  type RealtimeApi,
+  type StreamEvent,
+  type TopicRead,
+} from "../../../services/realtime/api.js";
+export {
+  SWITCHED_OFF,
+  type StreamWriter,
+  type WriterOptions,
+} from "../../../services/realtime/writer.js";
+export { streamTopic } from "../../../services/realtime/serve.js";

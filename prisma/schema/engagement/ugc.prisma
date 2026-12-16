@@ -1,0 +1,217 @@
+// User-generated content (M24). One generic table backs both reviews and
+// comments (Quark's `remarks` base, modernized); `kind` distinguishes them.
+enum UgcKind {
+  REVIEW // a rating (+ optional text) on a content entry
+  COMMENT // a threaded comment (may optionally carry a rating)
+
+  @@map("ugc_kind")
+}
+
+// The moderation lifecycle shared by every UGC row and public profile (M24).
+// Everything lands PENDING and is only ever public once APPROVED.
+enum UgcStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SPAM
+
+  @@map("ugc_status")
+}
+
+/**
+ * A user's bookmarked article (M22 T22.5).
+ */
+/**
+ * UgcPost — the one generic table behind reviews AND comments (M24), modernizing
+ * Quark's polymorphic `remarks` base. `kind` distinguishes them; a REVIEW carries
+ * a `rating`, a COMMENT may nest (`parentId` + `rootId` thread-root) and may also
+ * carry a rating. Everything is moderated (`status`, default PENDING) and only
+ * public once APPROVED. The `author*` columns are matrix-driven (M24 `config.ugc`):
+ * a project decides per content type which identity fields it collects — a
+ * logged-in author has them auto-filled from the account, so they're never
+ * re-asked. `bodySource` is the raw input; `bodyHtml` is the sanitized render
+ * (D8). On user delete, `userId` is set null and the PII columns are scrubbed by
+ * the delete handler — the (approved) content survives so threads/aggregates stay
+ * intact (Q11). `parentId`/`rootId` are plain pointers (validated in the service),
+ * not FKs, to keep threading free of self-cascade hazards.
+ */
+model UgcPost {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id   String  @id @default(cuid())
+  kind UgcKind
+
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  // null = a guest post (config-gated) OR a former user whose account was deleted.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  parentId String? @map("parent_id") // immediate parent (COMMENT nesting); plain pointer
+  rootId   String? @map("root_id") // thread root — one indexed query fetches a whole thread
+
+  rating     Int? // 1..scale — required for a REVIEW, optional for a COMMENT
+  title      String?
+  bodySource String  @map("body_source") // raw input as typed
+  bodyHtml   String  @map("body_html") // sanitized, safe-to-render HTML
+  bodyFormat String  @default("markdown") @map("body_format") // plain | markdown | html
+
+  // Matrix-driven identity fields (M24 config.ugc); each is off/optional/required
+  // per content type. Populated from the account for a logged-in author.
+  authorName    String? @map("author_name")
+  authorEmail   String? @map("author_email")
+  authorMobile  String? @map("author_mobile")
+  authorTel     String? @map("author_tel")
+  authorWebsite String? @map("author_website")
+  authorCompany String? @map("author_company")
+  authorCountry String? @map("author_country")
+
+  attachmentAssetId String? @map("attachment_asset_id") // an uploaded file (résumé/image), via M18
+  attachment        Asset?  @relation("UgcAttachment", fields: [attachmentAssetId], references: [id], onDelete: SetNull)
+
+  isPrivate  Boolean   @default(false) @map("is_private") // admin-only visibility (Quark can_send_private)
+  isOfficial Boolean   @default(false) @map("is_official") // an admin/official reply — shown distinguished
+  status     UgcStatus @default(PENDING)
+
+  moderatedById  String?   @map("moderated_by_id") // the admin who moderated (plain id, no FK)
+  moderatedAt    DateTime? @map("moderated_at")
+  moderationNote String?   @map("moderation_note")
+
+  likeCount    Int @default(0) @map("like_count")
+  dislikeCount Int @default(0) @map("dislike_count")
+  reportCount  Int @default(0) @map("report_count")
+
+  ip        String? // capture for anti-abuse; not shown publicly
+  userAgent String?   @map("user_agent")
+  editedAt  DateTime? @map("edited_at")
+  deletedAt DateTime? @map("deleted_at") // soft delete
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  reactions UgcReaction[]
+  reports   UgcReport[]
+
+  @@index([entryId, kind, status])
+  @@index([rootId])
+  @@index([userId])
+  @@index([status, createdAt])
+  @@index([parentId])
+  @@index([organizationId])
+  @@map("ugc_posts")
+}
+
+/**
+ * A single like/dislike on a UGC post (M24). Unique per (post, user) so a user has
+ * exactly one stance; flipping updates in place. `value` is +1 (like) or -1
+ * (dislike) — a signed seam that also supports richer reactions later. The post's
+ * `likeCount`/`dislikeCount` are kept consistent by the service.
+ */
+/// One person's +1 / -1 on something (M24; generalised to entries by M44 T44.2a).
+///
+/// ## Why two nullable targets rather than a polymorphic pair
+///
+/// The precedent's `rates` table is `(rateable_type, rateable_id)` — genuinely
+/// polymorphic, and it works, at the cost of the database's own referential
+/// integrity: nothing stops a row pointing at a table that has no such id, and
+/// nothing removes the row when the target goes. That is the trade
+/// `UserRelation` (T44.3a) accepts deliberately, because it must span models
+/// nobody has written yet.
+///
+/// Here it buys nothing. There are exactly two things a person reacts to — a
+/// post and an entry — so each gets a real foreign key with a real cascade, and
+/// the "exactly one" rule is a CHECK constraint rather than a convention. A
+/// dangling reaction is then impossible rather than merely unlikely.
+///
+/// ## Why the post uniqueness is untouched
+///
+/// `@@unique([postId, userId])` is the constraint M24's code addresses rows by
+/// (`postId_userId`), and every one of its tests goes through it. Adding the
+/// entry target had to leave that byte-identical, which is why the entry gets
+/// its own unique index instead of the two being merged into one. Postgres
+/// treats NULLs as distinct, so an entry reaction — `post_id IS NULL` — simply
+/// does not participate in the post constraint.
+model UgcReaction {
+  id     String   @id @default(cuid())
+  postId String?  @map("post_id")
+  post   UgcPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  /// The entry reacted to (M44 T44.2a). Exactly one of `postId`/`entryId` is
+  /// set — enforced by `ugc_reactions_one_target` in the migration.
+  entryId String? @map("entry_id")
+  entry   Entry?  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// +1 like, -1 dislike. SIGNED, and nothing clamps it at zero (D44.4): a
+  /// rating that can only be positive is a decoration rather than a measure.
+  value Int
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([postId, userId])
+  /// The same "one per person per thing" rule on the entry target.
+  @@unique([entryId, userId])
+  @@index([postId])
+  @@index([entryId])
+  @@map("ugc_reactions")
+}
+
+/**
+ * A community report flagging a UGC post (M24). Unique per (post, reporter) so a
+ * user can't inflate the count. Crossing a threshold auto-holds the post for
+ * re-moderation (T24.4).
+ */
+model UgcReport {
+  id     String  @id @default(cuid())
+  postId String  @map("post_id")
+  post   UgcPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  reporterId String @map("reporter_id")
+  reporter   User   @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  reason String
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([postId, reporterId])
+  @@index([postId])
+  @@map("ugc_reports")
+}
+
+/**
+ * PublicProfile — an opt-in, moderated public face for a user's approved UGC
+ * (M24). Separate from the private `User` identity by design (owner decision D5):
+ * a unique `handle` addresses the public page, and `profileStatus` runs through
+ * the same moderation lifecycle so a display name/bio/avatar is vetted before it
+ * shows. `isPublic` is the user's own visibility switch (independent of approval).
+ */
+model PublicProfile {
+  id     String @id @default(cuid())
+  userId String @unique @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  handle      String  @unique // public URL key, e.g. /profiles/<handle>
+  displayName String? @map("display_name")
+  bio         String?
+
+  avatarAssetId String? @map("avatar_asset_id")
+  avatar        Asset?  @relation("ProfileAvatar", fields: [avatarAssetId], references: [id], onDelete: SetNull)
+
+  isPublic      Boolean   @default(false) @map("is_public") // the user's own visibility switch
+  profileStatus UgcStatus @default(PENDING) @map("profile_status")
+
+  moderatedById  String?   @map("moderated_by_id")
+  moderatedAt    DateTime? @map("moderated_at")
+  moderationNote String?   @map("moderation_note")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("public_profiles")
+}

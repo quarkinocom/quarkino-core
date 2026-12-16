@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "engine-demo",
+  "version": "1.0.0",
+  "title": "Engine test: demonstration accounts",
+  "description": "A test recipe for the engine: an editor and a customer, at reserved addresses.",
+  "demo": true,
+  "steps": [
+    {
+      "key": "demo-editor",
+      "kind": "user",
+      "data": { "email": "editor@engine.example.test", "firstName": "Demo", "roles": ["editor"] }
+    },
+    {
+      "key": "demo-customer",
+      "kind": "user",
+      "data": { "email": "customer@engine.example.test", "firstName": "Customer" }
+    }
+  ]
+}

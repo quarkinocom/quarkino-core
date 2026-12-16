@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/broadcasts/",
+  "tier": 4,
+  "p50": 26,
+  "p90": 33,
+  "p95": 41,
+  "p99": 46,
+  "mean": 27.05,
+  "rps": 362.5,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "062dce1ac",
+  "date": "2026-10-13T00:20:41.260Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 209,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "the default page of twenty, each broadcast counting the two thousand deliveries it wrote, forty thousand rows a request (`perf:seed --back-office`); over 300 broadcast rows; 10 connections; as admin"
+}

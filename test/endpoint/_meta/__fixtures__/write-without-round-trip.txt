@@ -1,0 +1,9 @@
+// FIXTURE — deliberately violates the round-trip rule. Not a real test.
+describe("POST /admin/things", () => {
+  it("201 — creates a thing", async () => {
+    const res = await app.inject({ method: "POST", url: "/admin/things", payload: { name: "x" } });
+    expect(res.statusCode).toBe(201);
+    // and stops here: nothing reads the row back, so a handler that returned
+    // 201 and wrote nothing would pass.
+  });
+});

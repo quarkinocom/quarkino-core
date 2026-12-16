@@ -1,0 +1,28 @@
+meta {
+  name: Report another user's post (one per reporter)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/ugc/:id/report
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /ugc/{id}/report
+  Tier: authenticated-write · Auth: user
+}

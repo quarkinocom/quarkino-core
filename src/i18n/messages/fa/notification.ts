@@ -1,0 +1,142 @@
+/** Persian catalog — notifications (M27 T27.9 batch D). */
+export const faNotification: Readonly<Record<string, string>> = {
+  "notification.channel_rebind_needs_secret":
+    "تغییر {fields} این کانال را به مقصد دیگری می‌برد؛ بنابراین {secrets} ذخیره‌شده باید همراه همین تغییر دوباره وارد شود.",
+  "notification.notification_channel_not_found": "کانال اعلان یافت نشد.",
+  "notification.a_notification_channel_with_this_name": "کانال اعلانی با این نام از قبل وجود دارد.",
+  "notification.provider_failed_auth":
+    "ارائه‌دهنده اعتبارنامهٔ ما را نپذیرفت. نام کاربری و کلید این کانال را بررسی کنید و دوباره راستی‌آزمایی کنید.",
+  "notification.provider_failed_connection":
+    "اصلاً نتوانستیم به ارائه‌دهنده برسیم. میزبان، درگاه و اینکه چیزی جلوی اتصال را نگرفته باشد بررسی کنید.",
+  "notification.provider_failed_timeout":
+    "ارائه‌دهنده به‌موقع پاسخ نداد. شاید شلوغ یا در دسترس نباشد؛ دوباره تلاش کنید و اگر ادامه یافت وضعیتش را بررسی کنید.",
+  "notification.provider_failed_refused":
+    "ارائه‌دهنده پاسخ داد و پیام را نپذیرفت. گیرنده یا محتوا از آن‌هایی نیست که حمل می‌کند.",
+  "notification.provider_failed_unknown":
+    "ارائه‌دهنده به دلیلی که نمی‌شناسیم ناموفق بود. شناسهٔ زیر را به کسی که می‌تواند گزارش‌ها را بخواند بدهید.",
+  "notification.test_no_channel_route":
+    "این رویداد هیچ مسیر کانالی ندارد، پس جایی برای ارسال آزمایشی نیست.",
+  "notification.test_route_disabled": "مسیر این رویداد خاموش است، پس چیزی ارسال نمی‌شود.",
+  "notification.test_channel_inactive": "هیچ کانال فعالی برای نوع این مسیر پیکربندی نشده است.",
+  "notification.test_no_template":
+    "برای این رویداد روی این کانال قالبی نوشته نشده است، پس چیزی برای رندر وجود ندارد.",
+  "notification.test_no_chat_identity":
+    "شما در پیام‌رسانی که این کانال با آن کار می‌کند هویتی ندارید، پس کسی برای دریافت پیام آزمایشی نیست.",
+  "notification.buttons_not_supported_for_kind":
+    "پیام {kind} دکمه ندارد. دکمه مخصوص پیام گفتگو است.",
+  "notification.buttons_invalid": "دکمه‌ها پذیرفته نشد: {reason}.",
+  "notification.test_no_provider": "برای نوع این کانال هیچ ارائه‌دهنده‌ای ثبت نشده است.",
+  "notification.test_kind_feature_off":
+    "چیزی ارسال نشد: این نوع کانال در این نسخه خاموش است. مدیر می‌تواند آن را از بخش قابلیت‌ها روشن کند.",
+  "notification.test_event_feature_off":
+    "چیزی ارسال نشد: قابلیتی که این رویداد به آن تعلق دارد خاموش است و این رویداد اصلاً ارسال نمی‌شود.",
+  "notification.test_kill_switch":
+    "چیزی ارسال نشد: کانال‌های هزینه‌دار خاموش هستند (کلید قطع اضطراری).",
+  "notification.channel_last_reachable_delete":
+    "این تنها کانالی است که {count} رویدادِ فعال هنوز می‌تواند به آن برسد، پس حذفش آن‌ها را بی‌صدا از کار می‌اندازد: {events}. کانال دیگری از همین نوع بسازید یا نخست آن رویدادها را خاموش کنید.",
+  "notification.channel_last_reachable_deactivate":
+    "این تنها کانالی است که {count} رویدادِ فعال هنوز می‌تواند به آن برسد، پس خاموش‌کردنش آن‌ها را بی‌صدا از کار می‌اندازد: {events}. کانال دیگری از همین نوع بسازید یا نخست آن رویدادها را خاموش کنید.",
+  "notification.the_acting_admin_has_no_email": "مدیر کنشگر ایمیلی برای ارسال آزمایشی ندارد.",
+  "notification.test_send_email_unverified":
+    "پیش از ارسال آزمایشی، نشانی ایمیل خودتان را تأیید کنید.",
+  "notification.test_send_phone_unverified":
+    "پیش از ارسال پیامک آزمایشی، شمارهٔ تلفن خودتان را تأیید کنید.",
+  "notification.test_send_no_push_device":
+    "پیش از ارسال آزمایشی، این مرورگر را برای اعلان‌های فوری ثبت کنید.",
+  "notification.smtp_channel_config_must_be_an": "پیکربندی کانال SMTP باید یک شیء باشد.",
+  "notification.notification_event_not_found": "رویداد اعلان یافت نشد.",
+  "notification.reminder_not_found": "یادآور یافت نشد.",
+  "notification.reminder_offsets_repeat": "هر فاصله‌ی زمانی فقط یک بار پذیرفته می‌شود.",
+  "notification.reminder_offsets_not_used":
+    "این یادآور زمان‌بندی خودش را دارد و فاصله‌ی زمانی نمی‌پذیرد.",
+  "notification.reminder_needs_an_offset": "یادآورِ روشن دست‌کم یک فاصله‌ی زمانی لازم دارد.",
+  "notification.no_template_exists_for_this_event":
+    "هیچ قالبی برای این رویداد، کانال و مخاطب وجود ندارد.",
+  "notification.the_chosen_channel_does_not_exist":
+    "کانال انتخاب‌شده وجود ندارد یا نوع نادرستی دارد.",
+  "notification.smtp_config_incomplete": "پیکربندی کانال SMTP فاقد host، port یا fromEmail است.",
+  "notification.smtp_user_empty":
+    "نام کاربری کانال SMTP خالی است. SMTP_USER (یا user کانال) را تنظیم کنید: رله باید ورود با نام کاربری را بپذیرد.",
+  "notification.smtp_password_empty":
+    "گذرواژه‌ی کانال SMTP خالی است. SMTP_PASS (یا password کانال) را تنظیم کنید: رله باید ورود با گذرواژه را بپذیرد.",
+  "notification.smtp_starttls_required":
+    "رله‌ی SMTP باید روی درگاه خود STARTTLS ارائه دهد، یا از همان آغاز روی درگاه ۴۶۵ با TLS کار کند. رله‌ی بدون آن قابل استفاده نیست.",
+  "notification.event_channel_unsupported": 'رویداد "{event}" از کانال {channel} پشتیبانی نمی‌کند.',
+  "notification.no_route_for_audience": "هیچ مسیر {audience} برای این رویداد + کانال وجود ندارد.",
+  "notification.template_undeclared_vars":
+    "قالب به متغیر(های) اعلام‌نشده ارجاع می‌دهد: {undeclared}. مجاز: {allowed}.",
+  // --- M41: کانال‌ها به‌عنوان افزونه --------------------------------------
+  "notification.channel_kind_unregistered":
+    'نوع کانال "{kind}" ناشناخته است. مسیر یا قالب فقط می‌تواند نوعی را نام ببرد که در رجیستری ثبت شده باشد.',
+  "notification.channel_type_unregistered":
+    'هیچ ارائه‌دهنده‌ای برای کانال نوع "{type}" ثبت نشده است.',
+  "notification.channel_kind_feature_off":
+    'تا وقتی قابلیت "{feature}" خاموش است نمی‌توان کانال {kind} افزود. مدیر می‌تواند آن را از بخش قابلیت‌ها روشن کند.',
+  "notification.channel_config_invalid": "پیکربندی این کانال نامعتبر یا ناقص است: {fields}.",
+  "notification.destination_match_invalid":
+    'قاعدهٔ مقصد "{rule}" یک پیش‌شمارهٔ تلفن (مثل "+98") یا نشانهٔ فراگیر "*" نیست.',
+  "notification.sms_config_incomplete":
+    "پیکربندی کانال پیامک فاقد accountSid، authToken یا fromNumber است.",
+  "notification.channel_sends_no_patterns": "درگاهِ این کانال پیامِ پترن نمی‌فرستد.",
+  "notification.channel_pattern_not_found": "این پترن روی این کانال ثبت نشده است.",
+  "notification.pattern_event_has_no_sms": "این رویداد با پیامک فرستاده نمی‌شود.",
+  "notification.pattern_audience_not_of_event": "این رویداد برای این مخاطب فرستاده نمی‌شود.",
+  "notification.pattern_locale_not_enabled": "این زبان در این سامانه فعال نیست.",
+  "notification.pattern_params_repeated": "نام یک پارامترِ پترن بیش از یک بار آمده است.",
+  "notification.pattern_unknown_at_gateway": "درگاه پترنی با این کد نمی‌شناسد.",
+  "notification.pattern_params_mismatch": "پارامترهای این پترن در درگاه این‌هاست: {expected}.",
+  "notification.pattern_not_supported_for_kind":
+    "کانال نوع {kind} از قالب‌های الگویی سمت ارائه‌دهنده استفاده نمی‌کند.",
+  "notification.pattern_args_undeclared":
+    "آرگومان‌های الگو به متغیر(های) اعلام‌نشده ارجاع می‌دهند: {undeclared}. مجاز: {allowed}.",
+  "notification.pattern_ref_required":
+    "قالب الگویی به شناسهٔ الگوی ارائه‌دهنده برای این زبان نیاز دارد.",
+  "notification.route_step_already_present": "این کانال هم‌اکنون یکی از گام‌های این مسیر است.",
+  "notification.route_step_not_found": "چنین گامی در مسیر این رویداد وجود ندارد.",
+  "notification.route_primary_not_removable":
+    "گام اصلی حذف‌شدنی نیست — آن را غیرفعال کنید یا گام دیگری را اصلی کنید.",
+  "notification.route_order_must_list_every_step":
+    "بازچینش باید همهٔ گام‌های مسیر را دقیقاً یک‌بار فهرست کند.",
+  "notification.push_subscription_invalid":
+    "اشتراک اعلان مرورگر به نشانی endpoint و هر دو کلید مرورگر نیاز دارد.",
+  "notification.push_subscription_not_found": "اشتراک اعلان مرورگر یافت نشد.",
+  // برچسب فیلدهای پیکربندی کانال — فرم مدیریت از شمای اعلام‌شدهٔ افزونه ساخته می‌شود.
+  "notification.config.smtp_host": "میزبان SMTP",
+  "notification.config.smtp_port": "درگاه SMTP",
+  "notification.config.smtp_user": "نام کاربری SMTP",
+  "notification.config.smtp_password": "گذرواژهٔ SMTP",
+  "notification.config.smtp_from_email": "نشانی فرستنده",
+  "notification.config.smtp_from_name": "نام فرستنده",
+  "notification.config.smtp_reply_to": "نشانی پاسخ",
+  "notification.config.twilio_account_sid": "شناسهٔ حساب Twilio",
+  "notification.config.twilio_auth_token": "توکن احراز هویت Twilio",
+  "notification.config.twilio_from_number": "شمارهٔ فرستنده (E.164)",
+  "notification.config.ippanel_api_key": "کلید API آی‌پی‌پنل",
+  "notification.config.ippanel_from_number": "خط فرستنده (با کد کشور)",
+  "notification.config.sms_price_per_message_minor": "بهای هر بخش (واحد خرد)",
+  "notification.config.sms_currency": "واحد پول صورت‌حساب",
+  "notification.push_config_incomplete":
+    "پیکربندی کانال اعلان مرورگر فاقد subject، کلید عمومی یا کلید خصوصی VAPID است.",
+  "notification.config.fcm_project_id": "شناسهٔ پروژهٔ Firebase",
+  "notification.config.fcm_client_email": "ایمیل حساب سرویس",
+  "notification.config.fcm_private_key": "کلید خصوصی حساب سرویس (PEM از فایل کلید JSON)",
+  "notification.config.vapid_subject": "نشانی تماس VAPID (mailto: یا https:)",
+  "notification.config.vapid_public_key": "کلید عمومی VAPID",
+  "notification.config.vapid_private_key": "کلید خصوصی VAPID",
+  "notification.inbox_group_invalid":
+    "فیلتر گروه صندوق پیام یک پیشوند کلید رویداد مانند «order» یا «case» است.",
+  "notification.inbox_item_not_found": "اعلان یافت نشد.",
+  "notification.push_subscription_not_yours":
+    "این مرورگر به حساب دیگری ثبت شده است. ابتدا آن را از همان‌جا حذف کنید.",
+  // The digest wrapper's subject (M51 T51.5b, #346 AC6). Two keys chosen by
+  // count rather than one string with a number in it: "1 updates" is the
+  // reader-facing failure, and English and Farsi do not agree about when a
+  // plural starts. `subject_one` is unreachable while a window of one delivers
+  // the ordinary message it accumulated — kept so that if that rule is ever
+  // broken the reader still gets correct grammar.
+  // گزارش ارسال (#1470 D2).
+  "notification.delivery_not_found": "چنین ارسالی وجود ندارد.",
+  "notification.delivery_instance_only":
+    "گزارش ارسال متعلق به کل نمونه است. برای خواندن آن در سازمان اصلی خودِ نمونه فعالیت کنید.",
+  "notification.digest.subject_many": "{count} به‌روزرسانی از {siteName}",
+};

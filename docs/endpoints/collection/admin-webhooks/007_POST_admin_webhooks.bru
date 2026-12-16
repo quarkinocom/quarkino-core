@@ -1,0 +1,24 @@
+meta {
+  name: Subscribe a URL to domain events (its secret answered once)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin/webhooks/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/webhooks/
+  Tier: authenticated-write · Auth: admin
+}

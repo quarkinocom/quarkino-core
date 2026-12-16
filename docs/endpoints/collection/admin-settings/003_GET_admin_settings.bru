@@ -1,0 +1,20 @@
+meta {
+  name: List settings (optionally filtered by group, paginated)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/settings/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/settings/
+  Tier: authenticated-read · Auth: admin
+}

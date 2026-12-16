@@ -1,0 +1,20 @@
+meta {
+  name: What the memory saved over a window, from the ledger
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/translation-memory/savings
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/translation-memory/savings
+  Tier: authenticated-read · Auth: admin
+}

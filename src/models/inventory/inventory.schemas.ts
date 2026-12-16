@@ -1,0 +1,472 @@
+/** Request/response schemas for the stock vocabulary (M38 T38.3a). */
+
+import { openResponse } from "../common.schemas.js";
+import { assetSchema } from "../media/media.schemas.js";
+
+const reasonSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    kind: { type: "string" },
+    key: { type: "string" },
+    name: { type: "string" },
+    isSystem: { type: "boolean" },
+    isActive: { type: "boolean" },
+    sortOrder: { type: "integer" },
+  },
+  required: ["id", "kind", "key", "name", "isSystem", "isActive", "sortOrder"],
+} as const;
+
+/**
+ * Deliberately NOT paginated (#531).
+ *
+ * A reason list is a closed vocabulary an operator keeps in their head — a
+ * dozen rows, not a data set — and the picker that renders it needs all of it
+ * at once. Paginating would let a caller ask for page 2 of an answer that is
+ * meaningless split, which is the same ruling the customer-group membership
+ * list already carries.
+ */
+export const stockReasonListResponseSchema = {
+  type: "object",
+  properties: { reasons: { type: "array", items: reasonSchema } },
+  required: ["reasons"],
+} as const;
+
+export const stockReasonResponseSchema = {
+  type: "object",
+  properties: { reason: reasonSchema },
+  required: ["reason"],
+} as const;
+
+/** The six kinds, so an admin picker has one source rather than a copy. */
+export const movementKindListResponseSchema = {
+  type: "object",
+  properties: {
+    kinds: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          key: { type: "string" },
+          sign: { type: "string", enum: ["in", "out", "either"] },
+          meaning: { type: "string" },
+        },
+        required: ["key", "sign", "meaning"],
+      },
+    },
+  },
+  required: ["kinds"],
+} as const;
+
+export const stockReasonListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    kind: { type: "string", maxLength: 32 },
+    includeInactive: { type: "boolean" },
+  },
+} as const;
+
+export const createStockReasonBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["kind", "key", "name"],
+  properties: {
+    kind: { type: "string", minLength: 1, maxLength: 32 },
+    key: { type: "string", minLength: 1, maxLength: 64 },
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    sortOrder: { type: "integer", minimum: 0, maximum: 10000 },
+    isActive: { type: "boolean" },
+  },
+} as const;
+
+/**
+ * `kind` and `key` are absent on purpose: both are refused by the service if
+ * they differ from what is stored, and a body schema that accepted them would
+ * invite a caller to try. What an operator may change is the wording, the
+ * order, and whether it still appears in the picker.
+ */
+export const updateStockReasonBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    sortOrder: { type: "integer", minimum: 0, maximum: 10000 },
+    isActive: { type: "boolean" },
+  },
+} as const;
+
+export const stockReasonIdParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id"],
+  properties: { id: { type: "string", minLength: 1, maxLength: 64 } },
+} as const;
+
+/**
+ * The public verification answer (M38 T38.2b).
+ *
+ * Every field but `serial` is optional, because which of them appears is the
+ * instance's decision. A caller cannot infer from an absent field whether the
+ * shop declined to disclose it or the piece has no value for it — and that
+ * ambiguity is deliberate.
+ */
+export const serialVerificationResponseSchema = {
+  type: "object",
+  properties: {
+    serial: { type: "string" },
+    productTitle: { type: "string" },
+    condition: { type: ["string", "null"] },
+    acquiredAt: { type: ["string", "null"] },
+    state: { type: "string" },
+  },
+  required: ["serial"],
+  additionalProperties: false,
+} as const;
+
+/**
+ * Registering a warranty (M67 T67.6, #252).
+ *
+ * The order reference is REQUIRED, and that is the security decision made
+ * visible in the contract: registering on a serial alone would be a serial
+ * oracle, and a rate limit slows enumeration rather than preventing it.
+ */
+export const warrantyRegistrationBodySchema = {
+  type: "object",
+  properties: {
+    serial: { type: "string", minLength: 1, maxLength: 120 },
+    orderReference: { type: "string", minLength: 1, maxLength: 120 },
+    email: { type: "string", format: "email", maxLength: 320 },
+  },
+  required: ["serial", "orderReference", "email"],
+  additionalProperties: false,
+} as const;
+
+/**
+ * 🔒 What the customer is told, and the fields that are conspicuously absent.
+ *
+ * `acquiredAt`, `acquisitionCostMinor` and `condition` are the shop's own
+ * provenance — cost above all, because it is the buying price. The schema is
+ * `additionalProperties: false`, so a future handler that started returning one
+ * would fail serialisation rather than leak it.
+ */
+export const warrantyRegistrationResponseSchema = {
+  type: "object",
+  properties: {
+    serial: { type: "string" },
+    coverStartsAt: { type: "string" },
+    coverEndsAt: { type: "string" },
+    months: { type: "integer" },
+  },
+  required: ["serial", "coverStartsAt", "coverEndsAt", "months"],
+  additionalProperties: false,
+} as const;
+
+/** The operator's lookup: everything, because they are entitled to it. */
+export const serialLookupResponseSchema = {
+  type: "object",
+  properties: {
+    item: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        serial: { type: "string" },
+        state: { type: "string" },
+        condition: { type: ["string", "null"] },
+        acquiredAt: { type: ["string", "null"] },
+        acquisitionCostMinor: { type: ["integer", "null"] },
+        note: { type: ["string", "null"] },
+        productUnitId: { type: "string" },
+        productUnit: {
+          type: "object",
+          properties: {
+            code: { type: ["string", "null"] },
+            translationGroupId: { type: "string" },
+          },
+          required: ["translationGroupId"],
+        },
+        orderLines: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              orderId: { type: "string" },
+              order: {
+                type: "object",
+                properties: {
+                  orderNumber: { type: "string" },
+                  createdAt: { type: "string" },
+                },
+                required: ["orderNumber"],
+              },
+            },
+            required: ["id", "orderId"],
+          },
+        },
+      },
+      required: ["id", "serial", "state", "productUnitId"],
+    },
+  },
+  required: ["item"],
+} as const;
+
+export const serialParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["serial"],
+  properties: { serial: { type: "string", minLength: 1, maxLength: 128 } },
+} as const;
+
+/** Joining a waitlist (M38 T38.6a). */
+export const joinWaitlistBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["email", "consent"],
+  // One or the other. A storefront has the product's id from its page, and a
+  // unit's only where it lists the units (#1278).
+  oneOf: [{ required: ["productUnitId"] }, { required: ["productEntryId"] }],
+  properties: {
+    productUnitId: { type: "string", minLength: 1, maxLength: 64 },
+    /**
+     * The product, by its entry id: the waitlist of its own unit. No public
+     * response carries a unit id, so this is how a product page joins.
+     */
+    productEntryId: { type: "string", minLength: 1, maxLength: 64 },
+    email: { type: "string", format: "email", maxLength: 320 },
+    /**
+     * Explicit and required. The row IS the consent record, so a join without
+     * it is not a subscription anybody could later justify holding.
+     */
+    consent: { type: "boolean", const: true },
+  },
+} as const;
+
+/**
+ * The join reply says nothing about whether the address was already on the
+ * list — see `services/inventory/waitlist.ts`. It is the same body either way.
+ */
+export const joinWaitlistResponseSchema = {
+  type: "object",
+  properties: { ok: { type: "boolean" } },
+  required: ["ok"],
+  additionalProperties: false,
+} as const;
+
+export const unsubscribeParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["token"],
+  properties: { token: { type: "string", minLength: 1, maxLength: 128 } },
+} as const;
+
+/** A product's unit, as an operator sees it (#1280). */
+export const adminUnitSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "id",
+    "code",
+    "isImplicit",
+    "position",
+    "availability",
+    "quantity",
+    "tracksQuantity",
+    "lowStockThreshold",
+    "stopSellThreshold",
+    "retiredAt",
+    "optionValues",
+    "saleFrom",
+    "saleTo",
+    "heightMm",
+    "widthMm",
+    "lengthMm",
+    "weightGrams",
+  ],
+  properties: {
+    id: { type: "string" },
+    code: { type: ["string", "null"] },
+    /** The unit the product itself is, minted with it; false on a variant (M79). */
+    isImplicit: { type: "boolean" },
+    position: { type: "integer" },
+    availability: { type: "string", enum: ["in_stock", "reserved", "sold"] },
+    /** The balance the ledger derives, in the unit of measure's smallest increment. */
+    quantity: { type: "integer" },
+    tracksQuantity: { type: "boolean" },
+    /** Warn at or below this; null never warns. */
+    lowStockThreshold: { type: ["integer", "null"] },
+    /** Stop selling at or below this; null never stops. */
+    stopSellThreshold: { type: ["integer", "null"] },
+    /** When the unit was retired (M79): kept for what was sold under it, offered to nobody. */
+    retiredAt: { type: ["string", "null"], format: "date-time" },
+    /** The combination a variant is, by option field key; empty on a product's own unit. */
+    optionValues: openResponse(
+      "a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+    ),
+    /** The days it is sold between, `YYYY-MM-DD`; null leaves that side open. */
+    saleFrom: { type: ["string", "null"] },
+    saleTo: { type: ["string", "null"] },
+    heightMm: { type: ["integer", "null"] },
+    widthMm: { type: ["integer", "null"] },
+    lengthMm: { type: ["integer", "null"] },
+    weightGrams: { type: ["integer", "null"] },
+  },
+} as const;
+
+/** A variant's option values: one chosen value per option field of the product type. */
+const optionValuesBodySchema = {
+  type: "object",
+  maxProperties: 16,
+  additionalProperties: { type: "string", minLength: 1, maxLength: 191 },
+} as const;
+
+const unitDimensionProperties = {
+  heightMm: { type: ["integer", "null"], minimum: 0, maximum: 10_000_000 },
+  widthMm: { type: ["integer", "null"], minimum: 0, maximum: 10_000_000 },
+  lengthMm: { type: ["integer", "null"], minimum: 0, maximum: 10_000_000 },
+  weightGrams: { type: ["integer", "null"], minimum: 0, maximum: 100_000_000 },
+} as const;
+
+/** A new variant (M79 T79.3). */
+export const createVariantBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["optionValues"],
+  properties: {
+    optionValues: optionValuesBodySchema,
+    /** Unique among an organisation's units on sale; empty or null leaves it without one. */
+    code: { type: ["string", "null"], maxLength: 64 },
+    position: { type: "integer", minimum: 0, maximum: 100_000 },
+    tracksQuantity: { type: "boolean" },
+    ...unitDimensionProperties,
+  },
+  examples: [{ optionValues: { size: "m", colour: "black" }, code: "SHIRT-M-BLK" }],
+} as const;
+
+/** What an operator may change on a unit (M79 T79.3). At least one. */
+export const patchUnitBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    optionValues: optionValuesBodySchema,
+    code: { type: ["string", "null"], maxLength: 64 },
+    position: { type: "integer", minimum: 0, maximum: 100_000 },
+    tracksQuantity: { type: "boolean" },
+    saleFrom: { type: ["string", "null"], minLength: 10, maxLength: 10 },
+    saleTo: { type: ["string", "null"], minLength: 10, maxLength: 10 },
+    ...unitDimensionProperties,
+  },
+  examples: [{ code: "SHIRT-M-BLK", position: 2 }],
+} as const;
+
+export const retireUnitBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["reason"],
+  properties: { reason: { type: "string", minLength: 1, maxLength: 500 } },
+  examples: [{ reason: "The supplier stopped making this colour." }],
+} as const;
+
+export const adminUnitListResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["units"],
+  properties: { units: { type: "array", items: adminUnitSchema } },
+} as const;
+
+export const adminUnitResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["unit"],
+  properties: { unit: adminUnitSchema },
+} as const;
+
+/**
+ * The images of one value of a product's option (#1347): every variant with the
+ * value shows them, in this order.
+ */
+const optionImagesSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["option", "value", "images"],
+  properties: {
+    option: { type: "string" },
+    value: { type: "string" },
+    images: { type: "array", items: assetSchema },
+  },
+} as const;
+
+/** Every value of a product's options that has images, by option then value. */
+export const optionImagesResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["optionImages"],
+  properties: { optionImages: { type: "array", items: optionImagesSchema } },
+} as const;
+
+/** One value's images, replaced whole: in this order, and none when the list is empty. */
+export const setOptionImagesBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["option", "value", "assetIds"],
+  properties: {
+    option: { type: "string", minLength: 1, maxLength: 64 },
+    value: { type: "string", minLength: 1, maxLength: 191 },
+    assetIds: {
+      type: "array",
+      maxItems: 20,
+      uniqueItems: true,
+      items: { type: "string", minLength: 1, maxLength: 64 },
+    },
+  },
+  examples: [{ option: "colour", value: "red", assetIds: ["clx0asset1", "clx0asset2"] }],
+} as const;
+
+/** The product whose units are listed: an entry of the product type. */
+export const productUnitsParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["entryId"],
+  properties: { entryId: { type: "string", minLength: 1, maxLength: 64 } },
+} as const;
+
+export const productUnitIdParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id"],
+  properties: { id: { type: "string", minLength: 1, maxLength: 64 } },
+} as const;
+
+/**
+ * A unit's stock thresholds (#1280). Either or both; `null` clears one. Whole,
+ * non-negative numbers in the unit of measure's smallest increment, the
+ * ledger's own measure.
+ */
+export const unitThresholdsBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    lowStockThreshold: { type: ["integer", "null"], minimum: 0, maximum: 1_000_000_000 },
+    stopSellThreshold: { type: ["integer", "null"], minimum: 0, maximum: 1_000_000_000 },
+  },
+} as const;
+
+/**
+ * Stock recorded for one unit (M79 T79.4). The reason says which kind of
+ * movement it is; the sign says which way.
+ */
+export const stockAdjustBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["quantity", "reasonKey"],
+  properties: {
+    /** Positive brings stock in, negative takes it out; never zero. */
+    quantity: { type: "integer", minimum: -1_000_000, maximum: 1_000_000 },
+    reasonKey: { type: "string", minLength: 1, maxLength: 64 },
+    note: { type: ["string", "null"], maxLength: 500 },
+  },
+  examples: [{ quantity: 5, reasonKey: "delivery", note: "Delivery note 4471." }],
+} as const;

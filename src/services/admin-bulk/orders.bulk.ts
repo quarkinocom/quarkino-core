@@ -1,0 +1,65 @@
+import { BadRequestError } from "../../utils/app-error.js";
+import { advanceOrderStatus } from "../order/order-admin.service.js";
+import { loadOrderWorkflow } from "../order/workflow/workflow.service.js";
+import { defineBulkAction } from "./define.js";
+import type { BulkActionDefinition } from "./types.js";
+
+/**
+ * Order bulk actions. `advance` moves each selected order to a single target
+ * state — orders not currently at a state that leads there fail individually
+ * (409). The per-order customer email is SUPPRESSED (D1): a batch must not send
+ * N emails; the single-order path still notifies.
+ *
+ * Since M29 T29.13 the valid targets are the workflow's states rather than a
+ * closed enum, so an owner's own state is bulk-advanceable the moment they
+ * create it.
+ */
+export const ordersBulkActions: BulkActionDefinition[] = [
+  defineBulkAction({
+    resource: "orders",
+    action: "advance",
+    label: "Advance fulfillment stage",
+    capability: "orders:manage",
+    feature: "checkout",
+    parseParams: async (params) => {
+      if (typeof params.status !== "string") {
+        throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid" });
+      }
+      const workflow = await loadOrderWorkflow();
+      if (!workflow.stateByKey.has(params.status)) {
+        throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid" });
+      }
+    },
+    run: async (id, params, ctx) => {
+      await advanceOrderStatus(
+        id,
+        {
+          status: params.status as string,
+          ...(typeof params.note === "string" ? { note: params.note } : {}),
+        },
+        // The pre-flight already refused a selection this actor may not see;
+        // the ids still come from the request, so this narrows again.
+        { organizationId: ctx.organizationId, orgScope: "own_org" },
+        {
+          notifyUser: false,
+          // 🔒 A NAMED actor (#987). This passed none, and `advanceOrderStatus`
+          // defaulted to `{ kind: "system" }` — the actor `permitted()` grants
+          // every transition to. Both the id and the target state come from the
+          // request here, so a bulk advance to `paid` drove `settle_payment`
+          // (`allowAdmin: false`, so that no admin route may declare an order
+          // paid by hand) with its stock commit and coupon count behind it.
+          //
+          // `admin` and not `operator`: a bulk advance HAND-PICKS the
+          // destination off the workflow's own list of states, which is exactly
+          // what `allowAdmin` answers. The single-order route it delegates to
+          // has said `admin` since #930; this is the same act in a loop.
+          actor: {
+            kind: "admin",
+            adminUserId: ctx.actorId,
+            capabilities: ctx.capabilities,
+          },
+        },
+      );
+    },
+  }),
+];

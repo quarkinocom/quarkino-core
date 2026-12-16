@@ -1,0 +1,24 @@
+meta {
+  name: Import glossary rows, upserting by term
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/i18n/glossary/import
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/i18n/glossary/import
+  Tier: authenticated-write · Auth: admin
+}

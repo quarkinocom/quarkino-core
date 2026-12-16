@@ -1,0 +1,53 @@
+---
+id: GET /admin/dashboard/widgets/{key}
+auth: admin
+feature: "—"
+test: test/endpoint/admin/dashboard-and-navigation.test.ts
+dependsOn:
+  - GET /admin/dashboard/widgets
+settings: []
+i18n: per-locale
+notes: "🔴 Checks existence and capability, never the widget's FEATURE — #807."
+---
+
+# GET /admin/dashboard/widgets/{key} — scenarios
+
+- **Auth:** admin, any · **Test:** `test/endpoint/admin/dashboard-and-navigation.test.ts`
+
+## What this endpoint is
+
+The card's refresh button. The route's own summary says so, and it matters: a dashboard tile calls
+this on demand, from a **saved layout**, long after the layout was composed.
+
+## 🔴 The feature gate stops at the catalogue (#807)
+
+`resolveSingleWidget` checks two things — that the widget exists, and that the caller holds its
+capability. It never looks at `def.feature`:
+
+```ts
+const def = getWidget(key);
+if (!def) throw new NotFoundError({ … });
+if (def.capability !== null && !hasCapability(admin.capabilities, def.capability)) throw new ForbiddenError({ … });
+// no feature check
+```
+
+So a widget whose feature is switched off vanishes from the catalogue and keeps serving on request.
+The two halves of a gate fail differently and both are wanted: a catalogue that still lists it sends
+an operator to a tile that cannot load; a direct read that still answers serves data the instance has
+turned off. For a white-label deployment that is usually a feature the customer has not bought.
+
+The same gap sits one layer over, in `validateItem` — a layout naming a disabled feature's widget
+still **saves**. Both are in #807.
+
+Recorded as behaviour rather than fixed: this is a QA bundle. The scenario asserts the 200, so the
+day it becomes a 404 the failing line is the one naming the issue.
+
+## Not applicable
+
+`validation` beyond the key, `conflict`, `round-trip` (a read), `list`, `ratelimit`.
+
+| #   | Given / When                          | Then                                                   | Class        |
+| --- | ------------------------------------- | ------------------------------------------------------ | ------------ |
+| S6  | 🔴 the widget's feature is turned off | **200**, not the 404 the criterion asks for — **#807** | feature-gate |
+| S7  | a key no widget declares              | 404 in the standard envelope                           | notfound     |
+| S8  | no cookie, then a garbage token       | 401 both times                                         | unauth       |

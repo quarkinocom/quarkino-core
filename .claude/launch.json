@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "quarkino-core",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-lc",
+        "source ~/.nvm/nvm.sh && nvm use 24 >/dev/null && PORT=4202 exec npx tsx watch src/server.ts"
+      ],
+      "port": 4202
+    }
+  ]
+}

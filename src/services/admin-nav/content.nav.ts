@@ -1,0 +1,116 @@
+import { defineNavGroup } from "./define.js";
+
+/**
+ * Content's section of the sidebar (M21 T21.1), contributed by content's
+ * manifest (M72 T72.2). A module's group lives beside its unit's other
+ * back-office contributions rather than in the kernel's `nav-items.ts`
+ * (M76 T76.2), so the sidebar has no list of every unit's items.
+ */
+export const contentNavGroup = defineNavGroup({
+  key: "content",
+  label: "Content",
+  labelKey: "content_nav.group.content",
+  icon: "file-text",
+  order: 20,
+  items: [
+    {
+      key: "content.entries",
+      label: "Entries",
+      labelKey: "content_nav.item.content_entries",
+      icon: "file-text",
+      path: "/content/entries",
+      capability: null,
+      permission: "content.*.list",
+      creatable: true,
+      createPermission: "content.*.create",
+      order: 10,
+    },
+    {
+      key: "content.types",
+      label: "Content types",
+      labelKey: "content_nav.item.content_types",
+      icon: "layers",
+      path: "/content/types",
+      capability: null,
+      permission: "content_types.list",
+      order: 20,
+    },
+    {
+      key: "content.taxonomy",
+      label: "Taxonomy",
+      labelKey: "content_nav.item.content_taxonomy",
+      icon: "tags",
+      path: "/content/taxonomy",
+      capability: null,
+      permission: "taxonomy.list",
+      order: 30,
+    },
+    {
+      key: "content.specs",
+      feature: "specs",
+      label: "Spec forms",
+      labelKey: "content_nav.item.content_specs",
+      icon: "table",
+      path: "/content/spec-forms",
+      capability: null,
+      permission: "specs.list",
+      order: 40,
+    },
+    // Media sits here at order 50 and is not content's: the library is the
+    // kernel's screen, placed in this section by the kernel (`nav-items.ts`,
+    // #1287), so an instance without content still has a link to it.
+    {
+      key: "content.menus",
+      feature: "menus",
+      label: "Menus",
+      labelKey: "content_nav.item.content_menus",
+      icon: "menu",
+      path: "/content/menus",
+      capability: null,
+      permission: "menus.list",
+      order: 60,
+    },
+    {
+      key: "content.collections",
+      label: "Collections",
+      labelKey: "content_nav.item.content_collections",
+      icon: "grid",
+      path: "/content/collections",
+      capability: null,
+      permission: "collections.list",
+      creatable: true,
+      createPermission: "collections.create",
+      order: 70,
+    },
+    {
+      key: "content.layout_templates",
+      label: "Layout templates",
+      labelKey: "content_nav.item.content_layout_templates",
+      icon: "layout",
+      path: "/content/layout-templates",
+      capability: null,
+      permission: "layout_templates.view",
+      order: 80,
+    },
+    {
+      key: "content.translation",
+      label: "Translation",
+      labelKey: "content_nav.item.content_translation",
+      icon: "languages",
+      path: "/content/translation",
+      capability: null,
+      permission: "content.*.view",
+      order: 90,
+    },
+    {
+      key: "content.links",
+      label: "Links and redirects",
+      labelKey: "content_nav.item.content_links",
+      icon: "link",
+      path: "/content/links",
+      capability: null,
+      permission: "links.list",
+      order: 100,
+    },
+  ],
+});

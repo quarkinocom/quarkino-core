@@ -1,0 +1,175 @@
+import type { PaymentTransaction } from "../../generated/prisma/client.js";
+import { logger } from "../../lib/logger.js";
+import {
+  findPaymentTransactionById,
+  findPaymentTransactionByProviderRef,
+} from "../../repositories/payments/payment-transaction.repository.js";
+import { NotFoundError } from "../../utils/app-error.js";
+import { getStorefrontUrl } from "../settings/storefront-url.js";
+import { payableKind } from "./payable-registry.js";
+import { isApplied, isRecordRefusal, settle } from "./payment-settlement.service.js";
+import { getPaymentProvider } from "./providers/registry.js";
+
+/**
+ * The redirect-gateway RETURN (M62b T62.4, #2) — the pull-shaped twin of
+ * `POST /webhooks/payment/:providerKey`, and one function behind both of its
+ * routes since M81 T81.8: `GET /payments/return/{providerKey}`, which sends
+ * the browser on, and `GET /checkout/return/{providerKey}`, which answers the
+ * shop's client as it always did.
+ *
+ * The webhook is a push: a gateway posts a signed body and the signature is
+ * what makes the payload believable. A redirect gateway does the opposite. The
+ * customer's browser comes back carrying unsigned query parameters, from a URL
+ * anybody can request, and the server then makes its own call to ask what
+ * actually happened. No signature exists to verify, which is why this could
+ * not be a second handler on the webhook route.
+ *
+ * ## 🔒 The one rule
+ *
+ * **Nothing in the query settles anything.** The parameters go to the
+ * provider's `completeReturn`, which goes and ASKS the gateway, and only the
+ * gateway's answer reaches the settlement, where it is compared with the
+ * attempt's amount (D81.6). `Status=OK` is not a payment; it is a claim by
+ * whoever typed the URL. Trusting it is the classic exploit of this
+ * integration style and it is trivially reachable.
+ *
+ * ## Why it answers the same thing to almost everybody
+ *
+ * A forged authority, an unknown one and one belonging to somebody else's
+ * payment are indistinguishable in the answer: all three are `unattributable`,
+ * which answers as a cancelled payment does and names no transaction. The
+ * routes are unauthenticated, so telling a caller that an authority EXISTS
+ * would make this an oracle over other people's payments.
+ *
+ * ## Idempotent by construction (AC 3)
+ *
+ * A double-click or a browser Back re-runs the whole thing. The gateway answers
+ * "already verified" on every call after the first, and the settlement writes
+ * the status once, so the second request settles nothing and answers what the
+ * first did.
+ */
+
+export interface GatewayReturn {
+  status: "confirmed" | "cancelled" | "failed";
+  /** The attempt the gateway's answer was about, where it named one of ours. */
+  transaction: PaymentTransaction | null;
+}
+
+export async function completeGatewayReturn(
+  providerKey: string,
+  rawQuery: Readonly<Record<string, unknown>> | undefined,
+): Promise<GatewayReturn> {
+  const provider = getPaymentProvider(providerKey);
+  // An unregistered provider and one that does not do returns are the same
+  // answer: this instance has no such return surface. Distinguishing them would
+  // enumerate which gateways an instance has configured.
+  if (!provider?.supportsReturn || !provider.completeReturn) {
+    throw new NotFoundError({ messageKey: "payment.provider_unknown" });
+  }
+
+  const query: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rawQuery ?? {})) {
+    if (typeof value === "string") query[key] = value;
+  }
+
+  const source = `payment-return:${provider.key}`;
+  const outcome = await provider.completeReturn({ query });
+  if (outcome.kind === "unattributable" || !outcome.providerRef) {
+    // Nothing was attributable, so nothing is recorded and nothing is
+    // disclosed. Same answer a cancelled payment gets.
+    if (outcome.kind === "failed") warnNotConfirmed(provider.key, outcome);
+    return { status: outcome.kind === "failed" ? "failed" : "cancelled", transaction: null };
+  }
+  const attempt = await findPaymentTransactionByProviderRef(outcome.providerRef);
+  // A reference the gateway knows and this ledger does not settles nothing.
+  // The answer is the gateway's, as it was before the ledger was asked.
+  if (!attempt) {
+    if (outcome.kind === "failed") warnNotConfirmed(provider.key, outcome);
+    return { status: outcome.kind, transaction: null };
+  }
+
+  switch (outcome.kind) {
+    case "confirmed": {
+      const settled = await settle(attempt.id, "CONFIRMED", {
+        by: { kind: "gateway" },
+        amountMinor: outcome.amountMinor,
+        currencyCode: outcome.currencyCode,
+        bankRef: outcome.bankRef ?? null,
+        source,
+      }).catch(async (error: unknown) => {
+        // The record refused the money by a rule of its own (review P4): the
+        // settlement has marked the attempt and told the operators, and the
+        // attempt is as it was. A person in a browser is sent to the
+        // instance's own failure page, not handed the ledger's refusal as
+        // JSON. Coming back again tries again. A fault is still a fault.
+        if (!isRecordRefusal(error)) throw error;
+        logger.warn(
+          { provider: provider.key, transactionId: attempt.id, messageKey: error.messageKey },
+          "payment return: the gateway confirmed and what it paid for refused the money",
+        );
+        return { transaction: (await findPaymentTransactionById(attempt.id)) ?? attempt };
+      });
+      // 🔒 The browser is told "confirmed" for an attempt that IS confirmed
+      // and applied, read from the row the settlement left, and for nothing
+      // else (review P2). A confirmation for another amount settled nothing;
+      // money for a record another payment had already paid bought nothing.
+      // An operator is told of both, and the payer is not shown "paid".
+      return {
+        status: isApplied(settled.transaction) ? "confirmed" : "failed",
+        transaction: settled.transaction,
+      };
+    }
+    case "cancelled": {
+      const settled = await settle(attempt.id, "CANCELLED", { source });
+      return { status: "cancelled", transaction: settled.transaction };
+    }
+    case "failed": {
+      warnNotConfirmed(provider.key, outcome);
+      const settled = await settle(attempt.id, "FAILED", { source });
+      return { status: "failed", transaction: settled.transaction };
+    }
+  }
+}
+
+function warnNotConfirmed(provider: string, outcome: { reason: string; status?: string }): void {
+  logger.warn(
+    { provider, reason: outcome.reason, status: outcome.status },
+    "payment return: the gateway did not confirm",
+  );
+}
+
+/** Where the instance sends a returning browser when the kind names no page of its own. */
+export const DEFAULT_RETURN_PATH = "/payments/result";
+
+const KIND_STATUS = { confirmed: "paid", failed: "failed", cancelled: "cancelled" } as const;
+
+/**
+ * Where the browser goes after a return: the page the payable kind names for
+ * its record, or the storefront's own result page, with `payment` and `status`
+ * added. The address is the kind's or the instance's, never the request's: a
+ * return carries no destination of its own, so it cannot be made to redirect
+ * anywhere an operator did not configure.
+ */
+export async function returnDestination(result: GatewayReturn): Promise<string> {
+  const storefront = await getStorefrontUrl();
+  const { transaction } = result;
+  const kind = transaction ? payableKind(transaction.relatedType) : undefined;
+  const named =
+    transaction?.relatedId && kind?.returnUrl
+      ? await kind.returnUrl(transaction.relatedId, KIND_STATUS[result.status])
+      : null;
+
+  let destination: URL;
+  try {
+    // A path is the storefront's; a whole address is taken as the kind gave it.
+    destination = new URL(named ?? DEFAULT_RETURN_PATH, storefront);
+  } catch {
+    destination = new URL(DEFAULT_RETURN_PATH, storefront);
+  }
+  if (destination.protocol !== "http:" && destination.protocol !== "https:") {
+    destination = new URL(DEFAULT_RETURN_PATH, storefront);
+  }
+  if (transaction) destination.searchParams.set("payment", transaction.id);
+  destination.searchParams.set("status", KIND_STATUS[result.status]);
+  return destination.toString();
+}

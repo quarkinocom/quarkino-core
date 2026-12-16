@@ -1,0 +1,24 @@
+meta {
+  name: One export job's status and progress
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/exports/jobs/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/exports/jobs/{id}
+  Tier: authenticated-read · Auth: admin
+}

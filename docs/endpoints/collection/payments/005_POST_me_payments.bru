@@ -1,0 +1,24 @@
+meta {
+  name: Start a payment for a record a module declares payable
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/me/payments/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/payments/
+  Tier: authenticated-write · Auth: user
+}

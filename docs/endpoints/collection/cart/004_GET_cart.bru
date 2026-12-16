@@ -1,0 +1,16 @@
+meta {
+  name: Get the current cart (guest via cookie, user via session)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/cart/
+  body: none
+  auth: none
+}
+
+docs {
+  GET /cart/
+  Tier: public-unauthenticated · Auth: public
+}

@@ -1,0 +1,30 @@
+import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
+import { mergeCatalog } from "../../../i18n/merge-catalog.js";
+import { enPayment } from "./en/payment.js";
+import { enPaymentGateway } from "./en/payment-gateway.js";
+import { enPayments } from "./en/payments.js";
+import { enPaymentsNav } from "./en/nav.js";
+import { faPayment } from "./fa/payment.js";
+import { faPaymentGateway } from "./fa/payment-gateway.js";
+import { faPayments } from "./fa/payments.js";
+import { faPaymentsNav } from "./fa/nav.js";
+
+/**
+ * The payments module's message catalogues (M72 T72.6, M81 T81.7), contributed
+ * through its manifest and loaded only where it is enabled. The `payment`,
+ * `payment_gateway` and (M81 T81.8) `payments` namespaces are this module's: no
+ * other unit's catalogue may use one. The shop throws some of these keys (a receipt, an offline path); it
+ * depends on this module, so they are loaded wherever it is.
+ */
+export const PAYMENTS_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
+  defineCatalogue({
+    unit: "payments",
+    locale: "en",
+    messages: mergeCatalog([enPaymentsNav, enPayment, enPaymentGateway, enPayments]),
+  }),
+  defineCatalogue({
+    unit: "payments",
+    locale: "fa",
+    messages: mergeCatalog([faPaymentsNav, faPayment, faPaymentGateway, faPayments]),
+  }),
+]);

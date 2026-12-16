@@ -1,0 +1,20 @@
+{
+  "id": "PATCH /admin/users/{id}/role",
+  "tier": 4,
+  "p50": 24,
+  "p90": 29,
+  "p95": 33,
+  "p99": 36,
+  "mean": 24.29,
+  "rps": 402.9,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "63e4fb44",
+  "date": "2026-09-10T13:15:08.800Z",
+  "seedProfile": "2000 users"
+}

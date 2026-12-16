@@ -1,0 +1,34 @@
+{
+  "id": "POST /cart/gift",
+  "tier": 1,
+  "p50": 10,
+  "p90": 13,
+  "p95": 16,
+  "p99": 19,
+  "mean": 10.66,
+  "rps": 358.3,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T13:24:38.490Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "4 connections"
+}

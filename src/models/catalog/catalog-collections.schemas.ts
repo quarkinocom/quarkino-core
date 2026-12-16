@@ -1,0 +1,74 @@
+import { productCardSchema } from "./catalog-public.schemas.js";
+import { publicEntrySchema } from "../content/content-public.schemas.js";
+import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+
+export const catalogSlugParamsSchema = {
+  type: "object",
+  required: ["slug"],
+  properties: { slug: { type: "string", minLength: 1 } },
+  additionalProperties: false,
+} as const;
+
+export const pagingQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { ...paginationQueryProperties },
+} as const;
+
+const imageSchema = {
+  type: ["object", "null"],
+  properties: { url: { type: "string" }, alt: { type: "string" } },
+} as const;
+
+const collectionCardSchema = {
+  type: "object",
+  properties: {
+    slug: { type: "string" },
+    title: { type: "string" },
+    cover: imageSchema,
+    excerpt: { type: ["string", "null"] },
+  },
+} as const;
+
+const brandCardSchema = {
+  type: "object",
+  properties: {
+    slug: { type: "string" },
+    title: { type: "string" },
+    logo: imageSchema,
+  },
+} as const;
+
+export const collectionsListResponseSchema = {
+  type: "object",
+  properties: {
+    collections: { type: "array", items: collectionCardSchema },
+    ...paginationMetaProperties,
+  },
+} as const;
+
+export const brandsListResponseSchema = {
+  type: "object",
+  properties: {
+    brands: { type: "array", items: brandCardSchema },
+    ...paginationMetaProperties,
+  },
+} as const;
+
+export const collectionDetailResponseSchema = {
+  type: "object",
+  properties: {
+    collection: publicEntrySchema,
+    products: { type: "array", items: productCardSchema },
+    ...paginationMetaProperties,
+  },
+} as const;
+
+export const brandDetailResponseSchema = {
+  type: "object",
+  properties: {
+    brand: publicEntrySchema,
+    products: { type: "array", items: productCardSchema },
+    ...paginationMetaProperties,
+  },
+} as const;

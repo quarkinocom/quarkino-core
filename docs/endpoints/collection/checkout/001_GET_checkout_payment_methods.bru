@@ -1,0 +1,16 @@
+meta {
+  name: The enabled payment methods for a currency (T29.25)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/checkout/payment-methods
+  body: none
+  auth: none
+}
+
+docs {
+  GET /checkout/payment-methods
+  Tier: public-unauthenticated · Auth: public
+}

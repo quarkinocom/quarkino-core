@@ -1,0 +1,23 @@
+meta {
+  name: Download an album item (access-gated: public | members | lead)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug/albums/:fieldKey/:index/download
+  body: none
+  auth: none
+}
+
+params:path {
+  fieldKey: replace-me-fieldKey
+  index: replace-me-index
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}/albums/{fieldKey}/{index}/download
+  Tier: public-unauthenticated · Auth: public
+}

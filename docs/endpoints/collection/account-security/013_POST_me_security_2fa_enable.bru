@@ -1,0 +1,24 @@
+meta {
+  name: Enable 2FA by verifying a code against the pending secret
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/me/security/2fa/enable
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/security/2fa/enable
+  Tier: authenticated-write · Auth: user
+}

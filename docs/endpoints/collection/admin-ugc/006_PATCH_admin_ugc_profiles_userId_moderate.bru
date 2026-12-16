@@ -1,0 +1,28 @@
+meta {
+  name: Approve / reject a public profile
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/admin/ugc/profiles/:userId/moderate
+  body: json
+  auth: none
+}
+
+params:path {
+  userId: replace-me-userId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/ugc/profiles/{userId}/moderate
+  Tier: authenticated-write · Auth: admin
+}

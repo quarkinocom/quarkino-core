@@ -1,0 +1,33 @@
+dist
+node_modules
+src/generated
+coverage
+package-lock.json
+
+# Tool-managed / generated directories (not project source)
+.claude
+
+# Generated endpoint inventory + perf records (owned by scripts/gen-endpoint-inventory
+# and scripts/perf/bench; prettier would fight the generator's table/JSON formatting).
+# The hand-written scenario docs under docs/endpoints/scenarios/ stay prettier-managed.
+docs/endpoints/INVENTORY.md
+docs/endpoints/endpoints.graph.yaml
+docs/endpoints/endpoints.graph.mmd
+docs/endpoints/openapi.json
+docs/endpoints/RATE-LIMITS.md
+docs/endpoints/collection/
+docs/endpoints/perf/
+# A project's own API document in a fork, written by `npm run project:openapi` with the
+# core's renderer (M82 T82.3). Listed here because a fork may not edit this file.
+docs/projects/openapi.json
+
+# The retired seed's shape, written byte-for-byte by a vitest file snapshot in
+# M69 T69.2 and frozen since M71 T71.11, when that test retired with the seed:
+# `first-party-recipes.test.ts` reads it. Never edited by hand.
+test/fixtures/seed-structure.json
+# What an install writes, pinned byte-for-byte by vitest's file snapshots in
+# test/integration/reference-data-{kernel,modules}.test.ts (M71 T71.11). Prettier
+# reflowing them would fail the comparison they exist for; regenerate with `-u`.
+test/fixtures/reference-data/kernel.json
+test/fixtures/reference-data/modules.json
+

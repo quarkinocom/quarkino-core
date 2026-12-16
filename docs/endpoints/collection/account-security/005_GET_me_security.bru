@@ -1,0 +1,20 @@
+meta {
+  name: What the caller's account is protected by
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/me/security/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/security/
+  Tier: authenticated-read · Auth: user
+}

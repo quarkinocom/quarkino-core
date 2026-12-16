@@ -1,0 +1,397 @@
+import {
+  addCartLine,
+  findCartById,
+  findProductEntriesByIds,
+  findProductEntriesByIdsInOrganization,
+  mergeGuestIntoUser,
+  removeCartCoupons,
+  removeCartLine,
+  updateCartFlags,
+  updateCartLinePrice,
+  type CartWithLines,
+} from "../../repositories/cart/cart.repository.js";
+import { unitForAdd } from "../../repositories/catalog/product-unit.repository.js";
+import { assertMoneyFits } from "../../lib/money/amount-ceiling.js";
+import { computeCartMoney, type CartMoney } from "./cart-money.js";
+import {
+  readProduct,
+  resolveActiveLines,
+  type CartPriceChange,
+  type CartRemovedNotice,
+  type ResolvedCartLine,
+} from "./cart-lines.js";
+import { resolveCartDiscounts, type DropReason } from "../coupon/coupon-cart.service.js";
+import { resolveTaxContext, type TaxContext } from "../commerce/tax/tax-context.service.js";
+import type { PriceContext } from "../catalog/price-resolver.js";
+import { loadOneEntityTranslations } from "../i18n/translation-store.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
+import { resolveField } from "../../i18n/translatable.js";
+import { saleWindowForEntry } from "../inventory/sale-window.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { buildPriceContext, resolvePricesFor } from "../catalog/price.service.js";
+import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
+import { basketRequiresShipping, requiresReservation } from "../catalog/product-kind.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
+import { CART_LINE_VALIDATE } from "../../modules/commerce/public/filter-points.js";
+import { applyValueFilters } from "../value-filters/registry.js";
+
+async function reload(cartId: string): Promise<CartWithLines> {
+  const cart = await findCartById(cartId);
+  if (!cart) throw new NotFoundError({ messageKey: "cart.not_found" });
+  return cart;
+}
+
+/**
+ * Adds a one-of-one piece to the cart. The piece must be a published product
+ * that's `in_stock`; qty is always 1. Adding a piece that isn't available → 409;
+ * adding one already in the cart → 409; an unknown/removed product → 404.
+ * Adding does NOT reserve — two carts may hold the same in-stock piece; the
+ * first to `POST /cart/reserve` wins.
+ *
+ * `storefront` is the shop the request named (#1106). A shop sells its own
+ * products, so another organisation's id answers 404 — the answer a shop's
+ * catalogue already gives for it. Without a key the whole instance is on
+ * sale, as it was before storefronts.
+ */
+export async function addLineToCart(
+  cart: CartWithLines,
+  productEntryId: string,
+  storefront: string | null = null,
+  /** The variant being added (M79 T79.5); required when the product is sold by variant. */
+  productUnitId: string | null = null,
+): Promise<CartWithLines> {
+  const [row] = storefront
+    ? await findProductEntriesByIdsInOrganization([productEntryId], storefront)
+    : await findProductEntriesByIds([productEntryId]);
+  if (!row || row.deletedAt || row.status !== "PUBLISHED") {
+    throw new NotFoundError({ messageKey: "cart.product_not_found" });
+  }
+  // Availability is a STOCK question, and only a stock-holding kind has to
+  // answer it (M29 T29.15 AC7): a file is not "in stock", it simply exists, and
+  // demanding the field would make every digital product unbuyable.
+  const { availability: productAvailability, kind } = readProduct(row);
+  // Which unit. Asked only once the product itself was found published in this
+  // storefront, so a unit is refused exactly where its product would be.
+  const chosen = await unitForAdd(row.id, productUnitId);
+  if (!chosen.ok) {
+    if (chosen.reason === "required") {
+      throw new ValidationError(
+        { productUnitId: "cart.variant_required" },
+        { messageKey: "cart.variant_required" },
+      );
+    }
+    throw new NotFoundError({ messageKey: "cart.product_not_found" });
+  }
+  const variant = chosen.unit && !chosen.unit.isImplicit ? chosen.unit : null;
+  // A size is in stock or not on its own; the product's word is the best of them.
+  const availability = variant?.availability ?? productAvailability;
+  if (requiresReservation(kind) && availability !== "in_stock")
+    throw new ConflictError({ messageKey: "cart.piece_no_longer_available" });
+
+  // The sale window (M55 T55.8). Unlike availability this applies to EVERY
+  // kind: a season is about selling, not about stock, and a downloadable guide
+  // sold only in December is exactly the case the feature is for.
+  await assertOnSale(productEntryId);
+
+  // The price comes through the M29 T29.9 seam, so an authored per-currency
+  // price beats the raw field and a type that does not sell cannot be bought.
+  const priceCtx = await buildPriceContext({
+    typeKey: PRODUCT_TYPE_KEY,
+    // A wholesale buyer's cart is priced from their list, not the shelf price.
+    userId: cart.userId,
+  });
+  if (!priceCtx.pricingEnabled) {
+    throw new ValidationError(
+      { productEntryId: "cart.pricing_disabled" },
+      { messageKey: "cart.pricing_disabled" },
+    );
+  }
+  const existingRows = await findProductEntriesByIds(cart.lines.map((l) => l.productEntryId));
+  const ADDED = "added";
+  const prices = await resolvePricesFor(
+    [
+      // The line being added, at its variant's own price where it has one.
+      {
+        id: row.id,
+        data: (row.data ?? {}) as Record<string, unknown>,
+        key: ADDED,
+        ...(variant ? { productUnitId: variant.id } : {}),
+      },
+      ...existingRows.map((r) => ({
+        id: r.id,
+        data: (r.data ?? {}) as Record<string, unknown>,
+      })),
+    ],
+    priceCtx,
+  );
+  const price = prices.get(ADDED);
+  if (!price) throw new ConflictError({ messageKey: "cart.piece_unavailable_now" });
+
+  // One cart, one transaction currency. Two pieces priced in different
+  // currencies cannot be summed, so the mix is refused at the door rather than
+  // discovered by a total that means nothing.
+  const currencies = new Set(
+    [...cart.lines.map((line) => prices.get(line.productEntryId)), price]
+      .filter((p) => p !== undefined)
+      .map((p) => p.transactionCurrency.code),
+  );
+  if (currencies.size > 1) {
+    throw new ValidationError(
+      { productEntryId: "cart.currency_mismatch" },
+      { messageKey: "cart.currency_mismatch", params: { currencies: [...currencies].join(", ") } },
+    );
+  }
+
+  // The cart's total must fit the order's columns (B2): a line that would push
+  // it past them is refused here, where the shopper can still take another
+  // piece, and not at checkout.
+  assertMoneyFits(
+    cart.lines.reduce((sum, line) => sum + (prices.get(line.productEntryId)?.amountMinor ?? 0), 0) +
+      price.amountMinor,
+    "productEntryId",
+  );
+
+  // What the modules add to the checks above (M76 T76.4, `commerce.cartLine.validate`).
+  // The first refusal answers, in its own words, and the line is not added.
+  const [refusal] = applyValueFilters(CART_LINE_VALIDATE, [], {
+    productEntryId,
+    kind,
+    price: { amountMinor: price.amountMinor, currency: price.currency.code },
+    cartProductEntryIds: cart.lines.map((line) => line.productEntryId),
+    signedIn: cart.userId !== null,
+    storefront,
+  });
+  if (refusal) {
+    throw new ValidationError(
+      { productEntryId: refusal.messageKey },
+      {
+        messageKey: refusal.messageKey,
+        ...(refusal.params ? { params: { ...refusal.params } } : {}),
+      },
+    );
+  }
+
+  try {
+    await addCartLine(cart.id, productEntryId, price.amountMinor, chosen.unit?.id);
+  } catch (error) {
+    if (isUniqueViolation(error))
+      throw new ConflictError({ messageKey: "cart.piece_already_in_cart" });
+    throw error;
+  }
+  return reload(cart.id);
+}
+
+/**
+ * Refuse a purchase outside the product's sale window (M55 T55.8 AC1, AC2).
+ *
+ * The two refusals carry different keys and each names its own DATE, because
+ * "back on the 1st of June" and "the season ended on the 31st of August" are
+ * different things to tell a customer — and because two rules that refuse the
+ * same input for different reasons have to be distinguishable, or no test can
+ * say which one fired.
+ *
+ * Shared by the two doors that take a single piece, so the cart and the
+ * reservation cannot come to disagree about what is on sale.
+ */
+export async function assertOnSale(productEntryId: string): Promise<void> {
+  const window = await saleWindowForEntry(productEntryId);
+  if (window.open) return;
+  throw new ConflictError({
+    messageKey: window.reason === "not_yet" ? "cart.sale_not_started" : "cart.sale_ended",
+    params: { date: window.on },
+  });
+}
+
+/** Removes a line; the cart stays (empty is fine, never auto-deleted). */
+export async function removeLineFromCart(
+  cart: CartWithLines,
+  productEntryId: string,
+  /** One variant's line (M79 T79.5); left out, every line of the product. */
+  productUnitId: string | null = null,
+): Promise<CartWithLines> {
+  await removeCartLine(cart.id, productEntryId, productUnitId);
+  return reload(cart.id);
+}
+
+export function setCartGift(cart: CartWithLines, giftPackaging: boolean): Promise<CartWithLines> {
+  return updateCartFlags(cart.id, { giftPackaging });
+}
+
+export function setCartNote(cart: CartWithLines, note: string | null): Promise<CartWithLines> {
+  return updateCartFlags(cart.id, { note });
+}
+
+/** Merges a guest bag into the user's on login (lines deduped, holds carried). */
+export function mergeCartsOnLogin(
+  guestToken: string,
+  userId: string,
+  organizationId: string,
+): Promise<CartWithLines> {
+  return mergeGuestIntoUser(guestToken, userId, organizationId);
+}
+
+// --- read model ------------------------------------------------------------
+
+export interface CartCouponSummary {
+  code: string;
+  /** Localized coupon description for the request locale (null when unset). */
+  description: string | null;
+  discountMinor: number;
+  freeShipping: boolean;
+  /** The rulebook version this discount was decided under (M55 T55.4b). */
+  rulebookVersionId: string | null;
+  /** `frozen` when it was recorded at application, `fallback` when resolved live. */
+  rulesBasis: "frozen" | "fallback" | "unfrozen";
+}
+
+/** A code that stopped applying on this read, with the code that lost it. */
+export interface CartCouponDropped extends DropReason {
+  code: string | null;
+}
+
+export interface CartView {
+  id: string;
+  giftPackaging: boolean;
+  note: string | null;
+  lines: ResolvedCartLine[];
+  removed: CartRemovedNotice[];
+  /** Lines whose price moved since they were added (campaign, price list). */
+  repriced: CartPriceChange[];
+  /** Every code in force, in application order, each with what IT took off. */
+  coupons: CartCouponSummary[];
+  /**
+   * Codes that became ineligible and were dropped on this read. Each carries
+   * the i18n key (+ params); the controller localizes it to a `reason` string
+   * in the request locale before it reaches the wire (M27 T27.8).
+   */
+  couponsDropped: CartCouponDropped[];
+  money: CartMoney;
+  /**
+   * Whether anything in the basket has to be SENT somewhere (M29 T29.15).
+   * `false` for an all-digital or all-service basket, which is what lets
+   * checkout stop asking for an address and a courier (AC1). An EMPTY basket is
+   * `false` too — there is nothing to ship.
+   */
+  requiresShipping: boolean;
+  /**
+   * The contexts the money was computed from, for the ONE caller that needs
+   * them: checkout, which freezes them onto the order (M29 T29.14). Never
+   * serialized — the response schema does not declare it, so Fastify strips it
+   * — and never accepted from a client.
+   */
+  contexts: { price: PriceContext; tax: TaxContext };
+}
+
+/**
+ * Resolves a cart into a view with money (M29 T29.12).
+ *
+ * Everything the numbers depend on is resolved ONCE here and passed down: the
+ * price context (currency, price list, campaigns) and the tax context (place of
+ * supply, treatment, rates). That is what keeps the read O(1) in the number of
+ * lines — a three-piece cart costs the same queries as a one-piece cart.
+ *
+ * The read is self-healing in three ways: sold/removed lines are pruned and
+ * reported, prices are re-resolved (a line whose price moved is reported in
+ * `repriced` and its snapshot updated), and every attached code is
+ * **re-validated** — one that is gone or no longer eligible is detached and
+ * reported in `couponsDropped`.
+ */
+export async function buildCartView(
+  cart: CartWithLines,
+  locale = "en",
+  /**
+   * The basket, already resolved by the caller (#1145).
+   *
+   * `POST /cart/reserve` has to resolve it to know which pieces hold stock,
+   * and then this ran the same two reads again — the price context and the
+   * line resolution — so a reserve cost the cart read twice: 32 queries
+   * against `GET /cart/`'s 15. Passed in, not re-derived. Everything this
+   * function does WITH the resolution — pruning a stale line, following a
+   * repriced one, the coupons — still happens here, because a reserve must
+   * answer the same view as a read.
+   */
+  resolved?: { priceCtx: PriceContext; lines: Awaited<ReturnType<typeof resolveActiveLines>> },
+): Promise<CartView> {
+  const priceCtx =
+    resolved?.priceCtx ??
+    (await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, userId: cart.userId }));
+  const { lines, removed, staleLines, repriced } =
+    resolved?.lines ?? (await resolveActiveLines(cart, priceCtx));
+  for (const stale of staleLines) {
+    await removeCartLine(cart.id, stale.productEntryId, stale.productUnitId);
+  }
+  // Follow the live price, or the same change would be reported again forever.
+  for (const change of repriced) {
+    await updateCartLinePrice(
+      cart.id,
+      change.productEntryId,
+      change.toMinor,
+      change.productUnitId ?? null,
+    );
+  }
+
+  const { applied, dropped, discountMinor } = await resolveCartDiscounts(
+    cart,
+    lines,
+    priceCtx.currency,
+  );
+  for (const drop of dropped) await removeCartCoupons(cart.id, drop.couponId);
+
+  // Localize each customer-facing description (fallback default→base); the code
+  // and all money are canonical and never translated (T28.8 / D3).
+  const defaultLocale = applied.some((c) => c.description) ? await getDefaultLocale() : locale;
+  const coupons: CartCouponSummary[] = await Promise.all(
+    applied.map(async (couponApplied) => {
+      let description = couponApplied.description;
+      if (description) {
+        const tr = await loadOneEntityTranslations("coupon", couponApplied.couponId);
+        description = resolveField(description, tr, "description", locale, defaultLocale);
+      }
+      return {
+        code: couponApplied.couponCode,
+        description,
+        discountMinor: couponApplied.discountMinor,
+        freeShipping: couponApplied.freeShipping,
+        rulebookVersionId: couponApplied.rulebookVersionId,
+        rulesBasis: couponApplied.rulesBasis,
+      };
+    }),
+  );
+
+  // The tax context is the shop's answer to "what is taxable, where, and at
+  // what rate" — resolved once for the whole basket (T29.8). The cart knows no
+  // address, so place of supply falls back to the shop's own establishment;
+  // checkout re-resolves it against the real destination (T29.14).
+  const taxContext = await resolveTaxContext({
+    typeKey: PRODUCT_TYPE_KEY,
+    userId: cart.userId,
+    ...(priceCtx.group ? { groupTaxExempt: priceCtx.group.taxExempt } : {}),
+    at: priceCtx.at,
+  });
+
+  const money = computeCartMoney({
+    currency: priceCtx.currency,
+    lines: lines.map((line) => ({ id: line.lineKey, amountMinor: line.unitPriceMinor })),
+    discounts: discountMinor > 0 ? [{ amountMinor: discountMinor }] : [],
+    taxContext,
+    giftPackaging: cart.giftPackaging,
+  });
+
+  return {
+    id: cart.id,
+    giftPackaging: cart.giftPackaging,
+    note: cart.note,
+    lines,
+    removed,
+    repriced,
+    requiresShipping: basketRequiresShipping(lines.map((line) => line.lineKind)),
+    contexts: { price: priceCtx, tax: taxContext },
+    coupons,
+    couponsDropped: dropped.map((drop) => ({
+      code: drop.couponCode,
+      reasonKey: drop.reasonKey,
+      ...(drop.reasonParams ? { reasonParams: drop.reasonParams } : {}),
+    })),
+    money,
+  };
+}

@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/documents/",
+  "tier": 4,
+  "p50": 16,
+  "p90": 21,
+  "p95": 25,
+  "p99": 28,
+  "mean": 16.88,
+  "rps": 574.9,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "fbd571ff",
+  "date": "2026-10-11T07:32:48.876Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "development",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": false,
+    "dataset": {
+      "user": 209,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "three documents, each with two published versions and a draft (`perf:seed --member`); 10 connections; as admin"
+}

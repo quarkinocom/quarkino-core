@@ -1,0 +1,102 @@
+import type { FormFieldType, FormSubmissionStatus } from "../../generated/prisma/enums.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import type { ActorRef } from "../../services/actor/actor.js";
+
+export interface SubmitFormBody {
+  values: Record<string, unknown>;
+}
+
+export interface SubmissionValueDTO {
+  key: string;
+  label: string;
+  type: FormFieldType;
+  value: string | number | boolean | string[] | null;
+}
+
+/**
+ * Where a reply's notification got to (#915).
+ *
+ * Three states, not two, because `deliveredAt: null` on its own cannot tell
+ * "still on its way" from "it will never arrive" — and those are the two
+ * answers an operator acts on differently.
+ */
+export type ReplyDeliveryState = "queued" | "delivered" | "failed";
+
+export interface SubmissionReplyDTO {
+  id: string;
+  body: string;
+  adminEmail: string | null;
+  /**
+   * When the notifier was handed this reply (#915).
+   *
+   * This field was called `emailedAt`, and it recorded exactly this value: the
+   * hand-off. `notify()` returns `Promise<void>` and swallows every failure by
+   * design, so nothing downstream ever corrected it — a reply the provider
+   * refused still read "emailed", and the panel showed a green tick over a
+   * message the customer never received.
+   */
+  queuedAt: string | null;
+  /** When a provider actually accepted it, from the delivery log. */
+  deliveredAt: string | null;
+  /** `null` when no delivery row exists at all — the event is switched off. */
+  deliveryState: ReplyDeliveryState | null;
+  /** Why it did not arrive, on a `failed` state. The redacted reason. */
+  deliveryError: string | null;
+  createdAt: string;
+}
+
+export interface SubmissionListItemDTO {
+  id: string;
+  formSlug: string;
+  formTitle: string;
+  contactName: string | null;
+  contactEmail: string;
+  isRead: boolean;
+  status: FormSubmissionStatus;
+  replyCount: number;
+  createdAt: string;
+}
+
+export interface SubmissionDetailDTO {
+  id: string;
+  formSlug: string;
+  formTitle: string;
+  userId: string | null;
+  /** The account it was submitted from, resolved (#545); null for a guest. */
+  user: ActorRef | null;
+  contactName: string | null;
+  contactEmail: string;
+  contactPhone: string | null;
+  values: SubmissionValueDTO[];
+  isRead: boolean;
+  status: FormSubmissionStatus;
+  createdAt: string;
+  replies: SubmissionReplyDTO[];
+}
+
+export interface SubmissionListResult {
+  submissions: SubmissionListItemDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface ListSubmissionsQuery extends ListQueryInput {
+  formSlug?: string;
+  isRead?: boolean;
+  status?: FormSubmissionStatus;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ReplyBody {
+  body: string;
+}
+
+export interface MarkReadBody {
+  isRead: boolean;
+}
+
+export interface UpdateStatusBody {
+  status: FormSubmissionStatus;
+}

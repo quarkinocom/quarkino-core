@@ -1,0 +1,20 @@
+meta {
+  name: List the curated collections
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/collections/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/collections/
+  Tier: authenticated-read · Auth: admin
+}

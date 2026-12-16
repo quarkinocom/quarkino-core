@@ -1,0 +1,764 @@
+method	path	proposed	chosen	summary
+GET	/	listRoot	getServiceBanner	Service liveness banner
+GET	/admin/assist/actions	listAssistActions	listAssistActions	The assist actions this operator may run
+POST	/admin/assist/actions/{action}/accept	acceptAssistAction	acceptAssistAction	Accept a suggestion — an ordinary validated write, marked machine-assisted
+POST	/admin/assist/actions/{action}/run	runAssistAction	runAssistAction	Run one assist action against one entry and get a suggestion
+POST	/admin/assist/suggestions/discard	createSuggestionDiscard	discardAssistSuggestion	Record that a suggestion was discarded — a verdict, not a write
+GET	/admin/audit-logs/	listAuditLogs	listAuditLogs	List audit-log entries (paginated; filter by actor/action/targetType)
+POST	/admin/auth/login	loginAuth	signInAdmin	Admin password login
+POST	/admin/auth/logout	logoutAuth	signOutAdmin	Admin logout
+GET	/admin/auth/me	listAuthMe	getAdminAccount	Get the authenticated admin
+PATCH	/admin/auth/me	updateAuthMe	updateAdminAccount	Change the admin's own email, password, and/or panel language
+POST	/admin/auth/password-reset	createAuthPasswordReset	requestAdminPasswordReset	Request an administrator password reset link
+POST	/admin/auth/password-reset/complete	completeAuthPasswordReset	completeAdminPasswordReset	Set a new administrator password from a reset link
+POST	/admin/bulk/{resource}	createBulk	runBulkAction	Run a bulk action across ids (partial-success, per-record results)
+GET	/admin/bulk/{resource}/actions	listBulkActions	listBulkActions	List the bulk actions the admin may run on a resource
+GET	/admin/campaigns/	listCampaigns	listCampaigns	List campaigns (paginated)
+POST	/admin/campaigns/	createCampaign	createCampaign	Create a campaign
+DELETE	/admin/campaigns/{id}	deleteCampaign	deleteCampaign	Delete a campaign
+PATCH	/admin/campaigns/{id}	updateCampaign	updateCampaign	Update a campaign
+GET	/admin/cases/	listCases	listCases	List cases (filter by status / type / assignee / owner)
+GET	/admin/cases/{id}	getCase	getCase	Case detail (data + documents + timeline)
+POST	/admin/cases/{id}/assign	assignCase	assignCase	Assign / unassign a case to a case-managing admin
+GET	/admin/cases/{id}/documents/{docId}/download	downloadCaseDocument	downloadCaseDocument	Download a case document by redeeming a single-use token (forced-attachment)
+POST	/admin/cases/{id}/documents/{docId}/download-token	downloadTokenCaseDocument	mintCaseDocumentDownloadToken	Mint a single-use download token for a case document
+PATCH	/admin/cases/{id}/documents/{docId}/review	updateDocumentReview	reviewCaseDocument	Review a case document (approve / reject + note)
+PATCH	/admin/cases/{id}/status	updateCaseStatus	updateCaseStatus	Change a case status (config-guarded → timeline + notify)
+GET	/admin/claims/	listClaims	listClaims	The return queue
+GET	/admin/claims/{id}	getClaim	getClaim	One return, with its items and every reason recorded about them
+POST	/admin/claims/{id}/decide	decideClaim	decideClaimItem	Accept or reject one item
+POST	/admin/claims/{id}/inspect	inspectClaim	inspectClaimItem	Record what the inspector found on one item
+POST	/admin/claims/{id}/transition	transitionClaim	transitionClaim	Move the return to another state
+GET	/admin/collections/	listCollections	listCollections	List the curated collections
+POST	/admin/collections/	createCollection	createCollection	Create a collection
+DELETE	/admin/collections/{id}	deleteCollection	deleteCollection	Delete a collection (its members' records are untouched)
+GET	/admin/collections/{id}	getCollection	getCollection	Read a collection and its members, in stored order
+PATCH	/admin/collections/{id}	updateCollection	updateCollection	Rename a collection or change its purpose
+GET	/admin/collections/{id}/items	listCollectionItems	listCollectionItems	List a collection's members, in the editor's order
+POST	/admin/collections/{id}/items	createCollectionItem	addCollectionItem	Add an entry, term or user to the end of a collection
+DELETE	/admin/collections/{id}/items/{itemId}	deleteCollectionItem	removeCollectionItem	Remove a member, closing the gap it leaves
+PATCH	/admin/collections/{id}/order	updateCollectionOrder	reorderCollectionItems	Apply a whole new order in one request
+GET	/admin/commerce/customers/{userId}/groups	listCommerceCustomerGroups	listCustomerGroupMemberships	List a customer's groups (strongest first)
+PUT	/admin/commerce/customers/{userId}/groups	setCustomerGroup	setCustomerGroupMembership	Add or remove a customer's group membership
+GET	/admin/commerce/groups	listCommerceGroups	listCustomerGroups	List customer groups (paginated)
+POST	/admin/commerce/groups	createCommerceGroup	createCustomerGroup	Create a customer group
+DELETE	/admin/commerce/groups/{id}	deleteCommerceGroup	deleteCustomerGroup	Delete a customer group
+PATCH	/admin/commerce/groups/{id}	updateCommerceGroup	updateCustomerGroup	Update a customer group
+GET	/admin/commerce/price-lists	listCommercePriceLists	listPriceLists	List price lists (paginated)
+POST	/admin/commerce/price-lists	createCommercePriceList	createPriceList	Create a price list
+DELETE	/admin/commerce/price-lists/{id}	deleteCommercePriceList	deletePriceList	Delete a price list (its prices go with it)
+PATCH	/admin/commerce/price-lists/{id}	updateCommercePriceList	updatePriceList	Update a price list
+GET	/admin/content-fields/	listContentFields	listContentFields	List content field definitions, the content-type field picker (paginated)
+POST	/admin/content-fields/	createContentField	createContentField	Create a content field definition
+DELETE	/admin/content-fields/{id}	deleteContentField	deleteContentField	Delete a content field (blocked if attached to any content type)
+GET	/admin/content-fields/{id}	getContentField	getContentField	Get a content field definition
+PATCH	/admin/content-fields/{id}	updateContentField	updateContentField	Update a content field definition
+POST	/admin/content-fields/{id}/deactivate	deactivateContentField	deactivateContentField	Deactivate a content field (keeps it out of the picker, preserves history)
+GET	/admin/content-types/	listContentTypes	listContentTypes	List content types (optionally filtered by kind, paginated)
+POST	/admin/content-types/	createContentType	createContentType	Create a content type
+GET	/admin/content-types/{id}	getContentType	getContentType	Get a content type with its ordered fields
+PATCH	/admin/content-types/{id}	updateContentType	updateContentType	Update a content type (name/description/routable/active — never key or kind)
+POST	/admin/content-types/{id}/fields	createContentTypeField	attachContentTypeField	Attach a field to a content type
+PATCH	/admin/content-types/{id}/fields/reorder	reorderContentTypeField	reorderContentTypeFields	Reorder a content type's fields
+DELETE	/admin/content-types/{id}/fields/{fieldId}	deleteContentTypeField	detachContentTypeField	Detach a field from a content type
+GET	/admin/content-types/{key}/sale-rules	listContentTypeSaleRules	getContentTypeSaleRules	Get a content type's sale-rule form and current values
+PUT	/admin/content-types/{key}/sale-rules	setContentTypeSaleRule	setContentTypeSaleRules	Update a content type's sale rules (partial)
+POST	/admin/content-types/{key}/sale-rules/preview	previewContentTypeSaleRule	previewContentTypeSaleRules	Preview a sale-rule change without saving it
+GET	/admin/coupon-rulebooks/	listCouponRulebooks	listCouponRulebooks	List coupon rulebooks (paginated)
+POST	/admin/coupon-rulebooks/	createCouponRulebook	createCouponRulebook	Create a rulebook (its draft is not validated until publish)
+GET	/admin/coupon-rulebooks/{id}	getCouponRulebook	getCouponRulebook	Get a rulebook, its draft and its published version
+PATCH	/admin/coupon-rulebooks/{id}	updateCouponRulebook	updateCouponRulebook	Edit the draft (changes nothing anybody can redeem)
+POST	/admin/coupon-rulebooks/{id}/coupons	createCouponRulebookCoupon	mintRulebookCoupons	Mint several codes behind this rulebook, all or none
+POST	/admin/coupon-rulebooks/{id}/preview	previewCouponRulebook	previewCouponRulebook	Evaluate the DRAFT against a sample cart; writes nothing
+POST	/admin/coupon-rulebooks/{id}/publish	publishCouponRulebook	publishCouponRulebook	Publish the draft as the next immutable version
+GET	/admin/coupons/	listCoupons	listCoupons	List coupons (paginated)
+POST	/admin/coupons/	createCoupon	createCoupon	Create a coupon (code unique; rules validated by the registry)
+DELETE	/admin/coupons/{id}	deleteCoupon	deleteCoupon	Delete a coupon
+GET	/admin/coupons/{id}	getCoupon	getCoupon	Get a coupon
+PATCH	/admin/coupons/{id}	updateCoupon	updateCoupon	Update a coupon
+GET	/admin/currencies/	listCurrencies	listCurrencies	List currencies (active and inactive, paginated)
+POST	/admin/currencies/	createCurrency	createCurrency	Add a currency
+GET	/admin/currencies/{code}	getCurrency	getCurrency	Get one currency
+PATCH	/admin/currencies/{code}	updateCurrency	updateCurrency	Update a currency (including activate / deactivate)
+GET	/admin/currencies/{code}/rates	listCurrencyRates	listCurrencyRates	Exchange-rate history for a base currency (newest first)
+POST	/admin/currencies/{code}/rates	createCurrencyRate	recordCurrencyRate	Record an exchange-rate observation
+GET	/admin/dashboard/	listDashboard	getDashboard	The admin's dashboard: layout with each widget's resolved data
+PUT	/admin/dashboard/layout	setDashboardLayout	saveDashboardLayout	Save the admin's dashboard arrangement
+GET	/admin/dashboard/widgets	listDashboardWidgets	listDashboardWidgets	The widget catalog the admin may add (capability-filtered)
+GET	/admin/dashboard/widgets/{key}	getDashboardWidget	getDashboardWidget	Resolve a single widget (the card refresh button)
+GET	/admin/divisions/	listDivisions	listDivisions	List places (paginated; `parentId=` for the roots)
+POST	/admin/divisions/	createDivision	createDivision	Create a place under a parent (any level deeper than the parent's)
+PATCH	/admin/divisions/reorder	reorderDivision	reorderDivisions	Reorder one sibling set (or the roots)
+GET	/admin/divisions/search	searchDivision	searchDivisions	Search places by name in any locale, each with its ancestor path
+DELETE	/admin/divisions/{id}	deleteDivision	deleteDivision	Delete a place that contains no others
+GET	/admin/divisions/{id}	getDivision	getDivision	Get one place with its ancestor path
+PATCH	/admin/divisions/{id}	updateDivision	updateDivision	Update a place (name, level, coordinates, codes)
+PATCH	/admin/divisions/{id}/move	moveDivision	moveDivision	Move a place and everything inside it (one transaction)
+PUT	/admin/divisions/{id}/translations/{locale}	replaceDivisionTranslation	setDivisionTranslation	Set a place's name for a locale
+GET	/admin/entries/	listEntries	listEntries	List content entries (filter by type/status/author, search, paginate)
+POST	/admin/entries/	createEntry	createEntry	Create a content entry (DRAFT)
+GET	/admin/entries/filters	listEntryFilters	listEntryFilters	The filters the entry list supports, public and admin-only, each marked
+DELETE	/admin/entries/{id}	deleteEntry	deleteEntry	Soft-delete a content entry
+GET	/admin/entries/{id}	getEntry	getEntry	Get a content entry
+PATCH	/admin/entries/{id}	updateEntry	updateEntry	Update a content entry
+POST	/admin/entries/{id}/blocks	createEntryBlock	addEntryBlock	Append a block to an entry's composition
+PATCH	/admin/entries/{id}/blocks/reorder	reorderEntryBlock	reorderEntryBlocks	Reorder an entry's blocks
+DELETE	/admin/entries/{id}/blocks/{blockId}	deleteEntryBlock	removeEntryBlock	Remove a block (force to confirm removing the rows it contains)
+PATCH	/admin/entries/{id}/blocks/{blockId}	updateEntryBlock	updateEntryBlock	Update a block's data
+POST	/admin/entries/{id}/duplicate	duplicateEntry	duplicateEntry	Duplicate an entry, carrying the concerns the copy scope names
+GET	/admin/entries/{id}/effective	listEntryEffective	getEntryInheritance	Get an entry's inheritance view (own vs inherited vs effective fields)
+POST	/admin/entries/{id}/layout/apply	applyEntryLayout	applyEntryLayoutTemplate	Apply a layout template to this entry as a one-time copy
+PATCH	/admin/entries/{id}/layout/arrange	updateLayoutArrange	arrangeEntryLayout	Place blocks into columns, in order — reorder and move, atomically
+PUT	/admin/entries/{id}/parent	setEntryParent	setEntryParent	Set (or clear) an entry's parent, moving its subtree with it
+DELETE	/admin/entries/{id}/pin	pinEntry	unpinEntry	Remove an entry's pin (every locale of it)
+POST	/admin/entries/{id}/pin	pinEntry	pinEntry	Pin a content entry (every locale of it) to the top of its listings
+POST	/admin/entries/{id}/preview-token	previewTokenEntry	mintEntryPreviewToken	Mint a short-lived preview token for an entry (draft mode)
+POST	/admin/entries/{id}/preview-token/revoke	revokeEntryPreviewToken	revokeEntryPreviewTokens	Revoke every outstanding preview link for this entry
+GET	/admin/entries/{id}/prices	listEntryPrices	listEntryPrices	List an entry's authored prices (paginated)
+PUT	/admin/entries/{id}/prices	setEntryPrice	setEntryPrice	Set an entry's price in one currency
+DELETE	/admin/entries/{id}/prices/{priceId}	deleteEntryPrice	deleteEntryPrice	Remove an authored price (the base price takes over again)
+POST	/admin/entries/{id}/publish	publishEntry	publishEntry	Publish a content entry
+GET	/admin/entries/{id}/references/incoming	listEntryReferenceIncoming	listIncomingEntryReferences	List the entries that reference this one (reverse lookup)
+POST	/admin/entries/{id}/restore	restoreEntry	restoreEntry	Restore a soft-deleted entry, as a draft
+GET	/admin/entries/{id}/rows	listEntryRows	listEntryRows	List an entry's layout rows with their columns
+POST	/admin/entries/{id}/rows	createEntryRow	addEntryRow	Append a row of the given shape, at the top level or inside a container block
+POST	/admin/entries/{id}/rows/copy	copyEntryRow	copyEntryRow	Copy a row from another page into this one, as an independent deep copy
+PATCH	/admin/entries/{id}/rows/reorder	reorderEntryRow	reorderEntryRows	Reorder one level's rows atomically, against the version read
+DELETE	/admin/entries/{id}/rows/{rowId}	deleteEntryRow	removeEntryRow	Remove a row (force to confirm removing the blocks it holds)
+PATCH	/admin/entries/{id}/rows/{rowId}	updateEntryRow	updateEntryRow	Change a row's shape (refused when it would drop an occupied column)
+PATCH	/admin/entries/{id}/schedule	scheduleEntry	scheduleEntry	Schedule (or clear) an entry's future publish/unpublish
+GET	/admin/entries/{id}/specs	listEntrySpecs	getEntrySpecs	Get an entry's resolved spec form + values + disable lists
+PUT	/admin/entries/{id}/specs	setEntrySpec	setEntrySpecs	Fill an entry's spec values + disable a group or a single key
+PUT	/admin/entries/{id}/terms	setEntryTerm	setEntryTerms	Set an entry's taxonomy term assignments
+POST	/admin/entries/{id}/translate	translateEntry	translateEntry	Queue a machine translation of this entry into its missing locales
+GET	/admin/entries/{id}/translate/{jobId}	getEntryTranslate	getEntryTranslationJob	Read a translation job, with the per-field reasons behind a failure
+GET	/admin/entries/{id}/translation-coverage	listEntryTranslationCoverage	getEntryTranslationCoverage	Translation coverage for this entry's sisterhood — covered, stale and missing
+GET	/admin/entries/{id}/translations	listEntryTranslations	getEntryTranslationGroup	List an entry's translation group (sisters + missing locales)
+POST	/admin/entries/{id}/translations	createEntryTranslation	createEntryTranslation	Create a translation of an entry (DRAFT, joins its sisterhood group)
+DELETE	/admin/entries/{id}/translations/link	linkEntryTranslation	unlinkEntryTranslation	Detach this entry from its group into a fresh singleton group
+POST	/admin/entries/{id}/translations/link	linkEntryTranslation	linkEntryTranslation	Link this entry to another as sisters (merge their groups)
+POST	/admin/entries/{id}/unpublish	unpublishEntry	unpublishEntry	Unpublish a content entry (back to DRAFT)
+GET	/admin/entries/{id}/versions	listEntryVersions	listEntryVersions	List an entry's version history (newest first)
+GET	/admin/entries/{id}/versions/{versionId}	getEntryVersion	getEntryVersion	Get a single entry version (full snapshot)
+POST	/admin/entries/{id}/versions/{versionId}/rollback	rollbackEntryVersion	rollbackEntryVersion	Roll an entry back to a version (restored as a DRAFT)
+GET	/admin/export-destinations/	listExportDestinations	listExportDestinations	Where scheduled exports may deliver
+POST	/admin/export-destinations/	exportDestinations	createExportDestination	Add a delivery destination
+DELETE	/admin/export-destinations/{id}	deleteExportDestination	deleteExportDestination	Remove a destination
+GET	/admin/export-destinations/{id}	getExportDestination	getExportDestination	One delivery destination
+PATCH	/admin/export-destinations/{id}	updateExportDestination	updateExportDestination	Change a destination
+GET	/admin/export-presets/	listExportPresets	listExportPresets	This operator's own saved column sets
+POST	/admin/export-presets/	exportPresets	createExportPreset	Save a column set
+DELETE	/admin/export-presets/{id}	deleteExportPreset	deleteExportPreset	Forget a column set
+GET	/admin/export-presets/{id}	getExportPreset	getExportPreset	One saved column set
+PATCH	/admin/export-presets/{id}	updateExportPreset	updateExportPreset	Rename a column set, or change what is in it
+GET	/admin/export-schedules/	listExportSchedules	listExportSchedules	The recurring exports this administrator may see
+POST	/admin/export-schedules/	exportSchedules	createExportSchedule	Schedule a recurring export
+DELETE	/admin/export-schedules/{id}	deleteExportSchedule	deleteExportSchedule	Stop a recurring export for good
+GET	/admin/export-schedules/{id}	getExportSchedule	getExportSchedule	One recurring export
+PATCH	/admin/export-schedules/{id}	updateExportSchedule	updateExportSchedule	Switch a recurring export off, or back on
+GET	/admin/export-schedules/{id}/runs	listExportScheduleRuns	listExportScheduleRuns	What this schedule has actually delivered
+GET	/admin/exports/	listExports	listExporters	The exports this administrator may run
+POST	/admin/exports/	createExport	requestExport	Request an export
+GET	/admin/exports/download/{token}	getExportDownload	downloadExport	Collect a finished export
+GET	/admin/exports/jobs	listExportJobs	listExportJobs	This administrator's own export jobs
+GET	/admin/exports/jobs/{id}	getExportJob	getExportJob	One export job's status and progress
+POST	/admin/exports/jobs/{id}/cancel	cancelExportJob	cancelExportJob	Stop a running export
+GET	/admin/exports/quota	listExportQuota	getExportQuota	How many rows an operator has exported in the rolling period
+GET	/admin/features/	listFeatures	listFeatures	List the feature catalog with live state + dependents
+PUT	/admin/features/	setFeature	setFeatures	Bulk set features (dependency-ordered, per-key partial success)
+PATCH	/admin/features/{key}	updateFeature	updateFeature	Enable or disable a feature (config-guarded → 409 on violation)
+GET	/admin/field-metadata/content/{key}	getFieldMetadataContent	getContentTypeFieldMetadata	Field metadata for a content type
+GET	/admin/field-metadata/form/{key}	getFieldMetadataForm	getFormFieldMetadata	Field metadata for a form
+GET	/admin/field-metadata/profile	listFieldMetadataProfile	getProfileFieldMetadata	Field metadata for profile fields
+GET	/admin/field-metadata/setting/{key}	getFieldMetadataSetting	getSettingsGroupFieldMetadata	Field metadata for a settings group
+GET	/admin/field-metadata/spec/{key}	getFieldMetadataSpec	getSpecFormFieldMetadata	Field metadata for a spec form
+GET	/admin/field-sets/	listFieldSets	listFieldSets	List field sets
+POST	/admin/field-sets/	createFieldSet	createFieldSet	Create a field set
+DELETE	/admin/field-sets/{id}	deleteFieldSet	deleteFieldSet	Delete a field set no definition applies
+GET	/admin/field-sets/{id}	getFieldSet	getFieldSet	One field set, with its members and how many definitions applied it
+PATCH	/admin/field-sets/{id}	updateFieldSet	updateFieldSet	Change a field set and re-apply it everywhere it is used
+GET	/admin/form-fields/	listFormFields	listFormFields	List field definitions, the form-builder field picker (paginated)
+POST	/admin/form-fields/	createFormField	createFormField	Create a field definition
+DELETE	/admin/form-fields/{id}	deleteFormField	deleteFormField	Delete a field definition
+GET	/admin/form-fields/{id}	getFormField	getFormField	Get a field definition
+PATCH	/admin/form-fields/{id}	updateFormField	updateFormField	Update a field definition
+GET	/admin/forms/	listForms	listForms	List all forms (paginated)
+POST	/admin/forms/	createForm	createForm	Create a form
+DELETE	/admin/forms/{id}	deleteForm	deleteForm	Delete a form
+GET	/admin/forms/{id}	getForm	getForm	Get a form with its fields
+PATCH	/admin/forms/{id}	updateForm	updateForm	Update a form
+GET	/admin/forms/{id}/submissions/export	exportFormSubmission	exportFormSubmissions	Export a form's submissions as CSV
+POST	/admin/history/search	searchHistory	searchChangeHistory	Find the changes that set a field to a value
+GET	/admin/history/{targetType}/{targetId}	getHistory	getRecordHistory	Read a record's field-level change history
+POST	/admin/history/{targetType}/{targetId}/restore	restoreHistory	restoreHistoryValue	Restore a recorded value
+POST	/admin/i18n/bulk-translate/	bulkTranslateI18n	startBulkTranslation	Start the confirmed bulk translation — one run, one job per entry
+POST	/admin/i18n/bulk-translate/estimate	estimateI18nBulkTranslate	estimateBulkTranslation	What translating this selection would cost — before anything is spent
+GET	/admin/i18n/bulk-translate/{id}	getI18nBulkTranslate	getBulkTranslation	A bulk run's progress, derived from its per-entry jobs
+GET	/admin/i18n/coverage	listI18nCoverage	getTranslationCoverage	Translation coverage for an entityType + locale
+GET	/admin/i18n/glossary/	listI18nGlossary	listGlossaryTerms	The organisation's glossary, alphabetically
+POST	/admin/i18n/glossary/	createI18nGlossary	createGlossaryTerm	Add a term that must survive translation
+POST	/admin/i18n/glossary/import	importI18nGlossary	importGlossaryTerms	Import glossary rows, upserting by term
+DELETE	/admin/i18n/glossary/{id}	deleteI18nGlossary	deleteGlossaryTerm	Remove a glossary term
+PATCH	/admin/i18n/glossary/{id}	updateI18nGlossary	updateGlossaryTerm	Change a glossary term or its fixed targets
+GET	/admin/i18n/review/	listI18nReview	listTranslationReviews	The drafts a machine wrote into, awaiting a person
+GET	/admin/i18n/review/{id}	getI18nReview	getTranslationReview	One entry's review sheet — source, machine output, staleness
+POST	/admin/i18n/review/{id}/approve	approveI18nReview	approveTranslationReview	Approve — verdict on the paying call, lesson to the memory, release to publish
+POST	/admin/i18n/review/{id}/reject	rejectI18nReview	rejectTranslationReview	Reject — the machine text was looked at and refused
+GET	/admin/i18n/translatable/{entityType}/{id}	getI18nTranslatable	getTranslatableFields	Read a record's translatable fields (source + per-locale values)
+PUT	/admin/i18n/translatable/{entityType}/{id}	replaceI18nTranslatable	saveTranslations	Upsert a record's translations for a locale (atomic, multi-field)
+GET	/admin/i18n/translation-memory/	listI18nTranslationMemory	listTranslationMemory	The approved translation units this organisation's memory holds
+GET	/admin/i18n/translation-memory/savings	listI18nTranslationMemorySavings	getTranslationMemorySavings	What the memory saved over a window, from the ledger
+GET	/admin/imports/	listImports	listImporters	The imports this administrator may run
+POST	/admin/imports/jobs/{id}/apply	applyImportJob	applyImportJob	Apply the file that was previewed
+POST	/admin/imports/jobs/{id}/preview	previewImportJob	previewImportJob	What this file would do, without doing any of it
+GET	/admin/imports/jobs/{id}/records	listImportJobRecords	listImportJobRecords	The records one import created or changed
+POST	/admin/imports/{key}	createImport	uploadImport	Upload a spreadsheet to import (multipart/form-data, fields: file, params)
+GET	/admin/imports/{key}/template	listImportTemplate	downloadImportTemplate	A blank file with the right columns and one example row
+GET	/admin/inventory/items/{serial}	getInventoryItem	getInventoryItemBySerial	Look one physical piece up by its serial
+GET	/admin/inventory/kinds	listInventoryKinds	listMovementKinds	List the stock-movement kinds
+GET	/admin/inventory/reasons	listInventoryReasons	listStockReasons	List stock-movement reasons
+POST	/admin/inventory/reasons	createInventoryReason	createStockReason	Create a stock-movement reason
+DELETE	/admin/inventory/reasons/{id}	deleteInventoryReason	deleteStockReason	Delete an unused stock-movement reason
+PATCH	/admin/inventory/reasons/{id}	updateInventoryReason	updateStockReason	Rename or reorder a stock-movement reason
+GET	/admin/labels/	listLabels	listLabels	List the operational labels
+POST	/admin/labels/	createLabel	createLabel	Create a label
+DELETE	/admin/labels/{id}	deleteLabel	deleteLabel	Delete a label and every mark it made
+GET	/admin/labels/{id}/operators	listLabelOperators	listLabelOperators	Which operators may use this label
+PUT	/admin/labels/{id}/operators	setLabelOperator	setLabelOperators	Replace the operators who may use this label
+DELETE	/admin/labels/{key}/on/{ownerType}/{ownerId}	deleteLabelOn	removeLabelFromRecord	Take a label off a record (idempotent)
+PUT	/admin/labels/{key}/on/{ownerType}/{ownerId}	replaceLabelOn	applyLabelToRecord	Put a label on a record (idempotent)
+GET	/admin/layout-templates/	listLayoutTemplates	listLayoutTemplates	List the layout templates
+POST	/admin/layout-templates/	createLayoutTemplate	createLayoutTemplate	Create a layout template
+POST	/admin/layout-templates/capture	createLayoutTemplateCapture	captureLayoutTemplate	Capture a page's layout as a template (structure only by default)
+DELETE	/admin/layout-templates/{id}	deleteLayoutTemplate	deleteLayoutTemplate	Delete a layout template (pages built from it are untouched)
+GET	/admin/layout-templates/{id}	getLayoutTemplate	getLayoutTemplate	Read a layout template and its structure
+PATCH	/admin/layout-templates/{id}	updateLayoutTemplate	updateLayoutTemplate	Rename a template or change what it applies to
+GET	/admin/links/checks	listLinkChecks	listLinkChecks	Past link checks, newest first
+POST	/admin/links/checks	createLinkCheck	startLinkCheck	Check the outbound links in entry bodies
+GET	/admin/links/checks/{id}	getLinkCheck	getLinkCheck	One link check and what it found
+GET	/admin/links/checks/{id}/results	listLinkCheckResults	listLinkCheckResults	What one link check found
+GET	/admin/links/not-found	listLinkNotFound	listNotFoundUrls	Collected broken URLs, busiest first
+POST	/admin/links/not-found/{id}/dismiss	dismissLinkNotFound	dismissNotFoundUrl	Take a collected URL out of the queue
+POST	/admin/links/not-found/{id}/redirect	createNotFoundRedirect	redirectNotFoundUrl	Turn a collected broken URL into a redirect, in one action
+POST	/admin/links/not-found/{id}/restore	restoreLinkNotFound	restoreNotFoundUrl	Put a dismissed URL back in the queue
+GET	/admin/links/redirects	listLinkRedirects	listRedirects	List redirects
+POST	/admin/links/redirects	createLinkRedirect	createRedirect	Create a redirect
+DELETE	/admin/links/redirects/{id}	deleteLinkRedirect	deleteRedirect	Delete a redirect
+GET	/admin/links/redirects/{id}	getLinkRedirect	getRedirect	Read one redirect
+PATCH	/admin/links/redirects/{id}	updateLinkRedirect	updateRedirect	Change a redirect
+GET	/admin/links/short-links	listLinkShortLinks	listShortLinks	List short links
+POST	/admin/links/short-links	createLinkShortLink	createShortLink	Create a short link
+DELETE	/admin/links/short-links/{id}	deleteLinkShortLink	deleteShortLink	Delete a short link
+GET	/admin/links/short-links/{id}	getLinkShortLink	getShortLink	Read one short link
+PATCH	/admin/links/short-links/{id}	updateLinkShortLink	updateShortLink	Change a short link
+GET	/admin/links/short-links/{id}/clicks	listLinkShortLinkClicks	listShortLinkClicks	How often a short link was followed, per day
+GET	/admin/links/short-links/{id}/qr	listLinkShortLinkQr	getShortLinkQrCode	A QR code for a short link, as an SVG for print
+GET	/admin/me	listMe	getCurrentAdmin	The current admin's identity + capabilities
+GET	/admin/media/	listMedia	listMedia	List media assets (paginated, filterable by kind)
+POST	/admin/media/	createMedia	uploadMedia	Upload an image, SVG, or video (multipart/form-data, field: file)
+POST	/admin/media/editor	createMediaEditor	uploadEditorMedia	Upload media from the rich-text editor (multipart/form-data, field: file)
+GET	/admin/media/orphans	listMediaOrphans	listOrphanMedia	Assets no record references, older than the grace period
+POST	/admin/media/uploads	createMediaUpload	mintMediaUploadGrant	Mint a grant for a direct-to-storage upload
+POST	/admin/media/uploads/{id}/confirm	confirmMediaUpload	confirmMediaUpload	Confirm a direct upload and create its asset
+DELETE	/admin/media/{id}	deleteMedia	deleteMedia	Delete a media asset (refused while anything is attached to it)
+GET	/admin/media/{id}	getMedia	getMedia	Get a media asset
+PUT	/admin/media/{id}/focal-point	setMediaFocalPoint	setMediaFocalPoint	Set or clear an image's focal point
+PUT	/admin/media/{id}/poster	setMediaPoster	setMediaPoster	Set or clear a video's poster
+GET	/admin/media/{id}/usages	listMediaUsages	listMediaUsages	List every record this asset is attached to
+GET	/admin/membership-plans/	listMembershipPlans	listMembershipPlans	The plans this organisation offers
+POST	/admin/membership-plans/	createMembershipPlan	createMembershipPlan	Create a plan
+GET	/admin/membership-plans/categories	listMembershipPlanCategories	listMembershipPlanCategories	The plan categories a customer may hold one membership from
+POST	/admin/membership-plans/categories	createMembershipPlanCategory	createMembershipPlanCategory	Create a plan category
+DELETE	/admin/membership-plans/categories/{id}	deleteMembershipPlanCategory	deleteMembershipPlanCategory	Delete an empty plan category
+GET	/admin/membership-plans/entitlements	listMembershipPlanEntitlements	listMembershipPlanEntitlements	The entitlements a plan may confer
+DELETE	/admin/membership-plans/{id}	deleteMembershipPlan	deleteMembershipPlan	Delete a plan nobody holds
+GET	/admin/membership-plans/{id}	getMembershipPlan	getMembershipPlan	One plan
+PATCH	/admin/membership-plans/{id}	updateMembershipPlan	updateMembershipPlan	Change a plan
+GET	/admin/menus/	listMenus	listMenus	List menus (paginated)
+POST	/admin/menus/	createMenus	createMenu	Create a menu
+DELETE	/admin/menus/{id}	deleteMenus	deleteMenu	Delete a menu (cascades its items)
+GET	/admin/menus/{id}	getMenus	getMenu	Get a menu with its assembled item tree
+PATCH	/admin/menus/{id}	updateMenus	updateMenu	Update a menu
+POST	/admin/menus/{id}/items	createMenusItem	addMenuItem	Create a menu item (optionally under a parent)
+PATCH	/admin/menus/{id}/items/reorder	reorderMenusItem	reorderMenuItems	Reorder items under a parent (or root)
+DELETE	/admin/menus/{id}/items/{itemId}	deleteMenusItem	deleteMenuItem	Delete a menu item (cascades its subtree)
+PATCH	/admin/menus/{id}/items/{itemId}	updateMenusItem	updateMenuItem	Update a menu item (link, icon, config, disable, reparent)
+GET	/admin/navigation/	listNavigation	getNavigation	The admin's capability-filtered sidebar with live badges
+PUT	/admin/navigation/preferences	setNavigationPreference	saveNavigationPreferences	Save the admin's sidebar preferences (pin / hide / reorder)
+GET	/admin/newsletter/subscribers	listNewsletterSubscribers	listNewsletterSubscribers	List newsletter subscribers (filter by source + consent status)
+GET	/admin/newsletter/subscribers/export	exportNewsletterSubscriber	exportNewsletterSubscribers	Export the filtered subscribers as CSV
+GET	/admin/notifications/channels/	listNotificationChannels	listNotificationChannels	List notification channels (secrets masked)
+POST	/admin/notifications/channels/	createNotificationChannel	createNotificationChannel	Create a notification channel (SMTP password stored encrypted)
+DELETE	/admin/notifications/channels/{id}	deleteNotificationChannel	deleteNotificationChannel	Delete a channel (blocked while it is the default)
+GET	/admin/notifications/channels/{id}	getNotificationChannel	getNotificationChannel	Get one notification channel (secret masked)
+PATCH	/admin/notifications/channels/{id}	updateNotificationChannel	updateNotificationChannel	Update a channel (omit config.pass to keep the stored password)
+POST	/admin/notifications/channels/{id}/test	testNotificationChannel	testNotificationChannel	Send a test notification through this channel to yourself
+POST	/admin/notifications/channels/{id}/verify	verifyNotificationChannel	verifyNotificationChannel	Test the channel connection (no message sent)
+GET	/admin/notifications/events/	listNotificationEvents	listNotificationEvents	List notification events with routing + declared variables (paginated)
+GET	/admin/notifications/events/{key}	getNotificationEvent	getNotificationEvent	Get one notification event
+PATCH	/admin/notifications/events/{key}	updateNotificationEvent	updateNotificationEvent	Enable or disable an event (disabled = no notifications sent)
+PATCH	/admin/notifications/events/{key}/channels/{channelKind}	updateEventChannel	updateNotificationEventChannel	Toggle a channel route and bind it to a provider config
+PUT	/admin/notifications/events/{key}/channels/{channelKind}/order	setChannelOrder	setNotificationRouteOrder	Reorder this event's route (the whole list, primary first)
+POST	/admin/notifications/events/{key}/channels/{channelKind}/steps	createChannelStep	addNotificationRouteStep	Append a fallback channel to this event's route
+DELETE	/admin/notifications/events/{key}/route-steps/{stepId}	deleteEventRouteStep	removeNotificationRouteStep	Remove a fallback step (the primary is not removable)
+GET	/admin/notifications/events/{key}/templates/{channelKind}	getEventTemplate	getNotificationTemplate	Get an event's template (subject/body + allowed variables)
+PUT	/admin/notifications/events/{key}/templates/{channelKind}	replaceEventTemplate	saveNotificationTemplate	Save an event's template (sanitized + variable-validated)
+POST	/admin/notifications/events/{key}/templates/{channelKind}/preview	previewEventTemplate	previewNotificationTemplate	Render a safe preview from sample context (no send)
+POST	/admin/notifications/events/{key}/templates/{channelKind}/reset	resetEventTemplate	resetNotificationTemplate	Reset an event's template to the seeded default
+POST	/admin/notifications/events/{key}/templates/{channelKind}/test-send	testSendEventTemplate	testSendNotificationTemplate	Send one real test message to yourself on this channel
+POST	/admin/notifications/events/{key}/test	testNotificationEvent	testNotificationEvent	Send a test of this event to yourself via its current routing
+GET	/admin/order-workflow/	listOrderWorkflow	getOrderWorkflow	Read the order workflow: states, transitions and the effect registry
+PUT	/admin/order-workflow/states	setOrderWorkflowState	saveOrderWorkflowState	Create or update a state (by key)
+DELETE	/admin/order-workflow/states/{key}	deleteOrderWorkflowState	retireOrderWorkflowState	Retire a state
+PUT	/admin/order-workflow/transitions	setOrderWorkflowTransition	saveOrderWorkflowTransition	Create or update a transition (by key)
+DELETE	/admin/order-workflow/transitions/{key}	deleteOrderWorkflowTransition	deleteOrderWorkflowTransition	Remove a transition
+GET	/admin/orders/	listOrders	listOrders	List orders — filter by status, date range, operator or customer; sort by any declared field
+POST	/admin/orders/drafts	createOrderDraft	createOrderDraft	Open a draft order at the desk
+POST	/admin/orders/drafts/customers	createDraftCustomer	createDeskCustomer	Create a customer from the desk
+GET	/admin/orders/drafts/lookup/customers	listDraftLookupCustomers	lookupDeskCustomers	Find a customer, by email, name or phone
+GET	/admin/orders/drafts/lookup/customers/{userId}/addresses	listLookupCustomerAddresses	listDeskCustomerAddresses	One customer's saved addresses
+GET	/admin/orders/drafts/lookup/pieces	listDraftLookupPieces	lookupDeskPieces	Find a piece to sell, by reference or title
+GET	/admin/orders/drafts/{id}	getOrderDraft	getOrderDraft	Read a draft order, re-priced
+POST	/admin/orders/drafts/{id}/abandon	abandonOrderDraft	abandonOrderDraft	Give up on a draft order, releasing everything it held
+PUT	/admin/orders/drafts/{id}/address	setDraftAddress	setOrderDraftAddress	Set or clear where a draft is going
+DELETE	/admin/orders/drafts/{id}/adjustment	deleteDraftAdjustment	removeOrderDraftAdjustment	Remove the discretionary discount
+PUT	/admin/orders/drafts/{id}/adjustment	setDraftAdjustment	setOrderDraftAdjustment	Take an operator's own amount off the whole order
+POST	/admin/orders/drafts/{id}/coupons	createDraftCoupon	attachOrderDraftCoupon	Attach a code to a draft
+DELETE	/admin/orders/drafts/{id}/coupons/{code}	deleteDraftCoupon	detachOrderDraftCoupon	Detach one code from a draft
+POST	/admin/orders/drafts/{id}/finalise	finaliseOrderDraft	finaliseOrderDraft	Turn a draft into a real order
+POST	/admin/orders/drafts/{id}/free-lines	createDraftFreeLine	addOrderDraftFreeLine	Put a line on a draft that came from nobody's catalogue
+POST	/admin/orders/drafts/{id}/lines	createDraftLine	addOrderDraftLine	Put one more piece on a draft
+DELETE	/admin/orders/drafts/{id}/lines/{lineId}	deleteDraftLine	removeOrderDraftLine	Take a line off a draft, releasing what it held
+PUT	/admin/orders/drafts/{id}/lines/{lineId}/price	setLinePrice	overrideOrderDraftLinePrice	Agree a price for one line, this once
+PUT	/admin/orders/drafts/{id}/price-lock	setDraftPriceLock	setOrderDraftPriceLock	Freeze, or unfreeze, the operator's quoted prices
+PUT	/admin/orders/drafts/{id}/provenance	setDraftProvenance	setOrderDraftProvenance	Who gets credit, when the sale happened, and in what language
+PUT	/admin/orders/drafts/{id}/shipping	setDraftShipping	setOrderDraftShipping	Choose the courier, the delivery slot and its answers
+PUT	/admin/orders/drafts/{id}/suppression	setDraftSuppression	setOrderDraftSuppression	Silence the customer's copies for this order
+GET	/admin/orders/{id}	getOrder	getOrder	Get an order (lines, money, events)
+PUT	/admin/orders/{id}/address	setOrderAddress	correctOrderAddress	Correct where an existing order is going
+POST	/admin/orders/{id}/close	closeOrder	closeOrder	Close a finished order — freeze it into a settled period
+POST	/admin/orders/{id}/coupons/{code}/release	releaseOrderCoupon	releaseOrderCoupon	Hand a coupon redemption back
+GET	/admin/orders/{id}/edit-policy	listOrderEditPolicy	getOrderEditPolicy	What may be edited on this order, and what it would leave owing
+POST	/admin/orders/{id}/handover	handoverOrder	handoverOrder	Record who physically received the goods, and when
+POST	/admin/orders/{id}/lines	createOrderLine	addOrderLine	Add a line to an order that already exists
+DELETE	/admin/orders/{id}/lines/{lineId}	deleteOrderLine	removeOrderLine	Take a line off an order that already exists
+GET	/admin/orders/{id}/payment-links	listOrderPaymentLinks	listOrderPaymentLinks	The links minted for this order, and whether each still works
+POST	/admin/orders/{id}/payment-links	createOrderPaymentLink	mintOrderPaymentLink	Mint a link so the customer can pay this order
+DELETE	/admin/orders/{id}/payment-links/{linkId}	deleteOrderPaymentLink	revokeOrderPaymentLink	Revoke a payment link
+POST	/admin/orders/{id}/payments	createOrderPayment	recordOrderPayment	Record money that arrived somewhere other than the gateway
+POST	/admin/orders/{id}/refund	refundOrder	refundOrder	Refund a paid order via Stripe
+POST	/admin/orders/{id}/reopen	reopenOrder	reopenOrder	Reopen a closed order, on the record
+GET	/admin/orders/{id}/reopens	listOrderReopens	listOrderReopens	This order's reopen history, oldest first
+PATCH	/admin/orders/{id}/status	updateOrderStatus	updateOrderStatus	Move an order to another state in the configured workflow
+GET	/admin/organizations	listOrganizations	listOrganizations	List organizations (paginated)
+POST	/admin/organizations	createOrganization	createOrganization	Create an organization
+DELETE	/admin/organizations/{id}	deleteOrganization	deleteOrganization	Delete an organization
+GET	/admin/organizations/{id}	getOrganization	getOrganization	One organization
+PATCH	/admin/organizations/{id}	updateOrganization	updateOrganization	Update an organization
+GET	/admin/organizations/{id}/invitations	listOrganizationInvitations	listOrganizationInvitations	Invitations for an organization (paginated)
+POST	/admin/organizations/{id}/invitations	createOrganizationInvitation	createOrganizationInvitation	Invite somebody to an organization
+DELETE	/admin/organizations/{id}/invitations/{invitationId}	deleteOrganizationInvitation	revokeOrganizationInvitation	Revoke a pending invitation
+GET	/admin/organizations/{id}/members	listOrganizationMembers	listOrganizationMembers	The people in an organization (paginated)
+DELETE	/admin/organizations/{id}/members/{userId}	deleteOrganizationMember	removeOrganizationMember	Remove somebody from an organization
+PATCH	/admin/organizations/{id}/members/{userId}	updateOrganizationMember	updateOrganizationMember	Change a member's role, suspend/reactivate them, or bound their membership
+GET	/admin/organizations/{id}/storefront-keys	listOrganizationStorefrontKeys	listStorefrontKeys	Storefront keys for an organization (paginated)
+POST	/admin/organizations/{id}/storefront-keys	createOrganizationStorefrontKey	issueStorefrontKey	Issue a storefront key
+DELETE	/admin/organizations/{id}/storefront-keys/{keyId}	deleteOrganizationStorefrontKey	revokeStorefrontKey	Revoke a storefront key
+GET	/admin/payments/methods	listPaymentMethods	listPaymentMethods	List payment methods (+ registered providers) by online/offline/trash
+POST	/admin/payments/methods	createPaymentMethod	createPaymentMethod	Create a payment method
+DELETE	/admin/payments/methods/{id}	deletePaymentMethod	trashPaymentMethod	Move a payment method to the trash (soft delete)
+GET	/admin/payments/methods/{id}	getPaymentMethod	getPaymentMethod	Read one payment method
+PATCH	/admin/payments/methods/{id}	updatePaymentMethod	updatePaymentMethod	Update a payment method
+POST	/admin/payments/methods/{id}/restore	restorePaymentMethod	restorePaymentMethod	Restore a payment method from the trash
+GET	/admin/payments/transactions	listPaymentTransactions	listPaymentTransactions	The transactions grid — filtered, paginated payment ledger
+POST	/admin/payments/transactions/{id}/confirm	confirmPaymentTransaction	confirmPaymentTransaction	Confirm an offline payment (CLAIMED → CONFIRMED)
+POST	/admin/payments/transactions/{id}/reject	rejectPaymentTransaction	rejectPaymentTransaction	Reject an offline payment (→ FAILED)
+GET	/admin/permissions	listPermissions	listPermissions	The permission catalog, grouped for the panel's matrix
+GET	/admin/permissions/explain	listPermissionExplain	explainPermission	Why is this permission allowed or denied for this account?
+GET	/admin/profile-fields/	listProfileFields	listProfileFields	List profile field definitions (paginated)
+POST	/admin/profile-fields/	createProfileField	createProfileField	Declare a profile field
+DELETE	/admin/profile-fields/{id}	deleteProfileField	deleteProfileField	Delete a profile field definition
+GET	/admin/profile-fields/{id}	getProfileField	getProfileField	Read one profile field definition
+PATCH	/admin/profile-fields/{id}	updateProfileField	updateProfileField	Update a profile field definition
+POST	/admin/profile-fields/{id}/deactivate	deactivateProfileField	deactivateProfileField	Retire a profile field, keeping the answers
+GET	/admin/refund-attempts/	listRefundAttempts	listRefundAttempts	Refund attempts that need a decision
+POST	/admin/refund-attempts/{id}/resolve	resolveRefundAttempt	resolveRefundAttempt	Record what became of a refund nobody heard back about
+GET	/admin/remarks/threads/{id}	getRemarkThread	getRemarkThread	Read a whole remark thread
+DELETE	/admin/remarks/{id}	deleteRemark	deleteRemark	Delete one's own remark
+PATCH	/admin/remarks/{id}	updateRemark	updateRemark	Edit or pin one's own remark
+GET	/admin/remarks/{targetType}/{targetId}	getRemark	listRemarks	List a record's internal remarks (pinned first)
+POST	/admin/remarks/{targetType}/{targetId}	createRemark	createRemark	Write an internal remark on a record
+GET	/admin/report-schedules/	listReportSchedules	listReportSchedules	The report schedules this administrator may see
+POST	/admin/report-schedules/	reportSchedules	createReportSchedule	Schedule a report
+DELETE	/admin/report-schedules/{id}	deleteReportSchedule	deleteReportSchedule	Delete a schedule
+GET	/admin/report-schedules/{id}	getReportSchedule	getReportSchedule	One schedule
+PUT	/admin/report-schedules/{id}	replaceReportSchedule	replaceReportSchedule	Rewrite a schedule
+PATCH	/admin/report-schedules/{id}/enabled	updateReportScheduleEnabled	setReportScheduleEnabled	Switch a schedule on or off
+GET	/admin/report-schedules/{id}/runs	listReportScheduleRuns	listReportScheduleRuns	What this schedule has actually done
+GET	/admin/reports/	listReports	listReports	The reports this administrator may run
+DELETE	/admin/reports/annotations/{id}	deleteReportAnnotation	deleteReportAnnotation	Remove one of your own report annotations
+PATCH	/admin/reports/annotations/{id}	updateReportAnnotation	updateReportAnnotation	Correct or pin one of your own report annotations
+GET	/admin/reports/runs/{id}	getReportRun	getReportRun	A heavy report run's status, and its result once ready
+GET	/admin/reports/{key}	getReport	runReport	Run a report
+POST	/admin/reports/{key}/annotations	createReportAnnotation	createReportAnnotation	Write a note against one period of a report
+GET	/admin/reports/{key}/drill-through	listReportDrillThrough	drillThroughReport	The records behind one cell of a report
+POST	/admin/reports/{key}/export	exportReport	exportReport	Export a report through the export engine
+GET	/admin/reservations/	listReservations	listReservations	List the pieces currently being held
+POST	/admin/reservations/{id}/convert	createReservationConvert	convertReservation	Move a held piece onto a draft order
+POST	/admin/reservations/{id}/extend	createReservationExtend	extendReservation	Keep a piece off the shelf for longer
+POST	/admin/reservations/{id}/release	releaseReservation	releaseReservation	Let a held piece go, now
+GET	/admin/retention/	listRetention	getRetentionReport	The retention report: purgeable tables, their jobs, and the last run
+GET	/admin/retention/dry-run	listRetentionDryRun	dryRunRetention	What the registered purges would delete if they ran now
+GET	/admin/roles	listRoles	listRoles	List roles (paginated)
+POST	/admin/roles	createRole	createRole	Create a role
+DELETE	/admin/roles/{id}	deleteRole	deleteRole	Delete a role
+GET	/admin/roles/{id}	getRole	getRole	One role, with its grants and how many people hold it
+PATCH	/admin/roles/{id}	updateRole	updateRole	Edit a role's name, description, level or order
+PUT	/admin/roles/{id}/capabilities	setRoleCapability	setRoleCapabilities	Replace a role's grants
+GET	/admin/saved-views/	listSavedViews	listSavedViews	List the saved views visible to the admin for a resource
+POST	/admin/saved-views/	createSavedView	createSavedView	Create a saved view
+DELETE	/admin/saved-views/{id}	deleteSavedView	deleteSavedView	Delete a saved view (owner only)
+PATCH	/admin/saved-views/{id}	updateSavedView	updateSavedView	Update a saved view (owner only)
+POST	/admin/saved-views/{id}/default	createSavedViewDefault	makeSavedViewDefault	Make a saved view the default for its audience (owner only)
+GET	/admin/search/	search	searchBackOffice	Global back-office search (capability-scoped, deep-linked)
+GET	/admin/security/ip-blocks	listSecurityIpBlocks	listIpBlocks	Active blocks, with the reason, the creator and the expiry
+POST	/admin/security/ip-blocks	createSecurityIpBlock	createIpBlock	Block an address or a range by hand
+GET	/admin/security/ip-blocks/overview	listSecurityIpBlockOverview	getIpBlockOverview	How many blocks are active, and the trend
+POST	/admin/security/ip-blocks/{id}/lift	createIpBlockLift	liftIpBlock	Lift a block
+GET	/admin/security/login-attempts	listSecurityLoginAttempts	listLoginAttempts	The org-wide admin sign-in attempt log (success + failure)
+GET	/admin/security/sensitive-actions	listSecuritySensitiveActions	listSensitiveActions	The declared sensitive actions and their policies
+GET	/admin/settings/	listSettings	listSettings	List settings (optionally filtered by group, paginated)
+POST	/admin/settings/	createSettings	createSetting	Create a typed setting field
+DELETE	/admin/settings/{key}	deleteSettings	deleteSetting	Delete a setting
+GET	/admin/settings/{key}	getSettings	getSetting	Get a setting
+PATCH	/admin/settings/{key}	updateSettings	updateSetting	Update a setting (meta and/or value; value re-validated by type)
+DELETE	/admin/settings/{key}/override	deleteSettingsOverride	deleteSettingOverride	Drop this organization's override, falling back to the instance's value
+GET	/admin/shipping/carriers	listShippingCarriers	listShippingCarriers	List shipping carriers (paginated) + registered providers
+POST	/admin/shipping/carriers	createShippingCarrier	createShippingCarrier	Create a shipping carrier
+DELETE	/admin/shipping/carriers/{id}	deleteShippingCarrier	deleteShippingCarrier	Delete a carrier (its shipments are kept)
+GET	/admin/shipping/carriers/{id}	getShippingCarrier	getShippingCarrier	Get a shipping carrier (credentials masked)
+PATCH	/admin/shipping/carriers/{id}	updateShippingCarrier	updateShippingCarrier	Update a shipping carrier
+GET	/admin/shipping/methods	listShippingMethods	listShippingMethods	List shipping methods (paginated)
+POST	/admin/shipping/methods	createShippingMethod	createShippingMethod	Create a shipping method
+DELETE	/admin/shipping/methods/{id}	deleteShippingMethod	deleteShippingMethod	Delete a shipping method
+PATCH	/admin/shipping/methods/{id}	updateShippingMethod	updateShippingMethod	Update a shipping method
+GET	/admin/shipping/methods/{methodId}/availability	listShippingMethodAvailability	getShippingMethodAvailability	What a method's next bookable days look like
+GET	/admin/shipping/methods/{methodId}/slots	listShippingMethodSlots	listShippingMethodSlots	List a method's delivery slots (paginated)
+POST	/admin/shipping/methods/{methodId}/slots	createMethodSlot	addShippingMethodSlot	Add a delivery slot to a method
+DELETE	/admin/shipping/methods/{methodId}/window	deleteMethodWindow	deleteShippingMethodWindow	Remove a method's delivery-window config
+GET	/admin/shipping/methods/{methodId}/window	listShippingMethodWindow	getShippingMethodWindow	Get a method's delivery-window config
+PUT	/admin/shipping/methods/{methodId}/window	setMethodWindow	setShippingMethodWindow	Create or replace a method's delivery-window config
+GET	/admin/shipping/rates	listShippingRates	listShippingRates	List shipping rates (paginated)
+POST	/admin/shipping/rates	createShippingRate	createShippingRate	Create a rate for a (method, zone)
+DELETE	/admin/shipping/rates/{id}	deleteShippingRate	deleteShippingRate	Delete a rate
+PATCH	/admin/shipping/rates/{id}	updateShippingRate	updateShippingRate	Update a rate's price
+DELETE	/admin/shipping/slots/{slotId}	deleteShippingSlot	deleteShippingSlot	Delete a delivery slot
+PATCH	/admin/shipping/slots/{slotId}	updateShippingSlot	updateShippingSlot	Update a delivery slot
+GET	/admin/shipping/zones	listShippingZones	listShippingZones	List shipping zones (paginated)
+POST	/admin/shipping/zones	createShippingZone	createShippingZone	Create a shipping zone
+DELETE	/admin/shipping/zones/{id}	deleteShippingZone	deleteShippingZone	Delete a shipping zone
+PATCH	/admin/shipping/zones/{id}	updateShippingZone	updateShippingZone	Update a shipping zone
+GET	/admin/spec-forms/	listSpecForms	listSpecForms	List spec forms (paginated)
+POST	/admin/spec-forms/	createSpecForm	createSpecForm	Create a spec form
+DELETE	/admin/spec-forms/{id}	deleteSpecForm	deleteSpecForm	Delete a spec form (cascades groups/keys/values)
+GET	/admin/spec-forms/{id}	getSpecForm	getSpecForm	Get a spec form with its assembled group→key tree
+PATCH	/admin/spec-forms/{id}	updateSpecForm	updateSpecForm	Update a spec form
+POST	/admin/spec-forms/{id}/groups	createSpecFormGroup	addSpecFormGroup	Add a group to a form
+PATCH	/admin/spec-forms/{id}/groups/reorder	reorderSpecFormGroup	reorderSpecFormGroups	Reorder a form's groups
+DELETE	/admin/spec-forms/{id}/groups/{groupId}	deleteSpecFormGroup	deleteSpecFormGroup	Delete a group (cascades its keys/values)
+PATCH	/admin/spec-forms/{id}/groups/{groupId}	updateSpecFormGroup	updateSpecFormGroup	Update a group
+POST	/admin/spec-forms/{id}/groups/{groupId}/keys	createGroupKey	addSpecFormKey	Add a typed key to a group
+PATCH	/admin/spec-forms/{id}/groups/{groupId}/keys/reorder	reorderGroupKey	reorderSpecFormKeys	Reorder a group's keys
+DELETE	/admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}	deleteGroupKey	deleteSpecFormKey	Delete a key (cascades its values)
+PATCH	/admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}	updateGroupKey	updateSpecFormKey	Update a key (label, unit, options, config, active)
+PUT	/admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}/translations/{locale}	replaceKeyTranslation	setSpecFormKeyTranslation	Translate a spec key's label/unit + option labels for a locale
+PUT	/admin/spec-forms/{id}/groups/{groupId}/translations/{locale}	replaceGroupTranslation	setSpecFormGroupTranslation	Translate a spec group's name/description for a locale
+PUT	/admin/spec-forms/{id}/translations/{locale}	replaceSpecFormTranslation	setSpecFormTranslation	Translate a spec form's name/description for a locale
+GET	/admin/submissions/	listSubmissions	listSubmissions	List submissions (filter by form/type, read state and submitter)
+GET	/admin/submissions/{id}	getSubmission	getSubmission	Get a submission with its answers and reply thread
+PATCH	/admin/submissions/{id}	updateSubmission	markSubmissionRead	Flag a submission read/unread
+POST	/admin/submissions/{id}/replies	createSubmissionReply	replyToSubmission	Reply to a submission (saved + emailed to the submitter)
+PATCH	/admin/submissions/{id}/status	updateSubmissionStatus	updateSubmissionStatus	Set a submission's lead status (NEW/IN_PROGRESS/CLOSED/ARCHIVED)
+GET	/admin/support-visits/	listSupportVisits	listSupportVisits	List support visits, newest first
+GET	/admin/support-visits/{visitId}	getSupportVisit	getSupportVisit	Every audited action taken during one support visit, in order
+GET	/admin/tax/classes	listTaxClasses	listTaxClasses	List tax classes (paginated)
+POST	/admin/tax/classes	createTaxClass	createTaxClass	Create a tax class
+PATCH	/admin/tax/classes/{id}	updateTaxClass	updateTaxClass	Update a tax class
+GET	/admin/tax/customers/{userId}/tax-profile	listTaxCustomerTaxProfile	getCustomerTaxProfile	Read a customer's tax details
+PUT	/admin/tax/customers/{userId}/tax-profile	setCustomerTaxProfile	setCustomerTaxProfile	Write a customer's tax details
+POST	/admin/tax/customers/{userId}/vat-id/confirm	confirmCustomerVatId	confirmCustomerVatId	Vouch for a customer's VAT number
+GET	/admin/tax/rates	listTaxRates	listTaxRates	List tax rates (with their effective percentage)
+POST	/admin/tax/rates	createTaxRate	createTaxRate	Create an effective-dated tax rate
+PATCH	/admin/tax/rates/{id}	updateTaxRate	updateTaxRate	Update a tax rate
+GET	/admin/tax/resolve	resolveTax	resolveTax	What the engine would charge here, and why
+POST	/admin/tax/vat-id/validate	validateTaxVatId	validateVatId	Check a VAT number
+GET	/admin/tax/zones	listTaxZones	listTaxZones	List tax zones (paginated)
+POST	/admin/tax/zones	createTaxZone	createTaxZone	Create a tax zone
+PATCH	/admin/tax/zones/{id}	updateTaxZone	updateTaxZone	Update a tax zone
+GET	/admin/taxonomies/	listTaxonomies	listTaxonomies	List taxonomies (paginated)
+POST	/admin/taxonomies/	createTaxonomy	createTaxonomy	Create a taxonomy (vocabulary)
+DELETE	/admin/taxonomies/{id}	deleteTaxonomy	deleteTaxonomy	Delete a taxonomy (cascades its terms + assignments)
+GET	/admin/taxonomies/{id}	getTaxonomy	getTaxonomy	Get a taxonomy with its assembled term tree
+PATCH	/admin/taxonomies/{id}	updateTaxonomy	updateTaxonomy	Update a taxonomy
+POST	/admin/taxonomies/{id}/terms	createTaxonomyTerm	createTaxonomyTerm	Create a term (optionally under a parent)
+PATCH	/admin/taxonomies/{id}/terms/reorder	reorderTaxonomyTerm	reorderTaxonomyTerms	Reorder terms under a parent (or root)
+DELETE	/admin/taxonomies/{id}/terms/{termId}	deleteTaxonomyTerm	deleteTaxonomyTerm	Delete a term (cascades its subtree + assignments)
+PATCH	/admin/taxonomies/{id}/terms/{termId}	updateTaxonomyTerm	updateTaxonomyTerm	Update a term (name, slug, image, metadata, disable)
+PUT	/admin/taxonomies/{id}/terms/{termId}/translations/{locale}	replaceTermTranslation	setTaxonomyTermTranslation	Set a term's name/description translation for a locale
+POST	/admin/timeline/nodes/{nodeId}/confirm	confirmTimelineNode	confirmTimelineNode	Confirm a timeline node
+GET	/admin/timeline/{targetType}/{targetId}	getTimeline	getTimeline	Read a record's timeline
+GET	/admin/ugc/	listUgc	listUgcPosts	List UGC for moderation (filter by status/kind/entry/user/reported)
+GET	/admin/ugc/profiles	listUgcProfiles	listUgcProfiles	List public profiles awaiting moderation
+PATCH	/admin/ugc/profiles/{userId}/moderate	moderateUgcProfile	moderateUgcProfile	Approve / reject a public profile
+GET	/admin/ugc/{id}	getUgc	getUgcPost	A post's full detail: thread (any status) + reports + attachment
+PATCH	/admin/ugc/{id}/moderate	moderateUgc	moderateUgcPost	Approve / reject / spam a post (+ note → author notified + audit)
+PATCH	/admin/ugc/{id}/private	updateUgcPrivate	setUgcPostPrivate	Toggle a post's admin-only visibility
+POST	/admin/ugc/{id}/reply	replyUgc	replyToUgcPost	Post an official (distinguished) admin reply
+GET	/admin/upload-policies/	listUploadPolicies	listUploadPolicies	List upload policies (paginated)
+POST	/admin/upload-policies/	uploadPolicies	createUploadPolicy	Create an upload policy
+DELETE	/admin/upload-policies/{id}	deleteUploadPolicy	deleteUploadPolicy	Delete an upload policy (refused for a system one, or one still in use)
+GET	/admin/upload-policies/{id}	getUploadPolicy	getUploadPolicy	Get an upload policy, with how many assets were accepted under it
+PATCH	/admin/upload-policies/{id}	updateUploadPolicy	updateUploadPolicy	Change an upload policy
+POST	/admin/upload-policies/{id}/regenerate	regenerateUploadPolicy	regenerateUploadPolicyRenditions	Rebuild the renditions of every asset this policy accepted
+POST	/admin/upload-policies/{id}/simulate	simulateUploadPolicy	simulateUploadPolicy	Would this file be accepted by this policy, and if not, why not
+GET	/admin/users/	listUsers	listUsers	List users (paginated; search by email/name; filter by role/status)
+POST	/admin/users/	createUser	createUser	Create a new customer account (sends a welcome + optional verification email)
+GET	/admin/users/export	exportUser	exportUsers	Export the filtered user set as CSV
+DELETE	/admin/users/{id}	deleteUser	deleteUser	Delete a user (GDPR erasure: soft-delete + PII scrub + session removal)
+GET	/admin/users/{id}	getUser	getUser	Get a user's full detail (profile + address book + activity counts)
+PATCH	/admin/users/{id}	updateUser	updateUser	Edit a user's profile (name/phone/locale/consent; email is immutable)
+POST	/admin/users/{id}/activate	activateUser	activateUser	Reactivate a user (status → ACTIVE)
+GET	/admin/users/{id}/activity	listUserActivity	listUserActivity	What happened to this account: sign-ins, failures and security changes
+GET	/admin/users/{id}/addresses	listUserAddresses	listUserAddresses	List a user's saved addresses
+DELETE	/admin/users/{id}/addresses/{addressId}	deleteUserAddress	deleteUserAddress	Delete one of a user's addresses (default is re-promoted)
+POST	/admin/users/{id}/deactivate	deactivateUser	deactivateUser	Deactivate a user (DISABLED + revoke all their sessions)
+PATCH	/admin/users/{id}/email	updateUserEmail	changeUserEmail	Change a user's email (with re-verification)
+POST	/admin/users/{id}/impersonate	impersonateUser	impersonateUser	Start a support session as this user
+POST	/admin/users/{id}/impersonate/readonly	createImpersonateReadonly	impersonateUserReadOnly	Start a READ-ONLY support session as this user
+PATCH	/admin/users/{id}/role	updateUserRole	changeUserRole	Promote or demote a user (ADMIN ↔ CUSTOMER)
+GET	/admin/users/{id}/roles	listUserRoles	listUserRoles	The roles a user holds, and the capabilities they resolve to
+PUT	/admin/users/{id}/roles	setUserRole	replaceUserRoles	Replace the roles a user holds
+PATCH	/admin/users/{id}/roles/{roleId}	updateUserRole	updateUserRoleGrant	Bound one of a user's grants with an end date, or remove the end date
+GET	/admin/users/{id}/sessions	listUserSessions	listUserSessions	Where this account is signed in
+POST	/admin/users/{id}/sessions/revoke-all	revokeAllUserSession	revokeAllUserSessions	End every session this account has
+DELETE	/admin/users/{id}/sessions/{sessionId}	deleteUserSession	revokeUserSession	End one of this account's sessions
+GET	/admin/wallets/	listWallets	listWallets	List a customer's wallets
+POST	/admin/wallets/	createWallet	createWallet	Open a named wallet for a customer
+POST	/admin/wallets/backfill	createWalletBackfill	backfillWallets	Provision auto-wallets for all existing users (one-off)
+GET	/admin/wallets/{id}	getWallet	getWallet	One wallet with its recent history
+POST	/admin/wallets/{id}/adjust	createWalletAdjust	adjustWallet	Credit or debit a wallet (reason required, audited)
+POST	/admin/wallets/{id}/status	createWalletStatus	setWalletStatus	Freeze or reactivate a wallet
+POST	/auth/2fa	createAuth2fa	completeTwoFactorLogin	Complete a two-step login by redeeming a 2FA challenge
+POST	/auth/2fa/webauthn/options	createWebauthnOption	beginTwoFactorWebauthn	Get WebAuthn assertion options for a two-step login
+GET	/auth/config	listAuthConfig	getAuthConfig	How this instance lets people in
+POST	/auth/google	createAuthGoogle	signInWithGoogle	Sign in with Google
+POST	/auth/impersonate/stop	stopAuthImpersonate	stopImpersonation	End a support session and return the operator to their own
+POST	/auth/logout	logoutAuth	signOut	Log out of the current session
+POST	/auth/logout-all	logoutAllAuth	signOutEverywhere	Log out of all devices
+GET	/auth/me	listAuthMe	getCurrentUser	Get the authenticated user's profile
+POST	/auth/otp/request	createOtpRequest	requestOtp	Request a one-time login code
+POST	/auth/otp/verify	verifyAuthOtp	verifyOtp	Verify a login code and start a session
+POST	/auth/password	createAuthPassword	signInWithPassword	Sign in with a password
+POST	/auth/refresh	refreshAuth	refreshSession	Rotate the session using the refresh cookie
+GET	/auth/verify-email/{token}	getAuthVerifyEmail	verifyEmail	Verify an email address from an admin-issued link (redirects to the storefront)
+GET	/cart/	listCart	getCart	Get the current cart (guest via cookie, user via session)
+DELETE	/cart/coupon	deleteCartCoupon	clearCartCoupons	Remove every applied code from the cart
+POST	/cart/coupon	createCartCoupon	applyCartCoupon	Apply a private code to the cart
+DELETE	/cart/coupon/{code}	deleteCartCoupon	removeCartCoupon	Remove one applied code from the cart
+POST	/cart/gift	createCartGift	setCartGift	Toggle luxury gift packaging (and an optional note)
+POST	/cart/lines	createCartLine	addCartLine	Add a one-of-one piece to the cart
+DELETE	/cart/lines/{productId}	deleteCartLine	removeCartLine	Remove a piece from the cart
+POST	/cart/reserve	reserveCart	reserveCart	Reserve every piece in the cart for the hold window (all-or-nothing)
+POST	/cases/track	createCaseTrack	trackCase	Track a case publicly by tracking code + email (when the type allows it)
+GET	/catalog/brands	listCatalogBrands	listCatalogBrands	List published brands (paginated)
+GET	/catalog/brands/{slug}	getCatalogBrand	getCatalogBrand	Get a brand and its products (paginated)
+GET	/catalog/collections	listCatalogCollections	listCatalogCollections	List published collections (paginated)
+GET	/catalog/collections/{slug}	getCatalogCollection	getCatalogCollection	Get a collection and its member products (paginated)
+GET	/catalog/facets	listCatalogFacets	listCatalogFacets	Filter facets (available brands/colors/… with counts) for the current filter set
+GET	/catalog/products	listCatalogProducts	listCatalogProducts	List published products (filter, sort, search, paginate)
+GET	/catalog/products/{slug}	getCatalogProduct	getCatalogProduct	Get a single published product (full detail, references resolved)
+POST	/checkout/	createCheckout	placeOrder	Create an order from the current cart
+POST	/checkout/pay-link	createCheckoutPayLink	payOrderByLink	Pay an order from a link an operator sent
+GET	/checkout/payment-methods	listCheckoutPaymentMethods	listCheckoutPaymentMethods	The enabled payment methods for a currency (T29.25)
+GET	/checkout/return/{providerKey}	getCheckoutReturn	returnFromPaymentGateway	Return from a redirect payment gateway (T62.4)
+POST	/checkout/{orderId}/offline-payment	createCheckoutOfflinePayment	startOfflinePayment	Start an offline (bank transfer) payment for an order (T29.25)
+POST	/checkout/{orderId}/offline-payment/receipt	createOfflinePaymentReceipt	submitOfflinePaymentReceipt	Submit an offline payment receipt for an order (T29.25)
+POST	/checkout/{orderId}/offline-payment/receipt/upload	uploadOfflinePaymentReceipt	uploadOfflinePaymentReceipt	Upload the receipt for this order's offline payment (#1091)
+POST	/checkout/{orderId}/pay	createCheckoutPay	payOrder	Start (or resume) Stripe payment for an order
+GET	/collections/{key}	getCollection	getCuratedCollection	Get a curated collection's visible members, in editorial order
+GET	/config/	listConfig	getPublicConfig	Public white-label config: enabled features + branding theme + settings
+GET	/content/singletons/{key}	getContentSingleton	getContentSingleton	Get a singleton's published content (e.g. header, footer)
+GET	/content/{typeKey}	getContent	listContentEntries	List a content type's published entries (paginated)
+GET	/content/{typeKey}/by-url/{urlEncode}	getContentByUrl	getContentEntryByUrl	Get a published entry by its public url-key (locale-negotiated)
+GET	/content/{typeKey}/filters	listContentFilters	listContentFilters	The filters this list supports, and their parameter schemas
+GET	/content/{typeKey}/specs/compare	compareContentSpec	compareContentSpecs	Compare several entries' spec sheets (matrix, optional diff flags)
+GET	/content/{typeKey}/{slug}	getContent	getContentEntry	Get a published entry by type and slug (with resolved blocks & references)
+POST	/content/{typeKey}/{slug}/albums/{fieldKey}/lead	createAlbumLead	submitAlbumLead	Submit a lead-gated album's form to receive a one-time download link (M18)
+GET	/content/{typeKey}/{slug}/albums/{fieldKey}/{index}/download	downloadContentAlbum	downloadAlbumItem	Download an album item (access-gated: public | members | lead)
+GET	/content/{typeKey}/{slug}/breadcrumb	listContentBreadcrumb	getContentBreadcrumb	Resolve an entry's breadcrumb trail (default parent, or a `via` path)
+GET	/content/{typeKey}/{slug}/case-form	listContentCaseForm	getContentCaseForm	Get a case type's dynamic form + statuses + required-doc checklist
+GET	/content/{typeKey}/{slug}/comments	listContentComments	listContentComments	List approved comments on an entry (threaded, paginated)
+POST	/content/{typeKey}/{slug}/comments	createContentComment	postContentComment	Post a comment on an entry (matrix-validated; threaded via parentId)
+POST	/content/{typeKey}/{slug}/depth	createContentDepth	reportReadDepth	Report how far this read got
+GET	/content/{typeKey}/{slug}/page	listContentPage	getContentPage	Compose a full page in one request: entry (inherited) + breadcrumbs + reverse relations
+GET	/content/{typeKey}/{slug}/preview	previewContent	previewContentPage	Preview a draft entry's composed page (token-gated, uncached)
+POST	/content/{typeKey}/{slug}/react	reactContent	reactToContent	Set or clear my reaction on an entry
+GET	/content/{typeKey}/{slug}/related	listContentRelated	listRelatedContent	Entries the people who saved this also saved
+GET	/content/{typeKey}/{slug}/reverse/{relationKey}	getContentReverse	listContentReverseReferences	List the published entries that reference this one via a declared reverse relation
+GET	/content/{typeKey}/{slug}/reviews	listContentReviews	listContentReviews	List approved reviews on an entry + the rating aggregate
+POST	/content/{typeKey}/{slug}/reviews	createContentReview	postContentReview	Post a review (rating + text) on an entry — one per user
+GET	/content/{typeKey}/{slug}/specs	listContentSpecs	getContentSpecs	Get an entry's technical specification sheet (published, minus disabled)
+POST	/content/{typeKey}/{slug}/ugc-attachment	createContentUgcAttachment	uploadUgcAttachment	Upload a private attachment for a UGC post (multipart)
+GET	/content/{typeKey}/{slug}/ugc-form	listContentUgcForm	getContentUgcForm	Get an entry's UGC form: resolved field matrix + rating + prefill + posting rights
+GET	/forms/{slug}	getForm	getPublicForm	Get a published form definition by slug
+POST	/forms/{slug}/submissions	createFormSubmission	submitForm	Submit a form (guest or logged-in)
+POST	/forms/{slug}/upload/{fieldKey}	createFormUpload	uploadFormFile	Upload a file for a form FILE field (step one of a two-step submit)
+GET	/health	listHealth	getHealth	Liveness check
+GET	/health/ready	listHealthReady	getReadiness	Readiness check (database + Redis)
+GET	/inventory/verify/{serial}	getInventoryVerify	verifySerial	Verify a serial
+POST	/inventory/waitlist	createInventoryWaitlist	joinWaitlist	Ask to be told when a product is back
+GET	/inventory/waitlist/unsubscribe/{token}	getWaitlistUnsubscribe	leaveWaitlist	Stop waiting for a product
+POST	/inventory/warranty/register	createWarrantyRegister	registerWarranty	Register a warranty
+GET	/me/addresses/	listMyAddresses	listMyAddresses	List the user's saved addresses
+POST	/me/addresses/	createMyAddress	createMyAddress	Add a saved address (first one becomes the default)
+DELETE	/me/addresses/{id}	deleteMyAddress	deleteMyAddress	Delete a saved address
+PATCH	/me/addresses/{id}	updateMyAddress	updateMyAddress	Update a saved address
+POST	/me/addresses/{id}/default	createMyAddressDefault	makeMyAddressDefault	Make an address the default
+GET	/me/cases/	listMyCases	listMyCases	List my cases
+POST	/me/cases/	createMyCase	openMyCase	Open a case for a case-enabled entry
+GET	/me/cases/{id}	getMyCase	getMyCase	Get one of my cases (with timeline + document summary)
+PATCH	/me/cases/{id}	updateMyCase	updateMyCase	Edit a not-yet-submitted case's data
+GET	/me/cases/{id}/documents	listMyCaseDocuments	listMyCaseDocuments	List my case's documents + the required-doc checklist
+POST	/me/cases/{id}/documents	createMyCaseDocument	uploadMyCaseDocument	Upload a document to my case (multipart; ?type=identity|…)
+DELETE	/me/cases/{id}/documents/{docId}	deleteMyCaseDocument	deleteMyCaseDocument	Delete an own, still-pending document
+GET	/me/cases/{id}/documents/{docId}/download	downloadMyCaseDocument	downloadMyCaseDocument	Download a case document by redeeming a single-use token (forced-attachment)
+POST	/me/cases/{id}/documents/{docId}/download-token	downloadTokenMyCaseDocument	createMyCaseDocumentDownloadToken	Mint a short-lived, single-use, IP-bound download token
+POST	/me/cases/{id}/submit	submitMyCase	submitMyCase	Submit a case
+GET	/me/dashboard	listMyDashboard	getMyDashboard	One-call dashboard bootstrap (latest case, feed, saved, completion, announcements, FAQ)
+GET	/me/data-export	listMyDataExport	getMyDataExport	Where your most recent data-export request has got to
+POST	/me/data-export	createMyDataExport	requestMyDataExport	Ask for a copy of the data this instance holds about you
+GET	/me/data-export/{token}/download	downloadMyDataExport	downloadMyDataExport	Collect a prepared data export, once
+GET	/me/downloads	listMyDownloads	listMyDownloads	The files this account has bought
+POST	/me/downloads/{id}/link	linkMyDownload	createMyDownloadLink	Mint a fresh download link for a file this account owns
+GET	/me/inbox	listMyInbox	listMyInbox	List my in-app notifications
+POST	/me/inbox/read-all	createMyInboxReadAll	markAllMyInboxRead	Mark every unread notification read (idempotent)
+GET	/me/inbox/unread-count	listMyInboxUnreadCount	getMyInboxUnreadCount	How many of my notifications are unread
+POST	/me/inbox/{id}/read	createMyInboxRead	markMyInboxItemRead	Mark one notification read (idempotent)
+GET	/me/memberships	listMyMemberships	listMyMemberships	The memberships this account holds
+GET	/me/memberships/{id}	getMyMembership	getMyMembership	One membership this account holds
+POST	/me/memberships/{id}/auto-renew	createMyMembershipAutoRenew	setMyMembershipAutoRenew	Turn automatic renewal on or off
+GET	/me/memberships/{id}/next-charge	listMyMembershipNextCharge	getMyMembershipNextCharge	What this membership will next be charged, and on which card
+GET	/me/notification-preferences	listMyNotificationPreferences	listMyNotificationPreferences	Every notification group, its channels, and what this person chose
+PATCH	/me/notification-preferences	updateMyNotificationPreference	updateMyNotificationPreferences	Set one or more group/channel switches (a mandatory group is refused)
+GET	/me/notifications	listMyNotifications	listMyNotifications	List my in-app notifications (+ unread count)
+POST	/me/notifications/read	createMyNotificationRead	markMyNotificationsRead	Mark some (or all) notifications read
+GET	/me/onboarding	listMyOnboarding	getMyOnboarding	The first-run tour, localised, with this account's progress
+POST	/me/onboarding/complete	completeMyOnboarding	completeMyOnboarding	Record an onboarding step as complete
+GET	/me/orders/	listMyOrders	listMyOrders	List my orders (newest first)
+GET	/me/orders/{id}	getMyOrder	getMyOrder	Get one of my orders
+POST	/me/orders/{id}/cancel	cancelMyOrder	cancelMyOrder	Cancel one of my orders (guarded, pre-dispatch only)
+GET	/me/orders/{id}/claims	listMyOrderClaims	listMyOrderClaims	The returns I raised against this order
+POST	/me/orders/{id}/claims	createMyOrderClaim	raiseMyOrderClaim	Raise a return against specific lines of an order
+POST	/me/orders/{id}/claims/evidence	createMyClaimEvidence	uploadMyOrderClaimEvidence	Upload one evidence file against an order, to cite when raising a return
+GET	/me/orders/{id}/documents	listMyOrderDocuments	listMyOrderDocuments	The fiscal documents issued for one of my orders
+GET	/me/orders/{id}/documents/{documentId}/pdf	listMyOrderDocumentPdf	downloadMyOrderDocumentPdf	Download one of my order's fiscal documents as a PDF
+GET	/me/orders/{id}/invoice	listMyOrderInvoice	getMyOrderInvoice	Get the invoice data for one of my paid orders
+GET	/me/orders/{id}/tracker	listMyOrderTracker	getMyOrderTracker	What has happened to one of my orders, in order
+POST	/me/orders/{id}/withdraw	withdrawMyOrder	withdrawMyOrder	Request a 14-day right-of-withdrawal on a delivered order
+GET	/me/organizations	listMyOrganizations	listMyOrganizations	The organizations this account belongs to
+POST	/me/organizations/invitations/{token}/accept	acceptMyOrganizationInvitation	acceptMyOrganizationInvitation	Accept an invitation to join an organization
+GET	/me/payment-cards	listMyPaymentCards	listMyPaymentCards	The cards this account has authorised for automatic renewal
+POST	/me/payment-cards	createMyPaymentCard	storeMyPaymentCard	Finish storing a card, optionally replacing another
+POST	/me/payment-cards/setup	createMyPaymentCardSetup	beginMyPaymentCardSetup	Begin storing a card for automatic renewal
+DELETE	/me/payment-cards/{id}	deleteMyPaymentCard	deleteMyPaymentCard	Stop us charging this card
+GET	/me/phones/	listMyPhones	listMyPhones	List the user's contact numbers
+POST	/me/phones/	createMyPhone	createMyPhone	Add a contact number (the first one becomes the primary)
+DELETE	/me/phones/{id}	deleteMyPhone	deleteMyPhone	Delete a contact number (any address naming it keeps its other details)
+PATCH	/me/phones/{id}	updateMyPhone	updateMyPhone	Update a contact number
+POST	/me/phones/{id}/primary	createMyPhonePrimary	makeMyPhonePrimary	Make a contact number the primary one
+GET	/me/preferences	listMyPreferences	listMyPreferences	List the authenticated user's preferences and what they mean
+PATCH	/me/preferences	updateMyPreference	updateMyPreferences	Set one or more preferences (unregistered keys are refused)
+GET	/me/profile	listMyProfile	getMyProfile	Get the authenticated user's profile
+PATCH	/me/profile	updateMyProfile	updateMyProfile	Update the authenticated user's profile (email is immutable)
+GET	/me/profile-completion	listMyProfileCompletion	getMyProfileCompletion	My profile-completion percentage
+GET	/me/profile-fields	listMyProfileFields	listMyProfileFields	The profile fields this account is asked, and which are required
+DELETE	/me/profile/email	deleteMyProfileEmail	cancelMyEmailChange	Cancel a pending email change
+POST	/me/profile/email	createMyProfileEmail	requestMyEmailChange	Request a change of the account's email address (two-phase)
+DELETE	/me/profile/phone	deleteMyProfilePhone	cancelMyPhoneChange	Cancel a pending phone change
+POST	/me/profile/phone/confirm	confirmMyProfilePhone	confirmMyPhoneChange	Confirm a pending phone change with the code sent to the new number
+GET	/me/profile/public	listMyProfilePublic	getMyPublicProfile	Get my public profile (null if I haven't opted in)
+PUT	/me/profile/public	setMyProfilePublic	setMyPublicProfile	Create / update my public profile (re-enters moderation)
+GET	/me/push-devices	listMyPushDevices	listMyPushDevices	The browsers registered to receive my push notifications
+POST	/me/push-devices	createMyPushDevice	registerMyPushDevice	Register this browser for push notifications
+DELETE	/me/push-devices/{id}	deleteMyPushDevice	deleteMyPushDevice	Stop pushing to this browser
+GET	/me/returns/reasons	listMyReturnReasons	listMyReturnReasons	The reasons a return may be raised under
+GET	/me/returns/{id}	getMyReturn	getMyReturn	One of my returns
+POST	/me/returns/{id}/cancel	cancelMyReturn	cancelMyReturn	Withdraw a return I raised
+GET	/me/saved-articles	listMySavedArticles	listMySavedArticles	List my saved articles
+POST	/me/saved-articles	createMySavedArticle	saveMyArticle	Save an article (idempotent)
+DELETE	/me/saved-articles/{entryId}	deleteMySavedArticle	deleteMySavedArticle	Remove a saved article
+GET	/me/saved-searches/	listMySavedSearches	listMySavedSearches	My saved searches
+POST	/me/saved-searches/	createMySavedSearch	createMySavedSearch	Keep a search
+DELETE	/me/saved-searches/{id}	deleteMySavedSearch	deleteMySavedSearch	Forget a saved search
+GET	/me/saved-searches/{id}/run	runMySavedSearch	runMySavedSearch	Run a saved search
+GET	/me/security/2fa	listMySecurity2fa	getMyTwoFactorStatus	Get the caller's 2FA status
+POST	/me/security/2fa/disable	disableMySecurity2fa	disableMyTwoFactor	Disable 2FA (requires a valid factor)
+POST	/me/security/2fa/enable	enableMySecurity2fa	enableMyTwoFactor	Enable 2FA by verifying a code against the pending secret
+POST	/me/security/2fa/recovery-codes/regenerate	regenerateMy2faRecoveryCode	regenerateMyRecoveryCodes	Replace the recovery-code set (requires a valid factor)
+POST	/me/security/2fa/setup	createMy2faSetup	beginMyTwoFactorSetup	Begin 2FA enrolment — returns a new secret + otpauth URI (not yet enabled)
+GET	/me/security/activity	listMySecurityActivity	listMySecurityActivity	What happened to this account: sign-ins, failures and security changes
+GET	/me/security/login-history	listMySecurityLoginHistory	listMyLoginHistory	The caller's own recent sign-in attempts (successes + failures)
+GET	/me/security/sessions	listMySecuritySessions	listMySessions	The caller's active sessions (devices)
+POST	/me/security/sessions/revoke-others	revokeOthersMySecuritySession	revokeMyOtherSessions	Revoke every session except the current one
+DELETE	/me/security/sessions/{id}	deleteMySecuritySession	revokeMySession	Revoke one of the caller's own sessions
+POST	/me/security/step-up	createMySecurityStepUp	stepUpMySession	Re-authenticate to unlock sensitive actions (step-up)
+GET	/me/security/trusted-devices	listMySecurityTrustedDevices	listMyTrustedDevices	List the caller's trusted (remembered) devices
+POST	/me/security/trusted-devices/revoke-all	revokeAllMySecurityTrustedDevice	revokeAllMyTrustedDevices	Revoke every trusted device
+DELETE	/me/security/trusted-devices/{id}	deleteMySecurityTrustedDevice	revokeMyTrustedDevice	Revoke one trusted device (forces 2FA again on it)
+GET	/me/security/webauthn	listMySecurityWebauthn	listMyPasskeys	List the caller's registered passkeys
+POST	/me/security/webauthn/register/options	createMyRegisterOption	beginMyPasskeyRegistration	Begin passkey enrolment — returns creation options + a challenge token
+POST	/me/security/webauthn/register/verify	verifyMyWebauthnRegister	finishMyPasskeyRegistration	Finish passkey enrolment by verifying the attestation
+DELETE	/me/security/webauthn/{id}	deleteMySecurityWebauthn	deleteMyPasskey	Remove one of the caller's passkeys
+GET	/me/tax-profile/	listMyTaxProfile	getMyTaxProfile	Read my tax details
+PUT	/me/tax-profile/	setMyTaxProfile	setMyTaxProfile	Set my business details and VAT number
+GET	/me/ugc/	listMyUgc	listMyUgcPosts	List my reviews & comments (any status)
+DELETE	/me/ugc/{id}	deleteMyUgc	deleteMyUgcPost	Delete my post
+PATCH	/me/ugc/{id}	updateMyUgc	updateMyUgcPost	Edit my post (only while pending + within the edit window)
+GET	/me/wallets/	listMyWallets	listMyWallets	List the customer's wallets with balances
+GET	/me/wallets/{id}	getMyWallet	getMyWallet	One wallet with its recent transactions
+POST	/me/wallets/{id}/deposits	createMyWalletDeposit	depositToMyWallet	Start a top-up (deposit) for one of the customer's wallets
+POST	/me/wallets/{id}/transfers	createMyWalletTransfer	transferFromMyWallet	Move funds to another of the customer's wallets (transfer or convert)
+POST	/media/uploads/local	createUploadLocal	receiveLocalUpload	Receive a direct upload on an instance that stores media in-process
+GET	/media/{assetId}	getMedia	streamMedia	Stream a media asset or one of its variants
+GET	/media/{assetId}/{variant}	getMedia	streamMediaVariant	Stream a media asset or one of its variants
+GET	/membership/plans	listMembershipPlans	listPublicMembershipPlans	The membership plans a customer may buy
+GET	/menus/	listMenus	listPublicMenus	Get several menus by slug (e.g. header + footer) in one call
+GET	/menus/{slug}	getMenus	getPublicMenu	Get one menu (assembled active tree) by slug
+GET	/newsletter/confirm/{token}	getNewsletterConfirm	confirmNewsletterSubscription	Confirm a double-opt-in subscription (redirects to the storefront)
+POST	/newsletter/subscribe	subscribeNewsletter	subscribeNewsletter	Subscribe an email to the newsletter (double opt-in for new emails)
+GET	/newsletter/unsubscribe/{token}	getNewsletterUnsubscribe	unsubscribeNewsletter	One-click unsubscribe (GDPR); redirects to the storefront
+GET	/notifications/track/click/{token}	getTrackClick	trackNotificationClick	Click redirector (resolves only to the destination stored with the message)
+GET	/notifications/track/open/{token}	getTrackOpen	trackNotificationOpen	Open-tracking pixel (returns a 1×1 GIF for any token)
+POST	/orders/lookup	lookupOrder	lookupOrder	Look up an order's status by number + email (guest)
+GET	/profiles/{handle}	getProfile	getPublicProfile	A public profile + a page of the user's approved UGC
+GET	/reference/countries	listReferenceCountries	listCountries	List all countries (ISO 3166-1, with the EU flag)
+GET	/reference/countries/{code}/provinces	listReferenceCountryProvinces	listCountryProvinces	List a country's subdivisions (ISO 3166-2)
+GET	/s/{key}	get	followShortLink	Follow a short link
+GET	/search/	search	searchContent	Search content entries + taxonomy terms (ranked, with snippets)
+GET	/seo/canonical	listSeoCanonical	getSeoCanonical	The canonical URL for a path or an entry, with its locale alternates
+GET	/seo/robots	listSeoRobots	getSeoRobots	Robots rules + sitemap URL (from settings)
+GET	/seo/site	listSeoSite	getSeoSiteSchema	Site-wide JSON-LD (Organization + WebSite) from settings
+GET	/seo/sitemap	listSeoSitemap	getSitemapData	Sitemap data: every indexable published URL with lastmod
+GET	/seo/sitemap-{locale}-{index}.xml	listSeoSitemap{locale}{index}Xml	getSitemapShardXml	One shard of the sitemap
+GET	/seo/sitemap.html	listSeoSitemapHtml	getSitemapHtml	The human-readable sitemap
+GET	/seo/sitemap.xml	listSeoSitemapXml	getSitemapIndexXml	The sitemap index, referencing every shard
+GET	/settings/	listSettings	getPublicSettings	Get public site settings (grouped; logos as /media URLs)
+GET	/shipping/offers	listShippingOffers	listShippingOffers	Resolve shipping offers for a destination country
+GET	/taxonomies/{key}	getTaxonomy	getPublicTaxonomy	Get a taxonomy's active term tree (with facet counts)
+GET	/taxonomies/{key}/terms/{slug}	getTaxonomyTerm	getPublicTaxonomyTerm	Get a term page: breadcrumb + children + published entries
+POST	/ugc/{id}/react	reactUgc	reactToUgcPost	Like / dislike / clear my reaction on a post
+POST	/ugc/{id}/report	reportUgc	reportUgcPost	Report another user's post (one per reporter)
+POST	/webhooks/carrier/{providerKey}	createWebhookCarrier	receiveCarrierWebhook	Carrier tracking callback (signature-verified; no provider wired yet)
+POST	/webhooks/notifications/{providerKey}	createWebhookNotification	receiveNotificationWebhook	Notification delivery receipt callback (signature-verified)
+POST	/webhooks/payment/{providerKey}	createWebhookPayment	receivePaymentWebhook	Generic payment callback (signature-verified; confirms a transaction by ref)
+POST	/webhooks/stripe	createWebhookStripe	receiveStripeWebhook	Stripe payment webhook (signature-verified, idempotent)

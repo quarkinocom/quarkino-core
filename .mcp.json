@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "quarkino-core-knowledge": {
+      "command": "node",
+      "args": ["tools/project-mcp/server.mjs"]
+    }
+  }
+}

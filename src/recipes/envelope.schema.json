@@ -1,0 +1,414 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quarkino recipe, schema 1",
+  "description": "A recipe is data an instance applies through its own services: content types, entries, menus, forms, a shop's catalogue. It never carries code, SQL, a URL to fetch or a password. A step's kind is one the kernel or a module contributes; this is the kernel's envelope, and src/recipes/recipe.schema.json the envelope with the first-party kinds. What a schema cannot state, validateRecipe checks: step keys are unique, a step overrides only a recipe this one requires, a demonstration kind appears only in a demo recipe, and every {{\u2026}} is exactly {{inputs.<declared name>}}.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "version", "title", "steps"],
+  "properties": {
+    "$schema": {
+      "description": "Where an editor finds this schema. Not read by the instance.",
+      "type": "string",
+      "maxLength": 500
+    },
+    "schemaVersion": {
+      "description": "The recipe schema this recipe is written to. This instance reads 1.",
+      "const": 1
+    },
+    "id": {
+      "description": "The recipe's name, stable across its versions: what another recipe requires and an override names.",
+      "$ref": "#/$defs/recipeId"
+    },
+    "version": {
+      "description": "This recipe's own version, semver.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$",
+      "maxLength": 64
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "demo": {
+      "description": "Demonstration data. Only a demo recipe may create users, and applying one in production needs an explicit flag.",
+      "type": "boolean"
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "modules": {
+          "description": "Modules that must be enabled. A step of a disabled module blocks the recipe, unless the step is optional.",
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "maxLength": 60
+          }
+        },
+        "recipes": {
+          "description": "Recipes applied before this one. Their steps are what this recipe may override.",
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/recipeId"
+          }
+        }
+      }
+    },
+    "inputs": {
+      "description": "What the recipe asks whoever applies it, each with a default. Used as {{inputs.<name>}}.",
+      "type": "object",
+      "maxProperties": 50,
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]*$",
+        "maxLength": 60
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/input"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "$defs": {
+    "recipeId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,62}$"
+    },
+    "key": {
+      "description": "A machine name: lower-case letters, digits and underscores.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 80
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 120
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "placeholder": {
+      "description": "The whole value is an input: {{inputs.<name>}}. It takes the input's type.",
+      "type": "string",
+      "pattern": "^\\{\\{inputs\\.[a-z][a-zA-Z0-9]*\\}\\}$"
+    },
+    "country": {
+      "description": "An ISO 3166-1 alpha-2 country code, or an input.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
+      ]
+    },
+    "currency": {
+      "description": "An ISO 4217 currency code, or an input.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
+      ]
+    },
+    "locale": {
+      "description": "A locale code, or an input.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
+      ]
+    },
+    "percent": {
+      "description": "A percentage from 0 to 100, or an input.",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
+      ]
+    },
+    "amountMinor": {
+      "description": "An amount in the currency's minor units, or an input.",
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
+      ]
+    },
+    "object": {
+      "description": "Free-form data the service that writes it validates.",
+      "type": "object",
+      "maxProperties": 200
+    },
+    "input": {
+      "type": "object",
+      "required": ["type", "description", "default"],
+      "properties": {
+        "type": {
+          "enum": ["string", "enum", "integer", "boolean", "currency", "locale", "country"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "string"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "type": true,
+              "description": true,
+              "default": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "maxLength": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2000
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "enum"
+              }
+            }
+          },
+          "then": {
+            "required": ["values"],
+            "properties": {
+              "type": true,
+              "description": true,
+              "values": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 50,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "default": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "type": true,
+              "description": true,
+              "default": {
+                "type": "integer"
+              },
+              "minimum": {
+                "type": "integer"
+              },
+              "maximum": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "type": true,
+              "description": true,
+              "default": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "currency"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "type": true,
+              "description": true,
+              "default": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "locale"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "type": true,
+              "description": true,
+              "default": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "country"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "type": true,
+              "description": true,
+              "default": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "required": ["key", "kind", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "The step's name, unique in the recipe, stable across its versions: what the ledger records and an override names.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 80
+        },
+        "kind": {
+          "description": "What the step writes: a kind the kernel or a module this instance knows contributes. A recipe is data, and no kind runs code, SQL or a request.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "overrides": {
+          "description": "Replace a step of a required recipe: <recipe>#<step key>, with the same kind.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,62}#[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 150
+        },
+        "onConflict": {
+          "description": "What to do when a record with the step's natural key exists that this recipe did not create. The default is to stop.",
+          "enum": ["stop", "skip"]
+        },
+        "optional": {
+          "description": "Skip the step, and say so, when the module its kind belongs to is disabled or not installed, instead of blocking the recipe.",
+          "type": "boolean"
+        },
+        "when": {
+          "description": "Apply the step only when an input has this value, and report it skipped otherwise. The one condition a recipe has: equality with an input, never an expression.",
+          "type": "object",
+          "required": ["input", "equals"],
+          "additionalProperties": false,
+          "properties": {
+            "input": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$",
+              "maxLength": 40
+            },
+            "equals": {
+              "type": ["string", "integer", "boolean"]
+            }
+          }
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

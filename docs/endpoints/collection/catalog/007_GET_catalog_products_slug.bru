@@ -1,0 +1,20 @@
+meta {
+  name: Get a single published product (full detail, references resolved)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/catalog/products/:slug
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+}
+
+docs {
+  GET /catalog/products/{slug}
+  Tier: public-unauthenticated · Auth: public
+}

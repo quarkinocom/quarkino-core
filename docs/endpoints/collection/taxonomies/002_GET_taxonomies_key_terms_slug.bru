@@ -1,0 +1,21 @@
+meta {
+  name: Get a term page: breadcrumb + children + published entries
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/taxonomies/:key/terms/:slug
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+  slug: replace-me-slug
+}
+
+docs {
+  GET /taxonomies/{key}/terms/{slug}
+  Tier: public-unauthenticated · Auth: public
+}

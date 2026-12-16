@@ -1,0 +1,176 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "kind-round-trip",
+  "version": "1.0.0",
+  "title": "Every step kind, applied and taken back",
+  "description": "A test recipe for the kinds' contract (M76 D76.9): one step of every kind, needing nothing but an installed instance. Not a first-party recipe.",
+  "demo": true,
+  "requires": { "modules": ["content", "commerce", "engagement"] },
+  "steps": [
+    {
+      "key": "site-title",
+      "kind": "setting",
+      "data": { "key": "site_title", "value": "Round trip" }
+    },
+    { "key": "reviews-on", "kind": "feature", "data": { "key": "reviews", "enabled": true } },
+    {
+      "key": "field-headline",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "rt_headline",
+        "label": "Headline",
+        "type": "TEXT",
+        "maxLength": 120
+      }
+    },
+    {
+      "key": "field-topic",
+      "kind": "formField",
+      "data": {
+        "key": "rt_topic",
+        "label": "Topic",
+        "type": "SELECT",
+        "options": [
+          { "value": "sales", "label": "Sales" },
+          { "value": "support", "label": "Support" }
+        ]
+      }
+    },
+    {
+      "key": "type-page",
+      "kind": "contentType",
+      "data": {
+        "key": "rt_page",
+        "name": "Page",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [{ "field": "rt_headline", "required": true }],
+        "config": {
+          "ugc": {
+            "enabled": true,
+            "displayActive": true,
+            "moderation": "manual",
+            "rating": { "enabled": true, "scale": 5, "required": true },
+            "fields": { "name": "required", "email": "off", "text": "required" }
+          }
+        }
+      }
+    },
+    {
+      "key": "taxonomy-topics",
+      "kind": "taxonomy",
+      "data": { "key": "rt_topics", "name": "Topics", "contentTypes": ["rt_page"] }
+    },
+    {
+      "key": "term-news",
+      "kind": "term",
+      "data": { "taxonomy": "rt_topics", "slug": "news", "name": "News" }
+    },
+    {
+      "key": "page-home",
+      "kind": "entry",
+      "data": {
+        "type": "rt_page",
+        "slug": "home",
+        "title": "Home",
+        "status": "PUBLISHED",
+        "data": { "rt_headline": "Hello" },
+        "terms": ["rt_topics/news"]
+      }
+    },
+    {
+      "key": "menu-header",
+      "kind": "menu",
+      "data": {
+        "slug": "rt-header",
+        "name": "Header",
+        "items": [
+          { "label": "Home", "href": "/", "children": [{ "label": "News", "href": "/news" }] }
+        ]
+      }
+    },
+    {
+      "key": "form-contact",
+      "kind": "form",
+      "data": {
+        "slug": "rt-contact",
+        "title": "Contact us",
+        "status": "PUBLISHED",
+        "fields": [{ "field": "rt_topic", "required": true }]
+      }
+    },
+    {
+      "key": "spec-sheet",
+      "kind": "specForm",
+      "data": {
+        "key": "rt-specs",
+        "name": "Specs",
+        "groups": [
+          {
+            "name": "Size",
+            "keys": [{ "key": "volume", "label": "Volume", "type": "NUMBER", "unit": "ml" }]
+          }
+        ]
+      }
+    },
+    {
+      "key": "product-fields",
+      "kind": "productType",
+      "data": { "fields": [{ "field": "rt_headline" }] }
+    },
+    {
+      "key": "product-mug",
+      "kind": "product",
+      "data": {
+        "slug": "rt-mug",
+        "title": "A mug",
+        "status": "PUBLISHED",
+        "data": { "price_cents": 1200, "availability": "in_stock" },
+        "prices": [{ "currency": "EUR", "amountMinor": 1200 }]
+      }
+    },
+    {
+      "key": "method-courier",
+      "kind": "shippingMethod",
+      "data": { "key": "rt_courier", "title": "Courier", "deliveryType": "HOME_DELIVERY" }
+    },
+    {
+      "key": "zone-home",
+      "kind": "shippingZone",
+      "data": {
+        "name": "Round-trip home",
+        "countryCodes": ["DE"],
+        "rates": [{ "method": "rt_courier", "amountMinor": 500, "currency": "EUR" }]
+      }
+    },
+    {
+      "key": "tax-home",
+      "kind": "taxPreset",
+      "data": {
+        "zone": "rt_home",
+        "name": "Round-trip home",
+        "countryCodes": ["DE"],
+        "rates": [{ "class": "standard", "name": "VAT 19%", "percent": 19 }]
+      }
+    },
+    {
+      "key": "reviewer",
+      "kind": "user",
+      "data": { "email": "rt-reviewer@example.test", "firstName": "Ada", "lastName": "Reviewer" }
+    },
+    {
+      "key": "review-home",
+      "kind": "ugcPost",
+      "data": {
+        "entry": "rt_page/home",
+        "kind": "REVIEW",
+        "author": "rt-reviewer@example.test",
+        "rating": 5,
+        "body": "Clear and friendly.",
+        "status": "APPROVED"
+      }
+    }
+  ]
+}

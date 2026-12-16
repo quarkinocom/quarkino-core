@@ -1,0 +1,78 @@
+# Adding a language
+
+A language is catalogue files plus configuration. No code changes, and no build (M72 T72.6).
+
+The core ships English, the baseline every message is written in, and Persian. Each unit (the kernel
+and every module) carries its own messages in both. A language of your own lives in a directory
+you keep outside the code and name with `QUARKINO_LOCALES_DIR`.
+
+## The directory
+
+One folder per locale, named by its code: a lower-case language subtag, then any region or variant
+subtags (`de`, `pt-br`, `zh-hant`). Each folder holds the locale's metadata and one catalogue per
+unit it translates:
+
+```
+locales/
+  de/
+    locale.json       { "name": "German", "nativeName": "Deutsch", "direction": "ltr" }
+    kernel.json       { "user.not_found": "Benutzer nicht gefunden.", … }
+    content.json      the content module's messages
+    commerce.json     the commerce module's messages
+    engagement.json   the engagement module's messages
+```
+
+- **`locale.json`** declares a language no unit brings. It holds `name` (English), `nativeName` (the
+  language's own name) and `direction`, which is `ltr` or `rtl`. A folder for a language a unit
+  already brings (`fa`) has no `locale.json`, and may only translate a unit that does not ship that
+  language itself, such as a module from outside the core: every core unit ships `fa`.
+- **`<unit>.json`** is one unit's messages in this language: an object of message key to message.
+  Placeholders are written `{name}`, as in the English. A catalogue for a module this instance does
+  not run is skipped, not loaded.
+- The keys are the English catalogue's. Start from the unit's `en` files, under `src/i18n/messages/en/`
+  for the kernel and `src/modules/<id>/messages/en/` for a module. `test/fixtures/locales/` is a
+  small worked example.
+
+## What the boot refuses, and what it only says
+
+The API and the worker read the directory once, at start. Anything the directory holds that it
+cannot load stops the boot, and the message names the file. Every problem is listed at once:
+
+- a folder whose name is not a locale code, or a file where a folder should be;
+- a `locale.json` with a direction other than `ltr` or `rtl`, a missing name, a field a locale does
+  not have, or a `code` that is not its folder's;
+- a `locale.json` for a language a unit already brings (`fa`);
+- a catalogue for a unit the core does not have, a file that is not JSON, or a catalogue in a
+  language nobody declares;
+- a key in another unit's namespace. A key's namespace is the part before its first dot, and it
+  has one owner. `user.not_found` belongs in `kernel.json`, never in `commerce.json`;
+- a key whose message is blank or not a string.
+
+**A message a catalogue leaves out is not an error.** It answers in English, never as its key, and
+the boot logs a warning naming each unit and locale with gaps. To see every gap, run:
+
+```bash
+npm run locales:check -- /etc/quarkino/locales
+```
+
+It composes the directory with the modules `QUARKINO_MODULES` selects, exactly as the boot does,
+and lists each message not translated, and each key the English does not have (a typo translates
+nothing), by unit, locale and key. It exits non-zero while there is any, so a deploy can refuse an
+incomplete translation.
+
+## Turning it on
+
+1. Set `QUARKINO_LOCALES_DIR` to the directory, for the API **and** the worker. The worker renders
+   notifications, and both must carry the same value.
+2. Restart both. A changed directory also needs a restart.
+3. Enable the language in the `locales` settings group (`i18n_active_locales`), as you would enable
+   Persian. Once it is enabled, `?locale=de` and `Accept-Language: de` are answered in it.
+4. To make it the default, run the reference sync first (`npm run data:sync`; `quarkino upgrade`
+   from M74). The default-locale settings offer every known language after it.
+
+## Limits
+
+- **A directory adds; it does not override.** Replacing one of the core's English or Persian
+  messages is refused as a second catalogue for that unit and locale.
+- The install's `site.defaultLocale` input, and a recipe's `locale` input, know the core's
+  languages only for now. The `quarkino` CLI (M74) composes the directory before it validates them.

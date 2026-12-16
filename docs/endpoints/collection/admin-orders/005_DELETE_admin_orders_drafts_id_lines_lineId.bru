@@ -1,0 +1,25 @@
+meta {
+  name: Take a line off a draft, releasing what it held
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/admin/orders/drafts/:id/lines/:lineId
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  lineId: replace-me-lineId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/orders/drafts/{id}/lines/{lineId}
+  Tier: authenticated-write · Auth: admin
+}

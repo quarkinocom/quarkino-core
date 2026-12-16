@@ -1,0 +1,28 @@
+meta {
+  name: Rename a column set, or change what is in it
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/admin/export-presets/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/export-presets/{id}
+  Tier: authenticated-write · Auth: admin
+}

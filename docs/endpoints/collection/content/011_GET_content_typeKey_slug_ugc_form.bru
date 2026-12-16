@@ -1,0 +1,21 @@
+meta {
+  name: Get an entry's UGC form: resolved field matrix + rating + prefill + posting rights
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug/ugc-form
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}/ugc-form
+  Tier: public-unauthenticated · Auth: public
+}

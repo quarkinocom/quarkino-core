@@ -1,0 +1,109 @@
+---
+id: GET /catalog/products
+auth: public
+feature: "—"
+test: test/endpoint/public/catalog.test.ts
+dependsOn:
+  - GET /catalog/facets
+settings: []
+i18n: n/a
+notes: "The highest-traffic surface in the product. A price follows the caller's session and can never be asked for."
+---
+
+# GET /catalog/products — scenarios
+
+- **Auth:** public
+- **Depends on:** `GET /catalog/facets`
+- **Test:** `test/endpoint/public/catalog.test.ts`
+
+## An empty shelf is an answer
+
+A filter combination matching nothing returns `200 { products: [], total: 0, page: 1, pageSize: 24 }`.
+Never a 404. A 404 would tell a storefront that the _filter_ was wrong, and the storefront would then
+show an error page for a perfectly ordinary "no black bags under two hundred euros" — which is the
+most common thing a shopper does.
+
+The paging metadata stays honest past the end of the results: page 99 of a one-product catalogue is
+an empty array with `total: 1`. The total is of the filtered set, not of the page, so a client can
+say "1 result, you are on page 99" rather than "0 results" when there is one.
+
+## The price follows the caller, and cannot be asked for
+
+The same product is a different number to a guest and to a member of a customer group with its own
+price list. The group is resolved **from the session** — `request.authUserId`, and nothing else.
+
+There is no `groupId`, `priceListId` or `customerGroup` parameter, and the query schema is closed, so
+an attempt to name one is a 400 rather than a silently ignored value. That is the difference between
+a rule and a habit: a caller cannot ask for somebody else's price because there is no way to spell
+the request, not because a check refuses it.
+
+`price.source` says which happened — `base` or `price_list` — so the two documented outcomes are
+distinguishable in the payload rather than only in the number. The scenarios assert the member's
+figure against the `EntryPrice` row rather than against a repeated literal: the number on the wire
+has to be the number in the table.
+
+## 🔴 What "unpublished" means here, and the fixture that looks like a leak
+
+A draft is absent from the list, from the facet counts, from its brand's page, and 404s on its own
+URL. Three surfaces, one rule, and the membership list is where a visibility filter is most often
+written once and forgotten.
+
+**Scheduling is `scheduledPublishAt` plus a sweep that flips `status` when the date falls due, not a
+`publishedAt > now` predicate that reads filter out.** That matters because the obvious fixture for a
+scheduled-visibility test — `status: "PUBLISHED"` with `publishedAt` set to tomorrow — is served in
+full: it appears in the list, is counted in the facets, is listed under its brand and answers 200 on
+detail.
+
+That looks exactly like an embargo leak and it is not one. Every public predicate in this codebase
+gates on `status`; `publishedAt` is not writable through any body schema; and `publishEntry` always
+stamps `new Date()`. The state is unreachable through the API, so what the fixture demonstrates is a
+property of a row only a test could write. The reasoning is in `_catalog-fixtures.ts` beside the
+factory, because the next person will reach for the same fixture.
+
+| #   | Given / When                                                                                            | Then                                                                                                                               | Class      |
+| --- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | two published products                                                                                  | 200; brand, price and availability on each card                                                                                    | happy      |
+| S2  | 🔴 three filter combinations matching nothing                                                           | 200 with an empty list and honest paging, never 404 — AC 1                                                                         | list       |
+| S3  | a page past the end                                                                                     | empty, and `total` still reports the filtered set                                                                                  | list       |
+| S4  | an unknown sort, `page=0`, `pageSize=101`, an unknown field                                             | 400 `REQUEST_VALIDATION`, each naming its field                                                                                    | validation |
+| S5  | an attribute filter, both price sorts, a price floor                                                    | exactly what each says                                                                                                             | list       |
+| S6  | 🔴 a draft beside a published sibling                                                                   | only the published one, and `total` is 1 — AC 4                                                                                    | happy      |
+| S7  | 🔴 a product scheduled for a future launch                                                              | absent, and the fixture is asserted to really be a scheduled row — AC 4                                                            | happy      |
+| S8  | 🔴 a guest and a price-list member reading the same product                                             | two prices, asserted against the `EntryPrice` row, with `source` distinguishing them — AC 3                                        | happy      |
+| S9  | 🔴 a caller naming a group or a price list in the query                                                 | 400 — the group cannot be asked for                                                                                                | validation |
+| S10 | any public card                                                                                         | no credentials, no `visibleToRoleIds`, no `scheduledPublishAt`                                                                     | pii        |
+| S30 | 🔴 a `grape` field no code names, marked `facet: true` on the product type                              | it filters (`attribute=grape:syrah`; two values of it widen) and is counted under `attributes` with its option labels — #1286 AC 1 | happy      |
+| S31 | `attribute` naming an unmarked field; the retired `color`, `material`, `condition`; `attribute=color`   | 400 each: the unknown field named, the retired parameters refused as unknown on both routes, the malformed one at `attribute.0`    | validation |
+| S32 | 🔒 the colour field given a read permission                                                             | not a filter (400) and not a facet, and the value appears nowhere in the facets                                                    | pii        |
+| V6  | a product whose variants are sold at two prices; one whose variants share a price; one without variants | the first card carries `priceRange` with the lowest and highest; the other two carry no such key                                   | `happy`    |
+| V7  | a page of products, with and without variants                                                           | the same number of reads: one for the page's variants and one for its prices, whatever the page holds                              | `happy`    |
+
+**Not applicable:** `round-trip` (read-only), `unauth` and `forbidden` (public by design — a session
+changes the price and never the visibility), `notfound` (takes no id; an empty filter is S2),
+`conflict`, `ownership` (nothing here belongs to a caller), `feature-gate`, `locale` (the catalogue
+is served in one locale on this route; per-locale content is `content-read`'s), `ratelimit` (app
+default).
+
+## A card's price range (M79 T79.6)
+
+A card states one price, the product's. Where a product's variants are sold at different prices the
+card also carries `priceRange`, in minor units of `price.currency`, so a storefront can say "from".
+The key is absent where there is one price. V6 and V7 are held by `test/endpoint/public/product-variants.test.ts`.
+
+## A variant option as a facet (M79 IDEA-79.1, #1346)
+
+A field may be both a variant option and a facet. A product sold by variant keeps an option's value
+on its variants, so it is matched, and counted, there: when **one** variant on sale and **in stock**
+has every chosen option. In stock, because this is the one place a card cannot say it: a product's
+own availability is the best of its variants, and reads `in_stock` while the size asked for is gone.
+A product without variants is matched on its own document, as on any facet field; one with variants
+never is, whatever an operator left in the field. A count is the list's total for that value, under
+whatever else is chosen. Held in `test/endpoint/public/product-variants.test.ts`.
+
+| #   | Given / When                                                               | Then                                                                   | Class |
+| --- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----- |
+| F1  | a shirt: S and L in stock, M with none; then L retired                     | `size:s` and `size:l` list it, `size:m` does not; retired, `size:l` no | happy |
+| F2  | a coat in black M and red L; `size:m` with `colour:red`                    | nothing: two options are one variant's                                 | happy |
+| F3  | a one-off whose document says M; a shirt whose document says M, M sold out | `size:m` lists the one-off alone                                       | happy |
+| F4  | the three together; the counts, alone and under `colour:red` and `size:l`  | each count equals the list's total for that value                      | happy |
+| F5  | a facet that is not an option, on a product with variants                  | read from the document, beside the option read from the variants       | happy |

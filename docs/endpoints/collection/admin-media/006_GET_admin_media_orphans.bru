@@ -1,0 +1,20 @@
+meta {
+  name: Assets no record references, older than the grace period
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/media/orphans
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/media/orphans
+  Tier: authenticated-read · Auth: admin
+}

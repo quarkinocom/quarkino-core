@@ -1,0 +1,19 @@
+/** English catalogue of the `chat_bots` module (M81 T81.16). */
+export const enChatBots: Readonly<Record<string, string>> = {
+  "chat_bots.channel.dialect": "Messenger (telegram or bale)",
+  "chat_bots.channel.token": "Bot token",
+  "chat_bots.channel.wallet_token": "Payment token (the bot's wallet token)",
+  "chat_bots.channel.webhook_secret": "Webhook secret (set by chat:webhook:set)",
+  "chat_bots.channel.webhook_url": "Webhook address (set by chat:webhook:set)",
+  "chat_bots.identity.telegram": "Telegram",
+  "chat_bots.identity.bale": "Bale",
+  "chat_bots.invoice.not_payable": "This invoice can no longer be paid. Please ask for a new one.",
+  "chat_bots.invoice.refund_unsupported":
+    "A payment taken by a messenger's invoice is not refunded from here. Return it from the wallet it was received in.",
+  "chat_bots.bots_are_the_instances":
+    "The bots belong to the instance. Act in its main organisation.",
+  "chat_bots.webhook.busy": "The webhook is being set by somebody else. Try again shortly.",
+  "chat_bots.webhook.not_configured": "The bot has no messenger or no token yet.",
+  "chat_bots.webhook.refused":
+    "The messenger did not accept the webhook (code {code}). Nothing was changed.",
+};

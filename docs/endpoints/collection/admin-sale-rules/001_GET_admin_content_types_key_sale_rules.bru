@@ -1,0 +1,24 @@
+meta {
+  name: Get a content type's sale-rule form and current values
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/content-types/:key/sale-rules
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/content-types/{key}/sale-rules
+  Tier: authenticated-read · Auth: admin
+}

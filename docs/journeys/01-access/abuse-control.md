@@ -1,0 +1,178 @@
+# Abuse control
+
+A security operator sees who is trying to get in, which address the system has already refused, blocks
+one by hand and lifts a block that hurts an innocent person.
+
+## Who, and what must be true first
+
+- An administrator with `security.list` to read and `security.edit` to block and lift; otherwise 403
+  `auth.you_do_not_have_permission_to`. The menu item is `system.security`.
+- Where the operator's second-step policy is `required`, the two writes also need a recent
+  [step-up](password-and-step-up.md).
+- Addresses are kept as a keyed hash, never as text. A range (CIDR) is kept as text, because somebody has
+  to read it back to lift it.
+
+## The map
+
+```mermaid
+flowchart TD
+  F["Failed sign-in, password or second step"] --> A["GET /admin/security/login-attempts"]
+  F --> C["Counter per address and action"]
+  C -->|"over the threshold"| B["Automatic block"]
+  B --> N["Notice to operations, at most every 15 minutes"]
+  N --> O["GET /admin/security/ip-blocks/overview"]
+  O --> L["GET /admin/security/ip-blocks"]
+  P["GET /admin/security/sensitive-actions"] -. "thresholds" .-> C
+  A -->|"operator decides"| M["POST /admin/security/ip-blocks"]
+  M --> G["Gate: 429, as a rate limit"]
+  L --> U["POST /admin/security/ip-blocks/{id}/lift"]
+  U --> L
+```
+
+## Journeys
+
+### J1. An operator is told of an attack and looks
+
+**Where they are.** The notice `security.ip_block.created`, or the security screen.
+
+1. `GET /admin/security/ip-blocks/overview`: `active`, `createdToday`, `createdThisWeek`,
+   `automaticThisWeek`, `manualThisWeek`, `weeklyDailyAverage`. Today against the average is the figure to
+   act on.
+2. `GET /admin/security/login-attempts`: newest first, filtered by `email` (what was typed), `success`,
+   `context` (`admin`, `customer`) and dates. Each row: reason, method, address, browser, signals.
+3. `GET /admin/security/sensitive-actions`: the actions the system counts, with threshold, window,
+   how long the first, second, third block is (15 minutes to 7 days), and `countersDegraded` when the
+   counters cannot be trusted.
+
+**Result.** They know whether it is one person who forgot a password or an attack.
+
+**If, and else.**
+
+| What is different                           | Answer                                   | What the person sees                              | Next                                             |
+| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------- | ------------------------------------------------ |
+| Nobody ever failed                          | 200, empty lists, zeros                  | "Quiet"                                           | Nothing                                          |
+| Reads only                                  | 403 on the writes                        | No block button                                   | Ask a colleague                                  |
+| No permission                               | 403 `auth.you_do_not_have_permission_to` | No menu item                                      | 03-governance                                    |
+| Page size or field out of bounds            | 400 `REQUEST_VALIDATION`                 | A screen's bug                                    | Fix                                              |
+| A row's address is wanted in the block list | not possible: the list has hashes        | Two screens that cannot be joined by eye          | Type the address into a block                    |
+| Sign-ins by code                            | not in the list                          | "Nobody signs in"                                 | [signing-in.md](signing-in.md#seen-as-a-product) |
+| `countersDegraded: true`                    | 200                                      | A warning: counts are too low                     | Look at the server                               |
+| Persian panel                               | 200                                      | Right to left; addresses and hashes left to right | Nothing                                          |
+
+**What else changes.** Nothing; reading is not audited.
+
+**Order and time.** Counters are by the hour, so a "60 minutes" window reaches back to the beginning of an
+hour and may hold up to two. Attempts older than `security_log_retention_days` are gone.
+
+**Can it be taken back.** Nothing to take back.
+
+### J2. An operator blocks an address or a range
+
+**Where they are.** Security screen, "block"; the address was copied from an attempt.
+
+1. They give exactly one of `address` or `cidr`, an `action` (`*` for all, the default), a `reason` (to
+   500 characters), an end (required) and a `note`. The screen repeats the address and says whom a range
+   could hit, the operator's own network first.
+2. `POST /admin/security/ip-blocks`. 201 with the block: hash or range, action, end, `offenceCount`,
+   author.
+3. The list shows it under "active".
+
+**Result.** For `*`, visitors from there without a session get 429 `RATE_LIMITED` with
+`Retry-After: 60`, the same answer as any rate limit, on every route.
+
+**If, and else.**
+
+| What is different                        | Answer                                                                                 | What the person sees                                              | Next                                               |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------- |
+| Both or neither                          | 422 `ip_block.target_exactly_one`                                                      | Boxes marked                                                      | Choose                                             |
+| Bad range                                | 422 `ip_block.cidr_invalid`                                                            | Marked                                                            | Fix                                                |
+| Bad address (`999.1.1.1`, a host name)   | 201, and it matches nothing (Found 4)                                                  | Believes it is blocked                                            | The screen must check the form itself              |
+| Unknown action                           | 422 `ip_block.action_unknown`                                                          | Marked                                                            | Choose from `sensitive-actions`                    |
+| An action other than `*`                 | 201, and nothing enforces it (Found 1)                                                 | Believes it is blocked                                            | Use `*`                                            |
+| Only spaces as reason                    | 422 `ip_block.reason_required`                                                         | Marked                                                            | Write it                                           |
+| End not a date, or past                  | 422 `ip_block.expiry_invalid`, `ip_block.expiry_in_past` (400 when the shape is wrong) | Marked                                                            | Fix; mind the time zone                            |
+| `0.0.0.0/0`                              | 201: accepted on purpose                                                               | Every visitor without a session is refused, the sign-in page too  | Lift it from an open session; with none open, wait |
+| The same address twice                   | 201, two blocks                                                                        | Two rows                                                          | Both must be lifted                                |
+| The operator's own address               | 201                                                                                    | They keep working (they hold a cookie), colleagues cannot sign in | Lift                                               |
+| Recent proof missing (policy `required`) | 403 `STEP_UP_REQUIRED`                                                                 | Dialog, form kept                                                 | Prove                                              |
+| Second click                             | 201, a second block                                                                    | Two rows                                                          | Button disabled                                    |
+| Lost network after the save              | unknown                                                                                | The screen reads the list by `createdAt`                          | Not send again blindly                             |
+
+**What else changes.** Audit `ip_block.create` (with the range, never the address). Nobody is notified of a
+manual block.
+
+**Order and time.** In this process at once; in other processes within ten seconds, because each holds a
+copy of the list. Ends by itself at its time.
+
+**Can it be taken back.** J3.
+
+### J3. A customer cannot get in, and an operator lifts a block
+
+**Where they are.** A customer complained: "too many requests", for hours.
+
+1. The operator asks for their public address. The list cannot be searched by it: `GET
+/admin/security/ip-blocks` filters by `active`, `action`, `createdByKind` and dates, so they go by time
+   and by range.
+2. `POST /admin/security/ip-blocks/{id}/lift` with `{ note }`. 200 with `liftedAt`, `liftedBy`.
+3. The list with `active=false` keeps the row.
+
+**Result.** The address is served again.
+
+**If, and else.**
+
+| What is different                            | Answer                         | What the person sees                            | Next                              |
+| -------------------------------------------- | ------------------------------ | ----------------------------------------------- | --------------------------------- |
+| Unknown id                                   | 404 `ip_block.not_found`       | Read the list again                             | Nothing                           |
+| Already lifted                               | 409 `ip_block.already_lifted`  | Who lifted it and when                          | Nothing                           |
+| Expired                                      | 200: it is marked lifted       | Harmless                                        | Nothing                           |
+| Two operators at once                        | 200 twice                      | The last one's name                             | Nothing                           |
+| A note                                       | replaces the note of the block | The first note is lost (audit keeps the reason) | Write both                        |
+| Another block covers the same address        | 200                            | Still refused                                   | Lift that one too                 |
+| The customer fails once more within the hour | a new automatic block, longer  | Blocked again (Found 3)                         | Wait out the window before trying |
+| The customer has a session                   | was never refused              | The complaint has another cause                 | Rate limits                       |
+| `note` over 1000 characters                  | 400 `REQUEST_VALIDATION`       | Marked                                          | Shorten                           |
+
+**What else changes.** Audit `ip_block.lift`. The customer is not told.
+
+**Order and time.** As J2: ten seconds elsewhere.
+
+**Can it be taken back.** Block again; `offenceCount` goes on counting.
+
+## Seen as a product
+
+1. **Found:** src/plugins/abuse-gate.ts:152. The gate enforces `*` only, and its comment says that other
+   blocks are enforced where the action happens, but `isBlocked` has no other caller. Automatic blocks
+   for password guessing (`auth.sign_in`) and reactions are written, announced to operations, shown as
+   active, and refuse nobody.
+2. **Found:** src/services/security/ip-block.service.ts:126-136. A `*` block comes only when the total
+   passes 60 and the single action does not pass its own threshold. Sign-in trips at 25, so guessing
+   passwords alone never earns one.
+3. **Found:** src/services/security/ip-block.service.ts:425 (`liftBlock`). The counters are not cleared, so
+   the next failure in the window blocks again for the next, longer time; the update is not conditional on
+   `liftedAt`, and a new note overwrites the old.
+4. **Found:** src/services/security/ip-block.service.ts:363 (`createManualBlock`). `cidr` is checked, `address` is not:
+   any text of 3 to 45 characters is hashed and stored.
+5. **Found:** src/plugins/abuse-gate.ts:113. A request with any `access_token=` cookie or `Bearer` text
+   passes the gate unread. The public doors verify neither, so one made-up header undoes a block.
+6. **Found:** src/services/security/sensitive-actions.ts declares eight actions, and only two are ever
+   counted (src/services/security/login-attempt.service.ts:74,
+   src/controllers/content/content-public.controller.ts:380). The screen shows thresholds for codes,
+   password reset, payment, uploads and forms that cannot trip.
+7. Both halves of J3 hurt: the customer is told "too many requests" by design, and the operator cannot
+   find the block by the customer's address. A search that hashes what is typed would keep the secrecy.
+   (checked in code)
+8. Open question: should a `/0`, or a range with the operator's own address, ask for a second press on the
+   server side? The scenario records it as accepted on purpose.
+9. `expiresAt` is compared with the server's clock and the screens may show a Persian calendar: the form
+   must send an instant, not a day. (checked in code)
+
+## Operations told here
+
+| Operation                                  | Journey | Scenario document                                                                                  |
+| ------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------- |
+| `GET /admin/security/login-attempts`       | J1      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_security_login-attempts.md)     |
+| `GET /admin/security/sensitive-actions`    | J1, J2  | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_security_sensitive-actions.md)  |
+| `GET /admin/security/ip-blocks/overview`   | J1      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_security_ip-blocks_overview.md) |
+| `GET /admin/security/ip-blocks`            | J2, J3  | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_security_ip-blocks.md)          |
+| `POST /admin/security/ip-blocks`           | J2      | [scenario](../../endpoints/scenarios/admin-observability/POST_admin_security_ip-blocks.md)         |
+| `POST /admin/security/ip-blocks/{id}/lift` | J3      | [scenario](../../endpoints/scenarios/admin-observability/POST_admin_security_ip-blocks_id_lift.md) |

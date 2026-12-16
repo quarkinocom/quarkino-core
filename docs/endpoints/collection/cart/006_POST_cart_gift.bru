@@ -1,0 +1,20 @@
+meta {
+  name: Toggle gift packaging (and an optional note)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/cart/gift
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /cart/gift
+  Tier: public-unauthenticated · Auth: public
+}

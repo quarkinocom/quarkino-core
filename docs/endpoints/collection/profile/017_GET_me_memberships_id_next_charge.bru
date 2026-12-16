@@ -1,0 +1,24 @@
+meta {
+  name: What this membership will next be charged, and on which card
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/me/memberships/:id/next-charge
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/memberships/{id}/next-charge
+  Tier: authenticated-read · Auth: user
+}

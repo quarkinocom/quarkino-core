@@ -1,0 +1,165 @@
+[
+  {
+    "title": "IDEA-TAX.1 — Automatic tax-rate feed (Avalara/TaxJar-style provider)",
+    "type": "idea",
+    "areas": ["tax"],
+    "effort": "L",
+    "priority": "low",
+    "milestone": "Backlog & Tech-Debt",
+    "personas": ["finance", "security"],
+    "body": "## The idea\n\nAn optional provider that fetches tax rates from an external service instead of the operator authoring every rate by hand.\n\n## Why it is worth doing\n\nRates change and vary by jurisdiction; a feed removes manual upkeep for shops that sell across many regions.\n\n## Evidence\n\n**Refs:** M29 tax subsystem (T29.6–T29.8). Recorded under \"Deferred (out of scope)\" in the M29 doc: the provider port for rates exists; rates stay admin-authored for now.\n\n## Sketch of the approach\n\nA rate-provider port (mirroring the exchange-rate provider) with a default `manual` provider and an optional HTTP one; a scheduled refresh; admin override always wins.\n\n## What it depends on\n\nThe tax data model + effective-dated rates (done). Provider port design mirrors T29.5's exchange-rate provider.\n\n## Cost of not doing it\n\nNothing yet — operators author rates, which is correct and auditable for the current shops.\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [ ] Declined — reason:"
+  },
+  {
+    "title": "IDEA-TAX.2 — IP geolocation for digital place-of-supply evidence",
+    "type": "idea",
+    "areas": ["tax"],
+    "effort": "S",
+    "priority": "low",
+    "milestone": "Backlog & Tech-Debt",
+    "personas": ["finance", "security"],
+    "body": "## The idea\n\nResolve the customer's country from their IP as one of the two pieces of evidence a digital sale needs for place-of-supply, instead of relying only on billing/declared country.\n\n## Why it is worth doing\n\nEU digital VAT wants two non-contradictory pieces of location evidence. The engine already *accepts* the evidence; the IP lookup itself is the caller's/edge's job.\n\n## Evidence\n\n**Refs:** T29.8 (place of supply, digital evidence). Recorded under \"Deferred (out of scope)\" in the M29 doc.\n\n## Sketch of the approach\n\nAn edge/proxy or a GeoIP lookup feeds `ipCountry` into the existing `evidence` input. No tax-engine change.\n\n## What it depends on\n\nThe digital-evidence path (done). A GeoIP source (edge header or a library/service).\n\n## Cost of not doing it\n\nBilling-country evidence still works; a second corroborating signal is missing for strict EU digital-VAT audits.\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [ ] Declined — reason:"
+  },
+  {
+    "title": "IDEA-B2B.1 — Organizational / B2B multi-buyer orders",
+    "type": "idea",
+    "areas": ["commerce"],
+    "effort": "XL",
+    "priority": "low",
+    "milestone": "Backlog & Tech-Debt",
+    "flags": ["out-of-scope"],
+    "personas": ["product"],
+    "body": "## The idea\n\nB2B ordering where an organization (not a single user) owns orders, with multiple buyers, seats and shared billing — Quark's \"organizational sale\" panel.\n\n## Why it is worth doing\n\nUnlocks selling to companies rather than individuals.\n\n## Evidence\n\n**Refs:** M29 panel-set mapping (Quark panel 15). Explicitly recorded as **out of scope for the first client deliveries**; the sale-rule panel registry makes it a later drop-in.\n\n## Sketch of the approach\n\nAn `Organization` owner type (the wallet + workflow are already owner-agnostic), org membership, and an org panel in the sale-rule registry.\n\n## What it depends on\n\nA first-class organization model (none today; owner = USER).\n\n## Cost of not doing it\n\nNothing for the current product scope.\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [x] Out of scope for now — a drop-in via the panel registry when a B2B need appears."
+  },
+  {
+    "title": "IDEA-RMA.1 — Claims / returns (RMA)",
+    "type": "idea",
+    "areas": ["cart-checkout"],
+    "effort": "L",
+    "priority": "low",
+    "milestone": "Backlog & Tech-Debt",
+    "flags": ["out-of-scope"],
+    "personas": ["product"],
+    "body": "## The idea\n\nA returns / claims (RMA) flow: a customer requests a return, an operator approves/rejects, and the order + refund reflect it.\n\n## Evidence\n\n**Refs:** M29 panel-set mapping (Quark panel 15) — recorded as out of scope. The data-driven order workflow (T29.13) + refund effects make it a natural later addition (new states/transitions + effects).\n\n## What it depends on\n\nThe order workflow engine (done). New states/transitions + a claim record.\n\n## Cost of not doing it\n\nReturns are handled manually via cancellation + refund today.\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [x] Out of scope for now — drop-in via the workflow engine when needed."
+  },
+  {
+    "title": "IDEA-ORD.1 — Pre-orders",
+    "type": "idea",
+    "areas": ["cart-checkout"],
+    "effort": "M",
+    "priority": "low",
+    "milestone": "Backlog & Tech-Debt",
+    "flags": ["out-of-scope"],
+    "personas": ["product"],
+    "body": "## The idea\n\nAllow buying a product before it is in stock / released, with a distinct pre-order state and fulfillment-when-available.\n\n## Evidence\n\n**Refs:** M29 panel-set mapping (Quark panel 15) — out of scope. Fits the workflow engine + inventory transitions.\n\n## What it depends on\n\nOrder workflow (done) + inventory/availability rules (done).\n\n## Cost of not doing it\n\nNothing for the current catalog.\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [x] Out of scope for now."
+  },
+  {
+    "title": "Rewrite the README to be project-specific",
+    "type": "docs",
+    "areas": ["dx"],
+    "effort": "S",
+    "priority": "low",
+    "milestone": "Backlog & Tech-Debt",
+    "body": "## What\n\nReplace the leftover GitLab/boilerplate sections of `README.md` with a project-specific overview: what the backend is (standalone CMS + e-commerce), how to run it (Node 22, Postgres/Redis, `npm run dev` / `npm run worker`), the test/gate commands, and pointers to `docs/` + the MCP knowledge server.\n\n## Why now\n\nThe README is the first thing a new contributor (or the admin-panel session) reads; it currently misrepresents the project.\n\n## Scope\n\n- [ ] Overview + architecture (two-process model: API + worker)\n- [ ] Setup + run + test/gate commands\n- [ ] Links to docs/, OpenAPI /docs, docs/ISSUES.md, the skills\n\n## Out of scope\n\nDeep per-module docs (they live in `docs/`).\n\n## Definition of Done\n\n- [ ] README reads true and is useful to a first-time contributor\n- [ ] No AI trace"
+  },
+  {
+    "title": "Commerce mega HTTP capstone e2e (catalog→cart→checkout→refund + rules-changed invariant)",
+    "type": "chore",
+    "areas": ["testing-perf", "commerce"],
+    "effort": "M",
+    "priority": "low",
+    "milestone": "Backlog & Tech-Debt",
+    "personas": ["qa", "finance"],
+    "body": "## What\n\nOne end-to-end HTTP test that walks the full commerce chain in a single flow: add a currency + rate via API, create a shop type with EXCLUSIVE tax + a price list + a campaign + an admin-seeded order state, run catalog → cart (2 coupons) → checkout (part wallet, part card) → workflow to delivered → invoice → refund, then change every rule and prove the placed order/invoice/refund are unchanged, and prove a disabled feature hides + blocks its panel.\n\n## Why now\n\nM29 T29.20 AC3 asked for this single capstone. It was **deferred** because every individual behaviour is already covered: snapshot-invariance (`order-rules-snapshot.test.ts`), feature hide+block (`sale-rule-panels.test.ts`), multi-coupon (`cart-coupon.test.ts`), part-wallet/part-card (`wallet-checkout.test.ts`), reporting (`reports.test.ts`), and the 5 international scenarios (`commerce-conformance.test.ts`). This chore adds the one integrated flow.\n\n## Scope\n\n- [ ] `test/integration/commerce-rules-e2e.test.ts` covering the chain above\n\n## Out of scope\n\nPerformance (separate) and behaviours already unit/integration-tested.\n\n## Definition of Done\n\n- [ ] The e2e passes and asserts the rules-changed invariant\n- [ ] Green gate; no AI trace"
+  },
+  {
+    "title": "Autocannon performance pass on commerce endpoints",
+    "type": "chore",
+    "areas": ["testing-perf", "commerce"],
+    "effort": "M",
+    "priority": "medium",
+    "milestone": "M30 — Endpoint QA & Performance",
+    "personas": ["devops", "product"],
+    "body": "## What\n\nRun the autocannon harness against the commerce hot paths (`/products`, `/cart`, `/admin/content-types/:key/sale-rules`, `/admin/reports/tax`) on a realistic seed, record p95, and tune (index / N+1 / projection / ETag before cache) with no regression > 10% vs the M25 baseline.\n\n## Why now\n\nM29 T29.20 AC6 asked for it; it was deferred as a CI/manual concern that folds naturally into the M30 endpoint-QA program.\n\n## Scope\n\n- [ ] Seed + bench the four endpoints; record p95 in the endpoint matrix\n- [ ] Tune where a budget is missed; re-measure\n\n## Out of scope\n\nThe full M30 program (this is the commerce slice of it).\n\n## Definition of Done\n\n- [ ] p95 recorded for each; regressions explained or fixed\n- [ ] No AI trace"
+  },
+  {
+    "title": "Verify golden-fixture parity via prisma migrate reset + seed",
+    "type": "chore",
+    "areas": ["testing-perf", "database"],
+    "effort": "S",
+    "priority": "low",
+    "milestone": "Backlog & Tech-Debt",
+    "flags": ["manual-gate"],
+    "personas": ["qa", "data"],
+    "body": "## What\n\nRun a fresh `prisma migrate reset && npm run seed` and confirm the money responses match the pre-M29 golden fixtures (M29 T29.20 AC1), then record the result.\n\n## Why now\n\nA reset is owner-consent-gated (`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION`), so it was **not** run during the M29 close-out. The seed is unchanged from the already-green prior tasks, so parity is expected — this is the explicit confirmation.\n\n## Scope\n\n- [ ] With owner consent, reset dev+test DBs and re-seed\n- [ ] Diff money responses vs the golden fixtures; record\n\n## Out of scope\n\nAny schema/seed change.\n\n## Definition of Done\n\n- [ ] Parity confirmed and recorded (or a real drift is filed as a bug)\n- [ ] No AI trace"
+  },
+  {
+    "title": "SPIKE — Typed API client generator: orval vs kubb vs openapi-typescript + react-query",
+    "type": "spike",
+    "areas": ["api-contract", "admin-panel"],
+    "effort": "S",
+    "priority": "medium",
+    "milestone": "M31 — Typed API Client & Admin-Panel Foundation",
+    "personas": ["dx", "api"],
+    "body": "## The question\n\nWhich generator do we adopt to produce the typed API client + React Query hooks from our OpenAPI: `orval`, `kubb`, or `openapi-typescript` + a thin hand-written react-query layer?\n\n## Why it needs answering now\n\nM31's foundation is built on the generated client; the choice shapes the admin-panel repo's data layer.\n\n## Time box\n\nOne day.\n\n## What would make each answer right\n\n| Option | Right when |\n|---|---|\n| orval | We want batteries-included hooks + mock support and accept its opinions |\n| kubb | We want a plugin pipeline / more control over output |\n| openapi-typescript + react-query | We want minimal deps and hand-owned hooks |\n\n## Findings\n\n<!-- filled during the spike; test each against our real OpenAPI JSON -->\n\n## Decision\n\n<!-- the answer + reasoning; record it in the M31 breakdown doc -->\n\n## Definition of Done\n\n- [ ] Answered in writing with reasoning, tested against our OpenAPI\n- [ ] Decision recorded in the M31 doc + follow-up tasks linked\n- [ ] No production code merged from the spike"
+  },
+  {
+    "title": "IDEA-P1.1 — `quarkino doctor`",
+    "type": "idea",
+    "status": "backlog",
+    "areas": ["ops", "dx"],
+    "effort": "S",
+    "personas": ["devops", "dx"],
+    "milestone": "Backlog & Tech-Debt",
+    "body": "> **Raised during:** P1 Core Foundation (programme) · **Breakdown:** [`docs/milestones/P1-core-foundation.md`](../blob/main/docs/milestones/P1-core-foundation.md)\n\n## The idea\n\nOne command that checks an installed instance: versions, secrets, pending migrations, queues draining, and the schedulers of disabled modules. The preflight in M74 is its first half.\n\n**Suggested timing:** after M74\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [ ] Declined — reason:"
+  },
+  {
+    "title": "IDEA-P1.2 — Recipe authoring by AI",
+    "type": "idea",
+    "status": "backlog",
+    "areas": ["content", "dx"],
+    "effort": "M",
+    "personas": ["product", "dx", "security"],
+    "milestone": "Backlog & Tech-Debt",
+    "body": "> **Raised during:** P1 Core Foundation (programme) · **Breakdown:** [`docs/milestones/P1-core-foundation.md`](../blob/main/docs/milestones/P1-core-foundation.md)\n\n## The idea\n\nA prompt plus the published recipe schema, with the output validated and dry-run planned before it is applied. This is the owner's stated goal, and it becomes a small feature once the recipe engine (M71) exists.\n\n**Suggested timing:** after M71\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [ ] Declined — reason:"
+  },
+  {
+    "title": "IDEA-P1.3 — Standard edition",
+    "type": "idea",
+    "status": "backlog",
+    "areas": ["ops", "white-label"],
+    "effort": "L",
+    "personas": ["product", "devops", "security"],
+    "milestone": "Backlog & Tech-Debt",
+    "body": "> **Raised during:** P1 Core Foundation (programme) · **Breakdown:** [`docs/milestones/P1-core-foundation.md`](../blob/main/docs/milestones/P1-core-foundation.md)\n\n## The idea\n\nOrganisation-scoped feature flags plus an organisation-aware worker, so many small sites share one deployment. It only matters for multi-tenant hosting of small sites.\n\n**Suggested timing:** 1.x\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [ ] Declined — reason:"
+  },
+  {
+    "title": "IDEA-P1.4 — Process roles for heavy modules",
+    "type": "idea",
+    "status": "backlog",
+    "areas": ["ops", "dx"],
+    "effort": "M",
+    "personas": ["devops", "dx"],
+    "milestone": "Backlog & Tech-Debt",
+    "body": "> **Raised during:** P1 Core Foundation (programme) · **Breakdown:** [`docs/milestones/P1-core-foundation.md`](../blob/main/docs/milestones/P1-core-foundation.md)\n\n## The idea\n\nProcess roles (`realtime`, `ai-worker`, `payouts-worker`) via `startWorker({ roles })`, so a heavy module runs in its own process. It needs a heavy module first (chat, AI jobs).\n\n**Suggested timing:** with the first heavy module\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [ ] Declined — reason:"
+  },
+  {
+    "title": "IDEA-P1.5 — RLS as defence in depth on module tables",
+    "type": "idea",
+    "status": "backlog",
+    "areas": ["database"],
+    "effort": "M",
+    "personas": ["security", "data"],
+    "milestone": "Backlog & Tech-Debt",
+    "body": "> **Raised during:** P1 Core Foundation (programme) · **Breakdown:** [`docs/milestones/P1-core-foundation.md`](../blob/main/docs/milestones/P1-core-foundation.md)\n\n## The idea\n\nPostgres row-level security on module tables, behind the service-layer tenancy, after a load test (spike S7) shows what it costs.\n\n**Suggested timing:** 1.x, after spike S7\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [ ] Declined — reason:"
+  },
+  {
+    "title": "IDEA-P1.6 — SBOM and image signing for every release",
+    "type": "idea",
+    "status": "backlog",
+    "areas": ["ops"],
+    "effort": "S",
+    "personas": ["security", "devops"],
+    "milestone": "Backlog & Tech-Debt",
+    "body": "> **Raised during:** P1 Core Foundation (programme) · **Breakdown:** [`docs/milestones/P1-core-foundation.md`](../blob/main/docs/milestones/P1-core-foundation.md)\n\n## The idea\n\nA CycloneDX SBOM and a cosign signature attached to every release image.\n\n**Suggested timing:** M75 or 1.1\n\n## Decision\n\n- [ ] Approved into a milestone — target:\n- [ ] Deferred — revisit after:\n- [ ] Declined — reason:"
+  }
+]

@@ -1,0 +1,46 @@
+---
+id: POST /me/organizations/invitations/{token}/accept
+auth: user
+feature: "—"
+permission: "— (any session)"
+test: test/endpoint/admin/membership-endpoints.test.ts
+dependsOn:
+  - POST /admin/organizations/{id}/invitations
+settings: []
+i18n: per-locale
+notes: "Acceptance is not an admin act — the commonest invitee holds no back-office role anywhere."
+---
+
+# POST /me/organizations/invitations/{token}/accept — scenarios
+
+- **Auth:** any signed-in account · **Test:** `test/endpoint/admin/membership-endpoints.test.ts`
+
+## Scenarios
+
+| #   | class                    | actor       | expectation                                                                |
+| --- | ------------------------ | ----------- | -------------------------------------------------------------------------- |
+| S1  | happy · round-trip · pii | the invitee | 200; the membership row, and the body carries nothing token-shaped         |
+| S2  | gone                     | the invitee | 410 — the **organisation** was suspended between invitation and redemption |
+| S3  | unauth                   | guest       | 401, **and no membership is minted**                                       |
+
+## 🔴 S2 is the window nobody is watching
+
+The existing suite covers every state of the _invitation_: accepted, revoked, expired, aimed at
+another address. S2 is the state of the **organisation**. A valid, unexpired, unrevoked token for a
+company that has since been switched off would otherwise mint a membership that
+`pickActingOrganization` refuses to resolve — a row that grants nothing and reads to an operator as
+access.
+
+Sabotage C removed the `organization.status !== "ACTIVE"` refusal and reddened S2 alone.
+
+## S1 asserts the absence against the whole body
+
+`expect(res.body).not.toContain(token)` rather than a named field, because a field that should not
+exist cannot be named. The token leaves the system once, by email.
+
+## Existing coverage, referenced rather than repeated
+
+`test/endpoint/admin/organizations.test.ts` is 791 lines and meets all six acceptance criteria of
+T30.67 — the invitation tested as a credential, the invitee with no account, the four lock-out
+refusals, root's protections and the lifecycle notifications. None of it is restated here. What this
+document adds is the per-endpoint contract around it.

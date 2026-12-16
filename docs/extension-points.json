@@ -1,0 +1,655 @@
+{
+  "points": [
+    {
+      "id": "chat_bots.chatUpdateHandlers",
+      "kind": "slot",
+      "owner": "chat_bots",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.cartLine.validate",
+      "kind": "filter",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.claimEffects",
+      "kind": "slot",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.couponRules",
+      "kind": "slot",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.order.lineKind",
+      "kind": "strategy",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.order.placed",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.order.stateChanged",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.orderEffects",
+      "kind": "slot",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.price.adjust",
+      "kind": "filter",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.salePanels",
+      "kind": "slot",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.shippingProviders",
+      "kind": "slot",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.shippingRules",
+      "kind": "slot",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.assistActions",
+      "kind": "slot",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.contentFilters",
+      "kind": "slot",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.entry.afterSave",
+      "kind": "decoratable",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.entry.beforePublish",
+      "kind": "filter",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.entry.published",
+      "kind": "event",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.entry.readVariants",
+      "kind": "decoratable",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.search.provider",
+      "kind": "strategy",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.search.run",
+      "kind": "decoratable",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.sitemap",
+      "kind": "slot",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "engagement.form.submitted",
+      "kind": "event",
+      "owner": "engagement",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.account.provision",
+      "kind": "decoratable",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.accountMergeSteps",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.adminSearch",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.assetIntents",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.auditActions",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.auth.signIn",
+      "kind": "decoratable",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.broadcastAudiences",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.bulkActions",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.capabilities",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.clientScopes",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.currencyUses",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.dashboardWidgets",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.decoratables",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.decorators",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.domainEvents",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.erasureDischargeSteps",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.eventHandlers",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.exporters",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.fieldOptionSources",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.fieldTypes",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.filterPoints",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.generationProviders",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.http.notFound",
+      "kind": "decoratable",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.identityProviders",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.importers",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.locales",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.messages",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.models",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.navGroups",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.navItems",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.notificationChannelProviders",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.notificationEvents",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.notifications.consent",
+      "kind": "strategy",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.organizationDeleteSteps",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.preferences",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.recipeRecords",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.recipeSchemaDefs",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.recipeStepKinds",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.recipes",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.referenceData",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.references.forms",
+      "kind": "strategy",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.reminderScanners",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.reportCategories",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.reportDatasets",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.reports",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.settings.invalidate",
+      "kind": "decoratable",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.sharedSchemas",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.slots",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.strategies",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.strategySlots",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.streamKinds",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.translatables",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.translationProviders",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.uploadPolicies",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.user.absorbed",
+      "kind": "event",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "kernel.user.registered",
+      "kind": "event",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.valueFilters",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.visionProviders",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.widgetCategories",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "payments.gateway.unrecorded",
+      "kind": "decoratable",
+      "owner": "payments",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "payments.payable.kind",
+      "kind": "strategy",
+      "owner": "payments",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "payments.paymentProviders",
+      "kind": "slot",
+      "owner": "payments",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "wallet.charge.guard",
+      "kind": "decoratable",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "wallet.deposit.payments",
+      "kind": "decoratable",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "wallet.entry.appended",
+      "kind": "event",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "wallet.hold.expired",
+      "kind": "event",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "wallet.ledger.entryKind",
+      "kind": "strategy",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "wallet.provision.plan",
+      "kind": "decoratable",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "wallet.topUp.payment",
+      "kind": "decoratable",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "wallet.topUp.receiptProvider",
+      "kind": "strategy",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
+      "id": "wallet.transfer.conversionFee",
+      "kind": "decoratable",
+      "owner": "wallet",
+      "stability": "experimental",
+      "since": "2.0.0"
+    }
+  ]
+}

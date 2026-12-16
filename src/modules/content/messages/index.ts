@@ -1,0 +1,66 @@
+import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
+import { mergeCatalog } from "../../../i18n/merge-catalog.js";
+import { enContent } from "./en/content.js";
+import { enTaxonomy } from "./en/taxonomy.js";
+import { enSpec } from "./en/spec.js";
+import { enMenu } from "./en/menu.js";
+import { enConfig } from "./en/config.js";
+import { enLayout } from "./en/layout.js";
+import { enContentAutomation } from "./en/automation.js";
+import { enLinks } from "./en/links.js";
+import { enCollections } from "./en/collections.js";
+import { enOnboarding } from "./en/onboarding.js";
+import { enContentNav } from "./en/nav.js";
+import { faContent } from "./fa/content.js";
+import { faTaxonomy } from "./fa/taxonomy.js";
+import { faSpec } from "./fa/spec.js";
+import { faMenu } from "./fa/menu.js";
+import { faConfig } from "./fa/config.js";
+import { faLayout } from "./fa/layout.js";
+import { faContentAutomation } from "./fa/automation.js";
+import { faLinks } from "./fa/links.js";
+import { faCollections } from "./fa/collections.js";
+import { faOnboarding } from "./fa/onboarding.js";
+import { faContentNav } from "./fa/nav.js";
+
+/**
+ * The content module's message catalogues (M72 T72.6), contributed through its
+ * manifest and loaded only where it is enabled. The namespaces here are
+ * content's: no other unit's catalogue may use one.
+ */
+export const CONTENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
+  defineCatalogue({
+    unit: "content",
+    locale: "en",
+    messages: mergeCatalog([
+      enContentNav,
+      enContent,
+      enTaxonomy,
+      enSpec,
+      enMenu,
+      enConfig,
+      enLayout,
+      enContentAutomation,
+      enLinks,
+      enCollections,
+      enOnboarding,
+    ]),
+  }),
+  defineCatalogue({
+    unit: "content",
+    locale: "fa",
+    messages: mergeCatalog([
+      faContentNav,
+      faContent,
+      faTaxonomy,
+      faSpec,
+      faMenu,
+      faConfig,
+      faLayout,
+      faContentAutomation,
+      faLinks,
+      faCollections,
+      faOnboarding,
+    ]),
+  }),
+]);

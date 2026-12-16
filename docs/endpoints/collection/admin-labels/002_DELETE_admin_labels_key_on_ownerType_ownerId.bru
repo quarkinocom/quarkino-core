@@ -1,0 +1,26 @@
+meta {
+  name: Take a label off a record (idempotent)
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/admin/labels/:key/on/:ownerType/:ownerId
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+  ownerId: replace-me-ownerId
+  ownerType: replace-me-ownerType
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/labels/{key}/on/{ownerType}/{ownerId}
+  Tier: authenticated-write · Auth: admin
+}

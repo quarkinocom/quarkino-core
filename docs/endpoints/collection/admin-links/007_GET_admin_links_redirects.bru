@@ -1,0 +1,20 @@
+meta {
+  name: List redirects
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/links/redirects
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/links/redirects
+  Tier: authenticated-read · Auth: admin
+}

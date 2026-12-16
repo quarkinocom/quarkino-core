@@ -1,0 +1,20 @@
+meta {
+  name: Compare several entries' spec sheets (matrix, optional diff flags)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/specs/compare
+  body: none
+  auth: none
+}
+
+params:path {
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/specs/compare
+  Tier: public-unauthenticated · Auth: public
+}

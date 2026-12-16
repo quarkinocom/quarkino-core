@@ -1,0 +1,256 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "every-kind",
+  "version": "1.0.0",
+  "title": "Every step kind, once",
+  "description": "A test recipe: each of the eighteen kinds, and each of the seven input types. Not a first-party recipe.",
+  "demo": true,
+  "requires": { "modules": ["content", "commerce", "engagement"], "recipes": ["base-site"] },
+  "inputs": {
+    "siteName": { "type": "string", "description": "The site's name.", "default": "Example Site" },
+    "region": {
+      "type": "enum",
+      "description": "Where shipping is free.",
+      "values": ["eu", "none"],
+      "default": "eu"
+    },
+    "vatRate": {
+      "type": "integer",
+      "description": "The standard VAT rate, in percent.",
+      "default": 22,
+      "minimum": 0,
+      "maximum": 100
+    },
+    "published": { "type": "boolean", "description": "Publish the pages.", "default": true },
+    "currency": { "type": "currency", "description": "The price currency.", "default": "EUR" },
+    "locale": { "type": "locale", "description": "The pages' language.", "default": "en" },
+    "country": { "type": "country", "description": "The shop's country.", "default": "DE" }
+  },
+  "steps": [
+    {
+      "key": "site-title",
+      "kind": "setting",
+      "data": { "key": "site_title", "value": "{{inputs.siteName}}" }
+    },
+    {
+      "key": "site-logo",
+      "kind": "setting",
+      "data": { "key": "logo", "value": { "asset": "logo" } }
+    },
+    { "key": "reviews-on", "kind": "feature", "data": { "key": "reviews", "enabled": true } },
+    {
+      "key": "field-headline",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "headline",
+        "label": "Headline",
+        "type": "TEXT",
+        "maxLength": 200
+      }
+    },
+    {
+      "key": "field-author",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "author",
+        "label": "Author",
+        "type": "REFERENCE",
+        "config": { "refContentTypeKey": "author" }
+      }
+    },
+    {
+      "key": "field-topic",
+      "kind": "formField",
+      "data": {
+        "key": "topic",
+        "label": "Topic",
+        "type": "SELECT",
+        "requiredByDefault": true,
+        "options": [
+          { "value": "sales", "label": "Sales" },
+          { "value": "support", "label": "Support" }
+        ]
+      }
+    },
+    {
+      "key": "type-page",
+      "kind": "contentType",
+      "data": {
+        "key": "page",
+        "name": "Page",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [
+          { "field": "headline", "required": true },
+          { "field": "author", "label": "Written by" }
+        ]
+      }
+    },
+    {
+      "key": "taxonomy-topics",
+      "kind": "taxonomy",
+      "data": { "key": "topics", "name": "Topics", "hierarchical": true, "contentTypes": ["page"] }
+    },
+    {
+      "key": "term-news",
+      "kind": "term",
+      "data": { "taxonomy": "topics", "slug": "news", "name": "News" }
+    },
+    {
+      "key": "term-releases",
+      "kind": "term",
+      "data": { "taxonomy": "topics", "slug": "releases", "name": "Releases", "parent": "news" }
+    },
+    {
+      "key": "page-home",
+      "kind": "entry",
+      "data": {
+        "type": "page",
+        "slug": "home",
+        "title": "Welcome to {{inputs.siteName}}",
+        "locale": "{{inputs.locale}}",
+        "status": "PUBLISHED",
+        "data": {
+          "headline": "{{inputs.siteName}}, open since today",
+          "author": { "entry": "author/team" }
+        },
+        "terms": ["topics/news"],
+        "blocks": [{ "type": "hero", "data": { "image": { "asset": "hero" } } }]
+      }
+    },
+    {
+      "key": "page-home-fa",
+      "kind": "entry",
+      "data": {
+        "type": "page",
+        "slug": "home",
+        "title": "خوش آمدید",
+        "locale": "fa",
+        "translationOf": "page/home",
+        "data": { "headline": "خانه" }
+      }
+    },
+    {
+      "key": "menu-header",
+      "kind": "menu",
+      "data": {
+        "slug": "header",
+        "name": "Header",
+        "location": "header",
+        "layout": "STANDARD",
+        "items": [
+          { "label": "Home", "href": "/" },
+          { "label": "About", "children": [{ "label": "Team", "href": "/team" }] }
+        ]
+      }
+    },
+    {
+      "key": "form-contact",
+      "kind": "form",
+      "optional": true,
+      "data": {
+        "slug": "contact",
+        "title": "Contact us",
+        "status": "PUBLISHED",
+        "fields": [{ "field": "topic", "required": true }]
+      }
+    },
+    {
+      "key": "product-fields",
+      "kind": "productType",
+      "data": { "fields": [{ "field": "headline" }] }
+    },
+    {
+      "key": "product-mug",
+      "kind": "product",
+      "onConflict": "skip",
+      "data": {
+        "slug": "mug",
+        "title": "A mug",
+        "data": { "price_cents": 1200, "product_kind": "PHYSICAL" },
+        "prices": [{ "currency": "{{inputs.currency}}", "amountMinor": 1200 }]
+      }
+    },
+    {
+      "key": "method-courier",
+      "kind": "shippingMethod",
+      "data": { "key": "courier", "title": "Courier", "deliveryType": "HOME_DELIVERY" }
+    },
+    {
+      "key": "zone-home",
+      "kind": "shippingZone",
+      "when": { "input": "region", "equals": "eu" },
+      "data": {
+        "name": "Home country",
+        "countryCodes": ["{{inputs.country}}"],
+        "rates": [{ "method": "courier", "amountMinor": 0, "currency": "{{inputs.currency}}" }]
+      }
+    },
+    {
+      "key": "tax-home",
+      "kind": "taxPreset",
+      "data": {
+        "zone": "home",
+        "name": "Home",
+        "countryCodes": ["{{inputs.country}}"],
+        "isDefault": true,
+        "rates": [
+          {
+            "class": "standard",
+            "name": "VAT {{inputs.vatRate}}%",
+            "percent": "{{inputs.vatRate}}"
+          }
+        ]
+      }
+    },
+    {
+      "key": "demo-editor",
+      "kind": "user",
+      "data": { "email": "editor@example.test", "firstName": "Demo", "roles": ["editor"] }
+    },
+    {
+      "key": "header-override",
+      "kind": "menu",
+      "overrides": "base-site#menu-header",
+      "data": { "slug": "main", "name": "Main" }
+    },
+    {
+      "key": "spec-sheet",
+      "kind": "specForm",
+      "data": {
+        "key": "mug-specs",
+        "name": "Mug specs",
+        "groups": [
+          {
+            "name": "Size",
+            "keys": [
+              { "key": "volume", "label": "Volume", "type": "NUMBER", "unit": "ml" },
+              {
+                "key": "finish",
+                "label": "Finish",
+                "type": "SELECT",
+                "options": ["matte", "gloss"]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "review-home",
+      "kind": "ugcPost",
+      "data": {
+        "entry": "page/home",
+        "kind": "REVIEW",
+        "author": "editor@example.test",
+        "rating": 9,
+        "body": "Clear and friendly.",
+        "status": "APPROVED",
+        "replies": [{ "author": "editor@example.test", "body": "Thank you." }]
+      }
+    }
+  ]
+}

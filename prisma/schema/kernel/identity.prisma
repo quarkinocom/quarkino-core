@@ -1,0 +1,915 @@
+// ---------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  DISABLED // a deactivated account (e.g. suspended by an admin)
+
+  @@map("user_status")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN // back-office operator; carries a password, unlike passwordless customers
+
+  @@map("user_role")
+}
+
+/// Capability tier for an ADMIN account (M9 RBAC). Only meaningful when
+
+enum OtpChannel {
+  EMAIL
+  SMS // not used yet, wired in from day one so adding SMS later needs no migration
+
+  @@map("otp_channel")
+}
+
+enum OtpPurpose {
+  LOGIN
+  EMAIL_CHANGE // reserved for future use (e.g. verifying a new email on profile edit)
+
+  @@map("otp_purpose")
+}
+
+// ---------------------------------------------------------------------
+// User — the single source of truth for identity/profile.
+// ---------------------------------------------------------------------
+
+model User {
+  /// @contract The key a module's row about a person points at.
+  id    String  @id @default(cuid())
+  /// Null where the instance does not require one (M80 T80.16): which identifier an
+  /// account must have is `auth_required_identifiers`. Unique among the accounts that have one.
+  email String? @unique
+
+  // Nullable on purpose: a brand-new OTP user exists the instant the code
+  // is verified, before we've collected their name in a follow-up step.
+  // Google users get these filled immediately from the id_token claims.
+  firstName String? @map("first_name")
+  lastName  String? @map("last_name")
+
+  phone           String?   @unique
+  phoneVerifiedAt DateTime? @map("phone_verified_at")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+
+  /// A third way to name yourself (M34 T34.4b), for instances whose people do
+  /// not think of themselves as an email address.
+  ///
+  /// Nullable and UNIQUE, like `phone`: an identifier an instance has not
+  /// enabled is simply absent, and absence must not collide. Stored NORMALISED
+  /// — lower-cased and trimmed by `identifiers.ts` — because a uniqueness
+  /// constraint over un-normalised text is a constraint that lets `Ali` and
+  /// `ali` both exist and then cannot say which one signed in.
+  username String? @unique
+
+  // Link-based email verification, issued when an admin changes a user's email
+  // (or creates a user) without marking it pre-verified. The opaque token is
+  // hashed at rest and single-use (both fields cleared once verified).
+  emailVerificationTokenHash String?   @unique @map("email_verification_token_hash")
+  emailVerificationExpiresAt DateTime? @map("email_verification_expires_at")
+
+  /// A REQUESTED address, not yet in force (M34 T34.6b).
+  ///
+  /// Three columns of their own rather than reuse of the verification pair
+  /// above, because the two states are independent: an account whose current
+  /// address is still unverified may also have a change pending, and a shared
+  /// token column would let one of those overwrite the other.
+  ///
+  /// `pendingEmail` is deliberately NOT unique. Two people may type the same
+  /// address, and a unique index here would turn a request into a way to find
+  /// out that somebody else is already trying to claim it. Uniqueness is
+  /// enforced where it belongs — on `email`, at the moment of the swap.
+  pendingEmail          String?   @map("pending_email")
+  pendingEmailTokenHash String?   @unique @map("pending_email_token_hash")
+  pendingEmailExpiresAt DateTime? @map("pending_email_expires_at")
+
+  /// The same two-phase shape for the OTHER sign-in identifier (#1086).
+  ///
+  /// 🔴 `PATCH /me/profile` wrote `phone` straight onto the account, so a
+  /// signed-in person could claim a mobile number that was not theirs provided
+  /// nobody held it yet — and `phoneVerifiedAt` above, which the note on
+  /// `UserPhone` calls the thing that governs the login identifier, was set by
+  /// no flow in the tree. "An identifier must be unique and verified": the
+  /// uniqueness was the column's, and the verification was nobody's.
+  ///
+  /// A CODE rather than a token, because it travels by SMS and a person types
+  /// it back. Hashed for the reason every credential here is: the message
+  /// carries the only copy. Unique, like the email token, because the hash IS
+  /// the lookup.
+  ///
+  /// `pendingPhone` is NOT unique, exactly as `pendingEmail` is not: two people
+  /// may type the same number, and a unique index would turn a request into a
+  /// way to learn that somebody else is claiming it. Uniqueness is enforced on
+  /// `phone`, at the moment of the swap.
+  pendingPhone          String?   @map("pending_phone")
+  pendingPhoneCodeHash  String?   @unique @map("pending_phone_code_hash")
+  pendingPhoneExpiresAt DateTime? @map("pending_phone_expires_at")
+
+  /// Password reset, for an admin who cannot sign in (#803).
+  ///
+  /// Only the HASH is stored: the raw token exists in the link that was mailed
+  /// and nowhere else, so a database read cannot be turned into an account.
+  /// Unique, because the token IS the lookup — a non-unique column would make
+  /// the flow a scan.
+  ///
+  /// `passwordResetRequestedAt` is stored rather than derived from the expiry
+  /// because it answers a different question. The expiry says whether a token is
+  /// still good; the request time is what the per-address cooldown reads, and
+  /// deriving it as `expiresAt - TTL` would silently change every live cooldown
+  /// the day somebody edits the TTL constant.
+  passwordResetTokenHash   String?   @unique @map("password_reset_token_hash")
+  passwordResetExpiresAt   DateTime? @map("password_reset_expires_at")
+  passwordResetRequestedAt DateTime? @map("password_reset_requested_at")
+
+  // Site language preference (M27; exposed in DTOs as `preferredLocale`). The
+  // column keeps the name `locale` to avoid a rename migration.
+  locale      String  @default("en")
+  // Admin panel language (M27 T27.10). Null = follow `preferredLocale`/default.
+  // Meaningful only for ADMIN accounts; ignored for customers.
+  panelLocale String? @map("panel_locale")
+
+  // Flexible bag for non-core profile fields added later (e.g. gender,
+  // birthdate) so introducing one needs no migration. Core fields stay
+  // first-class columns above.
+  metadata Json?
+
+  /// The person's own choices, keyed by a REGISTERED preference (M34 T34.6a).
+  ///
+  /// A sibling of `metadata`, not a second home for it: `metadata` is a bag for
+  /// profile FIELDS an instance needs, this is a bag for DECISIONS the account
+  /// holder made about how the product behaves for them.
+  ///
+  /// Only keys the registry declares are written, and only registered keys are
+  /// read back — so a preference retired in code stops applying immediately,
+  /// with no migration chasing rows that nothing consults any more.
+  ///
+  /// `locale` / `panelLocale` stay where they are. They have columns, readers
+  /// and a negotiation path already; re-homing them is a separate decision with
+  /// a migration attached, and this is not it.
+  preferences Json?
+
+  /// Requests for a copy of this account's own data (#547 T547.3a).
+  dataExportRequests DataExportRequest[]
+
+  /// Which first-run tour steps this person has finished (M62b T62.7).
+  onboardingProgress OnboardingProgress[]
+
+  // Consent captured at registration / profile edit time, distinct from
+  // NewsletterSubscriber (which also covers people who never made an account).
+  marketingConsent          Boolean   @default(false) @map("marketing_consent")
+  marketingConsentUpdatedAt DateTime? @map("marketing_consent_updated_at")
+
+  /// Exclude this person from open and click tracking (M51 T51.4c, D51.3.3).
+  ///
+  /// OPT-OUT and not opt-in, which is the owner's decision recorded honestly
+  /// rather than softened: tracking is on by default for account holders and a
+  /// person may switch it off. What it buys them is real — their messages carry
+  /// no pixel and their links are not rewritten, asserted over the rendered
+  /// body — rather than a flag that only stops a report being drawn.
+  ///
+  /// Anonymous recipients are never tracked at all: there is nobody to hold
+  /// this preference, and tracking somebody who has no account and no way to
+  /// object is the case with no defence.
+  trackingOptOut Boolean @default(false) @map("tracking_opt_out")
+
+  status UserStatus @default(ACTIVE)
+
+  // CUSTOMER for every shopper; ADMIN for back-office operators. Admins are
+  // the only accounts with a passwordHash — customers stay passwordless
+  // (OTP/Google). Role is re-checked from the DB on each admin request rather
+  // than trusted from the JWT, so a demotion takes effect immediately.
+  role         UserRole @default(CUSTOMER)
+  passwordHash String?  @map("password_hash") // argon2id; null for customers
+
+  // Capability tier for an ADMIN (M9 RBAC). Null = legacy full access. Ignored
+  // for CUSTOMER. Assignable only by a SUPER_ADMIN.
+
+  /// Database-backed roles (M33). The only source of what an admin may do —
+  /// the `AdminRole` enum column this replaced was dropped in #537.
+  roleAssignments     RoleAssignment[]
+  /// M56 T56.7 — the labels this operator may use, where a label restricts.
+  labelGrants         LabelOperator[]
+  /// M33 T33.4a — the organisations this person belongs to, one membership each.
+  memberships         Membership[]
+  /// M33 T33.4c — invitations this person sent, and the ones they redeemed. Two
+  /// named relations because both point at `User` and Prisma cannot tell an
+  /// inviter from an invitee otherwise.
+  invitationsSent     OrganizationInvitation[] @relation("InvitationInvitedBy")
+  invitationsAccepted OrganizationInvitation[] @relation("InvitationAcceptedBy")
+
+  lastLoginAt DateTime? @map("last_login_at")
+
+  // Two-factor auth (M20). Generic — any user may enrol; a Settings policy
+  // decides who may/must. Secrets are AES-256-GCM secret-box blobs (never
+  // plaintext base32). `pending` holds a not-yet-verified enrolment; `lastStep`
+  // is the last accepted TOTP step counter (replay guard).
+  /// When the password was last set (M34 T34.4c). Null means never — an
+  /// account with no password cannot have an expired one.
+  passwordChangedAt DateTime? @map("password_changed_at")
+
+  /// The password was set by somebody other than the account holder: generated
+  /// by bootstrap, or given by the administrator who promoted the account
+  /// (M71 IDEA-71.1, #1184). It signs in once, and that session may only change
+  /// it (ASVS 5.0 6.4.1: an initial secret must not become the long-term
+  /// password). Cleared by the holder's own change or reset.
+  passwordChangeRequired Boolean @default(false) @map("password_change_required")
+
+  /// Hashes of passwords this account has used, for the reuse window. Hashes
+  /// ONLY: a history of plaintext would be a breach waiting for a backup to
+  /// leak, and the check works perfectly well by comparison.
+  passwordHistory PasswordHistory[]
+
+  twoFactorSecret        String?   @map("two_factor_secret")
+  twoFactorPendingSecret String?   @map("two_factor_pending_secret")
+  twoFactorEnabledAt     DateTime? @map("two_factor_enabled_at")
+  twoFactorLastStep      Int?      @map("two_factor_last_step")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  // Soft delete: keeps a tombstone row for audit/order-history integrity.
+  // Actual PII scrubbing (GDPR erasure) happens in the delete handler at
+  // the moment this is set, not just by flipping this flag.
+  deletedAt DateTime? @map("deleted_at")
+
+  /// The account this one was absorbed into (M81 T81.12, D81.10). Set once, in
+  /// the transaction that moved the person's rows and money to that account
+  /// and left this row a tombstone; never cleared, because a merge is not
+  /// undone. Where the survivor is itself absorbed later, this follows it, so
+  /// the column always names the account the person is found under.
+  ///
+  /// A plain reference, as `Wallet.lastEntryId` is: an account that absorbed
+  /// another is a tombstone at most and its row is never removed, so there is
+  /// nothing for a foreign key to protect, and a key from `users` to itself
+  /// would make every deletion of a test account an ordering problem.
+  mergedIntoId String? @map("merged_into_id")
+
+  otpTokens                 OtpToken[]
+  googleIdentity            GoogleIdentity?
+  externalIdentities        ExternalIdentity[]
+  sessionHandoffs           SessionHandoff[]
+  refreshTokens             RefreshToken[]
+  idempotencyRecords        IdempotencyRecord[]
+  termsAcceptances          TermsAcceptance[]
+  addresses                 Address[]
+  /// Contact numbers (M54 T54.1). NOT `phone` above, which is the login
+  /// identifier and stays exactly as it is — see the `UserPhone` comment.
+  contactPhones             UserPhone[]
+  newsletterEntry           NewsletterSubscriber?
+  formSubmissions           FormSubmission[]
+  formReplies               FormSubmissionReply[]      @relation("AdminReplies")
+  entriesAuthored           Entry[]                    @relation("EntryAuthor")
+  entryVersions             EntryVersion[]             @relation("EntryVersionAuthor")
+  assetsCreated             Asset[]                    @relation("AssetCreator")
+  uploadGrantsRequested     UploadGrant[]              @relation("UploadGrantRequester")
+  carts                     Cart[] // one per organisation (#1106)
+  orders                    Order[]
+  /// The memberships this person holds (M48 T48.1b).
+  subscriptions             Subscription[]
+  membershipTrials          MembershipTrial[]
+  couponRedemptions         CouponRedemption[]
+  /// Permissions to charge them when they are not present (M48 T48.4a).
+  paymentMandates           PaymentMandate[]
+  dashboardWidgets          DashboardWidget[]
+  loginAttempts             LoginAttempt[]
+  recoveryCodes             RecoveryCode[]
+  webauthnCredentials       WebAuthnCredential[]
+  trustedDevices            TrustedDevice[]
+  navPref                   AdminNavPref?
+  savedViews                SavedView[]
+  savedSearches             SavedSearch[] // M66 T66.4
+  exportColumnPresets       ExportColumnPreset[]
+  /// Delivery destinations this operator set up, and the schedules they own
+  /// (M57 T57.10). The destination relation is optional — see the model.
+  exportDestinations        ExportDestination[]        @relation("ExportDestinationCreator")
+  exportSchedules           ExportSchedule[]           @relation("ExportScheduleCreator")
+  cases                     Case[]                     @relation("CaseOwner")
+  assignedCases             Case[]                     @relation("CaseAssignee")
+  caseDocuments             CaseDocument[]
+  notifications             UserNotification[]
+  pushSubscriptions         PushSubscription[] // M41 T41.1f: one row per browser/device
+  notificationDeliveries    NotificationDelivery[] // M41 T41.4c: history linked on verification
+  notificationPreferences   NotificationPreference[] // M51 T51.2a: per group, per channel kind
+  notificationDigestWindows NotificationDigestWindow[] // M51 T51.5a: one open window per group × kind
+  relations                 UserRelation[] // M44 T44.3a: favourites, follows, watches
+  entryVisits               EntryVisit[] // M44 T44.1: reads attributed to this account
+  ugcPosts                  UgcPost[] // reviews/comments authored (SetNull on delete — content survives, PII scrubbed)
+  ugcReactions              UgcReaction[]
+  ugcReports                UgcReport[]
+  publicProfile             PublicProfile?
+  taxProfile                CustomerTaxProfile?
+  customerGroups            UserCustomerGroup[]
+  wallets                   Wallet[]
+  paymentTransactions       PaymentTransaction[]
+  stockMovements            StockMovement[]
+  costingPolicies           InventoryCostingPolicy[] // M67 T67.1
+  stocktakesOpened          Stocktake[]                @relation("StocktakeOpenedBy") // M67 T67.4
+  stocktakesClosed          Stocktake[]                @relation("StocktakeClosedBy")
+  stockWaitlistEntries      StockWaitlistEntry[]
+  /// Document numbers this person retired (M40 T40.4b).
+  numberVoids               NumberVoid[]
+  /// Returns this person raised, and the items they decided on (M40 T40.1).
+  claims                    Claim[]
+  /// Erasure requests a legal retention obligation has postponed (M40).
+  pendingErasures           PendingErasure[]
+  claimItemDecisions        ClaimItem[]                @relation("ClaimItemDecider")
+  /// Export and import jobs this person requested (M42 T42.1a).
+  transferJobs              TransferJob[]              @relation("TransferJobRequester")
+  /// Scheduled reports this operator set up, and ones they receive (M43 T43.3c).
+  reportSchedules           ReportSchedule[]           @relation("ReportScheduleCreator")
+  reportScheduleInbox       ReportScheduleRecipient[]  @relation("ReportScheduleRecipient")
+  couponRulebookVersions    CouponRulebookVersion[]
+  collectionItems           CollectionItem[] // M52 T52.2
+  warrantyRegistrations     WarrantyRegistration[]
+  instanceBootstrap         InstanceBootstrap[] // M71 T71.6
+
+  /// Profile-field values live in `metadata`, and this is what makes them
+  /// queryable (M35 T34.5a).
+  ///
+  /// `jsonb_ops` rather than the smaller `jsonb_path_ops` used on `entries.data`,
+  /// because two of the three questions asked here are key-EXISTENCE questions —
+  /// "does anybody still hold a value for this definition" before it may be
+  /// deleted — and `jsonb_path_ops` supports containment only.
+  @@index([metadata(ops: JsonbOps)], type: Gin, map: "users_metadata_gin_idx")
+  /// Which accounts were absorbed into this one (M81 T81.12): what a later
+  /// merge re-points, and what an operator reads on the survivor.
+  @@index([mergedIntoId])
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------
+// ProfileFieldDefinition — what an instance asks its people, beyond the
+// columns every instance needs (M35 T34.5a, from M34).
+// ---------------------------------------------------------------------
+
+/// A field an instance collects about a person, declared rather than migrated.
+///
+/// Quark answered this with 42 classes and a `persons` table that reached
+/// sixty-seven columns. The answer here is a row per field and a JSONB value on
+/// `users.metadata`, so an instance that needs a national ID number, a referral
+/// code or a date of birth adds one without a schema change.
+///
+/// `type` is a **registry key** (M35 `src/services/fields/`), stored as text
+/// rather than an enum on purpose: an enum is exactly the thing this milestone
+/// spent itself removing, and a fifth one here would have been the joke. The
+/// surface allow-list (`fields/surfaces.ts`) is what keeps it honest — a
+/// definition naming a type `profile` does not accept is refused at write time.
+model ProfileFieldDefinition {
+  id    String @id @default(cuid())
+  /// The key inside `users.metadata`. Lower-snake, and validated as such
+  /// BEFORE it can reach a unique index's name (see `unique-index.ts`).
+  key   String @unique
+  /// A registry key: `text`, `date`, `select`, `phone`… never an enum value.
+  type  String
+  label String
+
+  helpText    String? @map("help_text")
+  placeholder String?
+
+  /// The type's own configuration — `options`, `minLength`, `min`/`max`. Its
+  /// shape is declared by the type, and validated by the type.
+  config Json?
+
+  /// Required of EVERYONE the field is present for (T34.5a).
+  ///
+  /// Beside `requiredRoleIds`, not instead of it: the effective obligation is
+  /// this OR a role the person actually holds. One sentence, so there is no
+  /// second way to say the same thing.
+  isRequired Boolean @default(false) @map("is_required")
+
+  /// Which roles SEE the field. Empty means everyone (T34.5b).
+  ///
+  /// Presence and obligation are separate sets, which is the distinction Quark's
+  /// `persons_fields` got right: "an accountant is asked for a VAT number" and
+  /// "an accountant must answer it" are different decisions, and collapsing them
+  /// forces every optional question to be mandatory for somebody.
+  ///
+  /// Role IDs rather than keys, because a role may be renamed. A dangling id —
+  /// left by a deleted role — simply never matches, which is why the write path
+  /// checks that every id is real.
+  involvedRoleIds String[] @default([]) @map("involved_role_ids")
+
+  /// Which roles must ANSWER it. Empty means none, beyond `isRequired`.
+  requiredRoleIds String[] @default([]) @map("required_role_ids")
+
+  /// Where the field appears. Empty means everywhere (T34.5b).
+  ///
+  /// `profile` is the person editing their own account; `operator` is an
+  /// administrator editing theirs. Those are the two places this codebase
+  /// writes profile values, so those are the two surfaces — the milestone's
+  /// original list named a third, `registration`, and nothing collects profile
+  /// data at sign-up here.
+  surfaces String[] @default([])
+
+  /// No two people may answer this the same way.
+  ///
+  /// Enforced by a partial unique index on the extracted value, created and
+  /// dropped with the flag. A service-level "is it taken" check races two
+  /// concurrent registrations and loses, which for a national ID number is the
+  /// one outcome the flag exists to prevent.
+  isUnique Boolean @default(false) @map("is_unique")
+
+  /// Admin search may match on this field's value.
+  isSearchable Boolean @default(false) @map("is_searchable")
+
+  /// Display grouping in the profile editor (T34.5c makes it a tab).
+  groupKey  String? @map("group_key")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  /// Soft off. A retired field leaves the editor without deleting what people
+  /// already answered — the same shape `ContentFieldDefinition` uses.
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("profile_field_definitions")
+}
+
+// ---------------------------------------------------------------------
+// Address — the customer's shipping/billing address book.
+// ---------------------------------------------------------------------
+
+model Address {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  label     String? // e.g. "Home", "Office" — user-facing nickname
+  firstName String? @map("first_name")
+  lastName  String? @map("last_name")
+  company   String?
+
+  address1    String
+  address2    String?
+  city        String
+  province    String? // state / region
+  zip         String
+  // ISO 3166-1 alpha-2, e.g. "IT", "NL"
+  countryCode String  @map("country_code")
+  phone       String?
+
+  /// Which of the account's contact numbers to ring for THIS delivery (M54
+  /// T54.1 AC 6/7). Optional, and beside `phone` rather than instead of it:
+  /// the free-text column is what somebody typed for this address, and it
+  /// stays. `SetNull` because a place or a number disappearing must never take
+  /// an address with it. The service checks the number belongs to the same
+  /// person — a foreign key cannot express that, and without the check an
+  /// address would be a way to point at a stranger's row.
+  userPhoneId String?    @map("user_phone_id")
+  userPhone   UserPhone? @relation(fields: [userPhoneId], references: [id], onDelete: SetNull)
+
+  /// The place this address is IN, once somebody has resolved one (M54 T54.5,
+  /// D54.3). Additive and nullable: every existing row keeps working, nothing
+  /// breaks while a backfill runs, and until this is set the address behaves
+  /// exactly as it did before M54 existed.
+  ///
+  /// 🔴 **Precedence, stated once so no reader has to guess.** The free-text
+  /// `city` / `province` / `countryCode` columns above are KEPT and are not
+  /// superseded. They are EVIDENCE — what the person actually typed — and that
+  /// is worth holding even after a division is resolved. Where a read needs one
+  /// answer:
+  ///
+  ///  - a **machine** decision (zone matching, a coupon gate, grouping a
+  ///    report) reads the DIVISION when there is one and falls back to the free
+  ///    text, because the division is the value the system can reason about;
+  ///  - anything **shown to a person or frozen onto a document** — the order's
+  ///    `shipTo` snapshot, a label, an invoice — reads the FREE TEXT, because
+  ///    that is the address the customer gave and the courier will read.
+  ///
+  /// The two disagreeing is not an error state: it means a resolution was
+  /// imperfect, and the free text is the one with a human behind it.
+  ///
+  /// `SetNull`, never `Cascade` — a place disappearing must never delete
+  /// somebody's address (T54.3 AC 8).
+  divisionId String?   @map("division_id")
+  division   Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+
+  isDefault Boolean @default(false) @map("is_default")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([userPhoneId])
+  @@index([divisionId])
+  @@map("addresses")
+}
+
+// ---------------------------------------------------------------------
+// OtpToken — one-time login codes. Keyed by email rather than userId
+// because a request can happen before any User row exists.
+// ---------------------------------------------------------------------
+
+model OtpToken {
+  id String @id @default(cuid())
+
+  /// The identifier the code was sent to: an email address OR a phone number,
+  /// never both, in its normalised form (M80 T80.9). Which column is set is
+  /// the identifier's kind.
+  email String?
+  phone String?
+
+  /// What the client presents with the code. Random, and not the row's id: an
+  /// id is sortable and guessable, and this is half of what proves a caller is
+  /// the one who asked. Null on a row written before challenges existed.
+  challengeId String? @unique @map("challenge_id")
+
+  /// The length this code was issued with. A challenge keeps it when the
+  /// instance's setting changes while it is open. Null: six, the only length
+  /// there was.
+  codeLength Int? @map("code_length")
+
+  // Backfilled once the token is consumed and we know which User it
+  // resolved to — kept nullable because it's unknown at request time.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  codeHash String     @map("code_hash") // never store the raw code
+  channel  OtpChannel @default(EMAIL)
+  purpose  OtpPurpose @default(LOGIN)
+
+  // Verification attempts against this specific code, to lock it out
+  // after N wrong guesses — independent from the request-rate-limit.
+  attempts Int @default(0)
+
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email, consumedAt])
+  @@index([phone, consumedAt])
+  @@index([userId])
+  @@map("otp_tokens")
+}
+
+// ---------------------------------------------------------------------
+// GoogleIdentity — 1:1 link between a User and their Google account.
+// ---------------------------------------------------------------------
+
+model GoogleIdentity {
+  id     String @id @default(cuid())
+  userId String @unique @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  googleSub String  @unique @map("google_sub") // stable Google user id ("sub" claim)
+  // Snapshot of the email/picture Google reported at link time. The
+  // canonical email lives on User; this is just what Google told us.
+  email     String
+  picture   String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("google_identities")
+}
+
+// ---------------------------------------------------------------------
+// ExternalIdentity — a person as another system knows them (M81 T81.11).
+// ---------------------------------------------------------------------
+
+/// A person as another system knows them (M81 T81.11). The provider is a key a module declares.
+model ExternalIdentity {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  provider String
+  /// The provider's own id for the person, as text. Not secret; personal.
+  subject  String
+  /// What the provider said of the person when last seen: a display name, a handle. Personal.
+  profile  Json?
+
+  verifiedAt    DateTime  @map("verified_at")
+  lastSeenAt    DateTime? @map("last_seen_at")
+  /// Set when the provider said the person can no longer be written to there (a bot they blocked), and cleared when they are heard from again (M81 T81.16).
+  unreachableAt DateTime? @map("unreachable_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@map("external_identities")
+}
+
+/// A single-use code a client exchanges for a session of one person (M81 T81.11): how a link sent into a messenger opens the dashboard signed in. Only the hash is kept, as a refresh token's is; the code is answered once, to the module that asked for it.
+model SessionHandoff {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  codeHash String @unique @map("code_hash")
+
+  expiresAt DateTime  @map("expires_at")
+  /// Set by the one exchange that spent it; a second finds it set and is refused.
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("session_handoffs")
+}
+
+// ---------------------------------------------------------------------
+// RefreshToken — supports logout, "sign out of all devices", and
+// rotation-based theft detection (replacedByTokenId chain).
+// ---------------------------------------------------------------------
+
+model RefreshToken {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tokenHash String @unique @map("token_hash") // never store the raw token
+
+  userAgent String? @map("user_agent")
+  ipAddress String? @map("ip_address")
+
+  /// How the session's tokens travel (M80 T80.11): `cookie` for a browser, `token` for a client that keeps them itself and sends a header. A refresh token is honoured only on the transport it was issued for.
+  transport String  @default("cookie")
+  /// What the client called its device (`X-Device-Id`), when it said. The client's own word, shown to the person in their session list and trusted for nothing.
+  deviceId  String? @map("device_id")
+
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  /// When the session this token belongs to began (M81 T81.21): the sign-in that issued its first token. A rotation copies it to the token it issues, so every token of a family carries the same moment, and the longest a session may last (`auth_session_max_days`) is measured from it. Null on a token issued before the column existed and rotated since; such a token is held to its own creation time.
+  familyStartedAt DateTime? @map("family_started_at")
+
+  // When a token is rotated, the new token's id goes here on the old row —
+  // if a revoked token is ever presented again, that's a strong signal of
+  // token theft and every token in the chain should be revoked.
+  replacedByTokenId String? @map("replaced_by_token_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+/**
+ * A single sign-in attempt (M20) — success or failure, any factor/context. The
+ * durable security trail behind the login-attempt log, the soft lockout, and the
+ * security widgets. Deliberately generic (not admin-only): `context` marks the
+ * surface so it serves customer logins later. Never stores a password/secret.
+ */
+model LoginAttempt {
+  id     String  @id @default(cuid())
+  email  String // lowercased snapshot of the attempted address
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  success       Boolean
+  failureReason String? @map("failure_reason") // bad_password|unknown_account|inactive|twofa_failed|locked|rate_limited
+  method        String // password|otp|google|totp|recovery|webauthn
+  context       String // admin|customer
+
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+
+  /// Which suspicion signals fired for this attempt (M64 T64.4 AC 9).
+  ///
+  /// On the ATTEMPT rather than in a table of its own, because the decision and
+  /// the evidence for it are the same event — and because the only useful
+  /// question afterwards is "why was I challenged on that sign-in", which is a
+  /// column read rather than a join. Empty for every attempt evaluated and
+  /// found ordinary, and empty for every attempt not evaluated at all: those
+  /// two are the same shape here, and the level a context ran under is what
+  /// distinguishes them.
+  ///
+  /// 🔒 It records that a signal FIRED. It does not record where anybody is —
+  /// every value is computed from the columns above, which already existed.
+  signals String[] @default([])
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([success, createdAt])
+  @@map("login_attempts")
+}
+
+/**
+ * Single-use 2FA recovery codes (M20). Stored as a sha256 hash of the code —
+ * the plaintext is shown to the user exactly once at enable/regenerate and is
+ * never recoverable. `usedAt` enforces single use.
+ */
+model RecoveryCode {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  codeHash String    @map("code_hash") // sha256(normalized code)
+  usedAt   DateTime? @map("used_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+// ---------------------------------------------------------------------
+// WebAuthnCredential — a registered passkey / security key (M20 T20.9).
+// Only public material is stored (public key + signature counter); the
+// private key never leaves the authenticator. `counter` drives clone
+// detection — an assertion whose counter regresses is rejected.
+// ---------------------------------------------------------------------
+
+model WebAuthnCredential {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  credentialId String  @unique @map("credential_id") // base64url
+  publicKey    String  @map("public_key") // base64 of the COSE public key bytes
+  counter      BigInt  @default(0)
+  transports   String? // comma-separated hints (usb, nfc, ble, internal)
+  label        String? // user-facing name
+
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastUsedAt DateTime? @map("last_used_at")
+
+  @@index([userId])
+  @@map("webauthn_credentials")
+}
+
+// ---------------------------------------------------------------------
+// TrustedDevice — a "remember this browser" record (M20 T20.10). Lets a
+// user skip the 2FA step on a known device for N days, revocably. Only a
+// hash of the opaque device token is stored; the raw token lives in an
+// httpOnly cookie. The cookie only ever skips the SECOND factor.
+// ---------------------------------------------------------------------
+
+model TrustedDevice {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tokenHash String  @unique @map("token_hash") // sha256 of the opaque device token
+  label     String?
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastUsedAt DateTime? @map("last_used_at")
+
+  @@index([userId])
+  @@map("trusted_devices")
+}
+
+/// A password this account used before (M34 T34.4c).
+///
+/// The reuse window is "you may not go back to one of your last N", and it is
+/// enforced by COMPARING against these rather than by remembering anything
+/// readable. There is no plaintext here and no way to derive one — a history
+/// that stored what people typed would be a breach waiting for a backup to
+/// leak, and would leak passwords they may still be using elsewhere.
+model PasswordHistory {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// argon2, the same as `User.passwordHash`.
+  hash String
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// Newest first, per account — the only query this table has.
+  @@index([userId, createdAt])
+  @@map("password_history")
+}
+
+/// A typed edge from a person to something they have chosen (M44 T44.3a).
+///
+/// ## One table, not one per verb
+///
+/// `SavedArticle` was user + entry, named for articles, and unable to save a
+/// product. "Follow" and "watch" would each have needed their own model with
+/// its own unique constraint, its own index and its own repository, and the
+/// four would have drifted. The precedent settled this six years ago with
+/// `relations(related_model, related_id, relative_model, relative_id, type)` —
+/// a fully polymorphic typed edge as its own module — and this is that, cut
+/// down to the half we need: the actor is always a person.
+///
+/// The verb is a VALUE. Adding "watch" is a line in a code-owned vocabulary,
+/// not a migration.
+///
+/// ## What polymorphism costs, and how it is paid
+///
+/// The database can no longer clean up after itself: nothing in `targetId`
+/// tells Postgres which table to cascade from. Left there, that is a table of
+/// edges pointing at deleted things — the failure T44.3a AC6 exists to prevent.
+/// It is paid for by a real mechanism rather than a convention: a DELETE
+/// trigger on `entries` removes the matching rows, so the cleanup happens even
+/// for a delete nothing in this codebase issued.
+///
+/// The alternative — a nullable FK per target type, as `UgcReaction` uses —
+/// is the right answer where the set of targets is small and known. Here it is
+/// neither: the point of this table is that a milestone nobody has written yet
+/// can use it.
+model UserRelation {
+  id String @id @default(cuid())
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// The kind of thing pointed at, from a closed vocabulary (`RELATION_TARGETS`).
+  /// A value outside it is refused at write — a relation must not be able to
+  /// point at an arbitrary table.
+  targetType String @map("target_type")
+  targetId   String @map("target_id")
+
+  /// The verb, from a closed vocabulary (`RELATION_TYPES`): `favourite`,
+  /// `follow`, `watch`. Data selects from it; data never invents one.
+  type String
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// Idempotence: favouriting the same thing twice is one row, not two.
+  @@unique([userId, targetType, targetId, type])
+  /// "My list", newest first — the account surface's only query.
+  @@index([userId, type, createdAt])
+  /// "How many people favourited this" — the other direction, and a
+  /// polymorphic table missing it is a sequential scan waiting for its first
+  /// popular product.
+  @@index([targetType, targetId, type])
+  @@map("user_relations")
+}
+
+// =============================================================================
+// M54 — Person & Place Data
+// =============================================================================
+
+/// The numbers a person can actually be reached on (M54 T54.1, D54.4).
+///
+/// ## Why this is not `User.phone`
+///
+/// `User.phone` is `@unique` and governed by `phoneVerifiedAt`, because it is
+/// the OTP LOGIN IDENTIFIER. One column was doing that job and also standing in
+/// for "the number a courier rings", and those two want opposite rules: an
+/// identifier must be unique and verified, a contact number must be allowed to
+/// repeat and need not be verified at all. Two people sharing a household
+/// landline is the case that could not be stored, and it is the first test.
+///
+/// So `User.phone` is untouched by this model and by its migration. The
+/// plausible wrong move here is to "simplify" by making the identity column the
+/// primary `UserPhone` row; that merges the two jobs again, which is the entire
+/// defect (#557).
+///
+/// ## The uniqueness is per person, never global
+///
+/// `@@unique([userId, number])` stops one person storing the same number twice
+/// and says nothing about anybody else's. A global unique index here would
+/// reintroduce, on contact data, exactly the collision that made this issue.
+///
+/// ## `verifiedAt` exists and nothing in M54 sets it
+///
+/// T54.1 AC 10 requires this to be stated rather than left to be inferred. The
+/// column is here because a verified contact number is a real distinction a
+/// notification channel will want to make, and adding it later would be a
+/// migration over every row. **No flow in this milestone verifies a contact
+/// number, so it is always null**, and a reader must not take a null as
+/// "verification failed". The flow rides on M41's channels — IDEA-54.4.
+model UserPhone {
+  id String @id @default(cuid())
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// E.164, normalised by `utils/phone.ts` before it ever reaches this column.
+  /// Stored in one form because a number stored as typed cannot be compared,
+  /// and `+39 340 123 4567` and `+393401234567` are one number.
+  number String
+
+  /// The person's own name for it — "Mobile", "Home", "Work". Free text and
+  /// nullable: an instance that wants a fixed vocabulary can add one, and
+  /// guessing at that vocabulary now would be guessing for every instance.
+  label String?
+
+  /// At most one per person, enforced in one statement by the repository — see
+  /// its doc comment for why two writes would not do.
+  isPrimary Boolean @default(false) @map("is_primary")
+
+  /// Always null in M54. See the model comment above; this is a declaration,
+  /// not an omission.
+  verifiedAt DateTime? @map("verified_at")
+
+  /// Deliveries that should ring this number rather than the account's default.
+  /// `SetNull` on the address side: deleting a phone number must never delete
+  /// somebody's address (AC 7).
+  addresses Address[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, number])
+  @@index([userId])
+  @@map("user_phones")
+}

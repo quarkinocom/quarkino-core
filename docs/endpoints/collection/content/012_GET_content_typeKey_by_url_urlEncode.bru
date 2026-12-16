@@ -1,0 +1,21 @@
+meta {
+  name: Get a published entry by its public url-key (locale-negotiated)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/by-url/:urlEncode
+  body: none
+  auth: none
+}
+
+params:path {
+  typeKey: replace-me-typeKey
+  urlEncode: replace-me-urlEncode
+}
+
+docs {
+  GET /content/{typeKey}/by-url/{urlEncode}
+  Tier: public-unauthenticated · Auth: public
+}

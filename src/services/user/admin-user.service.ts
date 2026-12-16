@@ -1,0 +1,647 @@
+import { assertHoldsRequiredIdentifiers } from "../auth/required-identifiers.js";
+import { contactAddressOf } from "../notifications/contact-address.js";
+import { acceptPassword } from "../auth/password-policy.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { UserRole, UserStatus } from "../../generated/prisma/enums.js";
+import {
+  createUserByAdmin,
+  deactivateUserIfAllowed,
+  demoteAdminIfAllowed,
+  findUserByEmail,
+  findUserById,
+  findUserDetail,
+  listUsers,
+  listUsersForExport,
+  promoteUserToAdmin,
+  setUserEmail,
+  setUserStatus,
+  softDeleteUserIfAllowed,
+  updateUserProfile,
+} from "../../repositories/user/user.repository.js";
+import { toCsvDocument } from "../../lib/spreadsheet/index.js";
+import { revokeAllRefreshTokensForUser } from "../../repositories/auth/refresh-token.repository.js";
+import { issueEmailVerification } from "../auth/email-verification.service.js";
+import { purgeStoredExports } from "../privacy/data-export.service.js";
+import { notify } from "../notifications/notify.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
+import type { FastifyBaseLogger } from "fastify";
+import {
+  deleteAddress,
+  findAddressesForUserPage,
+  findAddressForUser,
+  promoteLatestAddressToDefault,
+} from "../../repositories/account/address.repository.js";
+import { declaredIdentityProvider } from "../identity/registry.js";
+import { toAdminUserDetail, toAdminUserListItem } from "../../models/user/admin-user.mappers.js";
+import { toAddressDTO } from "../../models/account/address.mappers.js";
+import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import type { AdminUserDetail, AdminUserListResult } from "../../models/user/admin-user.types.js";
+import type { UpdateProfileBody } from "../../models/account/profile.types.js";
+import { provisionAccount } from "../auth/account-points.js";
+import { pageMeta } from "../../utils/pagination.js";
+import { userListContract } from "../../models/user/admin-user.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { addressListContract } from "../../models/account/address.schemas.js";
+import { resolveProfileMetadata } from "./profile-fields/values.js";
+import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
+import { prisma } from "../../database/prisma.js";
+import { assertOutranksEveryRoleOf } from "../authz/guards.js";
+import { liveGrantFilter } from "../authz/grant-expiry.js";
+import { SYSTEM_ACTOR_ID } from "../history/constants.js";
+import { listDateContext } from "../settings/report-settings.js";
+
+export interface ListUsersQuery extends ListQueryInput {
+  q?: string;
+  role?: UserRole;
+  status?: UserStatus;
+}
+
+export async function listUsersForAdmin(query: ListUsersQuery): Promise<AdminUserListResult> {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = userListContract.resolve(query, dateContext);
+  const { rows, total } = await listUsers({
+    q: query.q,
+    role: query.role,
+    status: query.status,
+    filter: where,
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  return { users: rows.map(toAdminUserListItem), ...pageMeta(total, page) };
+}
+
+export async function getUserForAdmin(id: string): Promise<AdminUserDetail> {
+  const user = await findUserDetail(id);
+  if (!user) throw new NotFoundError({ messageKey: "user.not_found" });
+  const detail = toAdminUserDetail(user);
+  return {
+    ...detail,
+    identities: detail.identities.map((identity) => ({
+      ...identity,
+      label: declaredIdentityProvider(identity.provider)?.label ?? identity.label,
+    })),
+  };
+}
+
+export interface ExportUsersQuery {
+  q?: string;
+  role?: UserRole;
+  status?: UserStatus;
+}
+
+/**
+ * Builds a CSV of the filtered user set (the same q/role/status filters as the
+ * list, but the whole set — not a page). Columns are an explicit, safe
+ * whitelist: no passwordHash or token material ever appears.
+ */
+/**
+ * Every account in the instance, as a file.
+ *
+ * Returns the row count beside the document (#814). The count is not
+ * decoration: it is the difference between an audit entry that says somebody
+ * took an export and one that says how much of the instance went with it, and
+ * counting the lines back out of the CSV afterwards would be counting the
+ * newlines in customers' own data.
+ */
+export async function exportUsersCsv(
+  query: ExportUsersQuery,
+): Promise<{ csv: string; rowCount: number }> {
+  const rows = await listUsersForExport({ q: query.q, role: query.role, status: query.status });
+  const header = [
+    "id",
+    "email",
+    "firstName",
+    "lastName",
+    "role",
+    "status",
+    "emailVerified",
+    "addresses",
+    "submissions",
+    "createdAt",
+    // Last, so that a reader by position finds every earlier column where it
+    // was (#1383): an account may have no email, and two of them are then told
+    // apart by this.
+    "phone",
+  ];
+  const body = rows.map((u) => [
+    u.id,
+    u.email,
+    u.firstName ?? "",
+    u.lastName ?? "",
+    u.role,
+    u.status,
+    u.emailVerifiedAt ? "true" : "false",
+    String(u._count.addresses),
+    String(u._count.formSubmissions),
+    u.createdAt.toISOString(),
+    u.phone ?? "",
+  ]);
+  return { csv: toCsvDocument([header, ...body]), rowCount: body.length };
+}
+
+function asMetadataObject(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/** Which unique column a Prisma P2002 tripped on, if we can tell ("email"/"phone"/other). */
+function uniqueTarget(error: unknown): string {
+  if (isUniqueViolationOn(error, "email")) return "email";
+  if (isUniqueViolationOn(error, "phone")) return "phone";
+  return "other";
+}
+
+/**
+ * Admin edit of a user's editable profile fields. `email` is immutable (rejected
+ * by the request schema); `metadata` is shallow-merged. A phone already used by
+ * another account surfaces as a 409.
+ *
+ * Changing the PHONE of an account that holds a role takes rank (M81 review
+ * A1): a number is a way in wherever sign-in by phone is on, so moving a
+ * senior's number to one the actor holds is the email takeover below by
+ * another column. A request that leaves the number as it is compares nothing:
+ * correcting a senior's name is what `users.edit` is for.
+ */
+export async function updateUserForAdmin(
+  id: string,
+  body: UpdateProfileBody,
+  actorId: string,
+): Promise<AdminUserDetail> {
+  const user = await findUserById(id);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+
+  if (body.phone !== undefined && body.phone !== user.phone) {
+    await assertOutranksUnlessSelf(id, actorId);
+  }
+
+  // The same gate the account holder's own edit goes through (M35 T34.5a).
+  // One answer to "what may be in metadata", not one per screen.
+  const merged: Prisma.InputJsonValue = (await resolveProfileMetadata(
+    asMetadataObject(user.metadata) ?? {},
+    body.metadata ?? {},
+    id,
+    "operator",
+  )) as Prisma.InputJsonValue;
+  // Written only when the caller sent some — but VALIDATED either way. A
+  // required question that is only checked when the client happens to mention
+  // it is not required at all, and the person who has never answered one would
+  // sail past it by editing their name (T34.5b AC4).
+  const metadata = body.metadata !== undefined ? merged : undefined;
+
+  // An operator may clear a number, but not leave an account this instance
+  // does not allow (M80 T80.16).
+  if (body.phone === null && user.phone !== null) {
+    await assertHoldsRequiredIdentifiers({
+      email: user.email,
+      phone: null,
+      edit: { userId: id, removing: "phone" },
+    });
+  }
+
+  try {
+    await updateUserProfile(id, {
+      firstName: body.firstName,
+      lastName: body.lastName,
+      phone: body.phone,
+      locale: body.preferredLocale,
+      marketingConsent: body.marketingConsent,
+      metadata,
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "account.phone_in_use" });
+    }
+    throw error;
+  }
+
+  return getUserForAdmin(id);
+}
+
+export interface CreateUserBody {
+  /** Absent on an instance that does not require one (M80 T80.16). */
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  locale?: string;
+  marketingConsent?: boolean;
+  /** Admin ticked "email already verified" → skip the verification email. */
+  emailVerified?: boolean;
+}
+
+/**
+ * Admin creates a new CUSTOMER account. Always sends a welcome email. If the
+ * admin did NOT vouch that the email is already verified, also issues a
+ * verification link so the customer can confirm ownership. Admins are minted
+ * separately (role management, T4.14), never here.
+ */
+export async function createUserForAdmin(
+  body: CreateUserBody,
+  baseUrl: string,
+): Promise<AdminUserDetail> {
+  const email = body.email ? body.email.trim().toLowerCase() : null;
+  // The whole account is in this request, so it is held to the whole rule.
+  await assertHoldsRequiredIdentifiers({ email, phone: body.phone ?? null });
+  if (email && (await findUserByEmail(email))) {
+    throw new ConflictError({ messageKey: "account.email_in_use" });
+  }
+
+  let user;
+  try {
+    user = await createUserByAdmin({
+      email,
+      firstName: body.firstName ?? null,
+      lastName: body.lastName ?? null,
+      phone: body.phone ?? null,
+      locale: body.locale,
+      marketingConsent: body.marketingConsent,
+      emailVerified: body.emailVerified,
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({
+        messageKey:
+          uniqueTarget(error) === "phone" ? "account.phone_in_use" : "account.email_in_use",
+      });
+    }
+    throw error;
+  }
+
+  // Provision an admin-created account as a self-registered one is: commerce's
+  // wallets (M29 T29.17), through the kernel's point (M76 T76.2).
+  await provisionAccount({ userId: user.id });
+
+  // A brand-new account always gets a welcome; deduped per user so a retry
+  // can't double-send.
+  await notify(
+    "account.welcome",
+    { firstName: user.firstName ?? "there" },
+    { user: contactAddressOf(user), dedupeKey: `welcome-${user.id}` },
+  );
+
+  if (!body.emailVerified && user.email) {
+    await issueEmailVerification({
+      userId: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      baseUrl,
+    });
+  }
+
+  return getUserForAdmin(user.id);
+}
+
+export interface ChangeUserEmailBody {
+  /** Null removes the address, where the account is still allowed without it (M80 T80.16). */
+  email: string | null;
+  /** Admin ticked "email already verified" → mark verified now, skip the email. */
+  markVerified?: boolean;
+}
+
+/**
+ * Admin changes a user's email. Enforces uniqueness (409 on conflict). When the
+ * admin marks it verified, stamps emailVerifiedAt immediately; otherwise leaves
+ * it unverified and emails a verification link to the NEW address. Sessions stay
+ * valid — the account identity (id) is unchanged.
+ *
+ * ## The act is now visible from both ends (#816)
+ *
+ * Moving the address moves the ACCOUNT: whoever holds the new address can ask
+ * for a sign-in code and arrive as this customer, with their name attached. That
+ * is what `users:manage` means and it is not the defect — an operator has to be
+ * able to correct a mistyped address. The defect was that it happened in
+ * silence, and that the log could not say where the account went.
+ *
+ * So two things are added, and both are a few lines:
+ *
+ * 1. **The OLD address is told, before the column is replaced.** It is the last
+ *    moment at which the real owner can be reached there. `DELETE
+ *    /admin/users/{id}/sessions/{sessionId}` has always done this for a far
+ *    smaller act, on the grounds that being signed out by somebody else looks
+ *    exactly like a compromise; moving the whole account told nobody.
+ * 2. **The audit row carries `{ from, to }`.** It recorded neither address, so
+ *    the destination — the one fact an investigation needs — could only be read
+ *    off the current row, which the same actor can change again.
+ *
+ * The audit is written HERE rather than in the controller, because this is the
+ * only place that still knows the address being left behind.
+ *
+ * What is deliberately NOT added is a pending state (§9.7 of the wave document).
+ * It would not close the takeover — `markVerified` is the operator vouching, and
+ * an operator who wanted the account would simply pass it — while it would break
+ * the case `markVerified` exists for. Sessions are not revoked either: the
+ * identity is unchanged, and signing a customer out of their own account because
+ * somebody fixed their typo is a worse trade than it looks.
+ */
+export async function changeUserEmailForAdmin(
+  id: string,
+  body: ChangeUserEmailBody,
+  baseUrl: string,
+  actor: { id: string; log?: FastifyBaseLogger },
+): Promise<AdminUserDetail> {
+  const user = await findUserById(id);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+
+  const email = body.email === null ? null : body.email.trim().toLowerCase();
+  if (email === user.email && (email === null || body.markVerified !== true)) {
+    // No-op change with no verify request — nothing to do, return current state.
+    return getUserForAdmin(id);
+  }
+
+  // M81 review A1. Everything above this function's name says the act moves
+  // the ACCOUNT, and for an operator's account that is the panel: a support
+  // operator set the owner's address to their own with `markVerified`, asked
+  // for a sign-in code and arrived as the owner. Telling the old address and
+  // writing the audit row (#816) made that visible; it did not refuse it.
+  // Before the notice, so a refused request tells nobody anything.
+  await assertOutranksUnlessSelf(id, actor.id);
+
+  if (email === null) {
+    // Removed only while what is left is still an account this instance allows.
+    await assertHoldsRequiredIdentifiers({
+      email: null,
+      phone: user.phone,
+      edit: { userId: id, removing: "email" },
+    });
+  } else {
+    const clash = await findUserByEmail(email);
+    if (clash && clash.id !== id) {
+      throw new ConflictError({ messageKey: "account.email_in_use" });
+    }
+  }
+
+  // Nobody can vouch for an address that is not there.
+  const verified = email !== null && body.markVerified === true;
+
+  // BEFORE the write. After it, `user.email` is the new address and the old one
+  // exists nowhere the send could reach — and a failure here must not leave the
+  // account moved with nobody told.
+  if (!user.deletedAt) {
+    await notify(
+      "account.email_changed_by_support",
+      {
+        firstName: user.firstName ?? "",
+        newEmail: email ?? "",
+        at: new Date().toISOString(),
+      },
+      { user: contactAddressOf(user), dedupeKey: `email-moved-${id}-${Date.now()}` },
+    );
+  }
+
+  try {
+    await setUserEmail(id, { email, verified });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "account.email_in_use" });
+    }
+    throw error;
+  }
+
+  if (!verified && email !== null) {
+    await issueEmailVerification({ userId: id, email, firstName: user.firstName, baseUrl });
+  }
+
+  // Both addresses, because one of them is the answer to "where did the account
+  // go" and the other is the only way to recognise the account afterwards.
+  // `markVerified` rides along: "the operator vouched for this address" and "a
+  // verification mail was sent to it" are different acts with different weight.
+  await recordAudit(
+    {
+      actorId: actor.id,
+      action: AuditAction.UserEmailChange,
+      targetType: AuditTargetType.User,
+      targetId: id,
+      metadata: { from: user.email, to: email, markVerified: verified },
+    },
+    actor.log,
+  );
+
+  return getUserForAdmin(id);
+}
+
+export interface ChangeUserRoleBody {
+  role: UserRole;
+  /** Required when promoting CUSTOMER → ADMIN (admins log in with a password). */
+  password?: string;
+}
+
+export interface RoleChangeResult {
+  user: AdminUserDetail;
+  /** The role grants the account holds AFTER the change (#817). */
+  roleKeys: string[];
+}
+
+/**
+ * Promote a customer to ADMIN or demote an admin to CUSTOMER.
+ *  - Promotion **requires a password** (argon2id-hashed) since admin login is
+ *    password-based; a customer has none.
+ *  - Demotion is guarded: you cannot demote yourself, nor the last active admin
+ *    (transactional count), so the back-office can't be locked out.
+ * Same-role requests are a no-op.
+ *
+ * ## The grants survive, and now the answer says so (#817)
+ *
+ * Demotion clears the password and leaves the `RoleAssignment` rows. While the
+ * account is a CUSTOMER they reach nothing — `authenticateAdmin` gates on
+ * `role === "ADMIN"` — so this was never exploitable. The defect was that two
+ * things an operator thinks of as one act are two, and only one of them happens:
+ * "demote" reads as *take away their access* and takes away their ability to
+ * sign in; "promote" reads as *give them a blank admin* and gives them back
+ * whatever they held. An operator supplying a brand-new password and granting no
+ * roles believes they created a blank administrator; they restored the previous
+ * one.
+ *
+ * Both directions now return `roleKeys` — what the account holds afterwards —
+ * and the audit row carries it. §9.8 records why the grants are KEPT rather than
+ * dropped, and the short version is that dropping them would make this coarse
+ * flip a grant-stripping path with no rank guard, doing silently what
+ * `PUT /admin/users/{id}/roles` refuses outright.
+ *
+ * ## And the flip now outranks, like the fine-grained surface does
+ *
+ * `setUserRoles` guards BOTH directions — granting a role above the actor is the
+ * obvious escalation, and STRIPPING one is the quiet one, because a level-40
+ * operator must not be able to remove a super-admin's role and then be the most
+ * powerful account left standing. Demotion reached the same outcome by another
+ * verb: it does not remove the rows, but it ends the person's ability to use
+ * them, which is the same thing from the instance's point of view. It is guarded
+ * here on the same rule.
+ */
+export async function changeUserRoleForAdmin(
+  id: string,
+  body: ChangeUserRoleBody,
+  actorId: string,
+): Promise<RoleChangeResult> {
+  const user = await findUserById(id);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+
+  if (body.role === user.role) {
+    // Idempotent: nothing to change.
+    return withRoleKeys(id);
+  }
+
+  if (body.role === "ADMIN") {
+    if (!body.password) {
+      throw new BadRequestError({ messageKey: "user.password_required_promote" });
+    }
+    // The same policy an admin's own change goes through. A password set FOR
+    // somebody is not a lesser password.
+    await promoteUserToAdmin(id, await acceptPassword(body.password, id));
+    return withRoleKeys(id);
+  }
+
+  // Demotion (ADMIN → CUSTOMER).
+  if (id === actorId) {
+    throw new ConflictError({ messageKey: "user.no_self_demote" });
+  }
+  await assertOutranksEveryRoleOf(id, actorId);
+  const outcome = await demoteAdminIfAllowed(id);
+  if (outcome === "not_found") throw new NotFoundError({ messageKey: "user.not_found" });
+  if (outcome === "last_admin") throw new ConflictError({ messageKey: "user.last_admin" });
+  if (outcome === "last_instance_admin") {
+    throw new ConflictError({ messageKey: "user.last_instance_admin" });
+  }
+  return withRoleKeys(id);
+}
+
+/** The account and the grants it holds, read together so they cannot disagree. */
+async function withRoleKeys(id: string): Promise<RoleChangeResult> {
+  const [user, assignments] = await Promise.all([
+    getUserForAdmin(id),
+    prisma.roleAssignment.findMany({
+      // #150: an EXPIRED assignment is not a role they hold, so it must not be
+      // reported as one. An operator reading `roleKeys` is being told what this
+      // account can do if it is promoted again, and a lapsed grant is not that.
+      where: { userId: id, ...liveGrantFilter() },
+      select: { role: { select: { key: true } } },
+    }),
+  ]);
+  return { user, roleKeys: assignments.map((a) => a.role.key).sort() };
+}
+
+/**
+ * The rank rule for the acts that have no self refusal (M81 review A1): the
+ * email, the phone. Nobody outranks themselves, so the rule as it stands would
+ * turn an operator correcting their own row into a 403 it never was; what an
+ * operator does to their own account takes nobody's access but their own.
+ */
+async function assertOutranksUnlessSelf(id: string, actorId: string): Promise<void> {
+  if (id !== actorId) await assertOutranksEveryRoleOf(id, actorId);
+}
+
+/**
+ * Deactivate a user (status → DISABLED) and kill all their sessions. Refuses to
+ * deactivate the acting admin themselves, an operator the actor does not
+ * outrank, or the last active admin.
+ *
+ * The rank rule is M81 T81.20. `users.block` is what a support operator holds
+ * to close a customer's account, and before this it closed the instance
+ * owner's just as well: the last-administrator floor only refuses when nobody
+ * else is left, so with two owners a junior could disable one of them and end
+ * every session they had. Demotion has refused that since #817 and this is the
+ * same end by another verb. It stands BEFORE the write, so a refused request
+ * leaves the status and the sessions as they were.
+ */
+export async function deactivateUserForAdmin(
+  id: string,
+  actorId: string,
+): Promise<AdminUserDetail> {
+  if (id === actorId) {
+    throw new ConflictError({ messageKey: "user.no_self_deactivate" });
+  }
+  await assertOutranksEveryRoleOf(id, actorId);
+  const outcome = await deactivateUserIfAllowed(id);
+  if (outcome === "not_found") throw new NotFoundError({ messageKey: "user.not_found" });
+  if (outcome === "last_admin") throw new ConflictError({ messageKey: "user.last_admin" });
+  if (outcome === "last_instance_admin") {
+    throw new ConflictError({ messageKey: "user.last_instance_admin" });
+  }
+
+  // Kill live sessions so a disabled account can't keep acting via its refresh cookie.
+  await revokeAllRefreshTokensForUser(id);
+  return getUserForAdmin(id);
+}
+
+/**
+ * Reactivate a user (status → ACTIVE). Idempotent for an already-active user.
+ *
+ * Under the rank rule of the deactivation (M81 T81.20), and for its mirror
+ * image: a senior who disabled an operator on purpose must not see a junior
+ * put them back.
+ */
+export async function activateUserForAdmin(id: string, actorId: string): Promise<AdminUserDetail> {
+  const user = await findUserById(id);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+  await assertOutranksEveryRoleOf(id, actorId);
+  await setUserStatus(id, "ACTIVE");
+  return getUserForAdmin(id);
+}
+
+/**
+ * GDPR erasure of a user (soft-delete + PII scrub + session/identity removal).
+ * Refuses to delete the acting admin themselves, an operator the actor does
+ * not outrank, or the last active admin.
+ *
+ * The rank rule is #1418 (M81 review A1): erasing an operator ends their
+ * access for good, which is deactivation with no way back, and it compared
+ * nothing but `users.destroy`. It stands before the stored exports are purged:
+ * a refused request must not have destroyed anything on its way to the
+ * refusal. The system (a recipe taking back the account it made) is not an
+ * operator and holds no rank to compare.
+ */
+export async function deleteUserForAdmin(id: string, actorId: string): Promise<void> {
+  if (id === actorId) {
+    throw new ConflictError({ messageKey: "user.no_self_delete" });
+  }
+  if (actorId !== SYSTEM_ACTOR_ID) await assertOutranksEveryRoleOf(id, actorId);
+
+  // The stored data exports go FIRST, and outside the transaction (#547).
+  // Deleting the rows without the files would leave one person's whole account
+  // in a bucket that nothing points at any more — leftover data in the worst
+  // possible shape, because nothing remains to find it by. It runs before the
+  // guards refuse, which costs an outage-safe no-op in the rare case they do.
+  await purgeStoredExports(id);
+
+  const outcome = await softDeleteUserIfAllowed(id);
+  if (outcome === "not_found") throw new NotFoundError({ messageKey: "user.not_found" });
+  if (outcome === "last_admin") throw new ConflictError({ messageKey: "user.last_admin" });
+  if (outcome === "last_instance_admin") {
+    throw new ConflictError({ messageKey: "user.last_instance_admin" });
+  }
+}
+
+async function assertUserExists(id: string): Promise<void> {
+  const user = await findUserById(id);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+}
+
+/** List a user's address book (admin view). */
+export async function listUserAddressesForAdmin(userId: string, query: ListQueryInput = {}) {
+  await assertUserExists(userId);
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = addressListContract.resolve(query, dateContext);
+  const { rows, total } = await findAddressesForUserPage(userId, {
+    filter: where,
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  return { addresses: rows.map(toAddressDTO), ...pageMeta(total, page) };
+}
+
+/**
+ * Delete one of a user's addresses. The delete is scoped to `(addressId,
+ * userId)`, so an address belonging to another user is a 404, never a
+ * cross-user deletion. Removing the default promotes the next remaining one.
+ */
+export async function deleteUserAddressForAdmin(userId: string, addressId: string): Promise<void> {
+  await assertUserExists(userId);
+  const address = await findAddressForUser(addressId, userId);
+  if (!address) throw new NotFoundError({ messageKey: "address.not_found" });
+  await deleteAddress(addressId);
+  if (address.isDefault) {
+    await promoteLatestAddressToDefault(userId);
+  }
+}

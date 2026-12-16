@@ -1,0 +1,34 @@
+{
+  "id": "POST /cart/reserve",
+  "tier": 1,
+  "p50": 24,
+  "p90": 28,
+  "p95": 30,
+  "p99": 32,
+  "mean": 24.16,
+  "rps": 405,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "90be35f3",
+  "date": "2026-09-22T18:52:24.003Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "the perf cart's five pieces, already held by it: a repeat reserve (a double click, a retry, a return to the basket) keeps the holds (#1137). The first reserve adds one conditional UPDATE and one INSERT per line; 10 connections"
+}

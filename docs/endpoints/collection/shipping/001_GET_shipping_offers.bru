@@ -1,0 +1,16 @@
+meta {
+  name: Resolve shipping offers for a destination country
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/shipping/offers
+  body: none
+  auth: none
+}
+
+docs {
+  GET /shipping/offers
+  Tier: public-unauthenticated · Auth: public
+}

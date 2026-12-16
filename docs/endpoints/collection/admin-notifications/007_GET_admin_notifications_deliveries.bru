@@ -1,0 +1,20 @@
+meta {
+  name: The delivery log: what was sent, to whom (masked), on which channel, and how it went
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/notifications/deliveries/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/notifications/deliveries/
+  Tier: authenticated-read · Auth: admin
+}

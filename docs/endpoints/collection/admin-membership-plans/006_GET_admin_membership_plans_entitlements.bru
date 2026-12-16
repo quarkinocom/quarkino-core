@@ -1,0 +1,20 @@
+meta {
+  name: The entitlements a plan may confer
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/membership-plans/entitlements
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/membership-plans/entitlements
+  Tier: authenticated-read · Auth: admin
+}

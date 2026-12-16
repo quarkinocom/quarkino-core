@@ -1,0 +1,21 @@
+meta {
+  name: Compose a full page in one request: entry (inherited) + breadcrumbs + reverse relations
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug/page
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}/page
+  Tier: public-unauthenticated · Auth: public
+}

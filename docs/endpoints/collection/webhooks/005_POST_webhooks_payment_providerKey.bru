@@ -1,0 +1,28 @@
+meta {
+  name: Generic payment callback (signature-verified; confirms a transaction by ref)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/webhooks/payment/:providerKey
+  body: json
+  auth: none
+}
+
+params:path {
+  providerKey: replace-me-providerKey
+}
+
+headers {
+  Stripe-Signature: {{webhookSignature}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /webhooks/payment/{providerKey}
+  Tier: webhook · Auth: machine
+}

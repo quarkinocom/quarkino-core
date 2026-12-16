@@ -1,0 +1,20 @@
+meta {
+  name: Ask to be told when a product is back
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/inventory/waitlist
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /inventory/waitlist
+  Tier: public-unauthenticated · Auth: public
+}

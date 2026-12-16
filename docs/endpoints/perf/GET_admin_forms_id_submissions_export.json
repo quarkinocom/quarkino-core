@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/forms/{id}/submissions/export",
+  "tier": 4,
+  "p50": 15,
+  "p90": 20,
+  "p95": 45,
+  "p99": 45,
+  "mean": 17.15,
+  "rps": 20,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T14:17:50.319Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "metered at 30 an hour per operator, so twenty requests; the export runs inline and streams the file; over 300 formSubmission rows; 1 connections; 20 requests, no warm-up; as admin"
+}

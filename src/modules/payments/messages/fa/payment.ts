@@ -1,0 +1,21 @@
+/**
+ * Persian catalog — payments (M81 T81.7): a provider, a method, a transaction
+ * and a receipt. These were lines of commerce's `checkout.ts` while payments were a
+ * part of the shop; the `payment` namespace is this module's now, and every
+ * key and text is as it was.
+ */
+export const faPayment: Readonly<Record<string, string>> = {
+  // Payment providers (T29.24).
+  "payment.provider_unknown": "این روش پرداخت در دسترس نیست.",
+  "payment.transaction_not_found": "رکورد پرداخت یافت نشد.",
+  // Payment methods / paths (T29.25).
+  "payment.method_not_found": "روش پرداخت یافت نشد.",
+  "payment.method_key_exists": "روش پرداختی با این کلید از قبل وجود دارد.",
+  // Offline / manual payments (T29.25(b)).
+  "payment.method_not_offline": "این روش پرداخت یک مسیر پرداخت آفلاین نیست.",
+  "payment.receipt_required": "لطفاً کد پیگیری پرداخت را وارد کنید یا رسید را بارگذاری کنید.",
+  "payment.receipt_asset_not_found": "فایل رسید یافت نشد.",
+  "payment.not_claimable": "این پرداخت دیگر رسید نمی‌پذیرد.",
+  "payment.not_confirmable": "این پرداخت دیگر قابل تأیید نیست.",
+  "payment.not_rejectable": "این پرداخت دیگر قابل رد کردن نیست.",
+};

@@ -1,0 +1,24 @@
+meta {
+  name: Collect a prepared data export, once
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/me/data-export/:token/download
+  body: none
+  auth: none
+}
+
+params:path {
+  token: replace-me-token
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/data-export/{token}/download
+  Tier: authenticated-read · Auth: user
+}

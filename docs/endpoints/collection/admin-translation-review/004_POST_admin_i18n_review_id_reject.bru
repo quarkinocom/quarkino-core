@@ -1,0 +1,28 @@
+meta {
+  name: Reject — the machine text was looked at and refused
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/admin/i18n/review/:id/reject
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/i18n/review/{id}/reject
+  Tier: authenticated-write · Auth: admin
+}

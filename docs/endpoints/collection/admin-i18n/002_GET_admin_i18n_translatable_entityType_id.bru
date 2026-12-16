@@ -1,0 +1,25 @@
+meta {
+  name: Read a record's translatable fields (source + per-locale values)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/translatable/:entityType/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  entityType: replace-me-entityType
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/translatable/{entityType}/{id}
+  Tier: authenticated-read · Auth: admin
+}

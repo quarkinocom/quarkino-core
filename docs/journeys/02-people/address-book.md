@@ -1,0 +1,120 @@
+# Address book
+
+A person keeps the places they are delivered to and billed at. One of them is the default, and a
+checkout begins with it. An order takes a copy, so the book may change without changing the past.
+
+## Who, and what must be true first
+
+- Any signed-in person, over their own book. Also an acting support visit.
+- Countries come from the instance's table; a division (province, city) from the reference data.
+- A contact number can be chosen only from the person's own contact phones.
+
+## The map
+
+```mermaid
+flowchart TD
+  L["GET /me/addresses/"] -->|empty| N["POST: the first is the default"]
+  L --> N2["POST /me/addresses/"]
+  L --> E["PATCH /me/addresses/{id}"]
+  L --> D["POST /me/addresses/{id}/default"]
+  L --> X["DELETE /me/addresses/{id}"]
+  X -->|"it was the default"| P["The one edited last is promoted"]
+  E -->|"isDefault false on the default"| Z["No default at all"]
+  P --> L
+  D --> L
+  N --> L
+  N2 --> L
+```
+
+## Journeys
+
+### J1. A person adds an address before they buy
+
+**Where they are.** The address page, or the checkout's "new address".
+
+1. → `GET /me/addresses/` → the default first, then the one edited last; paged.
+2. The form: country, then divisions (reference data), names, street, city, postcode, label, company,
+   phone, contact number, "make default".
+3. → `POST /me/addresses/` → 201 and the address. It can be chosen at once.
+
+**Result.** The address is in the book; the first one is the default whatever was ticked.
+
+**If, and else.**
+
+| What is different                                 | The answer                                                 | What the person sees         | What next                      |
+| ------------------------------------------------- | ---------------------------------------------------------- | ---------------------------- | ------------------------------ |
+| A name, street, city, postcode or country missing | 400 naming it                                              | By the field                 | —                              |
+| A country without postcodes                       | 400: a postcode is required                                | They invent one              | See below                      |
+| `it`, `ITA`                                       | 400 by the pattern                                         | —                            | Offer a list                   |
+| A country the instance does not know              | 400 `account.country_unknown`, without a field             | A message on the form        | —                              |
+| A country the shop does not ship to               | 201. It is found at the checkout                           | Accepted here, refused there | `10-promotions-tax-shipping`   |
+| A postcode of another country                     | 201: free text by decision                                 | —                            | —                              |
+| An unknown division                               | 422 by `divisionId`                                        | —                            | —                              |
+| A division of another country                     | _unverified_                                               | —                            | —                              |
+| Somebody's contact number                         | 400 `contact.phone_not_yours`                              | —                            | —                              |
+| A phone not in international form                 | 400                                                        | —                            | —                              |
+| A second click                                    | 201 twice: two equal addresses                             | A double                     | Disable the button; delete one |
+| The very first, twice at once                     | 201 twice, each counted none before it: **both** default   | Two defaults                 | Press "default" on one         |
+| A thousand addresses                              | 201: no limit                                              | —                            | —                              |
+| Right to left                                     | Address lines as written, postcode and phone left to right | —                            | —                              |
+
+**What else changes.** Nothing is audited and no history is kept. The operator sees it at once
+([find-and-open-a-person.md](find-and-open-a-person.md)).
+
+**Order and time.** "Make default" clears the old one and writes the new in one transaction.
+
+**Can it be taken back.** Delete it.
+
+### J2. A person moves house
+
+**Where they are.** The address page, with the old address marked as default.
+
+1. They edit → `PATCH /me/addresses/{id}` with what changed; `null` clears an optional, a key left out
+   stays → 200.
+2. Or they add the new one and press "default" → `POST /me/addresses/{id}/default` → 200.
+3. They remove the old → `DELETE /me/addresses/{id}` → 204.
+
+**Result.** The next checkout starts with the new one. Past orders show the old, from their own copy.
+
+**If, and else.**
+
+| What is different                       | The answer                                         | What the person sees           | What next               |
+| --------------------------------------- | -------------------------------------------------- | ------------------------------ | ----------------------- |
+| Somebody else's id, a gone id           | 404 `address.not_found`, one answer for both       | —                              | Read the list           |
+| An empty edit, an unknown key           | 400                                                | —                              | —                       |
+| `isDefault: false` on the default       | 200, and there is **no** default                   | A checkout with nothing chosen | Do not offer the untick |
+| "Default" on the default                | 200                                                | —                              | —                       |
+| Two tabs, two "default"                 | Both may stand: no rule in the database            | Two marked                     | Press one again         |
+| Deleting the only one                   | 204, an empty book                                 | —                              | —                       |
+| Delete, clicked twice                   | 404; in the same instant 500, from the missing row | An error after a success       | Treat both as gone      |
+| An open cart or an unpaid order uses it | `12-buying`, `11-order-desk`                       | —                              | —                       |
+
+**What else changes.** Nothing but the book.
+
+**Order and time.** After deleting the default, the promotion is a second step: in between there is none.
+
+**Can it be taken back.** An edit by hand. A delete not.
+
+## Seen as a product
+
+1. **Found:** `isDefault: false` leaves a book without a default
+   (`src/repositories/account/address.repository.ts:104`), against the rule in the comment of the delete.
+2. **Found:** "at most one default" is kept by transactions that do not lock, with no unique index
+   (`src/repositories/account/address.repository.ts:76`): two at once leave two.
+3. **Found:** a comment says that a changed delivery address is traced
+   (`src/repositories/user/user.repository.ts:932`); it stands on the profile, and addresses have no
+   trace at all. "Who changed my delivery address" has no answer.
+4. The postcode is required for every country. Some have none. Checked.
+5. `account.country_unknown` names no field, the division does. A form cannot place it.
+6. One free `phone` and one `userPhoneId` on the same address: decide which a courier is given.
+7. No limit and no detection of doubles.
+
+## Operations told here
+
+| Operation                         | Journey | Scenario document                                                             |
+| --------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `GET /me/addresses/`              | J1      | [scenario](../../endpoints/scenarios/profile/GET_me_addresses.md)             |
+| `POST /me/addresses/`             | J1      | [scenario](../../endpoints/scenarios/profile/POST_me_addresses.md)            |
+| `PATCH /me/addresses/{id}`        | J2      | [scenario](../../endpoints/scenarios/profile/PATCH_me_addresses_id.md)        |
+| `POST /me/addresses/{id}/default` | J2      | [scenario](../../endpoints/scenarios/profile/POST_me_addresses_id_default.md) |
+| `DELETE /me/addresses/{id}`       | J2      | [scenario](../../endpoints/scenarios/profile/DELETE_me_addresses_id.md)       |

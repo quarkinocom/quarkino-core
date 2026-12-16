@@ -1,0 +1,136 @@
+/// Where a person's data-export request has got to (#547 T547.3a).
+enum DataExportStatus {
+  PENDING // queued, and not yet claimed by a worker
+  /// Claimed by a worker and being built. Its own state because the claim needs
+  /// somewhere to put the row (#1081): two workers handed one job both passed a
+  /// `status === "PENDING"` READ and both built the export, and the second's
+  /// `objectKey` overwrote the first's — leaving an orphaned object in storage
+  /// holding one person's complete personal data, referenced by nothing and
+  /// swept by nothing.
+  ///
+  /// Deliberately NOT visible through the API: `describe` reports it as
+  /// `PENDING`, which is what it is from outside — the account surface has said
+  /// "queued or being built right now" since this model was written, and this
+  /// only makes the distinction real in the database. The response enum is
+  /// unchanged and this is not a break.
+  BUILDING
+  READY // built and stored, waiting to be collected
+  FAILED // the job gave up; the reason is on the row
+  EXPIRED // the window closed and the stored file was swept
+
+  @@map("data_export_status")
+}
+
+// ---------------------------------------------------------------------
+// NewsletterSubscriber — footer/standalone email capture, independent
+// of User because most subscribers never create an account.
+// ---------------------------------------------------------------------
+
+/// A person's request for their own data (#547 T547.3a).
+///
+/// The request is a STATE rather than a response: building a full export is
+/// expensive and the answer is delivered later, so the row is what a person
+/// polls and what the worker writes back to. A failure is a recorded state with
+/// a reason — an export that silently never arrives is the failure mode this
+/// row exists to prevent.
+model DataExportRequest {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  status DataExportStatus @default(PENDING)
+
+  /// Where the built bundle sits, once it exists. Null until the job finishes.
+  objectKey String? @map("object_key")
+  sizeBytes Int?    @map("size_bytes")
+
+  /// The collection credential, hashed at rest — a leaked row cannot fetch the
+  /// file. Minted when the job completes; redeemed by the delivery step.
+  tokenHash String?   @unique @map("token_hash")
+  /// When the file stops being collectable and the sweep removes it.
+  expiresAt DateTime? @map("expires_at")
+
+  /// Why it failed, in a few words. Never the bundle, and never a database
+  /// error verbatim: an export's own contents must not leak through the
+  /// account of what went wrong while building it.
+  error String?
+
+  /// The address the request came from, for the same reason a download grant
+  /// records one: an export requested from somewhere unexpected is worth being
+  /// able to see afterwards.
+  requestedIp String? @map("requested_ip")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  completedAt DateTime? @map("completed_at")
+  collectedAt DateTime? @map("collected_at")
+
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+  @@map("data_export_requests")
+}
+
+/// An erasure request that a legal retention obligation has POSTPONED, not
+/// extinguished (M40, GDPR Art. 17(3)(b)).
+///
+/// ## Why this row has to exist
+///
+/// Art. 17(3)(b) exempts processing necessary for compliance with a legal
+/// obligation, and that is what lets a fiscal document survive an erasure. But
+/// the exemption is bounded by the obligation itself: it postpones the request,
+/// it does not cancel it. Without this row, a person asks to be forgotten, the
+/// invoice is retained, and **nothing remembers that they asked** — so in ten
+/// years the document simply sits there and the request is never honoured.
+///
+/// That is the difference between honouring a request late and never honouring
+/// it, and it is the whole reason this table is not just a flag on the document.
+///
+/// ## Why the date is on the ROW and not computed
+///
+/// `executableAt` is resolved once, at the moment of the erasure, from the
+/// document's own issue date and the retention period in force then. An
+/// operator who shortens the retention setting afterwards must not be able to
+/// bring somebody's document forward, and one who lengthens it must not be able
+/// to push an accepted request away. The date the subject was told is the date
+/// that governs.
+model PendingErasure {
+  id String @id @default(cuid())
+
+  /// The person who asked. Nullable because the account row is scrubbed to a
+  /// tombstone by the same erasure — the id survives, but a future hard delete
+  /// must not strand this row.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  /// The address the request was made from, so the subject can be told when it
+  /// is discharged. Scrubbed to a tombstone at discharge — by then there is
+  /// nobody left to write to and no reason to hold a routable address.
+  subjectEmail String @map("subject_email")
+
+  /// What the request is blocked on. `Restrict`, so a document carrying an
+  /// unhonoured erasure request cannot be removed by any other path — the
+  /// request would be silently discarded with it.
+  legalDocumentId String?        @map("legal_document_id")
+  legalDocument   LegalDocument? @relation(fields: [legalDocumentId], references: [id], onDelete: Restrict)
+
+  /// The document's number, copied as a VALUE so the record still says what it
+  /// was blocked on after the document is gone.
+  documentNumber String @map("document_number")
+
+  requestedAt DateTime @default(now()) @map("requested_at")
+
+  /// When the legal basis for keeping the document expires and the request
+  /// becomes executable. Resolved at request time and never recomputed.
+  executableAt DateTime @map("executable_at")
+
+  /// When the request was actually carried out. Null while it is still blocked.
+  dischargedAt DateTime? @map("discharged_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// One pending request per person per document. Asking twice is the same
+  /// request, not a second one.
+  @@unique([userId, legalDocumentId])
+  /// The executor's only query: what is due, oldest first.
+  @@index([dischargedAt, executableAt])
+  @@map("pending_erasures")
+}

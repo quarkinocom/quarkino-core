@@ -1,0 +1,216 @@
+// --- Content engine (M1) — a sibling of the form-builder above; see
+// docs/milestones/M1-content-engine.md. Content fields are typed like form
+// fields but richer (RICHTEXT/IMAGE/URL/REFERENCE/GROUP), and content values
+// live as validated JSON on the Entry, not as normalized rows (no EAV).
+
+enum ContentFieldType {
+  TEXT
+  TEXTAREA
+  RICHTEXT
+  NUMBER
+  BOOLEAN
+  DATE
+  SELECT
+  MULTISELECT
+  IMAGE // a single image Asset: { assetId, alt? } (asset-backed as of M3)
+  VIDEO // a single video Asset: { assetId, alt? }
+  GALLERY // an ordered list of Assets: [{ assetId, alt? }]; config.assetKind picks IMAGE|VIDEO
+  ALBUM // a gating-aware album (M18): ordered [{ assetId, title?, caption?, alt? }]; config.assetKind picks IMAGE|VIDEO|RAW(files); config.access = public|members|lead
+  URL
+  REFERENCE // points to another Entry; config.refContentTypeKey constrains the target type
+  GROUP // a repeatable list of sub-fields (config.subFields); nesting is capped at depth 2
+  TAXONOMY // one or more Term ids from a taxonomy (config.taxonomyKey, config.multiple); reconciled to EntryTerm
+
+  @@map("content_field_type")
+}
+
+enum ContentTypeKind {
+  COLLECTION // many addressable entries (blog-post, landing; product arrives in M2)
+  SINGLETON // exactly one entry (header, footer, site-settings)
+  BLOCK // a section instance placed inside a composition (hero, philosophy_section, …)
+
+  @@map("content_type_kind")
+}
+
+model ContentFieldDefinition {
+  id    String           @id @default(cuid())
+  key   String           @unique // e.g. "headline", "hero_image", "faqs"
+  label String
+  type  ContentFieldType
+
+  placeholder String?
+  helpText    String? @map("help_text")
+
+  // Per-type extras kept as JSON (atomic, ordered, no orphan rows):
+  //   SELECT/MULTISELECT: { options: [{ value, label }] }
+  //   REFERENCE:          { refContentTypeKey }
+  //   GROUP:              { subFields: [{ key, label, type, required, ... }] } (≤1 nested GROUP)
+  //   IMAGE:              { accept }   NUMBER/URL: { min, max }
+  config Json?
+
+  // Validation defaults; `required` can be overridden per type on the join.
+  requiredByDefault Boolean @default(false) @map("required_by_default")
+  minLength         Int?    @map("min_length")
+  maxLength         Int?    @map("max_length")
+
+  /// The field set whose members this definition's item shape came from
+  /// (M58 T58.4, #193). Null means the shape is this definition's own.
+  ///
+  /// A column rather than a `config` key, because editing a set has to find
+  /// every definition that named it — a fan-out this has to be queryable for.
+  fieldSetKey String? @map("field_set_key")
+
+  // Soft on/off so a retired field leaves the picker without breaking entries
+  // that still reference it historically.
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  assignments ContentTypeField[]
+
+  @@map("content_field_definitions")
+}
+
+// ContentType — a blueprint (sibling of Form). `kind` decides its shape:
+// COLLECTION (many slugged entries), SINGLETON (one entry), or BLOCK (a
+// section type used inside an entry's composition).
+model ContentType {
+  id          String          @id @default(cuid())
+  key         String          @unique // "blog-post", "landing", "header", "hero"
+  name        String
+  kind        ContentTypeKind
+  description String?
+
+  // COLLECTION only: whether it gets public /{key}/{slug} pages.
+  isRoutable Boolean @default(false) @map("is_routable")
+  isActive   Boolean @default(true) @map("is_active")
+
+  // Whether this type's entries participate in the unified public /search (M17).
+  // Off by default so utility types (landing, block) never pollute global search;
+  // an admin toggles it on per type. Independent of isRoutable.
+  searchable Boolean @default(false)
+
+  // Type-level relation settings (M14): { reverseRelations[], inheritsFrom }.
+  // Validated on write; read back as-is. Null = no relations declared.
+  config Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  fields               ContentTypeField[]
+  entries              Entry[]
+  cases                Case[]
+  // BLOCK types are placed into compositions via EntryBlock.blockType.
+  blocks               EntryBlock[]          @relation("BlockType")
+  // M46 — layout templates applicable to this type, and template placements of
+  // it as a block type.
+  layoutTemplates      LayoutTemplate[]      @relation("LayoutTemplateType")
+  layoutTemplateBlocks LayoutTemplateBlock[] @relation("LayoutTemplateBlockType")
+
+  @@map("content_types")
+}
+
+// ContentTypeField — attaches a field definition to a content type with
+// per-type ordering and overrides (sibling of FormField).
+/// A claim on a UNIQUE, SHARED content field value (#533).
+///
+/// The problem this solves: `reference` (a product's code) had a plain unique
+/// index on `entries((data->>'reference'))`. That index is scoped by neither
+/// locale nor translation group, so a product's own Persian translation — which
+/// is the SAME product and therefore the same code — collided with its English
+/// row. A product carrying a reference could not be translated at all, and the
+/// seed died partway through on every fresh instance.
+///
+/// Scoping the index to a locale is not expressible: an index predicate must be
+/// IMMUTABLE and the default locale is a runtime setting, different per
+/// white-label instance.
+///
+/// So uniqueness moves to a row whose primary key states the rule exactly: one
+/// translation group may claim a given (field, value). Every sister shares the
+/// group, so a translation is free; two different products asking for the same
+/// code is a primary-key violation, raised by Postgres rather than by a check
+/// that a race could slip past.
+///
+/// Keyed by `fieldKey` rather than hardcoding `reference`, so any field declared
+/// `shared + unique` in its config uses it — the generic form M35 builds on.
+model EntryFieldClaim {
+  /// The organisation the claim belongs to (M33 T33.5a, binding decision).
+  ///
+  /// #533 keyed this table `(fieldKey, value)` — globally unique, so a product's
+  /// translations share one reference code while two products cannot. On a
+  /// multi-tenant instance that same key means organisation A claiming `SKU-1`
+  /// permanently blocks organisation B, and the 409 names the field and the
+  /// value, so the constraint discloses that another tenant holds it. A
+  /// uniqueness constraint became a side channel.
+  ///
+  /// The organisation comes from the ACTING context at write time, not from the
+  /// entry — entries take their own column in T33.5b, and until they do the two
+  /// coincide because every request acts as root.
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The content field's key, e.g. "reference".
+  fieldKey String @map("field_key")
+  /// The claimed value, exactly as stored in the entry's `data`.
+  value    String
+
+  /// The translation group that owns it — every sister in the group shares this
+  /// one claim, which is what makes translating a unique field possible.
+  translationGroupId String @map("translation_group_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@id([organizationId, fieldKey, value])
+  @@index([translationGroupId])
+  @@map("entry_field_claims")
+}
+
+model ContentTypeField {
+  id            String      @id @default(cuid())
+  contentTypeId String      @map("content_type_id")
+  contentType   ContentType @relation(fields: [contentTypeId], references: [id], onDelete: Cascade)
+
+  fieldId String                 @map("field_id")
+  // Restrict: a field definition in use by any type can't be hard-deleted —
+  // deactivate it instead (protects published content's integrity).
+  field   ContentFieldDefinition @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+
+  sortOrder     Int     @default(0) @map("sort_order")
+  required      Boolean @default(false) // overrides the definition's default
+  labelOverride String? @map("label_override")
+  group         String? // admin fieldset grouping, e.g. "Hero", "SEO"
+
+  /// Shown only while another of THIS type's fields holds a value (M58 T58.2,
+  /// #188): `{ "field": "has_offer", "equals": true }`.
+  ///
+  /// On the assignment and not on the definition, because "show B when A = X"
+  /// is only a sentence inside one content type — the same global field
+  /// definition is attached to several, and A is not among them everywhere.
+  /// Refused at write time when it names a field the type does not have, names
+  /// itself, or closes a cycle.
+  visibleWhen Json? @map("visible_when")
+
+  /// The permission required to READ this field's value (M58 T58.3, #192).
+  /// Null means the resource's own permission is the whole answer, which is
+  /// what every field meant before this column existed. A permission nothing
+  /// grants is refused at write time (#691 is what the other answer costs).
+  readPermission  String? @map("read_permission")
+  /// The permission required to WRITE it. The read permission is the floor:
+  /// an actor who cannot see a field cannot be asked to preserve it.
+  writePermission String? @map("write_permission")
+
+  /// This field's value is DERIVED from its siblings, not entered (M58 T58.5,
+  /// #191): `{"op": "concat", "args": [{"field": "first"}, " ", {"field": "last"}]}`.
+  ///
+  /// A closed declarative calculator (D58.1) — three operations, arguments that
+  /// are literals or sibling references, bounded depth. There is no string here
+  /// that is ever parsed as code. A submitted value for a computed field is
+  /// refused; the stored value is always the computed one.
+  computed Json? @map("computed")
+
+  @@unique([contentTypeId, fieldId])
+  @@index([contentTypeId])
+  @@map("content_type_fields")
+}

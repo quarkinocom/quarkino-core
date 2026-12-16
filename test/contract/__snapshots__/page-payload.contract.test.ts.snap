@@ -1,0 +1,496 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the composed page payload contract > AC2: a FLAT page — no layout section at all 1`] = `
+{
+  "breadcrumbs": [
+    {
+      "key": "article",
+      "kind": "entry",
+      "slug": "post",
+      "title": "Post",
+    },
+  ],
+  "entry": {
+    "availableLocales": [
+      {
+        "direction": "ltr",
+        "locale": "en",
+        "slug": "post",
+        "urlEncode": "post",
+      },
+    ],
+    "blocks": [
+      {
+        "fields": {
+          "headline": "One",
+        },
+        "id": "<generated>",
+        "type": "hero",
+      },
+    ],
+    "engagement": {
+      "botFilteringSince": null,
+      "favourites": {
+        "mine": null,
+        "thisLocale": 0,
+        "translationGroup": 0,
+      },
+      "reactions": {
+        "down": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+        },
+        "mine": null,
+        "up": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+        },
+      },
+      "views": {
+        "thisLocale": 0,
+        "translationGroup": 0,
+      },
+    },
+    "fields": {},
+    "id": "<generated>",
+    "locale": "en",
+    "price": null,
+    "publishedAt": "2026-01-01T00:00:00.000Z",
+    "seo": {
+      "canonicalPath": null,
+      "jsonLd": [],
+      "keywords": [],
+      "metaDescription": null,
+      "metaTitle": "Post",
+      "noindex": false,
+      "ogImage": null,
+      "ogImageUrl": null,
+      "ogType": null,
+      "twitterCard": null,
+      "twitterHandle": null,
+    },
+    "slug": "post",
+    "terms": [],
+    "title": "Post",
+    "type": "article",
+    "urlEncode": "post",
+  },
+  "reverse": {},
+}
+`;
+
+exports[`the composed page payload contract > AC2: a MULTI-ROW page 1`] = `
+{
+  "breadcrumbs": [
+    {
+      "key": "landing",
+      "kind": "entry",
+      "slug": "multi-row",
+      "title": "multi-row",
+    },
+  ],
+  "entry": {
+    "availableLocales": [
+      {
+        "direction": "ltr",
+        "locale": "en",
+        "slug": "multi-row",
+        "urlEncode": "multi-row",
+      },
+    ],
+    "blocks": [
+      {
+        "fields": {
+          "headline": "Banner",
+        },
+        "id": "<generated>",
+        "type": "hero",
+      },
+      {
+        "fields": {
+          "body": "Main",
+        },
+        "id": "<generated>",
+        "type": "quote",
+      },
+      {
+        "fields": {
+          "headline": "Rail",
+        },
+        "id": "<generated>",
+        "type": "hero",
+      },
+    ],
+    "engagement": {
+      "botFilteringSince": null,
+      "favourites": {
+        "mine": null,
+        "thisLocale": 0,
+        "translationGroup": 0,
+      },
+      "reactions": {
+        "down": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+        },
+        "mine": null,
+        "up": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+        },
+      },
+      "views": {
+        "thisLocale": 0,
+        "translationGroup": 0,
+      },
+    },
+    "fields": {},
+    "id": "<generated>",
+    "locale": "en",
+    "price": null,
+    "publishedAt": "2026-01-01T00:00:00.000Z",
+    "seo": {
+      "canonicalPath": null,
+      "jsonLd": [],
+      "keywords": [],
+      "metaDescription": null,
+      "metaTitle": "multi-row",
+      "noindex": false,
+      "ogImage": null,
+      "ogImageUrl": null,
+      "ogType": null,
+      "twitterCard": null,
+      "twitterHandle": null,
+    },
+    "slug": "multi-row",
+    "terms": [],
+    "title": "multi-row",
+    "type": "landing",
+    "urlEncode": "multi-row",
+  },
+  "layout": [
+    {
+      "columns": [
+        {
+          "blocks": [
+            {
+              "fields": {
+                "headline": "Banner",
+              },
+              "id": "<generated>",
+              "type": "hero",
+            },
+          ],
+          "width": 12,
+        },
+      ],
+      "shape": "12",
+    },
+    {
+      "columns": [
+        {
+          "blocks": [
+            {
+              "fields": {
+                "body": "Main",
+              },
+              "id": "<generated>",
+              "type": "quote",
+            },
+          ],
+          "width": 8,
+        },
+        {
+          "blocks": [
+            {
+              "fields": {
+                "headline": "Rail",
+              },
+              "id": "<generated>",
+              "type": "hero",
+            },
+          ],
+          "width": 4,
+        },
+      ],
+      "shape": "8-4",
+    },
+  ],
+  "reverse": {},
+}
+`;
+
+exports[`the composed page payload contract > AC2: a NESTED page 1`] = `
+{
+  "breadcrumbs": [
+    {
+      "key": "landing",
+      "kind": "entry",
+      "slug": "nested",
+      "title": "nested",
+    },
+  ],
+  "entry": {
+    "availableLocales": [
+      {
+        "direction": "ltr",
+        "locale": "en",
+        "slug": "nested",
+        "urlEncode": "nested",
+      },
+    ],
+    "blocks": [
+      {
+        "fields": {
+          "headline": "Container",
+        },
+        "id": "<generated>",
+        "type": "section",
+      },
+      {
+        "fields": {
+          "headline": "Left",
+        },
+        "id": "<generated>",
+        "type": "hero",
+      },
+      {
+        "fields": {
+          "body": "Right",
+        },
+        "id": "<generated>",
+        "type": "quote",
+      },
+    ],
+    "engagement": {
+      "botFilteringSince": null,
+      "favourites": {
+        "mine": null,
+        "thisLocale": 0,
+        "translationGroup": 0,
+      },
+      "reactions": {
+        "down": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+        },
+        "mine": null,
+        "up": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+        },
+      },
+      "views": {
+        "thisLocale": 0,
+        "translationGroup": 0,
+      },
+    },
+    "fields": {},
+    "id": "<generated>",
+    "locale": "en",
+    "price": null,
+    "publishedAt": "2026-01-01T00:00:00.000Z",
+    "seo": {
+      "canonicalPath": null,
+      "jsonLd": [],
+      "keywords": [],
+      "metaDescription": null,
+      "metaTitle": "nested",
+      "noindex": false,
+      "ogImage": null,
+      "ogImageUrl": null,
+      "ogType": null,
+      "twitterCard": null,
+      "twitterHandle": null,
+    },
+    "slug": "nested",
+    "terms": [],
+    "title": "nested",
+    "type": "landing",
+    "urlEncode": "nested",
+  },
+  "layout": [
+    {
+      "columns": [
+        {
+          "blocks": [
+            {
+              "fields": {
+                "headline": "Container",
+              },
+              "id": "<generated>",
+              "rows": [
+                {
+                  "columns": [
+                    {
+                      "blocks": [
+                        {
+                          "fields": {
+                            "headline": "Left",
+                          },
+                          "id": "<generated>",
+                          "type": "hero",
+                        },
+                      ],
+                      "width": 6,
+                    },
+                    {
+                      "blocks": [
+                        {
+                          "fields": {
+                            "body": "Right",
+                          },
+                          "id": "<generated>",
+                          "type": "quote",
+                        },
+                      ],
+                      "width": 6,
+                    },
+                  ],
+                  "shape": "6-6",
+                },
+              ],
+              "type": "section",
+            },
+          ],
+          "width": 12,
+        },
+      ],
+      "shape": "12",
+    },
+  ],
+  "reverse": {},
+}
+`;
+
+exports[`the composed page payload contract > AC5: a page carrying EVERY block type — adding one changes this snapshot 1`] = `
+{
+  "breadcrumbs": [
+    {
+      "key": "landing",
+      "kind": "entry",
+      "slug": "all-blocks",
+      "title": "all-blocks",
+    },
+  ],
+  "entry": {
+    "availableLocales": [
+      {
+        "direction": "ltr",
+        "locale": "en",
+        "slug": "all-blocks",
+        "urlEncode": "all-blocks",
+      },
+    ],
+    "blocks": [
+      {
+        "fields": {
+          "body": "hero",
+          "headline": "hero",
+        },
+        "id": "<generated>",
+        "type": "hero",
+      },
+      {
+        "fields": {
+          "body": "quote",
+          "headline": "quote",
+        },
+        "id": "<generated>",
+        "type": "quote",
+      },
+      {
+        "fields": {
+          "body": "section",
+          "headline": "section",
+        },
+        "id": "<generated>",
+        "type": "section",
+      },
+    ],
+    "engagement": {
+      "botFilteringSince": null,
+      "favourites": {
+        "mine": null,
+        "thisLocale": 0,
+        "translationGroup": 0,
+      },
+      "reactions": {
+        "down": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+        },
+        "mine": null,
+        "up": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+        },
+      },
+      "views": {
+        "thisLocale": 0,
+        "translationGroup": 0,
+      },
+    },
+    "fields": {},
+    "id": "<generated>",
+    "locale": "en",
+    "price": null,
+    "publishedAt": "2026-01-01T00:00:00.000Z",
+    "seo": {
+      "canonicalPath": null,
+      "jsonLd": [],
+      "keywords": [],
+      "metaDescription": null,
+      "metaTitle": "all-blocks",
+      "noindex": false,
+      "ogImage": null,
+      "ogImageUrl": null,
+      "ogType": null,
+      "twitterCard": null,
+      "twitterHandle": null,
+    },
+    "slug": "all-blocks",
+    "terms": [],
+    "title": "all-blocks",
+    "type": "landing",
+    "urlEncode": "all-blocks",
+  },
+  "layout": [
+    {
+      "columns": [
+        {
+          "blocks": [
+            {
+              "fields": {
+                "body": "hero",
+                "headline": "hero",
+              },
+              "id": "<generated>",
+              "type": "hero",
+            },
+            {
+              "fields": {
+                "body": "quote",
+                "headline": "quote",
+              },
+              "id": "<generated>",
+              "type": "quote",
+            },
+            {
+              "fields": {
+                "body": "section",
+                "headline": "section",
+              },
+              "id": "<generated>",
+              "type": "section",
+            },
+          ],
+          "width": 12,
+        },
+      ],
+      "shape": "12",
+    },
+  ],
+  "reverse": {},
+}
+`;

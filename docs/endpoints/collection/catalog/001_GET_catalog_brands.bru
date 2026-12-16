@@ -1,0 +1,16 @@
+meta {
+  name: List published brands (paginated)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/catalog/brands
+  body: none
+  auth: none
+}
+
+docs {
+  GET /catalog/brands
+  Tier: public-unauthenticated · Auth: public
+}

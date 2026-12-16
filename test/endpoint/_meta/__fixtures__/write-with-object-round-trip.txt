@@ -1,0 +1,9 @@
+// FIXTURE — a write whose effect is an OBJECT in storage, asserted (#1037).
+// Satisfies the round-trip rule without a row anywhere.
+describe("POST /media/uploads/local", () => {
+  it("204 — stores the bytes under the granted key", async () => {
+    const res = await post(grant.fields, bytes(100));
+    expect(res.statusCode).toBe(204);
+    await expectObjectStored(root, "media/route.png", { bytes: 100 });
+  });
+});

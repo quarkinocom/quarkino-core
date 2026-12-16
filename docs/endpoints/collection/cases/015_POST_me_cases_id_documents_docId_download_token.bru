@@ -1,0 +1,29 @@
+meta {
+  name: Mint a short-lived, single-use, IP-bound download token
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/me/cases/:id/documents/:docId/download-token
+  body: json
+  auth: none
+}
+
+params:path {
+  docId: replace-me-docId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/cases/{id}/documents/{docId}/download-token
+  Tier: authenticated-write · Auth: user
+}

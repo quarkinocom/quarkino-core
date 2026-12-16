@@ -1,0 +1,20 @@
+meta {
+  name: This administrator's own export jobs
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/exports/jobs
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/exports/jobs
+  Tier: authenticated-read · Auth: admin
+}

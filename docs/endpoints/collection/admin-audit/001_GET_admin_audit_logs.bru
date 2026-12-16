@@ -1,0 +1,20 @@
+meta {
+  name: List audit-log entries (paginated; filter by actor/action/targetType)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/audit-logs/
+  Tier: authenticated-read · Auth: admin
+}

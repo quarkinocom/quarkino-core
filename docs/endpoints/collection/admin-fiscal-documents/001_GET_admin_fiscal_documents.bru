@@ -1,0 +1,20 @@
+meta {
+  name: List invoices and credit notes, by kind, order, date and number
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/fiscal-documents/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/fiscal-documents/
+  Tier: authenticated-read · Auth: admin
+}

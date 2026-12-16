@@ -1,0 +1,28 @@
+meta {
+  name: Write a note against one period of a report
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin/reports/:key/annotations
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/reports/{key}/annotations
+  Tier: authenticated-write · Auth: admin
+}

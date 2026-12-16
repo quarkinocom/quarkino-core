@@ -1,0 +1,24 @@
+meta {
+  name: Block an address or a range by hand
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/security/ip-blocks
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/security/ip-blocks
+  Tier: authenticated-write · Auth: admin
+}

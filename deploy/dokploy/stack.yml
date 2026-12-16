@@ -1,0 +1,244 @@
+# Quarkino Core as a Dokploy Stack (Docker Swarm): the API, the worker,
+# Postgres 17 and Redis 7 on Dokploy's network. README.md beside this file has
+# the steps; deploy/compose is the same instance for a host with plain Compose.
+#
+# Paste this file into a Dokploy "Stack", and the lines of .env.example into
+# its Environment tab. Dokploy substitutes every `${…}` below from there.
+#
+# What Swarm changes from the Compose bundle, and how this file answers it:
+#
+# - Swarm has no `depends_on` conditions and no one-off services, so nothing
+#   can run `install` and `upgrade` before the API starts. The `api` service
+#   runs them itself, in order, every time it starts: `install` creates the
+#   schema and the owner on an empty database and changes nothing on an
+#   installed one, `upgrade` applies what a new image brings, and only then the
+#   server listens. One replica: two would race each other through the install.
+# - The worker does not check the schema itself, so it waits for the API to
+#   finish: it asks `quarkino doctor` every five seconds and starts once the
+#   answer is "installed, nothing pending". Its log shows what it is waiting on.
+# - Postgres and Redis publish no port. The API publishes none either: Dokploy's
+#   Traefik reaches it on the network (Domains tab → service `api`, port 4000).
+# - `dokploy-network` is shared by every project on the server, and Docker
+#   resolves a service name across every network a container is on. A stack
+#   that calls its Redis `redis` there is answered, some of the time, by
+#   another project's Redis (the first deploy of this file: `NOAUTH` from a
+#   Redis that was not ours). So Postgres and Redis live on this stack's own
+#   network only, where no other project can reach them, and carry names no
+#   other project uses. Only the API joins `dokploy-network`.
+# - Dokploy writes a domain's Traefik labels into the service's `deploy` map.
+#   The API's is therefore a map of its own: while all four services shared
+#   one YAML anchor there, the labels landed on all four, and Traefik balanced
+#   the domain over Postgres, Redis and the worker as well (a 502 on most
+#   requests).
+#
+# 🔒 `upgrade --backup-confirmed` skips the question the Compose bundle asks
+# before a migration. That is right for a stage box whose data is disposable.
+# For an instance that holds real data, take the backup first, or use
+# deploy/compose, whose `upgrade` waits for one.
+version: "3.8"
+
+x-app-environment: &app-environment
+  NODE_ENV: production
+  PORT: "4000"
+  DATABASE_URL: postgresql://${POSTGRES_USER:-quarkino}:${POSTGRES_PASSWORD}@quarkino-postgres:5432/${POSTGRES_DB:-quarkino}
+  REDIS_URL: redis://quarkino-redis:6379
+  JWT_SECRET: ${JWT_SECRET}
+  COOKIE_SECRET: ${COOKIE_SECRET}
+  OTP_PEPPER: ${OTP_PEPPER}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+  PUBLIC_APP_URL: ${PUBLIC_APP_URL}
+  PUBLIC_WEB_URL: ${PUBLIC_WEB_URL}
+  CORS_ORIGIN: ${CORS_ORIGIN}
+  COOKIE_DOMAIN: ${COOKIE_DOMAIN}
+  COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+  TRUST_PROXY: ${TRUST_PROXY:-true}
+  DOCS_ENABLED: ${DOCS_ENABLED:-true}
+  EXPOSE_VERSION: ${EXPOSE_VERSION:-false}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
+  SHUTDOWN_GRACE_SECONDS: ${SHUTDOWN_GRACE_SECONDS:-10}
+  MEDIA_STORAGE_MODE: ${MEDIA_STORAGE_MODE:-in_process}
+  MEDIA_LOCAL_ROOT: ${MEDIA_LOCAL_ROOT:-/var/lib/quarkino/media}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  EMAIL_FROM: ${EMAIL_FROM:-no-reply@example.com}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+
+x-app-deploy: &app-deploy
+  replicas: 1
+  placement:
+    constraints:
+      - node.role == manager
+  restart_policy:
+    condition: on-failure
+    delay: 5s
+  update_config:
+    parallelism: 1
+    delay: 10s
+
+services:
+  quarkino-postgres:
+    # The same image for the life of the volume: Alpine's and Debian's
+    # collations differ, and an index built under one is not ordered for the
+    # other (wiki.postgresql.org/wiki/Locale_data_changes).
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quarkino}
+      # Read once, when the volume is empty; ignored after.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-quarkino}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy: *app-deploy
+    networks:
+      - internal
+
+  quarkino-redis:
+    image: redis:7-alpine
+    # BullMQ: `noeviction` is the only policy under which a queue keeps its
+    # jobs, and AOF the persistence it recommends
+    # (docs.bullmq.io/guide/going-to-production).
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy: *app-deploy
+    networks:
+      - internal
+
+  api:
+    image: ${QUARKINO_IMAGE}
+    # Install, then upgrade, then serve. A step that fails stops the chain, and
+    # Swarm starts the container again: that is also how it waits for Postgres.
+    command:
+      - /bin/sh
+      - -c
+      - node dist/cli.js install ${QUARKINO_INSTALL_ARGS:-} && node dist/cli.js upgrade --backup-confirmed && exec node dist/server.js
+    environment:
+      <<: *app-environment
+      # Read by `install` on an empty database, and by nothing after it.
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - media:/var/lib/quarkino/media
+    # The image's probe, with the time an install, a migration and the first
+    # start's change of owner of a large media volume may take: Swarm kills an
+    # unhealthy task, and a migration must not be killed half way. The first
+    # success ends the period.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20m
+    # On an update Swarm sends SIGTERM and waits this long before it kills. The
+    # API closes within SHUTDOWN_GRACE_SECONDS (10): it tells every live
+    # connection to come back, finishes what is in flight and exits by itself.
+    # Five seconds more than that, so it is the process that decides and its
+    # last log lines are written. Raise the two together.
+    stop_grace_period: 15s
+    # A map of its own, and no Traefik label in it: Dokploy writes the domain's
+    # labels here, `traefik.swarm.network` among them. One of ours in the
+    # `traefik.docker.*` spelling beside it and Traefik 3 skips the service
+    # ("both Docker and Swarm labels are defined"): a 404 on the domain.
+    deploy:
+      <<: *app-deploy
+    networks:
+      - internal
+      - dokploy-network
+
+  worker:
+    image: ${QUARKINO_IMAGE}
+    # `doctor` exits non-zero while the instance is not installed or a migration
+    # of this image is pending, which is exactly while the API is still at it.
+    command:
+      - /bin/sh
+      - -c
+      - until node dist/cli.js doctor; do echo "waiting for the API to install or upgrade"; sleep 5; done; exec node dist/worker.js
+    environment: *app-environment
+    volumes:
+      - media:/var/lib/quarkino/media
+    # As the API's: a running job has SHUTDOWN_GRACE_SECONDS to finish, and one
+    # that does not is found stalled by the queue and run again.
+    stop_grace_period: 15s
+    # The worker serves no HTTP, so the image's /health probe does not apply.
+    # It writes a heartbeat while its event loop runs and Redis answers, and
+    # this reads it (docs/production-checklist.md, "The worker's health").
+    healthcheck:
+      test: ["CMD", "node", "dist/worker/health.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # It waits for the API to install or upgrade before it has a heartbeat.
+      start_period: 20m
+    deploy: *app-deploy
+    networks:
+      - internal
+
+  # An archive of the database on a schedule, into BACKUP_KEEP files of the
+  # `backups` volume written in turn. On this server only: copying it off the
+  # server, and trying a restore, is docs/runbooks/backups.md.
+  backups:
+    image: postgres:17-alpine
+    environment:
+      PGHOST: quarkino-postgres
+      PGUSER: ${POSTGRES_USER:-quarkino}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-quarkino}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    command:
+      - sh
+      - -c
+      - >-
+        umask 077;
+        while true; do
+        slot=$$(( $$(date -u +%s) / (BACKUP_EVERY_HOURS * 3600) % BACKUP_KEEP ));
+        file=/backups/scheduled-$$slot.dump;
+        if pg_dump --format=custom --file=/backups/scheduled.part && mv /backups/scheduled.part "$$file";
+        then echo "backup written: $$file"; touch /backups/.last;
+        else echo "backup FAILED, again in five minutes" >&2; sleep 300; continue; fi;
+        sleep $$(( BACKUP_EVERY_HOURS * 3600 ));
+        done
+    # Unhealthy when the last good archive is older than two rounds.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'test -n "$$(find /backups/.last -mmin -$$(( BACKUP_EVERY_HOURS * 120 )))"'
+      interval: 5m
+      timeout: 5s
+      # Swarm kills an unhealthy task, and a first dump of a large database takes
+      # longer than a check's patience. The first success ends the period.
+      start_period: 6h
+      retries: 1
+    volumes:
+      - backups:/backups
+    deploy: *app-deploy
+    networks:
+      - internal
+
+volumes:
+  pgdata:
+  redisdata:
+  media:
+  backups:
+
+networks:
+  # This stack's own overlay: Swarm creates it and nothing else is on it.
+  internal:
+  dokploy-network:
+    external: true

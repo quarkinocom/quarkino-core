@@ -1,0 +1,20 @@
+meta {
+  name: Get a curated collection's visible members, in editorial order
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/collections/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+docs {
+  GET /collections/{key}
+  Tier: public-unauthenticated · Auth: public
+}

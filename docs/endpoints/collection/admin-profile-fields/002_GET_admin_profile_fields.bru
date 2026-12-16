@@ -1,0 +1,20 @@
+meta {
+  name: List profile field definitions (paginated)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/profile-fields/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/profile-fields/
+  Tier: authenticated-read · Auth: admin
+}

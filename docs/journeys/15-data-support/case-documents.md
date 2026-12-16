@@ -1,0 +1,137 @@
+# Case documents
+
+The papers behind a case: a passport scan, a bank statement, a certificate. The applicant hands them in against a checklist, an officer opens each, approves or rejects it. A document never has an address of its own: every look at it needs a fresh ticket that works once, for two minutes, for one person, from one network address.
+
+## Who, and what must be true first
+
+- **Applicant**: the case is theirs. Uploading needs no status: it works in a draft, in review and after the decision.
+- **Officer**, per action [src/routes/admin/cases.routes.ts]: read `cases.view`, mint a ticket `cases.process`, spend it `cases.view`, decide `cases.edit`. The coarse `cases:manage` holds all; `cases:author` holds all but `process`, so it can **decide on a document it cannot open**.
+- **Switch** `cases`.
+- **Upload policy** `ugc_attachment` (the one of review attachments): by default PDF, Word, Excel, PowerPoint, text, CSV, zip, up to 25 MB, stored privately [src/services/media/policy-defaults.ts]. **No images**: a photograph taken with a phone is refused.
+- **Scanner**: when one is configured, a file is unreadable until its verdict is clean.
+- **Checklist**: the type's `requiredDocTypes` (key, label, required).
+
+## The map
+
+```mermaid
+stateDiagram-v2
+  [*] --> missing: the type asks for it
+  missing --> pending: upload
+  pending --> [*]: the owner deletes it
+  pending --> approved: officer
+  pending --> rejected: officer, with a note
+  rejected --> approved: officer changes their mind
+  approved --> rejected: officer changes their mind
+  rejected --> pending2: the owner uploads another
+  state "a second document, pending" as pending2
+```
+
+```mermaid
+flowchart LR
+  M["Mint a ticket (201)"] --> T{"Within 2 minutes, same person, same address, first time?"}
+  T -->|"yes"| F["The file, as an attachment"]
+  T -->|"spent"| G["410"]
+  T -->|"late or other address"| X["403"]
+  T -->|"other person, or no longer allowed"| N["404"]
+  G --> M
+  X --> M
+```
+
+## Journeys
+
+### J1. The applicant hands in three papers
+
+**Where they are.** Their case's page, block "Documents".
+
+1. → `GET /me/cases/{id}/documents` → `checklist` (each asked paper with its best status: `approved` over `pending` over `rejected`, or `missing`) and `documents`, newest first. A type with no checklist answers `checklist: []`: the page offers a free upload.
+2. They choose a file for "Identity" → `POST /me/cases/{id}/documents?type=identity`, multipart, one file → 201 `pending`. The page sets the row to "waiting".
+3. They see the wrong page was scanned → `DELETE /me/cases/{id}/documents/{docId}` → 204. Row, file and thumbnails go. They upload again.
+4. They check what arrived: "View" → `POST /me/cases/{id}/documents/{docId}/download-token` → 201 `token`, `expiresInSeconds: 120`; at once `GET /me/cases/{id}/documents/{docId}/download?token=…` → the file, always as a download, never shown inside the page.
+
+**Result.** Three rows, pending. The officers' "Document reviews" badge is three higher.
+
+**If, and else.**
+
+| What is different                                           | Answer                                                                 | What the person sees                         | What next                                                                                                        |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A photograph (JPEG, PNG)                                    | 422 `upload.type_not_allowed` with the type                            | "This kind of file is not accepted"          | Make a PDF of it; on a phone nearly a **dead end**. Or an operator widens the policy, for review attachments too |
+| A renamed file (bytes are not what it says)                 | 422 `upload.content_mismatch`                                          | —                                            | Nothing was stored                                                                                               |
+| Over the policy's size                                      | 422 (media too large)                                                  | The limit                                    | Over the parser's own ceiling the upload is cut off earlier, before any policy                                   |
+| No file                                                     | 400 `media.file_required`                                              | —                                            | —                                                                                                                |
+| `type` left out, or a word the type does not know           | 201 with `other`, or with that word                                    | It is not on the checklist; only in the list | Not validated, not bounded [src/controllers/case/case-document.controller.ts]                                    |
+| Two files for one paper, or a double click                  | 201 twice                                                              | Two pending rows                             | Delete one                                                                                                       |
+| The network dropped after the upload                        | Stored                                                                 | Unknown                                      | Read the list before sending again                                                                               |
+| Upload to a decided case                                    | 201                                                                    | A pending paper on a closed case             | Nothing forbids it; nobody is told                                                                               |
+| Delete an approved or rejected paper                        | 403 `case.only_a_pending_document_can_be`                              | —                                            | Upload a better one beside it                                                                                    |
+| Delete twice                                                | 404 `case.document_not_found`                                          | Treat as gone                                | —                                                                                                                |
+| The file is also used elsewhere                             | 204; the row goes, the bytes stay, the audit row says `assetRetained`  | Nothing                                      | —                                                                                                                |
+| Ticket spent (reload, download manager, link preview)       | 410 `case.download_link_used`                                          | —                                            | Mint a new one; offer a button, not a link                                                                       |
+| Ticket older than two minutes                               | 403 `case.download_link_expired`                                       | —                                            | Mint a new one                                                                                                   |
+| The phone changed from wifi to mobile between the two calls | 403 `case.download_link_network_bound`                                 | —                                            | Mint a new one; behind addresses that change per request a **dead end**                                          |
+| No ticket · an invented one                                 | 400 `case.download_token_required` · 403 `case.download_token_invalid` | —                                            | —                                                                                                                |
+| Somebody else's ticket                                      | 404 `case.document_not_found`                                          | —                                            | —                                                                                                                |
+| Not scanned yet, or infected                                | 404 `media.media_not_found`, and the ticket is spent                   | Indistinguishable from "gone"                | Try later. See **Found** 2                                                                                       |
+| Another person's case or document                           | 404                                                                    | —                                            | —                                                                                                                |
+
+**What else changes.** Audit: `case_document.uploaded`, `.deleted`, `.token_minted`, `.downloaded`, with the actor. **No timeline row** for an upload or a delete, and no notice to the officers. The panel's badges `cases.pending_docs` and the widget follow (30 to 60 s late). Privacy export: the papers are listed with the path that leads to them, never embedded. Minted tickets are removed after 30 days.
+
+**Order and time.** An officer may decide between the applicant's list and their delete: 403, and the page shows the decision. The delete and the decision are both conditional on their own row only: a decision that read the document before it was deleted answers an error, not a lost paper (_the exact status is unverified_; `update` on a missing row). One ticket, two simultaneous requests: exactly one gets the file, the other 410.
+
+**Can it be taken back.** Deleting: no. The file is removed from storage.
+
+### J2. An officer works through the papers of a case
+
+**Where they are.** The case's page in the panel ([case desk](case-desk.md)); `documents` is in `GET /admin/cases/{id}` as a list.
+
+1. They open the first: `POST /admin/cases/{id}/documents/{docId}/download-token` → 201; `GET /admin/cases/{id}/documents/{docId}/download?token=…` → the file.
+2. It is fine: `PATCH /admin/cases/{id}/documents/{docId}/review` `{status: "approved"}` → 200 with `reviewedAt`.
+3. The second is cut off: `{status: "rejected", note: "The second page is missing"}` → 200.
+4. Many at once, all seen: the bulk actions `approve` and `reject` of `case_documents` ([bulk actions](../03-governance/bulk-actions.md)); one note for all.
+
+**Result.** The checklist shows approved and rejected; the applicant knows why.
+
+**If, and else.**
+
+| What is different                                                   | Answer                                                                                | What the officer sees | What next                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------- | -------------------------------------------------------- |
+| Holds `cases:author` only                                           | Mint 403; view and decide allowed                                                     | Can approve unseen    | A grant, or a colleague                                  |
+| Another organisation's case                                         | 404 `case.document_not_found`                                                         | —                     | —                                                        |
+| The document is of another case than the address says               | 404, and the ticket is **not** spent                                                  | —                     | Correct the address                                      |
+| Rights were taken away in the two minutes                           | 404 or 403                                                                            | —                     | —                                                        |
+| Status not `approved` or `rejected`                                 | 400                                                                                   | —                     | A review cannot be set back to `pending`                 |
+| Already decided                                                     | 200: overwritten; the earlier reviewer, note and date are only in the case's timeline | —                     | —                                                        |
+| Rejected without a note                                             | 200                                                                                   | —                     | The applicant gets an empty reason; the panel should ask |
+| The second time the same decision on the same paper (a better note) | 200; timeline row; **no message** (same dedupe key)                                   | —                     | Write to the person another way                          |
+| Every paper approved                                                | Nothing more happens                                                                  | —                     | The officer moves the case by hand                       |
+
+**What else changes.** Timeline row `document_reviewed` with the note (the owner sees it) and, in its metadata, which paper. `case.document_reviewed` to the owner: email and inbox, with type, status and note. **No audit-log row** for a decision. The bulk actions send one message per paper.
+
+**Order and time.** Two officers on one paper: the last one wins; both notices go out, when the decisions differ. No claim, no version. The applicant may delete a pending paper while the officer reads it: the decision then fails.
+
+**Can it be taken back.** By the opposite decision; not to "pending".
+
+## Seen as a product
+
+1. **Found (checked):** src/services/admin-nav/engagement.nav.ts:100 — the panel's menu has "Document reviews" (`/engagement/cases/documents`) with a count, and no operation lists documents across cases: `GET /admin/cases/` has no filter on them. The screen cannot be built; the bulk actions have no list to select from.
+2. **Found (checked):** src/controllers/case/admin-case.controller.ts:163 and case-document.controller.ts:89 — the scan verdict is asked after the ticket was spent and after the audit row `case_document.downloaded` was written (src/services/case/case-document.service.ts:343-348). The log then says an identity paper was taken that never left.
+3. **Found (checked):** src/routes/admin/cases.routes.ts — deciding needs `cases.edit`, opening needs `cases.process`; `cases:author` (src/services/authz/legacy-aliases.ts:437) has only the first.
+4. **Found (checked):** src/services/case/case-document.service.ts:361 — a decision writes no audit row, though upload, delete, mint and download do.
+5. **Found (checked):** src/routes/case/me-cases.routes.ts (upload) declares 413 and 415; the refusals are 422.
+6. Photographs are refused by default, and the policy is shared with review attachments (checked). Give case documents a policy of their own.
+7. `type` is free text (checked): bound it to the checklist plus `other`.
+8. Upload after the decision, with nobody told (checked): refuse in terminal statuses or notify.
+9. No file name or size in the document rows; three "other" papers look the same. No preview.
+10. The ticket is bound to one address; behind a rotating carrier address it may never match. _Unverified in practice._
+
+## Operations told here
+
+| Operation                                                 | Journey | Scenario document                                                                                       |
+| --------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `GET /me/cases/{id}/documents`                            | J1      | [scenario](../../endpoints/scenarios/cases/GET_me_cases_id_documents.md)                                |
+| `POST /me/cases/{id}/documents`                           | J1      | [scenario](../../endpoints/scenarios/cases/POST_me_cases_id_documents.md)                               |
+| `DELETE /me/cases/{id}/documents/{docId}`                 | J1      | [scenario](../../endpoints/scenarios/cases/DELETE_me_cases_id_documents_docId.md)                       |
+| `POST /me/cases/{id}/documents/{docId}/download-token`    | J1      | [scenario](../../endpoints/scenarios/cases/POST_me_cases_id_documents_docId_download_token.md)          |
+| `GET /me/cases/{id}/documents/{docId}/download`           | J1      | [scenario](../../endpoints/scenarios/cases/GET_me_cases_id_documents_docId_download.md)                 |
+| `POST /admin/cases/{id}/documents/{docId}/download-token` | J2      | [scenario](../../endpoints/scenarios/admin-cases/POST_admin_cases_id_documents_docId_download-token.md) |
+| `GET /admin/cases/{id}/documents/{docId}/download`        | J2      | [scenario](../../endpoints/scenarios/admin-cases/GET_admin_cases_id_documents_docId_download.md)        |
+| `PATCH /admin/cases/{id}/documents/{docId}/review`        | J2      | [scenario](../../endpoints/scenarios/admin-cases/PATCH_admin_cases_id_documents_docId_review.md)        |

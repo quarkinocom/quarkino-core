@@ -1,0 +1,24 @@
+meta {
+  name: One return, with its items and every reason recorded about them
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/claims/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/claims/{id}
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,20 @@
+{
+  "id": "PUT /admin/notifications/events/{key}/channels/{channelKind}/order",
+  "tier": 4,
+  "p50": 26,
+  "p90": 55,
+  "p95": 91,
+  "p99": 122,
+  "mean": 32.99,
+  "rps": 297.7,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "41d493b6",
+  "date": "2026-09-09T15:06:07.344Z",
+  "seedProfile": "default"
+}

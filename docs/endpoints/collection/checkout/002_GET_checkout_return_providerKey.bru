@@ -1,0 +1,20 @@
+meta {
+  name: Return from a redirect payment gateway (T62.4)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/checkout/return/:providerKey
+  body: none
+  auth: none
+}
+
+params:path {
+  providerKey: replace-me-providerKey
+}
+
+docs {
+  GET /checkout/return/{providerKey}
+  Tier: public-unauthenticated · Auth: public
+}

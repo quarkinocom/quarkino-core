@@ -1,0 +1,20 @@
+meta {
+  name: Global back-office search (capability-scoped, deep-linked)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/search/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/search/
+  Tier: authenticated-read · Auth: admin
+}

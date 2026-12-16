@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "engine-base",
+  "version": "1.0.0",
+  "title": "Engine test: a base another requires",
+  "steps": [
+    {
+      "key": "menu-footer",
+      "kind": "menu",
+      "data": {
+        "slug": "eng-footer",
+        "name": "Footer",
+        "items": [{ "label": "Imprint", "href": "/imprint" }]
+      }
+    },
+    { "key": "taxonomy-tags", "kind": "taxonomy", "data": { "key": "eng_tags", "name": "Tags" } }
+  ]
+}

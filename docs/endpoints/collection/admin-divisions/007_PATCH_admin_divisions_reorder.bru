@@ -1,0 +1,24 @@
+meta {
+  name: Reorder one sibling set (or the roots)
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/divisions/reorder
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/divisions/reorder
+  Tier: authenticated-write · Auth: admin
+}

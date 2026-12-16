@@ -1,0 +1,16 @@
+meta {
+  name: List the top-up products on sale, and what a top-up may be
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/wallet/top-up-products
+  body: none
+  auth: none
+}
+
+docs {
+  GET /wallet/top-up-products
+  Tier: public-unauthenticated · Auth: public
+}

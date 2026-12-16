@@ -1,0 +1,145 @@
+/** JSON schemas for the payment-method (path) admin API + public list (T29.25). */
+import {
+  OPEN_REASON,
+  openResponse,
+  paginationMetaProperties,
+  paginationQueryProperties,
+} from "../common.schemas.js";
+import { defineListContract } from "../../utils/list-query.js";
+import { REPORT_CALENDARS } from "../../services/reports/period.js";
+
+/** What the payment methods list can be sorted and bounded by (#544 T544.4). */
+export const paymentMethodListContract = defineListContract({
+  model: "PaymentMethod",
+  sortable: { sortOrder: "sortOrder", createdAt: "createdAt" },
+  defaultSort: ["sortOrder", "createdAt"],
+  dateRanges: ["createdAt", "updatedAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+  search: ["key", "title"],
+});
+
+const paymentMethodSchema = {
+  type: "object",
+  required: ["id", "key", "title", "providerKey", "enabled"],
+  properties: {
+    id: { type: "string" },
+    key: { type: "string" },
+    title: { type: "string" },
+    displayTitle: { type: ["string", "null"] },
+    description: { type: ["string", "null"] },
+    providerKey: { type: "string" },
+    isOffline: { type: "boolean" },
+    enabled: { type: "boolean" },
+    currencyCodes: { type: "array", items: { type: "string" } },
+    logoAssetId: { type: ["string", "null"] },
+    settings: openResponse(OPEN_REASON.providerSettings),
+    credentialFields: { type: "array", items: { type: "string" } },
+    sortOrder: { type: "integer" },
+    transactionCount: { type: "integer" },
+    createdAt: { type: "string", format: "date-time" },
+    updatedAt: { type: "string", format: "date-time" },
+    deletedAt: { type: ["string", "null"] },
+  },
+} as const;
+
+export const paymentMethodResponseSchema = {
+  type: "object",
+  required: ["method"],
+  properties: { method: paymentMethodSchema },
+} as const;
+
+export const paymentMethodListResponseSchema = {
+  type: "object",
+  required: ["methods", "total", "page", "pageSize"],
+  properties: {
+    methods: { type: "array", items: paymentMethodSchema },
+    // The installed payment providers — bounded by the build, never paginated.
+    providers: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { key: { type: "string" }, label: { type: "string" } },
+      },
+    },
+    ...paginationMetaProperties,
+  },
+} as const;
+
+export const paymentMethodListQuerySchema = {
+  type: "object",
+  properties: {
+    ...paymentMethodListContract.queryProperties,
+    offline: { type: "boolean" },
+    trashed: { type: "boolean" },
+    ...paginationQueryProperties,
+  },
+  additionalProperties: false,
+} as const;
+
+export const paymentMethodIdParamsSchema = {
+  type: "object",
+  required: ["id"],
+  properties: { id: { type: "string", minLength: 1 } },
+  additionalProperties: false,
+} as const;
+
+const credentialsSchema = {
+  type: "object",
+  additionalProperties: { type: "string" },
+} as const;
+
+export const paymentMethodCreateBodySchema = {
+  type: "object",
+  required: ["key", "title", "providerKey"],
+  properties: {
+    key: { type: "string", minLength: 1, maxLength: 64 },
+    title: { type: "string", minLength: 1, maxLength: 200 },
+    displayTitle: { type: ["string", "null"], maxLength: 200 },
+    description: { type: ["string", "null"], maxLength: 2000 },
+    providerKey: { type: "string", minLength: 1, maxLength: 64 },
+    isOffline: { type: "boolean" },
+    enabled: { type: "boolean" },
+    currencyCodes: { type: "array", items: { type: "string", minLength: 3, maxLength: 3 } },
+    logoAssetId: { type: ["string", "null"] },
+    settings: openResponse(OPEN_REASON.providerSettings),
+    credentials: credentialsSchema,
+    sortOrder: { type: "integer" },
+  },
+  additionalProperties: false,
+} as const;
+
+export const paymentMethodUpdateBodySchema = {
+  type: "object",
+  minProperties: 1,
+  properties: paymentMethodCreateBodySchema.properties,
+  additionalProperties: false,
+} as const;
+
+export const checkoutPaymentMethodsResponseSchema = {
+  type: "object",
+  required: ["methods"],
+  properties: {
+    methods: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "key", "title", "providerKey"],
+        properties: {
+          id: { type: "string" },
+          key: { type: "string" },
+          title: { type: "string" },
+          displayTitle: { type: ["string", "null"] },
+          providerKey: { type: "string" },
+          isOffline: { type: "boolean" },
+          logoAssetId: { type: ["string", "null"] },
+        },
+      },
+    },
+  },
+} as const;
+
+export const checkoutPaymentMethodsQuerySchema = {
+  type: "object",
+  properties: { currency: { type: "string", minLength: 3, maxLength: 3 } },
+  additionalProperties: false,
+} as const;

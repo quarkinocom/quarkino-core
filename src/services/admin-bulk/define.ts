@@ -1,0 +1,23 @@
+import { CAPABILITIES } from "../authz/capabilities.js";
+import { isAdminResource } from "../admin/admin-resources.js";
+import type { BulkActionDefinition } from "./types.js";
+
+const ACTION_PATTERN = /^[a-z][a-z0-9_]*$/;
+
+/** Validates and freezes a bulk action definition (fail fast at module load). */
+export function defineBulkAction(def: BulkActionDefinition): BulkActionDefinition {
+  if (!isAdminResource(def.resource)) {
+    throw new Error(`Bulk action references an unknown resource: "${def.resource}"`);
+  }
+  if (!ACTION_PATTERN.test(def.action)) {
+    throw new Error(`Bulk action must be snake_case: "${def.action}"`);
+  }
+  if (!def.label.trim())
+    throw new Error(`Bulk action "${def.resource}:${def.action}" needs a label.`);
+  if (!CAPABILITIES.includes(def.capability)) {
+    throw new Error(
+      `Bulk action "${def.resource}:${def.action}" references an unknown capability: "${def.capability}"`,
+    );
+  }
+  return Object.freeze(def);
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Approve / reject / spam a post (+ note → author notified + audit)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/admin/ugc/:id/moderate
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/ugc/{id}/moderate
+  Tier: authenticated-write · Auth: admin
+}

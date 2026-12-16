@@ -1,0 +1,20 @@
+meta {
+  name: Stop waiting for a product
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/inventory/waitlist/unsubscribe/:token
+  body: none
+  auth: none
+}
+
+params:path {
+  token: replace-me-token
+}
+
+docs {
+  GET /inventory/waitlist/unsubscribe/{token}
+  Tier: public-unauthenticated · Auth: public
+}

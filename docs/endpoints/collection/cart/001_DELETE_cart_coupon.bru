@@ -1,0 +1,16 @@
+meta {
+  name: Remove every applied code from the cart
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/cart/coupon
+  body: none
+  auth: none
+}
+
+docs {
+  DELETE /cart/coupon
+  Tier: public-unauthenticated · Auth: public
+}

@@ -1,0 +1,207 @@
+import { openResponse } from "../common.schemas.js";
+import { priceSchema } from "../commerce/price.schemas.js";
+import { ATTRIBUTE_SCHEMA } from "../../services/content/filters/catalog.filters.js";
+
+const SORTS = ["newest", "price_asc", "price_desc", "featured"] as const;
+
+/** Shared filter/sort/paging query for the product list and facets. */
+export const productQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    brand: { type: "string" },
+    attribute: {
+      ...ATTRIBUTE_SCHEMA,
+      description:
+        "Filter on one of the product type's own fields, as `key:value` — a field its " +
+        "definition marks `facet: true`, listed under `attributes` by `/catalog/facets`. " +
+        "Repeatable: two values of one key match either, and different keys must all " +
+        "match (`attribute=color:black&attribute=color:brown&attribute=material:wool`). " +
+        "A key the catalogue does not offer is a 400.",
+    },
+    availability: { type: "string" },
+    collectionId: { type: "string" },
+    priceMin: { type: "integer", minimum: 0 },
+    priceMax: { type: "integer", minimum: 0 },
+    onSale: { type: "boolean" },
+    featured: { type: "boolean" },
+    search: { type: "string" },
+    sort: { type: "string", enum: SORTS },
+    currency: {
+      type: "string",
+      minLength: 3,
+      maxLength: 3,
+      description:
+        "Display the prices in this currency. An authored price for it is returned as-is; " +
+        "otherwise the base price is converted and flagged `approximate`. Note that " +
+        "`priceMin`/`priceMax` and the price sorts always apply to the BASE currency.",
+    },
+    page: { type: "integer", minimum: 1 },
+    pageSize: { type: "integer", minimum: 1, maximum: 100 },
+  },
+} as const;
+
+/** `?currency=` on a single-product read. */
+export const productCurrencyQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    currency: {
+      type: "string",
+      minLength: 3,
+      maxLength: 3,
+      description: "Display currency; falls back to the shop's own when omitted.",
+    },
+  },
+} as const;
+
+export const slugParamsSchema = {
+  type: "object",
+  required: ["slug"],
+  properties: { slug: { type: "string", minLength: 1 } },
+  additionalProperties: false,
+} as const;
+
+const imageSchema = {
+  type: ["object", "null"],
+  properties: { url: { type: "string" }, alt: { type: "string" } },
+} as const;
+
+export const productCardSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    slug: { type: "string" },
+    title: { type: "string" },
+    brand: {
+      type: ["object", "null"],
+      properties: { id: { type: "string" }, name: { type: "string" } },
+    },
+    priceCents: {
+      type: ["integer", "null"],
+      description: "Deprecated (M29 T29.9) — minor units of `price.currency`. Use `price`.",
+    },
+    compareAtCents: {
+      type: ["integer", "null"],
+      description: "Deprecated (M29 T29.9) — use `price.compareAtMinor`.",
+    },
+    price: priceSchema,
+    priceRange: {
+      type: "object",
+      description:
+        "The lowest and highest price among the product's variants, in minor units of " +
+        "`price.currency`. Present only where they differ.",
+      required: ["minMinor", "maxMinor"],
+      properties: { minMinor: { type: "integer" }, maxMinor: { type: "integer" } },
+    },
+    onSale: { type: "boolean" },
+    availability: { type: ["string", "null"] },
+    image: imageSchema,
+    featured: { type: "boolean" },
+    bestSeller: { type: "boolean" },
+  },
+} as const;
+
+export const productListResponseSchema = {
+  type: "object",
+  properties: {
+    products: { type: "array", items: productCardSchema },
+    total: { type: "integer" },
+    page: { type: "integer" },
+    pageSize: { type: "integer" },
+  },
+} as const;
+
+const facetOptionSchema = {
+  type: "object",
+  properties: {
+    value: { type: "string" },
+    label: { type: "string" },
+    count: { type: "integer" },
+  },
+} as const;
+
+const facetArray = { type: "array", items: facetOptionSchema } as const;
+
+/** One of the product type's facet fields, and the values it holds with their counts (#1286). */
+const attributeFacetSchema = {
+  type: "object",
+  required: ["key", "label", "options"],
+  properties: {
+    key: { type: "string", description: "What `?attribute=` names, before the colon." },
+    label: { type: "string", description: "The field's label, in the reader's language." },
+    options: {
+      ...facetArray,
+      description: "The values products hold, most frequent first, each with its label.",
+    },
+  },
+} as const;
+
+export const facetsResponseSchema = {
+  type: "object",
+  properties: {
+    brand: facetArray,
+    availability: facetArray,
+    attributes: {
+      type: "array",
+      items: attributeFacetSchema,
+      description:
+        "Every field the product type marks `facet: true`, in the product form's order — " +
+        "present with no options when nothing matches.",
+    },
+  },
+} as const;
+
+/**
+ * Which variant a set of chosen options is (M79 IDEA-79.3). `option` is
+ * `<key>:<value>`, once per option the product varies by: `option=size:m`.
+ */
+export const productVariantQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["option"],
+  properties: {
+    option: {
+      anyOf: [
+        { type: "string", minLength: 3, maxLength: 200, pattern: "^[a-z][a-z0-9_]*:.+$" },
+        {
+          type: "array",
+          minItems: 1,
+          // A product varies by three options at most (D79.7).
+          maxItems: 3,
+          items: { type: "string", minLength: 3, maxLength: 200, pattern: "^[a-z][a-z0-9_]*:.+$" },
+        },
+      ],
+      description: "A chosen option as `key:value`; repeat it for each option of the product.",
+    },
+    currency: productCurrencyQuerySchema.properties.currency,
+  },
+} as const;
+
+/** One variant, key for key as a product's page lists it under `variants`. */
+const publicVariantSchema = {
+  type: "object",
+  required: ["id", "code", "options", "price", "availability"],
+  properties: {
+    id: { type: "string" },
+    code: { type: ["string", "null"] },
+    options: openResponse(
+      "a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+    ),
+    price: priceSchema,
+    availability: { type: "string" },
+  },
+} as const;
+
+export const productVariantResponseSchema = {
+  type: "object",
+  required: ["variant"],
+  additionalProperties: false,
+  properties: {
+    variant: {
+      anyOf: [publicVariantSchema, { type: "null" }],
+      description:
+        "The one variant on sale with exactly these options, or null. Never another in its place.",
+    },
+  },
+} as const;

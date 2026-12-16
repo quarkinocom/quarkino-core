@@ -1,0 +1,24 @@
+meta {
+  name: Capture a page's layout as a template (structure only by default)
+  type: http
+  seq: 61
+}
+
+post {
+  url: {{baseUrl}}/admin/layout-templates/capture
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/layout-templates/capture
+  Tier: authenticated-write · Auth: admin
+}

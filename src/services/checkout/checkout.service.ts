@@ -1,0 +1,569 @@
+import type { Prisma } from "../../generated/prisma/client.js";
+import {
+  findProductEntriesByIds,
+  type CartWithLines,
+} from "../../repositories/cart/cart.repository.js";
+import { findUnitsForLines } from "../../repositories/catalog/product-unit.repository.js";
+import { createOrder, type OrderWithDetail } from "../../repositories/order/order.repository.js";
+import { findUserById } from "../../repositories/user/user.repository.js";
+import {
+  holdCartForCheckout,
+  listCartHolds,
+  transferHoldToOrder,
+} from "../../repositories/cart/reservation.repository.js";
+import { buildCartView } from "../cart/cart.service.js";
+import { hashOpaqueToken } from "../../utils/crypto.js";
+import { claimCouponRedemption } from "../coupon/redemption.service.js";
+import { bookSlotAtomic } from "../../repositories/shipping/slot.repository.js";
+import { getCheckoutConfig } from "../commerce/commerce-settings.js";
+import { getReservationConfig } from "../commerce/commerce-settings.js";
+import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
+import { composeOrder, type AddressSnapshot } from "../order/order-composition.js";
+import { isFeatureEnabled } from "../features/feature-flags.service.js";
+import { walletApi } from "../../modules/wallet/public/index.js";
+import { findOrderById } from "../../repositories/order/order.repository.js";
+import { resolveCheckoutWallet, WALLET_FEATURE } from "../../modules/wallet/public/index.js";
+import { resolvePaidTargetState, transitionOrder } from "../order/workflow/transition.service.js";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  ValidationError,
+} from "../../utils/app-error.js";
+import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
+import { prisma } from "../../database/prisma.js";
+import { plansOnOrder } from "../membership/subscription.service.js";
+
+/**
+ * The address snapshot and the required-field check moved to the composition
+ * pipeline with the rules that use them (M39 T39.1a); they are re-exported here
+ * because they are part of the checkout body's published shape.
+ */
+export type { AddressSnapshot };
+export { missingRequiredCustomerFields } from "../order/order-composition.js";
+
+export interface CheckoutBody {
+  /**
+   * Optional since M29 T29.15: a basket with nothing to send — all files, all
+   * services — has no courier to choose. It stays REQUIRED the moment one
+   * physical line is present, and is validated server-side either way.
+   */
+  shippingMethodId?: string;
+  address?: AddressSnapshot;
+  /** The country the customer is billed in (#1324). */
+  billingCountry?: string;
+  email?: string;
+  deliveryRequest?: string;
+  consentAccepted: boolean;
+  /** The delivery slot the customer picked (T29.22), when the method books one. */
+  deliverySlotId?: string;
+  /** The delivery date, ISO `yyyy-mm-dd`, paired with the slot. */
+  deliveryDate?: string;
+  /** Answers to the method's per-method M9 form, keyed by field key (T29.22). */
+  deliveryFormAnswers?: Record<string, unknown>;
+  /**
+   * The total the customer actually saw and agreed to, in minor units. When it
+   * no longer matches what the rules produce — a campaign ended, a rate
+   * changed, the destination moved the order into another tax zone — the order
+   * is refused so the customer can re-confirm. A silent price change after the
+   * customer clicked "pay" is the thing this exists to prevent (M29 T29.14 AC7).
+   */
+  expectedTotalMinor?: number;
+  /**
+   * Pay with store credit (M29 T29.17c). When the wallet feature is on, the
+   * shop allows it, and the customer holds a wallet in the order currency, as
+   * much of the total as the balance covers is applied — the card is charged
+   * only for the remainder, and a fully covered order is settled with no card
+   * step at all. Ignored entirely when the feature is off (AC9).
+   */
+  useWallet?: boolean;
+  /** A specific wallet to pay from; defaults to the customer's default wallet. */
+  walletId?: string;
+}
+
+/** How many resolved holds a cart's key is chained past before giving up. */
+const CART_HOLD_ATTEMPTS = 8;
+
+/**
+ * The key a cart's wallet hold is placed under.
+ *
+ * It is the cart's, so a checkout that is retried, or sent twice, is handed the
+ * hold it already placed. But a hold is released when the order could not be
+ * created (a full delivery slot, a numbering exhaustion), and the customer then
+ * checks out again: handed back that released hold, the order was created
+ * holding nothing and could never be paid.
+ *
+ * So the key follows the attempts. While the hold under it is active, or there
+ * is none, it is the key: an active hold may be a request that is still
+ * running, and is never released from here. Past a hold that was resolved, the
+ * next key is derived from that hold, so two retries racing derive the same
+ * one and still place one hold between them.
+ */
+async function cartHoldKey(cartId: string): Promise<string> {
+  let key = `wallet-hold:cart:${cartId}`;
+  for (let attempt = 0; attempt < CART_HOLD_ATTEMPTS; attempt += 1) {
+    const prior = await walletApi.findHold(key);
+    if (!prior || prior.status === "ACTIVE") return key;
+    key = `wallet-hold:cart:${cartId}:after:${prior.id}`;
+  }
+  throw new ConflictError({ messageKey: "wallet.hold_not_active" });
+}
+
+/**
+ * Turns a held cart into a PENDING_PAYMENT order with every figure snapshotted.
+ *
+ * Since M39 T39.1a this is an **adapter**, not a pricing engine: it resolves the
+ * things only a cart checkout knows about — the guest cookie, consent, the
+ * email, the cart's own view and coupons, the total the customer re-confirmed —
+ * and hands the rest to {@link composeOrder}, which the order desk calls too.
+ * There is no tax, shipping or money arithmetic left in this file, which is what
+ * stops the two creation paths drifting apart.
+ *
+ * Money is recomputed server-side (never trusted from the client); the coupon is
+ * re-validated (via buildCartView); the pieces are held all-or-nothing; consent
+ * is required and its version recorded. The cart is left intact until payment.
+ */
+export async function createOrderFromCart(
+  cart: CartWithLines,
+  body: CheckoutBody,
+  userId: string | null,
+  /**
+   * The language the order is being placed in (M39 T39.1h), from the request's
+   * own negotiation. A PARAMETER rather than a body field, deliberately: it is
+   * a fact about the request, and letting a client assert it would let one
+   * choose which language somebody else's receipt arrives in.
+   */
+  locale?: string | null,
+  /**
+   * The country the edge says the request came from (#1324), read by the
+   * controller from the header the shop names. A parameter for the reason the
+   * locale is one: a fact about the request, never a field a client fills in.
+   */
+  ipCountry?: string | null,
+): Promise<OrderWithDetail> {
+  const config = await getCheckoutConfig();
+
+  if (!userId && !config.guestEnabled) {
+    throw new ForbiddenError({ messageKey: "checkout.signin_required" });
+  }
+  if (body.consentAccepted !== true) {
+    throw new BadRequestError({ messageKey: "checkout.terms_required" });
+  }
+
+  const email = userId
+    ? ((await findUserById(userId))?.email ?? null)
+    : (body.email?.trim().toLowerCase() ?? null);
+  if (!email) throw new BadRequestError({ messageKey: "checkout.email_required" });
+
+  // A membership needs somebody to be entitled, and a guest order has no
+  // account behind it (M48 T48.1c). Refused HERE rather than at settlement,
+  // because the failure mode of noticing later is the worst one available:
+  // money taken for access that can never be granted, and a support ticket
+  // instead of a sign-in prompt.
+  //
+  // Read from the cart's own lines rather than the built view, so the refusal
+  // costs one indexed query and lands BEFORE the pricing work — a guest who
+  // cannot complete this checkout should not pay for a full cart valuation to
+  // find out. In the service rather than the route, so no other composition
+  // path can go around it.
+  if (!userId) {
+    const plans = await plansOnOrder(prisma, cart.lines);
+    if (plans.length > 0) {
+      throw new ForbiddenError({ messageKey: "membership.account_required" });
+    }
+  }
+
+  // A variant retired while it sat in the cart (M79 D79.5). Asked of the cart
+  // as it is stored, before the view prunes the line: a customer who is about
+  // to pay is told which line went, and is not charged for a shorter order.
+  const units = await findUnitsForLines(
+    cart.lines.map((line) => line.productUnitId).filter((id): id is string => id !== null),
+  );
+  const retired = cart.lines.find(
+    (line) => line.productUnitId !== null && units.get(line.productUnitId)?.retiredAt != null,
+  );
+  if (retired) {
+    const [row] = await findProductEntriesByIds([retired.productEntryId]);
+    throw new ConflictError({
+      messageKey: "cart.variant_retired",
+      params: { title: row?.title ?? retired.productEntryId },
+    });
+  }
+
+  const view = await buildCartView(cart);
+  if (view.lines.length === 0) throw new BadRequestError({ messageKey: "cart.empty" });
+
+  // The order currency, needed by both the shipping quote and the money below.
+  const currency = view.contexts.price.currency;
+
+  const composition = await composeOrder({
+    userId,
+    currency,
+    priceContext: view.contexts.price,
+    lines: view.lines.map((line) => ({
+      // The line's own key: two sizes of one product are two lines.
+      id: line.lineKey,
+      productEntryId: line.productId,
+      quantity: line.quantity,
+      unitPriceMinor: line.unitPriceMinor,
+      kind: line.kind,
+      lineKind: line.lineKind,
+    })),
+    discountMinor: view.money.discountMinor,
+    couponCodes: view.coupons.map((coupon) => coupon.code),
+    // WHICH rules each code was redeemed under, frozen with the money (#687).
+    couponVersions: view.coupons.map((coupon) => ({
+      code: coupon.code,
+      rulebookVersionId: coupon.rulebookVersionId,
+      basis: coupon.rulesBasis,
+    })),
+    shipping: {
+      methodId: body.shippingMethodId,
+      address: body.address ?? null,
+      deliverySlotId: body.deliverySlotId ?? null,
+      deliveryDate: body.deliveryDate ?? null,
+      deliveryFormAnswers: body.deliveryFormAnswers ?? null,
+    },
+    customerLocation: {
+      billingCountry: body.billingCountry ?? null,
+      ipCountry: ipCountry ?? null,
+    },
+  });
+  const { money, shipping } = composition;
+
+  // A download or a service is taxed where the customer is, and this checkout
+  // was told nothing about where that is (#1324): no billing country, no
+  // address, no country from the edge. The tax engine answered with the shop's
+  // own establishment because it had nothing else; charging that is the
+  // defect, so the customer is asked, before anything is held.
+  if (
+    Object.values(composition.taxContexts).some(
+      (context) =>
+        context.behavior !== "NONE" &&
+        context.snapshot.originCountry !== null &&
+        context.place.reason === "fallback_origin" &&
+        context.place.evidence.items.length === 0,
+    )
+  ) {
+    throw new ValidationError(
+      { billingCountry: "checkout.billing_country_required" },
+      { messageKey: "validation.failed" },
+    );
+  }
+
+  // AC7 — one re-resolution, then the customer re-confirms rather than being
+  // charged a number they never saw.
+  if (body.expectedTotalMinor !== undefined && body.expectedTotalMinor !== money.totalMinor) {
+    throw new ConflictError({
+      messageKey: "checkout.price_changed",
+      params: { expected: body.expectedTotalMinor, actual: money.totalMinor },
+    });
+  }
+
+  // --- hold the pieces (all-or-nothing) --------------------------------------
+  // 🔴 #854, a THIRD door the issue did not name. The holds checkout places are
+  // reservations, so their expiry is the shop's `reserve_ttl_hours` — and this
+  // call resolved it against no content type at all, so a per-type rule was
+  // skipped here exactly as it was at the two cart doors. Leaving it would have
+  // meant a piece held for 48 hours by checkout and 2 hours by the reserve
+  // button, on one shop, with one rule written.
+  const { ttlHours } = await getReservationConfig(PRODUCT_TYPE_KEY);
+  const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+  // Only stock-holding lines are held (AC7): a file has no single copy to lose,
+  // and putting one through the hold would fail on a piece that was never in
+  // stock to begin with.
+  // The pieces this checkout must be holding when it claims. `holdCartForCheckout`
+  // creates at most one reservation per distinct entry, so this is also the set
+  // the cart owns once it returns cleanly.
+  // Each line's own unit (M79 T79.5): the hold on size M is not a hold on L.
+  const holdKey = (piece: { productEntryId: string; productUnitId: string | null }) =>
+    `${piece.productEntryId}:${piece.productUnitId ?? ""}`;
+  const requiredPieces = view.lines
+    .filter((l) => l.lineKind.holdsStock)
+    .map((l) => ({ productEntryId: l.productId, productUnitId: l.productUnitId }));
+  const unavailable = await holdCartForCheckout(
+    requiredPieces,
+    cart.id,
+    expiresAt,
+    config.autoReserve,
+  );
+  if (unavailable) {
+    throw new ConflictError({ messageKey: "checkout.piece_unavailable" });
+  }
+
+  // --- line snapshots (with the product reference) ---------------------------
+  const refById = new Map(
+    [...composition.entries.values()].map((entry) => {
+      const ref = (entry.data as { reference?: unknown } | null)?.reference;
+      return [entry.id, typeof ref === "string" ? ref : null];
+    }),
+  );
+
+  // The slot is booked in the SAME transaction as the order (T29.22 AC3/AC4): a
+  // full slot throws, the order rolls back, and the customer gets a 409 rather
+  // than a paid order with no delivery seat.
+  // 🔴 THE CART'S HOLDS ARE WHAT THIS CHECKOUT CLAIMS (#863).
+  //
+  // `holdCartForCheckout` above is all-or-nothing against a DIFFERENT cart and
+  // deliberately not against this one — a piece already held by this cart is
+  // kept, because a retried checkout must not lose its own hold. That is right
+  // for a retry and wrong for a second checkout: both passed, both created an
+  // order, and one one-of-one piece was sold twice.
+  //
+  // So the holds move to the order inside the order's own transaction, and the
+  // move is the claim: `transferHoldToOrder` matches only a hold this cart is
+  // STILL holding, so the second checkout gets nothing and the whole order
+  // rolls back. Read before the transaction rather than inside it because the
+  // id list is what is being claimed, not a decision taken from it.
+  //
+  // 🔴 …and an EMPTY list claims nothing (#1083). The loop below never runs, no
+  // conditional write is attempted, and the order commits — so the checkout that
+  // claimed nothing was indistinguishable from the one that claimed everything.
+  // The window is between the two statements above: a caller gets past
+  // `holdCartForCheckout` while the piece is still its own cart's, and reads the
+  // holds after the winner's transfer has committed. Under load that is ordinary
+  // scheduling; staggering eight callers produced four orders for one piece.
+  //
+  // So what is checked is COVERAGE, not a count and not emptiness: every piece
+  // this checkout needs must still be held by this cart. A count would pass a
+  // cart that lost one piece and kept a stale hold for a line since removed, and
+  // "the list is empty" says nothing about a cart that legitimately holds none.
+  const held = await listCartHolds(cart.id);
+  const stillHeld = new Set(held.flatMap((hold) => [holdKey(hold), hold.productEntryId]));
+  const takenAway = requiredPieces.filter(
+    (piece) => !stillHeld.has(piece.productUnitId ? holdKey(piece) : piece.productEntryId),
+  );
+  if (takenAway.length > 0) {
+    // The same answer a piece somebody else is holding gets, because that is
+    // exactly what it now is.
+    throw new ConflictError({ messageKey: "checkout.piece_unavailable" });
+  }
+  const cartHoldIds = held.map((hold) => hold.id);
+
+  const booking = shipping.delivery?.booking ?? null;
+  const hooks = {
+    afterCreate: async (tx: Prisma.TransactionClient, order: OrderWithDetail) => {
+      // From here the order's workflow settles or releases the hold, on the
+      // order's clock: an unpaid order may wait for days, and the sweep must
+      // not touch it. A hold the sweep already gave back refuses, and the
+      // order is not written.
+      if (walletHoldId) await walletApi.keepOpenInTx(tx, walletHoldId);
+      for (const holdId of cartHoldIds) {
+        if (!(await transferHoldToOrder(holdId, order.id, tx, cart.id))) {
+          // Somebody else's checkout of this same cart already took it. The
+          // same answer a piece somebody else is holding gets, because that is
+          // what it now is.
+          throw new ConflictError({ messageKey: "checkout.piece_unavailable" });
+        }
+      }
+
+      if (booking) {
+        const result = await bookSlotAtomic(tx, {
+          slotId: booking.slotId,
+          slotDate: booking.slotDate,
+          orderId: order.id,
+        });
+        if (!result.ok) {
+          throw new ConflictError({
+            messageKey:
+              result.reason === "full"
+                ? "checkout.delivery_slot_full"
+                : "checkout.delivery_slot_invalid",
+          });
+        }
+      }
+
+      // 🔴 THE REDEMPTION IS CLAIMED HERE, NOT COUNTED LATER (#829).
+      //
+      // The caps used to be decided by `buildContext` against a count of paid
+      // orders, and the order was written afterwards in a different
+      // transaction, so two concurrent redemptions of the last use both passed.
+      // The claim takes the rulebook's row lock, re-reads the counts under it
+      // and writes the row — and if it refuses, this whole transaction rolls
+      // back, so the loser gets a 409 and no order.
+      //
+      // EVERY applied code, not just `view.coupons[0]`. The order records one
+      // code on its column and the rest on the snapshot, and a cap is per CODE:
+      // counting only the first left codes 2..n of a stacked promotion
+      // uncapped, which is the same hole one level down.
+      //
+      // LAST in this hook, after the holds and the slot, because the desk's
+      // finalisation takes the same lock in the same position. Two paths that
+      // took these locks in different orders would deadlock, rarely, under
+      // exactly the load that makes a promotion worth capping.
+      for (const applied of view.coupons) {
+        await claimCouponRedemption(tx, {
+          code: applied.code,
+          rulebookVersionId: applied.rulebookVersionId,
+          orderId: order.id,
+          userId,
+          organizationId: order.organizationId,
+        });
+      }
+    },
+  };
+
+  // --- pay with store credit (M29 T29.17c) -----------------------------------
+  // Resolve how much the wallet covers and BLOCK it with a hold before the order
+  // exists: the hold is the serialization point, so two concurrent checkouts
+  // spending the same balance cannot both pass — the loser gets a 409 and no
+  // order (AC2). The card is then charged only for the remainder (AC4), or, when
+  // the wallet covers everything, the order is settled straight away with no card
+  // step at all (AC5). The whole block is skipped when the feature is off (AC9).
+  let walletId: string | null = null;
+  let walletHoldId: string | null = null;
+  let walletAppliedCents = 0;
+  if (
+    userId &&
+    body.useWallet === true &&
+    composition.saleValues.wallet_usable_at_checkout !== false &&
+    (await isFeatureEnabled(WALLET_FEATURE))
+  ) {
+    const resolved = await resolveCheckoutWallet(userId, currency.code, body.walletId ?? null);
+    if (resolved) {
+      walletAppliedCents = Math.min(resolved.availableMinor, money.totalMinor);
+      // Nothing to apply, yet the caller explicitly asked to pay from the
+      // balance. Falling through here is what BUG-WALLET-02 actually was: the
+      // loser of a concurrent checkout read `availableMinor` AFTER the winner's
+      // hold committed, saw 0, skipped the block below entirely, and completed
+      // as an ordinary card order — so both checkouts succeeded and the
+      // instrument silently changed under the customer.
+      //
+      // `placeHold` was never the hole. It locks the wallet and re-checks funds,
+      // so it correctly refuses the loser whenever it is reached; the outcome
+      // only depended on whether the loser reached it at all, which is what made
+      // the failure look intermittent.
+      if (walletAppliedCents <= 0) {
+        throw new ConflictError({ messageKey: "wallet.insufficient_funds" });
+      }
+      {
+        const { hold } = await walletApi.hold(
+          {
+            owner: { userId, walletId: resolved.wallet.id },
+            currencyCode: currency.code,
+            amountMinor: walletAppliedCents,
+            kind: "order_payment",
+            reference: { type: "cart", id: cart.id },
+            reason: "checkout",
+            // Idempotent per cart: a retried checkout reuses the same hold rather
+            // than blocking the balance twice.
+            idempotencyKey: await cartHoldKey(cart.id),
+          },
+          // With the wallet's own expiry, until the order exists (#1378). A
+          // process that dies between this line and the order leaves a hold
+          // the sweep gives back; the order takes it onto its own clock when
+          // it is written (`afterCreate`, above).
+        );
+        walletId = resolved.wallet.id;
+        walletHoldId = hold.id;
+      }
+    }
+  }
+
+  let order: OrderWithDetail;
+  try {
+    order = await createOrder(
+      {
+        // The cart's organisation, not the request's: a storefront request has
+        // no acting organisation to read (#707).
+        organizationId: cart.organizationId,
+        userId,
+        email,
+        // #862 — the guest's credential for this order, and the only one they
+        // get. A user order has an owner; a guest order had nothing but its id,
+        // which is unguessable and is not secret. The cart token is something
+        // the guest ALREADY holds, so there is no new artefact to deliver or
+        // lose, and only the hash is stored.
+        guestTokenHash: userId === null && cart.token ? hashOpaqueToken(cart.token) : null,
+        locale: locale ?? null,
+        stateKey: composition.stateKey,
+        workflowVersion: composition.workflowVersion,
+        // T63.5 AC 6 — the desk and the storefront take the same value
+        // from the same composition. Two paths to one answer is the shape
+        // M39's money powers were separated to avoid.
+        priorityHandling: composition.priorityHandling,
+        currency: currency.code,
+        subtotalCents: money.subtotalMinor,
+        discountCents: money.discountMinor,
+        shippingCents: money.shippingMinor,
+        totalCents: money.totalMinor,
+        netCents: money.netMinor,
+        vatCents: money.taxMinor,
+        shippingVatInclusive: config.shippingVatInclusive,
+        ...(composition.rulesSnapshot
+          ? { rulesSnapshot: composition.rulesSnapshot as unknown as Prisma.InputJsonValue }
+          : {}),
+        taxBreakdown: money.breakdown as unknown as Prisma.InputJsonValue,
+        taxSnapshot: composition.taxSnapshot as unknown as Prisma.InputJsonValue,
+        // The order records one code on the column; the full list lives on the
+        // snapshot, which is what an audit of redemptions reads.
+        couponCode: view.coupons[0]?.code ?? null,
+        giftPackaging: view.money.giftPackaging,
+        deliveryRequest: body.deliveryRequest ?? null,
+        deliveryType: shipping.deliveryType,
+        shippingMethodTitle: shipping.method?.title ?? null,
+        shippingCourier: shipping.method?.courier ?? null,
+        ...(shipping.shipTo ? { shipTo: shipping.shipTo as unknown as Prisma.InputJsonValue } : {}),
+        consentAcceptedAt: new Date(),
+        consentDocVersion: config.consentDocVersion,
+        ...(shipping.delivery?.formAnswers
+          ? {
+              deliveryFormAnswers: shipping.delivery
+                .formAnswers as unknown as Prisma.InputJsonValue,
+            }
+          : {}),
+        lines: view.lines.map((l) => ({
+          productEntryId: l.productId,
+          // Which unit was sold, recorded beside the snapshot rather than
+          // instead of it (M38 T38.1d AC5).
+          productUnitId: l.productUnitId,
+          quantity: l.quantity,
+          title: l.title,
+          reference: refById.get(l.productId) ?? null,
+          unitPriceCents: l.unitPriceMinor,
+          // Snapshotted, not looked up later: an entry may be re-typed, and the
+          // invoice must still say what was actually sold (AC).
+          kind: l.kind,
+          netCents: composition.lineMoney.get(l.lineKey)?.netMinor ?? null,
+          taxCents: composition.lineMoney.get(l.lineKey)?.taxMinor ?? null,
+          taxClassKey: composition.lineMoney.get(l.lineKey)?.taxClassKey ?? null,
+        })),
+        walletId,
+        walletHoldId,
+        walletAppliedCents,
+      },
+      hooks,
+    );
+  } catch (err) {
+    // The order did not come into being (a full delivery slot, a numbering
+    // exhaustion). Free the store credit we blocked so it is not stranded.
+    if (walletHoldId) await walletApi.release(walletHoldId).catch(() => {});
+    throw err;
+  }
+
+  // The basket reached checkout, so an abandoned-basket reminder is about a
+  // basket nobody abandoned (M41 T41.5b AC3). The cart itself is left intact
+  // until payment, which is why this cannot be inferred from the cart being
+  // gone — it is a fact only this path knows.
+  await cancelRemindersFor("cart", cart.id, "the basket was checked out");
+
+  // Full wallet coverage: there is nothing to charge, so settle straight through
+  // the workflow — the `settle_payment` transition's `effect.settle_wallet_hold`
+  // turns the hold into a debit and marks the order paid, all with no card step
+  // and no PaymentIntent (AC5). Partial coverage leaves the order PENDING for the
+  // card, and the hold settles when the Stripe webhook drives the same transition.
+  if (walletAppliedCents > 0 && walletAppliedCents >= money.totalMinor) {
+    const paidStateKey = await resolvePaidTargetState(order.stateKey);
+    if (paidStateKey) {
+      await transitionOrder(
+        order.id,
+        paidStateKey,
+        { kind: "system", reason: "wallet-full-coverage" },
+        { note: "Paid in full from store credit." },
+      );
+      order = (await findOrderById(order.id)) ?? order;
+    }
+  }
+
+  return order;
+}

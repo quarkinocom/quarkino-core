@@ -1,0 +1,138 @@
+import { composedMap } from "../../../modules/composed.js";
+import { CAPABILITIES, type AnyCapability } from "../../authz/capabilities.js";
+import { effectiveCacheTtl } from "./define.js";
+import { widgetCategoryRank } from "./categories.js";
+import type { DashboardWidgetDefinition, WidgetCatalogItem } from "./types.js";
+
+/**
+ * The dashboard widgets here (M72 T72.2, M76 D76.4). Which ones an instance
+ * offers is its modules': each `*.widgets.ts` batch is contributed by the
+ * manifest of the module whose data it reads, and the kernel lists none of
+ * them. The catalogue, and a first-time admin's starter dashboard, answer by
+ * category in the order `WIDGET_CATEGORIES` gives and a module's own after them
+ * (M81 T81.19), then in composition order:
+ * the order is what each widget declares, not a list the kernel keeps.
+ */
+const categoryRank = (def: DashboardWidgetDefinition) => widgetCategoryRank(def.category);
+
+/**
+ * Builds the keyed registry, enforcing two hard guards so a mistake fails at
+ * load, not at resolve time: no two widgets may share a `key`, and every
+ * declared `capability` must be a real `Capability` (catches a renamed cap).
+ */
+function buildRegistry(
+  definitions: readonly DashboardWidgetDefinition[],
+): Map<string, DashboardWidgetDefinition> {
+  const map = new Map<string, DashboardWidgetDefinition>();
+  // A stable sort: widgets of one category keep composition order.
+  for (const def of [...definitions].sort((a, b) => categoryRank(a) - categoryRank(b))) {
+    if (map.has(def.key)) {
+      throw new Error(`Duplicate dashboard widget key registered: "${def.key}"`);
+    }
+    if (def.capability !== null && !CAPABILITIES.includes(def.capability)) {
+      throw new Error(
+        `Dashboard widget "${def.key}" references an unknown capability: "${def.capability}"`,
+      );
+    }
+    map.set(def.key, def);
+  }
+  return map;
+}
+
+const REGISTRY = composedMap("dashboardWidgets", buildRegistry);
+
+export function getWidget(key: string): DashboardWidgetDefinition | undefined {
+  return REGISTRY.get(key);
+}
+
+export function hasWidget(key: string): boolean {
+  return REGISTRY.has(key);
+}
+
+export function allWidgets(): DashboardWidgetDefinition[] {
+  return [...REGISTRY.values()];
+}
+
+/**
+ * Pure capability filter (test seam): keep the widgets an admin holding
+ * `capabilities` may use — a `null` capability is always allowed, otherwise the
+ * cap must be present. This is the first of the three enforcement points
+ * (catalog filter · compose skip · save 403): a forbidden widget is never even
+ * listed.
+ */
+export function filterWidgetsForCapabilities(
+  definitions: DashboardWidgetDefinition[],
+  capabilities: readonly AnyCapability[],
+): DashboardWidgetDefinition[] {
+  return definitions.filter(
+    (def) => def.capability === null || capabilities.includes(def.capability),
+  );
+}
+
+/** A feature key → on/off, exactly as `getFeatureStates` answers it. */
+export type FeatureStates = Readonly<Record<string, boolean>>;
+
+/**
+ * Whether a widget's white-label feature is on (#807). A widget that declares
+ * no `feature` always is; one whose feature is switched off does not exist —
+ * for the catalogue, the composed dashboard, a save and the card's own refresh
+ * alike.
+ *
+ * ONE predicate, and that is the fix rather than a tidy-up: the defect was two
+ * doors asking two questions. The catalogue filtered by feature in its
+ * controller, and the direct read, the layout and the save never asked, so a
+ * tile the catalogue swore did not exist kept answering its refresh button.
+ */
+export function widgetFeatureOn(def: DashboardWidgetDefinition, features: FeatureStates): boolean {
+  return !def.feature || features[def.feature] !== false;
+}
+
+/**
+ * The registered widgets an admin holding `capabilities` may use on an instance
+ * whose features stand at `features`. Pass the full capability list the auth
+ * plugin resolved for this request (M33 T33.1e). `features` is required: a
+ * default would be "every feature on", which is the gap #807 closed.
+ */
+export function widgetsForAdmin(
+  capabilities: readonly AnyCapability[],
+  features: FeatureStates,
+): DashboardWidgetDefinition[] {
+  return filterWidgetsForCapabilities([...REGISTRY.values()], capabilities).filter((def) =>
+    widgetFeatureOn(def, features),
+  );
+}
+
+/** Strips a definition down to the metadata the catalog / picker exposes. */
+export function toCatalogItem(def: DashboardWidgetDefinition): WidgetCatalogItem {
+  return {
+    key: def.key,
+    title: def.title,
+    description: def.description,
+    icon: def.icon,
+    category: def.category,
+    capability: def.capability,
+    kind: def.kind,
+    sizes: def.sizes,
+    defaultSize: def.sizes[0]!,
+    configurable: def.configurable,
+    configSchema: def.configSchema,
+    defaultConfig: def.defaultConfig,
+    cacheTtlSeconds: effectiveCacheTtl(def),
+  };
+}
+
+/** Test seam — build a registry from arbitrary defs to assert the guards. */
+export { buildRegistry as buildRegistryForTests };
+
+/**
+ * Test seam — add widgets to the live registry so a consumer that reads it (the
+ * layout service, the dashboard endpoints) can be exercised before the real
+ * widget batches land. Always pair with `removeTestWidgets` in teardown.
+ */
+export function addTestWidgets(definitions: DashboardWidgetDefinition[]): void {
+  REGISTRY.addForTests(definitions, (def) => def.key);
+}
+
+export function removeTestWidgets(keys: string[]): void {
+  REGISTRY.removeForTests(keys);
+}

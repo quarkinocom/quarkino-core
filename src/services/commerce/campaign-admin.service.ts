@@ -1,0 +1,287 @@
+import {
+  createCampaign,
+  deleteCampaign,
+  findCampaignById,
+  updateCampaign,
+  listCampaignsPage,
+} from "../../repositories/catalog/campaign.repository.js";
+import { findCurrency } from "../currency/currency.service.js";
+import { resolveSaleRules } from "./sale-rules/resolve.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
+import { isRecordNotFound } from "../../database/record-not-found.js";
+import { campaignActiveAt, campaignPercent, type ResolvedCampaign } from "../catalog/campaign.js";
+import type { CampaignDiscountKind, CampaignScope } from "../../generated/prisma/enums.js";
+import { pageMeta } from "../../utils/pagination.js";
+import { patchedValue } from "../../utils/patch.js";
+import { campaignListContract } from "../../models/commerce/campaign.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { listDateContext } from "../settings/report-settings.js";
+
+/**
+ * Administering campaigns (M29 T29.11).
+ *
+ * The guard that matters most is the discount ceiling: a mistyped `9500`
+ * (95%) is refused at write time against the shop's own
+ * `campaigns_max_discount_percent` rule, rather than discovered by a customer
+ * paying €6 for a €1,200 bag. The scope guard is the second: a targeted
+ * campaign with no targets would silently apply to nothing.
+ */
+
+const KEY_RE = /^[a-z0-9][a-z0-9_-]*$/;
+const SCOPES_NEEDING_TARGETS: CampaignScope[] = ["CONTENT_TYPE", "TERM", "ENTRY", "PRICE_LIST"];
+
+export interface CampaignBody {
+  key: string;
+  name: string;
+  discountKind: CampaignDiscountKind;
+  value: number;
+  currencyCode?: string | null;
+  scope?: CampaignScope;
+  targets?: string[];
+  startsAt?: string | null;
+  endsAt?: string | null;
+  priority?: number;
+  stackable?: boolean;
+  isActive?: boolean;
+  badgeLabel?: string | null;
+}
+
+export interface CampaignDTO {
+  id: string;
+  key: string;
+  name: string;
+  discountKind: CampaignDiscountKind;
+  value: number;
+  /** The same value as a human percentage, for a PERCENT campaign. */
+  percent: number | null;
+  currencyCode: string | null;
+  scope: CampaignScope;
+  targets: string[];
+  startsAt: string | null;
+  endsAt: string | null;
+  priority: number;
+  stackable: boolean;
+  isActive: boolean;
+  badgeLabel: string | null;
+  /** Whether it is in force right now — what the admin list actually wants. */
+  active: boolean;
+}
+
+type Row = Parameters<typeof toDTO>[0];
+
+function toDTO(row: {
+  id: string;
+  key: string;
+  name: string;
+  discountKind: CampaignDiscountKind;
+  value: number;
+  currencyCode: string | null;
+  scope: CampaignScope;
+  targets: string[];
+  startsAt: Date | null;
+  endsAt: Date | null;
+  priority: number;
+  stackable: boolean;
+  isActive: boolean;
+  badgeLabel: string | null;
+}): CampaignDTO {
+  const resolved = row as unknown as ResolvedCampaign;
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    discountKind: row.discountKind,
+    value: row.value,
+    percent: campaignPercent(resolved),
+    currencyCode: row.currencyCode,
+    scope: row.scope,
+    targets: row.targets,
+    startsAt: row.startsAt?.toISOString() ?? null,
+    endsAt: row.endsAt?.toISOString() ?? null,
+    priority: row.priority,
+    stackable: row.stackable,
+    isActive: row.isActive,
+    badgeLabel: row.badgeLabel,
+    active: row.isActive && campaignActiveAt(resolved, new Date()),
+  };
+}
+
+function parseDate(value: string | null | undefined, field: string): Date | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime()))
+    throw new ValidationError({ [field]: "campaign.invalid_date" });
+  return parsed;
+}
+
+/** The shop's ceiling on a single campaign, as basis points. */
+async function maxDiscountBasisPoints(): Promise<number> {
+  const { values } = await resolveSaleRules();
+  const percent =
+    typeof values.campaigns_max_discount_percent === "number"
+      ? values.campaigns_max_discount_percent
+      : 90;
+  return Math.round(percent * 100);
+}
+
+async function validate(body: Partial<CampaignBody>, existing?: Row): Promise<void> {
+  const kind = body.discountKind ?? existing?.discountKind;
+  const value = body.value ?? existing?.value ?? 0;
+  if (value < 0) throw new ValidationError({ value: "campaign.value_negative" });
+
+  if (kind === "PERCENT") {
+    const max = await maxDiscountBasisPoints();
+    if (value > max) {
+      throw new ValidationError(
+        { value: "campaign.percent_too_high" },
+        { messageKey: "campaign.percent_too_high", params: { max: max / 100 } },
+      );
+    }
+  } else {
+    // The same `??`, and the cost here is the opposite way round (#831):
+    // `{ currencyCode: null }` on a FIXED campaign passed this guard on the
+    // STORED currency and the write then cleared it, leaving a campaign whose
+    // `discountKind` needs a currency and has none. Nothing refused it and
+    // nothing said so — `campaignMatches` compares `campaign.currencyCode` to
+    // the cart's currency, so a null one never matches and the sale silently
+    // applies to nothing while the admin list still reads `active: true`.
+    const currencyCode = patchedValue(body.currencyCode, existing?.currencyCode ?? null);
+    if (!currencyCode) throw new ValidationError({ currencyCode: "campaign.currency_required" });
+    // 🔴 `getCurrency` used to stand here, and it throws `NotFoundError` (#859).
+    // Every other refusal in this function is a 422 naming its field; this one
+    // left the family and answered 404 with no `details.fields`, so the panel
+    // had nothing to mark and an operator read "not found" about a create. The
+    // line above it was already right, which is what makes the pair worth
+    // looking at: the helper decided the status, not the validator.
+    if (!(await findCurrency(currencyCode))) {
+      throw new ValidationError({ currencyCode: "campaign.currency_unknown" });
+    }
+  }
+
+  const scope = body.scope ?? existing?.scope ?? "ALL";
+  const targets = body.targets ?? existing?.targets ?? [];
+  if (SCOPES_NEEDING_TARGETS.includes(scope) && targets.length === 0) {
+    throw new ValidationError({ targets: "campaign.targets_required" });
+  }
+
+  // 🔴 An explicit `null` is the caller asking to CLEAR, and `??` reads it as
+  // "the caller said nothing" (#831). The window was then checked against a
+  // start date the write path was about to remove, so clearing the start and
+  // pulling the end earlier in one request was refused — naming `endsAt`, for a
+  // constraint the same request had removed. The write path below already
+  // distinguished the two (`startsAt === undefined ? {} : { startsAt }`), so the
+  // write and its validation disagreed about what `null` means.
+  const startsAt = patchedValue(parseDate(body.startsAt, "startsAt"), existing?.startsAt ?? null);
+  const endsAt = patchedValue(parseDate(body.endsAt, "endsAt"), existing?.endsAt ?? null);
+  if (startsAt && endsAt && endsAt.getTime() <= startsAt.getTime()) {
+    throw new ValidationError({ endsAt: "campaign.window_inverted" });
+  }
+}
+
+export async function listCampaignsForAdmin(query: ListQueryInput = {}) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = campaignListContract.resolve(query, dateContext);
+  const { rows, total } = await listCampaignsPage({
+    filter: where,
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  return { campaigns: rows.map(toDTO), ...pageMeta(total, page) };
+}
+
+export async function createCampaignForAdmin(body: CampaignBody): Promise<CampaignDTO> {
+  const key = body.key.trim().toLowerCase();
+  if (!KEY_RE.test(key)) throw new ValidationError({ key: "campaign.invalid_key" });
+  await validate(body);
+
+  // 🔴 THE INDEX DECIDES, NOT A PRE-CHECK (#842).
+  //
+  // A `findCampaignByKey` read used to stand above, and it answered 409
+  // correctly for a caller who was simply second and wrongly for a caller who
+  // lost a race: both read "free", both wrote, and the loser's P2002 escaped
+  // the handler as a 500. The sibling `createCouponForAdmin` has always been
+  // written this way and was #842's positive control; this is now the same
+  // shape, so the two cannot drift again.
+  try {
+    return toDTO(
+      await createCampaign({
+        key,
+        name: body.name,
+        discountKind: body.discountKind,
+        value: body.value,
+        currencyCode: body.currencyCode?.toUpperCase() ?? null,
+        ...(body.scope ? { scope: body.scope } : {}),
+        ...(body.targets ? { targets: body.targets } : {}),
+        startsAt: parseDate(body.startsAt, "startsAt") ?? null,
+        endsAt: parseDate(body.endsAt, "endsAt") ?? null,
+        ...(body.priority === undefined ? {} : { priority: body.priority }),
+        ...(body.stackable === undefined ? {} : { stackable: body.stackable }),
+        ...(body.isActive === undefined ? {} : { isActive: body.isActive }),
+        badgeLabel: body.badgeLabel ?? null,
+      }),
+    );
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "campaign.exists", params: { key } });
+    }
+    throw error;
+  }
+}
+
+export async function updateCampaignForAdmin(
+  id: string,
+  body: Partial<CampaignBody>,
+): Promise<{ before: CampaignDTO; after: CampaignDTO }> {
+  const existing = await findCampaignById(id);
+  if (!existing) throw new NotFoundError({ messageKey: "campaign.not_found" });
+  await validate(body, existing);
+
+  const startsAt = parseDate(body.startsAt, "startsAt");
+  const endsAt = parseDate(body.endsAt, "endsAt");
+  // 🔴 The read above STAYS, and this is the case that shows the two halves of
+  // #842 are different repairs. `before` is returned for the audit entry, so it
+  // cannot be folded into the write the way the delete's pre-check was. What is
+  // missing is only the write's own refusal: a campaign deleted between the
+  // read and this line throws `P2025`, which escapes as a 500 where the route
+  // documents 404.
+  const after = await updateCampaignOrThrow(id, {
+    ...(body.name === undefined ? {} : { name: body.name }),
+    ...(body.discountKind === undefined ? {} : { discountKind: body.discountKind }),
+    ...(body.value === undefined ? {} : { value: body.value }),
+    ...(body.currencyCode === undefined
+      ? {}
+      : { currencyCode: body.currencyCode?.toUpperCase() ?? null }),
+    ...(body.scope === undefined ? {} : { scope: body.scope }),
+    ...(body.targets === undefined ? {} : { targets: body.targets }),
+    ...(startsAt === undefined ? {} : { startsAt }),
+    ...(endsAt === undefined ? {} : { endsAt }),
+    ...(body.priority === undefined ? {} : { priority: body.priority }),
+    ...(body.stackable === undefined ? {} : { stackable: body.stackable }),
+    ...(body.isActive === undefined ? {} : { isActive: body.isActive }),
+    ...(body.badgeLabel === undefined ? {} : { badgeLabel: body.badgeLabel }),
+  });
+  // Both sides are returned so the audit entry can record what changed —
+  // a sale's terms are the kind of thing someone asks about months later.
+  return { before: toDTO(existing), after: toDTO(after) };
+}
+
+/** The update, with the vanished-row refusal turned into the documented 404. */
+async function updateCampaignOrThrow(id: string, data: Parameters<typeof updateCampaign>[1]) {
+  try {
+    return await updateCampaign(id, data);
+  } catch (error) {
+    if (isRecordNotFound(error)) throw new NotFoundError({ messageKey: "campaign.not_found" });
+    throw error;
+  }
+}
+
+export async function deleteCampaignForAdmin(id: string): Promise<void> {
+  // One statement (#842) — see `deleteCouponForAdmin` for the shape this
+  // replaces and why the pre-check disappears rather than moving into a catch.
+  if (!(await deleteCampaign(id))) {
+    throw new NotFoundError({ messageKey: "campaign.not_found" });
+  }
+}

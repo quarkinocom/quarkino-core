@@ -1,0 +1,24 @@
+meta {
+  name: Run a report
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/reports/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/reports/{key}
+  Tier: authenticated-read · Auth: admin
+}

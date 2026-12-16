@@ -1,0 +1,29 @@
+meta {
+  name: Write an internal remark on a record
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/remarks/:targetType/:targetId
+  body: json
+  auth: none
+}
+
+params:path {
+  targetId: replace-me-targetId
+  targetType: replace-me-targetType
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/remarks/{targetType}/{targetId}
+  Tier: authenticated-write · Auth: admin
+}

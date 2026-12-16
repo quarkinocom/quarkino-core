@@ -1,0 +1,24 @@
+meta {
+  name: Save the admin's dashboard arrangement
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/admin/dashboard/layout
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/dashboard/layout
+  Tier: authenticated-write · Auth: admin
+}

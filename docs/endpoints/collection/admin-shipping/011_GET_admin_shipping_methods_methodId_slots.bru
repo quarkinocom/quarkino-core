@@ -1,0 +1,24 @@
+meta {
+  name: List a method's delivery slots (paginated)
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/admin/shipping/methods/:methodId/slots
+  body: none
+  auth: none
+}
+
+params:path {
+  methodId: replace-me-methodId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/shipping/methods/{methodId}/slots
+  Tier: authenticated-read · Auth: admin
+}

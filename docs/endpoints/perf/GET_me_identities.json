@@ -1,0 +1,34 @@
+{
+  "id": "GET /me/identities",
+  "tier": 2,
+  "p50": 9,
+  "p90": 18,
+  "p95": 21,
+  "p99": 23,
+  "mean": 10.7,
+  "rps": 890.9,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "a7df5d46",
+  "date": "2026-10-12T17:10:25.174Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 209,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "the member's two outside identities, of two providers (`perf:seed --member`); 10 connections; as user"
+}

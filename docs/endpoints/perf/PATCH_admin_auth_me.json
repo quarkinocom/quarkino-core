@@ -1,0 +1,20 @@
+{
+  "id": "PATCH /admin/auth/me",
+  "tier": 4,
+  "p50": 21,
+  "p90": 27,
+  "p95": 32,
+  "p99": 38,
+  "mean": 22.32,
+  "rps": 437.8,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "54d45ac6",
+  "date": "2026-09-10T09:04:38.375Z",
+  "seedProfile": "default"
+}

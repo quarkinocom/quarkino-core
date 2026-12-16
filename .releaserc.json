@@ -1,0 +1,35 @@
+{
+  "$comment": "M74 T74.2, D-005 §2: the version and the notes from Conventional Commits, run by the manual `release` job. No npm publish and no git write-back: the tag is the version. T74.3: the upgrade notes added since the previous release are appended to the notes. M75 T75.1: each release carries its OpenAPI document and recipe schema as generic-package assets, which is what `spec:diff --against-release` reads. M75 T75.3: no comment on the issues a release resolves and no issue for a release that fails (the plugin's defaults): rc.1 wrote on 140 issues before GitLab answered 429 and failed the job after the release was already out. The release page and the job say both. #1224: `scripts/release/sbom.mjs` writes `sbom.cdx.json` (`npm run sbom`) in `prepare`, before the tag, and the GitLab plugin attaches it.",
+  "branches": [{ "name": "+([0-9]).+([0-9]).x" }, "main", { "name": "next", "prerelease": "rc" }],
+  "tagFormat": "v${version}",
+  "plugins": [
+    ["@semantic-release/commit-analyzer", { "preset": "conventionalcommits" }],
+    ["@semantic-release/release-notes-generator", { "preset": "conventionalcommits" }],
+    "./scripts/release/upgrade-notes.mjs",
+    "./scripts/release/sbom.mjs",
+    [
+      "@semantic-release/gitlab",
+      {
+        "successCommentCondition": false,
+        "failCommentCondition": false,
+        "assets": [
+          {
+            "path": "docs/endpoints/openapi.json",
+            "label": "openapi.json",
+            "target": "generic_package"
+          },
+          {
+            "path": "src/recipes/recipe.schema.json",
+            "label": "recipe.schema.json",
+            "target": "generic_package"
+          },
+          {
+            "path": "sbom.cdx.json",
+            "label": "sbom.cdx.json",
+            "target": "generic_package"
+          }
+        ]
+      }
+    ]
+  ]
+}

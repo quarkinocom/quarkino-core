@@ -1,0 +1,24 @@
+meta {
+  name: List an entry's version history (newest first)
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{baseUrl}}/admin/entries/:id/versions
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/entries/{id}/versions
+  Tier: authenticated-read · Auth: admin
+}

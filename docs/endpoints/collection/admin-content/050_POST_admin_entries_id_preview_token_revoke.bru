@@ -1,0 +1,28 @@
+meta {
+  name: Revoke every outstanding preview link for this entry
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{baseUrl}}/admin/entries/:id/preview-token/revoke
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/entries/{id}/preview-token/revoke
+  Tier: authenticated-write · Auth: admin
+}

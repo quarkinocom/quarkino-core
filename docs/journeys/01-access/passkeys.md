@@ -1,0 +1,129 @@
+# Passkeys
+
+An account holder adds a passkey (a fingerprint, a face, a security key) that answers the second step,
+sees the ones they have, and removes one. A passkey here is a second step only: nobody signs in with it
+alone.
+
+## Who, and what must be true first
+
+- An account holder with a session, customer or administrator, not inside a support visit.
+- Adding needs the feature `two_factor` (both calls are 404 without it). Listing and removing do not.
+- The instance's relying party (`security_webauthn_rp_id`, `security_webauthn_origin`, default
+  `localhost`) must be the domain the page is on. One instance has one origin.
+- A browser with passkeys, over HTTPS or on `localhost`.
+
+## The map
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant S as Screen
+  participant A as API
+  P->>S: Add a passkey
+  S->>A: POST /me/security/webauthn/register/options
+  A-->>S: options, token (5 minutes)
+  S->>P: The browser's own dialog
+  P-->>S: Touch
+  S->>A: POST /me/security/webauthn/register/verify
+  A-->>S: the passkey, and recovery codes when it is the only second step
+```
+
+## Journeys
+
+### J1. Somebody adds a first passkey and has no authenticator
+
+**Where they are.** My account, security, passkeys: an empty list from `GET /me/security/webauthn`.
+
+1. "Add": `POST /me/security/webauthn/register/options`. 200 `{ options, token }`. Keys they already
+   have are in `excludeCredentials`, so the browser itself refuses the same key twice.
+2. The browser asks for the touch. The screen asks for a name ("Work laptop", up to 100 characters).
+3. `POST /me/security/webauthn/register/verify` with `{ token, response, label }`. 200 `{ id, label,
+transports, createdAt, lastUsedAt: null, recoveryCodes }`.
+4. The screen shows `recoveryCodes` once, as in
+   [the authenticator's journey](authenticator-and-recovery.md#j1-somebody-turns-the-second-step-on).
+
+**Result.** Every next sign-in asks for the key or a recovery code.
+
+**If, and else.**
+
+| What is different                                     | Answer                                          | What the person sees                                | Next                                                                                                                                                         |
+| ----------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| They have an authenticator, or unused codes           | 200 without `recoveryCodes`                     | The earlier codes still hold                        | Nothing                                                                                                                                                      |
+| No name typed                                         | 200, `label: null`                              | "Passkey" and the date                              | It cannot be named later: no such call                                                                                                                       |
+| They cancel, or the key is already there              | no call                                         | Back to the list, or "already added"                | Again with another key                                                                                                                                       |
+| Five minutes passed                                   | 400 `security.webauthn_challenge_expired`       | "Start again"                                       | Press add                                                                                                                                                    |
+| Token of another session, or of a sign-in             | 400 `security.webauthn_challenge_invalid`       | The same                                            | Press add                                                                                                                                                    |
+| The answer does not verify                            | 400 `security.webauthn_verify_failed`           | "Could not be added"                                | Another key                                                                                                                                                  |
+| The page is on another domain than the configured one | the browser refuses, or the API fails (Found 3) | **Dead end**                                        | Owner sets the relying party                                                                                                                                 |
+| Same answer sent twice                                | 200, then an error (Found 4)                    | An error over a key that was added                  | Read the list again                                                                                                                                          |
+| Lost network after the save                           | the key is in, the codes were not seen          | Adds it again: the browser says it is already there | Make codes ([J3](authenticator-and-recovery.md)) needs a code: **dead end**, so remove the key; but the unused, unseen codes remain and none are shown again |
+| Feature off                                           | 404                                             | No "add" button; the list is still there            | Owner                                                                                                                                                        |
+| Support visit                                         | 403 `auth.a_support_session_may_not_do_this`    | "Not during a visit"                                | Leave                                                                                                                                                        |
+
+**What else changes.** A credential row with the key's counter; recovery-code hashes. No audit line and
+no notice.
+
+**Order and time.** Two keys added at once by an account without codes can each issue a set, and the
+second set replaces the first.
+
+**Can it be taken back.** J2.
+
+### J2. Somebody removes a passkey, for example of a lost laptop
+
+**Where they are.** The list: name, transports, created, last used.
+
+1. "Remove", with a confirmation that says what remains to sign in with.
+2. `DELETE /me/security/webauthn/{id}`. 200.
+
+**Result.** That key no longer answers a second step. If it was the last one and there is no
+authenticator, the second step is off; unused recovery codes stay in the store and open nothing.
+
+**If, and else.**
+
+| What is different                    | Answer                                                              | What the person sees     | Next                                               |
+| ------------------------------------ | ------------------------------------------------------------------- | ------------------------ | -------------------------------------------------- |
+| Already removed, or another person's | 404 `security.webauthn_credential_not_found`                        | The row goes away        | Read again                                         |
+| It was the last second step          | 200                                                                 | Must be warned before    | Add another                                        |
+| Session ran out                      | 401 `auth.access_expired` or `auth.missing_or_invalid_access_token` | One refresh, then repeat | Nothing is lost                                    |
+| Support visit                        | 403 `auth.a_support_session_may_not_do_this`                        | "Not during a visit"     | Leave                                              |
+| The stolen laptop is also signed in  | 200                                                                 | Still in there           | [End its session](sessions.md), forget the browser |
+
+**What else changes.** Nothing: no audit line, no notice, sessions and remembered browsers stay.
+
+**Order and time.** A second step already begun with that key fails at its end.
+
+**Can it be taken back.** The same key can be added again, as a new one.
+
+## Seen as a product
+
+1. **Found:** src/services/security/webauthn.service.ts:223. Removing a passkey, the last second step
+   included, needs no code, no password and no step-up, and leaves no audit line and no notice. Turning
+   off the authenticator needs all of them.
+2. **Found:** src/services/security/webauthn.service.ts:131. Adding one needs no proof either and tells nobody. A
+   session left open lets somebody add a key of their own, which then passes every second step.
+3. **Found:** src/services/security/webauthn.service.ts:149. `verifyRegistrationResponse` is awaited with
+   no `catch`. The library throws, rather than answering false, for a wrong origin or challenge, so the
+   misconfigured instance answers with a server error and not with `security.webauthn_verify_failed`.
+   _Read in code, not run; unverified on a running instance._
+4. **Found:** src/services/security/webauthn.service.ts:162. The registration token is not single-use: a
+   repeat reaches the unique index on the credential id, with no refusal of its own. _The status of that
+   answer is unverified._
+5. **Found:** src/services/security/webauthn.service.ts:215. Unused codes of an earlier set (seen or not)
+   stop a new set from being issued, so somebody who removed their keys long ago and adds one now gets
+   no codes and may not have the old paper.
+6. A passkey cannot be renamed, and cannot prove a [step-up](password-and-step-up.md). (checked in code)
+7. Open question: the storefront and the panel on two origins cannot share passkeys. Is one origin
+   enough for instances whose panel has its own host?
+
+8. **Found:** docs/endpoints/scenarios/account-security/POST_me_security_webauthn_register_verify.md:11 and
+   docs/endpoints/scenarios/account-security/DELETE_me_security_webauthn_id.md:44. They say that no recovery codes exist for a
+   passkey-only account (#856); the code issues them at the first passkey. Stale.
+
+## Operations told here
+
+| Operation                                     | Journey | Scenario document                                                                                    |
+| --------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /me/security/webauthn`                   | J1, J2  | [scenario](../../endpoints/scenarios/account-security/GET_me_security_webauthn.md)                   |
+| `POST /me/security/webauthn/register/options` | J1      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_webauthn_register_options.md) |
+| `POST /me/security/webauthn/register/verify`  | J1      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_webauthn_register_verify.md)  |
+| `DELETE /me/security/webauthn/{id}`           | J2      | [scenario](../../endpoints/scenarios/account-security/DELETE_me_security_webauthn_id.md)             |

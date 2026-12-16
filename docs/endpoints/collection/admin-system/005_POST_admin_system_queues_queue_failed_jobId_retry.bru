@@ -1,0 +1,29 @@
+meta {
+  name: Put a failed job back on its queue
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/system/queues/:queue/failed/:jobId/retry
+  body: json
+  auth: none
+}
+
+params:path {
+  jobId: replace-me-jobId
+  queue: replace-me-queue
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/system/queues/{queue}/failed/{jobId}/retry
+  Tier: authenticated-write · Auth: admin
+}

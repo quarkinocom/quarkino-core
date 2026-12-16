@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/privacy/requests",
+  "tier": 4,
+  "p50": 14,
+  "p90": 16,
+  "p95": 18,
+  "p99": 19,
+  "mean": 13.81,
+  "rps": 698.2,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "6cc03dfe2",
+  "date": "2026-12-01T13:27:42.653Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2008,
+      "entry": 4045,
+      "order": 6000
+    }
+  },
+  "note": "as many postponed erasures beside them, merged into one page (`perf:seed --back-office`); over 2000 dataExportRequest rows; 10 connections; as admin"
+}

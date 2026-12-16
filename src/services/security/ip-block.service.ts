@@ -1,0 +1,509 @@
+import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { logger } from "../../lib/logger.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
+import type { CapabilitySet } from "../authz/capabilities.js";
+import { pageMeta } from "../../utils/pagination.js";
+import { ipBlockListContract } from "../../models/security/ip-block.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { notify } from "../notifications/notify.js";
+import { resolveAdminActors } from "../actor/actor.js";
+import { addressInCidr, hashAddress, isValidCidr, normaliseAddress } from "./ip-address.js";
+import { addressHashKey } from "./address-key.js";
+import {
+  ALL_ACTIONS,
+  blockMinutesFor,
+  CROSS_ACTION_THRESHOLD,
+  CROSS_ACTION_WINDOW_MINUTES,
+  FAILURE_DECAY_MINUTES,
+  isSensitiveAction,
+  sensitiveActionPolicy,
+} from "./sensitive-actions.js";
+import { listDateContext } from "../settings/report-settings.js";
+
+/**
+ * Persistent blocks (M47 T47.3a, T47.3b).
+ *
+ * ## What this adds, and what it deliberately leaves alone
+ *
+ * The immediate controls already work — rate limiting, `anti-automation`,
+ * `captcha`, `login-attempt` lockouts, per-endpoint limits. None of them is
+ * touched, and `AC4` is exactly that promise: this is ADDITIVE, and the
+ * existing security suite passes unmodified.
+ *
+ * What none of them can do is remember. An attacker distributing attempts just
+ * under each threshold waits out every window and accumulates no consequence.
+ * That is the gap, and the cross-action aggregate below is what closes it: nine
+ * payment attempts, twenty sign-ins and fourteen OTP requests trip nothing
+ * individually and are forty-three hostile acts in an hour.
+ *
+ * ## Never block a session that has already proved itself
+ *
+ * `AC5` is the rule that prevents a self-inflicted outage. An office behind one
+ * address where one person mistypes their password repeatedly must not lose the
+ * building's access — so an authenticated request is never refused by an
+ * ADDRESS rule. The block still exists and still applies to everyone
+ * unauthenticated behind that address, which is where the attack is.
+ */
+
+export interface IpBlockActor {
+  id: string;
+  capabilities: CapabilitySet;
+}
+
+/** The shape a caller reports a failure with. */
+export interface AbuseObservation {
+  /** The client address, raw. Hashed here — never stored as given. */
+  address: string;
+  /** A declared sensitive action key. */
+  action: string;
+}
+
+/** How the block list is read on the hot path. */
+export interface ActiveBlock {
+  id: string;
+  addressHash: string | null;
+  cidr: string | null;
+  action: string;
+  expiresAt: Date;
+}
+
+function windowStartOf(when: Date): Date {
+  const start = new Date(when);
+  start.setUTCMinutes(0, 0, 0);
+  return start;
+}
+
+function minutesAgo(minutes: number): Date {
+  return new Date(Date.now() - minutes * 60_000);
+}
+
+/**
+ * Record one failure, and block if it crossed a threshold (T47.3b).
+ *
+ * Returns the block it created, or null. Callers treat it as best-effort: a
+ * counter that cannot be written must never turn a failed sign-in into a 500,
+ * which is why every caller wraps this rather than awaiting it on the response
+ * path.
+ */
+export async function recordAbuseFailure(observation: AbuseObservation): Promise<string | null> {
+  const policy = sensitiveActionPolicy(observation.action);
+  // An undeclared action is a developer mistake, and counting it under a key
+  // nothing reads would hide that. Boot guards catch the declared ones; this
+  // catches a typo at a call site.
+  if (!policy) {
+    logger.warn({ action: observation.action }, "abuse failure reported for an undeclared action");
+    return null;
+  }
+
+  // Keyed with the address key, resolved here rather than passed in (#1277):
+  // a caller that could name the key could name the wrong one, and a counter
+  // keyed differently from the gate is a counter the gate never matches.
+  const addressHash = hashAddress(observation.address, await addressHashKey());
+  const windowStart = windowStartOf(new Date());
+
+  await prisma.abuseCounter.upsert({
+    where: {
+      addressHash_action_windowStart: { addressHash, action: observation.action, windowStart },
+    },
+    create: { addressHash, action: observation.action, windowStart, count: 1 },
+    update: { count: { increment: 1 } },
+  });
+
+  // Already blocked for this action: counting is enough, and re-blocking on
+  // every subsequent request would inflate the offence count into a duration
+  // nobody chose.
+  if (await hasActiveBlockForHash(addressHash, observation.action)) return null;
+
+  const forThisAction = await failureCount(addressHash, observation.action, policy.windowMinutes);
+  const acrossActions = await failureCount(addressHash, null, CROSS_ACTION_WINDOW_MINUTES);
+
+  const trippedAction = forThisAction >= policy.threshold;
+  // AC2, and the whole point of the task: the aggregate catches what every
+  // individual threshold was designed to miss.
+  const trippedAggregate = acrossActions >= CROSS_ACTION_THRESHOLD;
+  if (!trippedAction && !trippedAggregate) return null;
+
+  return createAutomaticBlock({
+    addressHash,
+    // A cross-action trip blocks EVERY action, because the evidence is that the
+    // address is hostile rather than that one endpoint is being abused.
+    action: trippedAggregate && !trippedAction ? ALL_ACTIONS : observation.action,
+    reason: trippedAggregate && !trippedAction ? "abuse.cross_action" : "abuse.threshold",
+    policyKey: observation.action,
+    observed: trippedAggregate && !trippedAction ? acrossActions : forThisAction,
+  });
+}
+
+/**
+ * Failures for an address, within a window.
+ *
+ * `action: null` sums across every action — the cross-action aggregate. Both
+ * reads also clamp to the decay period, so an old failure cannot contribute
+ * even if a policy's window were somehow longer (AC4).
+ */
+async function failureCount(
+  addressHash: string,
+  action: string | null,
+  windowMinutes: number,
+): Promise<number> {
+  const since = minutesAgo(Math.min(windowMinutes, FAILURE_DECAY_MINUTES));
+  const result = await prisma.abuseCounter.aggregate({
+    _sum: { count: true },
+    where: {
+      addressHash,
+      ...(action ? { action } : {}),
+      windowStart: { gte: windowStartOf(since) },
+    },
+  });
+  return result._sum.count ?? 0;
+}
+
+/**
+ * How often ops hears about automatic blocks (T47.3b AC6).
+ *
+ * A campaign produces one alert, not one per block. A thousand alerts about a
+ * thousand blocks is not a thousand times as useful — it is an inbox nobody
+ * reads during the incident it was meant to warn about, and the alert that
+ * actually mattered is buried in it.
+ *
+ * The count of blocks suppressed since the last alert travels IN the next
+ * alert, so the bound loses the noise without losing the magnitude.
+ */
+const OPS_ALERT_WINDOW_MS = 15 * 60_000;
+
+let lastOpsAlertAt = 0;
+let suppressedSinceLastAlert = 0;
+
+/** Tell ops, at most once per window. */
+async function alertOps(payload: Record<string, string | number>): Promise<boolean> {
+  const now = Date.now();
+  if (now - lastOpsAlertAt < OPS_ALERT_WINDOW_MS) {
+    suppressedSinceLastAlert += 1;
+    return false;
+  }
+  lastOpsAlertAt = now;
+  const alsoBlocked = suppressedSinceLastAlert;
+  suppressedSinceLastAlert = 0;
+  try {
+    await notify("security.ip_block.created", {
+      // Everything stringified: the template layer interpolates strings, and a
+      // number arriving as a number is a renderer's problem rather than a
+      // sender's.
+      ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, String(v)])),
+      at: new Date().toISOString(),
+      alsoBlockedSinceLastAlert: String(alsoBlocked),
+    });
+  } catch (error) {
+    // An alert that cannot be sent must never stop the block being written.
+    logger.warn({ err: error }, "could not send the abuse-control ops alert");
+  }
+  return true;
+}
+
+/** Test seam: forget when ops was last told. */
+export function resetOpsAlertWindowForTests(): void {
+  lastOpsAlertAt = 0;
+  suppressedSinceLastAlert = 0;
+}
+
+/** Test seam: how many alerts have been suppressed since the last one sent. */
+export function suppressedOpsAlerts(): number {
+  return suppressedSinceLastAlert;
+}
+
+/** Create the block, at the escalated duration for this address's history. */
+async function createAutomaticBlock(input: {
+  addressHash: string;
+  action: string;
+  reason: string;
+  policyKey: string;
+  observed: number;
+}): Promise<string> {
+  const policy = sensitiveActionPolicy(input.policyKey)!;
+
+  // The offence count is carried forward from PREVIOUS blocks, expired ones
+  // included — that is what makes the escalation mean anything. An attacker who
+  // waits out a block and comes back is on their second offence, not their
+  // first (AC3).
+  const previous = await prisma.ipBlock.count({ where: { addressHash: input.addressHash } });
+  const offence = previous + 1;
+  const minutes = blockMinutesFor(policy, offence);
+
+  const block = await prisma.ipBlock.create({
+    data: {
+      addressHash: input.addressHash,
+      action: input.action,
+      reason: input.reason,
+      createdByKind: "SYSTEM",
+      offenceCount: offence,
+      expiresAt: new Date(Date.now() + minutes * 60_000),
+      note: `${input.observed} failures against ${input.policyKey}`,
+    },
+  });
+
+  logger.warn(
+    { action: input.action, reason: input.reason, offence, minutes, blockId: block.id },
+    "abuse control blocked an address",
+  );
+  await alertOps({
+    action: input.action,
+    reason: input.reason,
+    offence,
+    minutes,
+    addressHash: input.addressHash,
+  });
+  await recordAudit({
+    actorId: null,
+    action: AuditAction.IpBlockCreate,
+    targetType: AuditTargetType.IpBlock,
+    targetId: block.id,
+    // The HASH is recorded, never the address. An auditor can correlate rows
+    // without the log becoming the address book the table refuses to be.
+    metadata: { action: input.action, reason: input.reason, offence, minutes },
+  });
+  return block.id;
+}
+
+/** Whether a hash has a live block covering this action. */
+async function hasActiveBlockForHash(addressHash: string, action: string): Promise<boolean> {
+  const found = await prisma.ipBlock.findFirst({
+    where: {
+      addressHash,
+      liftedAt: null,
+      expiresAt: { gt: new Date() },
+      action: { in: [action, ALL_ACTIONS] },
+    },
+    select: { id: true },
+  });
+  return found !== null;
+}
+
+/**
+ * Every block that is live right now.
+ *
+ * Read as a SET and cached by the early gate (T47.3c) rather than queried per
+ * request — a blocked request must cost almost nothing, or the block becomes
+ * the attack's amplifier.
+ */
+export async function activeBlocks(): Promise<ActiveBlock[]> {
+  return prisma.ipBlock.findMany({
+    where: { liftedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true, addressHash: true, cidr: true, action: true, expiresAt: true },
+  });
+}
+
+/**
+ * Whether this address is blocked, against an already-loaded set.
+ *
+ * Pure and synchronous: the caller holds the set, so this costs no query and
+ * can sit in the earliest hook without becoming a per-request round trip.
+ *
+ * `key` is the address key (`addressHashKey()`), which the caller has already
+ * resolved. Null when it could not be read: ranges are stored in the clear and
+ * still match, an address block cannot be matched without its key.
+ */
+export function isBlocked(
+  blocks: readonly ActiveBlock[],
+  address: string,
+  /** An IP-block scope (`ALL_ACTIONS` or a sensitive-action key), not an audit action. */
+  action: string,
+  key: string | null,
+): boolean {
+  const hash = key === null ? null : hashAddress(address, key);
+  const normalised = normaliseAddress(address);
+  return blocks.some((block) => {
+    if (block.action !== ALL_ACTIONS && block.action !== action) return false;
+    if (block.addressHash) return block.addressHash === hash;
+    if (block.cidr) return addressInCidr(normalised, block.cidr);
+    return false;
+  });
+}
+
+// --- The operator surface (T47.3d) -----------------------------------------
+
+/**
+ * Attach who blocked and who lifted (#545).
+ *
+ * One query for the whole page. Both are null for an automatic block, which
+ * is the common case and the honest answer: the system acted, and naming a
+ * person for it would be wrong in exactly the record somebody's complaint is
+ * answered from.
+ */
+async function withBlockActors<T extends { createdById: string | null; liftedById: string | null }>(
+  rows: T[],
+) {
+  const actors = await resolveAdminActors(rows.flatMap((r) => [r.createdById, r.liftedById]));
+  return rows.map((row) => ({
+    ...row,
+    actor: row.createdById ? (actors.get(row.createdById) ?? null) : null,
+    liftedBy: row.liftedById ? (actors.get(row.liftedById) ?? null) : null,
+  }));
+}
+
+/** The single-row form. */
+async function withBlockActor<T extends { createdById: string | null; liftedById: string | null }>(
+  row: T,
+) {
+  return (await withBlockActors([row]))[0]!;
+}
+
+export interface ManualBlockInput {
+  /** Exactly one of these two. */
+  address?: string;
+  cidr?: string;
+  action?: string;
+  reason: string;
+  /** REQUIRED. A manual block with no expiry is refused (T47.3d AC3). */
+  expiresAt: string | Date;
+  note?: string | null;
+}
+
+export async function createManualBlock(actor: IpBlockActor, input: ManualBlockInput) {
+  const hasAddress = Boolean(input.address?.trim());
+  const hasCidr = Boolean(input.cidr?.trim());
+  if (hasAddress === hasCidr) {
+    throw new ValidationError({ address: "ip_block.target_exactly_one" });
+  }
+  if (hasCidr && !isValidCidr(input.cidr!)) {
+    // Refused rather than stored: a malformed range is a block an operator
+    // believes is in place and which matches nothing, and nobody goes looking
+    // for it.
+    throw new ValidationError({ cidr: "ip_block.cidr_invalid" });
+  }
+  const action = input.action ?? ALL_ACTIONS;
+  if (action !== ALL_ACTIONS && !isSensitiveAction(action)) {
+    throw new ValidationError({ action: "ip_block.action_unknown" });
+  }
+  if (!input.reason?.trim()) {
+    throw new ValidationError({ reason: "ip_block.reason_required" });
+  }
+
+  const expiresAt = input.expiresAt instanceof Date ? input.expiresAt : new Date(input.expiresAt);
+  if (Number.isNaN(expiresAt.getTime())) {
+    throw new ValidationError({ expiresAt: "ip_block.expiry_invalid" });
+  }
+  if (expiresAt.getTime() <= Date.now()) {
+    throw new ValidationError({ expiresAt: "ip_block.expiry_in_past" });
+  }
+
+  const addressHash = hasAddress ? hashAddress(input.address!, await addressHashKey()) : null;
+  const previous = addressHash
+    ? await prisma.ipBlock.count({ where: { addressHash } })
+    : await prisma.ipBlock.count({ where: { cidr: input.cidr!.trim() } });
+
+  const block = await prisma.ipBlock.create({
+    data: {
+      addressHash,
+      cidr: hasCidr ? input.cidr!.trim() : null,
+      action,
+      reason: input.reason.trim(),
+      createdByKind: "OPERATOR",
+      createdById: actor.id,
+      offenceCount: previous + 1,
+      expiresAt,
+      note: input.note ?? null,
+    },
+  });
+  await recordAudit({
+    actorId: actor.id,
+    action: AuditAction.IpBlockCreate,
+    targetType: AuditTargetType.IpBlock,
+    targetId: block.id,
+    metadata: {
+      action,
+      reason: block.reason,
+      cidr: block.cidr,
+      expiresAt: expiresAt.toISOString(),
+    },
+  });
+  return withBlockActor(block);
+}
+
+/** Lift a block. The row survives, so the escalation history is not rewritten. */
+export async function liftBlock(actor: IpBlockActor, id: string, note?: string) {
+  const row = await prisma.ipBlock.findUnique({ where: { id } });
+  if (!row) throw new NotFoundError({ messageKey: "ip_block.not_found" });
+  if (row.liftedAt) throw new ConflictError({ messageKey: "ip_block.already_lifted" });
+
+  const lifted = await prisma.ipBlock.update({
+    where: { id: row.id },
+    data: {
+      liftedAt: new Date(),
+      liftedById: actor.id,
+      note: note ?? row.note,
+    },
+  });
+  await recordAudit({
+    actorId: actor.id,
+    action: AuditAction.IpBlockLift,
+    targetType: AuditTargetType.IpBlock,
+    targetId: row.id,
+    metadata: { action: row.action, reason: row.reason, wasCreatedBy: row.createdByKind },
+  });
+  return withBlockActor(lifted);
+}
+
+export interface IpBlockListQuery extends ListQueryInput {
+  /** `true` (the default) shows live blocks; `false` shows expired and lifted. */
+  active?: boolean;
+  action?: string;
+  createdByKind?: "SYSTEM" | "OPERATOR";
+}
+
+export async function listIpBlocks(query: IpBlockListQuery = {}) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = ipBlockListContract.resolve(query, dateContext);
+  const active = query.active ?? true;
+  // AND, not a spread (#694), and this one collides for real: the contract
+  // declares `expiresAt` as a date range, so an operator filtering by expiry on
+  // the ACTIVE list would have silenced `expiresAt: { gt: now }` — and been
+  // shown expired blocks under a heading that says live.
+  const predicate: Prisma.IpBlockWhereInput = {
+    AND: [
+      where,
+      active
+        ? { liftedAt: null, expiresAt: { gt: new Date() } }
+        : { OR: [{ liftedAt: { not: null } }, { expiresAt: { lte: new Date() } }] },
+      ...(query.action ? [{ action: query.action }] : []),
+      ...(query.createdByKind ? [{ createdByKind: query.createdByKind }] : []),
+    ],
+  };
+  const [rows, total] = await prisma.$transaction([
+    prisma.ipBlock.findMany({ where: predicate, orderBy, skip: page.skip, take: page.take }),
+    prisma.ipBlock.count({ where: predicate }),
+  ]);
+  return { ipBlocks: await withBlockActors(rows), ...pageMeta(total, page) };
+}
+
+/**
+ * How many blocks are live, and how that is trending (T47.3d AC6).
+ *
+ * The trend is the number an operator actually acts on: a steady handful is
+ * normal, and a step change means either a campaign or a policy that has just
+ * started catching innocent people. Both need somebody to look.
+ */
+export async function ipBlockOverview() {
+  const now = new Date();
+  const dayAgo = minutesAgo(24 * 60);
+  const weekAgo = minutesAgo(7 * 24 * 60);
+
+  const [active, createdToday, createdThisWeek, automatic, manual] = await prisma.$transaction([
+    prisma.ipBlock.count({ where: { liftedAt: null, expiresAt: { gt: now } } }),
+    prisma.ipBlock.count({ where: { createdAt: { gte: dayAgo } } }),
+    prisma.ipBlock.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.ipBlock.count({ where: { createdByKind: "SYSTEM", createdAt: { gte: weekAgo } } }),
+    prisma.ipBlock.count({ where: { createdByKind: "OPERATOR", createdAt: { gte: weekAgo } } }),
+  ]);
+
+  return {
+    active,
+    createdToday,
+    createdThisWeek,
+    automaticThisWeek: automatic,
+    manualThisWeek: manual,
+    /** The week's daily average, so "today" has something to be compared with. */
+    weeklyDailyAverage: Math.round((createdThisWeek / 7) * 10) / 10,
+  };
+}

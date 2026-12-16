@@ -1,0 +1,20 @@
+meta {
+  name: Log out of the current session
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/auth/logout
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /auth/logout
+  Tier: public-unauthenticated · Auth: public
+}

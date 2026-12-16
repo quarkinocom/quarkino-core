@@ -1,0 +1,28 @@
+meta {
+  name: Tell the messenger where to post a bot's updates
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/admin/chat-bots/channels/:channelId/webhook
+  body: json
+  auth: none
+}
+
+params:path {
+  channelId: replace-me-channelId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/chat-bots/channels/{channelId}/webhook
+  Tier: authenticated-write · Auth: admin
+}

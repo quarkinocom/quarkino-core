@@ -1,0 +1,24 @@
+meta {
+  name: One link check and what it found
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/links/checks/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/links/checks/{id}
+  Tier: authenticated-read · Auth: admin
+}

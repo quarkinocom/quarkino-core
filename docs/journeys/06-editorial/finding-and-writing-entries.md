@@ -1,0 +1,212 @@
+# Finding and writing entries
+
+The first hour of an editor's day: find the piece, open it, change it, save it; or begin a new one,
+from nothing, from a template, or from a copy. Everything else in this folder starts from an entry
+opened here.
+
+## Who, and what must be true first
+
+- **Writer:** `content.*.list` to find, `content.*.view` to open, `content.*.create` to begin or copy,
+  `content.*.edit` to save and to set terms. A grant narrowed to `:own` sees only what they wrote.
+- **A content type** (`05-content-model`): its fields make the form.
+- **Field permissions:** a field the writer may not read is not in the answer; one they may not write
+  is refused.
+- **Settings:** `slug_transliteration` (keep, latin or strip). **Locales** enabled in `04-instance`.
+
+## The map
+
+```mermaid
+flowchart TD
+  list["List with filters"] -->|"open"| edit["Editor"]
+  list -->|"new"| form["Empty form of a type"]
+  list -->|"copy, or from a template"| dup["Duplicate: 1 to 20 drafts"]
+  form -->|"422: complete it"| form
+  form -->|"201"| edit
+  dup --> edit
+  edit -->|"save"| ok{"Valid?"}
+  ok -->|"422"| edit
+  ok -->|"409: address or code taken"| edit
+  ok -->|"200: last save wins"| saved["Saved, versioned; online at once if published"]
+  edit --> terms["Set terms directly"]
+  terms -->|"next save of the fields"| lost["Terms not named by a field are removed"]
+  edit --> eff["See what is inherited"]
+```
+
+## Journeys
+
+### J1. Find the piece I was working on
+
+**Where they are.** Panel, "Content", with the types at the side.
+
+1. Open a type → `GET /admin/entries/filters?type=article` → the filters of this list and the list's own
+   parameters, each with its value's shape; the screen builds the filter bar from it. Surface defaults
+   to `admin_entries`.
+2. → `GET /admin/entries/?contentTypeId=…&status=DRAFT&page=1` → rows with title, status, locale, author,
+   dates, pin, who copied it from what, marks of machine text. Templates stand among the others unless
+   `isTemplate=false` is asked for.
+3. Type in the search box → `q`. Sort by a column → `sort`. Dates with the chosen calendar.
+
+**Result.** The row, and a click to open it.
+
+**If, and else.**
+
+| What is different                             | The answer                                   | What the person sees                           | What they can do                      |
+| --------------------------------------------- | -------------------------------------------- | ---------------------------------------------- | ------------------------------------- |
+| Nothing yet                                   | 200, empty                                   | "Write the first", with the button if they may | J2                                    |
+| Narrowed to their own, all by others          | 200, empty                                   | Must not say "nothing exists"                  | Say "nothing of yours"                |
+| Asking for another person's without the grant | 403                                          | Hide the author filter                         |                                       |
+| `q` with `sort`                               | 400 `content.sort_with_search`               | Switch off column sorting while searching      |                                       |
+| `q` with the template filter                  | **500**                                      | "Something went wrong"                         | **Dead end**; drop one of the two     |
+| `q` on an instance that is not English        | 200, almost nothing                          | An empty search on a full list                 | **Dead end**; see "Seen as a product" |
+| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`         | Hide the trash                                 |                                       |
+| Pinned                                        | Lead, with a type chosen, no sort, no search | Rows out of date order                         | Say "pinned"                          |
+| Unknown surface                               | 400 `content.surface_unknown`                |                                                |                                       |
+| Session expired                               | 401 `auth.access_expired`                    | Nothing: refreshed and asked again             |                                       |
+
+**What else changes.** Nothing. **Order and time.** Offset pages: a new entry shifts them. The default
+order is the manual one, then age, so the newest is last. **Can it be taken back.** Not a write.
+
+### J2. Write something new
+
+1. "New", choose the type, fill title, address, fields → save → `POST /admin/entries/` with
+   `contentTypeId`, `title`, `slug`, `data`, and where wanted `locale`, `seo`, `sortOrder`,
+   `translationOf`, `isTemplate`, `visibleToRoleIds` → 201 with the entry.
+2. The screen moves to its editor.
+
+**Where they are.** An empty form. **Result.** A draft by this author in the acting organisation, with a
+frozen public key made from its title.
+
+**If, and else.** In this order:
+
+| What is different                       | The answer                                                                                                             | What the person sees                             | What they can do                                 |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ |
+| Missing title, slug, type or data       | 400 `REQUEST_VALIDATION`                                                                                               | Error at the field                               | Fill in                                          |
+| Type removed                            | 404 `content.type_not_found`                                                                                           | Leave                                            |                                                  |
+| Half-filled: a required field is empty  | 422 `validation.failed`, by field                                                                                      | Nothing was saved                                | Finish it. **A draft cannot be saved half-done** |
+| Unknown, computed, or forbidden field   | 422 `field.unknown_key`, `field.computed_not_writable`, or refused                                                     | Reload: the type changed                         |                                                  |
+| Terms that do not apply                 | 422 `term.invalid_terms`                                                                                               | Error at the field                               | Choose others                                    |
+| Tax class gone, price wrong             | 422 `tax.class_not_found`, the price keys                                                                              | Error at the field                               | Correct                                          |
+| Address without letters, or reserved    | 422 `entry.slug_needs_alnum`, `entry.slug_reserved`                                                                    | Error at the address                             | Another. `filters` and `by-url` are reserved     |
+| Persian address                         | 201; letters kept, unless the setting turns them to Latin or removes them; ZWNJ becomes a dash                         | The address under the title changes after saving | Show the answer's, not the typed                 |
+| Source of the translation               | 404 `entry.translation_source_not_found`, 422 `entry.translation_type_mismatch`, 409 `entry.translation_locale_exists` |                                                  | [Translations](translations.md)                  |
+| SEO not valid                           | 422 `entry.seo_fields_invalid`                                                                                         | Error in the SEO tab                             |                                                  |
+| A unique code another product holds     | 409 `entry.shared_field_value_taken`                                                                                   | Error at the code                                | Another, even if the other is in the trash       |
+| Address taken in this type and language | 409 `entry.slug_exists`                                                                                                | Error at the address                             | Another                                          |
+| No `locale` sent                        | 201 in `en`, even where English is not enabled                                                                         | A draft in a language the site does not have     | The screen must always send it                   |
+| Lost network, second click              | The second is 409 `entry.slug_exists`                                                                                  | "Taken", by their own                            | Find it in the list and open it                  |
+
+**What else changes.** Version `SAVE`, change record, short link made behind (`07-site`), sitemap asked
+to rebuild, shared values written to sisters, references and files put on record.
+
+**Order and time.** The steps after the row itself are not in one transaction with it: a failure after
+may leave an entry without its references (a save repairs that). **Can it be taken back.** Delete.
+
+### J3. Open it and change it
+
+1. Open → `GET /admin/entries/{id}` → everything: fields, blocks, terms, SEO, sisters' marks.
+2. Where the type inherits from a parent entry, "what comes from above" → `GET
+/admin/entries/{id}/effective` → `own`, `inherited`, `effective`; the form shows inherited values
+   greyed, with "override".
+3. Change, save → `PATCH /admin/entries/{id}` with what changed; `data`, when sent, is the whole of it
+   → 200.
+
+**Where they are.** The editor. **Result.** Saved, and online at once if it is published.
+
+**If, and else.** The 422 and 409 of J2, and:
+
+| What is different                       | The answer                                         | What the person sees                                      | What they can do                                  |
+| --------------------------------------- | -------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------- |
+| Somebody else saved meanwhile           | 200: the later save wins whole                     | The other's work is gone, unless the history is looked at | The screen must compare `updatedAt` before saving |
+| Out of reach, deleted                   | 404 `entry.not_found`                              | Their text is still in the form                           | Copy it                                           |
+| Published, made a template              | 400 `entry.template_needs_unpublish`               |                                                           | Unpublish                                         |
+| A parent that inherits from it          | 400 `content.inherit_cycle`                        | Error at the parent                                       | Another                                           |
+| Changed the address of a published page | 200; the old address is redirected                 | "The old address leads here"                              | An operator's own redirect for it wins            |
+| Restricted it to roles they do not hold | 200, then 404 for themselves                       | They lock themselves out                                  | The screen should warn                            |
+| Fields they may not see                 | Kept as they are                                   | Nothing                                                   |                                                   |
+| An override emptied                     | An empty text overrides; null inherits             | "Use the parent's" must send null                         |                                                   |
+| Language or type                        | Cannot be changed                                  |                                                           | Copy                                              |
+| Step-up, expired session                | 403 `STEP_UP_REQUIRED`, 401                        | The factor; the text must stay                            |                                                   |
+| Lost network                            | Unknown; saving again is safe if nobody else saved |                                                           | Read first                                        |
+
+**What else changes.** Version `SAVE`, change record, shared values in all sisters, machine marks removed
+on the fields that changed (and, for a declared human edit, the translation memory fed), references,
+files and terms recomputed, pages of this entry and of whatever shows it refreshed, the storefront told,
+the redirect written with the save. Sisters become stale.
+
+**Order and time.** A schedule may publish between opening and saving; the save is then live. Autosaving
+this call would fill the 50 versions in minutes. **Can it be taken back.** By the versions, as a draft.
+
+### J4. Sort it under terms
+
+1. For a type without a taxonomy field: tick terms → `PUT /admin/entries/{id}/terms` `{termIds}` → 200
+   with what is set. The set replaces the old.
+
+**Where they are.** The editor's side panel. **Result.** The entry is under them, at once.
+
+**If, and else.** Unknown term → 400 `term.unknown`; a taxonomy that does not apply to the type → 400
+`term.taxonomy_not_applicable`; entry out of reach → 404. An empty set clears. A type that has a
+taxonomy field → accepted, and undone by the next save.
+
+**What else changes.** Facets and taxonomy pages refreshed. The entry's own page is not; no version, no
+audit, no change record.
+
+**Order and time.** **The next save of the entry's fields removes these terms**, as do a rollback and a
+restore (below). **Can it be taken back.** Set the old ones.
+
+### J5. Start from a copy or a template
+
+1. "Duplicate" → choose how many and what comes along → `POST /admin/entries/{id}/duplicate` `{title?,
+slug?, count, scope}` → 201 `{entries, children, scope}`. The screen opens the one copy, or the list.
+
+**Where they are.** The list or the editor; for a template "use". **Result.** 1 to 20 drafts by this
+person, titled "… (copy)", their own group, with a note of where they came from.
+
+**If, and else.** More than 20 → 400. Out of reach → 404. Children more than five levels deep → 400
+`entry.duplicate_too_deep`. The name race → 409 `entry.duplicate_name_taken_concurrently`; press again.
+`slug` with a count above one → ignored. Codes that must be unique → left out; a required one makes the
+first save ask for it. A copy takes longer than 30 seconds → nothing is made. Second click → more copies.
+
+**What else changes.** Audit `EntryDuplicated`; versions; no pages. The scope may leave out fields,
+blocks, terms, specs, attachments, references, prices, children. Not copied: the tree's parent, pin,
+schedule, versions, opinions, stock.
+
+**Order and time.** All in one transaction, shared values after it. **Can it be taken back.** Delete them,
+one by one or in bulk.
+
+## Seen as a product
+
+1. **Found:** src/repositories/content/entry.repository.ts:728 searches in `en`, and
+   src/services/content/entry-admin.service.ts:175 passes no locale and the list has no such parameter.
+   On an instance that is not English the search box finds nothing. Checked.
+2. **Found:** src/repositories/content/entry.repository.ts:631 does not know `isTemplate`; the service
+   puts it in the filter, so `q` with `isTemplate` throws a plain error, a 500. Checked by reading.
+3. **Found:** src/services/taxonomy/entry-term.service.ts:113 (`syncEntryTerms`) removes every term no
+   field names, on each data save, rollback and restore. For a type without a taxonomy field, which is
+   what `PUT …/terms` is for, that is all of them. Checked.
+4. **Found:** src/services/content/entry-admin.service.ts:290 (`effective`) returns own and inherited data
+   with nothing withheld: a field the caller may not read is readable here, and so is a parent they may
+   not open. Checked.
+5. **Found:** src/services/content/entry-admin.service.ts:319: `locale` defaults to `en` and is not
+   compared with the enabled ones, while adding a translation is. Checked.
+6. **Found:** src/services/content/entry-duplicate.service.ts:206, :509 and :567 read and copy children
+   with the system's eyes: entries the person may not see are copied into drafts they own. Checked for
+   :509 by reading.
+7. **Found:** no version on `PATCH`: the last save wins in silence
+   (src/services/content/entry-admin.service.ts:422). Rows have such a token; the text does not. Checked.
+8. A half-done draft cannot be kept. Writers will type "x" in required fields. To decide: lenient
+   drafts, strict publishing.
+9. Missing: a language filter on the list.
+10. To decide: templates beside entries by default.
+
+## Operations told here
+
+| Operation                            | Journey | Scenario document                                                                      |
+| ------------------------------------ | ------- | -------------------------------------------------------------------------------------- |
+| `GET /admin/entries/filters`         | J1      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_filters.md)       |
+| `GET /admin/entries/`                | J1      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries.md)               |
+| `POST /admin/entries/`               | J2      | [scenario](../../endpoints/scenarios/admin-content/POST_admin_entries.md)              |
+| `GET /admin/entries/{id}`            | J3      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_id.md)            |
+| `GET /admin/entries/{id}/effective`  | J3      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_id_effective.md)  |
+| `PATCH /admin/entries/{id}`          | J3      | [scenario](../../endpoints/scenarios/admin-content/PATCH_admin_entries_id.md)          |
+| `PUT /admin/entries/{id}/terms`      | J4      | [scenario](../../endpoints/scenarios/admin-content/PUT_admin_entries_id_terms.md)      |
+| `POST /admin/entries/{id}/duplicate` | J5      | [scenario](../../endpoints/scenarios/admin-content/POST_admin_entries_id_duplicate.md) |

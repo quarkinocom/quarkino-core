@@ -1,0 +1,28 @@
+meta {
+  name: Export a report through the export engine
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/admin/reports/:key/export
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/reports/{key}/export
+  Tier: metered · Auth: admin
+}

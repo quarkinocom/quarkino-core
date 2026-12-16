@@ -1,0 +1,136 @@
+/**
+ * A generic per-user CASE (M22 — پرونده). NOT immigration-specific: a content
+ * type is flagged case-enabled (`config.case`), and a user opens a Case against
+ * an entry of that type, filling a per-type custom form whose data IS their
+ * record/profile. `status` is a plain string validated against the type's
+ * configured status set (no enum — a project customizes statuses without a
+ * migration). `data` holds the dynamic form payload (validated on write).
+ */
+model Case {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation("CaseOwner", fields: [userId], references: [id], onDelete: Cascade)
+
+  contentTypeId String      @map("content_type_id") // the case-enabled type
+  contentType   ContentType @relation(fields: [contentTypeId], references: [id], onDelete: Restrict)
+  entryId       String?     @map("entry_id") // the chosen entry (e.g. a program); nullable
+
+  status       String    @default("draft") // validated against config.case.statuses
+  trackingCode String    @unique @map("tracking_code")
+  data         Json      @default("{}") // the per-type custom form = the user's record
+  submittedAt  DateTime? @map("submitted_at")
+
+  assignedToId String? @map("assigned_to_id") // an assigned officer (cases:manage), M22 T22.6
+  assignedTo   User?   @relation("CaseAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  events    CaseEvent[]
+  documents CaseDocument[]
+
+  @@index([userId, status])
+  @@index([contentTypeId, status])
+  @@index([status])
+  @@index([assignedToId])
+  @@index([organizationId])
+  @@map("cases")
+}
+
+/**
+ * A case timeline entry (status change / note / document event).
+ */
+model CaseEvent {
+  id     String @id @default(cuid())
+  caseId String @map("case_id")
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  type       String // e.g. "submitted", "status_changed", "document_reviewed"
+  fromStatus String? @map("from_status")
+  toStatus   String? @map("to_status")
+  note       String?
+  actorId    String? @map("actor_id") // the admin/user who caused it (null = system)
+  metadata   Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([caseId, createdAt])
+  @@map("case_events")
+}
+
+/**
+ * A privately-owned case document (M22). Files reuse the M18 Asset/RAW pipeline
+ * but are reachable ONLY via a signed single-use download token — never the
+ * public `/media` proxy. `status`/`type` are plain strings (config-driven).
+ */
+model CaseDocument {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  caseId String? @map("case_id")
+  case   Case?   @relation(fields: [caseId], references: [id], onDelete: SetNull)
+
+  type    String // e.g. "identity", "education", "financial", "language", "other"
+  assetId String @map("asset_id")
+  asset   Asset  @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  status       String    @default("pending") // pending | approved | rejected
+  reviewerNote String?   @map("reviewer_note")
+  reviewedById String?   @map("reviewed_by_id")
+  reviewedAt   DateTime? @map("reviewed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  downloadTokens CaseDownloadToken[]
+
+  @@index([userId])
+  @@index([caseId, status])
+  @@map("case_documents")
+}
+
+/**
+ * A single-use, IP-bound, short-lived download token for a case document (M22
+ * T22.4). The raw token is returned once; only its sha256 is stored. A document
+ * is never reachable by a static URL — every download mints a fresh token.
+ */
+model CaseDownloadToken {
+  id         String       @id @default(cuid())
+  documentId String       @map("document_id")
+  document   CaseDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  tokenHash String @unique @map("token_hash")
+
+  /// Who minted it (#894).
+  ///
+  /// 🔴 Redemption used to check the token, its expiry, its single use and the
+  /// minting ADDRESS — and not the caller. A second signed-in account on the
+  /// same address (a household, an office, a school, a carrier's CGNAT) that
+  /// held the token downloaded the document, and the raw token travels in a
+  /// query string, so it reaches access logs, proxy logs and browser history.
+  ///
+  /// Nullable because rows minted before this column existed have no answer,
+  /// and the redemption treats `null` as "cannot be confirmed" — it refuses,
+  /// rather than passing, which for a two-minute single-use token costs at most
+  /// one re-mint.
+  mintedById String? @map("minted_by_id")
+
+  requestIp String?   @map("request_ip")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  usedIp    String?   @map("used_ip")
+  /// Who spent it — so the audit row for a download can name an actor, which
+  /// it could not before (#894). A download of an identity document with no
+  /// actor on the row is an audit trail that cannot answer its own question.
+  usedById  String?   @map("used_by_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([documentId])
+  @@map("case_download_tokens")
+}

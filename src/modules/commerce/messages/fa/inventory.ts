@@ -1,0 +1,115 @@
+/**
+ * Persian catalog — inventory depth, units, the movement ledger and the
+ * waitlist (M38). Mirrors `en/inventory.ts` key for key; the parity test fails
+ * on any key present in one locale and missing from the other.
+ */
+export const faInventory: Readonly<Record<string, string>> = {
+  // --- units of measure (T38.1a) --------------------------------------------
+  "inventory.unit_concept_mismatch":
+    "«{from}» واحد {fromConcept} و «{to}» واحد {toConcept} است — این دو به یکدیگر تبدیل نمی‌شوند.",
+  "inventory.unit_conversion_inexact":
+    "این مقدار از «{from}» با عددی صحیح از «{to}» دقیقاً بیان نمی‌شود. آن را در واحدی ثبت کنید که بتواند.",
+  "inventory.quantity_not_integer": "مقدار بر حسب «{unit}» باید عددی صحیح از واحد آن باشد.",
+  "inventory.quantity_not_whole": "مقدار باید عددی صحیح باشد.",
+  "inventory.quantity_not_a_number": "«{amount}» مقداری نیست که با «{unit}» شمرده شود.",
+  "inventory.quantity_too_precise":
+    "«{unit}» تا {decimals} رقم اعشار شمرده می‌شود؛ «{amount}» دقیق‌تر از آن است.",
+  "inventory.quantity_out_of_range": "تبدیل «{from}» به «{to}» از حد مجاز مقدار فراتر می‌رود.",
+  "inventory.stop_sell_above_low_stock":
+    "آستانه‌ی توقف فروش نمی‌تواند از آستانه‌ی هشدار موجودی کم بیشتر باشد: فروش پیش از هر هشداری متوقف می‌شد.",
+  "inventory.unit_not_found": "چنین محصول یا واحد فروشی وجود ندارد.",
+
+  // --- variant options and per-quantity pricing (T38.1c) ---------------------
+  "inventory.option_not_declared":
+    "«{field}» از گزینه‌هایی نیست که واحدهای این کالا بر اساس آن تفاوت دارند.",
+
+  // --- a product's variants (M79 T79.3) ---------------------------------------
+  "inventory.variant_required":
+    "این کالا با گونه‌هایش فروخته می‌شود: یکی از گونه‌ها را انتخاب کنید یا گونه‌ای بسازید.",
+  "inventory.variant_needs_option":
+    "هر گونه دست‌کم یکی از گزینه‌هایی را که نوع کالا عرضه می‌کند مشخص می‌کند.",
+  "inventory.variant_axis_fixed":
+    "گونه‌های این کالا بر اساس این گزینه تفاوت ندارند. نخستین گونه مشخص کرده است که کالا کدام گزینه‌ها را به کار می‌برد.",
+  "inventory.variant_too_many_axes": "هر کالا حداکثر بر اساس {max} گزینه تفاوت می‌کند.",
+  "inventory.variant_limit": "هر کالا هم‌زمان حداکثر {max} گونهٔ در حال فروش دارد.",
+  "inventory.variant_exists": "این کالا از پیش گونه‌ای با همین مقادیر دارد.",
+  "inventory.code_taken": "واحد فروش دیگری همین کد را دارد.",
+  "inventory.unit_retired": "این گونه کنار گذاشته شده است و دیگر تغییر نمی‌کند.",
+  "inventory.unit_not_a_variant": "این واحد خودِ کالاست، نه گونه‌ای از آن. نخست یک گونه بسازید.",
+  "inventory.variant_in_use":
+    "سبد یا سفارشی به این گونه اشاره دارد، پس مقادیر آن دیگر تغییر نمی‌کند. آن را کنار بگذارید و گونهٔ دیگری بسازید.",
+  "inventory.option_image_invalid": "«{assetId}» تصویر عمومی کتابخانهٔ رسانهٔ این سازمان نیست.",
+  "inventory.sale_window_inverted": "آخرین روز فروش نمی‌تواند پیش از نخستین روز باشد.",
+
+  // --- the movement ledger and its vocabulary (T38.3a, T38.3b) --------------
+  "inventory.movement_kind_unknown": "این نوعی از جابه‌جایی موجودی نیست که این فروشگاه ثبت کند.",
+  "inventory.movement_sign_mismatch":
+    "جابه‌جایی از این نوع نمی‌تواند موجودی را در آن جهت تغییر دهد.",
+  "inventory.reason_not_declared": "این دلیل از دلایل تعریف‌شدهٔ این فروشگاه نیست.",
+  "inventory.reason_kind_mismatch": "این دلیل به نوع دیگری از جابه‌جایی تعلق دارد.",
+  "inventory.reason_not_an_operators":
+    "این دلیل را فروش یا مرجوعی همراه با سفارش خودش ثبت می‌کند. برای اصلاح موجودی از دلیلِ «اصلاح» استفاده کنید.",
+  "inventory.stock_below_zero": "این مقدار بیش از موجودی این واحد را خارج می‌کند.",
+  "inventory.reason_not_found": "چنین دلیلی وجود ندارد.",
+  "inventory.reason_key_invalid": "کلید دلیل فقط حروف کوچک، رقم و زیرخط است.",
+  "inventory.reason_key_taken": "دلیل دیگری از این کلید استفاده می‌کند.",
+  "inventory.reason_key_immutable": "کلید یک دلیل پس از ایجاد قابل تغییر نیست.",
+  "inventory.reason_kind_immutable":
+    "نوع یک دلیل قابل تغییر نیست — جابه‌جایی‌ها زیر آن ثبت شده‌اند.",
+  "inventory.reason_in_use":
+    "جابه‌جایی‌هایی این دلیل را ذکر کرده‌اند، پس حذف نمی‌شود. آن را غیرفعال کنید.",
+  "inventory.reason_system_required":
+    "این دلیل را سامانه ثبت می‌کند؛ می‌توان نامش را تغییر داد اما حذفش نمی‌شود.",
+  "inventory.no_default_location": "این سازمان مکان انبار پیش‌فرض ندارد.",
+  // --- serial-tracked items (T38.2a, T38.2b) --------------------------------
+  "inventory.item_not_found": "چنین قلمی وجود ندارد.",
+  "inventory.serial_taken": "قلم دیگری در این فروشگاه همین شمارهٔ سریال را دارد.",
+  "inventory.item_state_unchanged": "این قلم هم‌اکنون در همان وضعیت است.",
+  "inventory.item_not_holdable": "این قلم از وضعیت فعلی‌اش قابل رزرو نیست.",
+  "inventory.serial_not_verified": "این شمارهٔ سریال قابل تأیید نیست.",
+
+  // --- composites (T38.5a, T38.5b) ------------------------------------------
+  "inventory.component_cycle": "یک ست نمی‌تواند شامل خودش باشد، نه مستقیم و نه از طریق اجزایش.",
+  "inventory.component_too_deep": "ست‌ها حداکثر تا {max} سطح تودرتو می‌شوند.",
+  "inventory.component_quantity_positive": "هر ست باید دست‌کم یک عدد از هر جزء را لازم داشته باشد.",
+
+  // --- the back-in-stock waitlist (T38.6a) ----------------------------------
+
+  // --- costing policy (M67 T67.1) -------------------------------------------
+  "inventory.costing_method_unknown": "این روش قیمت‌گذاری تمام‌شده در سامانه محاسبه نمی‌شود.",
+  "inventory.costing_method_backdated":
+    "روش قیمت‌گذاری از تاریخی بعد از روش فعلی اعمال می‌شود. تغییر یک دورهٔ گذشته، ارقامی را که " +
+    "پیش‌تر گزارش شده‌اند بازنویسی می‌کند.",
+  "inventory.costing_window_unordered": "پایان بازه باید بعد از شروع آن باشد.",
+
+  "inventory.cost_amount_invalid": "بهای تمام‌شده عددی صحیح از واحد فرعی است و منفی نمی‌شود.",
+  "inventory.cost_rate_missing":
+    "برای آن تاریخ یا پیش از آن، نرخ تبدیلی به ارز دفاتر ثبت نشده است، پس این بها به آن ارز بیان " +
+    "نمی‌شود. نرخ را اضافه کنید یا نرخی را که با آن پرداخت کرده‌اید ثبت کنید.",
+
+  "inventory.cost_not_on_outbound":
+    "بهای موجودی خارج‌شده از روی روش قیمت‌گذاری محاسبه می‌شود، نه از ورودی. بها را روی جابه‌جایی " +
+    "ورود ثبت کنید.",
+  "inventory.item_cost_disagrees":
+    "این قلم بهای تمام‌شدهٔ ثبت‌شده‌ای دارد که با بهای این جابه‌جایی یکی نیست. هر قلم فیزیکی یک بها دارد.",
+
+  "inventory.movement_not_found": "چنین جابه‌جایی موجودی‌ای وجود ندارد.",
+  "inventory.cost_correction_needs_receipt":
+    "فقط جابه‌جایی‌ای که موجودی را وارد کرده بهای ثبت‌شده دارد. بهای موجودی خارج‌شده از روی روش " +
+    "قیمت‌گذاری محاسبه می‌شود.",
+
+  // --- stocktake (M67 T67.4) -------------------------------------------------
+  "inventory.stocktake_nothing_to_count": "چیزی برای شمارش وجود ندارد.",
+  "inventory.stocktake_too_many": "یک شمارش حداکثر ۵۰۰۰ واحد دارد. در چند بخش بشمارید.",
+  "inventory.stocktake_not_found": "چنین شمارش موجودی‌ای وجود ندارد.",
+  "inventory.stocktake_not_open": "این شمارش موجودی بسته شده است.",
+  "inventory.stocktake_count_invalid": "تعداد شمرده‌شده عددی صحیح است و منفی نمی‌شود.",
+  "inventory.stocktake_line_not_in_count":
+    "این مورد جزو این شمارش نیست. سطری که عکس لحظه‌ای ندارد، رقم مورد انتظاری هم برای مقایسه ندارد.",
+
+  // --- warranty registration (M67 T67.6) -------------------------------------
+  "inventory.warranty_not_verified":
+    "این شمارهٔ سریال با آن سفارش تأیید نشد. هر دو را بررسی کنید و دوباره تلاش کنید.",
+  "inventory.warranty_too_many_attempts": "تلاش‌های بیش از حد. کمی بعد دوباره تلاش کنید.",
+  "inventory.warranty_not_found": "برای این قلم گارانتی‌ای ثبت نشده است.",
+};

@@ -1,0 +1,659 @@
+enum EntryStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("entry_status")
+}
+
+// What produced an EntryVersion snapshot (M16 content workflow).
+enum EntryVersionEvent {
+  SAVE // a create or update
+  PUBLISH
+  UNPUBLISH
+  ROLLBACK
+  SCHEDULED_PUBLISH
+  SCHEDULED_UNPUBLISH
+  RESTORE // brought back from a soft delete, as a draft (#1103)
+
+  @@map("entry_version_event")
+}
+
+// Entry — one content instance. `data` is a validated JSON map of
+// { fieldKey: value } against its content type's fields (like
+// FormSubmission.valuesJson). Published, slugged, locale-aware, soft-deletable.
+model Entry {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id            String      @id @default(cuid())
+  contentTypeId String      @map("content_type_id")
+  // Restrict: a content type with entries can't be hard-deleted.
+  contentType   ContentType @relation(fields: [contentTypeId], references: [id], onDelete: Restrict)
+
+  title  String // human title for admin lists / fallback
+  slug   String
+  locale String      @default("en")
+  status EntryStatus @default(DRAFT)
+
+  // M28 sisterhood: per-locale rows that are translations of one another share
+  // one `translationGroupId`. Auto-assigned on create (a fresh entry is its own
+  // singleton group, D4); the admin links/unlinks groups (T28.4). The client
+  // default generates a cuid unless an explicit group id is supplied.
+  translationGroupId String @default(cuid()) @map("translation_group_id")
+
+  // M28 url-key (D5): the public fetch key the frontend + sitemap use, derived
+  // from the title (see src/lib/url-key.ts), percent-encoded, unique per
+  // (contentType, locale), and STABLE after publish. Distinct from `slug`. The
+  // client default is a safety net (a create that omits it gets a unique
+  // placeholder rather than failing); `createEntryForAdmin` always supplies a
+  // meaningful title-derived key.
+  urlEncode String @default(cuid()) @map("url_encode")
+
+  /// Which generation of preview links is still valid (M46 T46.3c).
+  ///
+  /// A preview token is a stateless HMAC, so there is nothing to delete when a
+  /// link leaks — a URL pasted into a chat window keeps working until it
+  /// expires. The mint stamps this number into the token and the read compares
+  /// it, so bumping it invalidates every outstanding link for THIS entry and
+  /// nothing else.
+  ///
+  /// A column rather than a Redis deny-list on purpose: a deny-list fails OPEN
+  /// when Redis is down — the revoked link starts working again — and a
+  /// security control whose failure mode is "briefly ineffective, silently" is
+  /// the wrong shape. This one fails closed.
+  previewTokenVersion Int @default(0) @map("preview_token_version")
+
+  /// This entry is a TEMPLATE — a starting point an editor duplicates from,
+  /// never content (M52 T52.8).
+  ///
+  /// ## Not M46's `LayoutTemplate`, and the names are the problem
+  ///
+  /// A `LayoutTemplate` captures a page's COMPOSITION — which blocks sit where.
+  /// This captures an entry's CONTENT — its field values, its blocks, its spec
+  /// values, whatever an editor would otherwise retype. One is a skeleton, the
+  /// other is a filled-in example. They are different things and will be
+  /// confused; the disambiguation is here rather than only in a service comment
+  /// because this is the column somebody meets first.
+  ///
+  /// ## Why the safety is a CONSTRAINT and not a read filter
+  ///
+  /// `entries_template_never_published` refuses any row that is both a template
+  /// and `PUBLISHED`. Every public surface in this codebase already filters on
+  /// `status = 'PUBLISHED'` — that is what makes it a public surface — so the
+  /// constraint excludes templates from the listing, search, the sitemap, feeds
+  /// and the by-url-key read at once, INCLUDING from public reads nobody has
+  /// written yet and from raw SQL that composes no helper. A list of surfaces
+  /// cannot report the surface nobody added to it; a constraint has no list.
+  ///
+  /// **Where this does NOT reach, said plainly:** it does not fail when
+  /// somebody adds a public read that skips the status filter altogether. Such
+  /// a read leaks every DRAFT in the instance, which is a louder bug than a
+  /// leaked template and is not this milestone's to catch. `whereFor` carries
+  /// the same exclusion for a public viewer, so a read composing it is covered
+  /// twice — but a read composing neither is outside both.
+  isTemplate Boolean @default(false) @map("is_template")
+
+  data Json // validated { fieldKey: value }
+  seo  Json? // { title, description, ogImage, ... } — populated in M6
+
+  // M17 full-text search: a weighted tsvector (title=A, data field text=C, seo=D)
+  // maintained by a DB trigger (entries_search_vector_update), keyed to the row's
+  // locale (en → english stemming, else simple). Modelled as Unsupported so Prisma
+  // never drops it; the GIN index + trigger are raw (like the catalog indexes).
+  // Not selectable through Prisma's typed API — reads go through raw SQL.
+  searchVector Unsupported("tsvector")? @map("search_vector")
+
+  sortOrder   Int       @default(0) @map("sort_order")
+  publishedAt DateTime? @map("published_at")
+
+  /// The cached read count for THIS locale row (M44 T44.1b).
+  ///
+  /// Derived — it is the sum of this entry's `entry_visit_daily` rows and is
+  /// rewritten from them by the aggregation, never incremented on a read path.
+  /// The precedent increments a column inside its read controller, which is
+  /// both a write on every read and a lost-update race; this column exists so
+  /// that a list can show a number without either.
+  ///
+  /// It therefore counts CLOSED days only. Today's reads are in `entry_visits`
+  /// and arrive here when the day is folded — stated so an editor wondering why
+  /// this morning's number has not moved finds the answer written down.
+  ///
+  /// M55 T55.2b does NOT change what this counts: ALL recorded reads, crawlers
+  /// included. The crawler figure lives beside it on the daily row and is never
+  /// subtracted here, because a cached total whose basis silently changed is
+  /// the discontinuity with no flag on it — the one thing that milestone exists
+  /// to avoid.
+  viewCount Int @default(0) @map("view_count")
+
+  /// What "popular now" means for THIS locale row (M55 T55.6, D-5).
+  ///
+  /// Materialised on the entry rather than joined from a table, for the reason
+  /// `viewCount` above is: the score is read on every page of a trending
+  /// listing, and a join is an aggregation-shaped thing back on the read path.
+  /// Written ABSOLUTELY by the engagement sweep, never incremented, so a re-run
+  /// produces the same number — the rule `EntryVisitDaily` already follows.
+  ///
+  /// **Nullable, and `null` is not zero.** An entry nobody read in the window
+  /// has no score and is ABSENT from a trending sort rather than ranked last at
+  /// zero — the same sparse rule the price series follows (T55.3 AC3). A
+  /// `@default(0)` here would rank the whole catalogue.
+  trendingScore Int? @map("trending_score")
+
+  /// `human` when every day in the window carries a crawler verdict, `mixed`
+  /// when any does not (T55.2b's discontinuity, one level up). Reported to the
+  /// reader rather than resolved silently: a score that changed basis halfway
+  /// through its window is not comparable with one that did not.
+  trendingBasis String? @map("trending_basis")
+
+  /// When the sweep last wrote the two above. What makes the staleness a
+  /// DECLARED bound rather than a fresh-looking number (T55.6 AC4).
+  trendingComputedAt DateTime? @map("trending_computed_at")
+
+  /// Cached reaction totals for THIS locale row (M44 T44.2a).
+  ///
+  /// Recomputed from `ugc_reactions` in ONE statement on every write, never
+  /// nudged by a delta in application code. A cached aggregate updated by
+  /// read-then-write is the view-count race in another costume — two
+  /// concurrent reactions both read `n` and both write `n+1` — and this
+  /// milestone exists partly to not make that mistake twice.
+  likeCount    Int @default(0) @map("like_count")
+  dislikeCount Int @default(0) @map("dislike_count")
+
+  /// The editorial pin (M44 T44.4a) — the precedent's field set plus the one
+  /// thing it lacks.
+  ///
+  /// `pinnedAt`, `pinnedBy` and `pinnedOrder` are `content_posts`'s exact
+  /// columns: a pin carries its actor, its time and its OWN ordering, separate
+  /// from the ordinary `sortOrder`. `pinnedUntil` is the addition, and the
+  /// argument for it is the precedent itself: it has no expiry, and a pin from
+  /// 2021 sitting at the top of a listing is the predictable result.
+  ///
+  /// `pinnedOrder` is NULLABLE and null means unpinned. That is what makes
+  /// "pinned first" an ordinary `ORDER BY ... NULLS LAST` over an index rather
+  /// than a CASE expression no index can serve.
+  ///
+  /// The state is per TRANSLATION GROUP, not per row: an article pinned in
+  /// English is pinned in Italian. The columns still live on the row — a
+  /// group-level table would be a second place for the same fact — and the
+  /// write applies to every sister in one statement.
+  pinnedAt    DateTime? @map("pinned_at")
+  pinnedBy    String?   @map("pinned_by")
+  pinnedOrder Int?      @map("pinned_order")
+  /// When the pin lapses. Null is a pin with no end, which is a deliberate
+  /// choice an operator makes rather than the only option they have.
+  pinnedUntil DateTime? @map("pinned_until")
+
+  /// The parent in this content type's tree (M44 T44.5a).
+  ///
+  /// Constrained at WRITE time to the same content type and the same locale —
+  /// a tree that spans types is not a tree, and a tree that spans locales makes
+  /// a breadcrumb say two languages. `SetNull` rather than `Cascade` or
+  /// `Restrict`, because D44.2 chose neither of those: deleting a parent
+  /// REPARENTS its children to the grandparent, and the service does that in
+  /// one statement before the row goes. `SetNull` is the backstop for a delete
+  /// that reached the row another way, and it produces roots rather than
+  /// orphans.
+  parentId String? @map("parent_id")
+  parent   Entry?  @relation("EntryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Entry[] @relation("EntryHierarchy")
+
+  /// The materialised path: `/`-delimited ancestor ids, root first, ending in
+  /// this entry's own id (M44 T44.5b).
+  ///
+  /// ## Why a string and not a recursive query
+  ///
+  /// "Every descendant of X" is `path LIKE '<X's path>%'` — one indexed range
+  /// scan whatever the depth — and "every ancestor of X" is a primary-key
+  /// lookup over ids this row already carries, needing no query against the
+  /// tree at all. A recursive CTE answers both and costs a walk per row, on a
+  /// read path that renders a breadcrumb on every page.
+  ///
+  /// The cost is that a MOVE has to rewrite the subtree. That is one
+  /// `UPDATE ... SET path = replace(...)` over an indexed range, which is the
+  /// right trade for a structure read far more often than it is rearranged.
+  ///
+  /// A root's path is `/<id>/`. Never null — a flat entry is its own root — so
+  /// no read has to handle an absent path.
+  path String @default("")
+
+  /// How deep this entry sits, a root being 0. Denormalised from `path` so the
+  /// depth cap is a comparison rather than a string count on every write.
+  depth Int @default(0)
+
+  // Deferred workflow (M16): a worker sweep flips status when these fall due,
+  // then clears the field. Both null = no schedule.
+  scheduledPublishAt   DateTime? @map("scheduled_publish_at")
+  scheduledUnpublishAt DateTime? @map("scheduled_unpublish_at")
+
+  /// Who wrote it — and, since M33 T33.3a, the OWNER an `:own` grant is scoped
+  /// to. Null on rows written before the column or by a since-deleted account:
+  /// an unowned row belongs to nobody, so an `:own` grant never reaches it. See
+  /// the null-owner rule in `docs/authorization.md`.
+  authorId String? @map("author_id")
+  author   User?   @relation("EntryAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  /// Per-entry visibility (M33 T33.3b). EMPTY means no restriction, which is
+  /// what every row meant before this column existed — so nothing narrows by
+  /// accident and an instance that never uses the feature behaves exactly as it
+  /// did. A non-empty list restricts the row to holders of one of these roles;
+  /// the public and every anonymous caller see only unrestricted rows.
+  ///
+  /// Role ids, not keys: a key can be renamed and the restriction must survive
+  /// it. There is no FK — Postgres cannot reference from an array — so
+  /// `role-admin.service` scrubs the id out of every row when a role is
+  /// deleted, and the rule itself is written so a stale id can only ever
+  /// restrict, never widen. See `services/authz/visibility.ts`.
+  visibleToRoleIds String[] @default([]) @map("visible_to_role_ids")
+
+  /// The entitlement this entry requires, or null (#1140, M48).
+  ///
+  /// NOT written by anything: Postgres computes it from the document with
+  /// `GENERATED ALWAYS AS (data ->> 'requires_entitlement') STORED`, declared
+  /// here so the client can filter on it. Prisma has no syntax for a generated
+  /// column, so the migration is what creates it and this field only reads it —
+  /// writing a value would be refused by the database.
+  ///
+  /// It is a column because it is a GATE: every public read asks for it, and
+  /// asking the document instead meant extracting a jsonb value from every
+  /// candidate row (22 ms of a 45 ms page over 2 006 products). Generated
+  /// rather than maintained by the write path, because a gate that can go
+  /// stale is a disclosure.
+  requiresEntitlement String? @map("requires_entitlement")
+
+  /// Where this entry was copied from, and by whom (M45 T45.1d).
+  ///
+  /// RECORDED VALUES, not foreign keys, and that is the decision: the origin is
+  /// frequently deleted — an operator duplicates a piece precisely so they can
+  /// throw the first one away — and a foreign key would leave the copy either
+  /// blocking that delete or losing its provenance to a `SetNull`. "Made from
+  /// an entry that no longer exists" is the true answer and the useful one, so
+  /// it is the one that survives.
+  ///
+  /// `duplicatedByUserId` names a person, so `personal-data.ts` clears it on
+  /// erasure alongside `authorId`.
+  duplicatedFromEntryId String? @map("duplicated_from_entry_id")
+  duplicatedByUserId    String? @map("duplicated_by_user_id")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at") // soft delete
+
+  blocks           EntryBlock[]        @relation("EntryComposition")
+  layoutRows       EntryRow[]          @relation("EntryLayout")
+  outgoingRefs     EntryReference[]    @relation("RefFrom")
+  incomingRefs     EntryReference[]    @relation("RefTo")
+  terms            EntryTerm[]
+  cartLines        CartLine[]
+  reservations     Reservation[]
+  orderLines       OrderLine[]
+  entrySpec        EntrySpec?
+  specValues       SpecValue[]
+  versions         EntryVersion[]
+  downloadGrants   DownloadGrant[]
+  ugcPosts         UgcPost[] // reviews/comments on this entry (cascade on delete)
+  prices           EntryPrice[] // authored per-currency prices (M29 T29.9)
+  priceHistory     EntryPriceHistory[] // the daily price bars (M55 T55.1a)
+  translationJobs  TranslationJob[] // M45 T45.2c
+  fieldOrigins     EntryFieldOrigin[] // M45 T45.2d
+  linkCheckResults LinkCheckResult[] // M65 T65.5
+  relatedFrom      EntryRelatedEntry[] @relation("relatedFrom") // M66 T66.3
+  relatedTo        EntryRelatedEntry[] @relation("relatedTo")
+
+  /// Recorded reads, and the folded daily series they become (M44 T44.1).
+  visits     EntryVisit[]
+  visitDaily EntryVisitDaily[]
+  /// Reactions ON this entry (M44 T44.2a) — distinct from `ugcPosts`, which
+  /// carry the reviews and comments about it and their own reactions.
+  reactions  UgcReaction[]
+
+  /// Short links pointing AT this entry (M47 T47.2a). `SetNull` on delete, so
+
+  /// a printed code shows as broken rather than silently disappearing.
+
+  shortLinks ShortLink[] @relation("ShortLinkTarget")
+
+  /// The membership plans priced by this entry (M48 T48.1a). A plan's price is
+  /// this product's price, resolved by the ordinary price machinery — there is
+  /// no price column on a plan.
+  membershipPlans MembershipPlan[] @relation("MembershipPlanProduct")
+
+  /// Curated rails this entry has been placed in by hand (M52 T52.2). The row
+  /// is the ANCHOR sister; the public read resolves the reader's locale.
+  collectionItems CollectionItem[]
+
+  /// 🔴 PARTIAL in the database: `WHERE deleted_at IS NULL` (#858, §6.12 A).
+  ///
+  /// Prisma cannot express a partial unique index, so the real constraint lives
+  /// in `20260920100000_entry_names_live_only` and this line is what keeps the
+  /// generated client agreeing with it about the COLUMNS. Both are `@@unique`
+  /// here and both are partial there — a soft-deleted row does not hold a name.
+  ///
+  /// The consequence for readers: `deletedAt: null` is not optional in a
+  /// uniqueness question. A lookup by `(contentTypeId, locale, slug)` can now
+  /// legitimately match more than one row, and only one of them is alive.
+  @@unique([contentTypeId, locale, slug])
+  // M28: the public url-key is unique within a (type, locale); sisters link by group.
+  @@unique([contentTypeId, locale, urlEncode])
+  @@index([translationGroupId])
+  @@index([contentTypeId, status, sortOrder])
+  /// Pinned-first ordering (M44 T44.4b): `pinned_order ASC NULLS LAST` then
+  /// `sort_order`. One index serves the whole list rather than the pinned block
+  /// and the rest being two queries stitched together.
+  @@index([contentTypeId, status, pinnedOrder, sortOrder])
+  /// The lapse sweep's only query: pins that have fallen due.
+  @@index([pinnedUntil])
+  /// The trending listing's own read: published entries of a type, best score
+  /// first. Partial in effect rather than in declaration — a null score sorts
+  /// out of the query by the `not: null` predicate the sort adds.
+  @@index([contentTypeId, status, trendingScore])
+  /// "Every descendant of X": `path LIKE '<prefix>%'`.
+  ///
+  /// Created RAW in the migration with `text_pattern_ops`, which is what makes
+  /// a prefix match use the index under any collation — the default operator
+  /// class does not, and a btree that silently fails to serve the one query it
+  /// exists for is worse than no index. Declared here without the operator
+  /// class, on the same footing as the FTS and catalogue indexes: Prisma then
+  /// knows the index exists and never proposes dropping it as drift, and the
+  /// operator class stays where Prisma cannot round-trip it.
+  @@index([path], map: "entries_path_prefix_idx")
+  @@index([parentId])
+  // M16 sweep: "entries due to (un)publish" is an indexed range scan.
+  @@index([status, scheduledPublishAt])
+  @@index([status, scheduledUnpublishAt])
+  // Declared here (matching the raw index from 20260806090000_catalog_indexes)
+  // so Prisma knows about it and never tries to drop it as drift on migrate.
+  // The catalog's expression indexes ((data->>'price_cents')::int …) stay raw —
+  // Prisma can't introspect expression indexes, so it leaves them untouched.
+  @@index([data(ops: JsonbPathOps)], type: Gin, map: "entries_data_gin_idx")
+  // M17 FTS GIN index (raw in the migration, declared here so migrate diff sees
+  // it and never drops it as drift). The trigger + config function stay raw.
+  @@index([searchVector], type: Gin, map: "entries_search_vector_gin_idx")
+  // M33 T33.3b: every read adds `visible_to_role_ids = '{}' OR && $roles`, so
+  // the array needs an index of its own — a GIN on a text[] serves both the
+  // overlap operator and the empty-array test.
+  @@index([visibleToRoleIds], type: Gin, map: "entries_visible_to_role_ids_gin_idx")
+  @@index([organizationId])
+  /// "What was made from this" — the provenance read, and the sweep that finds
+  /// the copies of an entry somebody is about to delete.
+  @@index([duplicatedFromEntryId])
+  @@map("entries")
+}
+
+// EntryVersion — an immutable snapshot of an entry's own content (M16), written
+// on every save/publish/unpublish/rollback/schedule-fire so the full history is
+// browsable and any version can be rolled back. Scope = the entry ROW
+// (title/slug/locale/data/seo/sortOrder/status); blocks/terms/specs are NOT
+// snapshotted (a version restores the entry's fields, its blocks/terms/specs
+// stay live). `versionNumber` is a server-assigned per-entry sequence.
+model EntryVersion {
+  id      String @id @default(cuid())
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  versionNumber Int               @map("version_number")
+  event         EntryVersionEvent
+
+  // The snapshotted entry state.
+  title     String
+  slug      String
+  locale    String
+  status    EntryStatus
+  data      Json
+  seo       Json?
+  sortOrder Int         @default(0) @map("sort_order")
+
+  // The admin who caused it (null = the system, e.g. the schedule sweep).
+  createdById String? @map("created_by_id")
+  createdBy   User?   @relation("EntryVersionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([entryId, versionNumber])
+  @@index([entryId, createdAt])
+  @@map("entry_versions")
+}
+
+// DownloadGrant — a single-use, IP-bound, expiring grant to download one file
+// from a `lead`-access ALBUM (M18). Created when a visitor submits the gate
+// (email + consent); it IS the captured lead. The raw token is emailed to the
+// user and stored here only as its SHA-256 hash (never in plaintext). The
+// download endpoint consumes it exactly once (usedAt set atomically).
+model DownloadGrant {
+  id      String @id @default(cuid())
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  fieldKey  String @map("field_key")
+  itemIndex Int    @map("item_index")
+
+  // The captured lead.
+  email    String
+  name     String?
+  formData Json?   @map("form_data") // optional extra gate-form answers
+
+  tokenHash String    @unique @map("token_hash") // sha256(raw token)
+  requestIp String?   @map("request_ip") // IP the grant was requested from
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  usedIp    String?   @map("used_ip")
+
+  /// How many downloads this grant allows, and how many have been spent
+  /// (M29 T29.15). A lead grant keeps M18's single-use guarantee by simply
+  /// leaving `maxUses` at 1: `usedAt` is still stamped on the download that
+  /// exhausts the grant, so every existing check reads the same as before.
+  /// A PURCHASED file is normally allowed a handful, per the digital panel's
+  /// `download_limit`.
+  maxUses   Int @default(1) @map("max_uses")
+  usedCount Int @default(0) @map("used_count")
+
+  /// How many times a LINK has been minted against this grant (M62b T62.8).
+  ///
+  /// Distinct from `usedCount`, which counts downloads. A buyer whose link
+  /// expired asks the library for another one: the row keeps its identity and
+  /// its allowance, `tokenHash` is replaced — so the previous token dies at
+  /// that moment and is never re-served — and this counts the re-issues. One
+  /// at creation, because the purchase (or the lead form) is itself an issue.
+  ///
+  /// It is the record AC3 asks for, and it is the only signal that separates a
+  /// buyer who lost an email from a token being passed around: the downloads
+  /// look identical either way.
+  issueCount   Int       @default(1) @map("issue_count")
+  lastIssuedAt DateTime? @map("last_issued_at")
+
+  /// Set when the sale behind the grant was undone — refunded, cancelled or
+  /// charged back (AC5). Revocation is checked BEFORE expiry and before the
+  /// use count, so a revoked grant is dead even if it has downloads left.
+  revokedAt    DateTime? @map("revoked_at")
+  revokeReason String?   @map("revoke_reason")
+
+  /// The purchase that issued this grant, when it came from an order rather
+  /// than a lead form. Both stay null for M18's lead grants.
+  orderId     String?    @map("order_id")
+  order       Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  orderLineId String?    @map("order_line_id")
+  orderLine   OrderLine? @relation(fields: [orderLineId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([orderLineId, fieldKey, itemIndex])
+  @@index([entryId])
+  @@index([orderId])
+  @@map("download_grants")
+}
+
+// EntryBlock — an ordered, typed section of a landing/page composition. Each
+// block is an instance of a BLOCK-kind ContentType, with its own validated
+// `data`. This is the landing page builder.
+model EntryBlock {
+  id            String @id @default(cuid())
+  parentEntryId String @map("parent_entry_id")
+  parentEntry   Entry  @relation("EntryComposition", fields: [parentEntryId], references: [id], onDelete: Cascade)
+
+  blockTypeId String      @map("block_type_id")
+  // Restrict: a block type still placed in a composition can't be hard-deleted.
+  blockType   ContentType @relation("BlockType", fields: [blockTypeId], references: [id], onDelete: Restrict)
+
+  // The column this block sits in (M46 T46.1a). REQUIRED: the precedent let a
+  // section default to container `0`, which makes an orphan the default state.
+  // Cascade, so a column can never be removed leaving its blocks behind.
+  columnId String      @map("column_id")
+  column   EntryColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  // The rows this block CONTAINS (M46 T46.1b), when its type is declared a
+  // container. Only a block at depth 0 may hold any — a block inside a nested
+  // column cannot open another row.
+  nestedRows EntryRow[] @relation("NestedRows")
+
+  sortOrder Int  @default(0) @map("sort_order")
+  data      Json // validated against blockType's fields
+
+  /// Who may see this block, and from when (M63 T63.3, #475).
+  ///
+  /// TYPED COLUMNS rather than keys inside `data` (D63.3), for two reasons that
+  /// both bite later: `data` is validated against the BLOCK TYPE's own fields,
+  /// so a visibility key would either fail that validation or force every block
+  /// type to declare three fields it did not ask for; and the composition read
+  /// filters on these, which a JSON key cannot be indexed for as cheaply.
+  ///
+  /// All three nullable, and every existing block has them null — which is what
+  /// makes adoption invisible until somebody schedules something.
+  requiresEntitlement String?   @map("requires_entitlement")
+  visibleFrom         DateTime? @map("visible_from")
+  visibleUntil        DateTime? @map("visible_until")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([parentEntryId, sortOrder])
+  @@index([columnId, sortOrder])
+  /// The composition read asks "which of this entry's blocks are due now".
+  /// Partial would be better still, but Prisma cannot express one; the rows
+  /// that carry neither bound are the overwhelming majority and cost one
+  /// null-null index entry each.
+  @@index([parentEntryId, visibleFrom, visibleUntil])
+  @@map("entry_blocks")
+}
+
+// EntryReference — normalized edges mirrored from an entry's REFERENCE fields
+// on write, enabling reverse lookups and delete/publish integrity guards.
+model EntryReference {
+  id          String @id @default(cuid())
+  fromEntryId String @map("from_entry_id")
+  fromEntry   Entry  @relation("RefFrom", fields: [fromEntryId], references: [id], onDelete: Cascade)
+  toEntryId   String @map("to_entry_id")
+  toEntry     Entry  @relation("RefTo", fields: [toEntryId], references: [id], onDelete: Cascade)
+
+  fieldKey  String @map("field_key") // which REFERENCE field produced this edge
+  sortOrder Int    @default(0) @map("sort_order")
+
+  @@unique([fromEntryId, toEntryId, fieldKey])
+  @@index([toEntryId])
+  @@map("entry_references")
+}
+
+/// Which fields of an entry a MACHINE wrote, and against what (M45 T45.2d, D45.3).
+///
+/// Per FIELD, never per entry, and that is the decision. Per entry, one
+/// human-corrected sentence marks the whole entry as reviewed while every other
+/// field is still machine output — which makes the marker mean nothing exactly
+/// when somebody starts trusting it. Per field also gives the editor the only
+/// view that helps: which fields on this page still need a human.
+///
+/// The entry-level answer is DERIVED from these rows and never stored, so the
+/// two can never disagree.
+model EntryFieldOrigin {
+  id String @id @default(cuid())
+
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  /// The field path the translation job addressed — `headline`, `items[0].caption`.
+  fieldPath String @map("field_path")
+
+  /// `MACHINE` or `HUMAN`. A row exists only while the answer is interesting:
+  /// a human edit DELETES the row rather than flipping it, because "a person
+  /// wrote this" is the ordinary state of every field in the system and storing
+  /// it for all of them would be a table the size of the content.
+  origin String @default("MACHINE")
+
+  /// What it was made from, and WHICH VERSION of it (T45.2d AC2).
+  ///
+  /// Recording only the locale makes staleness undetectable. The revision is
+  /// what an operator READS — "made from version 4" — and it is entry-wide.
+  sourceLocale   String @map("source_locale")
+  sourceRevision Int    @map("source_revision")
+
+  /// A digest of the SOURCE VALUE this field was translated from (T45.2e).
+  ///
+  /// Staleness is computed from this and not from the revision, and the
+  /// difference is the whole of AC3: a revision is entry-wide, so editing one
+  /// sentence would make every field of the page stale and a "re-translate the
+  /// stale ones" run would re-send — and re-pay for — the whole entry. The
+  /// digest is per field, so only what actually changed comes back.
+  sourceHash String @default("") @map("source_hash")
+
+  /// Which vendor produced it. A recorded VALUE, so it survives the provider
+  /// configuration being deleted.
+  providerKey String @map("provider_key")
+
+  /// The `ModelUsage` row that paid for this field (M61 T61.7), or null for a
+  /// memory serve. A plain id, not a relation: the marker must survive ledger
+  /// housekeeping, and a review verdict looks the row up by value.
+  usageId String? @map("usage_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One answer per field. A second row would be the same fact twice, and the
+  /// two could disagree about which revision it was made from.
+  @@unique([entryId, fieldPath])
+  @@index([entryId])
+  @@map("entry_field_origins")
+}
+
+// Content automation & AI (M45) — END
+
+/// "People who saved this also saved" — precomputed (M66 T66.3, #430).
+///
+/// ## Why a table rather than a join
+///
+/// The co-occurrence query is quadratic in a popular entry's audience: finding
+/// what else the people who saved THIS also saved means walking every one of
+/// them. A read path that degrades with popularity fails exactly when it
+/// matters, on the entry that most readers reach. So it is computed on a
+/// schedule and read as a keyed lookup.
+///
+/// ## 🔒 The support count is a privacy control, not a quality score
+///
+/// `support` is how many DISTINCT users saved both, and a pair below
+/// `RELATED_SUPPORT_FLOOR` is never written. A pair supported by one person is
+/// not a weak recommendation — it is a public statement about one identifiable
+/// person's list, published on the page of something they saved.
+///
+/// The column is stored anyway, above the floor, because an operator asking
+/// "why is this related" deserves an answer, and because a pair at exactly the
+/// floor and one at five hundred are different facts.
+model EntryRelatedEntry {
+  id String @id @default(cuid())
+
+  /// The entry whose page this appears on.
+  entryId String @map("entry_id")
+  entry   Entry  @relation("relatedFrom", fields: [entryId], references: [id], onDelete: Cascade)
+
+  /// The entry being recommended.
+  relatedId String @map("related_id")
+  related   Entry  @relation("relatedTo", fields: [relatedId], references: [id], onDelete: Cascade)
+
+  /// Distinct users who saved BOTH. Never below `RELATED_SUPPORT_FLOOR`.
+  support Int
+
+  /// When the run that produced this row started.
+  computedAt DateTime @default(now()) @map("computed_at")
+
+  @@unique([entryId, relatedId])
+  @@index([entryId, support(sort: Desc)])
+  @@map("entry_related_entries")
+}

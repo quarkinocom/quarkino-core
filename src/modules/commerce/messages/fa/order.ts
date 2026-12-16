@@ -1,0 +1,59 @@
+/** Persian catalog — orders (customer + admin) (M27 T27.8 batch C). */
+export const faOrder: Readonly<Record<string, string>> = {
+  "order.not_found": "سفارش یافت نشد.",
+  "order.line_kind_unknown": "نوع کالایی با نام «{kind}» در اینجا وجود ندارد.",
+  "order.line_kind_unavailable":
+    "اقلام از نوع «{kind}» فعلاً قابل فروش یا رسیدگی نیستند: قابلیتی که آن‌ها را ارائه می‌کند خاموش است.",
+  "order.cancel_must_confirm": "لغو باید صراحتاً تأیید شود (confirm: true).",
+  "order.invoice_after_paid": "فاکتور پس از پرداخت سفارش در دسترس خواهد بود.",
+  "order.invalid_eta": "تاریخ تخمینی تحویل نامعتبر است.",
+  "order.already_refunded": "این سفارش قبلاً بازپرداخت شده است.",
+  "order.only_paid_refundable": "فقط یک سفارش پرداخت‌شده قابل بازپرداخت است.",
+  "order.already_cancelled": "این سفارش پیش‌تر لغو شده است.",
+  "order.already_completed": "این سفارش تکمیل شده و دیگر قابل لغو نیست.",
+  "order.cancel_not_available":
+    "این سفارش دیگر قابل لغو نیست. اگر کمک لازم دارید با ما تماس بگیرید.",
+  "order.already_dispatched":
+    "این سفارش قبلاً ارسال شده و دیگر قابل لغو نیست — لطفاً از فرایند مرجوعی استفاده کنید.",
+  "order.invalid_status_transition":
+    "سفارش نمی‌تواند از {from} به {to} برود. از اینجا می‌تواند به این‌ها برود: {allowed}.",
+  // گردش‌کار داده‌محور (M29 T29.13)
+  "order.state_retired": "این سفارش در وضعیتی است که دیگر وجود ندارد ({state}).",
+  "order.transition_refused": "در حال حاضر این جابه‌جایی برای سفارش ممکن نیست.",
+  "order.state_moved":
+    "کس دیگری همین حالا وضعیت این سفارش را عوض کرد. صفحه را تازه کنید و دوباره تلاش کنید.",
+  "order.transition_not_yours": "این کار از عهدهٔ شما روی این سفارش خارج است.",
+  "order.transition_not_manual": "این جابه‌جایی خودکار انجام می‌شود، نه دستی.",
+  "order.transition_capability_required": "اجازهٔ این جابه‌جایی را ندارید.",
+  "order.already_paid": "این سفارش قبلاً پرداخت شده است.",
+  // --- خودِ گردش‌کار (مدیریت) ---------------------------------------------
+  "order_workflow.no_initial_state": "گردش‌کار سفارش این فروشگاه وضعیت شروع ندارد.",
+  "order_workflow.multiple_initial_states": "فقط یک وضعیت می‌تواند شروع باشد ({detail}).",
+  "order_workflow.state_not_found": "چنین وضعیت سفارشی وجود ندارد: {key}.",
+  "order_workflow.transition_not_found": "چنین جابه‌جایی‌ای وجود ندارد.",
+  "order_workflow.state_in_use": "{count} سفارش در این وضعیت است — اول آن‌ها را جابه‌جا کنید.",
+  "order_workflow.unreachable_state": "هیچ مسیری به «{detail}» نمی‌رسد — سفارش هرگز به آن نمی‌رسد.",
+  "order_workflow.duplicate_edge": "این جابه‌جایی از قبل تعریف شده است ({detail}).",
+  "order_workflow.invalid_graph": "این گردش‌کار منسجم نیست.",
+  "order_workflow.invalid_key": "«{key}» کلید معتبری نیست (حروف کوچک، رقم و زیرخط).",
+  "order_workflow.invalid_category": "این جزو دسته‌های وضعیت موجود نیست.",
+  "order_workflow.unbacked_meaning":
+    "وضعیت «{state}» ادعای {demand} دارد اما هیچ چیز آن را محقق نمی‌کند: مسیر ورود ({via}) فاقد «{effectKey}» است.",
+  "order_workflow.unknown_effect": "اثر ناشناختهٔ گردش‌کار: {key}.",
+  "order_workflow.effect_wrong_kind":
+    "«{key}» یک اثر از نوع {kind} است و جای آن در {field} نیست — آن را به {home} منتقل کنید.",
+  "order_workflow.unknown_capability": "دسترسی ناشناخته: {key}.",
+  // --- برچسب وضعیت‌های پیش‌فرض --------------------------------------------
+  "order_state.pending_payment": "در انتظار پرداخت",
+  "order_state.paid": "پرداخت‌شده",
+  "order_state.handed_to_courier": "تحویل پیک",
+  "order_state.shipped": "ارسال‌شده",
+  "order_state.out_for_delivery": "در مسیر تحویل",
+  "order_state.delivered": "تحویل‌شده",
+  "order_state.cancelled": "لغوشده",
+  "order_state.refunded": "بازپرداخت‌شده",
+  // What a wallet statement calls the entries an order writes (M80 T80.3).
+  "order.wallet_payment": "پرداخت سفارش",
+  "order.wallet_refund": "بازپرداخت سفارش",
+  "order.wallet_cashback": "کش‌بک",
+};

@@ -1,0 +1,20 @@
+meta {
+  name: List webhook subscriptions (paginated)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/webhooks/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/webhooks/
+  Tier: authenticated-read · Auth: admin
+}

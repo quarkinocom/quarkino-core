@@ -1,0 +1,24 @@
+meta {
+  name: One tax rate
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/tax/rates/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/tax/rates/{id}
+  Tier: authenticated-read · Auth: admin
+}

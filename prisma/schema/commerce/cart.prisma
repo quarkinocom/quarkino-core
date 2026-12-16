@@ -1,0 +1,202 @@
+enum ReservationStatus {
+  ACTIVE // a live 48h hold
+  RELEASED // expired or manually released → piece back in stock
+  CONSUMED // the sale completed → piece sold
+
+  @@map("reservation_status")
+}
+
+// ---------------------------------------------------------------------
+// Cart / CartLine (M5) — a server-side bag for one-of-one pieces. A guest
+// cart is addressed by the `cart_token` cookie; a user cart by `userId`
+// (one active cart per user). On login the guest bag is merged into the
+// user's. `couponId` holds at most one applied coupon (the relation is
+// added in T5.4 when the Coupon model lands).
+// ---------------------------------------------------------------------
+
+model Cart {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  id String @id @default(cuid())
+
+  // Exactly one of these identifies the cart: a guest token or an owning user.
+  token  String? @unique // opaque guest cookie value
+  /// One cart per person PER ORGANISATION (#1106): somebody shopping on two
+  /// storefronts has two baskets, as they would in two shops. Until a public
+  /// request could name its organisation this was unique on its own.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  giftPackaging Boolean @default(false) @map("gift_packaging")
+  note          String? // free-text gift/delivery note
+
+  // Coupons are a join since M29 T29.12: how many a cart may carry is the
+  // `coupons_max_per_cart` sale rule, not a column shape. The pre-M29
+  // `coupon_id` column was migrated into this table and dropped, so there is
+  // exactly one place a cart's codes live.
+  coupons CartCoupon[]
+
+  lines        CartLine[]
+  reservations Reservation[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@map("carts")
+}
+
+model CartLine {
+  id     String @id @default(cuid())
+  cartId String @map("cart_id")
+  cart   Cart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  // The product is a catalog Entry; a hard delete cascades the line away, but
+  // products are normally soft-deleted (a stale line is dropped/flagged on read).
+  productEntryId String @map("product_entry_id")
+  productEntry   Entry  @relation(fields: [productEntryId], references: [id], onDelete: Cascade)
+
+  /// Which UNIT is in the basket (M38 T38.1d). Nullable for the reason
+  /// `Reservation.productUnitId` is.
+  productUnitId String?      @map("product_unit_id")
+  productUnit   ProductUnit? @relation(fields: [productUnitId], references: [id], onDelete: Cascade)
+
+  /// How many, in the unit's declared increment. 1 for every line written
+  /// before M38, which is what a one-of-one basket has always meant.
+  quantity Int @default(1)
+
+  // Price snapshot at add-time (EUR cents); re-validated at reserve + checkout.
+  unitPriceCents Int @map("unit_price_cents")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // A cart holds one line per UNIT (M79 D79.3), so a size M and a size L of
+  // one shirt are two lines. That is `cart_lines_one_line_per_unit`, a partial
+  // unique on `(cart_id, product_unit_id)` the schema cannot declare. The
+  // product-level unique that stood here until M79 was what kept two variants
+  // out of one basket. A product without variants has one unit, so its cart
+  // behaves as it did. A line from before lines named a unit is still held to
+  // one per product by `cart_lines_one_unitless_line_per_product`.
+  @@index([cartId])
+  @@index([productUnitId])
+  @@map("cart_lines")
+}
+
+// ---------------------------------------------------------------------
+// CartCoupon (M29 T29.12) — the codes a cart is carrying. A join rather than a
+// column because "how many coupons may a cart hold" is a shop RULE
+// (`coupons_max_per_cart`), and a rule must not be encoded in the table shape:
+// raising the limit from 1 to 3 is a panel edit, not a migration.
+//
+// `appliedAt` is the application ORDER, and the order is the customer's own —
+// first applied, first honoured — which is what makes a multi-coupon total
+// reproducible rather than dependent on row order.
+// ---------------------------------------------------------------------
+
+model CartCoupon {
+  id String @id @default(cuid())
+
+  cartId String @map("cart_id")
+  cart   Cart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  couponId String @map("coupon_id")
+  coupon   Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  /// The rulebook version in force when the code was applied (M55 T55.4b, #687).
+  ///
+  /// Recorded so a publish AFTER the code was applied reaches nothing: the
+  /// discount a customer was quoted does not move under them while they are
+  /// still shopping. NULL for a cart that predates this, which every reader
+  /// falls back on and LABELS rather than presenting as frozen.
+  rulebookVersionId String?                @map("rulebook_version_id")
+  rulebookVersion   CouponRulebookVersion? @relation(fields: [rulebookVersionId], references: [id], onDelete: SetNull)
+
+  appliedAt DateTime @default(now()) @map("applied_at")
+
+  // The same code cannot be stacked on itself.
+  @@unique([cartId, couponId])
+  @@index([cartId, appliedAt])
+  @@map("cart_coupons")
+}
+
+// ---------------------------------------------------------------------
+// Reservation (M5) — a first-class "Reserve the Piece" 48h hold. Each hold
+// snapshots its own `expiresAt` (the TTL is admin-tunable via settings, but a
+// change never moves an existing hold). A partial unique index (raw, in the
+// migration) allows at most ONE ACTIVE reservation per product. Availability
+// transitions on the product Entry are guarded conditional updates (raw SQL):
+// in_stock → reserved (reserve) → in_stock (release/expiry) or sold (sale).
+// ---------------------------------------------------------------------
+
+model Reservation {
+  id String @id @default(cuid())
+
+  productEntryId String @map("product_entry_id")
+  productEntry   Entry  @relation(fields: [productEntryId], references: [id], onDelete: Cascade)
+
+  /// Which UNIT is held (M38 T38.1d). NOT NULL, unlike the line tables: the
+  /// one-of-one guarantee is a partial unique index on this column, and
+  /// Postgres treats NULLs as distinct — so a nullable column would let a hold
+  /// inserted without a unit slip past an index that used to refuse it. A hold
+  /// on nothing in particular is not a hold.
+  productUnitId String      @map("product_unit_id")
+  productUnit   ProductUnit @relation(fields: [productUnitId], references: [id], onDelete: Cascade)
+
+  /// WHICH physical piece is held (M38 T38.2b), when the unit is
+  /// serial-tracked. Null for a counted unit, where a hold is on the count.
+  inventoryItemId String?        @map("inventory_item_id")
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+
+  /// How much of the unit is held, in its declared increment. 1 for a piece.
+  quantity Int @default(1)
+
+  /// Whether this hold claims the WHOLE unit — snapshotted from
+  /// `ProductUnit.tracksQuantity` at hold time, the way `expiresAt` snapshots
+  /// the TTL. It is what the partial unique index tests, and an index cannot
+  /// join, so the rule the hold was taken under travels with it.
+  exclusive Boolean @default(true)
+
+  // The holding cart; nulled if the cart is deleted (the hold still expires).
+  cartId String? @map("cart_id")
+  cart   Cart?   @relation(fields: [cartId], references: [id], onDelete: SetNull)
+
+  /// The holding DRAFT ORDER (M39 T39.1b), when an operator rather than a
+  /// customer is the one keeping the piece. Exactly one of `cartId` and
+  /// `orderId` is set, which is what makes T39.4c's hold transfer an UPDATE of
+  /// this row rather than a delete and a re-create: moving it never lets the
+  /// piece become available in between.
+  orderId String? @map("order_id")
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  status     ReservationStatus @default(ACTIVE)
+  expiresAt  DateTime          @map("expires_at")
+  releasedAt DateTime?         @map("released_at") // set when RELEASED or CONSUMED
+
+  /// When the hold was FIRST taken, for the total-lifetime bound (M39 T39.4b).
+  ///
+  /// `createdAt` would do for a hold nobody extended, and stops being the
+  /// answer the moment T39.4c MOVES one from a cart to a draft: the transfer is
+  /// an update, deliberately, so the row keeps its own creation time while the
+  /// piece has really been held since the customer first asked. This column
+  /// says how long it has actually been off the shelf, which is what a fairness
+  /// bound has to measure.
+  heldSince DateTime @default(now()) @map("held_since")
+
+  /// How many times an operator has pushed the expiry out (M39 T39.4d).
+  /// Reported, and it is what makes a second expiry notice fire for the new
+  /// expiry rather than being swallowed by the first one's dedupe key.
+  extensionCount Int @default(0) @map("extension_count")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([status, expiresAt])
+  @@index([productEntryId])
+  @@index([productUnitId])
+  @@index([inventoryItemId])
+  @@index([orderId])
+  @@map("reservations")
+}

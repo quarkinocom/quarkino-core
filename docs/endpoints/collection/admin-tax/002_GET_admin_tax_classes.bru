@@ -1,0 +1,20 @@
+meta {
+  name: List tax classes (paginated)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/tax/classes
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/tax/classes
+  Tier: authenticated-read · Auth: admin
+}

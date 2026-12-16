@@ -1,0 +1,25 @@
+meta {
+  name: Read a record's field-level change history
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/history/:targetType/:targetId
+  body: none
+  auth: none
+}
+
+params:path {
+  targetId: replace-me-targetId
+  targetType: replace-me-targetType
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/history/{targetType}/{targetId}
+  Tier: authenticated-read · Auth: admin
+}

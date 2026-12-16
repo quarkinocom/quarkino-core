@@ -1,0 +1,11 @@
+  fastify.get<{ Querystring: PageRequest }>(
+    "/organizations",
+    {
+      onRequest: list,
+      schema: { tags: [tag], querystring: organizationListQuerySchema },
+    },
+    async (request, reply) => {
+      assertPlatformAdmin(request.adminUser!, "organizations.list");
+      return reply.code(200).send(await listOrganizations(request.query));
+    },
+  );

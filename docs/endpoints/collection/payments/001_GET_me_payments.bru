@@ -1,0 +1,20 @@
+meta {
+  name: The person's payments, newest first, by cursor
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/me/payments/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/payments/
+  Tier: authenticated-read · Auth: user
+}

@@ -1,0 +1,20 @@
+meta {
+  name: List spec forms (paginated)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/spec-forms/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/spec-forms/
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,92 @@
+import {
+  createTaxonomy,
+  deleteTaxonomy,
+  findTaxonomyById,
+  listTaxonomiesPage,
+  listTerms,
+  updateTaxonomy,
+  type TaxonomyScalarData,
+} from "../../repositories/taxonomy/taxonomy.repository.js";
+import { existingContentTypeKeys } from "../../repositories/content/content-type.repository.js";
+import {
+  toTaxonomyDetail,
+  toTaxonomySummary,
+  type TaxonomyDetail,
+  type TaxonomySummary,
+} from "../../models/taxonomy/taxonomy.mappers.js";
+import { bustTaxonomy } from "../../lib/cache/taxonomy-cache.js";
+import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { pageMeta } from "../../utils/pagination.js";
+import { taxonomyListContract } from "../../models/taxonomy/taxonomy.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
+import { listDateContext } from "../settings/report-settings.js";
+
+async function loadTaxonomy(id: string) {
+  const taxonomy = await findTaxonomyById(id);
+  if (!taxonomy) throw new NotFoundError({ messageKey: "taxonomy.not_found" });
+  return taxonomy;
+}
+
+/** Every `contentTypeKeys` entry must reference a real content type. */
+async function assertContentTypeKeys(keys: string[] | undefined): Promise<void> {
+  if (!keys || keys.length === 0) return;
+  const existing = await existingContentTypeKeys(keys);
+  const missing = keys.filter((k) => !existing.has(k));
+  if (missing.length > 0) {
+    throw new BadRequestError({
+      messageKey: "taxonomy.unknown_content_type_keys",
+      params: { keys: missing.join(", ") },
+    });
+  }
+}
+
+export async function listTaxonomiesForAdmin(query: ListQueryInput = {}) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = taxonomyListContract.resolve(query, dateContext);
+  const { rows, total } = await listTaxonomiesPage({
+    filter: where,
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  return { taxonomies: rows.map(toTaxonomySummary), ...pageMeta(total, page) };
+}
+
+/** A single taxonomy with its fully-assembled term tree (all terms). */
+export async function getTaxonomyDetailForAdmin(id: string): Promise<TaxonomyDetail> {
+  const taxonomy = await loadTaxonomy(id);
+  const terms = await listTerms(id);
+  return toTaxonomyDetail(taxonomy, terms);
+}
+
+export async function createTaxonomyForAdmin(
+  data: TaxonomyScalarData & { key: string; name: string },
+): Promise<TaxonomySummary> {
+  await assertContentTypeKeys(data.contentTypeKeys);
+  try {
+    const taxonomy = await createTaxonomy(data);
+    await bustTaxonomy(taxonomy.key);
+    return toTaxonomySummary(taxonomy);
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new ConflictError({ messageKey: "taxonomy.key_exists" });
+    throw error;
+  }
+}
+
+export async function updateTaxonomyForAdmin(
+  id: string,
+  data: TaxonomyScalarData,
+): Promise<TaxonomySummary> {
+  await loadTaxonomy(id);
+  await assertContentTypeKeys(data.contentTypeKeys);
+  const taxonomy = await updateTaxonomy(id, data);
+  await bustTaxonomy(taxonomy.key);
+  return toTaxonomySummary(taxonomy);
+}
+
+export async function deleteTaxonomyForAdmin(id: string): Promise<void> {
+  const taxonomy = await loadTaxonomy(id);
+  await deleteTaxonomy(id);
+  await bustTaxonomy(taxonomy.key);
+}

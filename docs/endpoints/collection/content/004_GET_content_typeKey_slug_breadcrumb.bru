@@ -1,0 +1,21 @@
+meta {
+  name: Resolve an entry's breadcrumb trail (default parent, or a `via` path)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug/breadcrumb
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}/breadcrumb
+  Tier: public-unauthenticated · Auth: public
+}

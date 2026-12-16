@@ -1,0 +1,105 @@
+// Typed setting fields — a form-builder-style registry for global site settings.
+enum SettingType {
+  TEXT
+  TEXTAREA
+  NUMBER
+  BOOLEAN
+  URL
+  EMAIL
+  PHONE
+  IMAGE // holds an Asset id, resolved to a /media URL on public read
+  SELECT
+
+  @@map("setting_type")
+}
+
+// =====================================================================
+// Content engine (M1) — data-driven CMS core.
+// Design mirrors the form-builder: a reusable typed-field pool
+// (ContentFieldDefinition) is attached to a blueprint (ContentType) via a
+// join carrying per-type overrides (ContentTypeField); instances (Entry)
+// store their values as validated JSON. Landings/pages are composed of
+// ordered typed sections (EntryBlock). See docs/milestones/M1-content-engine.md.
+// =====================================================================
+
+// ContentFieldDefinition — the shared pool of reusable content fields, keyed
+// by a stable machine key referenced in entry/block `data`. Sibling of
+// FormFieldDefinition; the `config` JSON carries per-type extras so the field
+// table itself stays flat.
+// ---------------------------------------------------------------------
+// FieldSet — a named, reusable SHAPE (M58 T58.4, #193).
+//
+// An address, a contact, a photographer credit: each is a composition used by
+// content, spec sheets and (M60 T60.10) attachment metadata, and today each
+// surface re-declares it, so the copies drift. A set declares the members once
+// and every definition that names it carries the same ones.
+//
+// The members are APPLIED into the owning definition's `config` rather than
+// resolved on every read, and editing a set re-applies it to every definition
+// that names it. That is deliberate: a definition is read by thirty-eight call
+// sites — validation, duplication, translation, export, the metadata contract —
+// and a shape that only some of them could expand would be a second definition
+// of the same field. Applying makes every existing consumer correct unchanged,
+// and moves the whole question to the one moment somebody edits the set, where
+// the evolution rules (T58.4 AC 3 and AC 4) can be enforced with an operator
+// present to read the refusal.
+// ---------------------------------------------------------------------
+model FieldSet {
+  id String @id @default(cuid())
+
+  /// Machine key an owning definition names: "address", "contact".
+  key         String  @unique
+  name        String
+  description String?
+
+  /// Ordered member specs — `{ key, label, type, required?, config? }[]`.
+  ///
+  /// JSON rather than rows for the reason `ContentFieldDefinition.config` is:
+  /// the set is atomic and ordered, and a member has no identity of its own
+  /// outside the set that declares it.
+  members Json @default("[]")
+
+  /// Soft on/off, so a retired set leaves the picker without rewriting the
+  /// definitions that already applied it.
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("field_sets")
+}
+
+// Setting — one admin-definable, typed global setting. A dynamic registry (like
+// the form-builder): the admin creates fields with a `type` + `value`, grouped,
+// each flagged public or admin-only. Adding a new setting needs no migration.
+model Setting {
+  key   String      @id // stable machine key, e.g. "site_title", "logo"
+  group String // free-form grouping, e.g. "general", "branding", "contact"
+  label String
+  type  SettingType
+
+  value  Json? // the typed value (null = unset)
+  config Json? // per-type extras (SELECT options, maxLength, IMAGE accept, ...)
+
+  // Whether the public GET /settings exposes this field. Admin-only by default.
+  isPublic  Boolean  @default(false) @map("is_public")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([group, sortOrder])
+  @@map("settings")
+}
+
+/// White-label feature flags (M23). One row per optional feature key; the
+/// registry (`src/services/features`) owns the metadata + defaults, this table
+/// holds only the on/off state (+ who/when, a built-in change trail). A missing
+/// row means "use the registry default", so a fresh instance needs no backfill.
+model FeatureFlag {
+  key         String   @id // matches a FeatureDefinition.key
+  enabled     Boolean
+  updatedById String?  @map("updated_by_id") // the admin who last toggled it
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("feature_flags")
+}

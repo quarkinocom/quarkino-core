@@ -1,0 +1,284 @@
+enum MenuLayout {
+  STANDARD // a plain (possibly nested) list — the default header menu
+  MEGA // a mega-menu: top items open multi-column panels
+  MULTI_COLUMN // a multi-column layout, e.g. a footer split into columns
+
+  @@map("menu_layout")
+}
+
+enum MenuLinkType {
+  INTERNAL // a site-relative path the frontend resolves, e.g. "/about"
+  EXTERNAL // a full absolute URL to another site
+  NONE // a non-link heading/group whose only purpose is to hold children
+
+  @@map("menu_link_type")
+}
+
+// ---------------------------------------------------------------------
+// Menu / MenuItem — admin-managed storefront navigation. A `Menu` is a named,
+// slug-addressable tree (header, footer, …) the frontend fetches in one call;
+// `MenuItem` rows form that tree as a plain adjacency list (`parentId` self-ref
+// + `sortOrder`), idiomatic for Postgres and trivial to edit. The assembled
+// tree is built once and cached; cycles/depth are guarded in the service layer
+// (not the DB), so the schema stays a simple adjacency list.
+// ---------------------------------------------------------------------
+
+model Menu {
+  id       String     @id @default(cuid())
+  slug     String     @unique // the key the frontend fetches by, e.g. "header"
+  name     String // admin-facing name
+  location String? // free label for where it renders, e.g. "header", "footer"
+  layout   MenuLayout @default(STANDARD)
+  locale   String? // forward-compat for per-locale menus; null = single-locale
+  isActive Boolean    @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  items MenuItem[]
+
+  @@map("menus")
+}
+
+model MenuItem {
+  id     String @id @default(cuid())
+  menuId String @map("menu_id")
+  menu   Menu   @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  // Self-referencing parent → the adjacency-list tree. Cascade so deleting an
+  // item removes its whole subtree.
+  parentId String?    @map("parent_id")
+  parent   MenuItem?  @relation("MenuItemChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children MenuItem[] @relation("MenuItemChildren")
+
+  label    String
+  linkType MenuLinkType @default(INTERNAL) @map("link_type")
+  href     String? // INTERNAL = site-relative path ("/about"); EXTERNAL = full URL; NONE = null
+  target   String? // e.g. "_blank"
+  rel      String? // e.g. "noopener noreferrer"
+
+  // Icon: either an icon-package slug the frontend renders, or an uploaded
+  // asset (SVG/PNG) served via /media. At most one is set (guarded in service).
+  iconSlug    String? @map("icon_slug")
+  iconAssetId String? @map("icon_asset_id")
+  iconAsset   Asset?  @relation("MenuItemIcon", fields: [iconAssetId], references: [id], onDelete: SetNull)
+
+  // Presentational hints the frontend interprets (columnIndex, description,
+  // badge, featured, imageAssetId, …). Untyped on purpose — layout-specific.
+  config Json @default("{}")
+
+  isActive  Boolean @default(true) @map("is_active")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([menuId, parentId, sortOrder])
+  @@index([iconAssetId])
+  @@map("menu_items")
+}
+
+// ---------------------------------------------------------------------------
+// Page composition & layout (M46) — BEGIN
+//
+// Every model between this banner and the matching END banner belongs to M46,
+// and `src/services/content/layout/copy-behaviour.ts` must declare what a copy
+// does with each of them (D46.3). `test/unit/layout-copy-behaviour.test.ts`
+// parses this range and fails NAMING any model that has not answered, which is
+// what makes the M45/M46 ordering safe in both directions without either
+// session knowing what the other did.
+// ---------------------------------------------------------------------------
+
+/// A row of the composed page (M46 T46.1a).
+///
+/// The row is a TABLE rather than a grouping key on the block, because that is
+/// what makes "this row is a 6+6" a fact with one home. The precedent
+/// (`page_containers`) agrees, and the one thing it got wrong — a section whose
+/// `container_id` defaults to `0`, so an orphan is the DEFAULT state — is fixed
+/// here by making the membership required at the database level.
+///
+/// ## `shape` rather than free widths
+///
+/// A row does not carry widths; it carries the KEY of a shape from the closed
+/// allow-list in `layout/row-shapes.ts` (D46.1), and its columns are created
+/// from that shape. An editor picks `6-6`; they cannot compose `5-7`. A grid is
+/// easy to widen and hard to narrow once editors have used it, so the thing
+/// constrained is the set of shapes rather than the column count.
+///
+/// ## Why `parentEntryId` is on EVERY row, nested ones included
+///
+/// A nested row (T46.1b) belongs to a container block, and could have been
+/// addressed only through it. Carrying the owning entry on every row regardless
+/// of depth is what lets the whole composition — every depth at once — be read
+/// with one `where parent_entry_id = ?` instead of one query per level, which
+/// is T46.1b AC4 by construction rather than by care.
+model EntryRow {
+  id            String @id @default(cuid())
+  parentEntryId String @map("parent_entry_id")
+  parentEntry   Entry  @relation("EntryLayout", fields: [parentEntryId], references: [id], onDelete: Cascade)
+
+  /// The container block this row sits INSIDE, or null for a top-level row of
+  /// the entry (M46 T46.1b). Cascade: a container block's rows go with it, so a
+  /// nested row cannot outlive the block that held it.
+  parentBlockId String?     @map("parent_block_id")
+  parentBlock   EntryBlock? @relation("NestedRows", fields: [parentBlockId], references: [id], onDelete: Cascade)
+
+  /// 0 for a top-level row, 1 for a row inside a container block. Capped at
+  /// `MAX_NESTING_DEPTH` and enforced at the WRITE — stored rather than walked
+  /// because a depth derived by recursion is a depth that can only be checked
+  /// after the row exists, and because it makes a cycle impossible by
+  /// construction: depth strictly increases, so a row cannot reach itself.
+  depth Int @default(0)
+
+  /// A key of `ROW_SHAPES`. Validated at write time; a shape outside the
+  /// allow-list is refused naming the shape, never normalised to the nearest
+  /// legal one.
+  shape     String
+  sortOrder Int    @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  columns EntryColumn[]
+
+  @@index([parentEntryId, sortOrder])
+  @@index([parentBlockId, sortOrder])
+  @@map("entry_rows")
+}
+
+/// One column of a row, and the only place a width lives (M46 T46.1a).
+///
+/// `width` is grid units out of twelve and is RESPONSIVE INTENT, not an
+/// absolute: it is the desktop shape, and where the storefront collapses it is
+/// the storefront's business (D46.1). No pixel, no breakpoint and no media
+/// query is stored server-side, and `test/unit/layout-styling-boundary.test.ts`
+/// reads this model back out of the schema to keep it that way.
+model EntryColumn {
+  id    String   @id @default(cuid())
+  rowId String   @map("row_id")
+  row   EntryRow @relation(fields: [rowId], references: [id], onDelete: Cascade)
+
+  /// Grid units, 1..12. Always equal to the row shape's width at this position
+  /// — stored rather than derived so a block's width is one column read away
+  /// and a corrupted row is detectable rather than merely unlikely.
+  width     Int
+  sortOrder Int @default(0) @map("sort_order")
+
+  blocks EntryBlock[]
+
+  @@index([rowId, sortOrder])
+  @@map("entry_columns")
+}
+
+/// A reusable page structure (M46 T46.2a).
+///
+/// The precedent settles the shape outright: its `page_default_containers` /
+/// `page_default_sections` mirror `page_containers` / `page_sections` exactly.
+/// A template is not a special kind of page — it is the same structure with no
+/// entry under it, and applying one is a COPY.
+///
+/// ## Applying is a one-time copy, and that is the contract
+///
+/// A live-linked template is superficially the better design: edit the template
+/// and every page built from it updates. What it actually means is that an edit
+/// to a template silently restructures published pages, including ones nobody
+/// has looked at in a year. The copy is what keeps a live page stable, and
+/// saying so here is what stops somebody adding inheritance later by accident.
+model LayoutTemplate {
+  id String @id @default(cuid())
+
+  /// Stable machine key. Renaming a template leaves the seeds idempotent.
+  key         String  @unique
+  name        String
+  description String?
+
+  /// The content type this template applies to, or null for any laid-out type.
+  contentTypeId String?      @map("content_type_id")
+  contentType   ContentType? @relation("LayoutTemplateType", fields: [contentTypeId], references: [id], onDelete: Cascade)
+
+  /// Whether the instance shipped this one (M46 T46.2c). A seed is a starting
+  /// point, not a fixture: the owner may edit or delete it, and the seeder must
+  /// not undo either.
+  isSeeded Boolean @default(false) @map("is_seeded")
+
+  /// Soft delete, and it is what stops a re-seed resurrecting a preset the
+  /// owner threw away. A hard delete would remove the only evidence that the
+  /// decision was made, and the next `prisma db seed` would put it back — which
+  /// is a seed overwriting an owner's work, one release later.
+  deletedAt DateTime? @map("deleted_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  rows LayoutTemplateRow[]
+
+  @@index([contentTypeId])
+  @@map("layout_templates")
+}
+
+/// A row of a template — `EntryRow` without an entry (M46 T46.2a).
+model LayoutTemplateRow {
+  id         String         @id @default(cuid())
+  templateId String         @map("template_id")
+  template   LayoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  /// The container block this row sits inside, mirroring `EntryRow`.
+  parentBlockId String?              @map("parent_block_id")
+  parentBlock   LayoutTemplateBlock? @relation("TemplateNestedRows", fields: [parentBlockId], references: [id], onDelete: Cascade)
+
+  depth     Int    @default(0)
+  shape     String
+  sortOrder Int    @default(0) @map("sort_order")
+
+  columns LayoutTemplateColumn[]
+
+  @@index([templateId, sortOrder])
+  @@index([parentBlockId, sortOrder])
+  @@map("layout_template_rows")
+}
+
+/// A column of a template row — `EntryColumn` without an entry (M46 T46.2a).
+model LayoutTemplateColumn {
+  id    String            @id @default(cuid())
+  rowId String            @map("row_id")
+  row   LayoutTemplateRow @relation(fields: [rowId], references: [id], onDelete: Cascade)
+
+  width     Int
+  sortOrder Int @default(0) @map("sort_order")
+
+  blocks LayoutTemplateBlock[]
+
+  @@index([rowId, sortOrder])
+  @@map("layout_template_columns")
+}
+
+/// A block placement in a template, with its optional default data (M46 T46.2a).
+///
+/// `Restrict` on the block type, exactly as `EntryBlock` has: a template
+/// referencing a type that was deleted underneath it would fail on APPLY, which
+/// is the worst moment to find out.
+model LayoutTemplateBlock {
+  id       String               @id @default(cuid())
+  columnId String               @map("column_id")
+  column   LayoutTemplateColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  blockTypeId String      @map("block_type_id")
+  blockType   ContentType @relation("LayoutTemplateBlockType", fields: [blockTypeId], references: [id], onDelete: Restrict)
+
+  sortOrder Int @default(0) @map("sort_order")
+
+  /// The default data a block starts with, validated against its block type at
+  /// SAVE time. Null when the template carries structure only — which is the
+  /// default for a capture, because a template is a shape rather than a copy of
+  /// somebody's page.
+  data Json?
+
+  nestedRows LayoutTemplateRow[] @relation("TemplateNestedRows")
+
+  @@index([columnId, sortOrder])
+  @@map("layout_template_blocks")
+}
+
+// ---------------------------------------------------------------------------
+// Page composition & layout (M46) — END
+// ---------------------------------------------------------------------------

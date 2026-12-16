@@ -1,0 +1,24 @@
+meta {
+  name: What this schedule has actually done
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/report-schedules/:id/runs
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/report-schedules/{id}/runs
+  Tier: authenticated-read · Auth: admin
+}

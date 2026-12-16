@@ -1,0 +1,49 @@
+---
+id: PUT /admin/roles/{id}/capabilities
+auth: admin
+feature: "—"
+permission: roles.permit
+test: test/endpoint/roles/role-endpoints.test.ts
+dependsOn:
+  - POST /admin/roles
+settings: []
+i18n: per-locale
+notes: "A wholesale replace, so it has to be checked on both edges in one sequence — the added grant and the dropped one."
+---
+
+# PUT /admin/roles/{id}/capabilities — scenarios
+
+- **Auth:** admin, `roles.permit` · **Test:** `test/endpoint/roles/role-endpoints.test.ts`
+
+## Scenarios
+
+| #   | class                          | actor          | expectation                                                                            |
+| --- | ------------------------------ | -------------- | -------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip · ownership | `users:manage` | 200; and the change reaches the holder on their **next request**, on both edges (AC 1) |
+| S2  | notfound                       | `users:manage` | 404 on an id that is not a role                                                        |
+| S3  | validation                     | `users:manage` | 400 on a capability the enum does not declare, **and the grants are unchanged**        |
+| S4  | forbidden                      | bare admin     | 403, **and the grants are unchanged**                                                  |
+| S5  | unauth                         | guest          | 401, **and the grants are unchanged**                                                  |
+
+## 🔴 S1 is the load-bearing one, and it needs three states rather than two
+
+The existing suite already proves a grant reaching its holder and a revocation refusing them, and
+proves them properly — its revocation scenario asserts the allowed state _before_ revoking, so it is
+not a before/after pair that would read the same if the cache never changed at all.
+
+What S1 adds is the third state. This endpoint **replaces** the grant set, so one call both adds and
+removes, and a cache that appends rather than replaces is green on the added edge and wrong on the
+dropped one. The scenario therefore checks both edges in one sequence: with `orders:manage` the
+holder's order request is 200 and their media request 403; after a replace with `media:manage` the
+answers swap. A single-edge assertion would have passed against an append.
+
+Sabotage 1 removed the `invalidateRole` call and sabotage 3 made the replace append instead of
+replacing. Both reddened S1, and nothing else.
+
+## Referenced, not repeated
+
+`role-guards.test.ts` covers `assertMayGrant` on this route — a capability the actor does not hold is
+refused here as well as at creation — and the lock-out floor, which refuses any replace that would
+leave the instance with nobody holding `instance:manage`. `roles.permit` is not separable from the
+other five, which on this route is the sharpest instance of #956: the right to grant rights is
+conferred by the same single capability as the right to list roles.

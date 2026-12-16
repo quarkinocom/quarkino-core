@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/reports/{key}",
+  "tier": 4,
+  "p50": 15,
+  "p90": 17,
+  "p95": 19,
+  "p99": 21,
+  "mean": 14.79,
+  "rps": 653.6,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "3d69875a",
+  "date": "2026-09-22T18:55:35.047Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "the budgeted path (#1142): a year of VAT, served from its cache, which is what an operator opening the report waits for. A FORCED recompute (refresh=hard) is a different question and is deliberately not benched here: it is an explicit request to rebuild a year of orders, measured at 109 ms p95 on one connection in docs/endpoints/perf/M43-report-query-budget.md; ?from=2026-01-01&to=2026-12-31&granularity=month; 10 connections; as admin"
+}

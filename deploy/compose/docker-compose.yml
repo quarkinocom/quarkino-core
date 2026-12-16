@@ -1,0 +1,248 @@
+# Quarkino Core: one instance, its database, its queue, and the commands that
+# install, upgrade and back it up (M74 T74.9). README.md beside this file has
+# the five commands an operator runs; docs/data-lifecycle.md says what each does.
+#
+# Everything reads `.env` in this directory: `cp .env.example .env`, then
+# `docker compose run --rm secrets` fills in what an instance generates for
+# itself. `docker compose` itself reads the same file for the `${…}` below.
+#
+# - `upgrade` has no profile and runs on every `up`: Compose refuses a
+#   dependency on a service behind a profile that is not active, and `api` and
+#   `worker` start only once it has exited 0. With nothing to upgrade it syncs
+#   and exits, recording nothing. With a migration pending it asks for a backup
+#   first (README, "Upgrade").
+# - `install`, `secrets` and `backup` run only when named:
+#   `docker compose run --rm <service>`, so the container, and its log with
+#   the one-time passwords `install` prints, is gone when it exits.
+# - Postgres and Redis are published nowhere. The API is published on
+#   127.0.0.1 unless `QUARKINO_BIND_ADDRESS` says otherwise: a published port
+#   is reachable from outside by default, and a host firewall such as ufw does
+#   not see it (docs.docker.com/engine/network/port-publishing).
+#
+# No top-level `name:`: the project is named after this directory, so a stack
+# moved onto the bundle from an older compose file in the same directory keeps
+# its volumes.
+
+# The json-file driver keeps every line forever unless told otherwise.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app: &app
+  image: ${QUARKINO_IMAGE:?set QUARKINO_IMAGE in .env to the image to run}
+  env_file: .env
+  # What the bundle decides, over `.env`: where the database and the queue are.
+  # The password is the generated one, URL-safe, so it goes into the URL as it is.
+  environment:
+    NODE_ENV: production
+    DATABASE_URL: postgresql://${POSTGRES_USER:-quarkino}:${POSTGRES_PASSWORD:-}@postgres:5432/${POSTGRES_DB:-quarkino}
+    REDIS_URL: redis://redis:6379
+  logging: *logging
+
+services:
+  postgres:
+    # The same image for the life of the volume: Alpine's and Debian's
+    # collations differ, and an index built under one is not ordered for the
+    # other (wiki.postgresql.org/wiki/Locale_data_changes).
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quarkino}
+      # Read once, when the volume is empty; ignored after (hub.docker.com/_/postgres).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB:-quarkino}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # BullMQ: `noeviction` is the only policy under which a queue keeps its
+    # jobs, and AOF the persistence it recommends
+    # (docs.bullmq.io/guide/going-to-production).
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  # Every `up`: `quarkino upgrade`. Arguments given to `docker compose run --rm
+  # upgrade …` are the command's (`--backup-file /backups/<file>`).
+  upgrade:
+    <<: *app
+    entrypoint: ["node", "dist/cli.js", "upgrade"]
+    command: []
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - backups:/backups:ro
+
+  api:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      upgrade:
+        condition: service_completed_successfully
+    ports:
+      - "${QUARKINO_BIND_ADDRESS:-127.0.0.1}:${QUARKINO_HTTP_PORT:-4000}:4000"
+    volumes:
+      - media:/var/lib/quarkino/media
+    # Docker sends SIGTERM and waits this long before it kills. The API closes
+    # within SHUTDOWN_GRACE_SECONDS (10): it tells every live connection to come
+    # back, finishes what is in flight and exits by itself. Five seconds more
+    # than that, so it is the process that decides. Raise the two together.
+    stop_grace_period: 15s
+
+  worker:
+    <<: *app
+    command: ["node", "dist/worker.js"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      upgrade:
+        condition: service_completed_successfully
+    volumes:
+      - media:/var/lib/quarkino/media
+    # As the API's: a running job has SHUTDOWN_GRACE_SECONDS to finish, and one
+    # that does not is found stalled by the queue and run again.
+    stop_grace_period: 15s
+    # The worker serves no HTTP, so the image's /health probe does not apply.
+    # It writes a heartbeat while its event loop runs and Redis answers, and
+    # this reads it (docs/production-checklist.md, "The worker's health").
+    healthcheck:
+      test: ["CMD", "node", "dist/worker/health.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # Once: `docker compose run --rm install [--recipe <id>]…`.
+  install:
+    <<: *app
+    profiles: [install]
+    entrypoint: ["node", "dist/cli.js", "install"]
+    command: []
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - media:/var/lib/quarkino/media
+
+  # Once, before `install`: `docker compose run --rm secrets`. Writes the
+  # secrets an instance generates for itself, POSTGRES_PASSWORD with them, into
+  # this directory's `.env`, mode 0600. Nothing is written inside the container.
+  secrets:
+    image: ${QUARKINO_IMAGE:?set QUARKINO_IMAGE in .env to the image to run}
+    profiles: [secrets]
+    entrypoint: ["node", "dist/cli.js", "secrets:bootstrap", "--postgres-password"]
+    command: []
+    restart: "no"
+    environment:
+      BOOTSTRAP_ENV_FILE: /bundle/.env
+    volumes:
+      - ./:/bundle
+    network_mode: none
+    logging: *logging
+
+  # `docker compose run --rm backup`: a `pg_dump -Fc` archive in the `backups`
+  # volume, readable by its owner only, and its path on the last line. The
+  # Postgres image has `pg_dump`; the application image does not need it.
+  backup:
+    image: postgres:17-alpine
+    profiles: [backup]
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-quarkino}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-}
+      PGDATABASE: ${POSTGRES_DB:-quarkino}
+    command:
+      - sh
+      - -c
+      - >-
+        umask 077 &&
+        file=/backups/quarkino-$$(date -u +%Y%m%dT%H%M%SZ).dump &&
+        pg_dump --format=custom --file="$$file" &&
+        echo "$$file"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - backups:/backups
+    logging: *logging
+
+  # `docker compose --profile backups up -d`: the same archive on a schedule,
+  # into BACKUP_KEEP files written in turn, so the oldest is the one replaced and
+  # nothing is ever deleted. On this host only: copying it off the host, and
+  # trying a restore, is docs/runbooks/backups.md.
+  backups:
+    image: postgres:17-alpine
+    profiles: [backups]
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-quarkino}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-}
+      PGDATABASE: ${POSTGRES_DB:-quarkino}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    command:
+      - sh
+      - -c
+      - >-
+        umask 077;
+        while true; do
+        slot=$$(( $$(date -u +%s) / (BACKUP_EVERY_HOURS * 3600) % BACKUP_KEEP ));
+        file=/backups/scheduled-$$slot.dump;
+        if pg_dump --format=custom --file=/backups/scheduled.part && mv /backups/scheduled.part "$$file";
+        then echo "backup written: $$file"; touch /backups/.last;
+        else echo "backup FAILED, again in five minutes" >&2; sleep 300; continue; fi;
+        sleep $$(( BACKUP_EVERY_HOURS * 3600 ));
+        done
+    # Unhealthy when the last good archive is older than two rounds.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'test -n "$$(find /backups/.last -mmin -$$(( BACKUP_EVERY_HOURS * 120 )))"'
+      interval: 5m
+      timeout: 5s
+      start_period: 10m
+      retries: 1
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - backups:/backups
+    logging: *logging
+
+volumes:
+  pgdata:
+  redisdata:
+  media:
+  backups:

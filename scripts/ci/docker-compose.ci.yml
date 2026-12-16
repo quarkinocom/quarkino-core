@@ -1,0 +1,17 @@
+# The compose bundle in CI (M74 T74.10): deploy/compose/docker-compose.yml as
+# it is, with this file over it. The runner's jobs share one Docker daemon, so
+# nothing is published on the host, and each job is its own project
+# (COMPOSE_PROJECT_NAME=qc-$CI_JOB_ID). The smoke checks reach the API over the
+# project's network, from the image under test.
+services:
+  api:
+    ports: !reset []
+
+  smoke:
+    image: ${QUARKINO_SMOKE_IMAGE:?the driver sets the image under test}
+    profiles: [smoke]
+    entrypoint: ["node", "scripts/ci/smoke.ts"]
+    command: []
+    restart: "no"
+    environment:
+      SMOKE_BASE_URL: http://api:4000

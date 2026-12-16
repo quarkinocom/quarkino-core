@@ -1,0 +1,181 @@
+# Supply chain: what a release says it is made of
+
+Every release attaches a software bill of materials (SBOM): the packages the application ships,
+each with its version, package URL, licence and hash, and which needs which. Its image is signed,
+and the SBOM attached to it as a signed attestation (#1224). Enterprise
+buyers and security questionnaires ask for one; `licences:check` (`docs/dependency-licensing.md`)
+was until now the only supply-chain step, and it reads the same tree.
+
+## The SBOM
+
+| What              | Where                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| The document      | `sbom.cdx.json`, an asset of every GitLab release, beside `openapi.json`              |
+| The format        | CycloneDX 1.6, JSON (`application/vnd.cyclonedx+json`)                                |
+| What it describes | the application, at the release's version, and every package `dependencies` reach     |
+| Made by           | `npm run sbom` (`scripts/sbom/`), in the release job's `prepare` step, before the tag |
+| Checked in review | the `sbom` CI job, on a merge request that changes the dependencies or the generator  |
+
+```bash
+npm run sbom                      # sbom.cdx.json at the package's version (0.0.0-development)
+npm run sbom -- --version 1.2.0   # what the release job writes for 1.2.0
+```
+
+The output is reproducible: no timestamp, no serial number, sorted lists. A local run at a
+release's commit with its version is the same bytes as the release's asset, which is how anyone
+can check the asset against the source. The first run installs the generator from the registry into
+`scripts/sbom/tool/`; every later run is offline.
+
+**What it lists, exactly.** The tree `licences:check` judges: every package `dependencies` reach in
+`package-lock.json`, and nothing else. `npm run sbom` refuses to write a document that lists a
+package outside that tree, misses one inside it, or has a component without a package URL
+(`scripts/sbom/bom.ts`, `bomFindings`). Development tools (the test runner, the linter, the
+release tooling) are not in it.
+
+**What it does not list.** The runtime image holds more than the application's tree, and the SBOM
+does not describe the image:
+
+- the image is built with one `npm ci` and keeps every development dependency (the Prisma CLI,
+  which `install` and `upgrade` apply migrations with, TypeScript, tsx and the rest; see the
+  `Dockerfile`);
+- the operating system's packages of `node:24-bookworm-slim`, and the renderer's Typst and fonts.
+
+An SBOM of the image, from the image, would cover both. It is not made today: see the decisions
+below.
+
+## The image's signature
+
+On a release tag, after the image is pushed, the `sign_image` job (`scripts/release/sign.ts`)
+signs the image's **digest** with cosign and attaches the release's `sbom.cdx.json` to it as a
+signed CycloneDX attestation. The signature and the attestation are stored in the registry beside
+the image. Until the two variables below exist, the job says the image is not signed and passes;
+once they exist, a signature that cannot be made fails it. With `cosign.pub` committed, the job
+verifies both before it ends.
+
+### For the owner: the key pair, once
+
+The key is made on your machine and never passes through the repository, a merge request, a
+chat or a CI log. Nobody else creates, sees or stores it.
+
+1. Install cosign 2.6.5 from its release page,
+   <https://github.com/sigstore/cosign/releases/tag/v2.6.5>, and check the binary against
+   `cosign_checksums.txt` there (`sha256sum -c`).
+2. In an empty directory outside any repository:
+
+   ```bash
+   cosign generate-key-pair
+   ```
+
+   It asks for a password twice. Choose a long one: it is the second half of the key. It writes
+   `cosign.key` (the private half, encrypted with that password) and `cosign.pub` (the public
+   half). Do not use `cosign generate-key-pair gitlab://…`: it creates the CI variables itself,
+   neither protected nor masked, so every pipeline, a merge request's included, could read them.
+
+3. In GitLab, project **Settings → CI/CD → Variables**, add two variables:
+
+   | Key                  | Type     | Value                                      | Protect | Mask        |
+   | -------------------- | -------- | ------------------------------------------ | ------- | ----------- |
+   | `COSIGN_PRIVATE_KEY` | File     | the whole of `cosign.key`, BEGIN/END lines | yes     | no (\*)     |
+   | `COSIGN_PASSWORD`    | Variable | the password from step 2                   | yes     | yes, hidden |
+
+   (\*) GitLab masks single-line values only; the key is several lines, and is encrypted. A
+   `Variable` holding the key's text works too: the job uses a file path or the PEM text, whichever
+   it is given.
+
+4. Make sure the release tags are protected (**Settings → Repository → Protected tags**, `v*`,
+   Maintainers). A protected variable reaches a pipeline of a protected ref only; on an unprotected
+   tag the job finds no key and passes unsigned.
+5. Commit `cosign.pub` at the repository's root, in a merge request of its own. It is public by
+   design: it is how everyone checks a signature, and the job verifies with it.
+6. Keep `cosign.key` and the password in your password manager, then delete the working copies.
+   A lost key is replaced by a new pair (steps 2 to 5); a release signed before is checked with
+   the public key it was signed with, so keep each retired `cosign.pub` (for example as
+   `cosign-<year>.pub`) when you replace it.
+
+### For anyone: checking a release's image
+
+The digest of a release's image is on its GitLab release page (the "Container image" link). With
+cosign 2.6.5 or newer, and the `cosign.pub` of that release's tag:
+
+```bash
+IMAGE=<registry>/<project>@sha256:<digest>
+
+# Signed by the key whose public half is cosign.pub:
+cosign verify --key cosign.pub --insecure-ignore-tlog=true "$IMAGE"
+
+# Its SBOM, signed by the same key, as the predicate of a CycloneDX attestation:
+cosign verify-attestation --key cosign.pub --insecure-ignore-tlog=true --type cyclonedx "$IMAGE" \
+  | jq -r .payload | base64 -d | jq .predicate
+```
+
+`--insecure-ignore-tlog=true` is there because nothing is written to the public transparency log
+(below); the check is that the holder of the private key signed this digest. The predicate has the
+same content as the release's `sbom.cdx.json` asset.
+
+## Decisions, and what they rest on
+
+**The generator is CycloneDX's own `@cyclonedx/cyclonedx-npm`**, version 6.0.1 (published
+2026-08-11), Apache-2.0, pinned with its whole tree in `scripts/sbom/tool/package-lock.json`.
+
+- **`npm sbom` was measured and refused.** npm ships it since v10 and it writes CycloneDX
+  ([docs](https://docs.npmjs.com/cli/v11/commands/npm-sbom)). On this lockfile, with
+  `--omit dev`, it listed 251 of the 302 shipped packages: it leaves out every package a production
+  dependency and a development one both reach. `dotenv`, a direct dependency that `prisma`'s
+  configuration loader also uses, was missing; so were `ajv`, `yaml` and `semver`. An SBOM that
+  omits shipped packages is worse than none.
+- **The CycloneDX generator lists every shipped package** (302 of 302). Asked for the tree
+  without `dev` from the lockfile, it also lists the Prisma CLI and what it pulls in, because npm
+  installs that development package as a peer of `@prisma/client`, and it marks each of those
+  `cdx:npm:package:development`. `npm run sbom` takes the marked ones out, which leaves exactly the
+  `licences:check` tree. It validates the document against the CycloneDX schema itself, and
+  `npm run sbom` refuses a run whose output does not say it did (the tool skips the validation
+  silently when its validator is missing)
+  ([README](https://github.com/CycloneDX/cyclonedx-node-npm)).
+- **Not a dependency of the project.** Added to `devDependencies`, it brings 103 packages into the
+  root lockfile, among them an optional native XML validator whose install script builds or
+  downloads a binary in every `npm ci` of every test job. In a lockfile of its own it costs nothing
+  until `npm run sbom` runs, and it is installed with `--ignore-scripts` (the JSON validator needs
+  none). Its 176 packages are permissive by the rules `licences:check` holds a shipped package to
+  (`test/unit/sbom.test.ts`).
+- **The file name** follows the CycloneDX convention for JSON documents, `*.cdx.json`
+  ([specification overview](https://cyclonedx.org/specification/overview/)). CycloneDX 1.6 is the
+  newest version the pinned generator writes.
+
+**The SBOM is of the package tree, not of the image.** An image SBOM needs a scanner that reads
+the image (syft is the usual one), which is a tool image or binary of its own pulled onto the
+runner, and the runner is short of disk. The package tree is what this repository decides, what
+`licences:check` already governs, and what changes from release to release; the base image's
+packages are its publisher's. Recorded as a gap, not settled: the image carries the development
+tree, and a buyer's questionnaire about the image would rightly ask about it.
+
+**A key pair, not keyless signing.** Keyless signing swaps the job's OIDC token for a short-lived
+certificate from Sigstore's Fulcio, which issues one only for an OIDC issuer it trusts. The public
+instance trusts GitLab.com, and GitLab documents keyless signing for GitLab.com only; a
+self-managed GitLab needs a self-hosted Sigstore (Fulcio and Rekor) of its own
+([GitLab](https://docs.gitlab.com/ci/yaml/signing_examples/)). This GitLab is self-managed, so the
+honest choice is a key pair: the private half a protected CI variable, the public half in the
+repository, as the triage of #1224 proposed. The variables are created by hand because cosign's own
+`gitlab://` provider writes them unprotected and unmasked (`pkg/cosign/git/gitlab/gitlab.go` at
+v2.6.5).
+
+**Nothing in the public transparency log** (`--tlog-upload=false`). With a key pair, the key is
+the root of trust; the log would add a public timestamp of each signature. It would also make the
+job depend on a service outside this GitLab, from a runner whose internet access has failed
+before (#1306), and publish each release's digest. Left for the owner to reverse: removing the
+flag uploads, and the verifier then drops `--insecure-ignore-tlog=true`.
+
+**cosign 2.6.5, not 3.x.** cosign 3 turns on by default the protobuf bundle format, service URLs
+fetched from Sigstore's TUF repository, and signatures stored as OCI 1.1 referring artifacts
+([changelog](https://github.com/sigstore/cosign/blob/main/CHANGELOG.md)). The first needs the
+network the key pair avoids, and the last needs a registry that serves the referrers API, which
+this GitLab registry is not known to. 2.6.x stores the signature and the attestation as tags beside
+the image, which every OCI registry accepts, and still receives security fixes (2.6.5 carries
+GHSA-fx35-mq7g-6g98). cosign 3.1 verifies what 2.6 signs. It is pinned in `ci/sign.Dockerfile`,
+downloaded once by `ci_images` and checked against the release's sha256; the image shares its base
+with the Docker-driving jobs' image, so the runner adds cosign's layer (about 140 MB) and nothing
+pulls it again.
+
+**Not a step of `npm run gate`.** The gate needs no network, and the first `npm run sbom` installs
+the generator from the registry. The suite tests everything but the generator's run
+(`test/unit/sbom.test.ts`); the `sbom` job runs it on a merge request that changes the
+dependencies, and the release job before every tag.

@@ -1,0 +1,306 @@
+import { prisma } from "../../database/prisma.js";
+import { ensureImplicitUnit } from "../catalog/product-unit.repository.js";
+import { whereForOrg } from "../../services/authz/scope.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+
+const cartInclude = {
+  // Tie-broken by id: a cart MERGE writes several lines in one transaction, and
+  // `now()` is the transaction timestamp, so `createdAt` alone leaves their
+  // order to Postgres (#809).
+  lines: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  // Application ORDER is part of the answer once a cart may hold several codes
+  // (M29 T29.12), so it is sorted here rather than left to row order.
+  coupons: { orderBy: [{ appliedAt: "asc" }, { couponId: "asc" }] },
+} satisfies Prisma.CartInclude;
+
+export type CartWithLines = Prisma.CartGetPayload<{ include: typeof cartInclude }>;
+
+/**
+ * A guest cart by its cookie token, in ONE organisation (#1106).
+ *
+ * The token is the credential for the cart, and the organisation is the
+ * storefront asking. A token minted on one shop's storefront is not a cart on
+ * another's, so a mismatch reads as no cart at all.
+ */
+export function findCartByToken(
+  token: string,
+  organizationId: string,
+): Promise<CartWithLines | null> {
+  return prisma.cart.findFirst({
+    where: { token, ...whereForOrg("own_org", organizationId) },
+    include: cartInclude,
+  });
+}
+
+export interface ProductEntryRow {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  deletedAt: Date | null;
+  data: unknown;
+}
+
+/** Loads the catalog entries backing a set of cart lines (price/availability/status). */
+export function findProductEntriesByIds(ids: string[]): Promise<ProductEntryRow[]> {
+  if (ids.length === 0) return Promise.resolve([]);
+  return prisma.entry.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, title: true, slug: true, status: true, deletedAt: true, data: true },
+  });
+}
+
+/**
+ * The same rows, only those belonging to ONE organisation — for a product id
+ * that arrives in a request rather than from a row the system wrote (#1115).
+ *
+ * The order desk resolved the ids an operator typed through the unscoped read
+ * above, whose exemption is about a CART: "the cart's organisation is what
+ * bounds which products could get in there, applied where the line is added".
+ * The desk is a second place lines are added, and it applied nothing — an
+ * operator in A put B's unique piece on A's draft and B's unit went to
+ * `reserved`. `own_org` in the ORDER's organisation, not the operator's reach:
+ * an operator who reaches every organisation still sells one organisation's
+ * stock on that organisation's order.
+ */
+export function findProductEntriesByIdsInOrganization(
+  ids: string[],
+  organizationId: string,
+): Promise<ProductEntryRow[]> {
+  if (ids.length === 0) return Promise.resolve([]);
+  return prisma.entry.findMany({
+    where: { id: { in: ids }, ...whereForOrg("own_org", organizationId) },
+    select: { id: true, title: true, slug: true, status: true, deletedAt: true, data: true },
+  });
+}
+
+/**
+ * Outgoing reference edges for a set of products (used to resolve each line's
+ * collection/brand membership for coupon SCOPE rules). A product's edges point
+ * at its brand and collection entries alike.
+ */
+export function findOutgoingReferences(
+  fromIds: string[],
+): Promise<{ fromEntryId: string; toEntryId: string }[]> {
+  if (fromIds.length === 0) return Promise.resolve([]);
+  return prisma.entryReference.findMany({
+    where: { fromEntryId: { in: fromIds } },
+    select: { fromEntryId: true, toEntryId: true },
+  });
+}
+
+/** A person's cart in ONE organisation: one each, per `(userId, organizationId)` (#1106). */
+export function findCartByUserId(
+  userId: string,
+  organizationId: string,
+): Promise<CartWithLines | null> {
+  return prisma.cart.findUnique({
+    where: { userId_organizationId: { userId, organizationId } },
+    include: cartInclude,
+  });
+}
+
+export function findCartById(id: string): Promise<CartWithLines | null> {
+  return prisma.cart.findUnique({ where: { id }, include: cartInclude });
+}
+
+/**
+ * A new guest cart in the storefront's organisation (#1106).
+ *
+ * The organisation is the caller's to name, and there is no default: until
+ * #1106 all three writers here stamped `ROOT_ORGANIZATION_ID`, because a public
+ * request had no organisation to give them. `resolveCartForRequest` passes
+ * root when the request sent no storefront key, which is today's behaviour.
+ */
+export function createGuestCart(token: string, organizationId: string): Promise<CartWithLines> {
+  return prisma.cart.create({ data: { token, organizationId }, include: cartInclude });
+}
+
+export function createUserCart(userId: string, organizationId: string): Promise<CartWithLines> {
+  return prisma.cart.create({ data: { userId, organizationId }, include: cartInclude });
+}
+
+/**
+ * Adds a line. A cart holds one line per unit (`cart_lines_one_line_per_unit`),
+ * so a second add of the same unit throws Prisma `P2002` — the service maps
+ * that to a 409.
+ *
+ * The line records WHICH UNIT is in the basket (M38 T38.1d): the variant the
+ * caller names (M79 T79.5), or the product's own unit, minted if this is the
+ * first thing that has needed it. It is recorded beside the product rather
+ * than instead of it.
+ */
+export function addCartLine(
+  cartId: string,
+  productEntryId: string,
+  unitPriceCents: number,
+  /** The variant the line is for (M79 T79.5); left out, the product's own unit. */
+  productUnitId?: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const unitId = productUnitId ?? (await ensureImplicitUnit(productEntryId, tx)).id;
+    return tx.cartLine.create({
+      data: { cartId, productEntryId, productUnitId: unitId, unitPriceCents },
+    });
+  });
+}
+
+/**
+ * Removes a product from a cart, scoped to the cart: the line for one unit of
+ * it where one is named, and otherwise every line of the product. A product
+ * without variants has one line either way. Returns how many rows went.
+ */
+export async function removeCartLine(
+  cartId: string,
+  productEntryId: string,
+  productUnitId?: string | null,
+): Promise<number> {
+  const { count } = await prisma.cartLine.deleteMany({
+    where: { cartId, productEntryId, ...(productUnitId ? { productUnitId } : {}) },
+  });
+  return count;
+}
+
+/**
+ * Re-snapshots a line's price. The cart re-resolves prices on every read
+ * (T29.12), so the stored number follows the live one — otherwise the "prices
+ * changed" notice would fire again on the very next read.
+ */
+export async function updateCartLinePrice(
+  cartId: string,
+  productEntryId: string,
+  unitPriceMinor: number,
+  productUnitId?: string | null,
+): Promise<void> {
+  await prisma.cartLine.updateMany({
+    where: { cartId, productEntryId, ...(productUnitId ? { productUnitId } : {}) },
+    data: { unitPriceCents: unitPriceMinor },
+  });
+}
+
+export interface UpdateCartFlagsInput {
+  giftPackaging?: boolean;
+  note?: string | null;
+}
+
+/** Sets cart-level attributes (gift flag / note). */
+export function updateCartFlags(
+  cartId: string,
+  input: UpdateCartFlagsInput,
+): Promise<CartWithLines> {
+  return prisma.cart.update({
+    where: { id: cartId },
+    data: {
+      ...(input.giftPackaging !== undefined ? { giftPackaging: input.giftPackaging } : {}),
+      ...(input.note !== undefined ? { note: input.note } : {}),
+    },
+    include: cartInclude,
+  });
+}
+
+// --- coupons ---------------------------------------------------------------
+
+/** Attaches a code. The `(cartId, couponId)` unique makes a re-apply a P2002. */
+export function addCartCoupon(
+  cartId: string,
+  couponId: string,
+  /**
+   * The rulebook version in force at this instant (M55 T55.4b AC1). Recorded
+   * here rather than looked up at evaluation time, because "in force" is a fact
+   * about WHEN the code was applied and there is no way to recover it later.
+   */
+  rulebookVersionId: string | null = null,
+): Promise<{ id: string }> {
+  return prisma.cartCoupon.create({
+    data: { cartId, couponId, rulebookVersionId },
+    select: { id: true },
+  });
+}
+
+/** Detaches one code, or (with no id) every code on the cart. */
+export async function removeCartCoupons(cartId: string, couponId?: string): Promise<number> {
+  const { count } = await prisma.cartCoupon.deleteMany({
+    where: { cartId, ...(couponId ? { couponId } : {}) },
+  });
+  return count;
+}
+
+/**
+ * Merges a guest cart (by token) into a user's cart, transactionally: the user
+ * cart is created if absent, guest lines are moved in **deduped by
+ * productEntryId** (a piece already in the user cart is dropped), the guest's
+ * gift/note/coupon fill any the user cart hasn't set, and the guest cart is
+ * deleted (its remaining lines cascade away). Idempotent when there's no guest
+ * cart. Returns the resulting user cart.
+ */
+export function mergeGuestIntoUser(
+  guestToken: string,
+  userId: string,
+  organizationId: string,
+): Promise<CartWithLines> {
+  return prisma.$transaction(async (tx) => {
+    let userCart = await tx.cart.findUnique({
+      where: { userId_organizationId: { userId, organizationId } },
+      include: cartInclude,
+    });
+    userCart ??= await tx.cart.create({ data: { userId, organizationId }, include: cartInclude });
+
+    // Only a guest cart from the SAME storefront merges (#1106). Another shop's
+    // basket is not this person's basket here, and its lines are not products
+    // this storefront sells.
+    const guest = await tx.cart.findFirst({
+      where: { token: guestToken, ...whereForOrg("own_org", organizationId) },
+      include: cartInclude,
+    });
+    if (!guest) return userCart;
+
+    const existing = new Set(userCart.lines.map((l) => l.productEntryId));
+    for (const line of guest.lines) {
+      if (!existing.has(line.productEntryId)) {
+        await tx.cartLine.create({
+          data: {
+            cartId: userCart.id,
+            productEntryId: line.productEntryId,
+            // The guest line already resolved a unit; carry it rather than
+            // resolving again, so a merge cannot land on a different one.
+            productUnitId: line.productUnitId,
+            quantity: line.quantity,
+            unitPriceCents: line.unitPriceCents,
+          },
+        });
+      }
+    }
+
+    const carry: UpdateCartFlagsInput = {};
+    if (guest.giftPackaging && !userCart.giftPackaging) carry.giftPackaging = true;
+    if (guest.note && !userCart.note) carry.note = guest.note;
+    if (Object.keys(carry).length > 0) {
+      await tx.cart.update({ where: { id: userCart.id }, data: carry });
+    }
+
+    // Codes the guest had come along, keeping their application order and
+    // skipping any the user cart already carries. The per-cart LIMIT is not
+    // enforced here — it is a read-time rule, and a merge that silently threw
+    // away a code the customer had typed would be worse than a cart that
+    // reports one code too many on its next read.
+    const held = new Set(userCart.coupons.map((row) => row.couponId));
+    for (const row of guest.coupons) {
+      if (held.has(row.couponId)) continue;
+      await tx.cartCoupon.create({
+        data: { cartId: userCart.id, couponId: row.couponId, appliedAt: row.appliedAt },
+      });
+      held.add(row.couponId);
+    }
+
+    // Carry the guest's live holds onto the user cart before the guest cart is
+    // deleted (otherwise the FK's SET NULL would orphan them).
+    await tx.reservation.updateMany({
+      where: { cartId: guest.id, status: "ACTIVE" },
+      data: { cartId: userCart.id },
+    });
+
+    await tx.cart.delete({ where: { id: guest.id } });
+
+    return tx.cart.findUniqueOrThrow({ where: { id: userCart.id }, include: cartInclude });
+  });
+}

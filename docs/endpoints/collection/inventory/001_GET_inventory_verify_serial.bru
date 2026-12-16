@@ -1,0 +1,20 @@
+meta {
+  name: Verify a serial
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/inventory/verify/:serial
+  body: none
+  auth: none
+}
+
+params:path {
+  serial: replace-me-serial
+}
+
+docs {
+  GET /inventory/verify/{serial}
+  Tier: public-unauthenticated · Auth: public
+}

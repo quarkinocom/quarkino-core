@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/wallets/{id}/summary",
+  "tier": 4,
+  "p50": 9,
+  "p90": 12,
+  "p95": 13,
+  "p99": 14,
+  "mean": 9.74,
+  "rps": 976.5,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "248c829d",
+  "date": "2026-10-10T21:11:38.599Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "development",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": false,
+    "dataset": {
+      "user": 209,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "over 40 walletLedgerEntry rows; 10 connections; as admin"
+}

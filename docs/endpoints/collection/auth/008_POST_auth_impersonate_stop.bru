@@ -1,0 +1,24 @@
+meta {
+  name: End a support session and return the operator to their own
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/auth/impersonate/stop
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /auth/impersonate/stop
+  Tier: authenticated-write · Auth: user
+}

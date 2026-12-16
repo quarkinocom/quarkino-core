@@ -1,0 +1,28 @@
+meta {
+  name: Reorder a content type's fields
+  type: http
+  seq: 31
+}
+
+patch {
+  url: {{baseUrl}}/admin/content-types/:id/fields/reorder
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/content-types/{id}/fields/reorder
+  Tier: authenticated-write · Auth: admin
+}

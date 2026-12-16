@@ -1,0 +1,25 @@
+meta {
+  name: One top-up (deposit) of one of the customer's wallets
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/me/wallets/:id/deposits/:depositId
+  body: none
+  auth: none
+}
+
+params:path {
+  depositId: replace-me-depositId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/wallets/{id}/deposits/{depositId}
+  Tier: authenticated-read · Auth: user
+}

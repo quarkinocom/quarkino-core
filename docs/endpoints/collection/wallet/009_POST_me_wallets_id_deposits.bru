@@ -1,0 +1,28 @@
+meta {
+  name: Start a top-up (deposit) for one of the customer's wallets
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/me/wallets/:id/deposits
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/wallets/{id}/deposits
+  Tier: authenticated-write · Auth: user
+}

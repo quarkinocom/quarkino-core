@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/wallet/deposits/",
+  "tier": 4,
+  "p50": 18,
+  "p90": 21,
+  "p95": 24,
+  "p99": 27,
+  "mean": 18.7,
+  "rps": 520.1,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "2504c042",
+  "date": "2026-10-12T15:55:43.828Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "development",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": false,
+    "dataset": {
+      "user": 208,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "every wallet's deposits, the first page of twenty, with the payments of the page and its owners each read once; over 60 walletDeposit rows; 10 connections; as admin"
+}

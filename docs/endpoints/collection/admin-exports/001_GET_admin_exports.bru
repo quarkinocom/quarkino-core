@@ -1,0 +1,20 @@
+meta {
+  name: The exports this administrator may run
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/exports/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/exports/
+  Tier: authenticated-read · Auth: admin
+}

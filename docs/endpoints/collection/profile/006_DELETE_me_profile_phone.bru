@@ -1,0 +1,20 @@
+meta {
+  name: Cancel a pending phone change
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/me/profile/phone
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  DELETE /me/profile/phone
+  Tier: authenticated-write · Auth: user
+}

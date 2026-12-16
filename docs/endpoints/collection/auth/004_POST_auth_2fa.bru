@@ -1,0 +1,20 @@
+meta {
+  name: Complete a two-step login by redeeming a 2FA challenge
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/2fa
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /auth/2fa
+  Tier: public-unauthenticated · Auth: public
+}

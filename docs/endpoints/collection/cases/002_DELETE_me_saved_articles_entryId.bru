@@ -1,0 +1,24 @@
+meta {
+  name: Remove a saved article
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/me/saved-articles/:entryId
+  body: none
+  auth: none
+}
+
+params:path {
+  entryId: replace-me-entryId
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  DELETE /me/saved-articles/{entryId}
+  Tier: authenticated-write · Auth: user
+}

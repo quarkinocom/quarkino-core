@@ -1,0 +1,20 @@
+meta {
+  name: The admin's dashboard: layout with each widget's resolved data
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/dashboard/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/dashboard/
+  Tier: authenticated-read · Auth: admin
+}

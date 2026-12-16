@@ -1,0 +1,25 @@
+meta {
+  name: Detach a field from a content type
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/admin/content-types/:id/fields/:fieldId
+  body: none
+  auth: none
+}
+
+params:path {
+  fieldId: replace-me-fieldId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/content-types/{id}/fields/{fieldId}
+  Tier: authenticated-write · Auth: admin
+}

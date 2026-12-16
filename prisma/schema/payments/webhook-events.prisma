@@ -1,0 +1,13 @@
+// ---------------------------------------------------------------------
+// WebhookEvent (M6) — records processed Stripe event ids so a replay /
+// re-delivery is a clean no-op (belt-and-suspenders alongside the order-state
+// guard in the webhook handler).
+// ---------------------------------------------------------------------
+
+model WebhookEvent {
+  id        String   @id // the Stripe event id (evt_...)
+  type      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("webhook_events")
+}

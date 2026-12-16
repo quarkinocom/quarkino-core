@@ -1,0 +1,20 @@
+{
+  "id": "GET /me/inbox",
+  "tier": 2,
+  "p50": 30,
+  "p90": 45,
+  "p95": 60,
+  "p99": 74,
+  "mean": 32.07,
+  "rps": 306.7,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "b0e04e14",
+  "date": "2026-09-09T14:29:17.007Z",
+  "seedProfile": "default"
+}

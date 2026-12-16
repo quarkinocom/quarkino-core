@@ -1,0 +1,20 @@
+meta {
+  name: Rotate the session using the refresh cookie
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /auth/refresh
+  Tier: public-unauthenticated · Auth: public
+}

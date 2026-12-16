@@ -1,0 +1,64 @@
+import {
+  contentByStatus,
+  recentPublished,
+} from "../../../repositories/dashboard/dashboard-ops.repository.js";
+import { defineDashboardWidget } from "./define.js";
+import type { DashboardWidgetDefinition } from "./types.js";
+
+const RECENT_LIMIT = 8;
+
+/**
+ * Content widgets (M19 T19.6) — the editorial overview. Both require
+ * `content:manage`. "Scheduled" is derived from a future scheduledPublishAt
+ * (there is no SCHEDULED status).
+ */
+export const contentWidgets: DashboardWidgetDefinition[] = [
+  defineDashboardWidget({
+    key: "content.by_status",
+    title: "Content by status",
+    description: "Draft, published, scheduled, and archived entry counts.",
+    icon: "file-text",
+    category: "content",
+    capability: "content:manage",
+    kind: "list",
+    sizes: ["S", "M"],
+    configurable: false,
+    cacheTtlSeconds: 120,
+    resolve: async (ctx) => {
+      const c = await contentByStatus(ctx.now, ctx.admin.organizationId);
+      return {
+        kind: "list",
+        items: [
+          { label: "Draft", value: c.draft },
+          { label: "Published", value: c.published },
+          { label: "Scheduled", value: c.scheduled },
+          { label: "Archived", value: c.archived },
+        ],
+      };
+    },
+  }),
+
+  defineDashboardWidget({
+    key: "content.recent_published",
+    title: "Recently published",
+    description: "The most recently published entries.",
+    icon: "check-circle",
+    category: "content",
+    capability: "content:manage",
+    kind: "list",
+    sizes: ["M", "L"],
+    configurable: false,
+    cacheTtlSeconds: 120,
+    resolve: async (ctx) => {
+      const rows = await recentPublished(RECENT_LIMIT, ctx.admin.organizationId);
+      return {
+        kind: "list",
+        items: rows.map((r) => ({
+          title: r.title,
+          type: r.type,
+          publishedAt: r.publishedAt ? r.publishedAt.toISOString() : null,
+        })),
+      };
+    },
+  }),
+];

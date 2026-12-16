@@ -1,0 +1,259 @@
+# Create and correct an account
+
+An operator opens an account for somebody who did not open it themselves, and repairs what is wrong
+in one that exists: a name, a phone, an answer to a profile field, the email it is reached by, an
+outside identity, an address. Every one of these is an act on somebody else's way into their own
+account, so most of the journeys are about who is told and what stays in force.
+
+## Who, and what must be true first
+
+- `users.create` for a new account; `users.edit` for the name, phone, answers, email and identities;
+  `users.destroy` for an address.
+- The setting `auth_required_identifiers` says whether an account must have an email, a phone, both, or
+  one of them.
+- For the phone and the email of an account with a role, and for its outside identities: rank, unless
+  it is the operator's own account. A customer's are anybody's with `users.edit`.
+- The profile fields shown to operators (surface `operator`, or no surface named) are declared in
+  [profile-fields.md](profile-fields.md).
+- A notification channel that can reach the person, or the mails below go nowhere.
+
+## The map
+
+```mermaid
+flowchart TD
+  N["POST /admin/users/"] -->|201| ACC["Account, customer, no session"]
+  N -->|"422 identifier missing, 409 taken"| N
+  ACC --> P["PATCH /admin/users/{id}: name, phone, language, consent, answers"]
+  ACC --> E["PATCH /admin/users/{id}/email"]
+  ACC --> I["DELETE /admin/users/{id}/identities/{provider}"]
+  ACC --> A["DELETE /admin/users/{id}/addresses/{addressId}"]
+  P -->|"required field unanswered"| RF["422: nothing can be saved until it is answered"]
+  P -->|"phone set"| LIVE["The number is a way in at once, and nobody is told"]
+  E --> OLD["Notice to the old address"] --> MOVED["The new address is the account's at once"]
+  MOVED -->|"not vouched"| LINK["Verification link to the new address"]
+  I -->|"only way in"| STOP["409 identity.last_identifier"]
+```
+
+## Journeys
+
+### J1. An operator opens an account for a person at the counter
+
+**Where they are.** `people.users`, "New account": email, names, phone, language, consent, "I know that
+this email is theirs".
+
+1. They fill what they have → `POST /admin/users/` with `email`, `firstName`, `lastName`, `phone` (in
+   international form), `locale`, `marketingConsent`, `emailVerified` → 201 and the whole detail. The
+   email is trimmed and lower-cased.
+2. The panel opens the new person (the detail of
+   [find-and-open-a-person.md](find-and-open-a-person.md)).
+3. The person, elsewhere, gets a welcome message and, where the email was not vouched for, a link to
+   prove it. They sign in by a code; there is no password to hand over.
+
+**Result.** An active customer account with its wallets, no session, no accepted documents and no
+answers to profile fields.
+
+**If, and else.**
+
+| What is different                         | The answer                                                                              | What the person sees                      | What next                                                       |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| The instance requires an email or a phone | 422 `account.email_required` / `account.phone_required`, under the field                | The message by the input                  | Fill it                                                         |
+| Neither was given                         | 422 `account.identifier_required`                                                       | The same                                  | One of the two                                                  |
+| The email belongs to somebody             | 409 `account.email_in_use`                                                              | "Somebody has it", and here it may say so | Search for it and open that person                              |
+| The phone belongs to somebody             | 409 `account.phone_in_use`                                                              | The same                                  | The same; perhaps a merge                                       |
+| `role: "ADMIN"` in the body               | 400 naming `role`                                                                       | —                                         | Create first, then [roles-of-a-person.md](roles-of-a-person.md) |
+| A phone typed as `0912…`                  | 400 naming `phone`                                                                      | The form must ask for the country code    | Let the input add it                                            |
+| A language that is not enabled            | 201, stored                                                                             | The person's mail comes in a fallback     | **Found** below                                                 |
+| No language chosen                        | 201, stored as `en` whatever the instance's default                                     | An English welcome on a Persian instance  | Send the instance's default from the panel                      |
+| A second click                            | The second is 409 by the email or the phone                                             | An error after a success                  | Disable the button; on 409 look the address up and open it      |
+| The network dies after the call           | The account exists                                                                      | An unknown outcome                        | Press again: the 409 is the proof                               |
+| Required profile fields exist             | 201, they are not asked for                                                             | —                                         | They will stop the **next** edit (J2)                           |
+| The wallet could not be made              | 201: the failure is logged and the account stands [src/services/auth/account-points.ts] | Nothing                                   | The wallet is opened later, by the panel or at the next use     |
+
+**What else changes.** Audit `user.create` with whether the email was vouched for; a field-history
+entry; wallets in the default currencies; `account.welcome` to the contact address, once per account;
+`account.email_verify` to an unproved email. The registration event of a person who registers
+themselves is **not** emitted, so whatever an outside integration does on registration does not happen.
+
+**Order and time.** Welcome and verification are queued before the answer, so a mail may arrive before
+the panel has drawn the page. Two operators creating one person at the same moment: the unique index
+decides, the loser reads 409.
+
+**Can it be taken back.** Only by an erasure
+([close-reopen-and-erase-an-account.md](close-reopen-and-erase-an-account.md)). The welcome stays sent.
+
+### J2. An operator corrects a name, a phone, a language or an answer
+
+**Where they are.** The person's page, "Edit".
+
+1. The panel reads which questions it may show from
+   [`GET /admin/field-metadata/profile`](../../endpoints/scenarios/admin-field-metadata/GET_admin_field-metadata_profile.md), and draws them
+   under the fixed fields. It cannot prefill the answers: the detail does not carry them.
+2. They change what is wrong → `PATCH /admin/users/{id}` with only the changed keys:
+   `firstName`, `lastName`, `phone`, `preferredLocale`, `marketingConsent`, `metadata` → 200 and the
+   detail. A key left out is left alone, `null` clears.
+3. Answers inside `metadata` are merged into the stored ones, one level deep, and validated as the
+   person's own edit would be, on the operator's surface and with the **person's** roles.
+
+**Result.** The record says what was typed. A changed phone is in force from this moment: it is what
+sign-in by phone compares with, and no code was sent to it.
+
+**If, and else.**
+
+| What is different                                                | The answer                                                                                                                         | What the operator sees                                    | What next                                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| An `email` in the body                                           | 400 naming it                                                                                                                      | —                                                         | J3                                                                                            |
+| An empty form sent                                               | 400: at least one key                                                                                                              | —                                                         | Do not send                                                                                   |
+| The account holds a role at or above theirs, and the phone moves | 403 `role.cannot_act_on_role_at_or_above_your_level`, nothing written, the name included                                           | The whole save refused                                    | Send the name without the phone                                                               |
+| The same phone sent back with a senior's corrected name          | 200: an unchanged number compares no rank                                                                                          | Saved                                                     | —                                                                                             |
+| The number is somebody else's                                    | 409 `account.phone_in_use`                                                                                                         | By the phone                                              | Find the holder                                                                               |
+| A unique answer (a national id) is somebody else's               | 409 `profile_field.value_taken`; from the index itself, in a race, 409 `account.phone_in_use`                                      | In the race, a message about a phone that was not touched | **Found** below                                                                               |
+| The person never answered a required field                       | 422 `validation.failed`, `details.fields` names it, whatever was edited                                                            | A spelling correction refused over another question       | Answer for them in the same save; where the operator does not know the answer, a **dead end** |
+| An answer to a field not asked of this person                    | 422 `profile_field.not_asked` on it                                                                                                | —                                                         | The panel showed a field it should not have                                                   |
+| A field whose type's module is off                               | 422 `field.type_unavailable`                                                                                                       | —                                                         | Leave it alone: an untouched one is skipped                                                   |
+| The phone is cleared and the instance requires it                | 422 `account.phone_required`; 422 `account.identifier_required` where it was the last identifier and no outside identity is linked | By the phone                                              | Set another instead                                                                           |
+| Erased meanwhile                                                 | 404 `user.not_found`                                                                                                               | —                                                         | Leave the page                                                                                |
+| A language nobody enabled                                        | 200, stored                                                                                                                        | —                                                         | **Found** below                                                                               |
+
+**What else changes.** Audit `user.update` with the person and the operator, and without what changed;
+the field history beside the record has it, as far as it records values. **The person is told
+nothing**, not even that their number moved, and the activity feed they can read does not list it.
+Sessions stay. A pending phone change of their own stays pending and, confirmed later, overwrites the
+operator's number.
+
+**Order and time.** Read-then-write on the whole answers bag: an operator and the person saving
+different answers in the same moment lose one of the two. The fixed columns are written one by one, so
+different fields do not collide.
+
+**Can it be taken back.** By hand, or with the history's restore where the value was recorded
+(`03-governance`). A number that let somebody in has already done so.
+
+### J3. An operator moves the email of somebody who mistyped it
+
+**Where they are.** The person on the phone, the page open, "Change email".
+
+1. They type the right address, perhaps tick "I know that it is theirs" → `PATCH /admin/users/{id}/email`
+   `{ email, markVerified }` → 200 and the detail.
+2. The old address gets `account.email_changed_by_support` with the new address and the time.
+3. Not ticked: the new one gets a verification link, and the account shows "not verified".
+4. The person signs in with the new address. Their sessions were never interrupted.
+
+**Result.** The account answers to the new address **at once**, proved or not: a sign-in code asked for
+there opens it. There is no pending state, unlike the person's own change
+([my-profile.md](my-profile.md)).
+
+**If, and else.**
+
+| What is different                                | The answer                                                                 | What the operator sees | What next                                                  |
+| ------------------------------------------------ | -------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------- |
+| The same address, not ticked                     | 200, nothing done, nobody told                                             | No change              | —                                                          |
+| The same address, ticked                         | 200, proved; the notice of a "change" goes out, to the same address        | Verified               | —                                                          |
+| Somebody has it                                  | 409 `account.email_in_use`                                                 | By the field           | Find them, or merge                                        |
+| Somebody takes it in the same second             | 409, and the old address **was already told** that it moved                | Refused                | The person holds a notice of something that did not happen |
+| `email: null` on an instance that requires one   | 422 `account.email_required`                                               | By the field           | —                                                          |
+| `email: null` and no phone                       | 422, the last identifier is never removed                                  | —                      | Set the phone first                                        |
+| A peer or a senior                               | 403 rank; nobody told, nothing moved                                       | —                      | Somebody above                                             |
+| More than thirty in an hour                      | 429                                                                        | —                      | Wait                                                       |
+| The account had no email                         | 200; the notice goes to the phone, if it can                               | —                      | —                                                          |
+| The person has an email change of their own open | 200; theirs stays open, and its link still moves the account when followed | —                      | Tell them                                                  |
+
+**What else changes.** Audit `user.email_change` with both addresses and the tick; the person's
+activity shows "email changed"; password-reset mail goes to the new address from now on.
+
+**Order and time.** Notice, then write, then link, then audit. A repeat after a lost answer is the
+no-op of the first row (not ticked), or a second notice (ticked).
+
+**Can it be taken back.** Move it back: a second notice to the address that now is old.
+
+### J4. An operator unlinks an outside identity
+
+**Where they are.** The person's identities: a messenger, a social sign-in.
+
+1. "Unlink" → `DELETE /admin/users/{id}/identities/{provider}` → 200 and the ones that remain.
+
+**Result.** That way in is closed. Sessions opened through it stay open; end them in
+[sessions-and-activity.md](sessions-and-activity.md).
+
+**If, and else.**
+
+| What is different                         | The answer                     | What the operator sees    | What next                                       |
+| ----------------------------------------- | ------------------------------ | ------------------------- | ----------------------------------------------- |
+| Not linked, or no such account            | 404 `identity.not_linked`      | —                         | Read again                                      |
+| No email, no phone, and no other identity | 409 `identity.last_identifier` | "It is their only way in" | Add an email or a phone first                   |
+| A peer or a senior                        | 403 rank                       | —                         | —                                               |
+| A second click                            | 404                            | An error after a success  | Treat 404 as done                               |
+| The panel offers "link"                   | There is no such operation     | —                         | Deliberate: linking would be signing in as them |
+
+**What else changes.** Audit `identity.unlinked` with the provider. The person is not told. For the
+social sign-in of the kernel the old column is cleared as well. Experimental.
+
+**Order and time.** The row is locked while the last-identifier rule is read, so two unlinks at once
+cannot remove both ways in.
+
+**Can it be taken back.** Only by the person, by linking again.
+
+### J5. An operator removes an address that should not be there
+
+**Where they are.** The person's address tab; somebody else's address was saved, or a courier refused it.
+
+1. "Remove" → `DELETE /admin/users/{id}/addresses/{addressId}` → 204.
+
+**Result.** The address is gone; if it was the default, the one edited last becomes it. Orders keep the
+copy that they were placed with.
+
+**If, and else.**
+
+| What is different                | The answer                             | What the operator sees   | What next                                                                               |
+| -------------------------------- | -------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| Another person's address id      | 404 `address.not_found`, theirs stands | —                        | —                                                                                       |
+| A second click                   | 404; in the same instant, 500          | An error after a success | Treat 404 as done                                                                       |
+| It was the only one              | 204, none left, none default           | An empty book            | The person adds one at the next purchase                                                |
+| A senior's address               | 204: no rank here                      | —                        | —                                                                                       |
+| The operator wants to correct it | There is no such operation             | —                        | **Dead end**: ask the person, or a write visit ([support-visits.md](support-visits.md)) |
+
+**What else changes.** Audit `user.address_delete` with the id of the address and nothing of what it
+said. The person is not told. A cart or a checkout that points at it is told of in `12-buying`.
+
+**Order and time.** Delete and promotion are two steps: a request between them reads a book with no
+default.
+
+**Can it be taken back.** No. Nothing keeps what it said: neither the audit row nor a history.
+
+## Seen as a product
+
+1. **Found:** an operator's phone change is silent and immediate
+   (`src/services/user/admin-user.service.ts:204`, `src/controllers/user/admin-user.controller.ts:159`).
+   Where sign-in by phone is on, it moves a way into a customer's account, as the email does, and has
+   none of what the email has: no notice, no from and to in the audit, no limit of its own, no entry in
+   the activity feed.
+2. **Found:** `phoneVerifiedAt` is not cleared when the number changes or goes
+   (`src/repositories/user/user.repository.ts:938`), so a number nobody proved is shown as proved. A merge
+   hands it on as proved, and, where accounts merge on a verified identifier, a messenger that vouches
+   for that number absorbs its account into this one (`src/services/identity/identity.service.ts:483`).
+3. **Found:** every unique violation of the edit is reported as `account.phone_in_use`
+   (`src/services/user/admin-user.service.ts:213`), also the one of a unique profile field.
+4. **Found:** the notice of an email change is sent before the write that may still lose to a 409
+   (`src/services/user/admin-user.service.ts:382`, the write at 394).
+5. **Found:** a language that is not enabled is accepted, and an absent one becomes `en`
+   (`src/repositories/user/user.repository.ts:633`). The person's own edit refuses it with 422.
+6. **Found:** the scenario document of the email change describes the state before its repair: that the
+   old owner is told nothing and that the audit has no addresses.
+7. A required field added to a running instance stops every edit of every account that has not answered
+   it, for the operator as for the person. Either the edit checks only what it touches, or the panel
+   must put the unanswered ones into every edit form. Checked.
+8. The panel cannot read the answers it can write (no `metadata` in the admin detail). Checked.
+9. Creating an account asks for no profile answers and accepts no documents; the first edit then fails
+   on them. A create form that asks the required ones would help, and needs the API to take them.
+10. Emitting no registration event for an account made by an operator: decide and write it down.
+11. An operator cannot add or correct an address. Support's commonest request has no operation.
+12. No confirmation shows who will be told what. The email dialog should say "the old address will be
+    told"; the phone dialog today would have to say "nobody will".
+
+## Operations told here
+
+| Operation                                        | Journey | Scenario document                                                                              |
+| ------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------- |
+| `POST /admin/users/`                             | J1      | [scenario](../../endpoints/scenarios/admin-users/POST_admin_users.md)                          |
+| `PATCH /admin/users/{id}`                        | J2      | [scenario](../../endpoints/scenarios/admin-users/PATCH_admin_users_id.md)                      |
+| `PATCH /admin/users/{id}/email`                  | J3      | [scenario](../../endpoints/scenarios/admin-users/PATCH_admin_users_id_email.md)                |
+| `DELETE /admin/users/{id}/identities/{provider}` | J4      | [scenario](../../endpoints/scenarios/admin-users/DELETE_admin_users_id_identities_provider.md) |
+| `DELETE /admin/users/{id}/addresses/{addressId}` | J5      | [scenario](../../endpoints/scenarios/admin-users/DELETE_admin_users_id_addresses_addressId.md) |

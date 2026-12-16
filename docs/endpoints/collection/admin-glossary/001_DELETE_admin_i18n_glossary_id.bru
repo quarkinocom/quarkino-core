@@ -1,0 +1,24 @@
+meta {
+  name: Remove a glossary term
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/admin/i18n/glossary/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/i18n/glossary/{id}
+  Tier: authenticated-write · Auth: admin
+}

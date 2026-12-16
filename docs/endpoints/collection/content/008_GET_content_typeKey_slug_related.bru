@@ -1,0 +1,21 @@
+meta {
+  name: Entries the people who saved this also saved
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug/related
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}/related
+  Tier: public-unauthenticated · Auth: public
+}

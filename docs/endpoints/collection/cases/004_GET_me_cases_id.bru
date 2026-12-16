@@ -1,0 +1,24 @@
+meta {
+  name: Get one of my cases (with timeline + document summary)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/me/cases/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/cases/{id}
+  Tier: authenticated-read · Auth: user
+}

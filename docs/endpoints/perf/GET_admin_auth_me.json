@@ -1,0 +1,20 @@
+{
+  "id": "GET /admin/auth/me",
+  "tier": 4,
+  "p50": 17,
+  "p90": 22,
+  "p95": 29,
+  "p99": 33,
+  "mean": 18.24,
+  "rps": 533.1,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "54d45ac6",
+  "date": "2026-09-10T09:04:06.732Z",
+  "seedProfile": "default"
+}

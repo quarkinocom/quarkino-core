@@ -1,0 +1,11 @@
+  fastify.get<{ Params: { id: string } }>(
+    "/organizations/:id/members",
+    {
+      onRequest: memberList,
+      schema: { tags: [tag], params: organizationIdParamsSchema },
+    },
+    async (request, reply) => {
+      assertMayAdministerOrganization(request.adminUser!, request.params.id);
+      return reply.code(200).send(await listMembers(request.params.id, request.query));
+    },
+  );

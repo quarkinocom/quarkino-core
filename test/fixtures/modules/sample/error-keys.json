@@ -1,0 +1,10 @@
+{
+  "keys": [
+    {
+      "key": "sample.probe_not_found",
+      "unit": "sample",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    }
+  ]
+}

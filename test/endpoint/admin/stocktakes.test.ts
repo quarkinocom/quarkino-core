@@ -1,0 +1,439 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FastifyInstance } from "fastify";
+
+vi.mock("../../../src/lib/queue/queues.js", () => ({
+  transactionalEmailQueue: { add: vi.fn() },
+  revalidationQueue: { add: vi.fn() },
+}));
+
+const { buildApp } = await import("../../../src/app.js");
+const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { asAdminWithCapability, asOperatorIn } = await import("../../helpers/actors.js");
+const { recordMovement } = await import("../../../src/services/inventory/ledger.js");
+const { ensureImplicitUnit } =
+  await import("../../../src/repositories/catalog/product-unit.repository.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
+
+/**
+ * Stock across products, and the count of it (D5 of #1470).
+ *
+ * The arithmetic of a close is `test/integration/stocktake.test.ts`; this is the
+ * desk in front of it, and what the close does to what is on sale.
+ *
+ * Scenarios: docs/endpoints/scenarios/admin-inventory/ (`units`, `stocktakes…`).
+ */
+
+const BASE = "/admin/inventory/stocktakes";
+
+let app: FastifyInstance;
+let typeId: string;
+let counter: string;
+let supervisor: string;
+let stock: string;
+let outsider: string;
+let seq = 0;
+
+beforeAll(async () => {
+  app = await buildApp();
+  await app.ready();
+});
+afterAll(async () => app.close());
+beforeEach(async () => {
+  await resetDatabase();
+  typeId = (
+    await prisma.contentType.create({
+      data: { key: "product", name: "Product", kind: "COLLECTION" },
+    })
+  ).id;
+  counter = (await asAdminWithCapability(app, ["stocktake:manage"])).cookie!;
+  supervisor = (await asAdminWithCapability(app, ["stocktake:manage", "stocktake_review:manage"]))
+    .cookie!;
+  stock = (await asAdminWithCapability(app, ["settings:manage"])).cookie!;
+  const other = await prisma.organization.create({ data: { key: "other", name: "Other" } });
+  outsider = (
+    await asOperatorIn(app, other, [
+      "stocktake:manage",
+      "stocktake_review:manage",
+      "settings:manage",
+    ])
+  ).cookie!;
+});
+
+async function aUnit(
+  quantity: number,
+  data: { lowStockThreshold?: number; tracksQuantity?: boolean; retiredAt?: Date } = {},
+) {
+  seq += 1;
+  const title = `Lamp ${seq}`;
+  const entry = await prisma.entry.create({
+    data: {
+      contentTypeId: typeId,
+      title,
+      slug: `lamp-${seq}`,
+      locale: "en",
+      status: "PUBLISHED",
+      data: { availability: "in_stock", price_cents: 1000, reference: `REF-${seq}-X` },
+    },
+  });
+  const { id } = await ensureImplicitUnit(entry.id);
+  const unit = await prisma.productUnit.update({
+    where: { id },
+    data: {
+      quantity,
+      tracksQuantity: true,
+      availability: quantity > 0 ? "in_stock" : "sold",
+      ...data,
+    },
+  });
+  return { id, entryId: entry.id, title, code: unit.code! };
+}
+
+const ask = (
+  method: "GET" | "POST" | "PUT",
+  url: string,
+  cookie: string | undefined,
+  payload?: object,
+) =>
+  app.inject({
+    method,
+    url,
+    headers: cookie
+      ? { cookie, ...(cookie === outsider ? { "x-organization": "other" } : {}) }
+      : {},
+    ...(payload ? { payload } : {}),
+  });
+
+async function opened(body: object = {}) {
+  const res = await ask("POST", BASE, counter, body);
+  expect(res.statusCode, res.body.slice(0, 300)).toBe(201);
+  return res.json().stocktake.id as string;
+}
+const count = (id: string, counts: [string, number][], cookie = counter) =>
+  ask("PUT", `${BASE}/${id}/counts`, cookie, {
+    counts: counts.map(([productUnitId, countedQuantity]) => ({ productUnitId, countedQuantity })),
+  });
+const complete = (id: string, cookie: string | undefined = supervisor) =>
+  ask("POST", `${BASE}/${id}/complete`, cookie);
+const unitNow = (id: string) => prisma.productUnit.findUniqueOrThrow({ where: { id } });
+const audited = async (targetId: string) =>
+  (await prisma.auditLog.findMany({ where: { targetId }, orderBy: { createdAt: "asc" } })).map(
+    (row) => [row.action, row.metadata],
+  );
+
+describe("GET /admin/inventory/units", () => {
+  const units = async (query = "", cookie = stock) => {
+    const res = await ask("GET", `/admin/inventory/units${query}`, cookie);
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    return res.json() as { units: { id: string; product: object }[]; total: number };
+  };
+  const ids = async (query: string) => (await units(query)).units.map((unit) => unit.id);
+
+  it("S1 S5 lists every unit, the emptiest first, with its product", async () => {
+    const full = await aUnit(9);
+    const empty = await aUnit(0);
+    const low = await aUnit(2, { lowStockThreshold: 2 });
+    const all = await units();
+    expect(all.units.map((unit) => unit.id)).toEqual([empty.id, low.id, full.id]);
+    expect(all.units[1]).toMatchObject({
+      code: low.code,
+      quantity: 2,
+      lowStockThreshold: 2,
+      product: { entryId: low.entryId, title: low.title },
+    });
+    const second = await units("?pageSize=1&page=2");
+    expect(second.units.map((unit) => unit.id)).toEqual([low.id]);
+    expect(second.total).toBe(3);
+  });
+
+  it("S2 S3 S4 narrows to low, to out, to a search, and hides what is retired", async () => {
+    const full = await aUnit(9, { lowStockThreshold: 2 });
+    const low = await aUnit(2, { lowStockThreshold: 2 });
+    const empty = await aUnit(0);
+    await aUnit(0, { tracksQuantity: false });
+    const retired = await aUnit(0, { retiredAt: new Date() });
+    expect(await ids("?stock=low")).toEqual([low.id]);
+    expect(await ids("?stock=out")).toEqual([empty.id]);
+    expect(await ids(`?q=${full.code.toLowerCase()}`)).toEqual([full.id]);
+    expect(await ids(`?q=${encodeURIComponent(low.title.toUpperCase())}`)).toEqual([low.id]);
+    expect((await units("?q=zqx")).total).toBe(0);
+    expect(await ids("")).not.toContain(retired.id);
+    expect(await ids("?includeRetired=true")).toContain(retired.id);
+  });
+
+  it("S6 S7 S8 refuses what it does not take, and whoever may not read stock", async () => {
+    await aUnit(3);
+    expect((await ask("GET", "/admin/inventory/units?stock=none", stock)).statusCode).toBe(400);
+    expect((await ask("GET", "/admin/inventory/units?limit=5", stock)).statusCode).toBe(400);
+    expect((await ask("GET", "/admin/inventory/units", undefined)).statusCode).toBe(401);
+    const none = (await asAdminWithCapability(app, ["content:manage"])).cookie;
+    expect((await ask("GET", "/admin/inventory/units", none)).statusCode).toBe(403);
+    expect((await units("", outsider)).total).toBe(0);
+  });
+});
+
+describe("POST /admin/inventory/stocktakes", () => {
+  it("S1 S2 opens a count of every tracked unit, or of the ones named", async () => {
+    const one = await aUnit(4);
+    await aUnit(5);
+    await aUnit(1, { tracksQuantity: false });
+    const res = await ask("POST", BASE, counter, { note: "Spring" });
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(201);
+    const { stocktake } = res.json();
+    expect(stocktake).toMatchObject({
+      state: "OPEN",
+      note: "Spring",
+      completedAt: null,
+      closedBy: null,
+      lines: 2,
+      linesCounted: 0,
+      linesAdjusted: 0,
+    });
+    expect(stocktake.openedBy).not.toBeNull();
+    expect(await audited(stocktake.id)).toEqual([["stocktake.opened", { lines: 2 }]]);
+    const named = await ask("POST", BASE, counter, { productUnitIds: [one.id] });
+    expect(named.json().stocktake.lines).toBe(1);
+  });
+
+  it("S3 S4 S5 S6 refuses a count of nothing, and whoever may not open one", async () => {
+    const untracked = await aUnit(1, { tracksQuantity: false });
+    const ours = await aUnit(1);
+    expect((await ask("POST", BASE, counter, { productUnitIds: [untracked.id] })).statusCode).toBe(
+      422,
+    );
+    expect((await ask("POST", BASE, outsider, { productUnitIds: [ours.id] })).statusCode).toBe(422);
+    const many = Array.from({ length: 501 }, (_, at) => `u${at}`);
+    expect((await ask("POST", BASE, counter, { productUnitIds: many })).statusCode).toBe(400);
+    expect((await ask("POST", BASE, counter, { productUnitIds: [] })).statusCode).toBe(400);
+    expect((await ask("POST", BASE, counter, { freeze: true })).statusCode).toBe(400);
+    expect((await ask("POST", BASE, undefined, {})).statusCode).toBe(401);
+    expect((await ask("POST", BASE, stock, {})).statusCode).toBe(403);
+    expect(await prisma.stocktake.count()).toBe(0);
+  });
+});
+
+describe("the reads of a stocktake", () => {
+  it("lists them newest first, narrows by state, and shows one with its progress", async () => {
+    const a = await aUnit(4);
+    await aUnit(5);
+    const first = await opened();
+    await count(first, [[a.id, 4]]);
+    await complete(first);
+    const second = await opened();
+    await count(second, [[a.id, 4]]);
+
+    const all = (await ask("GET", BASE, counter)).json();
+    expect(all.stocktakes.map((row: { id: string }) => row.id)).toEqual([second, first]);
+    expect(all.total).toBe(2);
+    const closed = (await ask("GET", `${BASE}?state=COMPLETED`, counter)).json();
+    expect(closed.stocktakes.map((row: { id: string }) => row.id)).toEqual([first]);
+    expect(closed.total).toBe(1);
+    const one = (await ask("GET", `${BASE}/${second}`, counter)).json();
+    expect(one.stocktake).toMatchObject({ lines: 2, linesCounted: 1, linesAdjusted: 0 });
+  });
+
+  it("refuses what it does not take, and whoever may not read it", async () => {
+    await aUnit(4);
+    const id = await opened();
+    const codes = async (cookie: string | undefined) => [
+      (await ask("GET", BASE, cookie)).statusCode,
+      (await ask("GET", `${BASE}/${id}`, cookie)).statusCode,
+      (await ask("GET", `${BASE}/${id}/lines`, cookie)).statusCode,
+    ];
+    expect(await codes(undefined)).toEqual([401, 401, 401]);
+    expect(await codes(stock)).toEqual([403, 403, 403]);
+    expect(await codes(outsider)).toEqual([200, 404, 404]);
+    expect((await ask("GET", BASE, outsider)).json().total).toBe(0);
+    expect((await ask("GET", `${BASE}/none`, counter)).statusCode).toBe(404);
+    expect((await ask("GET", `${BASE}/none/lines`, counter)).statusCode).toBe(404);
+    expect((await ask("GET", `${BASE}?state=DONE`, counter)).statusCode).toBe(400);
+    expect((await ask("GET", `${BASE}?limit=1`, counter)).statusCode).toBe(400);
+    expect((await ask("GET", `${BASE}/${id}/lines?limit=1`, counter)).statusCode).toBe(400);
+  });
+});
+
+describe("PUT /admin/inventory/stocktakes/{id}/counts", () => {
+  it("S1 records what was found, and a recount replaces it", async () => {
+    const a = await aUnit(4);
+    const b = await aUnit(5);
+    const id = await opened();
+    const res = await count(id, [
+      [a.id, 4],
+      [b.id, 3],
+    ]);
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    expect(res.json()).toMatchObject({ recorded: 2, stocktake: { linesCounted: 2 } });
+    await count(id, [[b.id, 5]]);
+    const { lines } = (await ask("GET", `${BASE}/${id}/lines`, counter)).json();
+    expect(
+      Object.fromEntries(
+        lines.map((line: { productUnitId: string; countedQuantity: number }) => [
+          line.productUnitId,
+          line.countedQuantity,
+        ]),
+      ),
+    ).toEqual({ [a.id]: 4, [b.id]: 5 });
+    expect((await audited(id)).slice(1)).toEqual([
+      ["stocktake.counted", { recorded: 2 }],
+      ["stocktake.counted", { recorded: 1 }],
+    ]);
+  });
+
+  it("S2 S3 records none of a body that names a unit it never listed", async () => {
+    const a = await aUnit(4);
+    const id = await opened();
+    const later = await aUnit(1);
+    const res = await count(id, [
+      [a.id, 4],
+      [later.id, 1],
+    ]);
+    expect(res.statusCode).toBe(422);
+    expect((await ask("GET", `${BASE}/${id}`, counter)).json().stocktake.linesCounted).toBe(0);
+    expect((await count(id, [[a.id, -1]])).statusCode).toBe(400);
+    expect((await count(id, [[a.id, 1.5]])).statusCode).toBe(400);
+    const many = Array.from({ length: 201 }, (_, at): [string, number] => [`u${at}`, 1]);
+    expect((await count(id, many)).statusCode).toBe(400);
+  });
+
+  it("S4 S5 S6 S7 refuses a closed count, and whoever may not count", async () => {
+    const a = await aUnit(4);
+    const id = await opened();
+    expect((await count(id, [[a.id, 1]], outsider)).statusCode).toBe(404);
+    expect((await count("none", [[a.id, 1]])).statusCode).toBe(404);
+    expect((await count(id, [[a.id, 1]], stock)).statusCode).toBe(403);
+    expect((await count(id, [[a.id, 1]], "")).statusCode).toBe(401);
+    await count(id, [[a.id, 4]]);
+    await complete(id);
+    expect((await count(id, [[a.id, 1]])).statusCode).toBe(409);
+    const { lines } = (await ask("GET", `${BASE}/${id}/lines`, counter)).json();
+    expect(lines[0].countedQuantity).toBe(4);
+  });
+});
+
+describe("POST /admin/inventory/stocktakes/{id}/complete", () => {
+  it("S1 adjusts what disagrees after what moved, and the lines say why", async () => {
+    const a = await aUnit(10);
+    const b = await aUnit(5);
+    const id = await opened();
+    await prisma.$transaction((tx) =>
+      recordMovement(tx, {
+        productUnitId: a.id,
+        quantity: -2,
+        kind: "sold_out",
+        reasonKey: "sale",
+      }),
+    );
+    await count(id, [[a.id, 7]]);
+    const res = await complete(id);
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    expect(res.json().stocktake).toMatchObject({
+      state: "COMPLETED",
+      lines: 2,
+      linesCounted: 1,
+      linesAdjusted: 1,
+    });
+    expect(res.json().stocktake.closedBy).not.toBeNull();
+    expect((await unitNow(a.id)).quantity).toBe(7);
+    expect((await unitNow(b.id)).quantity).toBe(5);
+
+    const lines = (query: string) =>
+      ask("GET", `${BASE}/${id}/lines${query}`, counter).then((answer) => answer.json().lines);
+    expect(await lines("?adjusted=true")).toMatchObject([
+      {
+        productUnitId: a.id,
+        product: { entryId: a.entryId, title: a.title },
+        code: a.code,
+        expectedAtSnapshot: 10,
+        countedQuantity: 7,
+        movedSinceSnapshot: -2,
+        adjustment: -1,
+        movementId: expect.any(String),
+      },
+    ]);
+    expect(await lines("?counted=false")).toMatchObject([
+      { productUnitId: b.id, countedQuantity: null, adjustment: null },
+    ]);
+    expect((await audited(id)).at(-1)).toEqual([
+      "stocktake.completed",
+      { linesCounted: 1, linesAdjusted: 1 },
+    ]);
+  });
+
+  it("S2 takes an empty shelf off sale, and puts found stock on it", async () => {
+    const gone = await aUnit(3);
+    const found = await aUnit(0);
+    const held = await aUnit(2);
+    await prisma.productUnit.update({ where: { id: held.id }, data: { availability: "reserved" } });
+    const id = await opened();
+    await count(id, [
+      [gone.id, 0],
+      [found.id, 4],
+      [held.id, 0],
+    ]);
+    expect((await complete(id)).statusCode).toBe(200);
+    expect(await unitNow(gone.id)).toMatchObject({ quantity: 0, availability: "sold" });
+    expect(await unitNow(found.id)).toMatchObject({ quantity: 4, availability: "in_stock" });
+    // A hold ends by its own path.
+    expect(await unitNow(held.id)).toMatchObject({ quantity: 0, availability: "reserved" });
+    const entry = await prisma.entry.findUniqueOrThrow({ where: { id: found.entryId } });
+    expect(entry.data).toMatchObject({ availability: "in_stock" });
+  });
+
+  it("🔒 S3 posts a count once, of two closes at once", async () => {
+    const a = await aUnit(4);
+    const id = await opened();
+    await count(id, [[a.id, 1]]);
+    const both = await Promise.all([complete(id), complete(id)]);
+    expect(both.map((res) => res.statusCode).sort()).toEqual([200, 409]);
+    expect((await unitNow(a.id)).quantity).toBe(1);
+    expect(
+      await prisma.stockMovement.count({ where: { documentType: "stocktake", documentId: id } }),
+    ).toBe(1);
+    expect((await complete(id)).statusCode).toBe(409);
+  });
+
+  it("🔒 S4 S5 S6 is the supervisor's: whoever counts may not close", async () => {
+    const a = await aUnit(4);
+    const id = await opened();
+    await count(id, [[a.id, 1]]);
+    expect((await complete(id, "")).statusCode).toBe(401);
+    expect((await complete(id, counter)).statusCode).toBe(403);
+    expect((await complete(id, outsider)).statusCode).toBe(404);
+    expect((await complete("none")).statusCode).toBe(404);
+    expect((await unitNow(a.id)).quantity).toBe(4);
+  });
+});
+
+describe("POST /admin/inventory/stocktakes/{id}/abandon", () => {
+  it("S1 S2 closes it without touching the stock", async () => {
+    const a = await aUnit(4);
+    const id = await opened();
+    await count(id, [[a.id, 1]]);
+    const res = await ask("POST", `${BASE}/${id}/abandon`, counter);
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    expect(res.json().stocktake).toMatchObject({ state: "ABANDONED", linesAdjusted: 0 });
+    expect(res.json().stocktake.closedBy).not.toBeNull();
+    expect((await unitNow(a.id)).quantity).toBe(4);
+    expect(await prisma.stockMovement.count({ where: { documentId: id } })).toBe(0);
+    expect((await audited(id)).at(-1)).toEqual(["stocktake.abandoned", {}]);
+    expect((await ask("POST", `${BASE}/${id}/abandon`, counter)).statusCode).toBe(409);
+    expect((await complete(id)).statusCode).toBe(409);
+  });
+
+  it("S3 S4 S5 refuses an id nobody has, and whoever may not", async () => {
+    await aUnit(4);
+    const id = await opened();
+    expect((await ask("POST", `${BASE}/none/abandon`, counter)).statusCode).toBe(404);
+    expect((await ask("POST", `${BASE}/${id}/abandon`, undefined)).statusCode).toBe(401);
+    expect((await ask("POST", `${BASE}/${id}/abandon`, stock)).statusCode).toBe(403);
+    expect((await ask("POST", `${BASE}/${id}/abandon`, outsider)).statusCode).toBe(404);
+    expect((await prisma.stocktake.findUniqueOrThrow({ where: { id } })).state).toBe("OPEN");
+  });
+
+  it("belongs to the organisation that opened it", async () => {
+    await aUnit(4);
+    const id = await opened();
+    expect((await prisma.stocktake.findUniqueOrThrow({ where: { id } })).organizationId).toBe(
+      ROOT_ORGANIZATION_ID,
+    );
+  });
+});

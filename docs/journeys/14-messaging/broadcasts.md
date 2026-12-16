@@ -1,0 +1,129 @@
+# Broadcasts
+
+An operator writes one message, in each language, chooses a channel and an audience, looks at it on their own phone, sees what it will cost, and sends it to everybody in it: now or on Thursday at nine.
+
+## Who, and what must be true first
+
+- **Operator** "Broadcasts": `broadcasts.list`, `.view`, `.create`, `.edit`, `.process` (send, cancel). Developer and super-admin roles only. There is no delete permission: a broadcast is kept for good.
+- An active [channel](channels.md); its kind's feature on; the kill switch off.
+- To send: a fresh [step-up](../01-access/password-and-step-up.md), and an `Idempotency-Key`.
+- The class: `service` (no consent is asked) or `marketing` (consent, way out). No default: the operator says which.
+
+## The map
+
+```mermaid
+stateDiagram-v2
+  [*] --> DRAFT: "POST"
+  DRAFT --> DRAFT: "PATCH, preview"
+  DRAFT --> QUEUED: "send, with step-up"
+  QUEUED --> SENDING: "the time has come"
+  SENDING --> SENT: "every page is written"
+  QUEUED --> CANCELLED: "cancel"
+  SENDING --> CANCELLED: "cancel"
+  SENDING --> FAILED: "eight tries of the fan-out"
+```
+
+**Audiences.** `all_users`: active accounts with no role. `with_identity` with a provider: those who linked that identity. A module may add its own.
+
+## Journeys
+
+### J1. An operator announces new opening hours to everybody by mail
+
+1. `GET /admin/broadcasts/` (status, dates, sort) → the past ones. Nobody duplicates one; they copy the text by hand.
+2. `POST /admin/broadcasts/` with channel, audience, class `service`, content per language → 201, `DRAFT`.
+3. They go to lunch. `GET /admin/broadcasts/{id}`; `PATCH /admin/broadcasts/{id}` with the correction.
+4. `POST /admin/broadcasts/{id}/preview` with the language → one **real** message to themselves, and `estimate: {recipients, metered, unitCostMinor, unitKind, currencyCode, unitsPerMessage, costMinor}`.
+5. Step-up; `POST /admin/broadcasts/{id}/send` with the key → 202 with `audienceCount`.
+6. `GET /admin/broadcasts/{id}` every few seconds → counts: sent, failed, skipped, pending. Then the mail "your broadcast has finished".
+
+**Result.** Each account in the audience has one row: sent, failed, or skipped with a reason.
+
+**If, and else.**
+
+| What is different                                          | Answer                                                                                                   | What the person sees         | What next                                                   |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------- |
+| Channel inactive, gone or without provider                 | 422 `broadcast.channel_unusable`                                                                         | —                            | Another channel                                             |
+| Audience unknown / its parameters wrong                    | 422 `broadcast.audience_unknown` / `audience_params_invalid`                                             | —                            | —                                                           |
+| The default language has no text                           | 422 `broadcast.default_locale_missing`                                                                   | On that tab                  | Write it: everybody without a language of their own gets it |
+| A language that is off                                     | 422 `broadcast.locale_not_enabled`                                                                       | —                            | —                                                           |
+| Empty text / no subject on mail, inbox or push             | 422 `broadcast.text_required` / `subject_required` with the language                                     | On that tab                  | —                                                           |
+| A picture or buttons on a kind without them                | 422 `broadcast.content_not_for_kind`; bad buttons `buttons_invalid`; file gone `asset_unknown`           | —                            | —                                                           |
+| No class / not a date                                      | 422 `broadcast.class_invalid` / `schedule_invalid`                                                       | —                            | —                                                           |
+| Preview: the operator has no verified address or no device | 400 `notification.test_send_email_unverified` / `_phone_unverified` / `_no_push_device`, and no estimate | Why                          | Verify own address                                          |
+| Preview: kill switch, number in no list, no linked chat    | 200, `SKIPPED` with the reason, and the estimate all the same                                            | Why they got nothing         | —                                                           |
+| The channel has no price                                   | `costMinor: null`                                                                                        | "Unknown cost", never 0      | Set the price                                               |
+| No fresh step-up                                           | 403 with the step-up code                                                                                | The password sheet           | Confirm and send again with the **same** key                |
+| No key / a key with another body / still running           | 400 `idempotency.key_required` / 409 `key_reused` / 409 `in_progress`                                    | —                            | One key per press of "Send"                                 |
+| Second click, two tabs, two operators                      | The first answer replayed, or 409 `broadcast.not_a_draft`                                                | Sent once                    | —                                                           |
+| The network dies after "Send"                              | Unknown                                                                                                  | Read it: `QUEUED` means yes  | Or repeat with the same key                                 |
+| Class switched off in events / kind off / kill switch      | 409 `broadcast.class_switched_off` / `kind_feature_off` / `kill_switch`                                  | Told now, not as 5 000 skips | Switch, send again                                          |
+| Nobody in the audience                                     | 202, `audienceCount: 0`, `SENT` at once                                                                  | —                            | The screen should have said so at preview                   |
+| The queue does not answer                                  | 5xx, **and the broadcast is already `QUEUED`**                                                           | Looks sent; nothing moves    | Cancel it and write it anew (see **Found** 1)               |
+| Edited after sending                                       | 409 `broadcast.not_a_draft`                                                                              | —                            | —                                                           |
+
+**What else changes.** Audits Created, Updated, Previewed, Sent (with the audience's size), Cancelled. Deliveries in the log. Cost in usage.
+
+**Order and time.** Sending writes the state first, the job second. The fan-out writes pages of 100 and paces itself at 90 % of the channel's rate, behind every ordinary message: a sign-in code overtakes it. Ten thousand SMS at two a minute is three and a half days: the screen should divide. **Can it be taken back.** J3, for what has not gone.
+
+### J2. An operator schedules a marketing message
+
+1. `POST` with `class: marketing` and `scheduledAt`; preview; send → 202 and `QUEUED` until then.
+
+**Result.** At that time the audience is read **anew**: who joined since is in, who left is out.
+
+**If, and else.** A time in the past: at once. The text cannot be changed while it waits: cancel and copy. Consent is asked per person at the sending: no confirmed newsletter subscription → `SKIPPED`. A previous purchase is **not** enough here, as it is for a reminder (fan-out.ts:229). Consent is the newsletter's, recorded for the account's **email**, also when the message goes by SMS or chat; an account without an email has none. The message carries the newsletter's own unsubscribe link, also on other kinds; with none, the person is skipped. A kind switched off before the time: all skipped, with the reason.
+
+**What else changes.** — **Order and time.** The instance's clock; no "in each recipient's own morning". No quiet hours apply. **Can it be taken back.** Cancel before the time: nobody hears anything.
+
+### J3. Halfway, an operator sees a wrong price
+
+1. `POST /admin/broadcasts/{id}/cancel` → 200 `CANCELLED`. No step-up: stopping must be quick.
+
+**Result.** Waiting rows become `SKIPPED` in the same transaction; no further page is written. What a gateway has taken is gone.
+
+**If, and else.**
+
+| What is different                      | Answer                                                | What the person sees         | What next                                                         |
+| -------------------------------------- | ----------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------- |
+| A draft                                | 409 `broadcast.not_cancellable`                       | —                            | Leave it: drafts cannot be deleted                                |
+| Already cancelled                      | 200, the same                                         | —                            | —                                                                 |
+| Already sent                           | 409                                                   | —                            | A correction is a new broadcast                                   |
+| `FAILED`                               | 409, while rows it had queued **are still going out** | No brake                     | **Dead end**: the kill switch (SMS, push) or the channel's switch |
+| A row is at the gateway at that moment | It goes                                               | Counts settle after a moment | —                                                                 |
+
+**What else changes.** Audit; the final counts stay. **Order and time.** The row's lock orders cancel and page. **Can it be taken back.** No: it cannot be resumed.
+
+### J4. An operator looks at who did not get it
+
+1. `GET /admin/broadcasts/{id}/deliveries` → `FAILED` by default, or `SKIPPED`; cursor; account ids, reasons, and no addresses.
+2. Per account, on to the person's page.
+
+**Result.** "No phone", "opted out", "no device", or a gateway's class of error.
+
+**If, and else.** No list of those who **got** it here. After 90 days the rows are purged and the counts with them: the broadcast says what was decided, and no longer whom it reached. "Send again to those who failed" does not exist. Empty: everybody got it.
+
+**What else changes.** Nothing. **Order and time.** — **Can it be taken back.** —
+
+## Seen as a product
+
+1. **Found:** `sendBroadcast` writes `QUEUED` and then adds the job (src/services/notifications/broadcasts/broadcast.service.ts:686). When the queue refuses, nothing puts the job back: it is added nowhere else, although fan-out.ts:75 says a job lost with its queue is started again from the row. The broadcast waits for ever and looks sent.
+2. **Found:** when the fan-out gives up, the broadcast is `FAILED`, the sender is not told (a log line, src/lib/queue/workers/broadcast-fan-out.worker.ts:47), and its queued deliveries can no longer be cancelled.
+3. **Found:** `service` asks no consent and nothing looks at the words. One wrong radio button is an advertisement to people who said no. Make marketing the more comfortable choice, and ask "does this sell something?".
+4. **Found:** the preview of a marketing message carries another link than the real one: the operator's **own** [account way out](preferences-and-opt-out.md) (`marketingOptOutUrl`, broadcast.service.ts, `previewBroadcast`), where recipients get the newsletter's. It is live: whoever tests it has switched marketing off for themselves, and so does a mail scanner.
+5. The estimate is of everybody in the audience. Show beside it how many have no address or no consent; today that is learned afterwards.
+6. Ask for the number ("type 4 218 to send") instead of a second "are you sure".
+7. Wanted: duplicate, delete a draft, retry the failed, a test to a colleague, a send window in hours.
+8. The finished notice goes to the sender's email only; somebody without one learns nothing.
+
+## Operations told here
+
+| Operation                               | Journey | Scenario                                                                                     |
+| --------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `GET /admin/broadcasts/`                | J1      | [scenario](../../endpoints/scenarios/admin-broadcasts/GET_admin_broadcasts.md)               |
+| `POST /admin/broadcasts/`               | J1, J2  | [scenario](../../endpoints/scenarios/admin-broadcasts/POST_admin_broadcasts.md)              |
+| `GET /admin/broadcasts/{id}`            | J1      | [scenario](../../endpoints/scenarios/admin-broadcasts/GET_admin_broadcasts_id.md)            |
+| `PATCH /admin/broadcasts/{id}`          | J1      | [scenario](../../endpoints/scenarios/admin-broadcasts/PATCH_admin_broadcasts_id.md)          |
+| `POST /admin/broadcasts/{id}/preview`   | J1, J2  | [scenario](../../endpoints/scenarios/admin-broadcasts/POST_admin_broadcasts_id_preview.md)   |
+| `POST /admin/broadcasts/{id}/send`      | J1, J2  | [scenario](../../endpoints/scenarios/admin-broadcasts/POST_admin_broadcasts_id_send.md)      |
+| `POST /admin/broadcasts/{id}/cancel`    | J3      | [scenario](../../endpoints/scenarios/admin-broadcasts/POST_admin_broadcasts_id_cancel.md)    |
+| `GET /admin/broadcasts/{id}/deliveries` | J4      | [scenario](../../endpoints/scenarios/admin-broadcasts/GET_admin_broadcasts_id_deliveries.md) |

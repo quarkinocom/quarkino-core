@@ -1,0 +1,162 @@
+# Imports
+
+Putting a file back: correct four hundred prices, bring in customers, add redirects, record stock that moved. An import is always three acts by one person: **upload**, **preview**, **apply**. The preview runs the real import and undoes it, so what it says is what would happen. The same jobs and the same job page as [exports](exporting-a-list.md).
+
+## Who, and what must be true first
+
+- A signed-in operator with the importer's **write** permission. "Imports" is in the menu (`/data/imports`) if at least one importer is allowed.
+- A file: `.csv`, `.xlsx` or `.jsonl`, up to 25 MB, its first row naming the columns by key or by English label. The size and the types are the `import_file` upload policy, which an administrator may edit.
+- An object store. The worker is not needed: preview and apply run inside the request.
+
+| Importer                    | Permission           | A row is found by                                       | What a file may do, and may not                                                                                                                                                      |
+| --------------------------- | -------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `people.customers`          | `users.edit`         | email, else phone                                       | Names, phone, language, status, profile answers; creates customers without a password. Never email, never consent, never an operator: an operator's email is refused as out of scope |
+| `content.entries`           | `content_types.edit` | type + language + slug; parameter `typeKey` is required | Title, status, dates, order, the type's own fields; terms and references by slug. Never creates a type, a term or a field; never slug, address, parent, images, blocks, specs        |
+| `catalog.prices`            | `content_types.edit` | product reference + unit + price list + currency        | Amount, "was" amount, from and to, in minor units                                                                                                                                    |
+| `catalog.units`             | `inventory.create`   | reference + code                                        | Creates variants; sets position and counting. Never changes a combination, never retires                                                                                             |
+| `inventory.stock_movements` | `inventory.create`   | movement id                                             | Records new movements through the ledger's own checks. A recorded movement is skipped when equal and refused when different. Cost columns need the cost permission                   |
+| `seo.redirects`             | `links.edit`         | source path                                             | Creates and edits, always as automatic. Never overrides a rule typed by hand that points elsewhere                                                                                   |
+
+## The map
+
+```mermaid
+stateDiagram-v2
+  [*] --> QUEUED: upload
+  QUEUED --> PREVIEWED: preview
+  PREVIEWED --> PREVIEWED: preview again, new token
+  PREVIEWED --> RUNNING: apply, token spent
+  RUNNING --> READY: applied, perhaps with failed rows
+  RUNNING --> FAILED: nothing written, or it broke
+  FAILED --> PREVIEWED: preview again
+  READY --> PREVIEWED: preview again
+```
+
+## Journeys
+
+### J1. Find out what may be brought in, and get the right empty file
+
+**Where they are.** "Imports".
+
+1. `GET /admin/imports/` → the importers this person may run, with columns, which are required, which are read-only, and the parameters some need.
+2. `GET /admin/imports/{key}/template` with `format` (default `csv`) and, for entries, `params={"typeKey":"article"}` → a file with the headers and one example row, as an attachment.
+
+**Result.** A file whose headers the upload will accept. Taking the matching [export](exporting-a-list.md) and editing it is the other way: its headers are the same, and an unedited export imports as "nothing to change".
+
+**If, and else.**
+
+| What is different                | Answer                                         | What the person sees                                                | Next                 |
+| -------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------- | -------------------- |
+| Nothing allowed                  | `200`, empty                                   | Empty page                                                          | Ask for a permission |
+| Unknown importer, or not theirs  | `404 transfer.unknown_definition`              | One answer for both                                                 |                      |
+| `params` is not a JSON object    | `400 transfer.import.params_malformed`         |                                                                     | Correct the client   |
+| A required parameter is missing  | `400 transfer.missing_filter`                  | "typeKey"                                                           | Choose the type      |
+| An undeclared parameter          | `400 transfer.unknown_filter`                  |                                                                     |                      |
+| Without the cost permission      | `200`, no cost columns                         | A colleague's template has more columns                             |                      |
+| `format=json`                    | accepted for the template                      | A file that cannot be uploaded back                                 | Use jsonl            |
+| A right-to-left or Persian panel | English headers, and only those are recognised | A translated header is a missing column, and the preview is a `500` | Keep the headers     |
+
+### J2. Bring the file in: look first, then apply
+
+**Where they are.** Imports, one importer open, a file chosen.
+
+1. `POST /admin/imports/{key}` as multipart, with `params` and `file` → `201 { job: { id } }`. Nothing is read beyond the gate: not one row is parsed yet. Put `params` **before** `file` in the form: only the fields that came before the file are seen.
+2. `POST /admin/imports/jobs/{id}/preview` → counts (create, update, skip, error), up to ten sample rows of each, columns that were ignored (`extraColumns`), columns that were left out, for prices the effect on the ten first changed rows, and a `previewToken` good for 30 minutes.
+3. The person reads it. They may fix the file and begin again at 1, or go on.
+4. `POST /admin/imports/jobs/{id}/apply` with the token and a `mode`:
+   - `all_or_nothing` (default): one bad row and nothing is written; up to 20 000 rows.
+   - `best_effort`: each row stands alone; the bad ones are left out.
+5. The answer carries the counts, `failedRows` and `abortedWithoutWriting`.
+
+**Result.** The records are changed, each with its history entry grouped as one batch ([change history](../03-governance/change-history.md)), and a ledger says which were touched (J3).
+
+**If, and else: the upload.**
+
+| What is different                           | Answer                                   | What the person sees                                   | Next                  |
+| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------ | --------------------- |
+| Not a multipart form, no file               | `400 transfer.import.expected_multipart` |                                                        |                       |
+| Too big                                     | `413` or `422`, by where it is caught    | The ceiling is named                                   | Split the file        |
+| Wrong extension, or bytes that do not match | the upload policy's refusal (`422`)      | Nothing is stored                                      | Save as csv           |
+| An importer they may not run                | `404 transfer.unknown_definition`        |                                                        |                       |
+| The seventh upload in a minute              | `429`                                    | Counted per operator, not per address                  | Wait                  |
+| The same file twice, or a second click      | `201` twice                              | Two jobs. Harmless: the second finds nothing to change |                       |
+| The network dies after the upload           | perhaps a job                            | It is in their job list (`GET /admin/exports/jobs`)    | Preview it from there |
+| The storage refuses                         | `500`                                    | The job row is removed again                           | Try again             |
+
+**If, and else: the preview.**
+
+| What is different                                                                                  | Answer                                                      | What the person sees                                                                                                                | Next                               |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Empty file, missing columns, the same column twice, a withheld cost column, an unreadable workbook | `500`                                                       | "Something went wrong". The reason exists as a key and never reaches them (Seen as a product, 1)                                    | Guess, or ask someone with the log |
+| A bad cell                                                                                         | `200`, that row under `error` with every problem of the row | Ten rows at most                                                                                                                    | Fix them, upload again             |
+| More than ten bad rows                                                                             | `200`, the count and ten samples                            | The other rows are not shown anywhere                                                                                               | Round by round                     |
+| A record of another organization                                                                   | `200`, `transfer.import.row.out_of_scope`                   | Not changed, and no twin is created                                                                                                 |                                    |
+| A column name with a typing error                                                                  | `500` (a missing column), as above                          | Every writable column must be in the file, even for a change to one of them; a misspelt one counts as missing                       | Start from the template            |
+| A column the importer does not know                                                                | `200`, named in `extraColumns`                              | Not written. Worth reading: it may be a field they believed was imported                                                            | Check the list                     |
+| Blank rows                                                                                         | left out                                                    | Counted nowhere                                                                                                                     |                                    |
+| A file that takes more than about five seconds                                                     | `500`                                                       | The transaction has the default limit; the same file may be applied but never previewed, hence never applied (Seen as a product, 2) | Split it                           |
+| Somebody else's job                                                                                | `404 transfer.not_found`                                    |                                                                                                                                     |                                    |
+| The right was taken away since the upload                                                          | `200`                                                       | Not asked again (Seen as a product, 4)                                                                                              |                                    |
+| The importer's module was switched off                                                             | `404 transfer.unknown_definition`                           |                                                                                                                                     |                                    |
+| Preview again                                                                                      | `200`, a new token, the old one dead                        | Described against today's data                                                                                                      |                                    |
+
+**If, and else: the apply.**
+
+| What is different                                | Answer                                            | What happened to the data                                                                       | Next                                                                        |
+| ------------------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Never previewed, or the token was already spent  | `400 transfer.import.preview.not_previewed`       | Nothing                                                                                         | Preview                                                                     |
+| More than 30 minutes passed                      | `400 transfer.import.preview.expired`             | Nothing                                                                                         | Preview                                                                     |
+| A wrong or an older token                        | `400 transfer.import.preview.token_mismatch`      | Nothing                                                                                         | Preview                                                                     |
+| A second click, or two tabs                      | the first wins, the second gets `not_previewed`   | Applied once                                                                                    | Look at the job                                                             |
+| One bad row, `all_or_nothing`                    | `200`, `abortedWithoutWriting: true`, `failed: 1` | Nothing. The count is one because it stops at the first bad row; the job is `FAILED`            | Fix it, or choose `best_effort`                                             |
+| Bad rows, `best_effort`                          | `200`, `failed` and `failedRows`                  | The good ones are in; the job is `READY`                                                        | The list of failed rows is stored and cannot be read (Seen as a product, 3) |
+| Over 20 000 rows, `all_or_nothing`               | `500`                                             | Nothing, but the token is spent and the job `FAILED`                                            | Preview again, `best_effort`                                                |
+| More than 120 seconds, `all_or_nothing`          | `500`                                             | Nothing                                                                                         | Split, or `best_effort`                                                     |
+| The connection or a proxy gives up while it runs | no answer                                         | It goes on in the server, and finishes                                                          | Read the job and its records before doing anything                          |
+| The server stops in the middle                   | no answer                                         | `best_effort`: what was done stays. The job says `RUNNING` for ever; the ledger was not written | Upload the file again: rows already right are skipped                       |
+| The data moved since the preview                 | `200`                                             | Applied against now. The token binds the file, not the world                                    |                                                                             |
+| It was cancelled after the preview               | `200`                                             | Applied all the same                                                                            |                                                                             |
+| Session expired between preview and apply        | `401`                                             | Nothing                                                                                         | Sign in; the token still lives if within 30 minutes and the client kept it  |
+| The thirteenth apply in a minute                 | `429`                                             | Nothing                                                                                         | Wait                                                                        |
+
+**What else changes.** History entries for tracked records. The redirects' cache is cleared row by row. Prices, entries and customers are written straight to their tables: the mails and steps the panel's own screens run are not run (Seen as a product, 5 and 6). No notification goes to anyone, and no audit entry says an import happened; only the history attribution and the ledger do.
+
+**Order and time.** All in the request. Rows are applied top to bottom; the same record twice in a file is updated twice, the last wins.
+
+**Can it be taken back.** There is no undo button. The history of each touched record holds the old values, and J3 says which records. A re-import of an earlier export puts writable values back, but removes nothing that was created. Stock movements cannot be undone at all, only countered.
+
+### J3. Which records did that import touch
+
+1. `GET /admin/imports/jobs/{id}/records` → paged: model, record id, `CREATE` or `UPDATE`, and the line of the file. Skipped rows are not there.
+
+| What is different               | Answer                   | What the person sees                                       |
+| ------------------------------- | ------------------------ | ---------------------------------------------------------- |
+| Not applied, or nothing changed | `200`, empty             |                                                            |
+| A colleague's import            | `404 transfer.not_found` | Nobody but the one who ran it can read this, even an owner |
+| The record was deleted since    | still listed             | An id that opens nothing                                   |
+| The export id of a job          | `200`, empty             | Every transfer job has this address                        |
+
+## Seen as a product
+
+1. **Found:** every file-level refusal is a `500`. `ImportFileError` and `ApplyRefused` extend `Error` with no status (src/services/import/parse-file.ts:40, src/services/import/apply.ts:87), neither is translated in the controller, and the error handler answers anything that is not an `AppError` or a 4xx with "Something went wrong" (src/plugins/errorHandler.plugin.ts:528). Empty file, missing column, duplicate column, forbidden column, too large for all-or-nothing: one face. The preview scenario's S8 says "refused as a file". Checked by reading; no test reaches it over HTTP.
+2. **Found:** the preview's transaction is opened without a timeout (src/services/import/preview.ts, `previewImport`) and the client sets none (src/database/prisma.ts), so Prisma's five-second default bounds it, while apply allows 120 seconds. A file of a few thousand rows can be too large to preview, and what cannot be previewed cannot be applied. Checked by reading; the exact row count was not measured.
+3. **Found:** the failed rows are stored (up to 1 000 per job) with everything a re-uploadable report needs, and nothing serves them: `loadFailureReport` (src/services/import/failure-report.ts:269) has no caller. After `best_effort` a person knows that 37 rows failed and not which. Checked.
+4. **Found:** the write permission is asked only at upload. Preview and apply check ownership and the list scope, not `mayImport` (src/controllers/import/import.controller.ts:243 and :275). An operator who lost the right an hour ago may still apply, and `POST …/preview` renews the 30 minutes without end. Checked.
+5. **Found:** a customers file may set `status` to `DISABLED` under `users.edit`, while the panel's own action needs `users.block`, refuses some targets and ends every session (src/services/import/definitions/customers.import.ts:436 against src/services/user/admin-user.service.ts:550-563). The import ends no session. Checked; whether a later refresh is refused for a disabled account was not traced.
+6. **Found:** an entries file may set `status` to `PUBLISHED` under `content_types.edit` (src/services/import/definitions/entries.import.ts:465 and :496), although publishing is an action of its own (`content_types.publish`, src/services/authz/catalog.ts:494) that the author tier was deliberately given without (src/services/authz/legacy-aliases.ts:388). The row is written directly, so none of the steps in [publishing](../06-editorial/publishing-and-scheduling.md) run. Checked by reading.
+7. **Found:** a price row finds its product by slug alone (src/services/import/definitions/prices.import.ts:109, :203, :527). A slug is unique per type and language, so two entries that share one make the choice arbitrary, and the price may land on the wrong one. Checked.
+8. **Found:** the uploaded file is never removed. `inputPurgedAt` is read (src/services/import/import.service.ts:154) and written nowhere; the hourly sweep knows export files only. A list of customers stays in storage for good. Checked.
+9. **Found:** `recordPreview` sets `PREVIEWED` whatever the job's state is (src/services/import/preview.ts:325). Previewing a job that is `RUNNING` mints a fresh token, and a second apply can then run beside the first. Checked by reading.
+10. **Found:** an import writes no audit entry at upload or at apply, while every export writes four (no `recordAudit` in src/services/import or its controller). Checked.
+11. The "errors" of the preview are message keys with values, not sentences: the client must hold the catalogue. Checked.
+12. No undo, though the ledger holds exactly what one would need. An open question.
+
+## Operations told here
+
+| Operation                               | Journey | Scenario                                                                                  |
+| --------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `GET /admin/imports/`                   | J1      | [scenario](../../endpoints/scenarios/admin-imports/GET_admin_imports.md)                  |
+| `GET /admin/imports/{key}/template`     | J1      | [scenario](../../endpoints/scenarios/admin-imports/GET_admin_imports_key_template.md)     |
+| `POST /admin/imports/{key}`             | J2      | [scenario](../../endpoints/scenarios/admin-imports/POST_admin_imports_key.md)             |
+| `POST /admin/imports/jobs/{id}/preview` | J2      | [scenario](../../endpoints/scenarios/admin-imports/POST_admin_imports_jobs_id_preview.md) |
+| `POST /admin/imports/jobs/{id}/apply`   | J2      | [scenario](../../endpoints/scenarios/admin-imports/POST_admin_imports_jobs_id_apply.md)   |
+| `GET /admin/imports/jobs/{id}/records`  | J3      | [scenario](../../endpoints/scenarios/admin-imports/GET_admin_imports_jobs_id_records.md)  |

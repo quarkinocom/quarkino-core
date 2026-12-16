@@ -1,0 +1,21 @@
+meta {
+  name: Get a published entry by type and slug (with resolved blocks & references)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}
+  Tier: public-unauthenticated · Auth: public
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Edit the draft (changes nothing anybody can redeem)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/admin/coupon-rulebooks/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/coupon-rulebooks/{id}
+  Tier: authenticated-write · Auth: admin
+}

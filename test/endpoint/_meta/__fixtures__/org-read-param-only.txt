@@ -1,0 +1,8 @@
+export async function listEntriesForAdmin(params: ListEntriesParams & { organizationId: string }) {
+  // Takes the organisation and never uses it — the shape the first version of
+  // this rule accepted, and the reason it now requires the helper.
+  return prisma.entry.findMany({
+    where: { status: params.status },
+    orderBy: { createdAt: "desc" },
+  });
+}

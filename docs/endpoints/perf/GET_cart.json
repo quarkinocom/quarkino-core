@@ -1,0 +1,21 @@
+{
+  "id": "GET /cart/",
+  "tier": 1,
+  "p50": 23,
+  "p90": 29,
+  "p95": 32,
+  "p99": 34,
+  "mean": 23.27,
+  "rps": 420.4,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "a3fb3d9d",
+  "date": "2026-09-21T22:48:35.901Z",
+  "seedProfile": "commerce-2000p-6000o",
+  "note": "Guest cart of five pieces, seeded by perf:seed --products (cart_token=perf-cart-token-0001)."
+}

@@ -1,0 +1,236 @@
+# Translating records, and fifty entries at once
+
+The panel's own words in a second language: a form's labels, a coupon's name, an order state, the
+label of a setting. One screen shape for all kinds, a coverage figure per kind, and for entries (which
+are whole pages, not fields) a way to have a selection translated by a provider, with the price said
+first.
+
+## Who, and what must be true first
+
+- **Operator**: the capability of the kind itself (settings' labels need `settings:manage`, forms'
+  labels their own, …). A kind with no declared capability is refused.
+- Two languages at least are enabled ([settings](settings.md), J4).
+- For the bulk run: the content module installed (else every address is 404), `content.*.view` to
+  price and follow, `content.*.create` to start; the feature `content_automation`; a translation
+  provider configured, enabled and healthy; `bulk_translate_max_entries` (50 by default, 200 at most).
+- Entries are not translated field by field here: an entry has a **sister** in each language
+  (06-editorial); this surface only shows which exist.
+
+## The map
+
+```mermaid
+flowchart TD
+  COV["GET /admin/i18n/coverage"] -->|"missing ids"| GETT["GET /admin/i18n/translatable/{entityType}/{id}"]
+  GETT --> PUTT["PUT the same: values in one language"]
+  SEL["Entries list: a selection"] --> EST["POST .../bulk-translate/estimate"]
+  EST -->|"nothing to do"| STOP["Say so"]
+  EST -->|"price confirmed"| START["POST .../bulk-translate/"]
+  START -->|"409 quote expired"| EST
+  START -->|"202"| RUN["GET .../bulk-translate/{id}, again and again"]
+  RUN --> Q["Worker: memory first, provider for the rest, glossary kept"]
+  Q --> DRAFT["Drafts in the other language, marked machine-written"]
+  Q --> STUCK["A job that stays RUNNING: no way out"]
+  DRAFT --> REV["Review"]
+```
+
+## Journeys
+
+### J1. An operator names an order state in Persian
+
+**Where they are.** The order state's page, the "Translations" tab.
+
+1. → `GET /admin/i18n/translatable/{entityType}/{id}` (`orderState` and its id) → the enabled
+   languages, the default, and per field its kind (`text`, or labels of options), the source and the
+   value in each language.
+2. They fill the Persian column; empty ones show the source greyed, because that is what the site
+   shows.
+3. Save → `PUT /admin/i18n/translatable/{entityType}/{id}` `{locale: "fa", values: {…}}` → 200 with the
+   whole sheet. All fields or none.
+
+**Result.** Wherever that kind is served in Persian, it is served with these words.
+
+**If, and else.**
+
+| What is different                                        | Answer                                                                                 | What they see                            | What next                                             |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
+| A kind that is not translated here (`division`)          | 404 `translation.entity_type_not_translatable`                                         | —                                        | A place has its own address ([places](places.md), J5) |
+| No capability for that kind                              | 403 `auth.you_do_not_have_permission_to`                                               | —                                        | —                                                     |
+| Gone, or of another organisation                         | 404 `translation.entity_not_found`                                                     | —                                        | Back to the list                                      |
+| A language that is off                                   | 422 `locale.not_enabled`                                                               | —                                        | J4 of [settings](settings.md)                         |
+| A field that is not translated                           | 422 `translation.field_not_translatable`                                               | Nothing saved                            | —                                                     |
+| Labels: not an object, or of an option that is not there | 422 `translation.invalid_labels`, `translation.option_value_unknown`                   | Nothing saved                            | Reload: the options changed                           |
+| Not text, or too long                                    | 422 `translation.invalid_value`, `translation.value_too_long`                          | On the field                             | —                                                     |
+| `entry`                                                  | Reading: 200 with its sisters; writing: 422 `translation.entity_type_not_translatable` | The list of languages with links         | 06-editorial                                          |
+| They empty a field                                       | 200; empty means "not translated"                                                      | The source shows through                 | There is no delete: the empty row stays               |
+| Labels of options                                        | Replaced **whole**                                                                     | A label left out is gone                 | Send all                                              |
+| The default language                                     | 200                                                                                    | It overrides the source itself           | Two places to edit one word; the sheet shows both     |
+| Two translators, two fields                              | 200, 200                                                                               | Both stand                               | Two on one field: the last                            |
+| Right to left                                            | —                                                                                      | Per column: the value's language decides | Keys and placeholders stay left to right              |
+| Session ended while typing                               | 401                                                                                    | Their text must survive the sign-in      | Keep it in the page                                   |
+| Pressed twice, network lost                              | 200 again                                                                              | —                                        | Safe                                                  |
+
+**What else changes.** Caches of what is shown; audit `TranslationWrite` with the language and the
+field **names**. **Order and time.** At once here; composed pages as they are rebuilt. **Can it be
+taken back.** Write the old words; audit does not keep them.
+
+### J2. A translator finds what is missing
+
+**Where they are.** Content, Translation: a table, kinds down, languages across.
+
+1. For each cell → `GET /admin/i18n/coverage?entityType=form&locale=fa` → `total`, `translated`,
+   `missing: [{id, missingFields}]` up to 1000.
+2. They open the first missing one (J1), save, go on to the next.
+
+**Result.** A list that gets shorter.
+
+**If, and else.**
+
+| What is different             | Answer                                         | What they see       | What next                                           |
+| ----------------------------- | ---------------------------------------------- | ------------------- | --------------------------------------------------- |
+| `entityType` is `entry`       | 404 `translation.entity_type_not_translatable` | No figure for pages | The entries list filters by language (06-editorial) |
+| A language that is off        | 422 `locale.not_enabled`                       | —                   | —                                                   |
+| The default language          | 200, everything "missing"                      | 0 %                 | Leave that column out                               |
+| Only ids come back            | 200                                            | A list of codes     | One more call per row for its name                  |
+| A kind with ten thousand rows | 200, slow: all rows are read                   | A spinner           | Ask on demand, not for the whole table at once      |
+| No capability for one kind    | 403 for that cell                              | A dash              | —                                                   |
+
+Only text with a source counts; labels of options do not. **What else changes.** Nothing. **Order and
+time.** Fresh. **Can it be taken back.** Not applicable.
+
+### J3. An editor has twelve pages translated: the price first
+
+**Where they are.** The entries list, twelve ticked, "Translate".
+
+1. They choose languages (or none: every enabled language without a version yet) → `POST
+/admin/i18n/bulk-translate/estimate` `{entryIds, targetLocales?, force}` → how many would be
+   translated, which are skipped and why (`already_translated`, `nothing_translatable`), the
+   characters to buy, the characters the memory serves for nothing, the price and its currency, what
+   the memory saves.
+2. The dialog says: "9 pages, 41 200 characters, about 0.82 EUR; 3 left out". Nothing is bought: no
+   row, no audit, no queue.
+3. "Start" → `POST /admin/i18n/bulk-translate/` with the same body plus `quotedCostMinor` and
+   `quotedUnits` → 202 `{id, jobs, estimate}`.
+
+**Result.** A run row with the figures frozen as the operator was told them, one job per entry on the
+queue, one audit row (`BulkEntriesTranslate`: figures, no text).
+
+**If, and else.**
+
+| What is different                             | Answer                                                                                         | What they see                                   | What next                                                                             |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Nothing ticked, over 200                      | 400 `REQUEST_VALIDATION`                                                                       | —                                               | —                                                                                     |
+| Over the instance's number                    | 400 `translation_bulk.too_many` with it                                                        | "At most 50"                                    | Split                                                                                 |
+| One entry was deleted, or they may not see it | 404 `entry.not_found` for the whole                                                            | —                                               | Reload the list: a partial price would be too low                                     |
+| A language that is off                        | 422 `locale.not_enabled`                                                                       | —                                               | —                                                                                     |
+| No provider                                   | Estimate 200 with `providerConfigured: false` and zeros; start 400 `automation.not_configured` | "Not priced", never "free"                      | **Dead end in the panel**: no operation configures one ([assist](assist.md), Found 1) |
+| Every provider cooling down after failures    | Estimate 200; start 400 `translation_bulk.providers_unavailable`                               | "Later"                                         | Minutes: the breaker's own time                                                       |
+| Everything skipped                            | Start 400 `translation_bulk.nothing_to_do`                                                     | —                                               | `force`, or choose others                                                             |
+| The price or the text moved since             | 409 `translation_bulk.quote_expired` with both figures                                         | "It is now 0.95"                                | Confirm again. Without the two figures nothing is compared                            |
+| More than 30 starts in an hour                | 429                                                                                            | —                                               | The estimate still answers                                                            |
+| The feature `content_automation` is off       | Estimate 200, start **202**                                                                    | A run that ends FAILED a minute later           | Found 4                                                                               |
+| Pressed twice                                 | 202, 202: two runs                                                                             | Two bills                                       | Found 3. Disable the button; no idempotency key is read                               |
+| Network lost after "Start"                    | 202 unseen                                                                                     | No id                                           | **Dead end**: runs are not listed anywhere; the id is in the audit log only           |
+| `force` with versions people wrote            | 202                                                                                            | Their text is replaced, also on published pages | Found 1. Versions of an entry are kept (06-editorial)                                 |
+
+**What else changes.** Below, as the jobs run. **Order and time.** Jobs are created one by one, then
+queued one by one; a crash between leaves jobs QUEUED that nobody will run (no sweep, checked).
+**Can it be taken back.** No: a run cannot be stopped. Switching the feature off makes the jobs that
+have not started fail.
+
+### J4. The editor watches the run
+
+**Where they are.** The run's panel, or a toast with a bar.
+
+1. Every few seconds → `GET /admin/i18n/bulk-translate/{id}` → `RUNNING`, counts of pending, done,
+   partly, failed; the estimate and the characters really bought, side by side; the jobs with their
+   entry and status.
+2. `COMPLETED`, `PARTIAL` or `FAILED` → stop asking; link to the drafts.
+
+**Result.** They know which pages to review.
+
+**If, and else.**
+
+| What is different                   | Answer                           | What they see                   | What next                                                                |
+| ----------------------------------- | -------------------------------- | ------------------------------- | ------------------------------------------------------------------------ |
+| Another organisation's run, or none | 404 `translation_bulk.not_found` | —                               | —                                                                        |
+| Just started                        | `RUNNING`, never `QUEUED`        | 0 of 9                          | —                                                                        |
+| One failed                          | `PARTIAL`                        | The entry and "failed", not why | The entry's own job record (06-editorial) says why per field             |
+| A job never ends                    | `RUNNING` for ever               | A bar at 8 of 9                 | **Dead end**, Found 2                                                    |
+| They closed the page                | —                                | —                               | An e-mail says when each entry's job is done; keep the id in the browser |
+
+**What else changes.** Nothing: the status is worked out from the jobs at each reading. **Order and
+time.** Two jobs at a time for the instance. **Can it be taken back.** Not applicable.
+
+### J5. The worker translates one page
+
+**Where they are.** No one is looking. The queue hands a job to a worker.
+
+1. It claims the job (QUEUED becomes RUNNING: a second delivery does nothing).
+2. It collects what may leave the house: text fields declared translatable, never those marked
+   `never_send`, never the title [src/services/content/translatable-entry.ts].
+3. Per language: if a version exists and `force` is off, skip. The memory answers what it can; the
+   rest goes to the provider in one batch, with the [glossary](glossary-and-memory.md) applied;
+   temporary failures are tried three times, and another provider is asked when the first is
+   unavailable.
+4. If **every** field came back, the version is made as a draft (a copy of the source with the texts
+   replaced), through the same validation as typing, and each field is marked machine-written with
+   the digest of what it was made from. If one field failed, that language is not written at all.
+5. The job ends COMPLETED, PARTIAL or FAILED with a result per field; the ledger has a row for the
+   call, or for what the memory served.
+
+**Result.** A draft nobody has approved ([translation review](translation-review.md)).
+
+**If, and else.**
+
+| What is different                                                      | What happens                                                                         | Who learns it                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| Feature off, hourly limit (60 a person, 600 the instance), no provider | Every language fails with a class; FAILED                                            | E-mail `automation.translation_failed` to the admin audience |
+| The provider dropped a protected word                                  | That field fails `glossary_violation`; the language is not written, the call is paid | The same                                                     |
+| The translated text breaks a rule of the field                         | The save is refused after the call was paid                                          | Nobody: the job stays RUNNING (Found 2)                      |
+| Another job made the version meanwhile                                 | The creation is refused after the call was paid                                      | Nobody: the same                                             |
+| The entry was deleted meanwhile                                        | FAILED                                                                               | No e-mail (checked: thrown before the announcement)          |
+| The worker is stopped in the middle                                    | The queue runs it again, finds it RUNNING and does nothing                           | Nobody                                                       |
+
+**What else changes.** E-mails (one per entry: `automation.translation_completed` or `_failed`), the
+ledger, spend alerts (a visibility alert, no ceiling by design), memory hits, entry history. **Order
+and time.** As J4. **Can it be taken back.** Delete the draft.
+
+## Seen as a product
+
+1. **Found:** `force` overwrites a **published** version with machine text and it is public at once.
+   The job writes with `updateEntryForAdmin`, which keeps the entry's status (`src/services/content/translate-job.service.ts:663`), the public read serves that same row (`src/repositories/content/entry.repository.ts:188`; no published copy is kept) and the save rebuilds its pages; the guard "machine output never publishes
+   itself" is asked only on publishing (`src/services/content/entry-admin.service.ts:568`,
+   `content-schedule.service.ts:63`). The page is then not in the review queue either, which lists
+   drafts only (`translation-review.service.ts:71`).
+2. **Found:** a job can stay RUNNING for ever. Creating the version and saving it are outside the
+   `try` (`translate-job.service.ts:645-663`); a refusal there (validation, a slug, a version made
+   meanwhile) is thrown past `finish`. The queue's default of three attempts
+   (`src/lib/queue/queues.ts:11-12`) then runs it again, the claim at line 413 wants QUEUED, finds
+   RUNNING and returns without error: the queue counts it done, the failed list is empty, the run
+   reads RUNNING for good, no e-mail is sent and the call was paid. The same after a killed worker.
+   There is no sweep (checked).
+3. **Found:** two starts of one selection both run: `createTranslationJob` looks for an existing
+   version, not for a job under way (`translate-job.service.ts:176-247`), and no idempotency key is
+   read. Both buy; the second then meets Found 2.
+4. **Found:** the start does not ask whether `content_automation` is on; the check is in the call to
+   the provider (`src/services/automation/invoke.ts:102`). The operator sees 202 and later FAILED.
+5. **Found:** `setting` is registered with `settings:manage` and none of its reads asks for the
+   group (`src/services/i18n/kernel.translatables.ts:45-63`): labels of the developer's groups can be
+   read, listed through coverage, and rewritten by an operator to whom those settings do not exist.
+6. **Found:** a run can be accepted that cannot finish within the person's own hourly limit. Each target language of each entry is one call counted against the operator's 60 an hour (`src/services/automation/settings.ts:93`, asked at `src/services/automation/invoke.ts:120`). Thirty-one pages into two further languages, fifty pages after a morning of assist, or a raised `bulk_translate_max_entries`, go past it. The rest fails, is not tried later, and is recorded as `provider_error` (`translate-job.service.ts:588`): neither estimate nor start counts what is left of the hour. Memory serves do not count.
+7. The title of a page is not translated (checked: only the type's fields are collected): every draft
+   carries the source's title and slug.
+8. Coverage answers ids without names and has no figure for entries.
+9. Runs cannot be listed, stopped or retried.
+10. The price and the start have two permissions, but no capability grants the first without the second today (the start's scenario document, S14); only a hand-made role shows the difference.
+
+## Operations told here
+
+| Operation                                        | Journey | Scenario document                                                                                     |
+| ------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /admin/i18n/translatable/{entityType}/{id}` | J1      | [scenario](../../endpoints/scenarios/admin-platform/GET_admin_i18n_translatable_entityType_id.md)     |
+| `PUT /admin/i18n/translatable/{entityType}/{id}` | J1      | [scenario](../../endpoints/scenarios/admin-platform/PUT_admin_i18n_translatable_entityType_id.md)     |
+| `GET /admin/i18n/coverage`                       | J2      | [scenario](../../endpoints/scenarios/admin-platform/GET_admin_i18n_coverage.md)                       |
+| `POST /admin/i18n/bulk-translate/estimate`       | J3      | [scenario](../../endpoints/scenarios/admin-bulk-translate/POST_admin_i18n_bulk-translate_estimate.md) |
+| `POST /admin/i18n/bulk-translate/`               | J3      | [scenario](../../endpoints/scenarios/admin-bulk-translate/POST_admin_i18n_bulk-translate.md)          |
+| `GET /admin/i18n/bulk-translate/{id}`            | J4      | [scenario](../../endpoints/scenarios/admin-bulk-translate/GET_admin_i18n_bulk-translate_id.md)        |

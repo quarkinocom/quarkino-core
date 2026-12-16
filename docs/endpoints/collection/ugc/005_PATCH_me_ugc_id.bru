@@ -1,0 +1,28 @@
+meta {
+  name: Edit my post (only while pending + within the edit window)
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/me/ugc/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /me/ugc/{id}
+  Tier: authenticated-write · Auth: user
+}

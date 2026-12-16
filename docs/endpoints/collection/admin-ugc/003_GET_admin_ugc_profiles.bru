@@ -1,0 +1,20 @@
+meta {
+  name: List public profiles awaiting moderation
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/ugc/profiles
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/ugc/profiles
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Get a shipping carrier (credentials masked)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/admin/shipping/carriers/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/shipping/carriers/{id}
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,6 @@
+// FIXTURE — the rule must not fire here (M33 T33.3c).
+// Touches no ownable model, so it owes nothing to the caller.
+
+export async function listTaxonomies() {
+  return prisma.taxonomy.findMany({ orderBy: { key: "asc" } });
+}

@@ -1,0 +1,78 @@
+import { randomBytes } from "node:crypto";
+import { limitsApi } from "../../modules/kernel/public/limits.js";
+import { findBotChannel } from "../../repositories/chat-bots/chat-bot-update.repository.js";
+import { apiBaseUrl } from "../notifications/api-base-url.js";
+import { writeSystemChannelConfig } from "../notifications/channel-admin.service.js";
+import { callBot, dialectOf } from "./client.js";
+import { CHAT_BOT_API_TYPE } from "./provider.js";
+
+/**
+ * Telling a messenger where to post a bot's updates (M81 T81.16):
+ * `quarkino chat:webhook:set <channelId>`.
+ *
+ * A new secret is made every time, so running the command again IS the
+ * rotation. The messenger is told first and the channel is written second: a
+ * call that failed leaves the channel as it was, still holding the secret the
+ * messenger still has. The secret is stored secret-boxed in the channel's
+ * configuration, like its token, and is neither printed nor returned; what is
+ * returned is the address without it.
+ *
+ * 🔒 This function, by the command or by the desk's route (D11 of #1470), is the
+ * ONLY writer of the secret and of the address (M81 review A2). Both fields are declared `systemOwned`, and the channel API
+ * refuses a request that would change either: an operator who could set the
+ * secret to a value they know could post updates as anybody.
+ *
+ * 🔒 Where the dialect's proof is a path segment (Bale), the secret is part of
+ * the URL the messenger posts to. This instance's own request log censors it
+ * (`config/log-redact.ts`); a proxy in front of it writes its own access log,
+ * and `docs/chat-bots.md` tells the operator to censor it there too.
+ */
+
+/** 32 random bytes, as `A-Za-z0-9_-`: what Telegram's `secret_token` takes, and a path segment. */
+const newSecret = (): string => randomBytes(32).toString("base64url");
+
+export class NotABotChannelError extends Error {
+  constructor(channelId: string) {
+    super(`"${channelId}" is not the id of a ${CHAT_BOT_API_TYPE} channel`);
+    this.name = "NotABotChannelError";
+  }
+}
+
+export class WebhookBusyError extends Error {
+  constructor(channelId: string) {
+    super(`the webhook of "${channelId}" is being set by somebody else`);
+    this.name = "WebhookBusyError";
+  }
+}
+
+export interface WebhookSet {
+  readonly channelId: string;
+  readonly dialect: string;
+  /** Where the messenger posts, without the secret. */
+  readonly url: string;
+  readonly proof: "header" | "path";
+}
+
+export async function setChatWebhook(
+  channelId: string,
+  options: { baseUrl?: string } = {},
+): Promise<WebhookSet> {
+  const channel = await findBotChannel(channelId);
+  if (!channel || channel.type !== CHAT_BOT_API_TYPE) throw new NotABotChannelError(channelId);
+  const dialect = dialectOf(channel.config);
+
+  const base = (options.baseUrl ?? apiBaseUrl()).replace(/\/+$/, "");
+  const url = `${base}/webhooks/chat/${channel.id}`;
+  // One at a time: of two that interleave, the messenger keeps one's secret and
+  // the channel the other's, and every update is then refused.
+  const turn = await limitsApi.acquire(`chat_bots:webhook:${channel.id}`, { ttlMs: 60_000 });
+  if (!turn) throw new WebhookBusyError(channelId);
+  try {
+    const secret = newSecret();
+    await callBot(channel.config, "setWebhook", dialect.webhookRegistration(url, secret).params);
+    await writeSystemChannelConfig(channel.id, { webhookSecret: secret, webhookUrl: url });
+  } finally {
+    await turn.release();
+  }
+  return { channelId: channel.id, dialect: dialect.key, url, proof: dialect.webhookProof };
+}

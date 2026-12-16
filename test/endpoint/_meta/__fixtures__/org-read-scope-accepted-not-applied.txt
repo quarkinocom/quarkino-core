@@ -1,0 +1,10 @@
+export async function listEntries(params: { scope?: ScopedQuery; status?: string }) {
+  // Accepts the narrowing and never applies it. This is the shape the rule
+  // exists to catch: `scope` is in the signature, the type is right, and the
+  // query is unnarrowed — which reads, to a reviewer, exactly like the file
+  // above it.
+  return prisma.entry.findMany({
+    where: { status: params.status },
+    orderBy: { createdAt: "desc" },
+  });
+}

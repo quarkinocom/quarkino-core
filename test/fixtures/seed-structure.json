@@ -1,0 +1,509 @@
+{
+  "contentTypes": {
+    "blog-post": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "excerpt:TEXT",
+        "body:RICHTEXT",
+        "cover:IMAGE",
+        "category:TEXT",
+        "published_date:DATE"
+      ],
+      "entries": {
+        "en": 1,
+        "fa": 1
+      },
+      "caseEnabled": false
+    },
+    "brand": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "logo:IMAGE",
+        "body:RICHTEXT"
+      ],
+      "entries": {
+        "en": 2,
+        "fa": 2
+      },
+      "caseEnabled": false
+    },
+    "case_service": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [
+        "case"
+      ],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 1,
+        "fa": 1
+      },
+      "caseEnabled": true
+    },
+    "collection": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "cover:IMAGE",
+        "body:RICHTEXT",
+        "excerpt:TEXT"
+      ],
+      "entries": {
+        "en": 4,
+        "fa": 4
+      },
+      "caseEnabled": false
+    },
+    "collection_section": {
+      "kind": "BLOCK",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "overline:TEXT",
+        "heading:TEXT",
+        "view_all_label:TEXT",
+        "badge_label:TEXT"
+      ],
+      "entries": {},
+      "caseEnabled": false
+    },
+    "dashboard_announcement": {
+      "kind": "COLLECTION",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 2
+      },
+      "caseEnabled": false
+    },
+    "demo_article": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "demo_overview:TEXT",
+        "demo_author:REFERENCE"
+      ],
+      "entries": {
+        "en": 2,
+        "fa": 2
+      },
+      "caseEnabled": false
+    },
+    "demo_author": {
+      "kind": "COLLECTION",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [
+        "reverseRelations"
+      ],
+      "reverseRelations": 1,
+      "fields": [],
+      "entries": {
+        "en": 1
+      },
+      "caseEnabled": false
+    },
+    "demo_campus": {
+      "kind": "COLLECTION",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 1
+      },
+      "caseEnabled": false
+    },
+    "demo_course": {
+      "kind": "COLLECTION",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "demo_overview:TEXT",
+        "demo_cost:TEXT"
+      ],
+      "entries": {
+        "en": 1
+      },
+      "caseEnabled": false
+    },
+    "demo_offering": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": "demo_course",
+      "configKeys": [
+        "breadcrumbParentField",
+        "inheritsFrom"
+      ],
+      "reverseRelations": 0,
+      "fields": [
+        "demo_overview:TEXT",
+        "demo_cost:TEXT",
+        "demo_course:REFERENCE",
+        "demo_campus:REFERENCE"
+      ],
+      "entries": {
+        "en": 1,
+        "fa": 1
+      },
+      "caseEnabled": false
+    },
+    "demo_spec_course": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [
+        "specFormKey"
+      ],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 1,
+        "fa": 1
+      },
+      "caseEnabled": false
+    },
+    "faq": {
+      "kind": "COLLECTION",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 2
+      },
+      "caseEnabled": false
+    },
+    "footer": {
+      "kind": "SINGLETON",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "footer_columns:GROUP",
+        "newsletter_title:TEXT",
+        "newsletter_description:TEXT",
+        "social_title:TEXT",
+        "instagram_url:URL",
+        "tiktok_url:URL",
+        "pinterest_url:URL",
+        "copyright_text:TEXT"
+      ],
+      "entries": {
+        "en": 1
+      },
+      "caseEnabled": false
+    },
+    "header": {
+      "kind": "SINGLETON",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "menu_label:TEXT",
+        "brand_name:TEXT",
+        "logo:IMAGE",
+        "nav_items:GROUP"
+      ],
+      "entries": {
+        "en": 1
+      },
+      "caseEnabled": false
+    },
+    "hero": {
+      "kind": "BLOCK",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "hero_slides:GROUP"
+      ],
+      "entries": {},
+      "caseEnabled": false
+    },
+    "journal_hero": {
+      "kind": "BLOCK",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "overline:TEXT",
+        "headline_line_1:TEXT",
+        "headline_line_2:TEXT",
+        "description:TEXT",
+        "cta_label:TEXT",
+        "image:IMAGE",
+        "logo:IMAGE"
+      ],
+      "entries": {},
+      "caseEnabled": false
+    },
+    "journal_newsletter": {
+      "kind": "BLOCK",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "overline:TEXT",
+        "headline:TEXT",
+        "description:TEXT",
+        "email_placeholder:TEXT",
+        "button_label:TEXT"
+      ],
+      "entries": {},
+      "caseEnabled": false
+    },
+    "landing": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 1,
+        "fa": 1
+      },
+      "caseEnabled": false
+    },
+    "page": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 1,
+        "fa": 1
+      },
+      "caseEnabled": false
+    },
+    "philosophy_section": {
+      "kind": "BLOCK",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "subtitle:TEXT",
+        "heading:TEXT",
+        "description:TEXT",
+        "link_text:TEXT",
+        "link_url:URL",
+        "left_image:IMAGE",
+        "right_image:IMAGE"
+      ],
+      "entries": {},
+      "caseEnabled": false
+    },
+    "product": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "excerpt:TEXT",
+        "body:RICHTEXT",
+        "price_cents:NUMBER",
+        "compare_at_cents:NUMBER",
+        "availability:SELECT",
+        "quantity:NUMBER",
+        "featured:BOOLEAN",
+        "best_seller:BOOLEAN",
+        "brand:REFERENCE",
+        "collections:GROUP",
+        "color:SELECT",
+        "material:SELECT",
+        "condition:SELECT",
+        "tagline:TEXT",
+        "reference:TEXT",
+        "origin:TEXT",
+        "authentication_standard:TEXT",
+        "authentication_status:TEXT",
+        "origin_record:TEXT",
+        "reviewed_date:DATE",
+        "product_details:GROUP",
+        "dimensions:GROUP",
+        "highlights:GROUP",
+        "featured_image:IMAGE",
+        "gallery:GALLERY",
+        "product_media:GROUP",
+        "authenticity:RICHTEXT",
+        "signature_presentation:RICHTEXT",
+        "secure_delivery:RICHTEXT",
+        "care_guidance:RICHTEXT"
+      ],
+      "entries": {
+        "en": 3,
+        "fa": 3
+      },
+      "caseEnabled": false
+    },
+    "quality_section": {
+      "kind": "BLOCK",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "overline:TEXT",
+        "headline:TEXT",
+        "description:TEXT",
+        "button_label:TEXT",
+        "button_url:URL",
+        "image:IMAGE"
+      ],
+      "entries": {},
+      "caseEnabled": false
+    },
+    "resource": {
+      "kind": "COLLECTION",
+      "routable": true,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "gallery_photos:ALBUM",
+        "attachments:ALBUM",
+        "resources:ALBUM"
+      ],
+      "entries": {
+        "en": 1,
+        "fa": 1
+      },
+      "caseEnabled": false
+    },
+    "tour": {
+      "kind": "COLLECTION",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [],
+      "reverseRelations": 0,
+      "fields": [
+        "step_key:TEXT",
+        "step_body:RICHTEXT",
+        "step_target:TEXT",
+        "step_feature:TEXT"
+      ],
+      "entries": {},
+      "caseEnabled": false
+    },
+    "ugc_article": {
+      "kind": "COLLECTION",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [
+        "ugc"
+      ],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 1
+      },
+      "caseEnabled": false
+    },
+    "ugc_product": {
+      "kind": "COLLECTION",
+      "routable": false,
+      "inheritsFrom": null,
+      "configKeys": [
+        "ugc"
+      ],
+      "reverseRelations": 0,
+      "fields": [],
+      "entries": {
+        "en": 1
+      },
+      "caseEnabled": false
+    }
+  },
+  "blockPlacements": {
+    "collection_section": 1,
+    "hero": 1,
+    "journal_hero": 1,
+    "journal_newsletter": 1,
+    "philosophy_section": 1,
+    "quality_section": 1
+  },
+  "forms": {
+    "case_intake": [
+      "TEXT",
+      "TEXT",
+      "TEXTAREA"
+    ],
+    "contact-us": [
+      "TEXT",
+      "EMAIL",
+      "PHONE",
+      "TEXTAREA"
+    ]
+  },
+  "productKinds": {
+    "PHYSICAL": 6
+  },
+  "references": {
+    "demo_article.demo_author": 4,
+    "demo_offering.demo_campus": 2,
+    "demo_offering.demo_course": 2,
+    "product.brand": 6
+  },
+  "specForms": {
+    "demo-course-requirements": {
+      "groups": 3,
+      "keyTypes": {
+        "BOOLEAN": 2,
+        "MULTISELECT": 1,
+        "NUMBER": 2,
+        "SELECT": 1,
+        "TEXT": 1
+      }
+    }
+  },
+  "taxonomies": {
+    "blog_category": {
+      "terms": 4,
+      "nested": 2
+    },
+    "blog_tag": {
+      "terms": 2,
+      "nested": 0
+    }
+  },
+  "menus": {
+    "footer": 13,
+    "header": 6
+  },
+  "cases": 0
+}

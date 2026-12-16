@@ -1,0 +1,20 @@
+meta {
+  name: Click redirector (resolves only to the destination stored with the message)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/notifications/track/click/:token
+  body: none
+  auth: none
+}
+
+params:path {
+  token: replace-me-token
+}
+
+docs {
+  GET /notifications/track/click/{token}
+  Tier: public-unauthenticated · Auth: public
+}

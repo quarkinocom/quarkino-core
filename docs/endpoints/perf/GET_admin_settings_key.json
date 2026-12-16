@@ -1,0 +1,20 @@
+{
+  "id": "GET /admin/settings/{key}",
+  "tier": 4,
+  "p50": 10,
+  "p90": 13,
+  "p95": 18,
+  "p99": 21,
+  "mean": 10.93,
+  "rps": 874.4,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "1e9c569e",
+  "date": "2026-09-10T11:49:48.973Z",
+  "seedProfile": "default"
+}

@@ -1,0 +1,2763 @@
+{
+  "content/TEXT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXT/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TEXT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TEXT/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "content/TEXT/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "content/TEXT/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "content/TEXT/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "content/TEXT/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "content/TEXT/plain": {
+    "accepted": true,
+    "value": "hello"
+  },
+  "content/TEXT/padded": {
+    "accepted": true,
+    "value": "hello"
+  },
+  "content/TEXT/too-short": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TEXT/at-min": {
+    "accepted": true,
+    "value": "abcde"
+  },
+  "content/TEXT/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TEXT/at-max": {
+    "accepted": true,
+    "value": "abc"
+  },
+  "content/TEXTAREA/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXTAREA/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXTAREA/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXTAREA/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXTAREA/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TEXTAREA/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TEXTAREA/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TEXTAREA/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "content/TEXTAREA/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "content/TEXTAREA/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "content/TEXTAREA/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "content/TEXTAREA/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "content/TEXTAREA/plain": {
+    "accepted": true,
+    "value": "a longer answer"
+  },
+  "content/TEXTAREA/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "content/RICHTEXT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/RICHTEXT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/RICHTEXT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/RICHTEXT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/RICHTEXT/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/RICHTEXT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/RICHTEXT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/RICHTEXT/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "content/RICHTEXT/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "content/RICHTEXT/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "content/RICHTEXT/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "content/RICHTEXT/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "content/RICHTEXT/html": {
+    "accepted": true,
+    "value": "<p>hello</p>"
+  },
+  "content/RICHTEXT/padded-kept": {
+    "accepted": true,
+    "value": "  <p>x</p>  "
+  },
+  "content/RICHTEXT/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/NUMBER/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/NUMBER/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/NUMBER/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/NUMBER/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/NUMBER/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/numeric-string": {
+    "accepted": true,
+    "value": 42
+  },
+  "content/NUMBER/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/number-zero": {
+    "accepted": true,
+    "value": 0
+  },
+  "content/NUMBER/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/integer": {
+    "accepted": true,
+    "value": 7
+  },
+  "content/NUMBER/float": {
+    "accepted": true,
+    "value": 7.5
+  },
+  "content/NUMBER/negative": {
+    "accepted": true,
+    "value": -1
+  },
+  "content/NUMBER/not-a-number": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/infinity": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/below-min": {
+    "accepted": false,
+    "value": null
+  },
+  "content/NUMBER/at-min": {
+    "accepted": true,
+    "value": 5
+  },
+  "content/NUMBER/above-max": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/absent": {
+    "accepted": true,
+    "value": false
+  },
+  "content/BOOLEAN/null": {
+    "accepted": true,
+    "value": false
+  },
+  "content/BOOLEAN/empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/blank-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/empty-array": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/string-true": {
+    "accepted": true,
+    "value": true
+  },
+  "content/BOOLEAN/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/boolean-false": {
+    "accepted": true,
+    "value": false
+  },
+  "content/BOOLEAN/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/true": {
+    "accepted": true,
+    "value": true
+  },
+  "content/BOOLEAN/string-false": {
+    "accepted": true,
+    "value": false
+  },
+  "content/BOOLEAN/checkbox-on": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/checkbox-off": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/one": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/yes": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/gibberish": {
+    "accepted": false,
+    "value": null
+  },
+  "content/BOOLEAN/required-true": {
+    "accepted": true,
+    "value": true
+  },
+  "content/BOOLEAN/required-false": {
+    "accepted": true,
+    "value": false
+  },
+  "content/DATE/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/DATE/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/DATE/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/DATE/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/DATE/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/DATE/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/iso-date": {
+    "accepted": true,
+    "value": "2026-08-27"
+  },
+  "content/DATE/iso-date-time": {
+    "accepted": true,
+    "value": "2026-08-27T10:30:00Z"
+  },
+  "content/DATE/iso-offset": {
+    "accepted": true,
+    "value": "2026-08-27T10:30:00+03:30"
+  },
+  "content/DATE/slashes": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/words": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/impossible": {
+    "accepted": false,
+    "value": null
+  },
+  "content/DATE/not-a-date": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/SELECT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/SELECT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/SELECT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/SELECT/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/SELECT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/in-list": {
+    "accepted": true,
+    "value": "red"
+  },
+  "content/SELECT/not-in-list": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/no-options": {
+    "accepted": false,
+    "value": null
+  },
+  "content/SELECT/number-for-option": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/MULTISELECT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/MULTISELECT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/MULTISELECT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/MULTISELECT/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/MULTISELECT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/one": {
+    "accepted": true,
+    "value": ["red"]
+  },
+  "content/MULTISELECT/both": {
+    "accepted": true,
+    "value": ["red", "green"]
+  },
+  "content/MULTISELECT/duplicate": {
+    "accepted": true,
+    "value": ["red", "red"]
+  },
+  "content/MULTISELECT/stray": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/not-a-list": {
+    "accepted": false,
+    "value": null
+  },
+  "content/MULTISELECT/number-member": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/IMAGE/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/IMAGE/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/IMAGE/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/IMAGE/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/IMAGE/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/bare-id": {
+    "accepted": true,
+    "value": {
+      "assetId": "asset-image"
+    }
+  },
+  "content/IMAGE/wrapped": {
+    "accepted": true,
+    "value": {
+      "assetId": "asset-image",
+      "alt": "a cat"
+    }
+  },
+  "content/IMAGE/wrong-kind": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/missing": {
+    "accepted": false,
+    "value": null
+  },
+  "content/IMAGE/no-asset-id": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/VIDEO/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/VIDEO/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/VIDEO/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/VIDEO/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/VIDEO/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/bare-id": {
+    "accepted": true,
+    "value": {
+      "assetId": "asset-video"
+    }
+  },
+  "content/VIDEO/wrong-kind": {
+    "accepted": false,
+    "value": null
+  },
+  "content/VIDEO/missing": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GALLERY/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GALLERY/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GALLERY/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GALLERY/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GALLERY/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/two-images": {
+    "accepted": true,
+    "value": [
+      {
+        "assetId": "asset-image"
+      },
+      {
+        "assetId": "asset-image",
+        "alt": "x"
+      }
+    ]
+  },
+  "content/GALLERY/one-bad": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GALLERY/not-a-list": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/ALBUM/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/ALBUM/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/ALBUM/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/ALBUM/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/ALBUM/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/titled": {
+    "accepted": true,
+    "value": [
+      {
+        "assetId": "asset-image",
+        "title": "t",
+        "caption": "c"
+      }
+    ]
+  },
+  "content/ALBUM/title-too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/too-many": {
+    "accepted": false,
+    "value": null
+  },
+  "content/ALBUM/not-a-list": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/URL/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/URL/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/URL/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/URL/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/URL/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/https": {
+    "accepted": true,
+    "value": "https://example.com/x"
+  },
+  "content/URL/http": {
+    "accepted": true,
+    "value": "http://example.com"
+  },
+  "content/URL/javascript": {
+    "accepted": false,
+    "value": null
+  },
+  "content/URL/no-scheme": {
+    "accepted": false,
+    "value": null
+  },
+  "content/REFERENCE/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/REFERENCE/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/REFERENCE/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/REFERENCE/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/REFERENCE/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/REFERENCE/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/REFERENCE/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/REFERENCE/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/REFERENCE/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/REFERENCE/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/REFERENCE/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/REFERENCE/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/REFERENCE/exists": {
+    "accepted": true,
+    "value": "entry-article"
+  },
+  "content/REFERENCE/missing": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GROUP/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GROUP/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GROUP/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GROUP/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GROUP/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/GROUP/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GROUP/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GROUP/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GROUP/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GROUP/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GROUP/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GROUP/object": {
+    "accepted": false,
+    "value": null
+  },
+  "content/GROUP/empty-items": {
+    "accepted": true,
+    "value": [{}]
+  },
+  "content/GROUP/not-a-list": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TAXONOMY/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TAXONOMY/null": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TAXONOMY/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TAXONOMY/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TAXONOMY/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "content/TAXONOMY/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TAXONOMY/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "content/TAXONOMY/numeric-string": {
+    "accepted": true,
+    "value": ["42"]
+  },
+  "content/TAXONOMY/string-true": {
+    "accepted": true,
+    "value": ["true"]
+  },
+  "content/TAXONOMY/number-zero": {
+    "accepted": true,
+    "value": []
+  },
+  "content/TAXONOMY/boolean-false": {
+    "accepted": true,
+    "value": []
+  },
+  "content/TAXONOMY/object": {
+    "accepted": true,
+    "value": []
+  },
+  "content/TAXONOMY/list": {
+    "accepted": true,
+    "value": ["term-1", "term-2"]
+  },
+  "content/TAXONOMY/single-string": {
+    "accepted": true,
+    "value": ["term-1"]
+  },
+  "content/TAXONOMY/blank-member": {
+    "accepted": true,
+    "value": ["term-1"]
+  },
+  "form/TEXT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXT/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/TEXT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/TEXT/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "form/TEXT/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "form/TEXT/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "form/TEXT/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "form/TEXT/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "form/TEXT/plain": {
+    "accepted": true,
+    "value": "hello"
+  },
+  "form/TEXT/padded": {
+    "accepted": true,
+    "value": "hello"
+  },
+  "form/TEXT/too-short": {
+    "accepted": false,
+    "value": null
+  },
+  "form/TEXT/at-min": {
+    "accepted": true,
+    "value": "abcde"
+  },
+  "form/TEXT/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "form/TEXT/at-max": {
+    "accepted": true,
+    "value": "abc"
+  },
+  "form/TEXTAREA/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXTAREA/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXTAREA/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXTAREA/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXTAREA/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/TEXTAREA/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/TEXTAREA/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/TEXTAREA/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "form/TEXTAREA/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "form/TEXTAREA/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "form/TEXTAREA/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "form/TEXTAREA/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "form/TEXTAREA/plain": {
+    "accepted": true,
+    "value": "a longer answer"
+  },
+  "form/TEXTAREA/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/EMAIL/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/EMAIL/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/EMAIL/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/EMAIL/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/EMAIL/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/object": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/plain": {
+    "accepted": true,
+    "value": "a@b.co"
+  },
+  "form/EMAIL/uppercase": {
+    "accepted": true,
+    "value": "a@b.co"
+  },
+  "form/EMAIL/padded": {
+    "accepted": true,
+    "value": "a@b.co"
+  },
+  "form/EMAIL/no-at": {
+    "accepted": false,
+    "value": null
+  },
+  "form/EMAIL/spaces": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/PHONE/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/PHONE/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/PHONE/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/PHONE/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/PHONE/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/object": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/e164": {
+    "accepted": true,
+    "value": "+393331234567"
+  },
+  "form/PHONE/punctuated": {
+    "accepted": true,
+    "value": "+393331234567"
+  },
+  "form/PHONE/leading-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "form/PHONE/letters": {
+    "accepted": false,
+    "value": null
+  },
+  "form/NUMBER/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/NUMBER/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/NUMBER/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/NUMBER/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/NUMBER/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/NUMBER/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/NUMBER/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/NUMBER/numeric-string": {
+    "accepted": true,
+    "value": 42
+  },
+  "form/NUMBER/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "form/NUMBER/number-zero": {
+    "accepted": true,
+    "value": 0
+  },
+  "form/NUMBER/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "form/NUMBER/object": {
+    "accepted": false,
+    "value": null
+  },
+  "form/NUMBER/integer": {
+    "accepted": true,
+    "value": 7
+  },
+  "form/NUMBER/float": {
+    "accepted": true,
+    "value": 7.5
+  },
+  "form/NUMBER/negative": {
+    "accepted": true,
+    "value": -1
+  },
+  "form/NUMBER/not-a-number": {
+    "accepted": false,
+    "value": null
+  },
+  "form/NUMBER/infinity": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/SELECT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/SELECT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/SELECT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/SELECT/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/SELECT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/object": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/in-list": {
+    "accepted": true,
+    "value": "red"
+  },
+  "form/SELECT/not-in-list": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/no-options": {
+    "accepted": false,
+    "value": null
+  },
+  "form/SELECT/number-for-option": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/MULTISELECT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/MULTISELECT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/MULTISELECT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/MULTISELECT/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/MULTISELECT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/object": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/one": {
+    "accepted": true,
+    "value": ["red"]
+  },
+  "form/MULTISELECT/both": {
+    "accepted": true,
+    "value": ["red", "green"]
+  },
+  "form/MULTISELECT/duplicate": {
+    "accepted": true,
+    "value": ["red", "red"]
+  },
+  "form/MULTISELECT/stray": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/not-a-list": {
+    "accepted": false,
+    "value": null
+  },
+  "form/MULTISELECT/number-member": {
+    "accepted": false,
+    "value": null
+  },
+  "form/CHECKBOX/absent": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/null": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/empty-string": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/blank-string": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/empty-array": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/CHECKBOX/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/CHECKBOX/numeric-string": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/string-true": {
+    "accepted": true,
+    "value": true
+  },
+  "form/CHECKBOX/number-zero": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/boolean-false": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/object": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/true": {
+    "accepted": true,
+    "value": true
+  },
+  "form/CHECKBOX/string-false": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/checkbox-on": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/checkbox-off": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/one": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/zero": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/yes": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/gibberish": {
+    "accepted": true,
+    "value": false
+  },
+  "form/CHECKBOX/required-true": {
+    "accepted": true,
+    "value": true
+  },
+  "form/CHECKBOX/required-false": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/RADIO/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/RADIO/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/RADIO/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/RADIO/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/RADIO/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/object": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/in-list": {
+    "accepted": true,
+    "value": "red"
+  },
+  "form/RADIO/not-in-list": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/no-options": {
+    "accepted": false,
+    "value": null
+  },
+  "form/RADIO/number-for-option": {
+    "accepted": false,
+    "value": null
+  },
+  "form/DATE/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/DATE/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/DATE/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/DATE/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/DATE/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/DATE/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/DATE/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/DATE/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "form/DATE/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "form/DATE/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "form/DATE/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "form/DATE/object": {
+    "accepted": false,
+    "value": null
+  },
+  "form/DATE/iso-date": {
+    "accepted": true,
+    "value": "2026-08-27"
+  },
+  "form/DATE/iso-date-time": {
+    "accepted": true,
+    "value": "2026-08-27T10:30:00Z"
+  },
+  "form/DATE/iso-offset": {
+    "accepted": true,
+    "value": "2026-08-27T10:30:00+03:30"
+  },
+  "form/DATE/slashes": {
+    "accepted": true,
+    "value": "3/4/2020"
+  },
+  "form/DATE/words": {
+    "accepted": true,
+    "value": "27 August 2026"
+  },
+  "form/DATE/impossible": {
+    "accepted": false,
+    "value": null
+  },
+  "form/DATE/not-a-date": {
+    "accepted": false,
+    "value": null
+  },
+  "form/FILE/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "form/FILE/null": {
+    "accepted": true,
+    "value": null
+  },
+  "form/FILE/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/FILE/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "form/FILE/empty-array": {
+    "accepted": true,
+    "value": null
+  },
+  "form/FILE/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "form/FILE/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "form/FILE/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "form/FILE/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "form/FILE/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "form/FILE/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "form/FILE/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "form/FILE/id": {
+    "accepted": true,
+    "value": "asset-uploaded"
+  },
+  "form/FILE/padded-id": {
+    "accepted": true,
+    "value": "asset-uploaded"
+  },
+  "spec/TEXT/absent": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXT/null": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXT/empty-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXT/blank-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXT/empty-array": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXT/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "spec/TEXT/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "spec/TEXT/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXT/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXT/object": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXT/plain": {
+    "accepted": true,
+    "value": "hello"
+  },
+  "spec/TEXT/padded": {
+    "accepted": true,
+    "value": "hello"
+  },
+  "spec/TEXT/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXT/at-max": {
+    "accepted": true,
+    "value": "abc"
+  },
+  "spec/TEXTAREA/absent": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXTAREA/null": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXTAREA/empty-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXTAREA/blank-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXTAREA/empty-array": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/TEXTAREA/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXTAREA/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXTAREA/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "spec/TEXTAREA/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "spec/TEXTAREA/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXTAREA/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXTAREA/object": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/TEXTAREA/plain": {
+    "accepted": true,
+    "value": "a longer answer"
+  },
+  "spec/TEXTAREA/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/absent": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/BOOLEAN/null": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/BOOLEAN/empty-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/BOOLEAN/blank-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/BOOLEAN/empty-array": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/BOOLEAN/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/boolean-false": {
+    "accepted": true,
+    "value": false
+  },
+  "spec/BOOLEAN/object": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/true": {
+    "accepted": true,
+    "value": true
+  },
+  "spec/BOOLEAN/string-false": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/checkbox-on": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/checkbox-off": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/one": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/zero": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/yes": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/gibberish": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/BOOLEAN/required-true": {
+    "accepted": true,
+    "value": true
+  },
+  "spec/BOOLEAN/required-false": {
+    "accepted": true,
+    "value": false
+  },
+  "spec/NUMBER/absent": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/NUMBER/null": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/NUMBER/empty-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/NUMBER/blank-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/NUMBER/empty-array": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/NUMBER/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/number-zero": {
+    "accepted": true,
+    "value": 0
+  },
+  "spec/NUMBER/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/object": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/integer": {
+    "accepted": true,
+    "value": 7
+  },
+  "spec/NUMBER/float": {
+    "accepted": true,
+    "value": 7.5
+  },
+  "spec/NUMBER/negative": {
+    "accepted": true,
+    "value": -1
+  },
+  "spec/NUMBER/not-a-number": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/infinity": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/below-min": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/NUMBER/at-min": {
+    "accepted": true,
+    "value": 5
+  },
+  "spec/NUMBER/above-max": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/absent": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/SELECT/null": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/SELECT/empty-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/SELECT/blank-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/SELECT/empty-array": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/SELECT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/object": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/in-list": {
+    "accepted": true,
+    "value": "red"
+  },
+  "spec/SELECT/not-in-list": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/no-options": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/SELECT/number-for-option": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/absent": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/MULTISELECT/null": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/MULTISELECT/empty-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/MULTISELECT/blank-string": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/MULTISELECT/empty-array": {
+    "accepted": true,
+    "value": "<omitted>"
+  },
+  "spec/MULTISELECT/required-absent": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/required-empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/object": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/one": {
+    "accepted": true,
+    "value": ["red"]
+  },
+  "spec/MULTISELECT/both": {
+    "accepted": true,
+    "value": ["red", "green"]
+  },
+  "spec/MULTISELECT/duplicate": {
+    "accepted": true,
+    "value": ["red"]
+  },
+  "spec/MULTISELECT/stray": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/not-a-list": {
+    "accepted": false,
+    "value": null
+  },
+  "spec/MULTISELECT/number-member": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/TEXT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/TEXT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/TEXT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/TEXT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/TEXT/empty-array": {
+    "accepted": true,
+    "value": ""
+  },
+  "setting/TEXT/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "setting/TEXT/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "setting/TEXT/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "setting/TEXT/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "setting/TEXT/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "setting/TEXT/plain": {
+    "accepted": true,
+    "value": "hello"
+  },
+  "setting/TEXT/padded": {
+    "accepted": true,
+    "value": "hello"
+  },
+  "setting/TEXT/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/TEXT/at-max": {
+    "accepted": true,
+    "value": "abc"
+  },
+  "setting/TEXTAREA/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/TEXTAREA/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/TEXTAREA/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/TEXTAREA/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/TEXTAREA/empty-array": {
+    "accepted": true,
+    "value": ""
+  },
+  "setting/TEXTAREA/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "setting/TEXTAREA/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "setting/TEXTAREA/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "setting/TEXTAREA/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "setting/TEXTAREA/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "setting/TEXTAREA/plain": {
+    "accepted": true,
+    "value": "a longer answer"
+  },
+  "setting/TEXTAREA/too-long": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/NUMBER/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/NUMBER/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/NUMBER/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/NUMBER/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/NUMBER/empty-array": {
+    "accepted": true,
+    "value": 0
+  },
+  "setting/NUMBER/numeric-string": {
+    "accepted": true,
+    "value": 42
+  },
+  "setting/NUMBER/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/NUMBER/number-zero": {
+    "accepted": true,
+    "value": 0
+  },
+  "setting/NUMBER/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/NUMBER/object": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/NUMBER/integer": {
+    "accepted": true,
+    "value": 7
+  },
+  "setting/NUMBER/float": {
+    "accepted": true,
+    "value": 7.5
+  },
+  "setting/NUMBER/negative": {
+    "accepted": true,
+    "value": -1
+  },
+  "setting/NUMBER/not-a-number": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/NUMBER/infinity": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/BOOLEAN/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/BOOLEAN/empty-string": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/blank-string": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/empty-array": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/string-true": {
+    "accepted": true,
+    "value": true
+  },
+  "setting/BOOLEAN/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/boolean-false": {
+    "accepted": true,
+    "value": false
+  },
+  "setting/BOOLEAN/object": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/true": {
+    "accepted": true,
+    "value": true
+  },
+  "setting/BOOLEAN/string-false": {
+    "accepted": true,
+    "value": false
+  },
+  "setting/BOOLEAN/checkbox-on": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/checkbox-off": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/one": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/zero": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/yes": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/BOOLEAN/gibberish": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/URL/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/URL/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/URL/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/URL/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/URL/empty-array": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/URL/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/URL/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/URL/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/URL/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/URL/object": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/URL/https": {
+    "accepted": true,
+    "value": "https://example.com/x"
+  },
+  "setting/URL/http": {
+    "accepted": true,
+    "value": "http://example.com"
+  },
+  "setting/URL/javascript": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/URL/no-scheme": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/EMAIL/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/EMAIL/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/EMAIL/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/EMAIL/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/EMAIL/empty-array": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/EMAIL/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/EMAIL/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/EMAIL/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/EMAIL/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/EMAIL/object": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/EMAIL/plain": {
+    "accepted": true,
+    "value": "a@b.co"
+  },
+  "setting/EMAIL/uppercase": {
+    "accepted": true,
+    "value": "a@b.co"
+  },
+  "setting/EMAIL/padded": {
+    "accepted": true,
+    "value": "a@b.co"
+  },
+  "setting/EMAIL/no-at": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/EMAIL/spaces": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/PHONE/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/PHONE/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/PHONE/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/PHONE/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/PHONE/empty-array": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/PHONE/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/PHONE/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/PHONE/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/PHONE/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/PHONE/object": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/PHONE/e164": {
+    "accepted": true,
+    "value": "+393331234567"
+  },
+  "setting/PHONE/punctuated": {
+    "accepted": true,
+    "value": "+393331234567"
+  },
+  "setting/PHONE/leading-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/PHONE/letters": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/IMAGE/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/IMAGE/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/IMAGE/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/IMAGE/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/IMAGE/empty-array": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/IMAGE/numeric-string": {
+    "accepted": true,
+    "value": "42"
+  },
+  "setting/IMAGE/string-true": {
+    "accepted": true,
+    "value": "true"
+  },
+  "setting/IMAGE/number-zero": {
+    "accepted": true,
+    "value": "0"
+  },
+  "setting/IMAGE/boolean-false": {
+    "accepted": true,
+    "value": "false"
+  },
+  "setting/IMAGE/object": {
+    "accepted": true,
+    "value": "[object Object]"
+  },
+  "setting/IMAGE/id": {
+    "accepted": true,
+    "value": "asset-uploaded"
+  },
+  "setting/IMAGE/padded-id": {
+    "accepted": true,
+    "value": "asset-uploaded"
+  },
+  "setting/SELECT/absent": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/SELECT/null": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/SELECT/empty-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/SELECT/blank-string": {
+    "accepted": true,
+    "value": null
+  },
+  "setting/SELECT/empty-array": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/SELECT/numeric-string": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/SELECT/string-true": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/SELECT/number-zero": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/SELECT/boolean-false": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/SELECT/object": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/SELECT/in-list": {
+    "accepted": true,
+    "value": "red"
+  },
+  "setting/SELECT/not-in-list": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/SELECT/no-options": {
+    "accepted": false,
+    "value": null
+  },
+  "setting/SELECT/number-for-option": {
+    "accepted": false,
+    "value": null
+  }
+}

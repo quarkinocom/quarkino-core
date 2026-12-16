@@ -1,0 +1,20 @@
+meta {
+  name: Get a collection and its member products (paginated)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/catalog/collections/:slug
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+}
+
+docs {
+  GET /catalog/collections/{slug}
+  Tier: public-unauthenticated · Auth: public
+}

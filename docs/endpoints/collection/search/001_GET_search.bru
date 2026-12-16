@@ -1,0 +1,16 @@
+meta {
+  name: Search content entries + taxonomy terms (ranked, with snippets)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/search/
+  body: none
+  auth: none
+}
+
+docs {
+  GET /search/
+  Tier: public-unauthenticated · Auth: public
+}

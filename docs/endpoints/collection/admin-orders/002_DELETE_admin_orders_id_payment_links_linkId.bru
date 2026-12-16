@@ -1,0 +1,25 @@
+meta {
+  name: Revoke a payment link
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/admin/orders/:id/payment-links/:linkId
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  linkId: replace-me-linkId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/orders/{id}/payment-links/{linkId}
+  Tier: authenticated-write · Auth: admin
+}

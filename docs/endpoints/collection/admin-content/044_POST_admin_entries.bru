@@ -1,0 +1,24 @@
+meta {
+  name: Create a content entry (DRAFT)
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{baseUrl}}/admin/entries/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/entries/
+  Tier: authenticated-write · Auth: admin
+}

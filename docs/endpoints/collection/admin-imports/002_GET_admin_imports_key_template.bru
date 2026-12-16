@@ -1,0 +1,24 @@
+meta {
+  name: A blank file with the right columns and one example row
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/imports/:key/template
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/imports/{key}/template
+  Tier: authenticated-read · Auth: admin
+}

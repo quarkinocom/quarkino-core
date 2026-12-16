@@ -1,0 +1,696 @@
+// =====================================================================
+// Memberships & gated content (M48)
+//
+// Plans as data, subscriptions with a lifecycle, and ONE entitlement
+// mechanism every read path checks — so gating is never re-implemented per
+// feature. See docs/milestones/M48-memberships-gated-content.md.
+// =====================================================================
+
+/// How a plan's allowance is bounded (M48 T48.1a).
+///
+/// The mode is an explicit column rather than something inferred from which of
+/// `termCount` and `quotaAmount` is null, and that is the whole point of the
+/// enum (AC1). Inferring it makes every later query ambiguous — "is this plan
+/// quota-based, or time-based with the quota left blank by accident?" has no
+/// answer once the shape is the only evidence.
+///
+/// The precedent (`subscription_packages.volume_type`) models it the same way,
+/// which is the part of it worth following closely.
+enum MembershipVolumeType {
+  /// Runs for a term and ends on a date. No allowance is counted.
+  TIME
+  /// Carries an allowance and ends when it is used up. No end date.
+  QUOTA
+  /// Both, and whichever is reached first ends it (T48.3a AC5).
+  BOTH
+
+  @@map("membership_volume_type")
+}
+
+/// The unit a plan's term is expressed in (M48 T48.1a).
+///
+/// Calendar units rather than a count of days, because "a month" is what is
+/// sold and what a renewal must extend by: adding 30 days to 31 January and
+/// adding a month to it are different dates, and the customer was promised the
+/// second one.
+enum MembershipTermUnit {
+  DAY
+  WEEK
+  MONTH
+  YEAR
+
+  @@map("membership_term_unit")
+}
+
+/// Whether a plan may be bought by anybody (M48 T48.1a AC6).
+enum MembershipPlanVisibility {
+  /// Listed publicly and purchasable.
+  PUBLIC
+  /// Not listed and not purchasable, but grantable by an operator (T48.1d) —
+  /// an invite-only tier. Existing and being sellable are different questions.
+  INVITE_ONLY
+
+  @@map("membership_plan_visibility")
+}
+
+/// A family of plans, at most one of which a customer may hold at a time
+/// (M48 T48.1a).
+///
+/// This exists for exactly one reason: T48.1b's constraint is "at most one
+/// ACTIVE subscription per plan CATEGORY", and a constraint needs something to
+/// be checked against. The precedent carries the same table
+/// (`subscription_categories`) and denormalises its id onto the subscription
+/// for the same reason.
+///
+/// A table rather than a free-text column on the plan, so that a typo cannot
+/// invent a category — which would silently let a customer hold two active
+/// subscriptions that were meant to exclude each other.
+model MembershipPlanCategory {
+  id String @id @default(cuid())
+
+  /// The organisation that owns this row (M33 T33.5b).
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The stable key an operator refers to it by, unique within the organisation.
+  key String
+
+  name        String
+  description String?
+
+  plans         MembershipPlan[]
+  subscriptions Subscription[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, key])
+  @@map("membership_plan_categories")
+}
+
+/// What is sold: a term, an allowance, or both (M48 T48.1a).
+///
+/// ## The price is a REFERENCE, never a column
+///
+/// `productEntry` points at an ordinary catalogue entry — a `SERVICE`-kind
+/// product — and that entry's price is resolved by the existing price
+/// machinery, with the existing currency, price lists, customer groups,
+/// campaigns and tax class. There is deliberately no `priceMinor` here.
+///
+/// This is T48.1c's load-bearing rule expressed in the schema rather than in a
+/// service that could be worked around. The precedent's clearest mistake was
+/// giving its subscription order its own `currency_id`, its own `paid_at` and
+/// its own `coupon_discount`, and the consequence is that its membership
+/// revenue sits outside every report, invoice and tax treatment its main
+/// pipeline provides. A plan with a price column would be the first step back
+/// down that road: the second would be a currency beside it, and the third a
+/// discount rule that the coupon engine has never heard of.
+///
+/// A plan with no product entry is grant-only — legitimate, and the state an
+/// invite-only tier is usually in.
+model MembershipPlan {
+  id String @id @default(cuid())
+
+  /// The organisation that owns this row (M33 T33.5b).
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The stable key, unique within the organisation.
+  key String
+
+  name        String
+  description String?
+
+  /// The family this plan belongs to. `Restrict`, because deleting a category
+  /// out from under a plan would leave the one-active-per-category constraint
+  /// checking against an id that names nothing.
+  categoryId String                 @map("category_id")
+  category   MembershipPlanCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  /// Which of the three volume models this plan is. Explicit (AC1).
+  volumeType MembershipVolumeType @map("volume_type")
+
+  /// The term, for a `TIME` or `BOTH` plan. Both columns or neither — enforced
+  /// by a check constraint, so a half-configured plan cannot reach the table.
+  termUnit  MembershipTermUnit? @map("term_unit")
+  termCount Int?                @map("term_count")
+
+  /// The allowance, for a `QUOTA` or `BOTH` plan, as a whole number of
+  /// `quotaUnit` (AC4).
+  ///
+  /// An INTEGER, unlike the precedent's `float volume_const_value`. The same
+  /// lesson the wallet and the stock ledger already settled here: a balance
+  /// that can hold 0.30000000000000004 cannot be reconciled, and "10" with no
+  /// declared unit is a number nobody can interpret two years later.
+  quotaAmount Int?    @map("quota_amount")
+  /// What the allowance is counted IN — "downloads", "articles", "hours".
+  /// Required whenever there is an allowance, for the reason above.
+  quotaUnit   String? @map("quota_unit")
+
+  /// The catalogue entry whose price is this plan's price. See the note above:
+  /// the price lives there, in the machinery that already handles currency,
+  /// tax, price lists and coupons.
+  ///
+  /// `SetNull` rather than `Restrict`: deleting the product must stop the plan
+  /// being SOLD, not delete the plan and orphan every subscription on it.
+  productEntryId String? @map("product_entry_id")
+  productEntry   Entry?  @relation("MembershipPlanProduct", fields: [productEntryId], references: [id], onDelete: SetNull)
+
+  /// The customer group activation adds a subscriber to, and expiry removes
+  /// them from (T48.1d). Null when the plan confers no pricing segment.
+  ///
+  /// `SetNull`: deleting a group must not delete the plans that pointed at it.
+  customerGroupId String?        @map("customer_group_id")
+  customerGroup   CustomerGroup? @relation(fields: [customerGroupId], references: [id], onDelete: SetNull)
+
+  /// The entitlement keys this plan confers, from `entitlement-registry.ts`.
+  ///
+  /// Declared keys rather than free text (T48.1a AC3): a typo must not be able
+  /// to invent an entitlement, because an entitlement nothing enforces is a
+  /// promise the server never checks. Refused at save against the registry.
+  entitlements String[] @default([])
+
+  visibility MembershipPlanVisibility @default(PUBLIC)
+
+  /// Whether the plan may be sold or granted at all. Distinct from
+  /// `visibility`: an inactive plan is withdrawn, an invite-only one is merely
+  /// unlisted, and existing subscriptions on either are unaffected.
+  active Boolean @default(true)
+
+  /// How long access continues after the end date while a renewal is awaited
+  /// (T48.3c). Null falls back to the instance setting — per plan OR global,
+  /// which is the decision T48.3c's sub-task asks for.
+  graceDays Int? @map("grace_days")
+
+  /// This plan offers a trial: its FIRST term at a promotional price (M63
+  /// T63.4, #518, D63.4).
+  ///
+  /// A boolean and not an amount, deliberately. A trial is the plan at a
+  /// promotional price, not a second model — the price lives on
+  /// `productEntry`, in the machinery that already handles currency, tax,
+  /// price lists and coupons, and a `trial_price_minor` here would be a second
+  /// place a membership costs something. What this column adds is the RULE:
+  /// that the first term may be discounted, and that a person may take it once.
+  trialOffered Boolean @default(false) @map("trial_offered")
+
+  subscriptions Subscription[]
+  trials        MembershipTrial[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, key])
+  @@index([categoryId])
+  @@index([productEntryId])
+  @@index([customerGroupId])
+  @@map("membership_plans")
+}
+
+/// Where a subscription stands (M48 T48.1b).
+///
+/// A CLOSED set of five (AC2), and grace is deliberately not a sixth. A
+/// subscription in grace is still `ACTIVE`; what makes it grace is that `now`
+/// has passed `endsAt` and not yet passed `graceEndsAt`. Two reasons:
+///
+///   - the breakdown fixes the status set at five and asks that it be closed,
+///     and a status nobody can enumerate is a status every query forgets;
+///   - the partial unique index below keys on `ACTIVE`, and a member in grace
+///     must still block a second subscription in the same category — otherwise
+///     "renew" and "buy another" become two different things a customer can do
+///     at the same moment.
+enum SubscriptionStatus {
+  /// Created, awaiting payment. Entitles nothing — which is why the index does
+  /// not cover it and several pending rows may coexist.
+  PENDING
+  /// Paid or granted, and within its term. Includes grace (see above).
+  ACTIVE
+  /// Ran to its end, with grace exhausted or none configured.
+  EXPIRED
+  /// Ended early, by the customer or by an operator.
+  CANCELLED
+  /// Stopped by an operator without ending it — a payment dispute, an abuse
+  /// investigation. Distinct from CANCELLED because it is reversible and the
+  /// paid period is still owed.
+  SUSPENDED
+
+  @@map("subscription_status")
+}
+
+/// How somebody came to hold a subscription (M48 T48.1b, T48.1d).
+///
+/// Recorded rather than inferred from `orderId` being null: a granted
+/// subscription and a purchased one whose order was later deleted both have no
+/// order, and they are not the same thing in any report that splits earned
+/// revenue from given-away access.
+enum SubscriptionSource {
+  PURCHASED
+  GRANTED
+
+  @@map("subscription_source")
+}
+
+/// What a customer actually holds (M48 T48.1b).
+///
+/// ## The category is denormalised, and that is the whole design
+///
+/// `planCategoryId` duplicates what `plan.categoryId` already says, which
+/// everywhere else in this schema would be the mistake the `cart_lines`
+/// reasoning at the top of `scoped-tables.ts` warns about. Here it is the
+/// point: "at most one active subscription per plan category" is enforced by a
+/// PARTIAL UNIQUE INDEX, an index cannot join, and so the column the constraint
+/// tests has to live on this row. The precedent denormalises it for exactly the
+/// same reason.
+///
+/// A service-level "check then insert" loses to concurrency every time; two
+/// simultaneous purchases both read zero and both write. The index is the
+/// enforcement and the service check is only the good error message.
+///
+/// ## Three dates, because payment is not activation
+///
+/// `startsAt` and `endsAt` are the term; `paidAt` is when money arrived. The
+/// precedent keeps all three and it is right to: a granted membership has no
+/// `paidAt` at all, and a purchase paid on Friday for a term starting Monday
+/// has two different answers to "when did this begin".
+///
+/// `endsAt` is nullable, for a pure `QUOTA` plan that ends when the allowance
+/// runs out and has no date at all.
+/// One person took one plan's trial, once (M63 T63.4, #518).
+///
+/// ## Why a row rather than a flag on the subscription
+///
+/// AC 2's defect is repeat eligibility, and the way it is exercised is cancel
+/// then re-subscribe. A flag on `Subscription` answers "was THIS subscription a
+/// trial", which is a different question — the subscription can be cancelled,
+/// and the next one is a fresh row with a fresh flag. This row is never
+/// deleted, so it answers the question that is actually asked: has this account
+/// ever had this plan's trial.
+///
+/// ## Why it exists even though nothing beyond AC 2 is refused
+///
+/// D63.4b. Eligibility is keyed on `userId` and nothing broader (D63.4a), so
+/// two accounts with one card get two trials — accepted for now, with the
+/// reason recorded in `trial.service.ts`. Recording every trial against the
+/// account that took it is what makes "how many people opened a second account"
+/// answerable by COUNTING in three months, rather than by guessing again.
+model MembershipTrial {
+  id String @id @default(cuid())
+
+  /// `Restrict`, like `Subscription.userId` and for the same reason: this row
+  /// is the evidence behind a refusal, and a hard delete must not erase it.
+  /// An erasure scrubs the account to a tombstone and leaves this standing.
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  planId String         @map("plan_id")
+  plan   MembershipPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  /// The subscription the trial was taken on. `SetNull`: the trial happened
+  /// whether or not the subscription still exists, and forgetting it is the
+  /// repeat-eligibility hole.
+  subscriptionId String?       @unique @map("subscription_id")
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  takenAt DateTime @default(now()) @map("taken_at")
+
+  /// Once ever, per account per plan. Enforced by the database rather than by a
+  /// check that races: two concurrent first purchases are exactly the shape a
+  /// repeat-eligibility bug takes.
+  @@unique([userId, planId])
+  @@index([planId, takenAt])
+  @@map("membership_trials")
+}
+
+model Subscription {
+  id String @id @default(cuid())
+
+  /// The holder. NOT NULL, unlike `Order.userId` — there is no guest
+  /// subscription, because there is nobody to be entitled.
+  ///
+  /// `Restrict` rather than `Cascade`: this row is the evidence behind an
+  /// invoice, and a hard delete of the account must not take it with it. An
+  /// erasure does not need the cascade either — `personal-data.ts` scrubs the
+  /// account to a tombstone and leaves this standing, exactly as it does for
+  /// the order.
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  /// `Restrict`, so a plan somebody holds cannot be deleted out from under
+  /// them. Withdrawing a plan is `active = false`; the subscription has to keep
+  /// naming what was bought.
+  planId String         @map("plan_id")
+  plan   MembershipPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  /// Denormalised from the plan — see the note above. This is the column the
+  /// one-active-per-category index tests.
+  planCategoryId String                 @map("plan_category_id")
+  planCategory   MembershipPlanCategory @relation(fields: [planCategoryId], references: [id], onDelete: Restrict)
+
+  status SubscriptionStatus @default(PENDING)
+
+  startsAt DateTime  @map("starts_at")
+  /// Null for a pure `QUOTA` plan, which ends when the allowance depletes.
+  endsAt   DateTime? @map("ends_at")
+  /// When money arrived. Null on a granted subscription, and null on a
+  /// purchased one until its order settles.
+  paidAt   DateTime? @map("paid_at")
+
+  /// When grace runs out, set by the sweep when the term ends (T48.3b). Null
+  /// while the subscription is still inside its term, and null for a plan with
+  /// no grace configured.
+  graceEndsAt DateTime? @map("grace_ends_at")
+
+  /// The trial taken on this subscription, if it was one (M63 T63.4).
+  trial MembershipTrial?
+
+  source SubscriptionSource
+
+  /// The order this was bought through (T48.1c). `SetNull`, so a purged order
+  /// does not delete the membership somebody is still holding — `source` still
+  /// says it was purchased.
+  orderId String? @map("order_id")
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  /// Why an operator granted it, and who (T48.1d). Null on a purchase. The
+  /// actor is a plain column with no relation, on `AuditLog.actorId`'s
+  /// reasoning — an operator who leaves must not orphan the record of what
+  /// they did.
+  grantReason String? @map("grant_reason")
+  grantedById String? @map("granted_by_id")
+
+  /// When it was cancelled, and by whom, so "immediate or at period end" is
+  /// answerable after the fact rather than inferred from the dates.
+  cancelledAt DateTime? @map("cancelled_at")
+
+  /// The CACHED remaining allowance, for a plan that has one (M48 T48.3a).
+  ///
+  /// Derived from the ledger and kept here so a gate does not aggregate on
+  /// every read. Null for a plan with no quota. `quota.service.ts` is the only
+  /// thing that writes it, always in the same transaction as the movement that
+  /// moved it — a cached figure written separately from its ledger disagrees
+  /// with reality precisely when something failed halfway.
+  ///
+  /// A cache that drifts from its ledger is worse than no cache, which is why
+  /// the reconciliation command exists and reports rather than heals.
+  quotaRemaining Int? @map("quota_remaining")
+
+  /// Whether this membership renews itself by card (M48 T48.4a).
+  ///
+  /// Distinct from `status`, and the distinction is the one customers complain
+  /// about when a system gets it wrong (T48.4c AC2): turning auto-renewal OFF
+  /// is not a cancellation. The membership runs to the end date that was paid
+  /// for and simply does not renew.
+  ///
+  /// Defaults to false, which is the safe direction: a subscription created by
+  /// any path that has not thought about billing does not quietly acquire a
+  /// standing permission to charge somebody.
+  autoRenew Boolean @default(false) @map("auto_renew")
+
+  /// The mandate that renews it. Null on a granted membership — which is a
+  /// state T48.4b's sweep must SKIP rather than treat as a failed charge — and
+  /// null on one the customer pays for by hand each period.
+  ///
+  /// `SetNull`, so revoking a card stops the renewal rather than deleting the
+  /// membership the customer has already paid for.
+  mandateId String?         @map("mandate_id")
+  mandate   PaymentMandate? @relation(fields: [mandateId], references: [id], onDelete: SetNull)
+
+  usage          MembershipUsage[]
+  chargeAttempts SubscriptionChargeAttempt[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// The customer's own list, newest first.
+  @@index([userId, status])
+  @@index([planId])
+  /// The lifecycle sweep's query (T48.3b): what is due to move, and when.
+  @@index([status, endsAt])
+  @@index([status, graceEndsAt])
+  @@index([orderId])
+  /// The recurring-charge sweep's query (T48.4b): what renews itself, and when.
+  @@index([autoRenew, status, endsAt])
+  @@index([mandateId])
+  @@map("subscriptions")
+}
+
+/// Whether a stored mandate may still be charged (M48 T48.4a).
+enum PaymentMandateStatus {
+  /// Usable.
+  ACTIVE
+  /// The customer or an operator took it back, and the gateway was told.
+  REVOKED
+  /// The gateway said this will never work again — a closed account, a card
+  /// reported stolen. Distinct from REVOKED because nobody chose it, and
+  /// distinct from a soft decline because retrying is pointless (T48.4a AC5).
+  UNUSABLE
+
+  @@map("payment_mandate_status")
+}
+
+/// Permission to charge somebody who is not present (M48 T48.4a).
+///
+/// 🔴 **This table holds no card.** The standing client rule is that card data
+/// never touches this system, and a mandate does not soften it. What is here is
+/// the GATEWAY'S OWN TOKEN — opaque to us, useless anywhere else — and a
+/// display hint the gateway gave us so a customer can recognise which card they
+/// are looking at.
+///
+/// There is deliberately no PAN, no expiry, no security code and no room for
+/// one. `test/integration/payment-mandates.test.ts` asserts that over the
+/// TABLE'S COLUMNS rather than by inspection, so the rule keeps holding when
+/// somebody later adds a field "just for the receipt" — which is exactly how a
+/// display hint grows into a card record.
+///
+/// ## Why the display hint is copied and never assembled
+///
+/// `displayBrand` and `displayLast4` are whatever the provider returned. They
+/// are not derived from anything we hold, because we hold nothing to derive
+/// them from — and the moment this system could compute a last four, it would
+/// be because it had the number.
+model PaymentMandate {
+  id String @id @default(cuid())
+
+  /// The person who authorised it. `Cascade`, unlike the subscription's
+  /// `Restrict`: a mandate is a CREDENTIAL and belongs to the person, on
+  /// `WebAuthnCredential`'s reasoning. When the account goes, the permission to
+  /// charge it goes with it.
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Which gateway holds the instrument. A token is meaningless to any other
+  /// provider, so this is part of the identity rather than metadata.
+  providerKey String @map("provider_key")
+
+  /// The gateway's own identifier for the stored instrument.
+  providerToken String @map("provider_token")
+
+  /// How the PROVIDER describes it. Null when the gateway told us nothing —
+  /// better than inventing a placeholder a customer would try to match against
+  /// their wallet.
+  displayBrand String? @map("display_brand")
+  displayLast4 String? @map("display_last4")
+
+  status PaymentMandateStatus @default(ACTIVE)
+
+  /// When it stopped being usable, and why. The reason is the GATEWAY'S, not a
+  /// sentence we composed: "why can this card no longer be charged" is a
+  /// question only the gateway can answer, and paraphrasing it loses the detail
+  /// support actually needs.
+  revokedAt      DateTime? @map("revoked_at")
+  unusableReason String?   @map("unusable_reason")
+
+  /// The last time a charge against it succeeded, for the account surface.
+  lastUsedAt DateTime? @map("last_used_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  subscriptions Subscription[]
+
+  /// One row per stored instrument per gateway. A repeated authorisation of the
+  /// same card returns the same token, and two rows for it would mean a revoke
+  /// that took back only one of them.
+  @@unique([providerKey, providerToken])
+  @@index([userId, status])
+  @@map("payment_mandates")
+}
+
+/// Why a subscription's allowance moved (M48 T48.3a).
+enum MembershipUsageKind {
+  /// The member used some of it. Negative amount.
+  CONSUME
+  /// Given back — a failed download, an operator's goodwill. Positive.
+  REFUND
+  /// A reconciliation's compensating entry, or an operator's correction.
+  /// Positive or negative, and always with a reason.
+  ADJUSTMENT
+
+  @@map("membership_usage_kind")
+}
+
+/// Every movement of a subscription's allowance (M48 T48.3a).
+///
+/// ## Append-only, and the balance is DERIVED
+///
+/// The precedent's `remaining_value` is a mutable float decremented in place,
+/// and this repository has settled that question twice already — the wallet
+/// ledger and M38's stock movements. The same answer applies for the same
+/// reason: a balance that is a number somebody edited cannot be reconciled or
+/// explained, and "why does it say three" has no answer.
+///
+/// There is no update and no delete. A correction is a compensating
+/// `ADJUSTMENT` row, so the ledger explains its own repair and the balance
+/// arrives at the truth by addition like every other figure here.
+///
+/// ## Signed, in whole units of the plan's declared `quotaUnit`
+///
+/// `amount` is a DELTA to the remaining balance: negative for consumption,
+/// positive for a refund or a correction. Integer, never a float — "10" that
+/// might be 9.999999 is a number nobody can interpret two years later, which is
+/// the precedent's mistake this table exists to refuse.
+///
+/// The remaining balance is `plan.quotaAmount + SUM(amount)`, and
+/// `subscriptions.quota_remaining` caches it. `quota.service.ts` reconciles the
+/// two and reports drift rather than silently healing it: a self-healing
+/// reconciler destroys the evidence of the bug that caused the drift.
+model MembershipUsage {
+  id String @id @default(cuid())
+
+  /// `Cascade`: the ledger is part of the subscription. A subscription is
+  /// retained for ten years as an invoice's evidence, so in practice this
+  /// cascade never fires — but a ledger that could outlive the row it explains
+  /// would be a balance about nothing.
+  subscriptionId String       @map("subscription_id")
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  /// Signed delta to the remaining balance, in whole units.
+  amount Int
+
+  kind MembershipUsageKind
+
+  /// What it was for, in the caller's own words. Required — a movement nobody
+  /// can account for is the thing a reconciliation cannot resolve.
+  reason String
+
+  /// Who did it. Null for a movement the system wrote, on the stock ledger's
+  /// convention. A plain column with no relation, so a scrubbed account never
+  /// orphans the row that explains a balance.
+  actorId String? @map("actor_id")
+
+  /// A repeated consumption with the same key is counted ONCE (AC6).
+  ///
+  /// Globally unique rather than unique per subscription: the key is minted by
+  /// the caller from what it is doing — a download grant id, a charge attempt —
+  /// and two subscriptions sharing one would mean the same event was counted
+  /// against both.
+  idempotencyKey String? @unique @map("idempotency_key")
+
+  occurredAt DateTime @default(now()) @map("occurred_at")
+
+  /// The ledger's only query: this subscription's movements, newest first.
+  @@index([subscriptionId, occurredAt])
+  @@map("membership_usage")
+}
+
+/// What the gateway said about one renewal attempt (M48 T48.4b).
+///
+/// The four outcomes of the provider contract, plus the two states an attempt
+/// can be in that are not the gateway's answer: `PENDING` while it is in
+/// flight, and `ERROR` when the call itself failed rather than the payment.
+enum ChargeAttemptOutcome {
+  /// Claimed, not yet answered. A row in this state after its window has
+  /// passed is a crashed worker, and the sweep may claim a fresh attempt.
+  PENDING
+  SUCCEEDED
+  /// Might work later. Retried on the configured schedule.
+  SOFT_DECLINE
+  /// Will not work later. Not retried; a new mandate is asked for.
+  HARD_DECLINE
+  /// The bank wants the customer present. Not a failure to back off from.
+  AUTHENTICATION_REQUIRED
+  /// The gateway call itself failed — a timeout, a 500. Treated as soft.
+  ERROR
+
+  @@map("charge_attempt_outcome")
+}
+
+/// Every attempt to charge a membership renewal (M48 T48.4b).
+///
+/// ## The row is written BEFORE the money moves
+///
+/// 🔴 #573 is the shape this must not reproduce: two concurrent refunds both
+/// call the provider because the read that decides sits outside the
+/// transaction. Here the ATTEMPT IS CLAIMED FIRST — inserted under a unique
+/// key, inside a transaction holding the subscription's row lock — and only
+/// then is the gateway called. A second worker's insert violates the unique
+/// index and it does not call anything.
+///
+/// The ordering also decides what a crash costs. Claim-then-charge can leave a
+/// `PENDING` row for a charge that may or may not have happened, which is
+/// visible and reconcilable against the gateway. Charge-then-record can leave
+/// money taken with no row at all, which is not.
+///
+/// ## Every attempt is here, successful or not (AC7)
+///
+/// A failed charge that leaves no trace cannot be supported: "why did my
+/// membership lapse" has no answer, and neither has "how many times did you try
+/// my card". The row carries the gateway's own reference so an attempt can be
+/// found on the other side.
+model SubscriptionChargeAttempt {
+  id String @id @default(cuid())
+
+  subscriptionId String       @map("subscription_id")
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  /// WHICH period this attempt is for — the ISO date of the period end being
+  /// renewed. This is what makes "exactly one charge per period" a statement
+  /// the database can enforce rather than a hope.
+  periodKey String @map("period_key")
+
+  /// 1 for the first try, 2 for the first retry, and so on. Part of the unique
+  /// key, so a retry is a NEW claim rather than a mutation of the old one —
+  /// which is what keeps the history of a dunning sequence readable.
+  attemptNumber Int @map("attempt_number")
+
+  outcome ChargeAttemptOutcome @default(PENDING)
+
+  /// What was asked for, snapshotted. A price change between attempts must be
+  /// visible rather than inferred from the plan's current price.
+  amountMinor  Int    @map("amount_minor")
+  currencyCode String @map("currency_code")
+
+  /// The gateway's own id for the attempt, and its reason when it refused.
+  /// Both are the PROVIDER's words — "why was this declined" is a question only
+  /// the gateway can answer, and paraphrasing loses what support needs.
+  providerRef   String? @map("provider_ref")
+  declineReason String? @map("decline_reason")
+
+  /// The mandate charged. A plain column with no relation: a mandate may be
+  /// revoked and deleted, and the record of what was charged must survive it.
+  mandateId String? @map("mandate_id")
+
+  /// The order this attempt produced, when it succeeded. Null otherwise.
+  /// `SetNull` so a purged order does not delete the attempt that explains it.
+  orderId String? @map("order_id")
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  /// When the next attempt is due, for a soft decline. Null when there will not
+  /// be one — a success, a hard decline, or the schedule exhausted.
+  nextAttemptAt DateTime? @map("next_attempt_at")
+
+  /// The key sent to the GATEWAY, so a redelivered job cannot charge twice even
+  /// if it somehow gets past the unique index above.
+  idempotencyKey String @unique @map("idempotency_key")
+
+  attemptedAt DateTime  @default(now()) @map("attempted_at")
+  answeredAt  DateTime? @map("answered_at")
+
+  /// One attempt per subscription per period per number. THE exactly-once
+  /// guarantee (AC1, AC2): two workers racing the same renewal both insert, and
+  /// exactly one succeeds.
+  @@unique([subscriptionId, periodKey, attemptNumber])
+  /// The dunning sweep's query: what is due to be retried.
+  @@index([outcome, nextAttemptAt])
+  @@index([subscriptionId, attemptedAt])
+  @@map("subscription_charge_attempts")
+}

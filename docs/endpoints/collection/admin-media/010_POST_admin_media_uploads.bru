@@ -1,0 +1,24 @@
+meta {
+  name: Mint a grant for a direct-to-storage upload
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/admin/media/uploads
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/media/uploads
+  Tier: metered · Auth: admin
+}

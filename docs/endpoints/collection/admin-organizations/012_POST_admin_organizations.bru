@@ -1,0 +1,24 @@
+meta {
+  name: Create an organization
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/admin/organizations
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/organizations
+  Tier: authenticated-write · Auth: admin
+}

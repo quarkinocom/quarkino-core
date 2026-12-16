@@ -1,0 +1,28 @@
+meta {
+  name: Run a bulk action across ids (partial-success, per-record results)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/admin/bulk/:resource
+  body: json
+  auth: none
+}
+
+params:path {
+  resource: replace-me-resource
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/bulk/{resource}
+  Tier: authenticated-write · Auth: admin
+}

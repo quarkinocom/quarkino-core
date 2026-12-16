@@ -1,0 +1,192 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FastifyInstance } from "fastify";
+
+const mockQueues = vi.hoisted(() => ({
+  transactionalEmailQueue: { add: vi.fn() },
+  revalidationQueue: { add: vi.fn() },
+}));
+vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
+const fakeRedis = await vi.hoisted(async () =>
+  (await import("../../helpers/redis-double.js")).makeRedisDouble(),
+);
+vi.mock("../../../src/lib/queue/connection.js", () => ({
+  createRedisConnection: () => fakeRedis.client,
+}));
+
+const { buildApp } = await import("../../../src/app.js");
+const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { asAdmin, asAdminWithCapability, asOperatorIn, asUser } =
+  await import("../../helpers/actors.js");
+const { expectError } = await import("../../helpers/contract.js");
+
+/**
+ * One tax class, zone and rate by id, and deleting a zone nothing names (#1470 D7).
+ *
+ * The lists already carry every row; these are the single reads a detail screen opens,
+ * in the shape of the list's row, and the one delete a zone can have. A class and a rate
+ * are not deleted here: a rate is retired by `isActive` or an end date (it keeps what an
+ * order was taxed under) and a class is named by products, which is a decision of its own.
+ */
+
+let app: FastifyInstance;
+let cookie: string;
+
+beforeAll(async () => {
+  app = await buildApp();
+  await app.ready();
+});
+afterAll(async () => app.close());
+beforeEach(async () => {
+  await resetDatabase();
+  cookie = (await asAdmin(app)).cookie;
+  mockQueues.transactionalEmailQueue.add.mockClear();
+});
+
+const GARBAGE = "access_token=not-a-real-token";
+const call = (method: "GET" | "DELETE", url: string, c: string | undefined = cookie) =>
+  app.inject({ method, url, headers: c ? { cookie: c } : {} });
+
+async function aClass(over: Record<string, unknown> = {}) {
+  return prisma.taxClass.create({
+    data: { key: "standard", name: "Standard", kind: "STANDARD", sortOrder: 3, ...over } as never,
+  });
+}
+async function aZone(over: Record<string, unknown> = {}) {
+  return prisma.taxZone.create({
+    data: {
+      key: "de",
+      name: "Germany",
+      countryCodes: ["DE"],
+      regionCodes: [],
+      postcodePrefixes: [],
+      priority: 5,
+      ...over,
+    } as never,
+  });
+}
+async function aRate(taxClassId: string, taxZoneId: string) {
+  return prisma.taxRate.create({
+    data: {
+      taxClassId,
+      taxZoneId,
+      name: "German VAT",
+      components: [{ key: "vat", label: "VAT", percent: 19 }],
+      validFrom: new Date("2026-01-01T00:00:00.000Z"),
+      priority: 2,
+    } as never,
+  });
+}
+
+describe("GET /admin/tax/{classes,zones,rates}/{id} — one row, as the list gives it", () => {
+  it("S1 a class, a zone and a rate come back exactly as their list rows", async () => {
+    const klass = await aClass();
+    const zone = await aZone();
+    const rate = await aRate(klass.id, zone.id);
+
+    for (const [kind, id, listKey] of [
+      ["classes", klass.id, "classes"],
+      ["zones", zone.id, "zones"],
+      ["rates", rate.id, "rates"],
+    ] as const) {
+      const one = await call("GET", `/admin/tax/${kind}/${id}`);
+      expect(one.statusCode).toBe(200);
+      const list = await call("GET", `/admin/tax/${kind}`);
+      expect(one.json()).toEqual(list.json()[listKey][0]);
+    }
+    expect((await call("GET", `/admin/tax/classes/${klass.id}`)).json()).toMatchObject({
+      key: "standard",
+      kind: "STANDARD",
+      sortOrder: 3,
+    });
+    expect((await call("GET", `/admin/tax/zones/${zone.id}`)).json()).toMatchObject({
+      countryCodes: ["DE"],
+      priority: 5,
+    });
+    const oneRate = (await call("GET", `/admin/tax/rates/${rate.id}`)).json();
+    expect(oneRate).toMatchObject({
+      taxClassKey: "standard",
+      taxZoneKey: "de",
+      validTo: null,
+      isActive: true,
+    });
+    // The sum of the components, in floating point: 19 to the digits that matter.
+    expect(oneRate.effectivePercent).toBeCloseTo(19, 6);
+  });
+
+  it("S2 an unknown id is a 404 on each", async () => {
+    for (const kind of ["classes", "zones", "rates"]) {
+      expectError(await call("GET", `/admin/tax/${kind}/nope`), 404);
+    }
+  });
+
+  it("S3 is closed to the anonymous, to a bad token, to a customer and to an admin without tax", async () => {
+    const klass = await aClass();
+    const url = `/admin/tax/classes/${klass.id}`;
+    expectError(await call("GET", url, ""), 401);
+    expectError(await call("GET", url, GARBAGE), 401);
+    expectError(await call("GET", url, (await asUser(app)).cookie), 403);
+    const other = await asAdminWithCapability(app, ["media:read"]);
+    expectError(await call("GET", url, other.cookie), 403);
+  });
+});
+
+describe("DELETE /admin/tax/zones/{id}", () => {
+  it("S4 deletes a zone no rate names, answers 204 and writes one audit row", async () => {
+    const zone = await aZone();
+    const res = await call("DELETE", `/admin/tax/zones/${zone.id}`);
+    expect(res.statusCode).toBe(204);
+    expect(await prisma.taxZone.findUnique({ where: { id: zone.id } })).toBeNull();
+    expectError(await call("GET", `/admin/tax/zones/${zone.id}`), 404);
+    const rows = await prisma.auditLog.findMany({ where: { action: "tax_zone.delete" } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ targetType: "tax_zone", targetId: "de" });
+  });
+
+  it("S5 a zone a rate names is a 409, kept, and writes no audit row", async () => {
+    const klass = await aClass();
+    const zone = await aZone();
+    await aRate(klass.id, zone.id);
+    const res = await call("DELETE", `/admin/tax/zones/${zone.id}`);
+    expect(expectError(res, 409).key).toBe("tax.still_referenced");
+    expect(await prisma.taxZone.findUnique({ where: { id: zone.id } })).not.toBeNull();
+    expect(await prisma.auditLog.count({ where: { action: "tax_zone.delete" } })).toBe(0);
+  });
+
+  it("S6 the default zone is a 409 and stays", async () => {
+    const zone = await aZone({ isDefault: true });
+    const res = await call("DELETE", `/admin/tax/zones/${zone.id}`);
+    expect(expectError(res, 409).key).toBe("tax.default_zone_required");
+    expect(await prisma.taxZone.findUnique({ where: { id: zone.id } })).not.toBeNull();
+  });
+
+  it("S6b an operator acting in another organisation is refused, and the zone stays", async () => {
+    const zone = await aZone();
+    const org = await prisma.organization.create({ data: { key: "org-x", name: "X" } });
+    const outsider = await asOperatorIn(app, org, ["settings:manage"]);
+    const res = await app.inject({
+      method: "DELETE",
+      url: `/admin/tax/zones/${zone.id}`,
+      headers: outsider.headers,
+    });
+    expect(expectError(res, 403).key).toBe("tax.zones_are_the_instances");
+    expect(await prisma.taxZone.findUnique({ where: { id: zone.id } })).not.toBeNull();
+  });
+
+  it("S7 an unknown id is a 404, and twice is a 404 the second time", async () => {
+    const zone = await aZone();
+    expect((await call("DELETE", `/admin/tax/zones/${zone.id}`)).statusCode).toBe(204);
+    expectError(await call("DELETE", `/admin/tax/zones/${zone.id}`), 404);
+    expectError(await call("DELETE", "/admin/tax/zones/nope"), 404);
+  });
+
+  it("S8 is closed to the anonymous, to a customer and to an admin without tax, and deletes nothing", async () => {
+    const zone = await aZone();
+    const url = `/admin/tax/zones/${zone.id}`;
+    expectError(await call("DELETE", url, ""), 401);
+    expectError(await call("DELETE", url, GARBAGE), 401);
+    expectError(await call("DELETE", url, (await asUser(app)).cookie), 403);
+    const other = await asAdminWithCapability(app, ["media:read"]);
+    expectError(await call("DELETE", url, other.cookie), 403);
+    expect(await prisma.taxZone.findUnique({ where: { id: zone.id } })).not.toBeNull();
+  });
+});

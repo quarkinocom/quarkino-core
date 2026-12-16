@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/saved-views/",
+  "tier": 4,
+  "p50": 11,
+  "p90": 13,
+  "p95": 15,
+  "p99": 16,
+  "mean": 11.11,
+  "rps": 861.6,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T14:07:48.242Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "over 0 savedView rows; ?resource=orders; 10 connections; as admin"
+}

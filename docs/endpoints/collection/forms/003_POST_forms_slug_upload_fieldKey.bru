@@ -1,0 +1,25 @@
+meta {
+  name: Upload a file for a form FILE field (step one of a two-step submit)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/forms/:slug/upload/:fieldKey
+  body: json
+  auth: none
+}
+
+params:path {
+  fieldKey: replace-me-fieldKey
+  slug: replace-me-slug
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /forms/{slug}/upload/{fieldKey}
+  Tier: public-unauthenticated · Auth: public
+}

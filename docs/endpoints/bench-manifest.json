@@ -1,0 +1,2658 @@
+[
+  {
+    "id": "GET /",
+    "method": "GET",
+    "path": "/",
+    "tier": 0
+  },
+  {
+    "id": "GET /config/",
+    "method": "GET",
+    "path": "/config/",
+    "tier": 0
+  },
+  {
+    "id": "GET /health",
+    "method": "GET",
+    "path": "/health",
+    "tier": 0
+  },
+  {
+    "id": "GET /health/ready",
+    "method": "GET",
+    "path": "/health/ready",
+    "tier": 0,
+    "notBenchable": "probes Postgres and Redis, so a load test measures them plus the PROBE_TIMEOUT_MS bound (#760) rather than this endpoint"
+  },
+  {
+    "id": "DELETE /cart/coupon",
+    "method": "DELETE",
+    "path": "/cart/coupon",
+    "tier": 1,
+    "cookie": "cart_token=perf-cart-token-0001",
+    "connections": 4
+  },
+  {
+    "id": "POST /cart/gift",
+    "method": "POST",
+    "path": "/cart/gift",
+    "tier": 1,
+    "cookie": "cart_token=perf-cart-token-0001",
+    "body": {
+      "giftPackaging": true
+    },
+    "connections": 4
+  },
+  {
+    "id": "POST /cart/reserve",
+    "method": "POST",
+    "path": "/cart/reserve",
+    "tier": 1,
+    "cookie": "cart_token=perf-cart-token-0001",
+    "note": "the perf cart's five pieces, already held by it: a repeat reserve (a double click, a retry, a return to the basket) keeps the holds (#1137). The first reserve adds one conditional UPDATE and one INSERT per line"
+  },
+  {
+    "id": "DELETE /cart/lines/{productId}",
+    "method": "DELETE",
+    "path": "/cart/lines/{productId}",
+    "tier": 1,
+    "resolve": {
+      "productId": "entry.id"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "product"
+          },
+          "cartLines": {
+            "none": {}
+          }
+        },
+        "orderBy": {
+          "id": "desc"
+        }
+      }
+    },
+    "cookie": "cart_token=perf-cart-token-0001",
+    "connections": 4,
+    "note": "idempotent: after the first request the line is gone and each request is the same delete of nothing"
+  },
+  {
+    "id": "GET /catalog/brands",
+    "method": "GET",
+    "path": "/catalog/brands",
+    "tier": 1,
+    "volume": "entry"
+  },
+  {
+    "id": "GET /catalog/brands/{slug}",
+    "method": "GET",
+    "path": "/catalog/brands/{slug}",
+    "tier": 1,
+    "resolve": {
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "brand"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "note": "a brand's page: the brand entry plus its first 24 product cards. It sits ON tier 1's line — 47, 48, 52 and 53 ms over four consecutive runs at the same commit — so a run either side of 50 is the spread, not a change. What is left is two reads and the serialisation of 25 documents; the queries behind it are under 1 ms each (#1141)"
+  },
+  {
+    "id": "GET /catalog/collections",
+    "method": "GET",
+    "path": "/catalog/collections",
+    "tier": 1,
+    "volume": "entry"
+  },
+  {
+    "id": "GET /catalog/collections/{slug}",
+    "method": "GET",
+    "path": "/catalog/collections/{slug}",
+    "tier": 1,
+    "resolve": {
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "collection"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /catalog/facets",
+    "method": "GET",
+    "path": "/catalog/facets",
+    "tier": 1,
+    "volume": "entry",
+    "note": "served from its cache (#1138), which is the sidebar a shopper on a category meets. A cold computation is one scan of the matching products: 29 ms of SQL, 63–74 ms p95 at ten concurrent cold requests; it was six scans and 578 ms"
+  },
+  {
+    "id": "GET /catalog/products",
+    "method": "GET",
+    "path": "/catalog/products",
+    "tier": 1,
+    "volume": "entry",
+    "query": "pageSize=24",
+    "note": "anonymous, the default sort (newest), over 2 000 products. It had no manifest row until now — the record existed, so nothing looked for it, and a record with no row is one accidental deletion away from an endpoint silently losing its number. The other sorts, measured the same way after #11's sort indexes: price_asc 24 ms, price_desc 23 ms, featured 27 ms p95 — price_asc was 55 ms before them"
+  },
+  {
+    "id": "GET /catalog/products/{slug}",
+    "method": "GET",
+    "path": "/catalog/products/{slug}",
+    "tier": 1,
+    "resolve": {
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "product"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /catalog/products/{slug}/variant",
+    "method": "GET",
+    "path": "/catalog/products/{slug}/variant?option=size:m",
+    "tier": 1,
+    "note": "a seeded product, which has no variants: the page's own read and a null answer",
+    "resolve": {
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "product"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/singletons/{key}",
+    "method": "GET",
+    "path": "/content/singletons/{key}",
+    "tier": 1,
+    "params": {
+      "key": "header"
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}",
+    "method": "GET",
+    "path": "/content/{typeKey}",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "perf-article"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "entry"
+  },
+  {
+    "id": "GET /content/{typeKey}/by-url/{urlEncode}",
+    "method": "GET",
+    "path": "/content/{typeKey}/by-url/{urlEncode}",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "urlEncode": "entry.urlEncode"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "perf-article"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/filters",
+    "method": "GET",
+    "path": "/content/{typeKey}/filters",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "product"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/specs/compare",
+    "method": "GET",
+    "path": "/content/{typeKey}/specs/compare",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "demo-spec-program"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "query": "slugs={slug}"
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "perf-article"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/breadcrumb",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/breadcrumb",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "perf-article"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/case-form",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/case-form",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "case-program"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/page",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/page",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "perf-article"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "note": "the composed page, served from the page cache after the warm-up"
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/related",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/related",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "perf-article"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/reverse/{relationKey}",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/reverse/{relationKey}",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "demo_author"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "params": {
+      "relationKey": "articles"
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/specs",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/specs",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "demo-spec-program"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/ugc-form",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/ugc-form",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "ugc_product"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /media/{assetId}",
+    "method": "GET",
+    "path": "/media/{assetId}",
+    "tier": 1,
+    "resolve": {
+      "assetId": "asset.id"
+    },
+    "lookup": {
+      "asset": {
+        "where": {
+          "kind": "IMAGE",
+          "isPrivate": false
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /media/{assetId}/{variant}",
+    "method": "GET",
+    "path": "/media/{assetId}/{variant}",
+    "tier": 1,
+    "resolve": {
+      "assetId": "asset.id"
+    },
+    "lookup": {
+      "asset": {
+        "where": {
+          "kind": "IMAGE",
+          "isPrivate": false
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "params": {
+      "variant": "webp"
+    }
+  },
+  {
+    "id": "GET /menus/",
+    "method": "GET",
+    "path": "/menus/",
+    "tier": 1,
+    "query": "slugs=header,footer"
+  },
+  {
+    "id": "GET /menus/{slug}",
+    "method": "GET",
+    "path": "/menus/{slug}",
+    "tier": 1,
+    "params": {
+      "slug": "header"
+    }
+  },
+  {
+    "id": "GET /search/",
+    "method": "GET",
+    "path": "/search/",
+    "tier": 1,
+    "query": "q=perf",
+    "volume": "entry"
+  },
+  {
+    "id": "GET /seo/canonical",
+    "method": "GET",
+    "path": "/seo/canonical",
+    "tier": 1,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "perf-article"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "query": "typeKey={typeKey}&slug={slug}"
+  },
+  {
+    "id": "GET /seo/robots",
+    "method": "GET",
+    "path": "/seo/robots",
+    "tier": 1
+  },
+  {
+    "id": "GET /seo/site",
+    "method": "GET",
+    "path": "/seo/site",
+    "tier": 1
+  },
+  {
+    "id": "GET /seo/sitemap",
+    "method": "GET",
+    "path": "/seo/sitemap",
+    "tier": 1,
+    "volume": "entry",
+    "note": "page 1 of the stored JSON, which is what a storefront asks for; the whole set fits on it at this volume (2 525 URLs). The cold build — nothing stored, one assembly — is 288 ms once, and is what every request cost before #1139"
+  },
+  {
+    "id": "GET /taxonomies/{key}",
+    "method": "GET",
+    "path": "/taxonomies/{key}",
+    "tier": 1,
+    "params": {
+      "key": "blog_category"
+    }
+  },
+  {
+    "id": "GET /taxonomies/{key}/terms/{slug}",
+    "method": "GET",
+    "path": "/taxonomies/{key}/terms/{slug}",
+    "tier": 1,
+    "resolve": {
+      "key": "term.taxonomy.key",
+      "slug": "term.slug"
+    },
+    "lookup": {
+      "term": {
+        "where": {
+          "taxonomy": {
+            "key": "blog_category"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /auth/me",
+    "method": "GET",
+    "path": "/auth/me",
+    "tier": 2,
+    "actor": "user",
+    "notBenchable": "needs a minted session cookie; actor support lands with the T30.6 actor factory"
+  },
+  {
+    "id": "POST /auth/otp/request",
+    "method": "POST",
+    "path": "/auth/otp/request",
+    "tier": 2,
+    "notBenchable": "rate-limited by design; measurable only with the rate-limit ceiling raised"
+  },
+  {
+    "id": "POST /auth/otp/verify",
+    "method": "POST",
+    "path": "/auth/otp/verify",
+    "tier": 2,
+    "notBenchable": "one-time code; a load test would measure rejected replays"
+  },
+  {
+    "id": "POST /auth/refresh",
+    "method": "POST",
+    "path": "/auth/refresh",
+    "tier": 2,
+    "notBenchable": "rotates the token on first use, so only the first request is real"
+  },
+  {
+    "id": "GET /checkout/payment-methods",
+    "method": "GET",
+    "path": "/checkout/payment-methods",
+    "tier": 2,
+    "query": "currency=EUR"
+  },
+  {
+    "id": "GET /collections/{key}",
+    "method": "GET",
+    "path": "/collections/{key}",
+    "tier": 2,
+    "params": {
+      "key": "perf-collection"
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/comments",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/comments",
+    "tier": 2,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "ugc_product"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /content/{typeKey}/{slug}/reviews",
+    "method": "GET",
+    "path": "/content/{typeKey}/{slug}/reviews",
+    "tier": 2,
+    "resolve": {
+      "typeKey": "entry.contentType.key",
+      "slug": "entry.slug"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "status": "PUBLISHED",
+          "deletedAt": null,
+          "contentType": {
+            "key": "ugc_product"
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /forms/{slug}",
+    "method": "GET",
+    "path": "/forms/{slug}",
+    "tier": 2,
+    "resolve": {
+      "slug": "form.slug"
+    },
+    "lookup": {
+      "form": {
+        "where": {
+          "status": "PUBLISHED"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/addresses/",
+    "method": "GET",
+    "path": "/me/addresses/",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/cases/",
+    "method": "GET",
+    "path": "/me/cases/",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/cases/{id}",
+    "method": "GET",
+    "path": "/me/cases/{id}",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "case.id"
+    },
+    "lookup": {
+      "case": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/cases/{id}/documents",
+    "method": "GET",
+    "path": "/me/cases/{id}/documents",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "case.id"
+    },
+    "lookup": {
+      "case": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/dashboard",
+    "method": "GET",
+    "path": "/me/dashboard",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/data-export",
+    "method": "GET",
+    "path": "/me/data-export",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/downloads",
+    "method": "GET",
+    "path": "/me/downloads",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/memberships",
+    "method": "GET",
+    "path": "/me/memberships",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/memberships/{id}",
+    "method": "GET",
+    "path": "/me/memberships/{id}",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "subscription.id"
+    },
+    "lookup": {
+      "subscription": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/memberships/{id}/next-charge",
+    "method": "GET",
+    "path": "/me/memberships/{id}/next-charge",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "subscription.id"
+    },
+    "lookup": {
+      "subscription": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/notification-preferences",
+    "method": "GET",
+    "path": "/me/notification-preferences",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/notifications",
+    "method": "GET",
+    "path": "/me/notifications",
+    "tier": 2,
+    "actor": "user",
+    "volume": "userNotification"
+  },
+  {
+    "id": "GET /me/onboarding",
+    "method": "GET",
+    "path": "/me/onboarding",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/orders/",
+    "method": "GET",
+    "path": "/me/orders/",
+    "tier": 2,
+    "actor": "user",
+    "volume": "order"
+  },
+  {
+    "id": "GET /me/orders/{id}",
+    "method": "GET",
+    "path": "/me/orders/{id}",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "order.id"
+    },
+    "lookup": {
+      "order": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/orders/{id}/claims",
+    "method": "GET",
+    "path": "/me/orders/{id}/claims",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "order.id"
+    },
+    "lookup": {
+      "order": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/orders/{id}/documents",
+    "method": "GET",
+    "path": "/me/orders/{id}/documents",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "order.id"
+    },
+    "lookup": {
+      "order": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/orders/{id}/invoice",
+    "method": "GET",
+    "path": "/me/orders/{id}/invoice",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "order.id"
+    },
+    "lookup": {
+      "order": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/orders/{id}/tracker",
+    "method": "GET",
+    "path": "/me/orders/{id}/tracker",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "order.id"
+    },
+    "lookup": {
+      "order": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/organizations",
+    "method": "GET",
+    "path": "/me/organizations",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/payment-cards",
+    "method": "GET",
+    "path": "/me/payment-cards",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/phones/",
+    "method": "GET",
+    "path": "/me/phones/",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/preferences",
+    "method": "GET",
+    "path": "/me/preferences",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/profile",
+    "method": "GET",
+    "path": "/me/profile",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/profile-completion",
+    "method": "GET",
+    "path": "/me/profile-completion",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/profile-fields",
+    "method": "GET",
+    "path": "/me/profile-fields",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/profile/public",
+    "method": "GET",
+    "path": "/me/profile/public",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/returns/reasons",
+    "method": "GET",
+    "path": "/me/returns/reasons",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/returns/{id}",
+    "method": "GET",
+    "path": "/me/returns/{id}",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "claim.id"
+    },
+    "lookup": {
+      "claim": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/saved-articles",
+    "method": "GET",
+    "path": "/me/saved-articles",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/saved-searches/",
+    "method": "GET",
+    "path": "/me/saved-searches/",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/saved-searches/{id}/run",
+    "method": "GET",
+    "path": "/me/saved-searches/{id}/run",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "savedSearch.id"
+    },
+    "lookup": {
+      "savedSearch": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /me/security/2fa",
+    "method": "GET",
+    "path": "/me/security/2fa",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/security/activity",
+    "method": "GET",
+    "path": "/me/security/activity",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/security/login-history",
+    "method": "GET",
+    "path": "/me/security/login-history",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/security/sessions",
+    "method": "GET",
+    "path": "/me/security/sessions",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/security/trusted-devices",
+    "method": "GET",
+    "path": "/me/security/trusted-devices",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/security/webauthn",
+    "method": "GET",
+    "path": "/me/security/webauthn",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/tax-profile/",
+    "method": "GET",
+    "path": "/me/tax-profile/",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/ugc/",
+    "method": "GET",
+    "path": "/me/ugc/",
+    "tier": 2,
+    "actor": "user"
+  },
+  {
+    "id": "GET /me/wallets/",
+    "method": "GET",
+    "path": "/me/wallets/",
+    "tier": 2,
+    "actor": "user",
+    "note": "the wallet feature switched on for the run; it is off by default"
+  },
+  {
+    "id": "GET /me/wallets/{id}",
+    "method": "GET",
+    "path": "/me/wallets/{id}",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "wallet.id"
+    },
+    "lookup": {
+      "wallet": {
+        "where": {
+          "ownerUserId": "$actor"
+        }
+      }
+    },
+    "note": "the wallet feature switched on for the run; it is off by default"
+  },
+  {
+    "id": "GET /me/wallets/{id}/entries",
+    "method": "GET",
+    "path": "/me/wallets/{id}/entries",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "wallet.id"
+    },
+    "lookup": {
+      "wallet": {
+        "where": {
+          "ownerUserId": "$actor"
+        }
+      }
+    },
+    "note": "the wallet feature switched on for the run; it is off by default"
+  },
+  {
+    "id": "GET /me/wallets/{id}/entries/{entryId}",
+    "method": "GET",
+    "path": "/me/wallets/{id}/entries/{entryId}",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "walletLedgerEntry.walletId",
+      "entryId": "walletLedgerEntry.id"
+    },
+    "lookup": {
+      "walletLedgerEntry": {
+        "where": {
+          "wallet": {
+            "ownerUserId": "$actor"
+          }
+        }
+      }
+    },
+    "note": "the wallet feature switched on for the run; it is off by default"
+  },
+  {
+    "id": "GET /me/wallets/{id}/summary",
+    "method": "GET",
+    "path": "/me/wallets/{id}/summary",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "wallet.id"
+    },
+    "lookup": {
+      "wallet": {
+        "where": {
+          "ownerUserId": "$actor"
+        }
+      }
+    },
+    "note": "the wallet feature switched on for the run; it is off by default"
+  },
+  {
+    "id": "GET /membership/plans",
+    "method": "GET",
+    "path": "/membership/plans",
+    "tier": 2
+  },
+  {
+    "id": "GET /profiles/{handle}",
+    "method": "GET",
+    "path": "/profiles/{handle}",
+    "tier": 2,
+    "resolve": {
+      "handle": "publicProfile.handle"
+    }
+  },
+  {
+    "id": "GET /reference/countries",
+    "method": "GET",
+    "path": "/reference/countries",
+    "tier": 2
+  },
+  {
+    "id": "GET /reference/countries/{code}/provinces",
+    "method": "GET",
+    "path": "/reference/countries/{code}/provinces",
+    "tier": 2,
+    "resolve": {
+      "code": "country.code"
+    }
+  },
+  {
+    "id": "GET /s/{key}",
+    "method": "GET",
+    "path": "/s/{key}",
+    "tier": 2,
+    "params": {
+      "key": "perf-link-0"
+    },
+    "expect": [302],
+    "note": "a short link answers 302 by design"
+  },
+  {
+    "id": "GET /seo/sitemap-{locale}-{index}.xml",
+    "method": "GET",
+    "path": "/seo/sitemap-{locale}-{index}.xml",
+    "tier": 2,
+    "params": {
+      "locale": "en",
+      "index": "0"
+    }
+  },
+  {
+    "id": "GET /seo/sitemap.html",
+    "method": "GET",
+    "path": "/seo/sitemap.html",
+    "tier": 2
+  },
+  {
+    "id": "GET /seo/sitemap.xml",
+    "method": "GET",
+    "path": "/seo/sitemap.xml",
+    "tier": 2
+  },
+  {
+    "id": "GET /settings/",
+    "method": "GET",
+    "path": "/settings/",
+    "tier": 2
+  },
+  {
+    "id": "GET /shipping/offers",
+    "method": "GET",
+    "path": "/shipping/offers",
+    "tier": 2,
+    "query": "country=IT"
+  },
+  {
+    "id": "GET /admin/audit-logs/",
+    "method": "GET",
+    "path": "/admin/audit-logs/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "auditLog"
+  },
+  {
+    "id": "POST /admin/auth/login",
+    "method": "POST",
+    "path": "/admin/auth/login",
+    "tier": 4,
+    "notBenchable": "argon2 is expensive by design and the endpoint is rate-limited"
+  },
+  {
+    "id": "GET /admin/campaigns/",
+    "method": "GET",
+    "path": "/admin/campaigns/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "campaign"
+  },
+  {
+    "id": "GET /admin/cases/",
+    "method": "GET",
+    "path": "/admin/cases/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "case"
+  },
+  {
+    "id": "GET /admin/claims/",
+    "method": "GET",
+    "path": "/admin/claims/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "claim"
+  },
+  {
+    "id": "GET /admin/collections/",
+    "method": "GET",
+    "path": "/admin/collections/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "collection"
+  },
+  {
+    "id": "GET /admin/collections/{id}/items",
+    "method": "GET",
+    "path": "/admin/collections/{id}/items",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "collection.id"
+    },
+    "lookup": {
+      "collection": {
+        "where": {
+          "key": "perf-collection"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "collectionItem"
+  },
+  {
+    "id": "GET /admin/commerce/groups",
+    "method": "GET",
+    "path": "/admin/commerce/groups",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "customerGroup"
+  },
+  {
+    "id": "GET /admin/commerce/price-lists",
+    "method": "GET",
+    "path": "/admin/commerce/price-lists",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "priceList"
+  },
+  {
+    "id": "GET /admin/content-fields/",
+    "method": "GET",
+    "path": "/admin/content-fields/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "contentFieldDefinition"
+  },
+  {
+    "id": "GET /admin/content-types/",
+    "method": "GET",
+    "path": "/admin/content-types/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "contentType"
+  },
+  {
+    "id": "GET /admin/coupon-rulebooks/",
+    "method": "GET",
+    "path": "/admin/coupon-rulebooks/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "couponRulebook"
+  },
+  {
+    "id": "GET /admin/coupons/",
+    "method": "GET",
+    "path": "/admin/coupons/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "coupon"
+  },
+  {
+    "id": "GET /admin/currencies/",
+    "method": "GET",
+    "path": "/admin/currencies/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "currency"
+  },
+  {
+    "id": "GET /admin/currencies/{code}/rates",
+    "method": "GET",
+    "path": "/admin/currencies/{code}/rates",
+    "tier": 4,
+    "actor": "admin",
+    "params": {
+      "code": "EUR"
+    }
+  },
+  {
+    "id": "GET /admin/divisions/",
+    "method": "GET",
+    "path": "/admin/divisions/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "division"
+  },
+  {
+    "id": "GET /admin/divisions/search",
+    "method": "GET",
+    "path": "/admin/divisions/search",
+    "tier": 4,
+    "actor": "admin",
+    "query": "q=a",
+    "volume": "division"
+  },
+  {
+    "id": "GET /admin/entries/",
+    "method": "GET",
+    "path": "/admin/entries/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "entry"
+  },
+  {
+    "id": "GET /admin/entries/{id}/prices",
+    "method": "GET",
+    "path": "/admin/entries/{id}/prices",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "entry.id"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "prices": {
+            "some": {}
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "entryPrice"
+  },
+  {
+    "id": "GET /admin/entries/{id}/versions",
+    "method": "GET",
+    "path": "/admin/entries/{id}/versions",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "entry.id"
+    },
+    "lookup": {
+      "entry": {
+        "where": {
+          "versions": {
+            "some": {}
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "entryVersion"
+  },
+  {
+    "id": "GET /admin/exports/jobs",
+    "method": "GET",
+    "path": "/admin/exports/jobs",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "transferJob"
+  },
+  {
+    "id": "GET /admin/field-sets/",
+    "method": "GET",
+    "path": "/admin/field-sets/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "fieldSet"
+  },
+  {
+    "id": "GET /admin/form-fields/",
+    "method": "GET",
+    "path": "/admin/form-fields/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "formField"
+  },
+  {
+    "id": "GET /admin/forms/",
+    "method": "GET",
+    "path": "/admin/forms/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "form"
+  },
+  {
+    "id": "GET /admin/forms/{id}/submissions/export",
+    "method": "GET",
+    "path": "/admin/forms/{id}/submissions/export",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "form.id"
+    },
+    "lookup": {
+      "form": {
+        "where": {
+          "submissions": {
+            "some": {}
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "formSubmission",
+    "connections": 1,
+    "requests": 20,
+    "note": "metered at 30 an hour per operator, so twenty requests; the export runs inline and streams the file"
+  },
+  {
+    "id": "GET /admin/history/{targetType}/{targetId}",
+    "method": "GET",
+    "path": "/admin/history/{targetType}/{targetId}",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "targetId": "order.id"
+    },
+    "lookup": {
+      "order": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "params": {
+      "targetType": "order"
+    },
+    "volume": "auditLog"
+  },
+  {
+    "id": "GET /admin/i18n/coverage",
+    "method": "GET",
+    "path": "/admin/i18n/coverage",
+    "tier": 4,
+    "actor": "admin",
+    "query": "entityType=coupon&locale=fa",
+    "volume": "coupon"
+  },
+  {
+    "id": "GET /admin/i18n/glossary/",
+    "method": "GET",
+    "path": "/admin/i18n/glossary/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "glossaryTerm"
+  },
+  {
+    "id": "GET /admin/i18n/review/",
+    "method": "GET",
+    "path": "/admin/i18n/review/",
+    "tier": 4,
+    "actor": "admin"
+  },
+  {
+    "id": "GET /admin/i18n/translation-memory/",
+    "method": "GET",
+    "path": "/admin/i18n/translation-memory/",
+    "tier": 4,
+    "actor": "admin"
+  },
+  {
+    "id": "GET /admin/imports/jobs/{id}/records",
+    "method": "GET",
+    "path": "/admin/imports/jobs/{id}/records",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "transferJob.id"
+    },
+    "lookup": {
+      "transferJob": {
+        "where": {
+          "direction": "IMPORT"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "transferTouchedRecord"
+  },
+  {
+    "id": "GET /admin/labels/",
+    "method": "GET",
+    "path": "/admin/labels/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "label"
+  },
+  {
+    "id": "GET /admin/layout-templates/",
+    "method": "GET",
+    "path": "/admin/layout-templates/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "layoutTemplate"
+  },
+  {
+    "id": "GET /admin/links/checks",
+    "method": "GET",
+    "path": "/admin/links/checks",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "linkCheckRun"
+  },
+  {
+    "id": "GET /admin/links/checks/{id}/results",
+    "method": "GET",
+    "path": "/admin/links/checks/{id}/results",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "linkCheckRun.id"
+    },
+    "lookup": {
+      "linkCheckRun": {
+        "where": {
+          "results": {
+            "some": {}
+          }
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "linkCheckResult"
+  },
+  {
+    "id": "GET /admin/links/not-found",
+    "method": "GET",
+    "path": "/admin/links/not-found",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "notFoundPath"
+  },
+  {
+    "id": "GET /admin/links/redirects",
+    "method": "GET",
+    "path": "/admin/links/redirects",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "redirect"
+  },
+  {
+    "id": "GET /admin/links/short-links",
+    "method": "GET",
+    "path": "/admin/links/short-links",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "shortLink"
+  },
+  {
+    "id": "GET /admin/links/short-links/{id}/clicks",
+    "method": "GET",
+    "path": "/admin/links/short-links/{id}/clicks",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "shortLink.id"
+    },
+    "lookup": {
+      "shortLink": {
+        "where": {
+          "key": "perf-link-0"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "shortLinkClickDay"
+  },
+  {
+    "id": "GET /admin/media/",
+    "method": "GET",
+    "path": "/admin/media/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "asset"
+  },
+  {
+    "id": "GET /admin/media/orphans",
+    "method": "GET",
+    "path": "/admin/media/orphans",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "asset"
+  },
+  {
+    "id": "GET /admin/media/{id}/usages",
+    "method": "GET",
+    "path": "/admin/media/{id}/usages",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "asset.id"
+    },
+    "lookup": {
+      "asset": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /admin/membership-plans/",
+    "method": "GET",
+    "path": "/admin/membership-plans/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "membershipPlan"
+  },
+  {
+    "id": "GET /admin/menus/",
+    "method": "GET",
+    "path": "/admin/menus/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "menu"
+  },
+  {
+    "id": "GET /admin/newsletter/subscribers",
+    "method": "GET",
+    "path": "/admin/newsletter/subscribers",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "newsletterSubscriber"
+  },
+  {
+    "id": "GET /admin/newsletter/subscribers/export",
+    "method": "GET",
+    "path": "/admin/newsletter/subscribers/export",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "newsletterSubscriber",
+    "connections": 1,
+    "requests": 20,
+    "note": "metered per operator, so twenty requests; the whole subscriber list as one file"
+  },
+  {
+    "id": "GET /admin/notifications/events/",
+    "method": "GET",
+    "path": "/admin/notifications/events/",
+    "tier": 4,
+    "actor": "admin"
+  },
+  {
+    "id": "GET /admin/orders/",
+    "method": "GET",
+    "path": "/admin/orders/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "order"
+  },
+  {
+    "id": "GET /admin/orders/{id}/reopens",
+    "method": "GET",
+    "path": "/admin/orders/{id}/reopens",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "order.id"
+    },
+    "lookup": {
+      "order": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /admin/organizations",
+    "method": "GET",
+    "path": "/admin/organizations",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "organization"
+  },
+  {
+    "id": "GET /admin/organizations/{id}/invitations",
+    "method": "GET",
+    "path": "/admin/organizations/{id}/invitations",
+    "tier": 4,
+    "actor": "admin",
+    "params": {
+      "id": "org_root"
+    },
+    "volume": "organizationInvitation"
+  },
+  {
+    "id": "GET /admin/organizations/{id}/members",
+    "method": "GET",
+    "path": "/admin/organizations/{id}/members",
+    "tier": 4,
+    "actor": "admin",
+    "params": {
+      "id": "org_root"
+    },
+    "volume": "membership"
+  },
+  {
+    "id": "GET /admin/organizations/{id}/storefront-keys",
+    "method": "GET",
+    "path": "/admin/organizations/{id}/storefront-keys",
+    "tier": 4,
+    "actor": "admin",
+    "params": {
+      "id": "org_root"
+    }
+  },
+  {
+    "id": "GET /admin/payments/methods",
+    "method": "GET",
+    "path": "/admin/payments/methods",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "paymentMethod"
+  },
+  {
+    "id": "GET /admin/payments/transactions",
+    "method": "GET",
+    "path": "/admin/payments/transactions",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "paymentTransaction"
+  },
+  {
+    "id": "GET /admin/profile-fields/",
+    "method": "GET",
+    "path": "/admin/profile-fields/",
+    "tier": 4,
+    "actor": "admin"
+  },
+  {
+    "id": "GET /admin/refund-attempts/",
+    "method": "GET",
+    "path": "/admin/refund-attempts/",
+    "tier": 4,
+    "actor": "admin"
+  },
+  {
+    "id": "GET /admin/remarks/{targetType}/{targetId}",
+    "method": "GET",
+    "path": "/admin/remarks/{targetType}/{targetId}",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "targetId": "remark.targetId"
+    },
+    "lookup": {
+      "remark": {
+        "where": {
+          "targetType": "order"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "params": {
+      "targetType": "order"
+    },
+    "volume": "remark"
+  },
+  {
+    "id": "GET /admin/report-schedules/",
+    "method": "GET",
+    "path": "/admin/report-schedules/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "reportSchedule"
+  },
+  {
+    "id": "GET /admin/report-schedules/{id}/runs",
+    "method": "GET",
+    "path": "/admin/report-schedules/{id}/runs",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "reportSchedule.id"
+    },
+    "lookup": {
+      "reportSchedule": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "reportScheduleRun"
+  },
+  {
+    "id": "GET /admin/reports/",
+    "method": "GET",
+    "path": "/admin/reports/",
+    "tier": 4,
+    "actor": "admin"
+  },
+  {
+    "id": "GET /admin/reports/{key}",
+    "method": "GET",
+    "path": "/admin/reports/{key}",
+    "tier": 4,
+    "actor": "admin",
+    "params": {
+      "key": "tax.vat_by_period"
+    },
+    "query": "from=2026-01-01&to=2026-12-31&granularity=month",
+    "note": "the budgeted path (#1142): a year of VAT, served from its cache, which is what an operator opening the report waits for. A FORCED recompute (refresh=hard) is a different question and is deliberately not benched here: it is an explicit request to rebuild a year of orders, measured at 109 ms p95 on one connection in docs/endpoints/perf/M43-report-query-budget.md"
+  },
+  {
+    "id": "GET /admin/reservations/",
+    "method": "GET",
+    "path": "/admin/reservations/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "reservation"
+  },
+  {
+    "id": "GET /admin/roles",
+    "method": "GET",
+    "path": "/admin/roles",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "role"
+  },
+  {
+    "id": "GET /admin/saved-views/",
+    "method": "GET",
+    "path": "/admin/saved-views/",
+    "tier": 4,
+    "actor": "admin",
+    "query": "resource=orders",
+    "volume": "savedView"
+  },
+  {
+    "id": "GET /admin/search/",
+    "method": "GET",
+    "path": "/admin/search/",
+    "tier": 4,
+    "actor": "admin",
+    "query": "q=perf",
+    "volume": "entry"
+  },
+  {
+    "id": "GET /admin/security/ip-blocks",
+    "method": "GET",
+    "path": "/admin/security/ip-blocks",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "ipBlock"
+  },
+  {
+    "id": "GET /admin/security/login-attempts",
+    "method": "GET",
+    "path": "/admin/security/login-attempts",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "loginAttempt"
+  },
+  {
+    "id": "GET /admin/shipping/carriers",
+    "method": "GET",
+    "path": "/admin/shipping/carriers",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "shippingCarrier"
+  },
+  {
+    "id": "GET /admin/shipping/methods",
+    "method": "GET",
+    "path": "/admin/shipping/methods",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "shippingMethod"
+  },
+  {
+    "id": "GET /admin/shipping/methods/{methodId}/availability",
+    "method": "GET",
+    "path": "/admin/shipping/methods/{methodId}/availability",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "methodId": "shippingMethod.id"
+    }
+  },
+  {
+    "id": "GET /admin/shipping/methods/{methodId}/slots",
+    "method": "GET",
+    "path": "/admin/shipping/methods/{methodId}/slots",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "methodId": "shippingMethod.id"
+    }
+  },
+  {
+    "id": "POST /admin/shipping/methods/{methodId}/slots",
+    "method": "POST",
+    "path": "/admin/shipping/methods/{methodId}/slots",
+    "tier": 4,
+    "actor": "admin",
+    "notBenchable": "a load test creates one slot per request — ~8,000 rows in ten seconds, and the endpoint's own cost changes as the table grows under it"
+  },
+  {
+    "id": "DELETE /admin/shipping/methods/{methodId}/window",
+    "method": "DELETE",
+    "path": "/admin/shipping/methods/{methodId}/window",
+    "tier": 4,
+    "actor": "admin",
+    "notBenchable": "idempotent by `deleteMany`, so every request after the first measures the no-op rather than the delete"
+  },
+  {
+    "id": "GET /admin/shipping/methods/{methodId}/window",
+    "method": "GET",
+    "path": "/admin/shipping/methods/{methodId}/window",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "methodId": "shippingMethod.id"
+    }
+  },
+  {
+    "id": "GET /admin/shipping/rates",
+    "method": "GET",
+    "path": "/admin/shipping/rates",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "shippingRate"
+  },
+  {
+    "id": "DELETE /admin/shipping/slots/{slotId}",
+    "method": "DELETE",
+    "path": "/admin/shipping/slots/{slotId}",
+    "tier": 4,
+    "actor": "admin",
+    "notBenchable": "removes its own subject; every request after the first is a 404, so a load test measures the refusal"
+  },
+  {
+    "id": "GET /admin/shipping/zones",
+    "method": "GET",
+    "path": "/admin/shipping/zones",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "shippingZone"
+  },
+  {
+    "id": "GET /admin/spec-forms/",
+    "method": "GET",
+    "path": "/admin/spec-forms/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "specForm"
+  },
+  {
+    "id": "GET /admin/submissions/",
+    "method": "GET",
+    "path": "/admin/submissions/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "formSubmission"
+  },
+  {
+    "id": "GET /admin/support-visits/",
+    "method": "GET",
+    "path": "/admin/support-visits/",
+    "tier": 4,
+    "actor": "admin"
+  },
+  {
+    "id": "GET /admin/support-visits/{visitId}",
+    "method": "GET",
+    "path": "/admin/support-visits/{visitId}",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "visitId": "supportVisitStat.visitId"
+    },
+    "lookup": {
+      "supportVisitStat": {
+        "orderBy": {
+          "visitId": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /admin/tax/classes",
+    "method": "GET",
+    "path": "/admin/tax/classes",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "taxClass"
+  },
+  {
+    "id": "GET /admin/tax/rates",
+    "method": "GET",
+    "path": "/admin/tax/rates",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "taxRate"
+  },
+  {
+    "id": "GET /admin/tax/zones",
+    "method": "GET",
+    "path": "/admin/tax/zones",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "taxZone"
+  },
+  {
+    "id": "GET /admin/taxonomies/",
+    "method": "GET",
+    "path": "/admin/taxonomies/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "taxonomy"
+  },
+  {
+    "id": "GET /admin/timeline/{targetType}/{targetId}",
+    "method": "GET",
+    "path": "/admin/timeline/{targetType}/{targetId}",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "targetId": "order.id"
+    },
+    "lookup": {
+      "order": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "params": {
+      "targetType": "order"
+    }
+  },
+  {
+    "id": "GET /admin/ugc/",
+    "method": "GET",
+    "path": "/admin/ugc/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "ugcPost"
+  },
+  {
+    "id": "GET /admin/ugc/profiles",
+    "method": "GET",
+    "path": "/admin/ugc/profiles",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "publicProfile"
+  },
+  {
+    "id": "GET /admin/upload-policies/",
+    "method": "GET",
+    "path": "/admin/upload-policies/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "uploadPolicy"
+  },
+  {
+    "id": "GET /admin/users/export",
+    "method": "GET",
+    "path": "/admin/users/export",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "user",
+    "connections": 1,
+    "requests": 20,
+    "note": "metered at 30 an hour per operator, so twenty requests; the whole user list as one file"
+  },
+  {
+    "id": "GET /admin/wallets/",
+    "method": "GET",
+    "path": "/admin/wallets/",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "userId": "wallet.ownerUserId"
+    },
+    "lookup": {
+      "wallet": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "query": "userId={userId}",
+    "volume": "wallet"
+  },
+  {
+    "id": "GET /admin/wallets/{id}",
+    "method": "GET",
+    "path": "/admin/wallets/{id}",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "wallet.id"
+    },
+    "lookup": {
+      "wallet": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "walletLedgerEntry"
+  },
+  {
+    "id": "GET /admin/wallets/{id}/entries",
+    "method": "GET",
+    "path": "/admin/wallets/{id}/entries",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "wallet.id"
+    },
+    "lookup": {
+      "wallet": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "walletLedgerEntry"
+  },
+  {
+    "id": "GET /admin/wallets/{id}/entries/{entryId}",
+    "method": "GET",
+    "path": "/admin/wallets/{id}/entries/{entryId}",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "walletLedgerEntry.walletId",
+      "entryId": "walletLedgerEntry.id"
+    },
+    "lookup": {
+      "walletLedgerEntry": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    }
+  },
+  {
+    "id": "GET /admin/wallets/{id}/summary",
+    "method": "GET",
+    "path": "/admin/wallets/{id}/summary",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "wallet.id"
+    },
+    "lookup": {
+      "wallet": {
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "walletLedgerEntry"
+  },
+  {
+    "id": "GET /admin/notifications/reminders/{key}/occurrences",
+    "method": "GET",
+    "path": "/admin/notifications/reminders/{key}/occurrences",
+    "tier": 4,
+    "actor": "admin",
+    "params": {
+      "key": "order.unpaid"
+    }
+  },
+  {
+    "id": "GET /documents/{key}",
+    "method": "GET",
+    "path": "/documents/{key}",
+    "tier": 1,
+    "resolve": {
+      "key": "termsDocument.key"
+    },
+    "lookup": {
+      "termsDocument": {
+        "where": {
+          "key": "terms"
+        }
+      }
+    },
+    "note": "three documents, each with two published versions and a draft (`perf:seed --member`)"
+  },
+  {
+    "id": "GET /me/documents",
+    "method": "GET",
+    "path": "/me/documents",
+    "tier": 2,
+    "actor": "user",
+    "note": "three documents, each with two published versions and a draft (`perf:seed --member`)"
+  },
+  {
+    "id": "GET /admin/documents/",
+    "method": "GET",
+    "path": "/admin/documents/",
+    "tier": 4,
+    "actor": "admin",
+    "note": "three documents, each with two published versions and a draft (`perf:seed --member`)"
+  },
+  {
+    "id": "GET /wallet/top-up-products",
+    "method": "GET",
+    "path": "/wallet/top-up-products",
+    "tier": 1,
+    "note": "twenty products on sale and `wallet_deposit_mode: both` (`perf:seed --member`); no store is composed, so the public list reads all twenty and answers none"
+  },
+  {
+    "id": "GET /admin/wallet/top-up-products/",
+    "method": "GET",
+    "path": "/admin/wallet/top-up-products/",
+    "tier": 4,
+    "actor": "admin",
+    "note": "twenty products on sale and `wallet_deposit_mode: both` (`perf:seed --member`); no store is composed, so the public list reads all twenty and answers none"
+  },
+  {
+    "id": "GET /payments/methods",
+    "method": "GET",
+    "path": "/payments/methods",
+    "tier": 1,
+    "note": "three methods and sixty payments of the member's, each naming its method (`perf:seed --member`); the payments feature switched on for the run, it is off by default"
+  },
+  {
+    "id": "GET /me/payments/",
+    "method": "GET",
+    "path": "/me/payments/",
+    "tier": 2,
+    "actor": "user",
+    "note": "three methods and sixty payments of the member's, each naming its method (`perf:seed --member`); the payments feature switched on for the run, it is off by default"
+  },
+  {
+    "id": "GET /me/payments/{id}",
+    "method": "GET",
+    "path": "/me/payments/{id}",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "paymentTransaction.id"
+    },
+    "lookup": {
+      "paymentTransaction": {
+        "where": {
+          "userId": "$actor"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "note": "three methods and sixty payments of the member's, each naming its method (`perf:seed --member`); the payments feature switched on for the run, it is off by default"
+  },
+  {
+    "id": "GET /me/wallets/{id}/deposits",
+    "method": "GET",
+    "path": "/me/wallets/{id}/deposits",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "wallet.id"
+    },
+    "lookup": {
+      "wallet": {
+        "where": {
+          "ownerUserId": "$actor"
+        }
+      }
+    },
+    "note": "sixty deposits of the member's, forty paid through a payment method with the attempt that paid each and twenty bought at a store (`perf:seed --member`); the wallet and payments features switched on for the run, they are off by default; the first page of twenty, with one question to the payments module for the page"
+  },
+  {
+    "id": "GET /me/wallets/{id}/deposits/{depositId}",
+    "method": "GET",
+    "path": "/me/wallets/{id}/deposits/{depositId}",
+    "tier": 2,
+    "actor": "user",
+    "resolve": {
+      "id": "walletDeposit.walletId",
+      "depositId": "walletDeposit.id"
+    },
+    "lookup": {
+      "walletDeposit": {
+        "where": {
+          "wallet": {
+            "ownerUserId": "$actor"
+          },
+          "receiptProviderKey": null
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "note": "sixty deposits of the member's, forty paid through a payment method with the attempt that paid each and twenty bought at a store (`perf:seed --member`); the wallet and payments features switched on for the run, they are off by default; a deposit paid through a method, so its payment is read"
+  },
+  {
+    "id": "GET /admin/wallet/deposits/",
+    "method": "GET",
+    "path": "/admin/wallet/deposits/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "walletDeposit",
+    "note": "every wallet's deposits, the first page of twenty, with the payments of the page and its owners each read once"
+  },
+  {
+    "id": "GET /me/identities",
+    "method": "GET",
+    "path": "/me/identities",
+    "tier": 2,
+    "actor": "user",
+    "note": "the member's two outside identities, of two providers (`perf:seed --member`)"
+  },
+  {
+    "id": "GET /me/security/",
+    "method": "GET",
+    "path": "/me/security/",
+    "tier": 2,
+    "actor": "user",
+    "note": "whether the member has a password: one read of the account's own row"
+  },
+  {
+    "id": "GET /admin/realtime/",
+    "method": "GET",
+    "path": "/admin/realtime/",
+    "tier": 4,
+    "actor": "admin",
+    "note": "the answering process alone, holding no connection: the feature's state, the six settings in one read, and the hash of process reports"
+  },
+  {
+    "id": "GET /admin/service-clients/",
+    "method": "GET",
+    "path": "/admin/service-clients/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "serviceClient",
+    "note": "the default page of twenty, each client with a live key and a revoked one to count (`perf:seed --back-office`)"
+  },
+  {
+    "id": "GET /admin/broadcasts/",
+    "method": "GET",
+    "path": "/admin/broadcasts/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "broadcast",
+    "note": "the default page of twenty, each broadcast counting the two thousand deliveries it wrote, forty thousand rows a request (`perf:seed --back-office`)"
+  },
+  {
+    "id": "GET /admin/fiscal-documents/",
+    "method": "GET",
+    "path": "/admin/fiscal-documents/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "legalDocument"
+  },
+  {
+    "id": "GET /admin/inventory/stocktakes",
+    "method": "GET",
+    "path": "/admin/inventory/stocktakes",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "stocktake"
+  },
+  {
+    "id": "GET /admin/inventory/stocktakes/{id}/lines",
+    "method": "GET",
+    "path": "/admin/inventory/stocktakes/{id}/lines",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "stocktake.id"
+    },
+    "lookup": {
+      "stocktake": {
+        "where": {
+          "note": "Perf count 0"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "stocktakeLine"
+  },
+  {
+    "id": "GET /admin/inventory/units",
+    "method": "GET",
+    "path": "/admin/inventory/units",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "productUnit"
+  },
+  {
+    "id": "GET /admin/memberships/",
+    "method": "GET",
+    "path": "/admin/memberships/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "subscription"
+  },
+  {
+    "id": "GET /admin/notifications/deliveries/",
+    "method": "GET",
+    "path": "/admin/notifications/deliveries/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "notificationDelivery"
+  },
+  {
+    "id": "GET /admin/privacy/requests",
+    "method": "GET",
+    "path": "/admin/privacy/requests",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "dataExportRequest",
+    "note": "as many postponed erasures beside them, merged into one page (`perf:seed --back-office`)"
+  },
+  {
+    "id": "GET /admin/webhooks/",
+    "method": "GET",
+    "path": "/admin/webhooks/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "webhookSubscription",
+    "note": "the default page of twenty, newest first, over three hundred subscriptions on and off (`perf:seed --back-office`)"
+  },
+  {
+    "id": "GET /admin/webhooks/{id}/deliveries",
+    "method": "GET",
+    "path": "/admin/webhooks/{id}/deliveries",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "webhookSubscription.id"
+    },
+    "lookup": {
+      "webhookSubscription": {
+        "where": {
+          "url": "https://hooks-1.perf.example/quarkino"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "webhookDelivery",
+    "note": "the default page of twenty, newest first, of the subscription with five thousand deliveries, in a table of eleven thousand (`perf:seed --back-office`)"
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "id": "GET /content/{typeKey}",
+  "tier": 1,
+  "p50": 21,
+  "p90": 25,
+  "p95": 28,
+  "p99": 31,
+  "mean": 21.67,
+  "rps": 450.6,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "a9d50a22",
+  "date": "2026-09-22T19:30:18.390Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "over 3049 entry rows; 10 connections"
+}

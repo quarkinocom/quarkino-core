@@ -1,0 +1,20 @@
+meta {
+  name: List cases (filter by status / type / assignee / owner)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/cases/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/cases/
+  Tier: authenticated-read · Auth: admin
+}

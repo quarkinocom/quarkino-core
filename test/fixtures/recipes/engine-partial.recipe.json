@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "engine-partial",
+  "version": "1.0.0",
+  "title": "Engine test: a step refused halfway",
+  "description": "The menu is created, its first item too, and the second item's link is refused.",
+  "steps": [
+    {
+      "key": "menu-bad",
+      "kind": "menu",
+      "data": {
+        "slug": "eng-partial",
+        "name": "Partial",
+        "items": [
+          { "label": "Fine", "href": "/fine" },
+          { "label": "Refused", "href": "javascript:alert(1)" }
+        ]
+      }
+    }
+  ]
+}

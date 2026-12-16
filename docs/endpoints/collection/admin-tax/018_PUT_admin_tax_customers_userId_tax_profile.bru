@@ -1,0 +1,28 @@
+meta {
+  name: Write a customer's tax details
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{baseUrl}}/admin/tax/customers/:userId/tax-profile
+  body: json
+  auth: none
+}
+
+params:path {
+  userId: replace-me-userId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/tax/customers/{userId}/tax-profile
+  Tier: authenticated-write · Auth: admin
+}

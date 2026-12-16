@@ -1,0 +1,25 @@
+meta {
+  name: Detach one code from a draft
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/admin/orders/drafts/:id/coupons/:code
+  body: none
+  auth: none
+}
+
+params:path {
+  code: replace-me-code
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/orders/drafts/{id}/coupons/{code}
+  Tier: authenticated-write · Auth: admin
+}

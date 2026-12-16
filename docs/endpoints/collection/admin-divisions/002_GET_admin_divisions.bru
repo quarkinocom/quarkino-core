@@ -1,0 +1,20 @@
+meta {
+  name: List places (paginated; `parentId=` for the roots)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/divisions/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/divisions/
+  Tier: authenticated-read · Auth: admin
+}

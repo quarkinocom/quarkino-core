@@ -1,0 +1,24 @@
+meta {
+  name: Create a service client
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/service-clients/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/service-clients/
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,20 @@
+{
+  "id": "PUT /admin/navigation/preferences",
+  "tier": 4,
+  "p50": 18,
+  "p90": 21,
+  "p95": 24,
+  "p99": 27,
+  "mean": 18.16,
+  "rps": 535.3,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "5fb17cb3",
+  "date": "2026-09-10T09:55:27.410Z",
+  "seedProfile": "default"
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Delete a webhook subscription
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/admin/webhooks/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/webhooks/{id}
+  Tier: authenticated-write · Auth: admin
+}

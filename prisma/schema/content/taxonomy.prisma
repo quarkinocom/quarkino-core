@@ -1,0 +1,253 @@
+// ---------------------------------------------------------------------
+// Taxonomy (M13) — a generic classification layer for the content engine.
+// A `Taxonomy` is a vocabulary (e.g. "blog_category", "tag"); `Term` rows form
+// its nested tree as an adjacency list PLUS a materialized `path` (slash-joined
+// ancestor ids) + `depth`, so "all descendants" is one indexed `path LIKE`
+// query and a breadcrumb is one `id IN (...)` — no recursive CTE per request.
+// `EntryTerm` is the entry↔term M2M, reconciled from a content type's TAXONOMY
+// field on write (see M13 T13.5), mirroring EntryReference.
+// ---------------------------------------------------------------------
+
+model Taxonomy {
+  id          String  @id @default(cuid())
+  key         String  @unique // machine key, e.g. "blog_category", "tag"
+  name        String
+  description String?
+
+  // Categories are hierarchical; tags are flat (a flat taxonomy forbids parents).
+  hierarchical Boolean @default(true)
+
+  // Which content-type keys may be classified by this vocabulary (drives the
+  // admin picker + the TAXONOMY-field applicability check). Empty = any type.
+  contentTypeKeys String[] @map("content_type_keys")
+
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  terms Term[]
+
+  @@map("taxonomies")
+}
+
+model Term {
+  id         String   @id @default(cuid())
+  taxonomyId String   @map("taxonomy_id")
+  taxonomy   Taxonomy @relation(fields: [taxonomyId], references: [id], onDelete: Cascade)
+
+  // Self-referencing parent → the adjacency-list tree.
+  //
+  // D52.6 — cascade is a DECISION, not the default that happened to be typed.
+  // Deleting a term deletes its whole subtree and every EntryTerm row hanging
+  // off it. The two alternatives were considered and rejected:
+  //
+  //   · REFUSE while children exist. It makes deleting a mis-built branch an
+  //     N-step chore from the leaves up, and an editor who wants the branch
+  //     gone gets no way to say so.
+  //   · REPARENT children to the grandparent. It silently changes what the
+  //     surviving terms MEAN — "Diving" promoted out of "Watches" is no longer
+  //     the same category — and it rewrites the materialized path of a subtree
+  //     nobody asked to move.
+  //
+  // Cascade is kept because a term is a classification, not a record: an editor
+  // who deletes "Watches" is saying the classification is gone, and leaving its
+  // children behind under a different meaning is the worse surprise. The cost —
+  // deleting a stocked branch by accident — is answered at the surface, not
+  // here: the admin delete is a distinct verb behind `content:manage`.
+  //
+  // Asserted by `test/integration/term-tree.test.ts` ("a delete takes the whole
+  // subtree…"), because an implemented behaviour with no test is
+  // indistinguishable from an accident.
+  parentId String? @map("parent_id")
+  parent   Term?   @relation("TermChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children Term[]  @relation("TermChildren")
+
+  name        String
+  slug        String
+  description String?
+
+  // M17 full-text search: a weighted tsvector (name=A, description=C) maintained
+  // by a DB trigger (terms_search_vector_update) using the `simple` config
+  // (terms are locale-agnostic). Modelled Unsupported so Prisma never drops it;
+  // the GIN index + trigger are raw. Reads go through raw SQL.
+  searchVector Unsupported("tsvector")? @map("search_vector")
+
+  // Image: an uploaded asset (SetNull so it never dangles) OR an icon-pack slug.
+  iconSlug     String? @map("icon_slug")
+  imageAssetId String? @map("image_asset_id")
+  imageAsset   Asset?  @relation("TermImage", fields: [imageAssetId], references: [id], onDelete: SetNull)
+
+  // Free presentational/extra bag (color, badge, per-term seo, future i18n).
+  metadata Json @default("{}")
+
+  // Auto-select a spec form (M15): a category can carry the SpecForm its entries
+  // fill against. SetNull so deleting a form never dangles a term. One form per
+  // term, but many terms may point at the same form.
+  specFormId String?   @map("spec_form_id")
+  specForm   SpecForm? @relation("TermSpecForm", fields: [specFormId], references: [id], onDelete: SetNull)
+
+  // Materialized tree helpers, always derived from the parent (never client-set):
+  // path = "/<ancestorId>/<ancestorId>/" (own id NOT included); depth = 0 at root.
+  path  String @default("/")
+  depth Int    @default(0)
+
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  entries         EntryTerm[]
+  collectionItems CollectionItem[] // M52 T52.2
+
+  @@unique([taxonomyId, slug])
+  @@index([taxonomyId, parentId, sortOrder])
+  @@index([taxonomyId, path])
+  @@index([imageAssetId])
+  @@index([specFormId])
+  // M17 FTS GIN index (raw in the migration, declared so migrate diff sees it).
+  @@index([searchVector], type: Gin, map: "terms_search_vector_gin_idx")
+  @@map("terms")
+}
+
+model EntryTerm {
+  id      String @id @default(cuid())
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  termId  String @map("term_id")
+  term    Term   @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([entryId, termId])
+  @@index([termId])
+  @@map("entry_terms")
+}
+
+// =============================================================================
+// M52 — Curated Collections & Editorial Ordering
+// =============================================================================
+
+/// A named, ordered set an editor assembles by hand (M52 T52.2, #553).
+///
+/// The two verbs the system did not have are ARRANGE and REUSE. Everything
+/// curated before this was either a query somebody changed in code or a filter
+/// approximating the intent ("newest four in this term"), and neither gives the
+/// editor a say. A collection is that editorial decision stored as data.
+///
+/// `Label` classifies and carries no order; `Taxonomy`/`Term` says what a thing
+/// IS rather than what an editor chose to put together this week; and
+/// `EntryReference` relates one entry to one other entry. None of them is this.
+model Collection {
+  id String @id @default(cuid())
+
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The stable handle a surface renders by — `homepage-rail`, `gift-guide`.
+  /// Unique PER ORGANISATION and not globally: two tenants both wanting
+  /// `homepage-rail` is the ordinary case, and a global key would make the
+  /// second one's name depend on who registered first.
+  key String
+
+  title   String
+  /// Free editorial note — what this rail is for, for the next editor.
+  purpose String?
+
+  items CollectionItem[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  /// Doubles as the OPTIMISTIC VERSION a reorder claims (D52.3), exactly as
+  /// `entry-layout.repository.ts` uses `entries.updated_at`. A conditional
+  /// update on it is one statement, needs no second column, and is atomic
+  /// against a concurrent writer because Postgres serialises the row lock.
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@map("collections")
+}
+
+/// One member of a collection, at one position (M52 T52.2).
+///
+/// ## Why three nullable typed columns and not `(model_name, model_id)`
+///
+/// The Quark precedent (`ComboRelation`) is polymorphic: a model name and an
+/// id, in two plain columns. It is the flexible answer and this schema rejects
+/// it, because a string pair carries NO FOREIGN KEY — nothing stops a row
+/// pointing at something deleted, and "a collection can never point at
+/// something that no longer exists" (#553 AC 3) would then be a sweep somebody
+/// runs rather than a rule the database keeps. Three typed nullable FKs with
+/// `onDelete: Cascade` and a CHECK that exactly one is set keeps referential
+/// integrity AND mixed membership, and the cost — a column per member type —
+/// is paid once per type rather than every time a row is read.
+///
+/// If the three columns look clumsy: that is the trade, made deliberately, and
+/// widening it is one column plus one branch in
+/// `collection_items_exactly_one_member`.
+///
+/// ## There is deliberately no `product_unit_id` (Q52.2, owner, 2026-09-05)
+///
+/// Variants are OUT, and three references must not read as an omission to
+/// whoever arrives next. A product is already reachable: there is no `Product`
+/// model — a product is an `Entry` whose content type has the key `product`
+/// (`catalog-read.service.ts`), so `entryId` covers it. What is excluded is
+/// pointing at one VARIANT of one. No acceptance criterion asked for it; a rail
+/// shows a product card, and the case that genuinely wants units ("back in
+/// stock") is an inventory QUERY rather than a hand-curated list. The change is
+/// additive when somebody does ask — a fourth nullable column invalidates no
+/// existing row — and the question it would raise first (how a rail holding
+/// both products and variants renders) has no answer yet.
+///
+/// ## The stored entry is an ANCHOR, not the rendered row (D52.1)
+///
+/// Every `Entry` carries a `translationGroupId`; per-locale sisters share one.
+/// So this column stores ONE LOCALE of one piece, and the public read resolves
+/// it to the sister the reader should see through `findSisterInLocale`. The
+/// alternative — storing `translationGroupId` and no FK, which `ProductUnit`
+/// does for its own reasons — was rejected here because it gives up exactly the
+/// referential integrity above. The two models decided this separately and
+/// deliberately; see T52.7 for the one cost this carries (deleting the anchor
+/// while sisters survive re-anchors rather than cascades).
+model CollectionItem {
+  id String @id @default(cuid())
+
+  collectionId String     @map("collection_id")
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  /// Contiguous from zero within a collection. UNIQUE with the collection, and
+  /// ordinary/immediate rather than `DEFERRABLE` — see
+  /// `collection.repository.ts`'s reorder for why deferral was declined
+  /// (D52.2, prisma#8806 / prisma#13115).
+  position Int
+
+  /// Exactly one of the three is set; the database refuses the rest
+  /// (`collection_items_exactly_one_member`).
+  entryId String? @map("entry_id")
+  entry   Entry?  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  termId  String? @map("term_id")
+  term    Term?   @relation(fields: [termId], references: [id], onDelete: Cascade)
+  userId  String? @map("user_id")
+  user    User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// No duplicate positions within one collection, at the DATABASE level rather
+  /// than by the service avoiding them (#553 AC 6). Every other ordered set in
+  /// this schema — `Term.sortOrder`, `EntryRow.sortOrder`, `Entry.sortOrder` —
+  /// is a plain `Int @default(0)` with nothing stopping a collision.
+  @@unique([collectionId, position])
+  /// The same member twice is refused by the database, not deduplicated by the
+  /// service (#553 AC 9). Postgres treats NULLs as DISTINCT in a unique index,
+  /// so these constrain only the rows that actually carry the column: many
+  /// items may have a null `entry_id`, and no two may share the same non-null
+  /// one.
+  @@unique([collectionId, entryId])
+  @@unique([collectionId, termId])
+  @@unique([collectionId, userId])
+  @@index([entryId])
+  @@index([termId])
+  @@index([userId])
+  @@map("collection_items")
+}

@@ -1,0 +1,20 @@
+meta {
+  name: The filters this list supports, and their parameter schemas
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/filters
+  body: none
+  auth: none
+}
+
+params:path {
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/filters
+  Tier: public-unauthenticated · Auth: public
+}

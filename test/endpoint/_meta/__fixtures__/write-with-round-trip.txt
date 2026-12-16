@@ -1,0 +1,8 @@
+// FIXTURE — the same file, corrected. Satisfies the round-trip rule.
+describe("POST /admin/things", () => {
+  it("201 — creates a thing, and the row is really there", async () => {
+    const res = await app.inject({ method: "POST", url: "/admin/things", payload: { name: "x" } });
+    expect(res.statusCode).toBe(201);
+    await expectPersisted("thing", { id: res.json().id }, { name: "x" });
+  });
+});

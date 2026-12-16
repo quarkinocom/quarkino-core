@@ -1,0 +1,20 @@
+meta {
+  name: What the real-time layer holds and did, per process
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/realtime/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/realtime/
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,41 @@
+// The reference module's one table, as a project writes it.
+//
+// In a project this file is `prisma/schema/<module>/lookups.prisma`, beside the
+// core's own folders, and `npm run db:migration -- lookups --module <module>`
+// writes the migration next door from it (docs/building-a-project.md, step 3).
+//
+// Here it is the record of the table and not what creates it. The core's
+// schema must not carry a fixture's table into every instance, so the tests
+// apply `migration.sql` themselves and `repository.ts` reads the table with
+// SQL instead of through the typed client.
+
+model MeteredLookup {
+  id           String    @id
+  /// Whose lookup it is. Points at `users.id`, a column the data contract publishes.
+  userId       String    @map("user_id")
+  query        String
+  /// The provider that was asked, by its key in `metered_lookup.lookup.provider`.
+  providerKey  String    @map("provider_key")
+  /// PENDING while the provider is asked, then DONE, FAILED, or STOPPED by the person.
+  status       String    @default("PENDING")
+  /// What the lookup cost when it was made. The setting may have changed since.
+  priceMinor   Int       @map("price_minor")
+  currencyCode String    @map("currency_code")
+  answer       String?
+  /// An answer produced by a job and read from a stream (step 10b).
+  streamed     Boolean   @default(false)
+  /// Which run of the job is producing it: a retried job writes to a topic of its own.
+  attempt      Int       @default(1)
+  /// The wallet hold the answer is paid from, while it is being produced.
+  holdId       String?   @map("hold_id")
+  /// What the answer did cost: no more than `priceMinor`, and less for one that stopped early.
+  costMinor    Int?      @map("cost_minor")
+  /// The token of the person's "one at a time" lock, which the job releases by (step 10b).
+  lockToken    String?   @map("lock_token")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  completedAt  DateTime? @map("completed_at")
+
+  @@index([userId, createdAt, id])
+  @@index([createdAt, id])
+  @@map("metered_lookup_lookups")
+}

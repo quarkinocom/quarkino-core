@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/memberships/",
+  "tier": 4,
+  "p50": 16,
+  "p90": 20,
+  "p95": 24,
+  "p99": 27,
+  "mean": 16.76,
+  "rps": 579.3,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "6cc03dfe2",
+  "date": "2026-12-01T13:27:18.607Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2008,
+      "entry": 4045,
+      "order": 6000
+    }
+  },
+  "note": "over 2001 subscription rows; 10 connections; as admin"
+}

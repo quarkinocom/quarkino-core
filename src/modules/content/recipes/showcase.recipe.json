@@ -1,0 +1,768 @@
+{
+  "$schema": "../../../recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "showcase",
+  "version": "1.0.0",
+  "title": "Engine showcase",
+  "description": "Sample content that exercises the engine: inherited and reverse relations, a spec sheet, gated albums, a case type with its intake form, reviews and comments by two demonstration accounts, and Persian sisters of every page.",
+  "demo": true,
+  "requires": { "modules": ["content", "engagement"], "recipes": ["corporate-site"] },
+  "steps": [
+    {
+      "key": "field-demo-overview",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "demo_overview", "label": "Overview", "type": "TEXT" }
+    },
+    {
+      "key": "field-demo-cost",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "demo_cost", "label": "Cost", "type": "TEXT" }
+    },
+    {
+      "key": "field-demo-course",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "demo_course",
+        "label": "Course",
+        "type": "REFERENCE",
+        "config": { "refContentTypeKey": "demo_course" }
+      }
+    },
+    {
+      "key": "field-demo-campus",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "demo_campus",
+        "label": "Campus",
+        "type": "REFERENCE",
+        "config": { "refContentTypeKey": "demo_campus" }
+      }
+    },
+    {
+      "key": "field-demo-author",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "demo_author",
+        "label": "Author",
+        "type": "REFERENCE",
+        "config": { "refContentTypeKey": "demo_author" }
+      }
+    },
+    {
+      "key": "type-demo-campus",
+      "kind": "contentType",
+      "data": { "key": "demo_campus", "name": "Demo campus", "kind": "COLLECTION", "fields": [] }
+    },
+    {
+      "key": "type-demo-course",
+      "kind": "contentType",
+      "data": {
+        "key": "demo_course",
+        "name": "Demo course",
+        "kind": "COLLECTION",
+        "fields": [{ "field": "demo_overview" }, { "field": "demo_cost" }]
+      }
+    },
+    {
+      "key": "type-demo-offering",
+      "kind": "contentType",
+      "data": {
+        "key": "demo_offering",
+        "name": "Demo offering",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [
+          { "field": "demo_overview" },
+          { "field": "demo_cost" },
+          { "field": "demo_course" },
+          { "field": "demo_campus" }
+        ],
+        "config": {
+          "inheritsFrom": { "fieldKey": "demo_course" },
+          "breadcrumbParentField": "demo_campus"
+        }
+      }
+    },
+    {
+      "key": "type-demo-article",
+      "kind": "contentType",
+      "data": {
+        "key": "demo_article",
+        "name": "Demo article",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [{ "field": "demo_overview" }, { "field": "demo_author" }]
+      }
+    },
+    {
+      "key": "type-demo-author",
+      "kind": "contentType",
+      "data": {
+        "key": "demo_author",
+        "name": "Demo author",
+        "kind": "COLLECTION",
+        "fields": [],
+        "config": {
+          "reverseRelations": [
+            { "key": "articles", "fromTypeKey": "demo_article", "fromFieldKey": "demo_author" }
+          ]
+        }
+      }
+    },
+    {
+      "key": "campus-online",
+      "kind": "entry",
+      "data": {
+        "type": "demo_campus",
+        "slug": "demo-online",
+        "title": "Online campus",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "course-web-design",
+      "kind": "entry",
+      "data": {
+        "type": "demo_course",
+        "slug": "demo-web-design",
+        "title": "Web design",
+        "status": "PUBLISHED",
+        "data": {
+          "demo_overview": "Web design: the overview every offering of the course shares.",
+          "demo_cost": "1,000"
+        }
+      }
+    },
+    {
+      "key": "offering-web-design-online",
+      "kind": "entry",
+      "data": {
+        "type": "demo_offering",
+        "slug": "demo-web-design-online",
+        "title": "Web design, online",
+        "status": "PUBLISHED",
+        "data": {
+          "demo_course": { "entry": "demo_course/demo-web-design" },
+          "demo_campus": { "entry": "demo_campus/demo-online" },
+          "demo_cost": "1,200"
+        }
+      }
+    },
+    {
+      "key": "author-jane",
+      "kind": "entry",
+      "data": {
+        "type": "demo_author",
+        "slug": "demo-jane",
+        "title": "Jane Doe",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "article-getting-started",
+      "kind": "entry",
+      "data": {
+        "type": "demo_article",
+        "slug": "demo-getting-started-guide",
+        "title": "Getting started guide",
+        "status": "PUBLISHED",
+        "data": {
+          "demo_overview": "A first article by Jane.",
+          "demo_author": { "entry": "demo_author/demo-jane" }
+        }
+      }
+    },
+    {
+      "key": "article-style-guide",
+      "kind": "entry",
+      "data": {
+        "type": "demo_article",
+        "slug": "demo-style-guide",
+        "title": "Style guide",
+        "status": "PUBLISHED",
+        "data": {
+          "demo_overview": "A second article by Jane: her page lists both.",
+          "demo_author": { "entry": "demo_author/demo-jane" }
+        }
+      }
+    },
+    {
+      "key": "spec-course-requirements",
+      "kind": "specForm",
+      "data": {
+        "key": "demo-course-requirements",
+        "name": "Course requirements",
+        "groups": [
+          {
+            "name": "Eligibility",
+            "keys": [
+              {
+                "key": "min_age",
+                "label": "Minimum age",
+                "type": "NUMBER",
+                "unit": "years",
+                "config": { "min": 0 }
+              },
+              {
+                "key": "level",
+                "label": "Level",
+                "type": "SELECT",
+                "options": ["Beginner", "Intermediate", "Advanced"]
+              },
+              { "key": "interview_required", "label": "Interview required", "type": "BOOLEAN" }
+            ]
+          },
+          {
+            "name": "Costs",
+            "keys": [
+              { "key": "tuition", "label": "Tuition", "type": "NUMBER" },
+              { "key": "scholarship", "label": "Scholarship available", "type": "BOOLEAN" }
+            ]
+          },
+          {
+            "name": "Timeline",
+            "keys": [
+              {
+                "key": "duration",
+                "label": "Duration",
+                "type": "TEXT",
+                "config": { "maxLength": 120 }
+              },
+              {
+                "key": "intake",
+                "label": "Intake",
+                "type": "MULTISELECT",
+                "options": ["Fall", "Spring", "Summer"]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "type-demo-spec-course",
+      "kind": "contentType",
+      "data": {
+        "key": "demo_spec_course",
+        "name": "Demo course (specs)",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [],
+        "config": { "specFormKey": "demo-course-requirements" }
+      }
+    },
+    {
+      "key": "spec-course-web-design",
+      "kind": "entry",
+      "data": {
+        "type": "demo_spec_course",
+        "slug": "demo-web-design",
+        "title": "Web design course",
+        "status": "PUBLISHED",
+        "data": {},
+        "specs": {
+          "values": {
+            "min_age": 18,
+            "level": "Beginner",
+            "interview_required": true,
+            "tuition": 1500,
+            "duration": "2 years",
+            "intake": ["Fall", "Spring"]
+          },
+          "disabled": ["scholarship"]
+        }
+      }
+    },
+    {
+      "key": "field-gallery-photos",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "gallery_photos",
+        "label": "Photo gallery",
+        "type": "ALBUM",
+        "config": { "assetKind": "IMAGE", "access": "public" }
+      }
+    },
+    {
+      "key": "field-attachments",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "attachments",
+        "label": "Attachments (members)",
+        "type": "ALBUM",
+        "config": { "assetKind": "RAW", "access": "members" }
+      }
+    },
+    {
+      "key": "field-resources",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "resources",
+        "label": "Resources (lead)",
+        "type": "ALBUM",
+        "config": { "assetKind": "RAW", "access": "lead" }
+      }
+    },
+    {
+      "key": "type-resource",
+      "kind": "contentType",
+      "data": {
+        "key": "resource",
+        "name": "Resource",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [
+          { "field": "gallery_photos" },
+          { "field": "attachments" },
+          { "field": "resources" }
+        ]
+      }
+    },
+    {
+      "key": "resource-sample",
+      "kind": "entry",
+      "data": {
+        "type": "resource",
+        "slug": "sample-resource",
+        "title": "Sample resource",
+        "status": "PUBLISHED",
+        "data": { "gallery_photos": [{ "asset": "hero" }] }
+      }
+    },
+    {
+      "key": "form-field-case-full-name",
+      "kind": "formField",
+      "data": {
+        "key": "case_full_name",
+        "label": "Full name",
+        "type": "TEXT",
+        "requiredByDefault": true
+      }
+    },
+    {
+      "key": "form-field-case-item-reference",
+      "kind": "formField",
+      "data": {
+        "key": "case_item_reference",
+        "label": "Item reference",
+        "type": "TEXT",
+        "requiredByDefault": true
+      }
+    },
+    {
+      "key": "form-field-case-description",
+      "kind": "formField",
+      "data": {
+        "key": "case_description",
+        "label": "What needs fixing",
+        "type": "TEXTAREA"
+      }
+    },
+    {
+      "key": "form-case-intake",
+      "kind": "form",
+      "data": {
+        "slug": "case-intake",
+        "title": "Repair request intake",
+        "status": "PUBLISHED",
+        "fields": [
+          { "field": "case_full_name", "required": true },
+          { "field": "case_item_reference", "required": true },
+          { "field": "case_description", "required": false }
+        ]
+      }
+    },
+    {
+      "key": "type-case-service",
+      "kind": "contentType",
+      "data": {
+        "key": "case_service",
+        "name": "Service",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [],
+        "config": {
+          "case": {
+            "enabled": true,
+            "label": "Repair request",
+            "formSlug": "case-intake",
+            "statuses": [
+              "draft",
+              "submitted",
+              "under_review",
+              "needs_info",
+              "approved",
+              "rejected",
+              "finalized"
+            ],
+            "initialStatus": "draft",
+            "terminalStatuses": ["rejected", "finalized"],
+            "awaitsCustomerStatuses": ["needs_info"],
+            "transitions": {
+              "draft": ["submitted"],
+              "submitted": ["under_review"],
+              "under_review": ["needs_info", "approved", "rejected"],
+              "needs_info": ["under_review"],
+              "approved": ["finalized"]
+            },
+            "requiredDocTypes": [
+              { "key": "proof_of_purchase", "label": "Proof of purchase", "required": true },
+              { "key": "item_photo", "label": "Photo of the item", "required": true },
+              { "key": "warranty_card", "label": "Warranty card", "required": false }
+            ],
+            "guestTracking": true
+          }
+        }
+      }
+    },
+    {
+      "key": "service-repair",
+      "kind": "entry",
+      "data": {
+        "type": "case_service",
+        "slug": "repair",
+        "title": "Repair",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "type-dashboard-announcement",
+      "kind": "contentType",
+      "data": {
+        "key": "dashboard_announcement",
+        "name": "Dashboard announcement",
+        "kind": "COLLECTION",
+        "fields": [{ "field": "body" }]
+      }
+    },
+    {
+      "key": "type-faq",
+      "kind": "contentType",
+      "data": { "key": "faq", "name": "FAQ", "kind": "COLLECTION", "fields": [{ "field": "body" }] }
+    },
+    {
+      "key": "announcement-welcome",
+      "kind": "entry",
+      "data": {
+        "type": "dashboard_announcement",
+        "slug": "welcome",
+        "title": "Welcome to your dashboard",
+        "status": "PUBLISHED",
+        "data": { "body": "<p>Track your requests here.</p>" }
+      }
+    },
+    {
+      "key": "announcement-new-services",
+      "kind": "entry",
+      "data": {
+        "type": "dashboard_announcement",
+        "slug": "new-services",
+        "title": "New services available",
+        "status": "PUBLISHED",
+        "data": { "body": "<p>Explore the latest options.</p>" }
+      }
+    },
+    {
+      "key": "faq-how-to-track",
+      "kind": "entry",
+      "data": {
+        "type": "faq",
+        "slug": "how-to-track",
+        "title": "How do I track my request?",
+        "status": "PUBLISHED",
+        "data": { "body": "<p>Use your tracking code and your email address.</p>" }
+      }
+    },
+    {
+      "key": "faq-which-docs",
+      "kind": "entry",
+      "data": {
+        "type": "faq",
+        "slug": "which-docs",
+        "title": "Which documents do I need?",
+        "status": "PUBLISHED",
+        "data": { "body": "<p>See the checklist on your request.</p>" }
+      }
+    },
+    {
+      "key": "type-ugc-product",
+      "kind": "contentType",
+      "data": {
+        "key": "ugc_product",
+        "name": "Reviewable product",
+        "kind": "COLLECTION",
+        "fields": [],
+        "config": {
+          "ugc": {
+            "enabled": true,
+            "displayActive": true,
+            "moderation": "manual",
+            "rating": { "enabled": true, "scale": 5, "required": true },
+            "fields": { "name": "required", "email": "off", "text": "required" }
+          }
+        }
+      }
+    },
+    {
+      "key": "type-ugc-article",
+      "kind": "contentType",
+      "data": {
+        "key": "ugc_article",
+        "name": "Commentable article",
+        "kind": "COLLECTION",
+        "fields": [],
+        "config": {
+          "ugc": {
+            "enabled": true,
+            "displayActive": true,
+            "moderation": "manual",
+            "allowUserReplies": true,
+            "maxDepth": 3,
+            "fields": {
+              "name": "required",
+              "email": "required",
+              "attachment": "optional",
+              "text": "required"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "ugc-product",
+      "kind": "entry",
+      "data": {
+        "type": "ugc_product",
+        "slug": "demo-product",
+        "title": "Demo product",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "ugc-article",
+      "kind": "entry",
+      "data": {
+        "type": "ugc_article",
+        "slug": "demo-article",
+        "title": "Demo article",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "reviewer",
+      "kind": "user",
+      "data": { "email": "ugc-reviewer@example.test", "firstName": "Ada", "lastName": "Reviewer" }
+    },
+    {
+      "key": "commenter",
+      "kind": "user",
+      "data": { "email": "ugc-commenter@example.test", "firstName": "Ben", "lastName": "Commenter" }
+    },
+    {
+      "key": "review-approved",
+      "kind": "ugcPost",
+      "data": {
+        "entry": "ugc_product/demo-product",
+        "kind": "REVIEW",
+        "author": "ugc-reviewer@example.test",
+        "rating": 5,
+        "body": "Well made, and it arrived quickly.",
+        "status": "APPROVED"
+      }
+    },
+    {
+      "key": "review-pending",
+      "kind": "ugcPost",
+      "data": {
+        "entry": "ugc_product/demo-product",
+        "kind": "REVIEW",
+        "author": "ugc-commenter@example.test",
+        "rating": 3,
+        "body": "Waiting to see how it holds up.",
+        "status": "PENDING"
+      }
+    },
+    {
+      "key": "comment-thread",
+      "kind": "ugcPost",
+      "data": {
+        "entry": "ugc_article/demo-article",
+        "kind": "COMMENT",
+        "author": "ugc-commenter@example.test",
+        "body": "Great write-up, thanks!",
+        "status": "APPROVED",
+        "replies": [{ "author": "ugc-reviewer@example.test", "body": "Glad it helped." }]
+      }
+    },
+    {
+      "key": "fa-landing-home",
+      "kind": "entry",
+      "data": {
+        "type": "landing",
+        "slug": "home",
+        "title": "خانه",
+        "locale": "fa",
+        "translationOf": "landing/home",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "fa-page-journal",
+      "kind": "entry",
+      "data": {
+        "type": "page",
+        "slug": "journal",
+        "title": "ژورنال",
+        "locale": "fa",
+        "translationOf": "page/journal",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "fa-page-about",
+      "kind": "entry",
+      "data": {
+        "type": "page",
+        "slug": "about",
+        "title": "دربارهٔ ما",
+        "locale": "fa",
+        "translationOf": "page/about",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "fa-page-contact",
+      "kind": "entry",
+      "data": {
+        "type": "page",
+        "slug": "contact",
+        "title": "تماس با ما",
+        "locale": "fa",
+        "translationOf": "page/contact",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "fa-blog-post-getting-started",
+      "kind": "entry",
+      "data": {
+        "type": "blog-post",
+        "slug": "getting-started",
+        "title": "شروع کار",
+        "locale": "fa",
+        "translationOf": "blog-post/getting-started",
+        "status": "PUBLISHED",
+        "data": {
+          "excerpt": "در هفتهٔ اول همکاری چه انتظاری داشته باشید.",
+          "body": "<p>هر پروژه با یک تماس کوتاه، یک هدف نوشته‌شده و یک تاریخ شروع می‌شود.</p>",
+          "cover": { "asset": "hero" },
+          "category": "راهنماها",
+          "published_date": "2026-01-15"
+        }
+      }
+    },
+    {
+      "key": "fa-demo-offering-demo-web-design-online",
+      "kind": "entry",
+      "data": {
+        "type": "demo_offering",
+        "slug": "demo-web-design-online",
+        "title": "طراحی وب، آنلاین",
+        "locale": "fa",
+        "translationOf": "demo_offering/demo-web-design-online",
+        "status": "PUBLISHED",
+        "data": {
+          "demo_course": { "entry": "demo_course/demo-web-design" },
+          "demo_campus": { "entry": "demo_campus/demo-online" },
+          "demo_cost": "۱٬۲۰۰"
+        }
+      }
+    },
+    {
+      "key": "fa-demo-article-demo-getting-started-guide",
+      "kind": "entry",
+      "data": {
+        "type": "demo_article",
+        "slug": "demo-getting-started-guide",
+        "title": "راهنمای شروع",
+        "locale": "fa",
+        "translationOf": "demo_article/demo-getting-started-guide",
+        "status": "PUBLISHED",
+        "data": {
+          "demo_overview": "نخستین نوشتهٔ جین.",
+          "demo_author": { "entry": "demo_author/demo-jane" }
+        }
+      }
+    },
+    {
+      "key": "fa-demo-article-demo-style-guide",
+      "kind": "entry",
+      "data": {
+        "type": "demo_article",
+        "slug": "demo-style-guide",
+        "title": "راهنمای سبک",
+        "locale": "fa",
+        "translationOf": "demo_article/demo-style-guide",
+        "status": "PUBLISHED",
+        "data": {
+          "demo_overview": "نوشتهٔ دوم جین.",
+          "demo_author": { "entry": "demo_author/demo-jane" }
+        }
+      }
+    },
+    {
+      "key": "fa-demo-spec-course-demo-web-design",
+      "kind": "entry",
+      "data": {
+        "type": "demo_spec_course",
+        "slug": "demo-web-design",
+        "title": "دورهٔ طراحی وب",
+        "locale": "fa",
+        "translationOf": "demo_spec_course/demo-web-design",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    },
+    {
+      "key": "fa-resource-sample-resource",
+      "kind": "entry",
+      "data": {
+        "type": "resource",
+        "slug": "sample-resource",
+        "title": "منبع نمونه",
+        "locale": "fa",
+        "translationOf": "resource/sample-resource",
+        "status": "PUBLISHED",
+        "data": { "gallery_photos": [{ "asset": "hero" }] }
+      }
+    },
+    {
+      "key": "fa-case-service-repair",
+      "kind": "entry",
+      "data": {
+        "type": "case_service",
+        "slug": "repair",
+        "title": "تعمیر",
+        "locale": "fa",
+        "translationOf": "case_service/repair",
+        "status": "PUBLISHED",
+        "data": {}
+      }
+    }
+  ]
+}

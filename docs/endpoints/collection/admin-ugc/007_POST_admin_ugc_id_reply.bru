@@ -1,0 +1,28 @@
+meta {
+  name: Post an official (distinguished) admin reply
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin/ugc/:id/reply
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/ugc/{id}/reply
+  Tier: authenticated-write · Auth: admin
+}

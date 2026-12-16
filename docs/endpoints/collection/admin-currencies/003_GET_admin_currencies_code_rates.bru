@@ -1,0 +1,24 @@
+meta {
+  name: Exchange-rate history for a base currency (newest first)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/currencies/:code/rates
+  body: none
+  auth: none
+}
+
+params:path {
+  code: replace-me-code
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/currencies/{code}/rates
+  Tier: authenticated-read · Auth: admin
+}

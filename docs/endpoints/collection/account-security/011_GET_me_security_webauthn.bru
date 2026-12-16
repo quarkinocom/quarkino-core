@@ -1,0 +1,20 @@
+meta {
+  name: List the caller's registered passkeys
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/me/security/webauthn
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/security/webauthn
+  Tier: authenticated-read · Auth: user
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Refund a paid order via Stripe
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/admin/orders/:id/refund
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/orders/{id}/refund
+  Tier: metered · Auth: admin
+}

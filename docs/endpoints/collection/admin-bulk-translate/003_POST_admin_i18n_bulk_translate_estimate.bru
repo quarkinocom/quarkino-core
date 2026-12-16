@@ -1,0 +1,24 @@
+meta {
+  name: What translating this selection would cost — before anything is spent
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/admin/i18n/bulk-translate/estimate
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/i18n/bulk-translate/estimate
+  Tier: authenticated-write · Auth: admin
+}

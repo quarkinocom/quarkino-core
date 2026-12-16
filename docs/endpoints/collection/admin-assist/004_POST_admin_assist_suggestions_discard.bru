@@ -1,0 +1,24 @@
+meta {
+  name: Record that a suggestion was discarded — a verdict, not a write
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/admin/assist/suggestions/discard
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/assist/suggestions/discard
+  Tier: authenticated-write · Auth: admin
+}

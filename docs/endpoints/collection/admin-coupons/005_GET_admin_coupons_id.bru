@@ -1,0 +1,24 @@
+meta {
+  name: Get a coupon
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/coupons/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/coupons/{id}
+  Tier: authenticated-read · Auth: admin
+}

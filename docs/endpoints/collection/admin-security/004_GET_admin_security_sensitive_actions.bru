@@ -1,0 +1,20 @@
+meta {
+  name: The declared sensitive actions and their policies
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/security/sensitive-actions
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/security/sensitive-actions
+  Tier: authenticated-read · Auth: admin
+}

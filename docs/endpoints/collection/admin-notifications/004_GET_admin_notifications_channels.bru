@@ -1,0 +1,20 @@
+meta {
+  name: List notification channels (secrets masked)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/notifications/channels/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/notifications/channels/
+  Tier: authenticated-read · Auth: admin
+}

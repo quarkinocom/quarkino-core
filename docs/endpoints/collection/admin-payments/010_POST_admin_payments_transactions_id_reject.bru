@@ -1,0 +1,28 @@
+meta {
+  name: Reject an offline payment (→ FAILED)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/admin/payments/transactions/:id/reject
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/payments/transactions/{id}/reject
+  Tier: authenticated-write · Auth: admin
+}

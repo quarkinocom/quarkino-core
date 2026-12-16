@@ -1,0 +1,20 @@
+meta {
+  name: List tax rates (with their effective percentage)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/tax/rates
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/tax/rates
+  Tier: authenticated-read · Auth: admin
+}

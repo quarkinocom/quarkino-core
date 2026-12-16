@@ -1,0 +1,24 @@
+meta {
+  name: Field metadata for a settings group
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/field-metadata/setting/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/field-metadata/setting/{key}
+  Tier: authenticated-read · Auth: admin
+}

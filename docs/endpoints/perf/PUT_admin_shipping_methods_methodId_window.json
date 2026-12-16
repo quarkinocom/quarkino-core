@@ -1,0 +1,20 @@
+{
+  "id": "PUT /admin/shipping/methods/{methodId}/window",
+  "tier": 4,
+  "p50": 21,
+  "p90": 25,
+  "p95": 28,
+  "p99": 31,
+  "mean": 21.7,
+  "rps": 449.75,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "4382fcb2",
+  "date": "2026-09-09T12:23:04.993Z",
+  "seedProfile": "default"
+}

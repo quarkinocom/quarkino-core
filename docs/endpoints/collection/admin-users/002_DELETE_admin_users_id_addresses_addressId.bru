@@ -1,0 +1,25 @@
+meta {
+  name: Delete one of a user's addresses (default is re-promoted)
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/admin/users/:id/addresses/:addressId
+  body: none
+  auth: none
+}
+
+params:path {
+  addressId: replace-me-addressId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/users/{id}/addresses/{addressId}
+  Tier: authenticated-write · Auth: admin
+}

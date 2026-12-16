@@ -1,0 +1,24 @@
+meta {
+  name: Bulk set features (dependency-ordered, per-key partial success)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/admin/features/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/features/
+  Tier: authenticated-write · Auth: admin
+}

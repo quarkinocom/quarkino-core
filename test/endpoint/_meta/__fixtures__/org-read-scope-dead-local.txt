@@ -1,0 +1,8 @@
+export async function listEntries(params: { scope?: ScopedQuery; status?: string }) {
+  // Reads the fragment into a local and then builds the query without it — the
+  // "a parameter is not a control" defect one step further along, where even
+  // the member access is present.
+  const narrowing = params.scope?.where ?? {};
+  void narrowing;
+  return prisma.entry.findMany({ where: { status: params.status } });
+}

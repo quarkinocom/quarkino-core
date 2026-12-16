@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/organizations/{id}/invitations",
+  "tier": 4,
+  "p50": 12,
+  "p90": 15,
+  "p95": 17,
+  "p99": 19,
+  "mean": 12.73,
+  "rps": 755.1,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T14:05:09.033Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "over 50 organizationInvitation rows; 10 connections; as admin"
+}

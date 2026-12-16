@@ -1,0 +1,20 @@
+meta {
+  name: Get a brand and its products (paginated)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/catalog/brands/:slug
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+}
+
+docs {
+  GET /catalog/brands/{slug}
+  Tier: public-unauthenticated · Auth: public
+}

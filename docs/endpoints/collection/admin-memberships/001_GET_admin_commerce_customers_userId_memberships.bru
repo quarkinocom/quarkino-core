@@ -1,0 +1,24 @@
+meta {
+  name: A customer's memberships, bought and granted
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/commerce/customers/:userId/memberships
+  body: none
+  auth: none
+}
+
+params:path {
+  userId: replace-me-userId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/commerce/customers/{userId}/memberships
+  Tier: authenticated-read · Auth: admin
+}

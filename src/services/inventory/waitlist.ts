@@ -1,0 +1,362 @@
+import { randomBytes } from "node:crypto";
+import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { NotFoundError } from "../../utils/app-error.js";
+import { reportsChanged } from "../reports/invalidation.js";
+import { resolveSettingValue } from "../settings/setting-resolution.js";
+import { notify } from "../notifications/notify.js";
+import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
+
+/**
+ * The back-in-stock waitlist (M38 T38.6a, D38.2).
+ *
+ * ## As many people as there is stock, oldest first
+ *
+ * Notifying every waiter when there is less stock than waiters guarantees most
+ * of them arrive to find it gone — 500 notifications for 20 units produces 480
+ * disappointed customers. So a restock of N reaches N people, by subscription
+ * time ascending, and the rest stay queued.
+ *
+ * The rule is written once, as **slots = available − outstanding claims**, and
+ * every acceptance criterion falls out of it:
+ *
+ * - a restock of N with more waiters notifies exactly N, oldest first;
+ * - a restock of N with fewer waiters notifies every one of them, once;
+ * - a waiter already notified inside the claim window is not told again;
+ * - when a claim expires unbought, the slot reopens for the next UNNOTIFIED
+ *   waiter — not for the one whose claim lapsed, so nobody is told twice about
+ *   one restock.
+ *
+ * ## Joining discloses nothing
+ *
+ * A second join is the same promise stated twice, so it is idempotent. Replying
+ * "you are already on this list" would tell whoever asked that this address is
+ * on it, which turns the endpoint into a membership oracle for any address
+ * somebody cares to try.
+ */
+
+/** How long a notified waiter's claim on a piece lasts. */
+export const CLAIM_WINDOW_HOURS_KEY = "waitlist_claim_window_hours";
+export const CLAIM_WINDOW_HOURS_DEFAULT = 24;
+
+const HOUR_MS = 60 * 60 * 1000;
+
+async function claimWindowHours(): Promise<number> {
+  const value = await resolveSettingValue(CLAIM_WINDOW_HOURS_KEY);
+  return typeof value === "number" && Number.isInteger(value) && value > 0
+    ? value
+    : CLAIM_WINDOW_HOURS_DEFAULT;
+}
+
+export type JoinWaitlistInput = (
+  | { productUnitId: string; productEntryId?: undefined }
+  | { productEntryId: string; productUnitId?: undefined }
+) & {
+  email: string;
+  userId?: string | null;
+  locale?: string;
+};
+
+/**
+ * What a join reads of the unit. The organisation comes back because a join is
+ * one of the two signals the unmet-demand report counts, and its cached answers
+ * have to be retired (M43 T43.1c AC4). A waitlist join writes no stock
+ * movement, so the ledger's own invalidation does not reach it.
+ */
+const UNIT = { id: true, organizationId: true } as const;
+
+/** What makes a product joinable: live, and a product. */
+function publishedProductWhere() {
+  return {
+    status: "PUBLISHED",
+    deletedAt: null,
+    contentType: { key: PRODUCT_TYPE_KEY },
+  } as const;
+}
+
+/**
+ * A unit named by its id, when its product is published (#1278).
+ *
+ * The same refusal the product path makes. A unit carries no status of its
+ * own, so taking any unit by id let a join reach a draft's or a deleted
+ * product's list, which the product path answers as no product at all.
+ */
+async function publishedUnit(
+  unitId: string,
+): Promise<{ id: string; organizationId: string } | null> {
+  const unit = await prisma.productUnit.findUnique({
+    where: { id: unitId },
+    select: { ...UNIT, translationGroupId: true },
+  });
+  if (!unit) return null;
+  const product = await prisma.entry.findFirst({
+    where: { translationGroupId: unit.translationGroupId, ...publishedProductWhere() },
+    select: { id: true },
+  });
+  return product ? { id: unit.id, organizationId: unit.organizationId } : null;
+}
+
+/**
+ * A published product's own unit, which is the one a product page means
+ * (#1278). A product without variants has exactly this one (M38 T38.1b). A
+ * product sold by variant (M79) has none of its own, so there is nothing for
+ * a product page's waitlist to name and the caller answers as for a product
+ * that cannot be waited for; a waitlist per variant is not built.
+ */
+async function unitOfProduct(
+  entryId: string,
+): Promise<{ id: string; organizationId: string } | null> {
+  const entry = await prisma.entry.findFirst({
+    where: { id: entryId, ...publishedProductWhere() },
+    select: { translationGroupId: true },
+  });
+  if (!entry) return null;
+  return prisma.productUnit.findFirst({
+    where: { translationGroupId: entry.translationGroupId, isImplicit: true },
+    select: UNIT,
+  });
+}
+
+/**
+ * Puts an address on a unit's list, or leaves it where it already is.
+ *
+ * Returns nothing a caller could use to tell the two apart — see the note above.
+ * Rejoining after an unsubscribe DOES revive the entry and clears the previous
+ * notification, which is the one case where a repeat join means something: they
+ * are asking again.
+ */
+export async function joinWaitlist(input: JoinWaitlistInput): Promise<void> {
+  const email = input.email.trim().toLowerCase();
+  const unit =
+    input.productUnitId !== undefined
+      ? await publishedUnit(input.productUnitId)
+      : await unitOfProduct(input.productEntryId);
+  // One 404 for a unit or product that does not exist and for a product that
+  // is not published: the join does not tell a draft from nothing.
+  if (!unit) throw new NotFoundError({ messageKey: "inventory.unit_not_found" });
+
+  const existing = await prisma.stockWaitlistEntry.findUnique({
+    where: { productUnitId_email: { productUnitId: unit.id, email } },
+    select: { id: true, unsubscribedAt: true },
+  });
+
+  if (existing) {
+    // Already waiting: nothing to do, and nothing to say. Only a previous
+    // unsubscribe makes a repeat join meaningful.
+    if (existing.unsubscribedAt) {
+      await prisma.stockWaitlistEntry.update({
+        where: { id: existing.id },
+        data: {
+          unsubscribedAt: null,
+          notifiedAt: null,
+          consentAt: new Date(),
+          ...(input.locale ? { locale: input.locale } : {}),
+          ...(input.userId ? { userId: input.userId } : {}),
+        },
+      });
+      await reportsChanged(unit.organizationId, "inventory");
+    }
+    return;
+  }
+
+  await prisma.stockWaitlistEntry.create({
+    data: {
+      productUnitId: unit.id,
+      email,
+      userId: input.userId ?? null,
+      locale: input.locale ?? "en",
+      unsubscribeToken: randomBytes(24).toString("base64url"),
+    },
+  });
+  await reportsChanged(unit.organizationId, "inventory");
+}
+
+/**
+ * Takes an address off a list, by the token an unsubscribe link carries.
+ *
+ * Idempotent, and silent about whether the token was real: an unsubscribe
+ * endpoint that 404s on an unknown token is a way to test tokens.
+ */
+export async function unsubscribeFromWaitlist(token: string): Promise<void> {
+  await prisma.stockWaitlistEntry.updateMany({
+    where: { unsubscribeToken: token, unsubscribedAt: null },
+    data: { unsubscribedAt: new Date() },
+  });
+}
+
+/** Who bought: the order's address, and its account when it has one. */
+export interface WaitlistBuyer {
+  email: string;
+  userId?: string | null;
+}
+
+/**
+ * Records that a waiter bought, which is the other way off the list (AC8).
+ *
+ * Called where a sale is committed, in its transaction (`effect.mark_pieces_sold`,
+ * #1278): a purchase and "no longer waiting" are one fact. Matched by address,
+ * as the list is keyed, and by account, so a customer who joined signed in and
+ * checked out under another address is still the one who bought.
+ */
+export async function markWaitlistPurchased(
+  productUnitId: string,
+  buyer: WaitlistBuyer,
+  client: Prisma.TransactionClient = prisma,
+): Promise<void> {
+  await client.stockWaitlistEntry.updateMany({
+    where: {
+      productUnitId,
+      purchasedAt: null,
+      OR: [
+        { email: buyer.email.trim().toLowerCase() },
+        ...(buyer.userId ? [{ userId: buyer.userId }] : []),
+      ],
+    },
+    data: { purchasedAt: new Date() },
+  });
+}
+
+/**
+ * How many of a unit a customer could buy now: what the waitlist offers.
+ *
+ * Not the quantity alone (#1278). A piece a cart holds is `reserved` and sells
+ * to nobody else, and a unit at or below its stop-sell threshold refuses the
+ * sale (`reservation.repository.ts`), so telling a waiter about either sends
+ * them to a product they cannot buy. Whatever brings it back, a released hold
+ * or a delivery, the next sweep finds it.
+ */
+function forSale(unit: {
+  quantity: number;
+  availability: string;
+  stopSellThreshold: number | null;
+}): number {
+  if (unit.availability !== "in_stock") return 0;
+  return Math.max(0, unit.quantity - (unit.stopSellThreshold ?? 0));
+}
+
+/**
+ * Tells as many waiters as there is stock for, and returns how many.
+ *
+ * The whole policy is the two queries below: count the claims still outstanding,
+ * and fill what is left of the shelf from the front of the queue.
+ */
+export async function notifyWaitlistForUnit(
+  productUnitId: string,
+  now: Date = new Date(),
+): Promise<number> {
+  const unit = await prisma.productUnit.findUnique({
+    where: { id: productUnitId },
+    select: {
+      id: true,
+      quantity: true,
+      availability: true,
+      stopSellThreshold: true,
+      code: true,
+      translationGroupId: true,
+    },
+  });
+  const available = unit ? forSale(unit) : 0;
+  if (!unit || available <= 0) return 0;
+
+  const windowStart = new Date(now.getTime() - (await claimWindowHours()) * HOUR_MS);
+
+  // Somebody told recently who has not yet bought still has a claim on a piece.
+  // Their slot is not free until the window passes (AC7).
+  const outstanding = await prisma.stockWaitlistEntry.count({
+    where: {
+      productUnitId,
+      purchasedAt: null,
+      unsubscribedAt: null,
+      notifiedAt: { gte: windowStart },
+    },
+  });
+
+  const slots = available - outstanding;
+  if (slots <= 0) return 0;
+
+  const queue = await prisma.stockWaitlistEntry.findMany({
+    where: {
+      productUnitId,
+      purchasedAt: null,
+      unsubscribedAt: null,
+      // Never told, so never told twice about one restock (AC2, AC8).
+      notifiedAt: null,
+    },
+    // First come, first served (D38.2). The order is the promise.
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: slots,
+    select: { id: true, email: true, locale: true, unsubscribeToken: true },
+  });
+  if (queue.length === 0) return 0;
+
+  const title = await productTitleFor(unit.translationGroupId);
+
+  for (const waiter of queue) {
+    // Stamped BEFORE the send, so a notifier that throws cannot leave a waiter
+    // eligible to be told again on the next sweep. A missed email is a smaller
+    // failure than the same person told four times.
+    await prisma.stockWaitlistEntry.update({
+      where: { id: waiter.id },
+      data: { notifiedAt: now },
+    });
+    await notify(
+      "inventory.back_in_stock",
+      {
+        product: title ?? unit.code ?? unit.id,
+        unsubscribeToken: waiter.unsubscribeToken,
+      },
+      {
+        // The language the promise was made in, resolved at JOIN time.
+        locale: waiter.locale,
+        user: waiter.email,
+        dedupeKey: `waitlist:${waiter.id}`,
+      },
+    );
+  }
+  return queue.length;
+}
+
+/** The product's own title, from the oldest sister of its group. */
+async function productTitleFor(translationGroupId: string): Promise<string | null> {
+  const entry = await prisma.entry.findFirst({
+    where: { translationGroupId, deletedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { title: true },
+  });
+  return entry?.title ?? null;
+}
+
+/**
+ * The scheduled pass: every unit that has stock for sale and somebody waiting
+ * (`waitlist-sweep`, commerce's schedule, every minute).
+ *
+ * The sweep is how the waitlist hears of stock at all (#1278), and not a
+ * backstop to a call each restock makes. Stock comes back inside the
+ * transaction of whatever brought it: a delivery, a cancelled order, a
+ * returned claim, an import, a released hold. A call from each would be a call
+ * each of them can forget, which is how the waitlist shipped telling nobody;
+ * and a call made before the commit reads the stock as it was. The sweep reads
+ * what committed, so a restock that rolled back is never announced. It is the
+ * polling publisher of the transactional outbox pattern, with the waitlist's
+ * own rows as the outbox. It is also the only thing that notices a claim
+ * EXPIRING, which is a moment passing rather than an event anything fires.
+ */
+export async function runWaitlistSweep(now: Date = new Date()): Promise<number> {
+  const units = await prisma.stockWaitlistEntry.findMany({
+    where: {
+      purchasedAt: null,
+      unsubscribedAt: null,
+      notifiedAt: null,
+      // Only where there is anything to offer: on almost every run, nothing.
+      productUnit: { availability: "in_stock", quantity: { gt: 0 } },
+    },
+    distinct: ["productUnitId"],
+    select: { productUnitId: true },
+  });
+
+  let notified = 0;
+  for (const unit of units) {
+    notified += await notifyWaitlistForUnit(unit.productUnitId, now);
+  }
+  return notified;
+}

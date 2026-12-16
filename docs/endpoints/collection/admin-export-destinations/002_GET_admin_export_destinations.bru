@@ -1,0 +1,20 @@
+meta {
+  name: Where scheduled exports may deliver
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/export-destinations/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/export-destinations/
+  Tier: authenticated-read · Auth: admin
+}

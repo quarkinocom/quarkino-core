@@ -1,0 +1,20 @@
+{
+  "id": "GET /admin/users/{id}/activity",
+  "tier": 4,
+  "p50": 36,
+  "p90": 50,
+  "p95": 59,
+  "p99": 64,
+  "mean": 37.78,
+  "rps": 261,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "5b875196",
+  "date": "2026-09-10T12:36:04.091Z",
+  "seedProfile": "2000 users"
+}

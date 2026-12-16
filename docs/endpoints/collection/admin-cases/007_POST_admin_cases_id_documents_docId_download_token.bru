@@ -1,0 +1,29 @@
+meta {
+  name: Mint a single-use download token for a case document
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin/cases/:id/documents/:docId/download-token
+  body: json
+  auth: none
+}
+
+params:path {
+  docId: replace-me-docId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/cases/{id}/documents/{docId}/download-token
+  Tier: authenticated-write · Auth: admin
+}

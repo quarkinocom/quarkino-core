@@ -1,0 +1,20 @@
+{
+  "id": "GET /me/inbox/unread-count",
+  "tier": 2,
+  "p50": 19,
+  "p90": 29,
+  "p95": 35,
+  "p99": 42,
+  "mean": 20.28,
+  "rps": 481.1,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "b0e04e14",
+  "date": "2026-09-09T14:28:55.707Z",
+  "seedProfile": "default"
+}

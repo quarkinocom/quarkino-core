@@ -1,0 +1,24 @@
+meta {
+  name: Get a content type with its ordered fields
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/admin/content-types/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/content-types/{id}
+  Tier: authenticated-read · Auth: admin
+}

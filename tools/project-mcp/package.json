@@ -1,0 +1,16 @@
+{
+  "name": "quarkino-core-knowledge-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency MCP server exposing the project's durable knowledge base (architecture, decisions, milestones, deployment, roadmap).",
+  "bin": {
+    "quarkino-core-knowledge-mcp": "server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,157 @@
+import type { Asset } from "../../generated/prisma/client.js";
+import type { AlbumAccess } from "../../models/content/field.types.js";
+import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
+import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
+import { findAssetById } from "../../repositories/media/asset.repository.js";
+import { resolveFields } from "./entry-mappers.js";
+import { NotFoundError, UnauthorizedError } from "../../utils/app-error.js";
+import { verifyLeadGrant, verifyOrderGrant, type GrantSpend } from "./album-lead.service.js";
+import { resolveEntitlements } from "../membership/entitlement.service.js";
+import { isVisible } from "../membership/content-gate.js";
+
+/**
+ * Resolve an album-item download request (M18) to its asset, enforcing the
+ * album's access level in ONE place. Strictly entry-scoped — the caller passes
+ * (typeKey, slug, fieldKey, index), never a raw asset id — so there is no IDOR:
+ * a URL for one entry+field+index can only ever return that item's bytes.
+ *
+ *  - `public`  → anyone.
+ *  - `members` → a customer holding the `album.download` entitlement (M48
+ *                T48.2b). A guest gets 401 — "sign in" is actionable and the
+ *                album's existence is already public; a signed-in non-member
+ *                gets 404, because a refusal that confirms the file is there
+ *                tells them what to buy.
+ *  - `lead`    → a valid, single-use, IP-bound download grant token (T18.5).
+ *
+ * Any resolution miss (unknown type/field/entry/index, a non-ALBUM field, a
+ * draft/soft-deleted entry, a vanished asset) is a 404 — no existence oracle
+ * beyond published content.
+ */
+export interface AlbumDownloadRequest {
+  typeKey: string;
+  slug: string;
+  fieldKey: string;
+  index: number;
+  locale: string;
+  authUserId?: string;
+  token?: string;
+  ip: string;
+}
+
+export interface AlbumDownloadResolution {
+  asset: Asset;
+  /**
+   * Burn the single-use link — a no-op when this request used no grant.
+   *
+   * 🔴 Called by the CALLER, after the bytes are known to be obtainable (#927).
+   * The gate used to spend the grant here, before the asset row was even read,
+   * so a download that ended in a 404 left the customer with neither the file
+   * nor the link. Everything that can REFUSE still happens inside this
+   * function; only the destructive step is handed back.
+   */
+  spend: GrantSpend;
+}
+
+const NOTHING_TO_SPEND: GrantSpend = async () => {};
+
+export async function resolveAlbumDownload(
+  req: AlbumDownloadRequest,
+): Promise<AlbumDownloadResolution> {
+  const type = await findContentTypeByKey(req.typeKey);
+  if (!type) throw new NotFoundError({ messageKey: "album.not_found" });
+
+  const field = resolveFields(type).find((f) => f.key === req.fieldKey);
+  if (!field || field.type !== "ALBUM") throw new NotFoundError({ messageKey: "album.not_found" });
+  const access: AlbumAccess = field.config?.access ?? "public";
+
+  const entry = await findEntryBySlug(type.id, req.slug, req.locale, { publishedOnly: true });
+  if (!entry) throw new NotFoundError({ messageKey: "album.not_found" });
+
+  const items =
+    entry.data && typeof entry.data === "object"
+      ? (entry.data as Record<string, unknown>)[req.fieldKey]
+      : undefined;
+  if (!Array.isArray(items) || req.index < 0 || req.index >= items.length) {
+    throw new NotFoundError({ messageKey: "album.not_found" });
+  }
+  const assetId = parseAssetId(items[req.index]);
+  if (!assetId) throw new NotFoundError({ messageKey: "album.not_found" });
+
+  // Access enforcement — before touching storage.
+  //
+  // A PURCHASE grant comes first and satisfies every level (M62b T62.8).
+  //
+  // ## Why a purchase bypasses the album's own gate, and it is not a hole
+  //
+  // A digital product's album is usually `members`, and a buyer is usually not
+  // a member. TWO INDEPENDENT GATES, EACH CORRECT, WHOSE CONJUNCTION REFUSED A
+  // FILE SOMEBODY PAID FOR — the defect only exists where both features meet,
+  // which is why it survived M18, M29 and M48 unnoticed.
+  //
+  // The narrowing is `orderId`: only the paid-order effect mints one of these,
+  // for a file the buyer's own line delivers, and it dies when the sale is
+  // undone. A LEAD grant cannot reach here — `requestLeadDownload` refuses to
+  // mint outside a `lead` album, and `consumeOrderGrant` requires an order —
+  // and both halves of that are asserted, not argued, in
+  // `downloads-library.test.ts`.
+  //
+  // Anything else — no token, a lead token, a token for another file — falls
+  // through to the album's own gate untouched, so nothing M18 or M48 decided is
+  // widened here.
+  let spend: GrantSpend = NOTHING_TO_SPEND;
+  const purchased = await verifyOrderGrant({
+    entryId: entry.id,
+    fieldKey: req.fieldKey,
+    index: req.index,
+    token: req.token,
+    ip: req.ip,
+  });
+  if (purchased) {
+    // Nothing further to check.
+    spend = purchased;
+  } else if (access === "members") {
+    // 🔒 M48 T48.2b. Being SIGNED IN is not being a MEMBER, and until M48 this
+    // branch could not tell the difference — the `members` tier existed and
+    // meant nothing, because there was no membership for it to mean.
+    //
+    // A guest still gets 401: "sign in" is the actionable answer, and the
+    // album's existence is already public. A signed-in NON-member gets 404,
+    // not 403 — a refusal that confirms the file is there tells them exactly
+    // what to go and buy access to, and the entry itself is public.
+    if (!req.authUserId) throw new UnauthorizedError({ messageKey: "album.signin_required" });
+    const entitlements = await resolveEntitlements(req.authUserId, {
+      organizationId: entry.organizationId,
+    });
+    if (!entitlements.keys.has("album.download")) {
+      throw new NotFoundError({ messageKey: "album.not_found" });
+    }
+    // …and D48.2: a member in grace keeps what they could already reach. An
+    // album published after their expiry is not part of that.
+    if (!isVisible({ data: entry.data, publishedAt: entry.publishedAt }, entitlements)) {
+      throw new NotFoundError({ messageKey: "album.not_found" });
+    }
+  } else if (access === "lead") {
+    spend = await verifyLeadGrant({
+      entryId: entry.id,
+      fieldKey: req.fieldKey,
+      index: req.index,
+      token: req.token,
+      ip: req.ip,
+    });
+  }
+
+  // 🔴 #927 — this 404 used to arrive with the link already burned.
+  const asset = await findAssetById(assetId);
+  if (!asset) throw new NotFoundError({ messageKey: "album.not_found" });
+  return { asset, spend };
+}
+
+/** Extract the asset id from an album item (`{ assetId }` or a bare id string). */
+function parseAssetId(raw: unknown): string | null {
+  if (typeof raw === "string" && raw.trim()) return raw.trim();
+  if (raw && typeof raw === "object") {
+    const id = (raw as { assetId?: unknown }).assetId;
+    if (typeof id === "string" && id.trim()) return id.trim();
+  }
+  return null;
+}

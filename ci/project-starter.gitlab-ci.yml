@@ -1,0 +1,22 @@
+# A project's CI file (M82 T82.7, D82.5). Copy it to `projects/ci/gitlab-ci.yml`
+# and set the GitLab project's Settings > CI/CD > General pipelines > CI/CD
+# configuration file to `projects/ci/gitlab-ci.yml`, once.
+#
+# Everything the pipeline runs is the core's template, which moves with each
+# rebase onto a core release. What is here is the project's: the runner it may
+# use and the npm mirror it reaches. Set those two for your instance; add
+# nothing else here that the template already decides.
+include:
+  - local: ci/project.gitlab-ci.yml
+
+default:
+  tags:
+    # Set this: the tag of a GitLab runner that may run your project's jobs.
+    # Delete the whole `tags:` block only if that runner is set to run untagged
+    # jobs. On one that is not, the job stays `pending` with no message.
+    - your-runner-tag
+
+variables:
+  # Set this: the URL of the npm mirror your runner reaches, with a trailing slash.
+  # Remove this line when the runner reaches the public npm registry.
+  NPM_CONFIG_REGISTRY: "http://npm-mirror.example.internal:4873/"

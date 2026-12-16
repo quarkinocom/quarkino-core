@@ -1,0 +1,25 @@
+meta {
+  name: Delete an own, still-pending document
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/me/cases/:id/documents/:docId
+  body: none
+  auth: none
+}
+
+params:path {
+  docId: replace-me-docId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  DELETE /me/cases/{id}/documents/{docId}
+  Tier: authenticated-write · Auth: user
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Add a typed key to a group
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/admin/spec-forms/:id/groups/:groupId/keys
+  body: json
+  auth: none
+}
+
+params:path {
+  groupId: replace-me-groupId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/spec-forms/{id}/groups/{groupId}/keys
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,16 @@
+meta {
+  name: How this instance lets people in
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/auth/config
+  body: none
+  auth: none
+}
+
+docs {
+  GET /auth/config
+  Tier: public-unauthenticated · Auth: public
+}

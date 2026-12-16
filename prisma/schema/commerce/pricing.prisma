@@ -1,0 +1,360 @@
+// Currency and ExchangeRate, which these prices are in, are the kernel's
+// (`kernel/money.prisma`, M76 T76.2): a module may point at the kernel.
+
+// ---------------------------------------------------------------------
+// EntryPrice — an AUTHORED price, in one currency (M29 T29.9).
+//
+// The base `data.price_cents` is one number with an implied currency. This
+// table is what lets a shop *state* its price in each currency it sells in,
+// so a Japanese or Iranian price is a decision rather than yesterday's
+// exchange rate rounded to something ugly. A missing row is not an error:
+// the resolver falls back to converting the base price and marks the result
+// approximate.
+//
+// `priceListId` is reserved for T29.10 (customer-group price lists); a null
+// means "the entry's own price for this currency". Postgres does not treat
+// two NULLs as equal, so the migration adds a partial unique index for that
+// case alongside the composite one below.
+// ---------------------------------------------------------------------
+
+model EntryPrice {
+  id      String @id @default(cuid())
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  currencyCode String   @map("currency_code")
+  currency     Currency @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+
+  /// Null = the entry's base authored price for this currency; set = the row
+  /// belongs to a price list (M29 T29.10).
+  priceListId String?    @map("price_list_id")
+  priceList   PriceList? @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+
+  /// Null = the price of the PRODUCT, which is what every row meant before M38;
+  /// set = an override for one unit (T38.1c AC4). Resolution prefers the unit's
+  /// row and falls back to the product's, so two units differing only by their
+  /// options can be priced apart without duplicating the whole layering.
+  productUnitId String?      @map("product_unit_id")
+  productUnit   ProductUnit? @relation(fields: [productUnitId], references: [id], onDelete: Cascade)
+
+  /// Integer minor units of `currencyCode` — never a float, never "cents".
+  amountMinor    Int  @map("amount_minor")
+  /// The struck-through "was" price; must be >= amountMinor when present.
+  compareAtMinor Int? @map("compare_at_minor")
+
+  /// Optional effective window, so a price change can be staged.
+  validFrom DateTime? @map("valid_from")
+  validTo   DateTime? @map("valid_to")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([entryId, productUnitId, currencyCode, priceListId])
+  @@index([entryId, currencyCode])
+  @@index([currencyCode])
+  /// `product_unit_id` alone, which the composite unique above cannot serve —
+  /// it leads with `entryId`. The index has existed in every database since
+  /// `20260830120000_unit_pricing` created it; it was simply never declared
+  /// here, so `migrate dev` proposed dropping it inside whatever migration ran
+  /// next (#571).
+  @@index([productUnitId])
+  @@map("entry_prices")
+}
+
+// ---------------------------------------------------------------------
+// CustomerGroup — who the buyer is, commercially (M29 T29.10).
+//
+// One segment: retail, wholesale, VIP, staff. A group carries the three
+// things that actually change a sale — which price list applies, whether the
+// buyer is tax-exempt, and whether prices are shown gross or net — so a B2B
+// storefront is a configuration rather than a fork.
+//
+// Membership is a join table because a buyer can legitimately belong to more
+// than one segment; exactly ONE is effective per request, chosen by the
+// highest `sortOrder` (ties broken by `key`) so resolution is deterministic.
+// ---------------------------------------------------------------------
+
+enum PriceDisplayMode {
+  /// Show the gross, tax-included price first (a consumer storefront).
+  INCLUSIVE
+  /// Show the net price and the tax separately (a B2B storefront).
+  EXCLUSIVE
+
+  @@map("price_display_mode")
+}
+
+model CustomerGroup {
+  id   String @id @default(cuid())
+  key  String @unique
+  name String
+
+  /// The group a guest — and any user with no membership — falls into.
+  /// Exactly one row may hold it (enforced in a transaction).
+  isDefault Boolean @default(false) @map("is_default")
+
+  /// Feeds the tax treatment directly (T29.8's `groupTaxExempt`).
+  taxExempt Boolean @default(false) @map("tax_exempt")
+
+  priceDisplayMode PriceDisplayMode @default(INCLUSIVE) @map("price_display_mode")
+
+  /// Higher wins when a buyer belongs to several groups.
+  sortOrder Int @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  members         UserCustomerGroup[]
+  priceLists      PriceList[]
+  /// The plans that confer this group on activation (M48 T48.1d).
+  membershipPlans MembershipPlan[]
+
+  @@index([isDefault])
+  @@map("customer_groups")
+}
+
+/// Where a customer's group membership came from (M48 T48.1d).
+///
+/// The provenance marker two writers need in order not to undo each other.
+/// A plan that confers a group adds `MEMBERSHIP` rows and removes only those on
+/// expiry; an operator's own assignment is `MANUAL` and survives. Without this
+/// column, a customer manually put into "wholesale" who also happened to buy a
+/// membership would silently lose their discount when that membership lapsed —
+/// the kind of bug that surfaces months later as "why did this customer stop
+/// getting their price".
+enum CustomerGroupSource {
+  /// Assigned by an operator, or by anything that is not a membership.
+  /// The DEFAULT, so every row written before M48 is correctly manual.
+  MANUAL
+  /// Conferred by an active membership, and removed when it ends.
+  MEMBERSHIP
+
+  @@map("customer_group_source")
+}
+
+model UserCustomerGroup {
+  userId  String        @map("user_id")
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId String        @map("group_id")
+  group   CustomerGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  /// See {@link CustomerGroupSource}. Defaults to MANUAL, which is both the
+  /// truth for every existing row and the safe direction: a row of unknown
+  /// provenance must never be one an expiry is willing to delete.
+  source CustomerGroupSource @default(MANUAL)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([userId, groupId])
+  @@index([groupId])
+  @@map("user_customer_groups")
+}
+
+// ---------------------------------------------------------------------
+// PriceList — a named set of prices for one currency, optionally scoped to a
+// customer group and to a date window (M29 T29.10).
+//
+// The rows themselves live in `EntryPrice.priceListId`, so a list is exactly
+// "the prices in it" and nothing else. A list with no group applies to every
+// buyer, which is how a seasonal instance-wide price sheet is expressed.
+// ---------------------------------------------------------------------
+
+model PriceList {
+  id   String @id @default(cuid())
+  key  String @unique
+  name String
+
+  currencyCode String   @map("currency_code")
+  currency     Currency @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+
+  /// Null = applies to every group.
+  groupId String?        @map("group_id")
+  group   CustomerGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  /// Effective window; both open-ended by default.
+  validFrom DateTime? @map("valid_from")
+  validTo   DateTime? @map("valid_to")
+
+  /// Highest priority wins among lists matching the same (group, currency)
+  /// at the same moment; ties fall back to the most recently created, then id.
+  priority Int     @default(0)
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  prices EntryPrice[]
+
+  @@index([groupId, currencyCode, isActive])
+  @@map("price_lists")
+}
+
+// ---------------------------------------------------------------------
+// Campaign — a scheduled, targeted price reduction (M29 T29.11).
+//
+// The screenshot's `فروش ویژه`, and Quark's `MarketCampaign`. Deliberately NOT
+// a coupon: nobody types a code, it applies by itself while its window is
+// open, and it is visible on the card so the storefront can show a badge and a
+// countdown. A coupon still applies AFTER it, to the campaign price.
+//
+// `value` is an integer whose meaning follows `discountKind`, so no float ever
+// touches a price:
+//   PERCENT        → basis points (1000 = 10.00%)
+//   FIXED          → minor units taken off
+//   PRICE_OVERRIDE → the new price, in minor units
+// ---------------------------------------------------------------------
+
+enum CampaignDiscountKind {
+  PERCENT
+  FIXED
+  PRICE_OVERRIDE
+
+  @@map("campaign_discount_kind")
+}
+
+enum CampaignScope {
+  /// Everything that sells.
+  ALL
+  /// The content types named in `targets` (their keys).
+  CONTENT_TYPE
+  /// Entries carrying any of the term ids in `targets`.
+  TERM
+  /// Exactly the entry ids in `targets`.
+  ENTRY
+  /// Only prices that came from one of the price lists in `targets`.
+  PRICE_LIST
+
+  @@map("campaign_scope")
+}
+
+model Campaign {
+  /// The organisation that owns this row (M33 T33.5b). Backfilled to the root
+  /// organisation, so a single-organisation instance is unchanged.
+
+  id   String @id @default(cuid())
+  key  String @unique
+  name String
+
+  discountKind CampaignDiscountKind @map("discount_kind")
+  /// Integer; its unit depends on `discountKind` (see the comment above).
+  value        Int
+
+  /// Required for FIXED and PRICE_OVERRIDE — an amount without a currency is
+  /// meaningless. Null for PERCENT, which applies to any currency.
+  currencyCode String?   @map("currency_code")
+  currency     Currency? @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+
+  scope   CampaignScope @default(ALL)
+  /// Content-type keys, term ids, entry ids or price-list ids, per `scope`.
+  targets String[]      @default([])
+
+  /// The window. Both open-ended by default; `endsAt` is exclusive.
+  startsAt DateTime? @map("starts_at")
+  endsAt   DateTime? @map("ends_at")
+
+  /// Higher wins when several match. A non-stackable winner applies ALONE.
+  priority  Int     @default(0)
+  stackable Boolean @default(false)
+  isActive  Boolean @default(true) @map("is_active")
+
+  /// Storefront badge copy, e.g. "Summer sale" (translatable via M28).
+  badgeLabel String? @map("badge_label")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, startsAt, endsAt])
+  @@map("campaigns")
+}
+
+// ---------------------------------------------------------------------
+// M55 — pricing history, coupon rulebooks and demand signals.
+// ---------------------------------------------------------------------
+
+/// What a thing cost, over time (M55 T55.1a, #556).
+///
+/// ## An aggregate, deliberately, and not a second audit log
+///
+/// One bar per entry, per currency, per day: open, high, low and close. It is
+/// the precedent's `StockAggregate` and it is NOT a change log, because
+/// `ChangeRecord` already answers who changed a thing and when. A second audit
+/// log would restate that at unbounded cost and answer no question the first
+/// one does not.
+///
+/// So there is no actor column here and there never should be. This table
+/// answers "what did this cost in March"; the audit answers "who changed it".
+///
+/// ## Two bars on one row, because one of them answers the wrong question
+///
+/// `list*` is what the shop AUTHORED — the `entry_prices` row. `effective*` is
+/// what a visitor would actually have been quoted, after M29's campaigns. Only
+/// the second can answer "did the discount work", which is the question this
+/// table was asked for; only the first can answer "what is this normally". A
+/// single series would answer one of them and leave the reader guessing which.
+///
+/// ## What it deliberately does not have
+///
+/// No `price_list_id` and no `product_unit_id`. Entries times currencies times
+/// price-lists times units times days is a cardinality nobody asked for, and a
+/// dimension is better added by a later migration than left here half written
+/// by whichever caller thought of it first (D-1). A row is the PUBLIC price:
+/// no price list, the product rather than one of its units.
+///
+/// ## Why it is written twice
+///
+/// A price change folds into the day's bar inside the same transaction as the
+/// write, which is exact. A daily sampler folds the effective price for every
+/// priced entry, which catches what no write causes — a campaign starting or
+/// ending on its own clock. `samples` says how many observations the bar rests
+/// on, so a reader can tell a sampled bar from an observed one.
+model EntryPriceHistory {
+  id String @id @default(cuid())
+
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  currencyCode String   @map("currency_code")
+  currency     Currency @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+
+  /// The civil day the bar covers, cut in the instance's report time zone —
+  /// never UTC midnight, for the reason `EntryVisitDaily` is cut the same way:
+  /// a shop in Tehran does not close its day at half past three in the morning.
+  day DateTime @db.Date
+
+  /// The AUTHORED price, in integer minor units of `currencyCode`.
+  listOpenMinor  Int @map("list_open_minor")
+  listHighMinor  Int @map("list_high_minor")
+  listLowMinor   Int @map("list_low_minor")
+  listCloseMinor Int @map("list_close_minor")
+
+  /// The price after M29's campaigns — what a visitor would have been quoted.
+  /// Equal to the list figures on a day with no campaign in force, which is
+  /// what "no discount" looks like and is not the same as absent.
+  effectiveOpenMinor  Int @map("effective_open_minor")
+  effectiveHighMinor  Int @map("effective_high_minor")
+  effectiveLowMinor   Int @map("effective_low_minor")
+  effectiveCloseMinor Int @map("effective_close_minor")
+
+  /// How many observations this bar rests on. A bar of 1 is a price nobody
+  /// touched; a bar of 12 moved through the day. It is the honesty column: an
+  /// OHLC bar built from few samples is an approximation and says so.
+  samples Int @default(1)
+
+  /// The first and last observation inside the day. `open` belongs to the
+  /// first and `close` to the last, and keeping the instants makes a rolled-up
+  /// period bar orderable without re-deriving them from the day boundary.
+  firstObservedAt DateTime @map("first_observed_at")
+  lastObservedAt  DateTime @map("last_observed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One bar per entry per currency per day. This is what makes the fold an
+  /// UPSERT rather than a read-then-write, which is what makes two concurrent
+  /// price writes safe (T55.1b AC13).
+  @@unique([entryId, currencyCode, day])
+  /// The chart's read: one entry's series, in order.
+  @@index([entryId, day])
+  /// The retention sweep's read, and the sampler's "which days are open".
+  @@index([day])
+  @@map("entry_price_history")
+}

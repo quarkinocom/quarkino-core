@@ -1,0 +1,33 @@
+{
+  "id": "GET /health/ready",
+  "tier": 0,
+  "p50": 1,
+  "p90": 2,
+  "p95": 3,
+  "p99": 4,
+  "mean": 1.28,
+  "rps": 6004.5,
+  "successRate": 1,
+  "target": {
+    "good": 30,
+    "great": 15
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "ec3c614",
+  "date": "2026-08-20T12:23:16.175Z",
+  "seedProfile": "empty",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v22.14.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 0,
+      "entry": 0,
+      "order": 0
+    }
+  }
+}

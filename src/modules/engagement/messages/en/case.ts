@@ -1,0 +1,23 @@
+/** English catalog — cases (M27 T27.9 batch D). */
+export const enCase: Readonly<Record<string, string>> = {
+  "case.this_case_s_type_is_no": "This case's type is no longer configured for cases.",
+  "case.case_not_found": "Case not found.",
+  "case.the_case_is_already_in_that": "The case is already in that status.",
+  "case.the_assignee_must_be_an_admin": "The assignee must be an admin who can manage cases.",
+  "case.document_not_found": "Document not found.",
+  "case.only_a_pending_document_can_be": "Only a pending document can be deleted.",
+  "case.download_token_invalid": "Invalid download token.",
+  "case.download_link_used": "This download link has already been used.",
+  "case.download_link_expired": "This download link has expired.",
+  "case.download_link_network_bound": "This download link is bound to another network.",
+  "case.review_status_must_be_approved_or": "Review status must be approved or rejected.",
+  "case.this_content_type_is_not_a": "This content type is not a case type.",
+  "case.case_form_not_available": "The form for this case type is not available.",
+  "case.this_content_type_does_not_accept": "This content type does not accept cases.",
+  "case.a_submitted_case_can_no_longer": "A submitted case can no longer be edited.",
+  "case.this_case_has_already_been_submitted": "This case has already been submitted.",
+  "case.only_a_published_article_can_be": "Only a published article can be saved.",
+  "case.download_token_required": "A download token is required.",
+  "case.invalid_status": '"{status}" is not a valid status for this case type.',
+  "case.invalid_transition": 'A case cannot move from "{from}" to "{to}".',
+};

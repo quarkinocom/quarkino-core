@@ -1,0 +1,137 @@
+# The order workflow
+
+_(M29 T29.13 — the order lifecycle as data.)_
+
+An order's states and the moves between them are **rows**, not an enum. A shop
+that needs `awaiting_pickup` adds it in the back office and wires it in; nothing
+is deployed. What a move DOES is still code — a closed registry the workflow may
+point at but can never extend — which is the line that makes an editable
+lifecycle safe.
+
+## The seeded graph
+
+This is the default an instance starts with. It is a deliberate parity artifact:
+the eight states are the eight values of the `OrderStatus` enum it replaced, and
+each transition runs exactly what the hand-written order services used to run.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending_payment
+
+    pending_payment --> paid: settle_payment
+    pending_payment --> cancelled: cancel_unpaid
+
+    paid --> handed_to_courier: hand_to_courier
+    paid --> cancelled: cancel_paid
+    paid --> refunded: refund
+
+    handed_to_courier --> shipped: ship
+    shipped --> out_for_delivery: out_for_delivery
+    out_for_delivery --> delivered: deliver
+
+    delivered --> [*]
+    cancelled --> [*]
+    refunded --> [*]
+```
+
+| state               | category   | paid | fulfilled | notes                                     |
+| ------------------- | ---------- | ---- | --------- | ----------------------------------------- |
+| `pending_payment`   | PENDING    |      |           | the entry point; pieces are held          |
+| `paid`              | PROCESSING | ✓    |           | pieces are sold; still cancellable        |
+| `handed_to_courier` | PROCESSING | ✓    | ✓         | from here a customer can no longer cancel |
+| `shipped`           | PROCESSING | ✓    | ✓         |                                           |
+| `out_for_delivery`  | PROCESSING | ✓    | ✓         |                                           |
+| `delivered`         | COMPLETED  | ✓    | ✓         | terminal; starts the 14-day withdrawal    |
+| `cancelled`         | CANCELLED  |      |           | terminal                                  |
+| `refunded`          | REFUNDED   |      |           | terminal                                  |
+
+**Nothing reads a state KEY to make a decision.** Reports group by `category`;
+"can this still be cancelled?" reads the `fulfilled` flag; "is this payable?"
+reads `category === PENDING`. That is what lets a new state work everywhere at
+once.
+
+## What a transition may do
+
+Four phases, in this order. Each exists because the alternative is a real
+failure mode:
+
+| phase      | runs                                | on failure                                       |
+| ---------- | ----------------------------------- | ------------------------------------------------ |
+| `guard.*`  | before anything; read-only          | 422 with the guard's reason; nothing was written |
+| `pre.*`    | before the transaction              | the move is abandoned; nothing was written       |
+| `effect.*` | INSIDE the state-change transaction | the whole move rolls back                        |
+| `post.*`   | after the commit                    | logged and retried; the move **stands**          |
+
+`pre` exists for exactly one thing: a call to the outside world that cannot be
+rolled back. The Stripe refund on a cancellation is `pre` so that a refund
+failure never leaves a piece back in stock while the customer is still charged —
+the ordering the hand-written cancel service chose, now stated rather than
+implied.
+
+`post` is the mirror image: an email queue being down must never un-ship an
+order.
+
+## The effect registry
+
+Effects are registered in code (`defineOrderEffect`) and referenced by key from
+the data. A key may carry an argument after a colon —
+`post.notify:order.shipped` — so one notification handler serves every event.
+
+The admin API returns the whole registry, and the write path rejects a key that
+does not exist **or is used in the wrong phase**. A typo can therefore never
+become a transition that fails half-way through.
+
+### Digital delivery (M29 T29.15)
+
+| Key                           | Phase    | What it does                                                                 |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------- |
+| `post.grant_downloads`        | `post`   | Issues one download grant per file on every DIGITAL line                     |
+| `effect.revoke_downloads`     | `effect` | Kills the order's outstanding grants when the sale is undone                 |
+| `effect.release_slot_booking` | `effect` | Frees the order's delivery-slot seat on cancel/refund (T29.22)               |
+| `effect.create_shipment`      | `effect` | Ships the physical lines via the carrier; idempotent per transition (T29.23) |
+| `post.fetch_tracking`         | `post`   | Pulls fresh tracking from the carriers; a failure never rolls back (T29.23)  |
+
+The phases are chosen, not incidental. Granting is a **post** effect because
+minting a grant emails a token and an email cannot be rolled back — running it
+after the commit means the worst case is a grant for an order that definitely
+reached a paid state, never the reverse. It is safe to re-run: the unique index
+on `(order_line_id, field_key, item_index)` means a retried Stripe webhook
+issues nothing new.
+
+Revoking is an **in-transaction** effect for the opposite reason. If the state
+change rolls back, the buyer is still paying for the order and must keep the
+file; the revocation has to fall with it.
+
+The seeded graph wires `post.grant_downloads` to `pay` and
+`effect.revoke_downloads` to `cancel_paid` and `refund`. An owner may point them
+at their own states instead, with no deploy.
+
+## Editing it
+
+`GET /admin/order-workflow` needs `orders:manage` (an order screen cannot render
+a state list without it). Every write needs `settings:manage` — rewiring the
+lifecycle is configuration, not fulfillment.
+
+Each write validates the graph it would **produce**, not the field that changed:
+
+- every state must be reachable from the initial one;
+- exactly one state is the entry point;
+- one rule per `(from, to)` pair.
+
+A brand-new state has no edges yet, so it is reported as unreachable in
+`problems` rather than refused — otherwise a new state could never be created at
+all. The moment an edge is written, the rule is enforced properly.
+
+Retiring a state is refused while orders sit in it. Should one end up in a
+retired state anyway, it is **not stranded**: it keeps its key, reads fine, and
+simply has no moves left until an owner restores the state.
+
+## Timed moves
+
+A transition with `autoAfterMinutes` fires from the sweep worker once an order
+has waited that long in its `from` state — the classic use being auto-cancelling
+an unpaid order so its pieces go back on sale.
+
+Idempotence is structural, not bookkeeping: the sweep only selects orders **still
+in the `from` state**, and the first move takes them out of it. A second run, or
+a second worker, finds nothing.

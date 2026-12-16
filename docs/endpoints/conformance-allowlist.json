@@ -1,0 +1,158 @@
+[
+  {
+    "id": "POST /admin/auth/login",
+    "rule": "spec-security",
+    "kind": "by-design",
+    "reason": "The sign-in endpoint is how a session is obtained, so it cannot require one. It is under /admin by path only; the credential check is the handler's whole job."
+  },
+  {
+    "id": "POST /admin/auth/logout",
+    "rule": "spec-security",
+    "kind": "by-design",
+    "reason": "Sign-out clears the cookie and must succeed for a caller whose session has already expired, so requiring a valid session would strand them signed in."
+  },
+  {
+    "id": "GET /health/ready",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "A readiness probe returns the SAME status payload on 200 and 503 — an orchestrator reads the db/redis booleans to decide whether to route traffic, and an error envelope would tell it nothing it can act on."
+  },
+  {
+    "id": "POST /content/{typeKey}/{slug}/comments",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "The 428 body IS the proof-of-work challenge the client must solve and resubmit, not a description of a failure. Wrapping a challenge in an error envelope would hide the payload the client needs."
+  },
+  {
+    "id": "POST /content/{typeKey}/{slug}/reviews",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "The 428 body IS the proof-of-work challenge the client must solve and resubmit, not a description of a failure. Wrapping a challenge in an error envelope would hide the payload the client needs."
+  },
+  {
+    "id": "GET /auth/verify-email/{token}",
+    "rule": "spec-response-schema",
+    "kind": "by-design",
+    "reason": "Opened by a browser from an emailed link and answered with a 302 to the storefront. There is no response body to declare — the outcome travels in the redirect target's query string."
+  },
+  {
+    "id": "GET /newsletter/confirm/{token}",
+    "rule": "spec-response-schema",
+    "kind": "by-design",
+    "reason": "Opened by a browser from an emailed link and answered with a 302 to the storefront. There is no response body to declare — the outcome travels in the redirect target's query string."
+  },
+  {
+    "id": "GET /newsletter/unsubscribe/{token}",
+    "rule": "spec-response-schema",
+    "kind": "by-design",
+    "reason": "Opened by a browser from a one-click email link and answered with a 302 to the storefront. There is no response body to declare."
+  },
+  {
+    "id": "POST /webhooks/stripe",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "The 400 body is Stripe's `{received:false}` retry signal, read by Stripe to decide whether to re-deliver. It is a contract with their system, not with this API's clients, so the shared envelope does not apply."
+  },
+  {
+    "id": "POST /webhooks/carrier/{providerKey}",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "Provider-facing failures are a flat {error} the integration logs verbatim; nesting them in the envelope buries the reason an engineer needs when a delivery fails."
+  },
+  {
+    "id": "POST /webhooks/payment/{providerKey}",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "Provider-facing failures are a flat {error} the integration logs verbatim; nesting them in the envelope buries the reason an engineer needs when a delivery fails."
+  },
+  {
+    "id": "POST /webhooks/notifications/{providerKey}",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "The delivery-receipt callback (M51 T51.4b) answers the notification PROVIDER, not this API's clients, and takes the same flat {error} shape the carrier and payment callbacks above already take. A provider that receives an unexpected body re-delivers the event, so the shape is a contract with someone else's retry logic."
+  },
+  {
+    "id": "POST /admin/auth/password-reset",
+    "rule": "spec-security",
+    "kind": "by-design",
+    "reason": "The endpoint exists for an administrator who cannot sign in, so requiring a session would make it unreachable by exactly the person it is for. It is under /admin by path only, and it deliberately answers identically to every caller."
+  },
+  {
+    "id": "POST /admin/auth/password-reset/complete",
+    "rule": "spec-security",
+    "kind": "by-design",
+    "reason": "The mailed token IS the credential, and it is presented in the body rather than as a session. A caller holding a valid session has no need of this endpoint at all."
+  },
+  {
+    "id": "GET /admin/exports/download/{token}",
+    "rule": "spec-hollow-response",
+    "kind": "by-design",
+    "reason": "The JSON branch of a four-media-type download. The handler streams the generated file with its own content type, so fast-json-stringify never runs over it and nothing is emptied — and the row shape is chosen by the export DEFINITION at run time, so no schema here could declare it. The declaration exists because a caller branches on the media type, and a document omitting two of the four would say those two cannot happen (#532)."
+  },
+  {
+    "id": "POST /me/security/2fa/enable",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "The one-time display of freshly minted recovery codes is this endpoint's entire purpose — they are generated here, shown once, and stored only as hashes, so a schema that did not declare them would make the endpoint useless rather than safer. #856 already kept this declaration OFF `GET /me/security/webauthn`, which lists passkeys and has no business naming a field that exists once at enrolment."
+  },
+  {
+    "id": "POST /me/security/2fa/recovery-codes/regenerate",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "The one-time display of freshly minted recovery codes is this endpoint's entire purpose — they are generated here, shown once, and stored only as hashes, so a schema that did not declare them would make the endpoint useless rather than safer. #856 already kept this declaration OFF `GET /me/security/webauthn`, which lists passkeys and has no business naming a field that exists once at enrolment."
+  },
+  {
+    "id": "POST /me/security/webauthn/register/verify",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "The one-time display of freshly minted recovery codes is this endpoint's entire purpose — they are generated here, shown once, and stored only as hashes, so a schema that did not declare them would make the endpoint useless rather than safer. #856 already kept this declaration OFF `GET /me/security/webauthn`, which lists passkeys and has no business naming a field that exists once at enrolment. Here the codes appear only when this passkey has just become the account's ONLY second factor."
+  },
+  {
+    "id": "POST /auth/otp/verify",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "Token transport (M80 T80.11, docs/api-contract-standards.md §9): sign-in by code answers `accessToken` and `refreshToken` in the body to a client that asked with `X-Session-Transport: token`, because a client that is not a browser has no cookie to be handed them in. This is one of the five operations whose purpose is to issue a session. The other half is held on the wire, not by the schema: `expectCookieSession` (test/helpers/token-transport.ts) asserts on this operation that a request without the header is answered no token field."
+  },
+  {
+    "id": "POST /auth/password",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "Token transport (M80 T80.11, docs/api-contract-standards.md §9): sign-in by password answers `accessToken` and `refreshToken` in the body to a client that asked with `X-Session-Transport: token`, because a client that is not a browser has no cookie to be handed them in. This is one of the five operations whose purpose is to issue a session. The other half is held on the wire, not by the schema: `expectCookieSession` (test/helpers/token-transport.ts) asserts on this operation that a request without the header is answered no token field."
+  },
+  {
+    "id": "POST /auth/google",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "Token transport (M80 T80.11, docs/api-contract-standards.md §9): sign-in with Google answers `accessToken` and `refreshToken` in the body to a client that asked with `X-Session-Transport: token`, because a client that is not a browser has no cookie to be handed them in. This is one of the five operations whose purpose is to issue a session. The other half is held on the wire, not by the schema: `expectCookieSession` (test/helpers/token-transport.ts) asserts on this operation that a request without the header is answered no token field."
+  },
+  {
+    "id": "POST /auth/2fa",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "Token transport (M80 T80.11, docs/api-contract-standards.md §9): the second factor that completes a sign-in answers `accessToken` and `refreshToken` in the body to a client that asked with `X-Session-Transport: token`, because a client that is not a browser has no cookie to be handed them in. This is one of the five operations whose purpose is to issue a session. The other half is held on the wire, not by the schema: `expectCookieSession` (test/helpers/token-transport.ts) asserts on this operation that a request without the header is answered no token field."
+  },
+  {
+    "id": "POST /auth/refresh",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "Token transport (M80 T80.11, docs/api-contract-standards.md §9): the rotation of a session answers `accessToken` and `refreshToken` in the body to a client that asked with `X-Session-Transport: token`, because a client that is not a browser has no cookie to be handed them in. This is one of the five operations whose purpose is to issue a session. The other half is held on the wire, not by the schema: `expectCookieSession` (test/helpers/token-transport.ts) asserts on this operation that a request without the header is answered no token field."
+  },
+  {
+    "id": "POST /auth/handoff",
+    "rule": "spec-credential-property",
+    "kind": "by-design",
+    "reason": "Token transport (M80 T80.11, docs/api-contract-standards.md §9): the exchange of a hand-off code (M81 T81.11) answers `accessToken` and `refreshToken` in the body to a client that asked with `X-Session-Transport: token`, because a client that is not a browser has no cookie to be handed them in. It is the sixth operation whose purpose is to issue a session. The other half is held on the wire, not by the schema: `expectCookieSession` (test/helpers/token-transport.ts) asserts on this operation that a request without the header is answered no token field."
+  },
+  {
+    "id": "POST /webhooks/chat/{channelId}",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "The messenger that posts a bot's updates reads the refusal, not this API's clients: the same flat {error} the payment, carrier and notification callbacks answer (M81 T81.16)."
+  },
+  {
+    "id": "POST /webhooks/chat/{channelId}/{proof}",
+    "rule": "spec-error-envelope",
+    "kind": "by-design",
+    "reason": "The messenger that posts a bot's updates reads the refusal, not this API's clients: the same flat {error} the payment, carrier and notification callbacks answer (M81 T81.16)."
+  }
+]

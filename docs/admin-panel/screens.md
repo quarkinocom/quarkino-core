@@ -1,0 +1,364 @@
+# Admin panel: screens, in build order
+
+One block per screen, named by its id in [endpoints.md](endpoints.md), which has its operations.
+**Nav** is the item's key in `GET /admin/navigation`; a block without one is reached from the shell
+or from another screen. Gaps `D…` are in
+#1470, `B…` in
+#1467; one marked _unverified_
+is to be checked before it is believed.
+
+## Phase 1: Access
+
+### `sign-in`
+
+Sign in, the challenge, the second factor, forgotten password. [foundation.md](foundation.md#session)
+has the three answers of a sign-in. Read the instance's logo, title and direction from `GET /config/`
+first, so that the page is branded before anybody signs in. The password-reset request answers the
+same for a known and an unknown address: say "if the account exists".
+
+### `my-account`
+
+Profile, password and email (the current password, or step-up for the email), panel language, second
+factor and passkeys, recovery codes (shown once), sessions and trusted devices, sign-in history,
+notification preferences. Security lives under `/me/security`, not `/admin`.
+
+## Phase 2: Shell and shared kits
+
+### `shell`
+
+- **Sidebar**: render what `GET /admin/navigation` returns: groups, items, badges, `quickCreate`. Do
+  not write a menu by hand. Items carry a panel `path`: **use these as the panel's routes**, since
+  search results use the same (`/commerce/orders/{id}`). `PUT /admin/navigation/preferences` pins,
+  hides and reorders per operator.
+- Icons are names, for the panel to map. Labels come in the language of the request (English and
+  Persian today). An item the operator can open and not write to is returned without `creatable`.
+- A badge that could not be counted is left out. `?badges=false` skips them.
+- **User menu**: name, roles, organisation switcher (`GET /me/organizations`), my account, language,
+  sign out.
+- **Inbox**: `/me/notifications`, live through the stream. `/me/inbox` is another list; read both
+  scenario documents before choosing.
+
+### `global-search`
+
+`GET /admin/search`: grouped hits, filtered by what the operator may see, each with an `adminPath`.
+
+### `saved-views`
+
+Named filters per list, private or shared. The query is the list's own, so a view is the URL state.
+
+### `bulk`
+
+`GET /admin/bulk/{resource}/actions`, then `POST` with `dryRun` first. Resources today include users,
+entries, orders, coupons, media (delete, never forced), submissions, cases and case documents, UGC,
+labels and customer groups. Stock is counted in bulk by a stocktake, and a balance is adjusted one
+wallet at a time on purpose.
+
+### `record-kit`
+
+Panels for any record's page: field history with restore, timeline, remarks (internal notes) and
+labels. They take a target type and an id. A history field with `valuesRecorded: false` was withheld:
+say so, rather than "empty".
+
+### `form-kit`
+
+`GET /admin/field-metadata/*` describes the fields of a content type, form, profile, setting or spec
+form: control, group, rules, whether filterable or read-only. Build **one** dynamic form renderer on
+it; entries, forms, profile fields and spec forms all need it. Assist (suggestions) is experimental
+and needs a model adapter on the instance.
+
+## Phase 3: Dashboard
+
+### `dashboard`
+
+**Nav** `overview.dashboard`. `GET /admin/dashboard/?range=7|30|90` returns the operator's widgets
+with data, `refresh=hard` skips the cache, `GET /admin/dashboard/widgets` is the catalogue of what may
+be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, colour and config.
+
+- Render by `kind`, not by key, so that a module's new widget appears without panel work: a stat, a
+  time series, a list, a status, a feed. Show an unknown kind as a plain box.
+- One widget may fail (`error: true`) or be stale (`stale`, `cachedAt`) while the rest are right.
+  `unavailable` names placements of the saved layout that could not be shown.
+- `configSchema` in the catalogue is enough to build each widget's settings form.
+- Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
+  security, audit and system widgets.
+
+## Phase 4: Settings and everything configurable
+
+### `settings`
+
+**Nav** `system.settings`. Grouped by `group`, rendered by `type` (text, number, boolean, URL, email,
+phone, image, select). `overridable` and `overridden` describe an organisation's override, and
+`DELETE …/override` returns it to `instanceValue`. `isPublic` settings reach `GET /config/`.
+
+### `features`
+
+**Nav** `system.features`. Switches with dependencies (`dependsOn`, `dependents`) and a `core` flag for those that stay on. Warn
+before switching one off: its routes become 404, and navigation must be read again.
+
+### `roles`
+
+**Nav** `people.roles`. Roles, their capabilities, which accounts hold them and until when (a grant may end). `level` ranks
+them; a system role is marked. `permissions/explain` is a good "why can't they?" tool here.
+
+### `organizations`
+
+**Nav** `people.organizations`. Organisations, members, invitations, storefront keys. The storefront key identifies, it is not a
+secret.
+
+### `notifications`
+
+**Nav** `system.notifications`. Channels (the form comes from `configFields`; a secret is never
+returned: leave it out of the PATCH to keep it, and ask for it again when a field it belongs to, such as
+SMTP's `host`, changes, which is otherwise 422), verify and test; events
+with their channels, order and fallback steps; templates per channel and language with preview, reset
+and test send; reminders. **Test send delivers for real.** Where the opt-in `chat_bots` module runs: a
+bot's webhook (a rotation each time) and the updates it could not place, a payment first among them.
+The **delivery log**
+is `GET /admin/notifications/deliveries/` (by event, channel kind, status, account and date) and
+`GET /admin/notifications/deliveries/{id}` (each try, with its cost and whether the gateway confirmed it).
+The address is masked and there is no message in it; it is the instance's outbox, so an operator acting in
+another organisation gets 403. There is **no resend**: the text to send is not kept, and a code must
+never be sent again. Experimental.
+
+### `security`
+
+**Nav** `system.security`. Sign-in attempts, sensitive actions, address blocks. A block
+needs an expiry; show the address before confirming.
+
+### `documents`
+
+**Nav** `system.documents`. Versioned legal texts with publish. A published version is not edited:
+make another.
+
+### `profile-fields`
+
+**Nav** `people.profile_fields`. Extra fields on a person, with deactivate beside delete.
+
+### `upload-policies`
+
+**Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use. `simulate` tries a description of a file;
+`regenerate` rebuilds renditions.
+
+### `currencies`
+
+**Nav** `system.currencies`. Currencies and rates. A minor unit does not change while amounts depend on it.
+
+### `divisions`
+
+**Nav** `system.divisions`. Countries to cities, as a tree with move, reorder and translation.
+
+### `payment-methods`
+
+**Nav** `commerce.payment_methods`. Offline and gateway methods, with restore after delete. Credentials are write-only.
+
+### `shipping`
+
+**Nav** `commerce.shipping`. Carriers, zones, methods, rates, delivery windows and slots. See
+[shipping.md](../shipping.md).
+
+### `tax`
+
+**Nav** `commerce.tax`. Classes, zones, rates, a customer's tax profile, VAT id check; `resolve` shows which rate applies and
+is worth a small calculator. A class, a zone and a rate are each read by id; a rate is retired by `isActive` or an end date;
+a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`, experimental). Gap D7, what is left: a class cannot be
+deleted or deactivated (products name it, and it has no `isActive`).
+
+### `order-workflow`
+
+**Nav** `commerce.order_workflow`. States and transitions of an order. Behaviour follows a state's flags, not its key: show the flags.
+See [order-workflow.md](../order-workflow.md).
+
+### `service-clients`
+
+**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. See
+[service-clients.md](../service-clients.md).
+
+### `webhooks`
+
+**Nav** `system.webhooks`. Endpoints, subscribed events, deliveries with resend, secret rotation, test. A secret is shown once.
+Experimental. See [webhooks.md](../webhooks.md).
+
+### `links`
+
+**Nav** `content.links`. Redirects, a report of not-found addresses (turn one into a redirect), link checks, short links with
+clicks and a QR code.
+
+### `instance`
+
+**Nav** `system.instance`, `system.retention`, `system.realtime`. Version and modules, the queues with their failed jobs and a retry,
+extension points, retention rules with a dry run, live connections.
+
+## Phase 5: Content modelling
+
+### `content-types`
+
+**Nav** `content.types`. Types, reusable fields, field sets, order of fields, and a type's sale rules.
+Everything later renders from this, so build the field editor with the same `form-kit`. A field in
+use is deactivated, not deleted: `isActive: false` on a type, and there is no hard delete of a type.
+
+### `taxonomies`
+
+**Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language.
+
+### `spec-forms`
+
+**Nav** `content.specs`. Specification sheets: groups, keys, translations.
+
+### `layout-templates`
+
+**Nav** `content.layout_templates`. Reusable page layouts; `capture` makes one from an entry.
+
+## Phase 6: People
+
+### `users`
+
+**Nav** `people.users`. List with search and export; a page per person with roles, sessions, activity,
+addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
+be undone, experimental), change email, impersonate. Deletion erases personal data: ask twice. Privacy
+requests (exports, postponed erasures, due and overdue) are in `GET /admin/privacy/requests`, read only,
+experimental. Outside identities are in the user's detail; an operator unlinks one and can never link one.
+
+### `customer-groups`
+
+**Nav** `commerce.customer_groups`. Groups, price lists, and a customer's groups and memberships.
+
+## Phase 7: Content
+
+### `entries`
+
+**Nav** `content.entries`. The largest screen; build it in this order:
+
+1. list per type with `GET /admin/entries/filters` driving the filters;
+2. create and edit, rendered from field metadata, with `data` errors per field (422);
+3. publish, unpublish, schedule, duplicate, restore, pin, parent;
+4. terms, specs, prices;
+5. blocks, rows and layout;
+6. versions with rollback, incoming references before a delete, a preview token;
+7. translations: link, coverage, machine translate.
+
+`effective` shows the inherited result. Pricing and specs appear only where the type has them.
+
+### `media`
+
+**Nav** `content.media`. Library with upload ([foundation.md](foundation.md#files)), focal point, video
+poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
+it. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
+the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
+feeds a folder picker. Experimental.
+
+### `menus`
+
+**Nav** `content.menus`. A tree of items, drag to reorder.
+
+### `collections`
+
+**Nav** `content.collections`. Hand-ordered sets of entries.
+
+### `translation`
+
+**Nav** `content.translation`. Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
+with import, memory. Partly experimental. Languages are
+the settings `i18n_active_locales` and `i18n_default_locale`. Gap D14: the system's own messages cannot
+be reworded in the panel.
+
+## Phase 8: Commerce
+
+### `orders`
+
+**Nav** `commerce.orders`. List, order page (status, payments, refund, handover, reopen, payment
+links), then the **desk**: a draft built step by step, every write with `If-Match`. Ask
+`edit-policy` what may change and show its reason. **Invoices and credit notes** are listed across
+orders with `GET /admin/fiscal-documents/` (kind, order, issue date, number), opened with
+`GET /admin/fiscal-documents/{id}` and downloaded with `.../pdf` (200 with the file, or 202 and the
+state to ask again on; there is no URL to the file). `POST .../render` retries a page that failed.
+They are guarded by the orders' own permissions. Experimental.
+
+### `transactions`
+
+**Nav** `commerce.payment_transactions`, `commerce.refund_attempts`. Offline payments with a receipt to confirm or reject; refund attempts to resolve by hand.
+
+### `reservations`
+
+**Nav** `commerce.reservations`. Extend, release, convert to a draft order (the draft's version in `If-Match`).
+
+### `claims`
+
+**Nav** `commerce.claims`. Returns: list, inspect, decide, transition. An operator opens one for a customer, and
+the reasons are edited. Gap D6: the flow (states and moves) is not editable.
+
+### `inventory`
+
+**Nav** `commerce.inventory`. Per product: units, movements, thresholds, reasons; find an item by serial. Retire rather than delete.
+Stock across every product, and stocktakes: open, count, close, abandon.
+
+### `coupons`
+
+**Nav** `commerce.coupons`. Coupons, and rulebooks with preview and publish.
+
+### `campaigns`
+
+**Nav** `commerce.campaigns`. Timed price changes.
+
+### `membership-plans`
+
+**Nav** `commerce.membership_plans`. Plans, categories, entitlements. A customer's memberships are on their page, granted and revoked there; every customer's are in
+`GET /admin/memberships/` (plan, status, source, customer, `expiringBefore`, with `status=ACTIVE` for who is about
+to lose one). Experimental.
+
+### `wallets`
+
+**Nav** `commerce.wallets`, `commerce.wallet_deposits`, `commerce.wallet_top_up_products`. Balance, ledger, status; adjusting a
+balance is its own capability and is audited. Deposits (experimental) and top-up products. See
+[wallet.md](../wallet.md).
+
+## Phase 9: Engagement
+
+### `submissions`
+
+**Nav** `engagement.leads`. Read, status, reply, export.
+
+### `forms`
+
+**Nav** `engagement.forms`. Forms and reusable form fields.
+
+### `newsletter`
+
+**Nav** `engagement.newsletter`. Subscribers and export. Gap D7, still open: read only. No one-subscriber read, no unsubscribe on a person's behalf and no removal; each needs a decision (a new permission, and whether removing an address may drop the proof of its opt-out).
+
+### `cases`
+
+**Nav** `engagement.cases`, `engagement.case_documents`. Queue, assign, status, review of private
+documents. A download goes through a short token: never a permanent link.
+
+### `ugc`
+
+**Nav** `engagement.ugc`, `engagement.ugc_reported`. Moderation queue, replies, reported items,
+public profiles.
+
+### `broadcasts`
+
+**Nav** `system.broadcasts`. Draft, audience, schedule, send, deliveries, cancel. **`preview` sends one real message** to the
+operator and may be billed; show its estimate before send. Send needs an `Idempotency-Key` and
+step-up. Experimental. See [broadcasts.md](../broadcasts.md).
+
+## Phase 10: Data and oversight
+
+### `reports`
+
+**Nav** `data.reports`. Each report declares its filters, columns and drill-through, so one renderer serves all. Annotations,
+export, schedules with alerts.
+
+### `exports`
+
+**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota. Personal columns are marked: ask for
+the reason where the API does.
+
+### `imports`
+
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview.
+
+### `audit`
+
+**Nav** `system.audit`. Read only, with support visits. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
+operator of a support visit). The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
+acting operator and metadata are its personal columns, and it reaches what the list does.

@@ -1,0 +1,28 @@
+meta {
+  name: Make a saved view the default for its audience (owner only)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/saved-views/:id/default
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/saved-views/{id}/default
+  Tier: authenticated-write · Auth: admin
+}

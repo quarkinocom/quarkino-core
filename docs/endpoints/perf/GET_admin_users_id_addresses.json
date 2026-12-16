@@ -1,0 +1,20 @@
+{
+  "id": "GET /admin/users/{id}/addresses",
+  "tier": 4,
+  "p50": 14,
+  "p90": 17,
+  "p95": 21,
+  "p99": 24,
+  "mean": 14.69,
+  "rps": 658.2,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "63e4fb44",
+  "date": "2026-09-10T13:12:58.058Z",
+  "seedProfile": "2000 users"
+}

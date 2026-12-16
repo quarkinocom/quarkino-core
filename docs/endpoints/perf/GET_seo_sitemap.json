@@ -1,0 +1,34 @@
+{
+  "id": "GET /seo/sitemap",
+  "tier": 1,
+  "p50": 14,
+  "p90": 22,
+  "p95": 24,
+  "p99": 26,
+  "mean": 16.21,
+  "rps": 598.6,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "ece7fbf5",
+  "date": "2026-09-22T17:28:50.196Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "over 3049 entry rows; 10 connections"
+}

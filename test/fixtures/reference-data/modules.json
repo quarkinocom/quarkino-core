@@ -1,0 +1,1649 @@
+{
+  "carriers": {
+    "manual": {
+      "credentials": null,
+      "enabled": true,
+      "key": "manual",
+      "name": "Manual dispatch",
+      "providerKey": "manual",
+      "settings": {},
+      "sortOrder": 0
+    }
+  },
+  "claimReasons": {
+    "authenticity": {
+      "deadlineDays": null,
+      "isActive": true,
+      "isSystem": true,
+      "key": "authenticity",
+      "name": "Authenticity in question",
+      "nameKey": "claim.reason.authenticity",
+      "refundsShipping": true,
+      "requiresEvidence": true,
+      "restocks": false,
+      "sortOrder": 40
+    },
+    "damaged": {
+      "deadlineDays": 30,
+      "isActive": true,
+      "isSystem": true,
+      "key": "damaged",
+      "name": "Arrived damaged",
+      "nameKey": "claim.reason.damaged",
+      "refundsShipping": true,
+      "requiresEvidence": true,
+      "restocks": false,
+      "sortOrder": 20
+    },
+    "not_as_described": {
+      "deadlineDays": 30,
+      "isActive": true,
+      "isSystem": true,
+      "key": "not_as_described",
+      "name": "Not as described",
+      "nameKey": "claim.reason.not_as_described",
+      "refundsShipping": true,
+      "requiresEvidence": true,
+      "restocks": true,
+      "sortOrder": 30
+    },
+    "withdrawal": {
+      "deadlineDays": 14,
+      "isActive": true,
+      "isSystem": true,
+      "key": "withdrawal",
+      "name": "Right of withdrawal",
+      "nameKey": "claim.reason.withdrawal",
+      "refundsShipping": false,
+      "requiresEvidence": false,
+      "restocks": true,
+      "sortOrder": 10
+    },
+    "wrong_item": {
+      "deadlineDays": 30,
+      "isActive": true,
+      "isSystem": true,
+      "key": "wrong_item",
+      "name": "Wrong item sent",
+      "nameKey": "claim.reason.wrong_item",
+      "refundsShipping": true,
+      "requiresEvidence": false,
+      "restocks": true,
+      "sortOrder": 50
+    }
+  },
+  "claimStates": {
+    "cancelled": {
+      "category": "CANCELLED",
+      "customerCancellable": false,
+      "customerVisible": true,
+      "decisionsOpen": false,
+      "goodsReceived": false,
+      "isInitial": false,
+      "isTerminal": true,
+      "key": "cancelled",
+      "name": "Cancelled",
+      "nameKey": "claim.state.cancelled",
+      "slaThresholdsMinutes": [],
+      "sortOrder": 60
+    },
+    "finalised": {
+      "category": "RESOLVED",
+      "customerCancellable": false,
+      "customerVisible": true,
+      "decisionsOpen": false,
+      "goodsReceived": true,
+      "isInitial": false,
+      "isTerminal": true,
+      "key": "finalised",
+      "name": "Finalised",
+      "nameKey": "claim.state.finalised",
+      "slaThresholdsMinutes": [],
+      "sortOrder": 40
+    },
+    "inspected": {
+      "category": "PROCESSING",
+      "customerCancellable": false,
+      "customerVisible": true,
+      "decisionsOpen": true,
+      "goodsReceived": true,
+      "isInitial": false,
+      "isTerminal": false,
+      "key": "inspected",
+      "name": "Inspected",
+      "nameKey": "claim.state.inspected",
+      "slaThresholdsMinutes": [],
+      "sortOrder": 30
+    },
+    "raised": {
+      "category": "RAISED",
+      "customerCancellable": true,
+      "customerVisible": true,
+      "decisionsOpen": false,
+      "goodsReceived": false,
+      "isInitial": true,
+      "isTerminal": false,
+      "key": "raised",
+      "name": "Raised",
+      "nameKey": "claim.state.raised",
+      "slaThresholdsMinutes": [],
+      "sortOrder": 10
+    },
+    "received": {
+      "category": "PROCESSING",
+      "customerCancellable": false,
+      "customerVisible": true,
+      "decisionsOpen": true,
+      "goodsReceived": true,
+      "isInitial": false,
+      "isTerminal": false,
+      "key": "received",
+      "name": "Goods received",
+      "nameKey": "claim.state.received",
+      "slaThresholdsMinutes": [],
+      "sortOrder": 20
+    },
+    "rejected": {
+      "category": "REJECTED",
+      "customerCancellable": false,
+      "customerVisible": true,
+      "decisionsOpen": false,
+      "goodsReceived": false,
+      "isInitial": false,
+      "isTerminal": true,
+      "key": "rejected",
+      "name": "Rejected",
+      "nameKey": "claim.state.rejected",
+      "slaThresholdsMinutes": [],
+      "sortOrder": 50
+    }
+  },
+  "claimTransitions": {
+    "cancel_claim": {
+      "allowAdmin": true,
+      "allowCustomer": true,
+      "effectKeys": [
+        "effect.record_resolved"
+      ],
+      "fromKey": "raised",
+      "guardKeys": [
+        "guard.customer_confirmed"
+      ],
+      "key": "cancel_claim",
+      "label": "Withdraw the return",
+      "postEffectKeys": [],
+      "preEffectKeys": [],
+      "requiredCapability": null,
+      "sortOrder": 60,
+      "toKey": "cancelled"
+    },
+    "finalise": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "effectKeys": [
+        "effect.restock_accepted",
+        "effect.issue_credit_note",
+        "effect.refund_claim_to_wallet",
+        "effect.record_resolved"
+      ],
+      "fromKey": "inspected",
+      "guardKeys": [
+        "guard.every_item_decided"
+      ],
+      "key": "finalise",
+      "label": "Finalise the return",
+      "postEffectKeys": [
+        "post.notify:claim.finalised"
+      ],
+      "preEffectKeys": [
+        "pre.refund_claim"
+      ],
+      "requiredCapability": "claims:manage",
+      "sortOrder": 30,
+      "toKey": "finalised"
+    },
+    "inspect": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "effectKeys": [],
+      "fromKey": "received",
+      "guardKeys": [],
+      "key": "inspect",
+      "label": "Inspection complete",
+      "postEffectKeys": [],
+      "preEffectKeys": [],
+      "requiredCapability": "claims:manage",
+      "sortOrder": 20,
+      "toKey": "inspected"
+    },
+    "receive_goods": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "effectKeys": [
+        "effect.record_received"
+      ],
+      "fromKey": "raised",
+      "guardKeys": [],
+      "key": "receive_goods",
+      "label": "Goods received",
+      "postEffectKeys": [
+        "post.notify:claim.received"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": "claims:manage",
+      "sortOrder": 10,
+      "toKey": "received"
+    },
+    "reject_after_inspection": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "effectKeys": [
+        "effect.record_resolved"
+      ],
+      "fromKey": "inspected",
+      "guardKeys": [],
+      "key": "reject_after_inspection",
+      "label": "Reject after inspection",
+      "postEffectKeys": [
+        "post.notify:claim.rejected"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": "claims:manage",
+      "sortOrder": 50,
+      "toKey": "rejected"
+    },
+    "reject_from_raised": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "effectKeys": [
+        "effect.record_resolved"
+      ],
+      "fromKey": "raised",
+      "guardKeys": [],
+      "key": "reject_from_raised",
+      "label": "Reject the claim",
+      "postEffectKeys": [
+        "post.notify:claim.rejected"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": "claims:manage",
+      "sortOrder": 40,
+      "toKey": "rejected"
+    }
+  },
+  "costingPolicies": {
+    "org_root@1970-01-01T00:00:00.000Z": {
+      "actorId": null,
+      "effectiveFrom": "1970-01-01T00:00:00.000Z",
+      "id": "icp_root_default",
+      "method": "WEIGHTED_AVERAGE",
+      "note": "The default (D67.1): the safest answer for an instance that has not yet decided.",
+      "organizationId": "org_root"
+    }
+  },
+  "customerGroups": {
+    "default": {
+      "isDefault": true,
+      "key": "default",
+      "name": "Retail",
+      "priceDisplayMode": "INCLUSIVE",
+      "sortOrder": 0,
+      "taxExempt": false
+    }
+  },
+  "layoutPresets": {
+    "content-with-sidebar": {
+      "contentType": null,
+      "deletedAt": null,
+      "description": "A wide main column beside a narrow one, for an article with a rail.",
+      "isSeeded": true,
+      "key": "content-with-sidebar",
+      "name": "Content with sidebar",
+      "rows": [
+        {
+          "columns": [
+            {
+              "sortOrder": 0,
+              "width": 12
+            }
+          ],
+          "depth": 0,
+          "shape": "12",
+          "sortOrder": 0
+        },
+        {
+          "columns": [
+            {
+              "sortOrder": 0,
+              "width": 8
+            },
+            {
+              "sortOrder": 1,
+              "width": 4
+            }
+          ],
+          "depth": 0,
+          "shape": "8-4",
+          "sortOrder": 1
+        }
+      ]
+    },
+    "hero-and-halves": {
+      "contentType": null,
+      "deletedAt": null,
+      "description": "A full-width band, then two equal columns — the ordinary marketing page.",
+      "isSeeded": true,
+      "key": "hero-and-halves",
+      "name": "Hero and halves",
+      "rows": [
+        {
+          "columns": [
+            {
+              "sortOrder": 0,
+              "width": 12
+            }
+          ],
+          "depth": 0,
+          "shape": "12",
+          "sortOrder": 0
+        },
+        {
+          "columns": [
+            {
+              "sortOrder": 0,
+              "width": 6
+            },
+            {
+              "sortOrder": 1,
+              "width": 6
+            }
+          ],
+          "depth": 0,
+          "shape": "6-6",
+          "sortOrder": 1
+        }
+      ]
+    },
+    "single-column": {
+      "contentType": null,
+      "deletedAt": null,
+      "description": "One full-width row per block — the composition every page had before layout.",
+      "isSeeded": true,
+      "key": "single-column",
+      "name": "Single column",
+      "rows": [
+        {
+          "columns": [
+            {
+              "sortOrder": 0,
+              "width": 12
+            }
+          ],
+          "depth": 0,
+          "shape": "12",
+          "sortOrder": 0
+        }
+      ]
+    },
+    "three-features": {
+      "contentType": null,
+      "deletedAt": null,
+      "description": "A full-width band over three equal columns, for a feature or product row.",
+      "isSeeded": true,
+      "key": "three-features",
+      "name": "Three features",
+      "rows": [
+        {
+          "columns": [
+            {
+              "sortOrder": 0,
+              "width": 12
+            }
+          ],
+          "depth": 0,
+          "shape": "12",
+          "sortOrder": 0
+        },
+        {
+          "columns": [
+            {
+              "sortOrder": 0,
+              "width": 4
+            },
+            {
+              "sortOrder": 1,
+              "width": 4
+            },
+            {
+              "sortOrder": 2,
+              "width": 4
+            }
+          ],
+          "depth": 0,
+          "shape": "4-4-4",
+          "sortOrder": 1
+        }
+      ]
+    }
+  },
+  "numbering": {
+    "claim": {
+      "currentValue": 0,
+      "key": "claim",
+      "name": "Returns",
+      "padding": 6,
+      "periodKey": "all",
+      "prefix": "RET",
+      "resetPolicy": "YEARLY",
+      "separator": "-"
+    },
+    "credit_note": {
+      "currentValue": 0,
+      "key": "credit_note",
+      "name": "Credit notes",
+      "padding": 6,
+      "periodKey": "all",
+      "prefix": "CN",
+      "resetPolicy": "YEARLY",
+      "separator": "-"
+    },
+    "invoice": {
+      "currentValue": 0,
+      "key": "invoice",
+      "name": "Invoices",
+      "padding": 6,
+      "periodKey": "all",
+      "prefix": "INV",
+      "resetPolicy": "YEARLY",
+      "separator": "-"
+    }
+  },
+  "orderStates": {
+    "cancelled": {
+      "category": "CANCELLED",
+      "customerVisible": true,
+      "fulfilled": false,
+      "isEntry": false,
+      "isInitial": false,
+      "isTerminal": true,
+      "key": "cancelled",
+      "name": "Cancelled",
+      "nameKey": "order_state.cancelled",
+      "paid": false,
+      "sortOrder": 70,
+      "stockCommitted": false
+    },
+    "delivered": {
+      "category": "COMPLETED",
+      "customerVisible": true,
+      "fulfilled": true,
+      "isEntry": false,
+      "isInitial": false,
+      "isTerminal": true,
+      "key": "delivered",
+      "name": "Delivered",
+      "nameKey": "order_state.delivered",
+      "paid": true,
+      "sortOrder": 60,
+      "stockCommitted": true
+    },
+    "draft": {
+      "category": "PENDING",
+      "customerVisible": false,
+      "fulfilled": false,
+      "isEntry": true,
+      "isInitial": false,
+      "isTerminal": false,
+      "key": "draft",
+      "name": "Draft",
+      "nameKey": "order_state.draft",
+      "paid": false,
+      "sortOrder": 5,
+      "stockCommitted": false
+    },
+    "handed_to_courier": {
+      "category": "PROCESSING",
+      "customerVisible": true,
+      "fulfilled": true,
+      "isEntry": false,
+      "isInitial": false,
+      "isTerminal": false,
+      "key": "handed_to_courier",
+      "name": "Handed to the courier",
+      "nameKey": "order_state.handed_to_courier",
+      "paid": true,
+      "sortOrder": 30,
+      "stockCommitted": true
+    },
+    "out_for_delivery": {
+      "category": "PROCESSING",
+      "customerVisible": true,
+      "fulfilled": true,
+      "isEntry": false,
+      "isInitial": false,
+      "isTerminal": false,
+      "key": "out_for_delivery",
+      "name": "Out for delivery",
+      "nameKey": "order_state.out_for_delivery",
+      "paid": true,
+      "sortOrder": 50,
+      "stockCommitted": true
+    },
+    "paid": {
+      "category": "PROCESSING",
+      "customerVisible": true,
+      "fulfilled": false,
+      "isEntry": false,
+      "isInitial": false,
+      "isTerminal": false,
+      "key": "paid",
+      "name": "Paid",
+      "nameKey": "order_state.paid",
+      "paid": true,
+      "sortOrder": 20,
+      "stockCommitted": true
+    },
+    "pending_payment": {
+      "category": "PENDING",
+      "customerVisible": true,
+      "fulfilled": false,
+      "isEntry": false,
+      "isInitial": true,
+      "isTerminal": false,
+      "key": "pending_payment",
+      "name": "Awaiting payment",
+      "nameKey": "order_state.pending_payment",
+      "paid": false,
+      "sortOrder": 10,
+      "stockCommitted": true
+    },
+    "refunded": {
+      "category": "REFUNDED",
+      "customerVisible": true,
+      "fulfilled": false,
+      "isEntry": false,
+      "isInitial": false,
+      "isTerminal": true,
+      "key": "refunded",
+      "name": "Refunded",
+      "nameKey": "order_state.refunded",
+      "paid": false,
+      "sortOrder": 80,
+      "stockCommitted": false
+    },
+    "shipped": {
+      "category": "PROCESSING",
+      "customerVisible": true,
+      "fulfilled": true,
+      "isEntry": false,
+      "isInitial": false,
+      "isTerminal": false,
+      "key": "shipped",
+      "name": "Shipped",
+      "nameKey": "order_state.shipped",
+      "paid": true,
+      "sortOrder": 40,
+      "stockCommitted": true
+    }
+  },
+  "orderTransitions": {
+    "abandon_draft": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "autoAfterMinutes": null,
+      "effectKeys": [
+        "effect.release_reservations",
+        "effect.record_cancellation"
+      ],
+      "fromKey": "draft",
+      "guardKeys": [],
+      "key": "abandon_draft",
+      "label": "Draft abandoned",
+      "postEffectKeys": [],
+      "preEffectKeys": [],
+      "requiredCapability": "order_desk:manage",
+      "sortOrder": 6,
+      "toKey": "cancelled"
+    },
+    "cancel_paid": {
+      "allowAdmin": true,
+      "allowCustomer": true,
+      "autoAfterMinutes": null,
+      "effectKeys": [
+        "effect.restock_pieces",
+        "effect.release_slot_booking",
+        "effect.mark_refunded_if_paid",
+        "effect.refund_to_wallet",
+        "effect.release_coupon_redemptions",
+        "effect.record_cancellation",
+        "effect.revoke_downloads",
+        "effect.cancel_subscription"
+      ],
+      "fromKey": "paid",
+      "guardKeys": [
+        "guard.customer_confirmed",
+        "guard.not_dispatched"
+      ],
+      "key": "cancel_paid",
+      "label": "Order cancelled",
+      "postEffectKeys": [
+        "post.notify:order.cancelled"
+      ],
+      "preEffectKeys": [
+        "pre.refund_payment"
+      ],
+      "requiredCapability": "orders:manage",
+      "sortOrder": 70,
+      "toKey": "cancelled"
+    },
+    "cancel_unpaid": {
+      "allowAdmin": true,
+      "allowCustomer": true,
+      "autoAfterMinutes": 2880,
+      "effectKeys": [
+        "effect.release_reservations",
+        "effect.release_slot_booking",
+        "effect.release_wallet_hold",
+        "effect.release_coupon_redemptions",
+        "effect.record_cancellation"
+      ],
+      "fromKey": "pending_payment",
+      "guardKeys": [
+        "guard.customer_confirmed",
+        "guard.payment_unsettled"
+      ],
+      "key": "cancel_unpaid",
+      "label": "Order cancelled",
+      "postEffectKeys": [
+        "post.notify:order.cancelled"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": "orders:manage",
+      "sortOrder": 60,
+      "toKey": "cancelled"
+    },
+    "deliver": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "autoAfterMinutes": null,
+      "effectKeys": [
+        "effect.snapshot_tracking",
+        "effect.credit_cashback"
+      ],
+      "fromKey": "out_for_delivery",
+      "guardKeys": [],
+      "key": "deliver",
+      "label": "Delivered",
+      "postEffectKeys": [
+        "post.notify:order.delivered"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": "orders:manage",
+      "sortOrder": 50,
+      "toKey": "delivered"
+    },
+    "finalise_draft": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "autoAfterMinutes": null,
+      "effectKeys": [],
+      "fromKey": "draft",
+      "guardKeys": [],
+      "key": "finalise_draft",
+      "label": "Order finalised",
+      "postEffectKeys": [],
+      "preEffectKeys": [],
+      "requiredCapability": "order_desk:manage",
+      "sortOrder": 5,
+      "toKey": "pending_payment"
+    },
+    "hand_to_courier": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "autoAfterMinutes": null,
+      "effectKeys": [
+        "effect.snapshot_tracking"
+      ],
+      "fromKey": "paid",
+      "guardKeys": [],
+      "key": "hand_to_courier",
+      "label": "Handed to the courier",
+      "postEffectKeys": [
+        "post.notify:order.handed_to_courier"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": "orders:manage",
+      "sortOrder": 20,
+      "toKey": "handed_to_courier"
+    },
+    "out_for_delivery": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "autoAfterMinutes": null,
+      "effectKeys": [
+        "effect.snapshot_tracking"
+      ],
+      "fromKey": "shipped",
+      "guardKeys": [],
+      "key": "out_for_delivery",
+      "label": "Out for delivery",
+      "postEffectKeys": [
+        "post.notify:order.out_for_delivery"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": "orders:manage",
+      "sortOrder": 40,
+      "toKey": "out_for_delivery"
+    },
+    "refund": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "autoAfterMinutes": null,
+      "effectKeys": [
+        "effect.mark_refunded",
+        "effect.release_slot_booking",
+        "effect.refund_to_wallet",
+        "effect.revoke_downloads",
+        "effect.cancel_subscription"
+      ],
+      "fromKey": "paid",
+      "guardKeys": [
+        "guard.payment_settled"
+      ],
+      "key": "refund",
+      "label": "Order refunded",
+      "postEffectKeys": [],
+      "preEffectKeys": [
+        "pre.refund_payment"
+      ],
+      "requiredCapability": "orders:manage",
+      "sortOrder": 80,
+      "toKey": "refunded"
+    },
+    "settle_payment": {
+      "allowAdmin": false,
+      "allowCustomer": false,
+      "autoAfterMinutes": null,
+      "effectKeys": [
+        "effect.settle_wallet_hold",
+        "effect.mark_paid",
+        "effect.mark_pieces_sold",
+        "effect.count_coupon_usage",
+        "effect.confirm_coupon_redemptions",
+        "effect.issue_invoice",
+        "effect.activate_subscription"
+      ],
+      "fromKey": "pending_payment",
+      "guardKeys": [],
+      "key": "settle_payment",
+      "label": "Payment received",
+      "postEffectKeys": [
+        "post.notify:order.confirmation",
+        "post.notify_ops:order.paid.ops",
+        "post.grant_downloads",
+        "post.authorise_mandate"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": null,
+      "sortOrder": 10,
+      "toKey": "paid"
+    },
+    "ship": {
+      "allowAdmin": true,
+      "allowCustomer": false,
+      "autoAfterMinutes": null,
+      "effectKeys": [
+        "effect.snapshot_tracking"
+      ],
+      "fromKey": "handed_to_courier",
+      "guardKeys": [],
+      "key": "ship",
+      "label": "Shipped",
+      "postEffectKeys": [
+        "post.notify:order.shipped"
+      ],
+      "preEffectKeys": [],
+      "requiredCapability": "orders:manage",
+      "sortOrder": 30,
+      "toKey": "shipped"
+    }
+  },
+  "productFields": {
+    "availability": {
+      "config": {
+        "options": [
+          {
+            "value": "in_stock"
+          },
+          {
+            "value": "reserved"
+          },
+          {
+            "value": "sold"
+          }
+        ]
+      },
+      "fieldSetKey": null,
+      "helpText": null,
+      "isActive": true,
+      "key": "availability",
+      "label": "Availability",
+      "maxLength": null,
+      "minLength": null,
+      "placeholder": null,
+      "requiredByDefault": false,
+      "type": "SELECT"
+    },
+    "compare_at_cents": {
+      "config": {
+        "integer": true,
+        "max": 999999999
+      },
+      "fieldSetKey": null,
+      "helpText": null,
+      "isActive": true,
+      "key": "compare_at_cents",
+      "label": "Original price (EUR cents)",
+      "maxLength": null,
+      "minLength": null,
+      "placeholder": null,
+      "requiredByDefault": false,
+      "type": "NUMBER"
+    },
+    "featured": {
+      "config": null,
+      "fieldSetKey": null,
+      "helpText": null,
+      "isActive": true,
+      "key": "featured",
+      "label": "Featured",
+      "maxLength": null,
+      "minLength": null,
+      "placeholder": null,
+      "requiredByDefault": false,
+      "type": "BOOLEAN"
+    },
+    "featured_image": {
+      "config": null,
+      "fieldSetKey": null,
+      "helpText": null,
+      "isActive": true,
+      "key": "featured_image",
+      "label": "Featured image",
+      "maxLength": null,
+      "minLength": null,
+      "placeholder": null,
+      "requiredByDefault": false,
+      "type": "IMAGE"
+    },
+    "price_cents": {
+      "config": {
+        "integer": true,
+        "max": 999999999
+      },
+      "fieldSetKey": null,
+      "helpText": null,
+      "isActive": true,
+      "key": "price_cents",
+      "label": "Price (EUR cents)",
+      "maxLength": null,
+      "minLength": null,
+      "placeholder": null,
+      "requiredByDefault": false,
+      "type": "NUMBER"
+    }
+  },
+  "productType": {
+    "product": {
+      "config": null,
+      "description": null,
+      "fields": [
+        {
+          "key": "price_cents",
+          "required": true,
+          "sortOrder": 2
+        },
+        {
+          "key": "compare_at_cents",
+          "required": false,
+          "sortOrder": 3
+        },
+        {
+          "key": "availability",
+          "required": false,
+          "sortOrder": 4
+        },
+        {
+          "key": "featured",
+          "required": false,
+          "sortOrder": 6
+        },
+        {
+          "key": "featured_image",
+          "required": false,
+          "sortOrder": 24
+        }
+      ],
+      "isActive": true,
+      "isRoutable": true,
+      "key": "product",
+      "kind": "COLLECTION",
+      "name": "Product",
+      "searchable": false
+    }
+  },
+  "reminders": {
+    "cart.abandoned": {
+      "batchLimit": 200,
+      "description": "Fires once after a basket with things in it has been idle. Marketing: a previous customer receives it under the soft opt-in, anybody else only with explicit consent.",
+      "eventKey": "cart.abandoned_reminder",
+      "isEnabled": false,
+      "key": "cart.abandoned",
+      "label": "A basket was left behind",
+      "offsetsMinutes": [
+        240
+      ],
+      "trigger": "cart_abandoned"
+    },
+    "customer.dormant": {
+      "batchLimit": 200,
+      "description": "Fires once for somebody who used to buy and has not for the configured period. Consent-gated, and it reaches nobody who has not agreed.",
+      "eventKey": "customer.dormant_reminder",
+      "isEnabled": false,
+      "key": "customer.dormant",
+      "label": "A customer has not bought in a long time",
+      "offsetsMinutes": [
+        259200
+      ],
+      "trigger": "customer_dormant"
+    },
+    "order.unpaid": {
+      "batchLimit": 200,
+      "description": "Fires at each offset after the order was placed. The last one must precede the workflow's auto-cancel: a reminder to pay for an order that has already been cancelled is worse than no reminder.",
+      "eventKey": "order.unpaid_reminder",
+      "isEnabled": false,
+      "key": "order.unpaid",
+      "label": "An order is waiting to be paid",
+      "offsetsMinutes": [
+        60,
+        1440
+      ],
+      "trigger": "order_unpaid"
+    },
+    "reservation.expiring": {
+      "batchLimit": 200,
+      "description": "Tells the holder before their 48-hour hold lapses. This is M39 T39.4d's implementation, adopted rather than rebuilt — its dedupe key carries the hold's extension count, so extending a hold opens a new window with its own notice.",
+      "eventKey": "reservation.expiring",
+      "isEnabled": false,
+      "key": "reservation.expiring",
+      "label": "A held piece is about to be released",
+      "offsetsMinutes": [],
+      "trigger": "hold_expiring"
+    }
+  },
+  "settings": {
+    "case_tracking_prefix": {
+      "config": null,
+      "group": "cases",
+      "isPublic": false,
+      "key": "case_tracking_prefix",
+      "label": "Case tracking-code prefix (2–12 uppercase alphanumerics)",
+      "sortOrder": 44,
+      "type": "TEXT",
+      "value": "CASE"
+    },
+    "checkout_auto_reserve": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "checkout_auto_reserve",
+      "label": "(Deprecated — see Sale Rules) Reserve pieces automatically at checkout",
+      "sortOrder": 32,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "checkout_guest_enabled": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": true,
+      "key": "checkout_guest_enabled",
+      "label": "(Deprecated — see Sale Rules) Allow guest checkout (no account)",
+      "sortOrder": 30,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "content_version_keep": {
+      "config": null,
+      "group": "frontend",
+      "isPublic": false,
+      "key": "content_version_keep",
+      "label": "Entry versions to keep per entry",
+      "sortOrder": 64,
+      "type": "NUMBER",
+      "value": 50
+    },
+    "lead_notification_emails": {
+      "config": null,
+      "group": "notifications",
+      "isPublic": false,
+      "key": "lead_notification_emails",
+      "label": "Lead notification recipients (comma-separated; global fallback)",
+      "sortOrder": 43,
+      "type": "TEXT",
+      "value": null
+    },
+    "order_close_after_days": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "order_close_after_days",
+      "label": "Close finished orders after (days) — 90 recommended, empty means close by hand only",
+      "sortOrder": 27,
+      "type": "NUMBER",
+      "value": null
+    },
+    "payment_term_days": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "payment_term_days",
+      "label": "Default payment terms (days from issue)",
+      "sortOrder": 25,
+      "type": "NUMBER",
+      "value": 0
+    },
+    "payments_default_provider": {
+      "config": null,
+      "group": "payments",
+      "isPublic": false,
+      "key": "payments_default_provider",
+      "label": "Default payment provider (e.g. stripe)",
+      "sortOrder": 42,
+      "type": "TEXT",
+      "value": "stripe"
+    },
+    "reserve_enabled": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": true,
+      "key": "reserve_enabled",
+      "label": "(Deprecated — see Sale Rules) Enable Reserve-the-Piece holds",
+      "sortOrder": 28,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "reserve_ttl_hours": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": true,
+      "key": "reserve_ttl_hours",
+      "label": "(Deprecated — see Sale Rules) Reservation hold duration (hours)",
+      "sortOrder": 29,
+      "type": "NUMBER",
+      "value": 48
+    },
+    "revalidate_allow_private_network": {
+      "config": null,
+      "group": "frontend",
+      "isPublic": false,
+      "key": "revalidate_allow_private_network",
+      "label": "Storefront is on a private network (allows the revalidation webhook to reach it)",
+      "sortOrder": 67,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "revalidate_webhook_url": {
+      "config": null,
+      "group": "frontend",
+      "isPublic": false,
+      "key": "revalidate_webhook_url",
+      "label": "Frontend revalidation webhook URL",
+      "sortOrder": 65,
+      "type": "TEXT",
+      "value": null
+    },
+    "robots_allow": {
+      "config": null,
+      "group": "seo",
+      "isPublic": false,
+      "key": "robots_allow",
+      "label": "Robots allow paths (one per line)",
+      "sortOrder": 60,
+      "type": "TEXTAREA",
+      "value": null
+    },
+    "robots_disallow": {
+      "config": null,
+      "group": "seo",
+      "isPublic": false,
+      "key": "robots_disallow",
+      "label": "Robots disallow paths (one per line)",
+      "sortOrder": 59,
+      "type": "TEXTAREA",
+      "value": "/admin\n/me\n/checkout\n/cart\n/orders"
+    },
+    "search_provider": {
+      "config": null,
+      "group": "search",
+      "isPublic": false,
+      "key": "search_provider",
+      "label": "Search engine (a search provider's key; postgres is built in)",
+      "sortOrder": 75,
+      "type": "TEXT",
+      "value": "postgres"
+    },
+    "seo_default_description": {
+      "config": null,
+      "group": "seo",
+      "isPublic": true,
+      "key": "seo_default_description",
+      "label": "Default meta description",
+      "sortOrder": 55,
+      "type": "TEXTAREA",
+      "value": ""
+    },
+    "seo_default_og_image": {
+      "config": null,
+      "group": "seo",
+      "isPublic": true,
+      "key": "seo_default_og_image",
+      "label": "Default Open Graph image",
+      "sortOrder": 56,
+      "type": "IMAGE",
+      "value": null
+    },
+    "seo_default_title": {
+      "config": null,
+      "group": "seo",
+      "isPublic": true,
+      "key": "seo_default_title",
+      "label": "Default page title",
+      "sortOrder": 53,
+      "type": "TEXT",
+      "value": "Quarkino Demo"
+    },
+    "seo_title_template": {
+      "config": null,
+      "group": "seo",
+      "isPublic": true,
+      "key": "seo_title_template",
+      "label": "Title template (%s = page title)",
+      "sortOrder": 54,
+      "type": "TEXT",
+      "value": "%s · Quarkino Demo"
+    },
+    "seo_twitter_handle": {
+      "config": null,
+      "group": "seo",
+      "isPublic": true,
+      "key": "seo_twitter_handle",
+      "label": "Twitter/X handle (e.g. @brand)",
+      "sortOrder": 57,
+      "type": "TEXT",
+      "value": null
+    },
+    "shipping_vat_inclusive": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "shipping_vat_inclusive",
+      "label": "(Deprecated — see Sale Rules) Treat shipping as VAT-inclusive",
+      "sortOrder": 31,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "slug_transliteration": {
+      "config": {
+        "options": [
+          {
+            "label": "Keep the script — any script (URL-encoded at the wire)",
+            "value": "keep"
+          },
+          {
+            "label": "Romanise to Latin (CJK → pinyin, Arabic script → consonants)",
+            "value": "latin"
+          },
+          {
+            "label": "Strip (non-Latin characters are dropped)",
+            "value": "strip"
+          }
+        ]
+      },
+      "group": "seo",
+      "isPublic": false,
+      "key": "slug_transliteration",
+      "label": "Slug transliteration for non-Latin titles",
+      "sortOrder": 61,
+      "type": "SELECT",
+      "value": "keep"
+    },
+    "storefront_url": {
+      "config": null,
+      "group": "seo",
+      "isPublic": false,
+      "key": "storefront_url",
+      "label": "Public storefront address (e.g. https://example.com)",
+      "sortOrder": 58,
+      "type": "URL",
+      "value": "http://localhost:3000"
+    },
+    "translation_review_required": {
+      "config": null,
+      "group": "automation",
+      "isPublic": false,
+      "key": "translation_review_required",
+      "label": "Require human review of machine translations",
+      "sortOrder": 62,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "ugc_banned_words": {
+      "config": null,
+      "group": "ugc",
+      "isPublic": false,
+      "key": "ugc_banned_words",
+      "label": "Banned words in UGC (comma/newline-separated) — a hit is marked spam",
+      "sortOrder": 69,
+      "type": "TEXTAREA",
+      "value": null
+    },
+    "ugc_max_links": {
+      "config": null,
+      "group": "ugc",
+      "isPublic": false,
+      "key": "ugc_max_links",
+      "label": "Max links allowed in a UGC body before it's marked spam",
+      "sortOrder": 70,
+      "type": "NUMBER",
+      "value": 3
+    },
+    "ugc_pow_bits": {
+      "config": null,
+      "group": "ugc",
+      "isPublic": false,
+      "key": "ugc_pow_bits",
+      "label": "Proof-of-work difficulty on posting (0 = off)",
+      "sortOrder": 71,
+      "type": "NUMBER",
+      "value": 0
+    },
+    "ugc_report_threshold": {
+      "config": null,
+      "group": "ugc",
+      "isPublic": false,
+      "key": "ugc_report_threshold",
+      "label": "Community reports before a post is auto-held",
+      "sortOrder": 68,
+      "type": "NUMBER",
+      "value": 3
+    },
+    "wallet_auto_currencies": {
+      "config": null,
+      "group": "wallet",
+      "isPublic": false,
+      "key": "wallet_auto_currencies",
+      "label": "Wallet currencies (comma-separated ISO codes; blank = default)",
+      "sortOrder": 40,
+      "type": "TEXT",
+      "value": ""
+    },
+    "wallet_auto_provision": {
+      "config": null,
+      "group": "wallet",
+      "isPublic": false,
+      "key": "wallet_auto_provision",
+      "label": "Create a wallet automatically for new users",
+      "sortOrder": 39,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "wallet_cafebazaar_api_secret": {
+      "config": null,
+      "group": "wallet",
+      "isPublic": false,
+      "key": "wallet_cafebazaar_api_secret",
+      "label": "Cafe Bazaar: the app's API key (from the developer panel)",
+      "sortOrder": 78,
+      "type": "TEXT",
+      "value": ""
+    },
+    "wallet_cafebazaar_package_name": {
+      "config": null,
+      "group": "wallet",
+      "isPublic": false,
+      "key": "wallet_cafebazaar_package_name",
+      "label": "Cafe Bazaar: the app's package name",
+      "sortOrder": 77,
+      "type": "TEXT",
+      "value": ""
+    },
+    "wallet_deposit_mode": {
+      "config": {
+        "options": [
+          {
+            "label": "Any amount",
+            "value": "free_amount"
+          },
+          {
+            "label": "Top-up products only",
+            "value": "products"
+          },
+          {
+            "label": "Any amount, or a top-up product",
+            "value": "both"
+          }
+        ]
+      },
+      "group": "wallet",
+      "isPublic": false,
+      "key": "wallet_deposit_mode",
+      "label": "What a wallet top-up may be",
+      "sortOrder": 76,
+      "type": "SELECT",
+      "value": "free_amount"
+    },
+    "wallet_hold_max_age_minutes": {
+      "config": null,
+      "group": "wallet",
+      "isPublic": false,
+      "key": "wallet_hold_max_age_minutes",
+      "label": "Release a wallet hold nobody resolved after (minutes)",
+      "sortOrder": 41,
+      "type": "NUMBER",
+      "value": 60
+    },
+    "wallet_top_up_min_price": {
+      "config": null,
+      "group": "wallet",
+      "isPublic": false,
+      "key": "wallet_top_up_min_price",
+      "label": "Lowest price of a top-up product, by currency, in minor units (JSON, e.g. {\"IRT\": 50000})",
+      "sortOrder": 81,
+      "type": "TEXT",
+      "value": "{}"
+    },
+    "warranty_months": {
+      "config": null,
+      "group": "commerce_warranty",
+      "isPublic": true,
+      "key": "warranty_months",
+      "label": "Warranty length in months",
+      "sortOrder": 66,
+      "type": "NUMBER",
+      "value": 12
+    }
+  },
+  "stockLocations": {
+    "org_root:default": {
+      "isDefault": true,
+      "key": "default",
+      "name": "Default location",
+      "organizationId": "org_root"
+    }
+  },
+  "stockReasons": {
+    "cost_correction": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "cost_correction",
+      "kind": "adjustment",
+      "name": "Cost correction",
+      "sortOrder": 11
+    },
+    "customer_return": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "customer_return",
+      "kind": "returned_in",
+      "name": "Customer return",
+      "sortOrder": 5
+    },
+    "damaged": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "damaged",
+      "kind": "written_off",
+      "name": "Damaged",
+      "sortOrder": 7
+    },
+    "delivery": {
+      "isActive": true,
+      "isSystem": false,
+      "key": "delivery",
+      "kind": "stock_in",
+      "name": "Supplier delivery",
+      "sortOrder": 4
+    },
+    "faulty_to_supplier": {
+      "isActive": true,
+      "isSystem": false,
+      "key": "faulty_to_supplier",
+      "kind": "returned_to_supplier",
+      "name": "Returned to supplier as faulty",
+      "sortOrder": 6
+    },
+    "lost": {
+      "isActive": true,
+      "isSystem": false,
+      "key": "lost",
+      "kind": "written_off",
+      "name": "Lost",
+      "sortOrder": 8
+    },
+    "opening_balance": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "opening_balance",
+      "kind": "stock_in",
+      "name": "Opening balance",
+      "sortOrder": 3
+    },
+    "reconciliation": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "reconciliation",
+      "kind": "adjustment",
+      "name": "Reconciliation correction",
+      "sortOrder": 2
+    },
+    "sale": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "sale",
+      "kind": "sold_out",
+      "name": "Sold to a customer",
+      "sortOrder": 0
+    },
+    "sale_cancelled": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "sale_cancelled",
+      "kind": "returned_in",
+      "name": "Sale cancelled before dispatch",
+      "sortOrder": 1
+    },
+    "stocktake": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "stocktake",
+      "kind": "adjustment",
+      "name": "Stocktake correction",
+      "sortOrder": 10
+    },
+    "stolen": {
+      "isActive": true,
+      "isSystem": false,
+      "key": "stolen",
+      "kind": "written_off",
+      "name": "Stolen",
+      "sortOrder": 9
+    }
+  },
+  "taxClasses": {
+    "exempt": {
+      "isDefault": false,
+      "key": "exempt",
+      "kind": "EXEMPT",
+      "name": "Exempt",
+      "sortOrder": 2
+    },
+    "standard": {
+      "isDefault": true,
+      "key": "standard",
+      "kind": "STANDARD",
+      "name": "Standard rate",
+      "sortOrder": 0
+    },
+    "zero": {
+      "isDefault": false,
+      "key": "zero",
+      "kind": "ZERO",
+      "name": "Zero-rated",
+      "sortOrder": 1
+    }
+  },
+  "tour": {
+    "tour": {
+      "config": null,
+      "description": null,
+      "fields": [
+        {
+          "computed": null,
+          "field": {
+            "config": null,
+            "fieldSetKey": null,
+            "helpText": null,
+            "isActive": true,
+            "key": "step_key",
+            "label": "Step key",
+            "maxLength": null,
+            "minLength": null,
+            "placeholder": null,
+            "requiredByDefault": false,
+            "type": "TEXT"
+          },
+          "group": null,
+          "labelOverride": null,
+          "readPermission": null,
+          "required": false,
+          "sortOrder": 0,
+          "visibleWhen": null,
+          "writePermission": null
+        },
+        {
+          "computed": null,
+          "field": {
+            "config": null,
+            "fieldSetKey": null,
+            "helpText": null,
+            "isActive": true,
+            "key": "step_body",
+            "label": "Step body",
+            "maxLength": null,
+            "minLength": null,
+            "placeholder": null,
+            "requiredByDefault": false,
+            "type": "RICHTEXT"
+          },
+          "group": null,
+          "labelOverride": null,
+          "readPermission": null,
+          "required": false,
+          "sortOrder": 1,
+          "visibleWhen": null,
+          "writePermission": null
+        },
+        {
+          "computed": null,
+          "field": {
+            "config": null,
+            "fieldSetKey": null,
+            "helpText": null,
+            "isActive": true,
+            "key": "step_target",
+            "label": "Step target",
+            "maxLength": null,
+            "minLength": null,
+            "placeholder": null,
+            "requiredByDefault": false,
+            "type": "TEXT"
+          },
+          "group": null,
+          "labelOverride": null,
+          "readPermission": null,
+          "required": false,
+          "sortOrder": 2,
+          "visibleWhen": null,
+          "writePermission": null
+        },
+        {
+          "computed": null,
+          "field": {
+            "config": null,
+            "fieldSetKey": null,
+            "helpText": null,
+            "isActive": true,
+            "key": "step_feature",
+            "label": "Step feature flag",
+            "maxLength": null,
+            "minLength": null,
+            "placeholder": null,
+            "requiredByDefault": false,
+            "type": "TEXT"
+          },
+          "group": null,
+          "labelOverride": null,
+          "readPermission": null,
+          "required": false,
+          "sortOrder": 3,
+          "visibleWhen": null,
+          "writePermission": null
+        }
+      ],
+      "isActive": true,
+      "isRoutable": false,
+      "key": "tour",
+      "kind": "COLLECTION",
+      "name": "Tour",
+      "searchable": false
+    }
+  },
+  "units": {
+    "g": {
+      "concept": "weight",
+      "decimals": 0,
+      "isBase": true,
+      "key": "g",
+      "name": "Gram",
+      "ratioToBase": "1",
+      "sortOrder": 0
+    },
+    "kg": {
+      "concept": "weight",
+      "decimals": 3,
+      "isBase": false,
+      "key": "kg",
+      "name": "Kilogram",
+      "ratioToBase": "1000",
+      "sortOrder": 1
+    },
+    "lb": {
+      "concept": "weight",
+      "decimals": 3,
+      "isBase": false,
+      "key": "lb",
+      "name": "Pound",
+      "ratioToBase": "453.59237",
+      "sortOrder": 2
+    },
+    "piece": {
+      "concept": "count",
+      "decimals": 0,
+      "isBase": true,
+      "key": "piece",
+      "name": "Piece",
+      "ratioToBase": "1",
+      "sortOrder": 0
+    }
+  }
+}

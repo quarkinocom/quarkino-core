@@ -1,0 +1,1019 @@
+{
+  "catalog.products": {
+    "status": 200,
+    "body": {
+      "products": [
+        {
+          "id": "<id:0>",
+          "slug": "kite-28",
+          "title": "Kite 28",
+          "brand": {
+            "id": "<id:1>",
+            "name": "Example Works"
+          },
+          "priceCents": 900000,
+          "compareAtCents": null,
+          "price": {
+            "amountMinor": 900000,
+            "compareAtMinor": null,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "onSale": false,
+          "availability": "sold",
+          "image": null,
+          "featured": false,
+          "bestSeller": false
+        },
+        {
+          "id": "<id:2>",
+          "slug": "birch-30",
+          "title": "Birch 30",
+          "brand": {
+            "id": "<id:1>",
+            "name": "Example Works"
+          },
+          "priceCents": 1500000,
+          "compareAtCents": 1800000,
+          "price": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "onSale": true,
+          "availability": "in_stock",
+          "image": {
+            "url": "https://cdn.example.test/birch.jpg",
+            "alt": "Birch"
+          },
+          "featured": false,
+          "bestSeller": false
+        }
+      ],
+      "total": 2,
+      "page": 1,
+      "pageSize": 24
+    }
+  },
+  "catalog.products.sorted": {
+    "status": 200,
+    "body": {
+      "products": [
+        {
+          "id": "<id:0>",
+          "slug": "kite-28",
+          "title": "Kite 28",
+          "brand": {
+            "id": "<id:1>",
+            "name": "Example Works"
+          },
+          "priceCents": 900000,
+          "compareAtCents": null,
+          "price": {
+            "amountMinor": 900000,
+            "compareAtMinor": null,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "onSale": false,
+          "availability": "sold",
+          "image": null,
+          "featured": false,
+          "bestSeller": false
+        },
+        {
+          "id": "<id:2>",
+          "slug": "birch-30",
+          "title": "Birch 30",
+          "brand": {
+            "id": "<id:1>",
+            "name": "Example Works"
+          },
+          "priceCents": 1500000,
+          "compareAtCents": 1800000,
+          "price": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "onSale": true,
+          "availability": "in_stock",
+          "image": {
+            "url": "https://cdn.example.test/birch.jpg",
+            "alt": "Birch"
+          },
+          "featured": false,
+          "bestSeller": false
+        }
+      ],
+      "total": 2,
+      "page": 1,
+      "pageSize": 24
+    }
+  },
+  "catalog.products.filtered": {
+    "status": 200,
+    "body": {
+      "products": [
+        {
+          "id": "<id:2>",
+          "slug": "birch-30",
+          "title": "Birch 30",
+          "brand": {
+            "id": "<id:1>",
+            "name": "Example Works"
+          },
+          "priceCents": 1500000,
+          "compareAtCents": 1800000,
+          "price": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "onSale": true,
+          "availability": "in_stock",
+          "image": {
+            "url": "https://cdn.example.test/birch.jpg",
+            "alt": "Birch"
+          },
+          "featured": false,
+          "bestSeller": false
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "pageSize": 24
+    }
+  },
+  "catalog.facets": {
+    "status": 200,
+    "body": {
+      "brand": [
+        {
+          "value": "<id:1>",
+          "label": "Example Works",
+          "count": 2
+        }
+      ],
+      "availability": [
+        {
+          "value": "in_stock",
+          "count": 1
+        },
+        {
+          "value": "sold",
+          "count": 1
+        }
+      ],
+      "attributes": [
+        {
+          "key": "color",
+          "label": "Color",
+          "options": [
+            {
+              "value": "black",
+              "label": "black",
+              "count": 1
+            },
+            {
+              "value": "brown",
+              "label": "brown",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "key": "material",
+          "label": "Material",
+          "options": []
+        }
+      ]
+    }
+  },
+  "catalog.product.in_stock": {
+    "status": 200,
+    "body": {
+      "id": "<id:2>",
+      "type": "product",
+      "slug": "birch-30",
+      "urlEncode": "<id:3>",
+      "locale": "en",
+      "title": "Birch 30",
+      "fields": {
+        "brand": {
+          "id": "<id:1>",
+          "type": "brand",
+          "slug": "example-works",
+          "title": "Example Works"
+        },
+        "color": "black",
+        "reference": "HRM-BRK30",
+        "price_cents": 1500000,
+        "availability": "in_stock",
+        "product_media": [
+          {
+            "role": "product",
+            "sort": 0,
+            "image": {
+              "alt": "Birch",
+              "url": "https://cdn.example.test/birch.jpg"
+            }
+          }
+        ],
+        "compare_at_cents": 1800000,
+        "gallery": [],
+        "featured_image": null
+      },
+      "blocks": [],
+      "terms": [],
+      "availableLocales": [
+        {
+          "locale": "en",
+          "slug": "birch-30",
+          "urlEncode": "<id:3>",
+          "direction": "ltr"
+        }
+      ],
+      "seo": {
+        "metaTitle": "Birch 30",
+        "metaDescription": "black",
+        "ogImage": null,
+        "ogImageUrl": null,
+        "ogType": null,
+        "canonicalPath": null,
+        "keywords": [],
+        "noindex": false,
+        "twitterCard": null,
+        "twitterHandle": null,
+        "jsonLd": [
+          {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": "Birch 30",
+            "sku": "HRM-BRK30",
+            "brand": {
+              "@type": "Brand",
+              "name": "Example Works"
+            },
+            "url": "http://localhost:3000/birch-30",
+            "offers": {
+              "@type": "Offer",
+              "price": "15000.00",
+              "priceCurrency": "EUR",
+              "availability": "https://schema.org/InStock",
+              "url": "http://localhost:3000/birch-30"
+            }
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "http://localhost:3000"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Birch 30",
+                "item": "http://localhost:3000/birch-30"
+              }
+            ]
+          }
+        ]
+      },
+      "publishedAt": "<ts:0>",
+      "price": {
+        "amountMinor": 1500000,
+        "compareAtMinor": 1800000,
+        "currency": {
+          "code": "EUR",
+          "minorUnit": 2,
+          "symbol": "€",
+          "symbolPosition": "BEFORE"
+        },
+        "source": "base",
+        "transactionCurrency": "EUR",
+        "onSale": true,
+        "displayMode": "INCLUSIVE"
+      },
+      "saleWindow": {
+        "open": true
+      },
+      "engagement": {
+        "views": {
+          "thisLocale": 0,
+          "translationGroup": 0
+        },
+        "botFilteringSince": null,
+        "reactions": {
+          "up": {
+            "thisLocale": 0,
+            "translationGroup": 0
+          },
+          "down": {
+            "thisLocale": 0,
+            "translationGroup": 0
+          },
+          "mine": null
+        },
+        "favourites": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+          "mine": null
+        }
+      }
+    }
+  },
+  "catalog.product.sold": {
+    "status": 200,
+    "body": {
+      "id": "<id:0>",
+      "type": "product",
+      "slug": "kite-28",
+      "urlEncode": "<id:4>",
+      "locale": "en",
+      "title": "Kite 28",
+      "fields": {
+        "brand": {
+          "id": "<id:1>",
+          "type": "brand",
+          "slug": "example-works",
+          "title": "Example Works"
+        },
+        "color": "brown",
+        "reference": "HRM-KLY28",
+        "price_cents": 900000,
+        "availability": "sold",
+        "gallery": [],
+        "featured_image": null
+      },
+      "blocks": [],
+      "terms": [],
+      "availableLocales": [
+        {
+          "locale": "en",
+          "slug": "kite-28",
+          "urlEncode": "<id:4>",
+          "direction": "ltr"
+        }
+      ],
+      "seo": {
+        "metaTitle": "Kite 28",
+        "metaDescription": "brown",
+        "ogImage": null,
+        "ogImageUrl": null,
+        "ogType": null,
+        "canonicalPath": null,
+        "keywords": [],
+        "noindex": false,
+        "twitterCard": null,
+        "twitterHandle": null,
+        "jsonLd": [
+          {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": "Kite 28",
+            "sku": "HRM-KLY28",
+            "brand": {
+              "@type": "Brand",
+              "name": "Example Works"
+            },
+            "url": "http://localhost:3000/kite-28",
+            "offers": {
+              "@type": "Offer",
+              "price": "9000.00",
+              "priceCurrency": "EUR",
+              "availability": "https://schema.org/OutOfStock",
+              "url": "http://localhost:3000/kite-28"
+            }
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "http://localhost:3000"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Kite 28",
+                "item": "http://localhost:3000/kite-28"
+              }
+            ]
+          }
+        ]
+      },
+      "publishedAt": "<ts:1>",
+      "price": {
+        "amountMinor": 900000,
+        "compareAtMinor": null,
+        "currency": {
+          "code": "EUR",
+          "minorUnit": 2,
+          "symbol": "€",
+          "symbolPosition": "BEFORE"
+        },
+        "source": "base",
+        "transactionCurrency": "EUR",
+        "onSale": false,
+        "displayMode": "INCLUSIVE"
+      },
+      "saleWindow": {
+        "open": true
+      },
+      "engagement": {
+        "views": {
+          "thisLocale": 0,
+          "translationGroup": 0
+        },
+        "botFilteringSince": null,
+        "reactions": {
+          "up": {
+            "thisLocale": 0,
+            "translationGroup": 0
+          },
+          "down": {
+            "thisLocale": 0,
+            "translationGroup": 0
+          },
+          "mine": null
+        },
+        "favourites": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+          "mine": null
+        }
+      }
+    }
+  },
+  "content.product.in_stock": {
+    "status": 200,
+    "body": {
+      "id": "<id:2>",
+      "type": "product",
+      "slug": "birch-30",
+      "urlEncode": "<id:3>",
+      "locale": "en",
+      "title": "Birch 30",
+      "fields": {
+        "brand": {
+          "id": "<id:1>",
+          "type": "brand",
+          "slug": "example-works",
+          "title": "Example Works"
+        },
+        "color": "black",
+        "reference": "HRM-BRK30",
+        "price_cents": 1500000,
+        "availability": "in_stock",
+        "product_media": [
+          {
+            "role": "product",
+            "sort": 0,
+            "image": {
+              "alt": "Birch",
+              "url": "https://cdn.example.test/birch.jpg"
+            }
+          }
+        ],
+        "compare_at_cents": 1800000,
+        "gallery": [],
+        "featured_image": null
+      },
+      "blocks": [],
+      "terms": [],
+      "availableLocales": [
+        {
+          "locale": "en",
+          "slug": "birch-30",
+          "urlEncode": "<id:3>",
+          "direction": "ltr"
+        }
+      ],
+      "seo": {
+        "metaTitle": "Birch 30",
+        "metaDescription": "black",
+        "ogImage": null,
+        "ogImageUrl": null,
+        "ogType": null,
+        "canonicalPath": null,
+        "keywords": [],
+        "noindex": false,
+        "twitterCard": null,
+        "twitterHandle": null,
+        "jsonLd": [
+          {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": "Birch 30",
+            "sku": "HRM-BRK30",
+            "brand": {
+              "@type": "Brand",
+              "name": "Example Works"
+            },
+            "url": "http://localhost:3000/birch-30",
+            "offers": {
+              "@type": "Offer",
+              "price": "15000.00",
+              "priceCurrency": "EUR",
+              "availability": "https://schema.org/InStock",
+              "url": "http://localhost:3000/birch-30"
+            }
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "http://localhost:3000"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Birch 30",
+                "item": "http://localhost:3000/birch-30"
+              }
+            ]
+          }
+        ]
+      },
+      "publishedAt": "<ts:0>",
+      "price": {
+        "amountMinor": 1500000,
+        "compareAtMinor": 1800000,
+        "currency": {
+          "code": "EUR",
+          "minorUnit": 2,
+          "symbol": "€",
+          "symbolPosition": "BEFORE"
+        },
+        "source": "base",
+        "transactionCurrency": "EUR",
+        "onSale": true,
+        "displayMode": "INCLUSIVE"
+      },
+      "saleWindow": {
+        "open": true
+      },
+      "engagement": {
+        "views": {
+          "thisLocale": 0,
+          "translationGroup": 0
+        },
+        "botFilteringSince": null,
+        "reactions": {
+          "up": {
+            "thisLocale": 0,
+            "translationGroup": 0
+          },
+          "down": {
+            "thisLocale": 0,
+            "translationGroup": 0
+          },
+          "mine": null
+        },
+        "favourites": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+          "mine": null
+        }
+      }
+    }
+  },
+  "content.product.sold": {
+    "status": 200,
+    "body": {
+      "id": "<id:0>",
+      "type": "product",
+      "slug": "kite-28",
+      "urlEncode": "<id:4>",
+      "locale": "en",
+      "title": "Kite 28",
+      "fields": {
+        "brand": {
+          "id": "<id:1>",
+          "type": "brand",
+          "slug": "example-works",
+          "title": "Example Works"
+        },
+        "color": "brown",
+        "reference": "HRM-KLY28",
+        "price_cents": 900000,
+        "availability": "sold",
+        "gallery": [],
+        "featured_image": null
+      },
+      "blocks": [],
+      "terms": [],
+      "availableLocales": [
+        {
+          "locale": "en",
+          "slug": "kite-28",
+          "urlEncode": "<id:4>",
+          "direction": "ltr"
+        }
+      ],
+      "seo": {
+        "metaTitle": "Kite 28",
+        "metaDescription": "brown",
+        "ogImage": null,
+        "ogImageUrl": null,
+        "ogType": null,
+        "canonicalPath": null,
+        "keywords": [],
+        "noindex": false,
+        "twitterCard": null,
+        "twitterHandle": null,
+        "jsonLd": [
+          {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": "Kite 28",
+            "sku": "HRM-KLY28",
+            "brand": {
+              "@type": "Brand",
+              "name": "Example Works"
+            },
+            "url": "http://localhost:3000/kite-28",
+            "offers": {
+              "@type": "Offer",
+              "price": "9000.00",
+              "priceCurrency": "EUR",
+              "availability": "https://schema.org/OutOfStock",
+              "url": "http://localhost:3000/kite-28"
+            }
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "http://localhost:3000"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Kite 28",
+                "item": "http://localhost:3000/kite-28"
+              }
+            ]
+          }
+        ]
+      },
+      "publishedAt": "<ts:1>",
+      "price": {
+        "amountMinor": 900000,
+        "compareAtMinor": null,
+        "currency": {
+          "code": "EUR",
+          "minorUnit": 2,
+          "symbol": "€",
+          "symbolPosition": "BEFORE"
+        },
+        "source": "base",
+        "transactionCurrency": "EUR",
+        "onSale": false,
+        "displayMode": "INCLUSIVE"
+      },
+      "saleWindow": {
+        "open": true
+      },
+      "engagement": {
+        "views": {
+          "thisLocale": 0,
+          "translationGroup": 0
+        },
+        "botFilteringSince": null,
+        "reactions": {
+          "up": {
+            "thisLocale": 0,
+            "translationGroup": 0
+          },
+          "down": {
+            "thisLocale": 0,
+            "translationGroup": 0
+          },
+          "mine": null
+        },
+        "favourites": {
+          "thisLocale": 0,
+          "translationGroup": 0,
+          "mine": null
+        }
+      }
+    }
+  },
+  "content.product.list": {
+    "status": 200,
+    "body": {
+      "entries": [
+        {
+          "id": "<id:2>",
+          "type": "product",
+          "slug": "birch-30",
+          "urlEncode": "<id:3>",
+          "locale": "en",
+          "title": "Birch 30",
+          "fields": {
+            "brand": {
+              "id": "<id:1>",
+              "type": "brand",
+              "slug": "example-works",
+              "title": "Example Works"
+            },
+            "color": "black",
+            "reference": "HRM-BRK30",
+            "price_cents": 1500000,
+            "availability": "in_stock",
+            "product_media": [
+              {
+                "role": "product",
+                "sort": 0,
+                "image": {
+                  "alt": "Birch",
+                  "url": "https://cdn.example.test/birch.jpg"
+                }
+              }
+            ],
+            "compare_at_cents": 1800000,
+            "gallery": [],
+            "featured_image": null
+          },
+          "blocks": [],
+          "terms": [],
+          "availableLocales": [],
+          "seo": {
+            "metaTitle": "Birch 30",
+            "metaDescription": "black",
+            "ogImage": null,
+            "ogImageUrl": null,
+            "ogType": null,
+            "canonicalPath": null,
+            "keywords": [],
+            "noindex": false,
+            "twitterCard": null,
+            "twitterHandle": null,
+            "jsonLd": [
+              {
+                "@context": "https://schema.org",
+                "@type": "Product",
+                "name": "Birch 30",
+                "sku": "HRM-BRK30",
+                "brand": {
+                  "@type": "Brand",
+                  "name": "Example Works"
+                },
+                "url": "http://localhost:3000/birch-30",
+                "offers": {
+                  "@type": "Offer",
+                  "price": "15000.00",
+                  "priceCurrency": "EUR",
+                  "availability": "https://schema.org/InStock",
+                  "url": "http://localhost:3000/birch-30"
+                }
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                  {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Home",
+                    "item": "http://localhost:3000"
+                  },
+                  {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Birch 30",
+                    "item": "http://localhost:3000/birch-30"
+                  }
+                ]
+              }
+            ]
+          },
+          "publishedAt": "<ts:0>",
+          "price": null,
+          "engagement": {
+            "views": {
+              "thisLocale": 0,
+              "translationGroup": 0
+            },
+            "botFilteringSince": null,
+            "reactions": {
+              "up": {
+                "thisLocale": 0,
+                "translationGroup": 0
+              },
+              "down": {
+                "thisLocale": 0,
+                "translationGroup": 0
+              },
+              "mine": null
+            },
+            "favourites": {
+              "thisLocale": 0,
+              "translationGroup": 0,
+              "mine": null
+            }
+          }
+        },
+        {
+          "id": "<id:0>",
+          "type": "product",
+          "slug": "kite-28",
+          "urlEncode": "<id:4>",
+          "locale": "en",
+          "title": "Kite 28",
+          "fields": {
+            "brand": {
+              "id": "<id:1>",
+              "type": "brand",
+              "slug": "example-works",
+              "title": "Example Works"
+            },
+            "color": "brown",
+            "reference": "HRM-KLY28",
+            "price_cents": 900000,
+            "availability": "sold",
+            "gallery": [],
+            "featured_image": null
+          },
+          "blocks": [],
+          "terms": [],
+          "availableLocales": [],
+          "seo": {
+            "metaTitle": "Kite 28",
+            "metaDescription": "brown",
+            "ogImage": null,
+            "ogImageUrl": null,
+            "ogType": null,
+            "canonicalPath": null,
+            "keywords": [],
+            "noindex": false,
+            "twitterCard": null,
+            "twitterHandle": null,
+            "jsonLd": [
+              {
+                "@context": "https://schema.org",
+                "@type": "Product",
+                "name": "Kite 28",
+                "sku": "HRM-KLY28",
+                "brand": {
+                  "@type": "Brand",
+                  "name": "Example Works"
+                },
+                "url": "http://localhost:3000/kite-28",
+                "offers": {
+                  "@type": "Offer",
+                  "price": "9000.00",
+                  "priceCurrency": "EUR",
+                  "availability": "https://schema.org/OutOfStock",
+                  "url": "http://localhost:3000/kite-28"
+                }
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                  {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Home",
+                    "item": "http://localhost:3000"
+                  },
+                  {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Kite 28",
+                    "item": "http://localhost:3000/kite-28"
+                  }
+                ]
+              }
+            ]
+          },
+          "publishedAt": "<ts:1>",
+          "price": null,
+          "engagement": {
+            "views": {
+              "thisLocale": 0,
+              "translationGroup": 0
+            },
+            "botFilteringSince": null,
+            "reactions": {
+              "up": {
+                "thisLocale": 0,
+                "translationGroup": 0
+              },
+              "down": {
+                "thisLocale": 0,
+                "translationGroup": 0
+              },
+              "mine": null
+            },
+            "favourites": {
+              "thisLocale": 0,
+              "translationGroup": 0,
+              "mine": null
+            }
+          }
+        }
+      ],
+      "total": 2,
+      "page": 1,
+      "pageSize": 20
+    }
+  },
+  "cart.after_add": {
+    "status": 201,
+    "body": {
+      "cart": {
+        "id": "<id:5>",
+        "giftPackaging": false,
+        "requiresShipping": true,
+        "lines": [
+          {
+            "productId": "<id:2>",
+            "title": "Birch 30",
+            "slug": "birch-30",
+            "unitPriceMinor": 1500000,
+            "availability": "in_stock",
+            "compareAtMinor": 1800000,
+            "onSale": true
+          }
+        ],
+        "removed": [],
+        "coupons": [],
+        "money": {
+          "currency": {
+            "code": "EUR",
+            "minorUnit": 2,
+            "symbol": "€",
+            "symbolPosition": "BEFORE"
+          },
+          "subtotalMinor": 1500000,
+          "chargesMinor": 0,
+          "discountMinor": 0,
+          "totalMinor": 1500000,
+          "netMinor": 1500000,
+          "tax": null,
+          "giftPackaging": false
+        },
+        "note": null,
+        "repriced": [],
+        "couponsDropped": []
+      }
+    }
+  }
+}

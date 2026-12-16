@@ -1,0 +1,24 @@
+meta {
+  name: List an entry's translation group (sisters + missing locales)
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/admin/entries/:id/translations
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/entries/{id}/translations
+  Tier: authenticated-read · Auth: admin
+}

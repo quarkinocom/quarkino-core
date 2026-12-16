@@ -1,0 +1,24 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "engine-child",
+  "version": "1.0.0",
+  "title": "Engine test: a recipe that requires another",
+  "requires": { "recipes": ["engine-base"] },
+  "inputs": {
+    "siteName": { "type": "string", "description": "The site's name.", "default": "Child" }
+  },
+  "steps": [
+    {
+      "key": "footer",
+      "kind": "menu",
+      "overrides": "engine-base#menu-footer",
+      "data": { "slug": "eng-footer", "name": "{{inputs.siteName}} footer" }
+    },
+    {
+      "key": "term-one",
+      "kind": "term",
+      "data": { "taxonomy": "eng_tags", "slug": "one", "name": "One" }
+    }
+  ]
+}

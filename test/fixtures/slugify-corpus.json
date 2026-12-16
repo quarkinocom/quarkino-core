@@ -1,0 +1,359 @@
+[
+  {
+    "input": "Borsa in pelle",
+    "before": "borsa-in-pelle",
+    "strip": "borsa-in-pelle",
+    "latin": "borsa-in-pelle",
+    "keep": "borsa-in-pelle"
+  },
+  {
+    "input": "hello-world",
+    "before": "hello-world",
+    "strip": "hello-world",
+    "latin": "hello-world",
+    "keep": "hello-world"
+  },
+  {
+    "input": "  Hello   World  ",
+    "before": "hello-world",
+    "strip": "hello-world",
+    "latin": "hello-world",
+    "keep": "hello-world"
+  },
+  {
+    "input": "UPPERCASE TITLE",
+    "before": "uppercase-title",
+    "strip": "uppercase-title",
+    "latin": "uppercase-title",
+    "keep": "uppercase-title"
+  },
+  {
+    "input": "a",
+    "before": "a",
+    "strip": "a",
+    "latin": "a",
+    "keep": "a"
+  },
+  {
+    "input": "42",
+    "before": "42",
+    "strip": "42",
+    "latin": "42",
+    "keep": "42"
+  },
+  {
+    "input": "hat-copy-2",
+    "before": "hat-copy-2",
+    "strip": "hat-copy-2",
+    "latin": "hat-copy-2",
+    "keep": "hat-copy-2"
+  },
+  {
+    "input": "Already-Slugged",
+    "before": "already-slugged",
+    "strip": "already-slugged",
+    "latin": "already-slugged",
+    "keep": "already-slugged"
+  },
+  {
+    "input": "with.dots.and_underscores",
+    "before": "with-dots-and-underscores",
+    "strip": "with-dots-and-underscores",
+    "latin": "with-dots-and-underscores",
+    "keep": "with-dots-and-underscores"
+  },
+  {
+    "input": "Hello, World! (2024)",
+    "before": "hello-world-2024",
+    "strip": "hello-world-2024",
+    "latin": "hello-world-2024",
+    "keep": "hello-world-2024"
+  },
+  {
+    "input": "trailing---",
+    "before": "trailing",
+    "strip": "trailing",
+    "latin": "trailing",
+    "keep": "trailing"
+  },
+  {
+    "input": "---leading",
+    "before": "leading",
+    "strip": "leading",
+    "latin": "leading",
+    "keep": "leading"
+  },
+  {
+    "input": "mixed 123 Numbers",
+    "before": "mixed-123-numbers",
+    "strip": "mixed-123-numbers",
+    "latin": "mixed-123-numbers",
+    "keep": "mixed-123-numbers"
+  },
+  {
+    "input": "tab\tand\nnewline",
+    "before": "tab-and-newline",
+    "strip": "tab-and-newline",
+    "latin": "tab-and-newline",
+    "keep": "tab-and-newline"
+  },
+  {
+    "input": "Café Crème",
+    "before": "caf-cr-me",
+    "strip": "cafe-creme",
+    "latin": "cafe-creme",
+    "keep": "cafe-creme"
+  },
+  {
+    "input": "Prêt-à-porter",
+    "before": "pr-t-porter",
+    "strip": "pret-a-porter",
+    "latin": "pret-a-porter",
+    "keep": "pret-a-porter"
+  },
+  {
+    "input": "Größe",
+    "before": "gr-e",
+    "strip": "gro-e",
+    "latin": "grosse",
+    "keep": "große"
+  },
+  {
+    "input": "naïve",
+    "before": "na-ve",
+    "strip": "naive",
+    "latin": "naive",
+    "keep": "naive"
+  },
+  {
+    "input": "señor Muñoz",
+    "before": "se-or-mu-oz",
+    "strip": "senor-munoz",
+    "latin": "senor-munoz",
+    "keep": "senor-munoz"
+  },
+  {
+    "input": "Zürich",
+    "before": "z-rich",
+    "strip": "zurich",
+    "latin": "zurich",
+    "keep": "zurich"
+  },
+  {
+    "input": "crème brûlée",
+    "before": "cr-me-br-l-e",
+    "strip": "creme-brulee",
+    "latin": "creme-brulee",
+    "keep": "creme-brulee"
+  },
+  {
+    "input": "Åre ski resort",
+    "before": "re-ski-resort",
+    "strip": "are-ski-resort",
+    "latin": "are-ski-resort",
+    "keep": "are-ski-resort"
+  },
+  {
+    "input": "École élémentaire",
+    "before": "cole-l-mentaire",
+    "strip": "ecole-elementaire",
+    "latin": "ecole-elementaire",
+    "keep": "ecole-elementaire"
+  },
+  {
+    "input": "Æon Flux",
+    "before": "on-flux",
+    "strip": "on-flux",
+    "latin": "aeon-flux",
+    "keep": "æon-flux"
+  },
+  {
+    "input": "Łódź",
+    "before": "d",
+    "strip": "odz",
+    "latin": "lodz",
+    "keep": "łodz"
+  },
+  {
+    "input": "کیف چرم دست‌دوز",
+    "before": "",
+    "strip": "",
+    "latin": "khyf-chrm-dstdwz",
+    "keep": "کیف-چرم-دست-دوز"
+  },
+  {
+    "input": "قهوه ترک",
+    "before": "",
+    "strip": "",
+    "latin": "qhwh-trkh",
+    "keep": "قهوه-ترک"
+  },
+  {
+    "input": "中文标题",
+    "before": "",
+    "strip": "",
+    "latin": "zhong-wen-biao-ti",
+    "keep": "中文标题"
+  },
+  {
+    "input": "Русский заголовок",
+    "before": "",
+    "strip": "",
+    "latin": "russkii-zagolovok",
+    "keep": "русский-заголовок"
+  },
+  {
+    "input": "Ελληνικά",
+    "before": "",
+    "strip": "",
+    "latin": "ellinika",
+    "keep": "ελληνικά"
+  },
+  {
+    "input": "हिन्दी शीर्षक",
+    "before": "",
+    "strip": "",
+    "latin": "hnd-shrssk",
+    "keep": "हिन्दी-शीर्षक"
+  },
+  {
+    "input": "עברית",
+    "before": "",
+    "strip": "",
+    "latin": "bryt",
+    "keep": "עברית"
+  },
+  {
+    "input": "Größe 44 — کیف",
+    "before": "gr-e-44",
+    "strip": "gro-e-44",
+    "latin": "grosse-44-khyf",
+    "keep": "große-44-کیف"
+  },
+  {
+    "input": "AC9 hostile ‮txet‬ mixed كلمة",
+    "before": "ac9-hostile-txet-mixed",
+    "strip": "ac9-hostile-txet-mixed",
+    "latin": "ac9-hostile-txet-mixed-klm",
+    "keep": "ac9-hostile-txet-mixed-کلمة"
+  },
+  {
+    "input": "آب",
+    "before": "",
+    "strip": "",
+    "latin": "b",
+    "keep": "آب"
+  },
+  {
+    "input": "مسئول",
+    "before": "",
+    "strip": "",
+    "latin": "msywl",
+    "keep": "مسئول"
+  },
+  {
+    "input": "تأمین",
+    "before": "",
+    "strip": "",
+    "latin": "tmyn",
+    "keep": "تأمین"
+  },
+  {
+    "input": "رأی",
+    "before": "",
+    "strip": "",
+    "latin": "ry",
+    "keep": "رأی"
+  },
+  {
+    "input": "مآخذ",
+    "before": "",
+    "strip": "",
+    "latin": "mkhdh",
+    "keep": "مآخذ"
+  },
+  {
+    "input": "خانه‌ها",
+    "before": "",
+    "strip": "",
+    "latin": "khnhh",
+    "keep": "خانه-ها"
+  },
+  {
+    "input": "می‌رود",
+    "before": "",
+    "strip": "",
+    "latin": "myrwd",
+    "keep": "می-رود"
+  },
+  {
+    "input": "كتاب",
+    "before": "",
+    "strip": "",
+    "latin": "ktb",
+    "keep": "کتاب"
+  },
+  {
+    "input": "علي",
+    "before": "",
+    "strip": "",
+    "latin": "aaly",
+    "keep": "علی"
+  },
+  {
+    "input": "موسى",
+    "before": "",
+    "strip": "",
+    "latin": "mws",
+    "keep": "موسی"
+  },
+  {
+    "input": "۱۲۳",
+    "before": "",
+    "strip": "",
+    "latin": "123",
+    "keep": "123"
+  },
+  {
+    "input": "١٢٣",
+    "before": "",
+    "strip": "",
+    "latin": "123",
+    "keep": "123"
+  },
+  {
+    "input": "فصل ۲",
+    "before": "",
+    "strip": "",
+    "latin": "fsl-2",
+    "keep": "فصل-2"
+  },
+  {
+    "input": "مقالهـــای",
+    "before": "",
+    "strip": "",
+    "latin": "mqlhy",
+    "keep": "مقالهای"
+  },
+  {
+    "input": "مُدرسة",
+    "before": "",
+    "strip": "",
+    "latin": "mdrs",
+    "keep": "مدرسة"
+  },
+  {
+    "input": "تهران",
+    "before": "",
+    "strip": "",
+    "latin": "thrn",
+    "keep": "تهران"
+  },
+  {
+    "input": "گوشی هوشمند گلکسی",
+    "before": "",
+    "strip": "",
+    "latin": "gwshy-hwshmnd-glkhsy",
+    "keep": "گوشی-هوشمند-گلکسی"
+  }
+]

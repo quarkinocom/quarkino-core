@@ -1,0 +1,24 @@
+meta {
+  name: Detach this entry from its group into a fresh singleton group
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/admin/entries/:id/translations/link
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/entries/{id}/translations/link
+  Tier: authenticated-write · Auth: admin
+}

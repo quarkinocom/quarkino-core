@@ -1,0 +1,24 @@
+meta {
+  name: List a collection's members, in the editor's order
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/collections/:id/items
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/collections/{id}/items
+  Tier: authenticated-read · Auth: admin
+}

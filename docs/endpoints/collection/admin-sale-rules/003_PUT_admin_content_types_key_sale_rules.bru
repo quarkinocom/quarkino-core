@@ -1,0 +1,28 @@
+meta {
+  name: Update a content type's sale rules (partial)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/admin/content-types/:key/sale-rules
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/content-types/{key}/sale-rules
+  Tier: authenticated-write · Auth: admin
+}

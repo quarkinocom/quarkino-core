@@ -1,0 +1,12 @@
+export async function getEntries(request: FastifyRequest, reply: FastifyReply) {
+  const admin = request.adminUser!;
+  const scope = scopedQuery(
+    permissionsForCapabilities(admin.capabilities),
+    "content.*.list",
+    "authorId",
+    Prisma.raw(`"author_id"`),
+    admin.id,
+    admin.organization.id,
+  );
+  return reply.code(200).send(await listEntriesForAdmin(request.query, scope));
+}

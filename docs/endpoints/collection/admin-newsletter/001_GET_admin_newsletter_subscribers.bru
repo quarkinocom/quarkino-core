@@ -1,0 +1,20 @@
+meta {
+  name: List newsletter subscribers (filter by source + consent status)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/newsletter/subscribers
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/newsletter/subscribers
+  Tier: authenticated-read · Auth: admin
+}

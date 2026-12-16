@@ -1,0 +1,25 @@
+meta {
+  name: Unlink one of this account's outside identities
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/admin/users/:id/identities/:provider
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  provider: replace-me-provider
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/users/{id}/identities/{provider}
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/links/not-found",
+  "tier": 4,
+  "p50": 12,
+  "p90": 14,
+  "p95": 16,
+  "p99": 17,
+  "mean": 12.05,
+  "rps": 796.46,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T14:02:03.801Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "over 301 notFoundPath rows; 10 connections; as admin"
+}

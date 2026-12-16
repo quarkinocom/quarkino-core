@@ -1,0 +1,28 @@
+meta {
+  name: Move funds to another of the customer's wallets (transfer or convert)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/me/wallets/:id/transfers
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/wallets/{id}/transfers
+  Tier: authenticated-write · Auth: user
+}

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Quarkino Core — pre-commit (M69 IDEA-69.1, #1157).
+#
+# Runs the neutrality check over what this commit adds, read from the INDEX:
+# a client's name pasted into a commit is caught before it enters history,
+# where no later fix removes it. The gate and CI still run the whole tree; this
+# only moves the first failure to the moment it is cheapest.
+#
+# The repository pins Node in `.nvmrc`, and a login shell's default Node may be
+# older, so the hook asks nvm for the pinned one when nvm is installed. bash,
+# not sh: `nvm.sh` does not load under dash.
+# Skip it deliberately with `git commit --no-verify`.
+if [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ] && [ -f .nvmrc ]; then
+  . "${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null 2>&1
+  nvm use --silent >/dev/null 2>&1
+fi
+required="$(cat .nvmrc 2>/dev/null || echo 24)"
+major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+if [ "$major" -lt "${required%%.*}" ]; then
+  echo "pre-commit: the neutrality check needs Node ${required} (.nvmrc); this shell has $(node --version 2>/dev/null || echo none)." >&2
+  echo "pre-commit: run \`nvm use\` and commit again, or skip the check with \`git commit --no-verify\`." >&2
+  exit 1
+fi
+exec npm run --silent neutrality:check -- --staged

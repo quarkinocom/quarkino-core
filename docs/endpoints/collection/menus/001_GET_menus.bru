@@ -1,0 +1,16 @@
+meta {
+  name: Get several menus by slug (e.g. header + footer) in one call
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/menus/
+  body: none
+  auth: none
+}
+
+docs {
+  GET /menus/
+  Tier: public-unauthenticated · Auth: public
+}

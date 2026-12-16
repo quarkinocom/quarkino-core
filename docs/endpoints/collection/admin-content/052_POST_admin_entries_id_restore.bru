@@ -1,0 +1,28 @@
+meta {
+  name: Restore a soft-deleted entry, as a draft
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{baseUrl}}/admin/entries/:id/restore
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/entries/{id}/restore
+  Tier: authenticated-write · Auth: admin
+}

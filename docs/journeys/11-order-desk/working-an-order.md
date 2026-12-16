@@ -1,0 +1,141 @@
+# Working an order
+
+Finding one order among many, reading it, moving it to its next state, and writing down who took the goods. This is the daily work of whoever packs, ships and answers "where is it".
+
+## Who, and what must be true first
+
+- **List**: `orders.list`. **One order**: `orders.view`. **Move**: `orders.edit` at the door, then the move's own capability (`orders:manage` on the seeded graph). **Handover**: `orders.process`.
+- Switch `checkout`. The moves come from [the workflow](order-workflow.md).
+- Moving many orders at once is another door (`orders/advance`), told in [03-governance](../03-governance/README.md). It sends no mail to customers.
+
+## The map
+
+```mermaid
+flowchart TD
+  A["Order list"] --> B["One order"]
+  B --> C{"Move to a state"}
+  C -->|"no such move"| X["409 order.invalid_status_transition, names the allowed ones"]
+  C -->|"not by hand"| Y["403 order.transition_not_manual"]
+  C -->|"guard says no"| Z["422 with the guard's reason"]
+  C -->|"cancel"| D["422 order.cancel_must_confirm: dead end"]
+  C -->|"moved"| E["State, effects, event, mail"]
+  B --> H["Record the handover"]
+  H --> I["Who, when and by whom; the state stays"]
+```
+
+## Journeys
+
+### J1. An operator finds the order a customer is asking about
+
+**Where they are.** "Orders". The newest first, drafts among them.
+
+1. `GET /admin/orders/?q=…` searches the order number, the email, the tracking code and the invoice number. Not the customer's name, not the phone, not a product.
+2. They narrow by `status` (a state key), by created, paid or updated date, and sort by created, total, number or paid date.
+3. The page shows one row per order: number, state, payment, total, date.
+4. They click: `GET /admin/orders/{id}` → the order with its lines, addresses, events, totals and, for staff only, `handedOverTo`, `handedOverByUserId` and `refundSupported`.
+
+**Result.** The order is on the screen. Nothing changed.
+
+**If, and else.**
+
+| What is different                                                                                                                        | Answer                           | What the person sees                        | What next                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------- |
+| Nobody ordered yet                                                                                                                       | 200, empty, `total` 0            | An empty list with "write one" for who may  | [Starting a draft](starting-a-draft.md)                                          |
+| The customer gives a name only                                                                                                           | 200, empty                       | "Nothing found"                             | Find the person first ([02-people](../02-people/README.md)), then the email here |
+| An unknown sort or a wrong date                                                                                                          | 400                              | —                                           | Use the offered ones                                                             |
+| A state was removed from the graph since the filter was saved                                                                            | 200, empty                       | Nothing                                     | Clear the filter                                                                 |
+| `createdBy` (the operator who wrote it) or `ownerId` (the **customer** who bought) names anybody but oneself, without `supervision.list` | 403 `authz.supervision_required` | Refused                                     | Search by the customer's email                                                   |
+| Order of another organisation, or wrong id                                                                                               | 404 `order.not_found`            | —                                           | —                                                                                |
+| The number begins with `DRAFT-`                                                                                                          | 200                              | A draft in the list, with a long number     | The draft page, not this one                                                     |
+| Session ended while typing                                                                                                               | 401                              | Sign in; the query stays in the address bar | —                                                                                |
+
+**What else changes.** Nothing; reading is not audited.
+
+**Order and time.** Two pages read a moment apart may repeat or skip a row when an order arrives in between. **Can it be taken back.** —
+
+### J2. The packer sends a paid order out
+
+**Where they are.** One paid order, the parcel is ready.
+
+1. "Hand to courier" → `PATCH /admin/orders/{id}/status` `{status: "handed_to_courier", trackingCode, estimatedDeliveryAt, note}` → 200 with the order.
+2. The move snapshots the tracking data, writes one event with the operator's id and the note, and the customer gets `order.handed_to_courier` with the code.
+3. Later: `shipped`, `out_for_delivery`, `delivered`, the same call. `delivered` is the end and credits cash-back to the customer's wallet, where that is configured ([13-money](../13-money/README.md)).
+4. The list of buttons: the order itself does **not** say which moves are possible. The page works them out from the workflow read, the order's state and the operator's own capabilities; an owner's custom move appears by itself if the page does so.
+
+**Result.** The state, the tracking fields, an event, an audit row `OrderStatusChange`.
+
+**If, and else.**
+
+| What is different                              | Answer                                                                           | What the person sees                               | What next                                                              |
+| ---------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
+| Jump over a state, `paid` → `delivered`        | 409 `order.invalid_status_transition` with `allowed`                             | The allowed ones by name                           | One step at a time                                                     |
+| "Mark as paid"                                 | 403 `order.transition_not_manual`                                                | That button must not exist                         | [Record the payment](taking-the-money.md)                              |
+| Operator lacks the move's capability           | 403 `order.transition_capability_required`                                       | —                                                  | Somebody else                                                          |
+| The state is no longer in the graph            | 409 `order.state_retired`                                                        | The order is readable and cannot move              | **Dead end** here; the owner restores the state                        |
+| A colleague moved it a second earlier          | 409 `order.state_moved`                                                          | "It has moved, look again"                         | Re-read                                                                |
+| Second click                                   | 409 `order.invalid_status_transition`                                            | The first worked                                   | Treat as success after reading                                         |
+| Network lost after the call                    | Nothing heard                                                                    | —                                                  | Read the order before trying again; a retry gives 409, no second mail  |
+| **Cancel** an order, unpaid or paid            | 422 `order.cancel_must_confirm`, always                                          | "Must be confirmed", and no field to confirm with  | **Dead end** on the seeded graph. Only the customer, or the 48 h sweep |
+| Refund by choosing `refunded`                  | The same as [refunds](refunds.md)                                                | —                                                  | —                                                                      |
+| `refunded` when only recorded cash arrived     | 422 `order.only_paid_refundable`                                                 | —                                                  | [Refunds J1](refunds.md)                                               |
+| `cancelled` as the move for a dispatched order | 409, no such move                                                                | —                                                  | Returns are in 12-buying                                               |
+| A date that is not a date                      | 400 from the schema; 409 `order.invalid_eta` if it passes it                     | —                                                  | —                                                                      |
+| Tracking code left out / sent as null          | Unchanged / cleared                                                              | —                                                  | —                                                                      |
+| The order is closed                            | 200: closing does not stop moves (a terminal state has none on the seeded graph) | —                                                  | —                                                                      |
+| An effect of the move fails inside             | 500, nothing written                                                             | —                                                  | Try again; a developer if it repeats                                   |
+| The mail fails after the move                  | **200**                                                                          | The order has moved and the customer knows nothing | Nothing tells anybody; look at the notification log                    |
+
+**What else changes.** Event `commerce.order.stateChanged`; the effect ledger has one row per effect run; mail in the order's locale unless the order was silenced at the desk; the customer's own page and tracker change; reports that count states change.
+
+**Order and time.** Guards are asked, then the gateway (if the move calls it), then the claim on the state. Between the guard and the claim a second move may win; the loser writes nothing. A bulk run and one press on the same order: the same rule.
+
+**Can it be taken back.** Only if the owner drew an edge back. The mail cannot be unsent.
+
+### J3. Two people hand a piece over at the counter and the desk writes it down
+
+**Where they are.** A paid order that goes to a person and not to a courier.
+
+1. "Handed over" → `POST /admin/orders/{id}/handover` with `handedOverTo` and, if it was earlier, `handedOverAt` → 200 with the staff view of the order.
+2. The giver is the operator who is signed in. It cannot be typed.
+3. The time is shown to the customer on their order; **the name is not**.
+
+**Result.** Three facts: who gave, who received, when. The state stays as it was: to finish the order they still press the move to "delivered".
+
+**If, and else.**
+
+| What is different                    | Answer                                             | What the person sees            | What next                              |
+| ------------------------------------ | -------------------------------------------------- | ------------------------------- | -------------------------------------- |
+| Empty recipient / spaces             | 400 / 422 `order_desk.handover_recipient_required` | Field marked                    | —                                      |
+| Time in the future                   | 422 `order_desk.handed_over_at_future`             | —                               | —                                      |
+| Earlier than the back-dating bound   | 422 `order_desk.handed_over_at_too_old`            | "30 days" by default            | The owner may widen it                 |
+| Time not readable                    | 422 `order_desk.handed_over_at_invalid`            | —                               | —                                      |
+| It is a draft                        | 409 `order_desk.handover_not_placed`               | —                               | Finalise first                         |
+| The name was wrong                   | 200, the second overwrites                         | The new name                    | History says it changed, not from what |
+| Order is unpaid, cancelled or closed | **200**                                            | A handover on a cancelled order | See Seen as a product 4                |
+| Two operators at once                | 200 and 200                                        | The second stands               | —                                      |
+
+**What else changes.** Audit row, without the name. A change record that says the recipient "changed", without its value, because it is a third party's name. No mail, no stock.
+
+**Order and time.** May be written before or after the move to delivered. **Can it be taken back.** Corrected, never removed.
+
+## Seen as a product
+
+1. **Found (checked):** no operator can cancel an order. The seeded cancel moves ask `guard.customer_confirmed`, which wants `confirm: true` in the input (src/services/order/workflow/effects.ts:123); the operator's route builds its input without it (src/services/order/order-admin.service.ts:108) and the body has no such field (src/models/order/order.schemas.ts:1056). The bulk run is the same. An unpaid order waits for the sweep; a paid one has to be refunded, which does not return the stock ([refunds](refunds.md)). The owner may remove the guard from the move, and then nobody confirms.
+2. **Found (checked):** the order read names no possible moves, and the customer's payment id is absent, so the page must join the workflow and the capabilities by itself. A list `availableTransitions` with reasons would end a class of wrong buttons.
+3. **Found (checked):** the scenario document of the move says it runs as the system and needs `orders.process`; the code gates `orders.edit` and passes the operator. The document is stale.
+4. Handover accepts cancelled and unpaid orders. Decide whether that is wanted.
+5. The list mixes drafts with orders and has no "everything except drafts". Decide: a default filter.
+6. The search does not know the customer's name or phone, which is what a caller says first.
+7. A 200 after a move says nothing about the mail. A row "customer told: yes / failed" on the order would.
+8. **Found (checked):** the reach asked inside differs from the permission at the door: the move asks `orders.process` and the handover `order_desk.edit` (src/controllers/order/admin-order.controller.ts). Harmless inside one organisation, confusing for an operator with an all-organisations grant on one of them.
+9. The line shows no net and no tax; the order read has the first code only and no delivery slot. The desk's screen cannot answer "which hour".
+10. **Found (checked):** `ownerId` on this list is the customer (src/models/order/order.schemas.ts, `orderListContract`), and the shared rule asks `supervision.list` for anybody but oneself. "Everything this customer bought", the ordinary support question, needs a supervisor.
+
+## Operations told here
+
+| Operation                          | Journey | Scenario document                                                                   |
+| ---------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `GET /admin/orders/`               | J1      | [scenario](../../endpoints/scenarios/admin-orders/GET_admin_orders.md)              |
+| `GET /admin/orders/{id}`           | J1      | [scenario](../../endpoints/scenarios/admin-orders/GET_admin_orders_id.md)           |
+| `PATCH /admin/orders/{id}/status`  | J2      | [scenario](../../endpoints/scenarios/admin-orders/PATCH_admin_orders_id_status.md)  |
+| `POST /admin/orders/{id}/handover` | J3      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_id_handover.md) |

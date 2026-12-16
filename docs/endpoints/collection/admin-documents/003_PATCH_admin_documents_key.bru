@@ -1,0 +1,28 @@
+meta {
+  name: Rename a document, or change whether accepting it is required
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/admin/documents/:key
+  body: json
+  auth: none
+}
+
+params:path {
+  key: terms
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/documents/{key}
+  Tier: authenticated-write · Auth: admin
+}

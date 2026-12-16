@@ -1,0 +1,28 @@
+meta {
+  name: Create a menu item (optionally under a parent)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/admin/menus/:id/items
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/menus/{id}/items
+  Tier: authenticated-write · Auth: admin
+}

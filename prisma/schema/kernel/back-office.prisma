@@ -1,0 +1,324 @@
+/**
+ * A single widget placement on one admin's dashboard (M19). The dashboard is
+ * per-admin customizable (the Quark PanelUserWidget model): each admin picks
+ * widgets from the capability-filtered catalog, orders + sizes them, and
+ * personalizes each. `widgetKey` references a code-owned widget definition (the
+ * self-registering registry), so no FK to a widgets table exists — a widget that
+ * leaves the registry is simply filtered out at read time.
+ */
+model DashboardWidget {
+  id      String @id @default(cuid())
+  adminId String @map("admin_id")
+  admin   User   @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  widgetKey String @map("widget_key")
+  sortOrder Int    @default(0) @map("sort_order")
+  size      String
+
+  // Standard per-admin overrides — apply to every widget regardless of its
+  // configSchema. Null falls back to the widget's default title / no color.
+  title String? // rename override
+  color String? // a safe frontend color token (hex / named), never markup
+
+  // Widget-specific settings, validated against the widget's own configSchema
+  // (e.g. { role: "ADMIN" } for a user-count widget). Null = the widget's defaults.
+  config Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([adminId, widgetKey])
+  @@index([adminId, sortOrder])
+  @@map("dashboard_widgets")
+}
+
+/**
+ * Per-admin personalization of the (capability-derived) sidebar (M21 T21.2).
+ * All three fields hold nav item keys (or, for `order`, a map of group key →
+ * ordered item keys). They only ever hide / reorder / hoist — the capability
+ * filter still runs first at read time, so a stale key can never reveal a
+ * forbidden item.
+ */
+model AdminNavPref {
+  id      String @id @default(cuid())
+  adminId String @unique @map("admin_id")
+  admin   User   @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  pinned Json @default("[]") // string[] of item keys hoisted to a "Pinned" group
+  hidden Json @default("[]") // string[] of item keys the admin hid
+  order  Json @default("{}") @map("item_order") // { [groupKey]: itemKey[] }
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("admin_nav_prefs")
+}
+
+/**
+ * Who a saved view is visible to (M21 T21.4).
+ */
+enum SavedViewScope {
+  PRIVATE // only the owner
+  ROLE // admins who hold a role in common with the owner (#537)
+  ALL // every admin who holds the resource capability
+
+  @@map("saved_view_scope")
+}
+
+/**
+ * A per-admin, per-resource saved filter/sort/column preset for a list screen
+ * (M21 T21.4). `query` is opaque JSON the backend stores and echoes — the
+ * frontend owns its shape. Visibility is gated on read by the resource's own
+ * capability, so a shared view never exposes a screen the viewer can't reach.
+ */
+model SavedView {
+  /// @contract The key a module's rule over a saved list view points at.
+  id String @id @default(cuid())
+
+  /// Who authored it, or NULL once it is the instance's (#689).
+  ///
+  /// Nullable because `scope` already says a `ROLE` or `ALL` view is not one
+  /// person's, and a `Cascade` here said the opposite: a view deliberately
+  /// shared with the whole team vanished the moment whoever happened to create
+  /// it was deleted, with nothing warning and nothing failing. Two decisions
+  /// that were each right alone, disagreeing about the same row.
+  ///
+  /// `SetNull` resolves it in the direction the scope enum already claimed. A
+  /// PRIVATE view still goes with its owner — the erasure path deletes those
+  /// explicitly, because a private view is one person's and may encode filters
+  /// about them.
+  ownerId String? @map("owner_id")
+  owner   User?   @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  resource  String // an admin resource key (see services/admin/admin-resources.ts)
+  name      String
+  query     Json
+  scope     SavedViewScope @default(PRIVATE)
+  isDefault Boolean        @default(false) @map("is_default")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// Rulebooks authoring an audience from this view (M55 T55.4e). The back
+  /// reference exists only because Prisma requires one; nothing reads it.
+  couponRulebookDrafts CouponRulebook[]
+
+  @@unique([ownerId, resource, name])
+  @@index([resource, scope])
+  @@map("saved_views")
+}
+
+// ---------------------------------------------------------------------
+// AuditLog — an append-only trail of privileged admin actions (who did
+// what, to which target, when). `actorId`/`targetId` are soft references
+// (no FK) on purpose: the trail must survive a user's GDPR erasure, and it
+// stores ids only — never PII or secrets — so a scrubbed account leaves the
+// audit intact without leaking personal data.
+// ---------------------------------------------------------------------
+
+/// How much one support visit TOUCHED, and nothing about what (M64 T64.3, D64.3).
+///
+/// Permanent, and it can be because it names nobody: counts, a model tally and
+/// two timestamps. "This visit read 147 records in nine minutes" is a fact
+/// about an OPERATOR's behaviour, and no privacy argument reaches a number.
+///
+/// This is `EntryVisit` / `EntryVisitDaily` applied to a second subject, and
+/// that pair's own declarations make the argument: the evidence that a read
+/// happened is short-lived, and how many reads there were is permanent. Here
+/// the short-lived half is `SupportVisitRead` directly below.
+///
+/// AC 2 — it is what a supervision view SORTS BY. The question this feature
+/// exists for is "did this visit look like support or like browsing", and that
+/// is answered by a number, not by reading a list.
+model SupportVisitStat {
+  /// The visit, as `AuditLog.impersonationVisitId` names it. No relation: a
+  /// visit has no row of its own (M64 T64.2) — it is an id minted with a token.
+  visitId String @id @map("visit_id")
+
+  /// Every row the visit read, of any model at all.
+  recordsRead Int @default(0) @map("records_read")
+
+  /// Of those, the ones whose model `personal-data.ts` classifies as personal.
+  /// The ratio is the signal: a visit that read fifty orders is doing support,
+  /// and one that read fifty CUSTOMERS is doing something else.
+  personalRecordsRead Int @default(0) @map("personal_records_read")
+
+  /// Which models were touched, appended per request. Breadth, where the counts
+  /// are depth — a visit that read one table forty times and one that read
+  /// eight tables five times each look identical in `recordsRead`.
+  ///
+  /// The MODELS rather than a distinct COUNT, and the reason is concurrency: a
+  /// count cannot be merged across two requests without reading the row back
+  /// first, and a read-modify-write on a row two requests are updating loses
+  /// one of them. Appending is atomic; duplicates cost a few bytes on a table
+  /// bounded by the visit's own TTL, and the distinct count is taken when the
+  /// row is read.
+  models String[] @default([])
+
+  /// How many requests the visit made. Duration alone cannot tell a session
+  /// somebody left open from one somebody worked.
+  requestCount Int @default(0) @map("request_count")
+
+  firstAt DateTime @map("first_at")
+  lastAt  DateTime @map("last_at")
+
+  /// The supervision sort (AC 2): the busiest visits first.
+  @@index([recordsRead])
+  @@index([personalRecordsRead])
+  @@map("support_visit_stats")
+}
+
+/// That a support visit READ one record (M64 T64.3, D64.3).
+///
+/// 🔒 The fact of the read and its target. **Never the payload** — a log that
+/// copied the data it protects would be a second breach surface, held longer
+/// and read by a wider group than the record itself.
+///
+/// Written only for models `personal-data.ts` classifies as personal, which is
+/// the whole of the declared set (AC 3, AC 9). The owner named three surfaces —
+/// anything personal, case documents, and order history carrying addresses —
+/// and the last two are already instances of the first: `CaseDocument`, `Case`,
+/// `Order` and `Address` all declare `holds: "personal"`. So the set is ONE
+/// rule, it names a classification rather than a feature, and a model declared
+/// personal by a later milestone is covered the day it declares it.
+///
+/// Purgeable with a floor, against `SupportVisitStat`'s permanence. That
+/// asymmetry IS the design.
+model SupportVisitRead {
+  id String @id @default(cuid())
+
+  /// The visit, as `AuditLog.impersonationVisitId` names it.
+  visitId String @map("visit_id")
+
+  /// Whose ACCOUNT was being visited. Not necessarily whose data every row
+  /// belongs to — a visit in one account can reach a record linked to another —
+  /// but it is the person the visit was about, and it is the link an erasure
+  /// follows. Resolving each record id to a person through its own
+  /// `personal-data.ts` link would put a query on the read path.
+  subjectUserId String? @map("subject_user_id")
+
+  /// The Prisma model read, and the row's id when the read named one.
+  model    String
+  recordId String? @map("record_id")
+
+  /// The route the read happened on, so a reviewer can see what the operator
+  /// was doing rather than only which table answered.
+  route String
+
+  at DateTime @default(now())
+
+  @@index([visitId, at])
+  @@index([subjectUserId])
+  /// The retention sweep's own scan.
+  @@index([at])
+  @@map("support_visit_reads")
+}
+
+model AuditLog {
+  /// The organisation the act happened in (M33 T33.5b). For FILTERING only —
+  /// this table belongs to the INSTANCE, and narrowing a read by the acting
+  /// context would let a tenant filter itself out of the instance's own audit.
+  ///
+  /// 🔴 `SetDefault`, not `Cascade` (#970). Deleting an organisation used to
+  /// delete the record of everything that had ever happened inside it, so the
+  /// deletion could not be investigated afterwards from inside the instance —
+  /// whatever the tenant did, and whatever was done to it, went in the same
+  /// call. The sentence above was already the argument against that: a table
+  /// that belongs to the instance does not leave with a tenant. The rows
+  /// re-point at root, which is the organisation that still exists and the one
+  /// whose operator performed the deletion.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: SetDefault)
+
+  id String @id @default(cuid())
+
+  actorId    String? @map("actor_id") // the admin who performed the action
+  action     String // e.g. "user.deactivate", "setting.update"
+  targetType String  @map("target_type") // e.g. "user", "setting"
+  targetId   String? @map("target_id") // id/key of the affected record
+  metadata   Json? // small, non-sensitive context (ids/flags only)
+
+  /// The operator who was acting AS `actorId` when this happened (M34 T34.1d).
+  ///
+  /// Null for the overwhelming majority of rows, and that null is the flag: a
+  /// row with an impersonator is distinguishable from a genuine act by the same
+  /// account without parsing anything. `actorId` stays the person the request
+  /// resolved as, so a customer's own history reads correctly either way — this
+  /// column adds who is ANSWERABLE, it does not replace who acted.
+  impersonatorId String? @map("impersonator_id")
+
+  /// WHICH support visit this act belongs to (M64 T64.2).
+  ///
+  /// `impersonatorId` plus a timestamp is not a visit. It separates two visits
+  /// an hour apart and it cannot separate two five minutes apart — and "which
+  /// of these two visits to the same customer did this" is the question the
+  /// review exists to answer, so a boundary inferred from time would be wrong
+  /// exactly when somebody is looking closely.
+  ///
+  /// Minted when the visit starts and carried in the token, because the token
+  /// IS the session: there is no row to correlate against, and an id derived
+  /// afterwards could disagree with the session it describes.
+  impersonationVisitId String? @map("impersonation_visit_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@index([action])
+  @@index([targetType])
+  @@index([organizationId])
+  /// Every act a given operator performed while acting as somebody else.
+  @@index([impersonatorId])
+  /// One visit's acts, in order. The read is the whole of T64.2: by visit, and
+  /// by time within it, so the view is a range scan rather than a filter over
+  /// everything an operator ever did.
+  @@index([impersonationVisitId, createdAt])
+  @@map("audit_logs")
+}
+
+// M62b — Instance readiness.
+//
+// The first-run tour is CONTENT (T62.7): its steps are entries of a `tour`
+// content type, so an instance edits, translates and reorders its own
+// onboarding without a frontend deploy. What cannot be content is how far one
+// person has got, and that is the single model below.
+// ---------------------------------------------------------------------
+
+/// One step of the first-run tour that one person has finished (M62b T62.7).
+///
+/// ## Keyed by the step's KEY, never by the entry's id
+///
+/// The shortcut is `entryId`, and it is wrong in a way that shows up exactly
+/// once and then silently: re-authoring the tour — deleting a step and writing
+/// a better one, or re-importing the seed — mints new entry ids, so every
+/// user's progress resets and nobody can tell it happened. An entry id is also
+/// per-LOCALE, so a person who switched language would meet the tour again.
+///
+/// The key is authored on the entry (`step_key`) and shared across a step's
+/// translation sisters, so it survives both. T62.7 AC 6 asks for the contract
+/// to be written down rather than emergent; this is it, and the consequence
+/// follows from it: **a step added to the tour is incomplete for everybody**,
+/// including people who finished the previous version, because there is no row
+/// for a key nobody has seen.
+///
+/// Nothing here is scoped to an organisation. Progress belongs to the PERSON —
+/// the same reasoning `NotificationPreference` gives — and a tour is the
+/// instance's, so a per-organisation copy would be one fact written twice.
+model OnboardingProgress {
+  id String @id @default(cuid())
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// The `step_key` field of the tour entry, not its id. See above.
+  stepKey String @map("step_key")
+
+  completedAt DateTime @default(now()) @map("completed_at")
+
+  /// One row per person per step. Completing a step twice is the same row,
+  /// which is what makes the endpoint idempotent in the database rather than
+  /// in a handler that remembers to check first (AC 2).
+  @@unique([userId, stepKey])
+  @@index([userId])
+  @@map("onboarding_progress")
+}

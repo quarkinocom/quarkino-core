@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/webhooks/{id}/deliveries",
+  "tier": 4,
+  "p50": 12,
+  "p90": 15,
+  "p95": 17,
+  "p99": 19,
+  "mean": 12.62,
+  "rps": 762.3,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "8e6102848",
+  "date": "2026-10-14T20:44:11.360Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 207,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "the default page of twenty, newest first, of the subscription with five thousand deliveries, in a table of eleven thousand (`perf:seed --back-office`); over 10980 webhookDelivery rows; 10 connections; as admin"
+}

@@ -1,0 +1,76 @@
+import { countPendingDocuments } from "../../../repositories/case/case-document.repository.js";
+import { listRecentCases } from "../../../repositories/case/case.repository.js";
+import { countOpenCasesForBadge } from "../../case/case-admin.service.js";
+import { defineDashboardWidget } from "./define.js";
+import type { DashboardWidgetDefinition } from "./types.js";
+
+const RECENT_LIMIT = 8;
+
+/**
+ * Case-engine widgets (M22 T22.6). All require `cases:manage`, so an admin
+ * without the capability never sees them (catalog filter) nor can resolve them
+ * (compose skip) — the same three-point enforcement every widget uses.
+ */
+export const casesWidgets: DashboardWidgetDefinition[] = [
+  defineDashboardWidget({
+    key: "cases.open",
+    title: "Open cases",
+    description: "Submitted cases not yet in a terminal status — the officer queue.",
+    icon: "folder-open",
+    category: "cases",
+    capability: "cases:manage",
+    feature: "cases",
+    kind: "stat",
+    sizes: ["S", "M"],
+    configurable: false,
+    cacheTtlSeconds: 60,
+    resolve: async ({ admin }) => ({
+      kind: "stat",
+      value: await countOpenCasesForBadge(admin.organizationId),
+    }),
+  }),
+
+  defineDashboardWidget({
+    key: "cases.pending_docs",
+    title: "Documents to review",
+    description: "Uploaded case documents awaiting approve / reject.",
+    icon: "file-check",
+    category: "cases",
+    capability: "cases:manage",
+    feature: "cases",
+    kind: "stat",
+    sizes: ["S", "M"],
+    configurable: false,
+    cacheTtlSeconds: 60,
+    resolve: async ({ admin }) => ({
+      kind: "stat",
+      value: await countPendingDocuments(admin.organizationId),
+    }),
+  }),
+
+  defineDashboardWidget({
+    key: "cases.recent",
+    title: "Recent cases",
+    description: "The most recently opened cases, with tracking code and status.",
+    icon: "list",
+    category: "cases",
+    capability: "cases:manage",
+    feature: "cases",
+    kind: "list",
+    sizes: ["M", "L"],
+    configurable: false,
+    cacheTtlSeconds: 60,
+    resolve: async ({ admin }) => {
+      const rows = await listRecentCases(RECENT_LIMIT, admin.organizationId);
+      return {
+        kind: "list",
+        items: rows.map((r) => ({
+          trackingCode: r.trackingCode,
+          status: r.status,
+          owner: r.user.email,
+          createdAt: r.createdAt.toISOString(),
+        })),
+      };
+    },
+  }),
+];

@@ -1,0 +1,81 @@
+import { prisma } from "../../database/prisma.js";
+
+/**
+ * Persistence for a user's TOTP 2FA state + single-use recovery codes (M20).
+ * Secrets arrive already encrypted (secret-box blobs) and recovery codes already
+ * hashed — this layer never sees plaintext. All operations are user-scoped.
+ */
+
+/** Stash a not-yet-verified enrolment secret (setup, before enable). */
+export function setPendingSecret(userId: string, encryptedSecret: string): Promise<unknown> {
+  return prisma.user.update({
+    where: { id: userId },
+    data: { twoFactorPendingSecret: encryptedSecret },
+  });
+}
+
+/** Promote the pending secret to active, enabling 2FA and seeding the replay step. */
+export function enableTwoFactor(
+  userId: string,
+  encryptedSecret: string,
+  lastStep: number,
+): Promise<unknown> {
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      twoFactorSecret: encryptedSecret,
+      twoFactorPendingSecret: null,
+      twoFactorEnabledAt: new Date(),
+      twoFactorLastStep: lastStep,
+    },
+  });
+}
+
+/** Advance the replay guard after a successful TOTP verification. */
+export function bumpLastStep(userId: string, step: number): Promise<unknown> {
+  return prisma.user.update({ where: { id: userId }, data: { twoFactorLastStep: step } });
+}
+
+/** Fully disable 2FA — clears the secret, pending, step, and every recovery code. */
+export function clearTwoFactor(userId: string): Promise<unknown> {
+  return prisma.$transaction([
+    prisma.recoveryCode.deleteMany({ where: { userId } }),
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        twoFactorSecret: null,
+        twoFactorPendingSecret: null,
+        twoFactorEnabledAt: null,
+        twoFactorLastStep: null,
+      },
+    }),
+  ]);
+}
+
+/** Replace the user's recovery-code set atomically (enable / regenerate). */
+export function replaceRecoveryCodes(userId: string, codeHashes: string[]): Promise<unknown> {
+  return prisma.$transaction([
+    prisma.recoveryCode.deleteMany({ where: { userId } }),
+    prisma.recoveryCode.createMany({
+      data: codeHashes.map((codeHash) => ({ userId, codeHash })),
+    }),
+  ]);
+}
+
+/** How many unused recovery codes remain for the user. */
+export function countActiveRecoveryCodes(userId: string): Promise<number> {
+  return prisma.recoveryCode.count({ where: { userId, usedAt: null } });
+}
+
+/**
+ * Atomically consume a recovery code — the single-use guarantee. Returns true
+ * only for the ONE caller that flips `usedAt` from null (a concurrent replay
+ * yields a single success; every later attempt returns false).
+ */
+export async function consumeRecoveryCode(userId: string, codeHash: string): Promise<boolean> {
+  const res = await prisma.recoveryCode.updateMany({
+    where: { userId, codeHash, usedAt: null },
+    data: { usedAt: new Date() },
+  });
+  return res.count === 1;
+}

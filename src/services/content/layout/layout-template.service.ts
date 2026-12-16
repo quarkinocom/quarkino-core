@@ -1,0 +1,358 @@
+import { findContentTypeById } from "../../../repositories/content/content-type.repository.js";
+import { findAssetKinds } from "../../../repositories/media/asset.repository.js";
+import { findEntryTypeKeys } from "../../../repositories/content/entry.repository.js";
+import {
+  createTemplate,
+  findTemplateById,
+  listTemplates,
+  softDeleteTemplate,
+  templateKeyTaken,
+  updateTemplateScalars,
+  type TemplateRowInput,
+  type TemplateWithStructure,
+} from "../../../repositories/content/layout-template.repository.js";
+import {
+  addRow,
+  listLayoutByEntry,
+} from "../../../repositories/content/entry-layout.repository.js";
+import { addBlock } from "../../../repositories/content/entry-block.repository.js";
+import { prisma } from "../../../database/prisma.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
+import { ROOT_ORGANIZATION_ID } from "../../organization/constants.js";
+import { validateContentData } from "../field-validation.js";
+import { resolveFields } from "../entry-mappers.js";
+import { bustContentPagesForEntry } from "../content-page.service.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../../../utils/app-error.js";
+import type { ListQueryInput } from "../../../utils/list-query.js";
+import type { Prisma } from "../../../generated/prisma/client.js";
+import { requireLayoutEnabledEntry } from "./layout-admin.service.js";
+import type { AdminAccess } from "../../authz/admin-access.js";
+import { isRowShape, widthsOf } from "./row-shapes.js";
+import { listDateContext } from "../../settings/report-settings.js";
+
+/**
+ * Layout templates (M46 T46.2a, T46.2b).
+ *
+ * ## Applying is a ONE-TIME COPY, and that is the whole contract
+ *
+ * A live-linked template is the superficially better design — edit it once and
+ * every page updates — and it means an edit to a template silently restructures
+ * published pages, including ones nobody has looked at in a year. `applyToEntry`
+ * therefore reads the template and WRITES new rows; nothing links the result
+ * back. AC2's assertion (edit the template, the page is unchanged) is the one a
+ * live-linked implementation would fail, which is why it is worth stating twice.
+ *
+ * ## Applying over an existing composition is refused unless the caller says which
+ *
+ * D46.2. Both append and replace are defensible, which is exactly why neither
+ * may be the silent one. Without `mode`, a page that already has blocks is
+ * refused with a keyed error naming how many are in the way — the same shape
+ * M36 settled for deleting an attached asset, because it is the same question.
+ */
+
+/** How many rows a template may hold, matching the composition's own cap. */
+const MAX_TEMPLATE_ROWS = 50;
+
+export interface AppliedTemplate {
+  rowsCreated: number;
+  blocksCreated: number;
+  /** What actually happened to what was already there — stated, never inferred. */
+  mode: "empty" | "append" | "replace";
+  replacedRows: number;
+  replacedBlocks: number;
+}
+
+export async function getTemplate(id: string): Promise<TemplateWithStructure> {
+  const template = await findTemplateById(id);
+  if (!template) throw new NotFoundError({ messageKey: "layout.template_not_found" });
+  return template;
+}
+
+export async function listLayoutTemplates(query: ListQueryInput, contentTypeId?: string) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  return listTemplates(query, contentTypeId, dateContext);
+}
+
+export interface TemplateRowSpec {
+  shape: string;
+  columns?: { blocks?: { blockTypeId: string; data?: Record<string, unknown> }[] }[];
+}
+
+export async function createLayoutTemplate(
+  body: {
+    key: string;
+    name: string;
+    description?: string | null;
+    contentTypeId?: string | null;
+    rows?: TemplateRowSpec[];
+  },
+  opts: { isSeeded?: boolean } = {},
+): Promise<TemplateWithStructure> {
+  await requireApplicableType(body.contentTypeId ?? null);
+  // Taken means taken, soft-deleted rows included: the key is unique in the
+  // DATABASE, so reusing a deleted preset's key would fail on the insert with a
+  // constraint error rather than a message anybody can act on.
+  // 🔴 A `ConflictError`, not a `BadRequestError` (#977). The sibling
+  // `createContentTypeDef` answers 409 for the same failure, and 409 is what a
+  // client retries differently: "that key is taken, suggest another" rather
+  // than "the request is malformed, show the field errors". The pre-check and
+  // its message stay — they are the better half of this, for the reason above.
+  if (await templateKeyTaken(body.key)) {
+    throw new ConflictError({
+      messageKey: "layout.template_key_taken",
+      params: { key: body.key },
+    });
+  }
+  const rows = await resolveRows(body.rows ?? []);
+  return createTemplate(
+    {
+      key: body.key,
+      name: body.name,
+      description: body.description ?? null,
+      contentTypeId: body.contentTypeId ?? null,
+    },
+    rows,
+    opts,
+  );
+}
+
+export async function updateLayoutTemplate(
+  id: string,
+  body: { name?: string; description?: string | null; contentTypeId?: string | null },
+): Promise<TemplateWithStructure> {
+  await getTemplate(id);
+  if (body.contentTypeId !== undefined) await requireApplicableType(body.contentTypeId);
+  return updateTemplateScalars(id, body);
+}
+
+export async function deleteLayoutTemplate(id: string): Promise<void> {
+  await getTemplate(id);
+  await softDeleteTemplate(id);
+}
+
+/**
+ * Capture a page's structure as a template (T46.2b).
+ *
+ * Structure only unless the caller asks otherwise. An editor builds the shape
+ * first and recognises it as reusable second, and at that moment the page is
+ * full of real copy — carrying it by default would put somebody's words into a
+ * reusable artefact, where the next person to apply the template finds them.
+ */
+export async function captureTemplateFromEntry(
+  body: {
+    entryId: string;
+    key: string;
+    name: string;
+    description?: string | null;
+  },
+  access: AdminAccess,
+): Promise<TemplateWithStructure> {
+  const entry = await requireLayoutEnabledEntry(body.entryId, access);
+  const rows = await listLayoutByEntry(body.entryId);
+
+  const specs: TemplateRowSpec[] = rows
+    .filter((row) => row.depth === 0)
+    .map((row) => ({
+      shape: row.shape,
+      columns: row.columns.map((column) => ({
+        blocks: column.blocks.map((block) => ({
+          blockTypeId: block.blockTypeId,
+        })),
+      })),
+    }));
+
+  return createLayoutTemplate({
+    key: body.key,
+    name: body.name,
+    description: body.description ?? null,
+    contentTypeId: entry.contentTypeId,
+    rows: specs,
+  });
+}
+
+/**
+ * Apply a template to an entry, as a one-time copy.
+ *
+ * The `mode` decision (D46.2) happens before anything is written, so a refusal
+ * leaves the page exactly as it was rather than partway through a replace.
+ */
+export async function applyTemplateToEntry(
+  entryId: string,
+  templateId: string,
+  mode: "append" | "replace" | undefined,
+  access: AdminAccess,
+): Promise<AppliedTemplate> {
+  const entry = await requireLayoutEnabledEntry(entryId, access);
+  const template = await getTemplate(templateId);
+
+  if (template.contentTypeId && template.contentTypeId !== entry.contentTypeId) {
+    throw new BadRequestError({
+      messageKey: "layout.template_not_applicable",
+      params: { template: template.key },
+    });
+  }
+
+  const existing = await listLayoutByEntry(entryId);
+  const existingBlocks = existing.reduce(
+    (total, row) => total + row.columns.reduce((n, column) => n + column.blocks.length, 0),
+    0,
+  );
+
+  // Nothing to destroy and nothing to disambiguate (AC10).
+  const effective: AppliedTemplate["mode"] =
+    existing.length === 0 ? "empty" : requireMode(mode, existingBlocks, existing.length);
+
+  let replacedRows = 0;
+  let replacedBlocks = 0;
+  if (effective === "replace") {
+    replacedRows = existing.length;
+    replacedBlocks = existingBlocks;
+    // Audited in the same shape as `media.force_deleted`, because it destroys
+    // authored work and "somebody applied a template" does not say that.
+    await recordAudit({
+      action: AuditAction.LayoutReplaced,
+      targetType: AuditTargetType.Entry,
+      targetId: entryId,
+      metadata: {
+        templateKey: template.key,
+        discardedRows: replacedRows,
+        discardedBlocks: replacedBlocks,
+      },
+    });
+    await prisma.entryRow.deleteMany({ where: { parentEntryId: entryId } });
+  }
+
+  let rowsCreated = 0;
+  let blocksCreated = 0;
+  for (const row of template.rows.filter((r) => r.depth === 0)) {
+    const widths = row.columns.map((column) => column.width);
+    const created = await addRow(entryId, row.shape, widths);
+    rowsCreated += 1;
+    for (const [index, column] of row.columns.entries()) {
+      for (const block of column.blocks) {
+        await addBlock(entryId, {
+          blockTypeId: block.blockTypeId,
+          // The template's default data is COPIED, not referenced. Editing the
+          // resulting block must never reach back to the template.
+          data: block.data ?? {},
+          columnId: created.columns[index]!.id,
+        });
+        blocksCreated += 1;
+      }
+    }
+  }
+
+  await bustContentPagesForEntry(entryId);
+  return { rowsCreated, blocksCreated, mode: effective, replacedRows, replacedBlocks };
+}
+
+// ---------------------------------------------------------------------
+
+/** Absent `mode` over an existing composition is a refusal, not a default (D46.2). */
+function requireMode(
+  mode: "append" | "replace" | undefined,
+  blocks: number,
+  rows: number,
+): "append" | "replace" {
+  if (!mode) {
+    throw new BadRequestError({
+      messageKey: "layout.template_mode_required",
+      params: { blocks, rows },
+    });
+  }
+  return mode;
+}
+
+/** The type a template applies to must exist and must actually have layout on. */
+async function requireApplicableType(contentTypeId: string | null): Promise<void> {
+  if (!contentTypeId) return;
+  const type = await findContentTypeById(contentTypeId);
+  // A type the caller NAMED in the body, so a 422 with the field rather than
+  // the 400 this used to answer (#932, `docs/api-contract-standards.md` §1).
+  // `content.type_not_found` is thrown eleven other times in this tree and
+  // every one of them is a `NotFoundError` on a type the PATH addressed; this
+  // was the only site on the other side of the split, answering a third way.
+  if (!type) {
+    throw new ValidationError(
+      { contentTypeId: "content.type_not_found" },
+      { messageKey: "content.type_not_found" },
+    );
+  }
+}
+
+/**
+ * Turn the written rows into what the repository stores, validating as it goes.
+ *
+ * Default data is validated against its block type HERE, at save. Validating on
+ * apply instead would mean a template that looks fine until the day somebody
+ * uses it, and the person who finds out is not the person who made the mistake.
+ */
+async function resolveRows(rows: readonly TemplateRowSpec[]): Promise<TemplateRowInput[]> {
+  if (rows.length > MAX_TEMPLATE_ROWS) {
+    throw new BadRequestError({
+      messageKey: "layout.too_many_rows",
+      params: { max: MAX_TEMPLATE_ROWS },
+    });
+  }
+
+  const out: TemplateRowInput[] = [];
+  for (const row of rows) {
+    if (!isRowShape(row.shape)) {
+      throw new BadRequestError({
+        messageKey: "layout.shape_unknown",
+        params: { shape: row.shape },
+      });
+    }
+    const widths = widthsOf(row.shape)!;
+    if ((row.columns?.length ?? 0) > widths.length) {
+      throw new BadRequestError({
+        messageKey: "layout.row_column_count",
+        params: {
+          rowId: row.shape,
+          shape: row.shape,
+          expected: widths.length,
+          actual: row.columns!.length,
+        },
+      });
+    }
+
+    const columns: TemplateRowInput["columns"] = [];
+    for (const column of row.columns ?? []) {
+      const blocks: TemplateRowInput["columns"][number]["blocks"] = [];
+      for (const block of column.blocks ?? []) {
+        blocks.push({
+          blockTypeId: block.blockTypeId,
+          data:
+            block.data === undefined ? null : await validateDefaults(block.blockTypeId, block.data),
+        });
+      }
+      columns.push({ blocks });
+    }
+    out.push({ shape: row.shape, widths, columns });
+  }
+  return out;
+}
+
+/** Default data, validated against the block type it will be written as. */
+async function validateDefaults(
+  blockTypeId: string,
+  data: Record<string, unknown>,
+): Promise<Prisma.InputJsonValue> {
+  const type = await findContentTypeById(blockTypeId);
+  if (!type || type.kind !== "BLOCK" || !type.isActive) {
+    throw new BadRequestError({ messageKey: "block.type_invalid" });
+  }
+  const { values, errors } = await validateContentData(resolveFields(type), data, {
+    resolveReferenceTypes: findEntryTypeKeys,
+    resolveAssetKinds: (ids: string[]) => findAssetKinds(ids, ROOT_ORGANIZATION_ID),
+  });
+  if (Object.keys(errors).length > 0) {
+    throw new ValidationError(errors, { messageKey: "validation.failed" });
+  }
+  return values as Prisma.InputJsonValue;
+}

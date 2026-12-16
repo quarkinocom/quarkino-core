@@ -1,0 +1,20 @@
+meta {
+  name: The transactions grid — filtered, paginated payment ledger
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/payments/transactions
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/payments/transactions
+  Tier: authenticated-read · Auth: admin
+}

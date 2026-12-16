@@ -1,0 +1,36 @@
+{
+  "title": "A Guide",
+  "slug": "a-guide",
+  "urlEncode": "A-Guide",
+  "locale": "fa",
+  "status": "DRAFT",
+  "data": {
+    "headline": "A Guide",
+    "reference": "REF-1"
+  },
+  "seo": {
+    "metaTitle": "A Guide"
+  },
+  "sortOrder": 0,
+  "visibleToRoleIds": [],
+  "blocks": [
+    {
+      "type": "quote",
+      "sortOrder": 0,
+      "data": {
+        "body": "First"
+      }
+    },
+    {
+      "type": "quote",
+      "sortOrder": 1,
+      "data": {
+        "body": "Second"
+      }
+    }
+  ],
+  "terms": [],
+  "spec": null,
+  "specValues": [],
+  "references": []
+}

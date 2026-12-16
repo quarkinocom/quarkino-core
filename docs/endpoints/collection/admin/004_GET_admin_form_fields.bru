@@ -1,0 +1,20 @@
+meta {
+  name: List field definitions, the form-builder field picker (paginated)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/form-fields/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/form-fields/
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Get the caller's 2FA status
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/me/security/2fa
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/security/2fa
+  Tier: authenticated-read · Auth: user
+}

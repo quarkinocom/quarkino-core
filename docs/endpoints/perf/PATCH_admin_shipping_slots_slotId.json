@@ -1,0 +1,20 @@
+{
+  "id": "PATCH /admin/shipping/slots/{slotId}",
+  "tier": 4,
+  "p50": 17,
+  "p90": 20,
+  "p95": 22,
+  "p99": 24,
+  "mean": 17.34,
+  "rps": 559.63,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "4382fcb2",
+  "date": "2026-09-09T12:23:18.588Z",
+  "seedProfile": "default"
+}

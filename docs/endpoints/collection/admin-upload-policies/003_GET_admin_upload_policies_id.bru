@@ -1,0 +1,24 @@
+meta {
+  name: Get an upload policy, with how many assets were accepted under it
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/upload-policies/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/upload-policies/{id}
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,134 @@
+import { resolveClaimState } from "./claim-workflow.service.js";
+import {
+  listAttachments,
+  listAttachmentsForOwners,
+} from "../../../repositories/media/attachment.repository.js";
+import { CLAIM_EVIDENCE_GROUP, CLAIM_OWNER_TYPE } from "../../media/attachments/groups.js";
+import type { ClaimWithDetail } from "./claim-types.js";
+
+/**
+ * The claim as an API caller sees it (M40 T40.1c).
+ *
+ * A hand-written projection rather than a spread, on the same rule the rest of
+ * this codebase follows: a spread of a Prisma row is how an internal column
+ * reaches a customer. What a customer may see and what an operator may see are
+ * the SAME shape here — a claim has no operator-only field worth hiding, since
+ * the inspector's finding and the rejection reason are both things the customer
+ * is told anyway.
+ */
+export interface ClaimDTO {
+  id: string;
+  claimNumber: string;
+  orderId: string;
+  orderNumber: string;
+  reasonKey: string;
+  reasonName: string;
+  stateKey: string;
+  stateNameKey: string | null;
+  stateName: string;
+  note: string | null;
+  deadlineAt: string | null;
+  raisedAt: string;
+  receivedAt: string | null;
+  resolvedAt: string | null;
+  refundedMinor: number;
+  /**
+   * The evidence cited when this claim was raised (#1022).
+   *
+   * Ids only, in the order they were sent. The assets are private, so there is
+   * no URL to put here and the inspector's screen fetches each through the
+   * access-checked endpoint. Empty for every claim raised before the evidence
+   * was stored — which is the truth about them, not a gap.
+   */
+  evidenceAssetIds: string[];
+  items: {
+    id: string;
+    orderLineId: string;
+    title: string;
+    reference: string | null;
+    requestedQty: number;
+    acceptedQty: number;
+    outcome: string;
+    claimedReason: string | null;
+    inspectedReason: string | null;
+    rejectedReason: string | null;
+    damaged: boolean;
+    condition: string | null;
+    lineGrossMinor: number;
+    decidedAt: string | null;
+  }[];
+}
+
+const iso = (value: Date | null): string | null => (value ? value.toISOString() : null);
+
+export async function toClaimDTO(
+  claim: ClaimWithDetail,
+  /**
+   * This claim's evidence ids, when a caller has already read them in bulk.
+   * Omitted for a single claim, which reads its own.
+   */
+  evidenceAssetIds?: string[],
+): Promise<ClaimDTO> {
+  const state = await resolveClaimState(claim.stateKey);
+  const evidence =
+    evidenceAssetIds ??
+    (
+      await listAttachments(
+        { ownerType: CLAIM_OWNER_TYPE, ownerId: claim.id },
+        CLAIM_EVIDENCE_GROUP,
+      )
+    ).map((row) => row.assetId);
+  return {
+    id: claim.id,
+    claimNumber: claim.claimNumber,
+    orderId: claim.orderId,
+    orderNumber: claim.order.orderNumber,
+    reasonKey: claim.reasonKey,
+    reasonName: claim.reason.name,
+    stateKey: claim.stateKey,
+    // The KEY as well as the name, so a storefront localises the state itself
+    // rather than printing whatever the back office typed.
+    stateNameKey: state?.nameKey ?? null,
+    stateName: state?.name ?? claim.stateKey,
+    note: claim.note,
+    deadlineAt: iso(claim.deadlineAt),
+    raisedAt: claim.raisedAt.toISOString(),
+    receivedAt: iso(claim.receivedAt),
+    resolvedAt: iso(claim.resolvedAt),
+    refundedMinor: claim.refundedMinor,
+    evidenceAssetIds: evidence,
+    items: claim.items.map((item) => ({
+      id: item.id,
+      orderLineId: item.orderLineId,
+      // From the order line's frozen snapshot, so a catalogue rename does not
+      // rewrite what a customer sees they returned.
+      title: item.orderLine.title,
+      reference: item.orderLine.reference,
+      requestedQty: item.requestedQty,
+      acceptedQty: item.acceptedQty,
+      outcome: item.outcome,
+      claimedReason: item.claimedReason,
+      inspectedReason: item.inspectedReason,
+      rejectedReason: item.rejectedReason,
+      damaged: item.damaged,
+      condition: item.condition,
+      lineGrossMinor: item.lineGrossMinor,
+      decidedAt: iso(item.decidedAt),
+    })),
+  };
+}
+
+export async function toClaimDTOs(claims: ClaimWithDetail[]): Promise<ClaimDTO[]> {
+  // One read for the whole page rather than one per claim: a list of returns is
+  // exactly where an N+1 hides, because every row looks cheap on its own.
+  const rows = await listAttachmentsForOwners(
+    CLAIM_OWNER_TYPE,
+    claims.map((claim) => claim.id),
+    CLAIM_EVIDENCE_GROUP,
+  );
+  const byClaim = new Map<string, string[]>();
+  for (const row of rows) {
+    byClaim.set(row.ownerId, [...(byClaim.get(row.ownerId) ?? []), row.assetId]);
+  }
+  return Promise.all(claims.map((claim) => toClaimDTO(claim, byClaim.get(claim.id) ?? [])));
+}

@@ -1,0 +1,20 @@
+meta {
+  name: List shipping carriers (paginated) + registered providers
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/shipping/carriers
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/shipping/carriers
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,20 @@
+meta {
+  name: My saved searches
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/me/saved-searches/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/saved-searches/
+  Tier: authenticated-read · Auth: user
+}

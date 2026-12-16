@@ -1,0 +1,160 @@
+# Order workflow
+
+The graph that every order moves along: the states, the allowed moves, and what each move does (take stock, send mail, refund). It is data, so an owner can add "at the workshop" between "paid" and "handed to courier" without a developer, and it is guarded, because one wrong edge can strand every order of the shop.
+
+## Who, and what must be true first
+
+- **Reading**: `order_workflow.view`. **Changing**: `order_workflow.config`, part of `settings:manage`.
+- Switch `checkout`. One graph for the whole instance, not one per organisation, though every organisation's orders walk it.
+- A graph exists from the first boot: the nine seeded states of the [README](README.md).
+- The API process that made the change sees it at once; every other process, the worker included, within 30 seconds [src/services/order/workflow/workflow.service.ts].
+
+## The map
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  [*] --> pending_payment : shop checkout
+  draft --> pending_payment : finalise_draft
+  draft --> cancelled : abandon_draft
+  pending_payment --> paid : settle_payment (never by hand)
+  pending_payment --> cancelled : cancel_unpaid (48 h)
+  paid --> handed_to_courier : hand_to_courier
+  paid --> cancelled : cancel_paid (refunds first)
+  paid --> refunded : refund
+  handed_to_courier --> shipped
+  shipped --> out_for_delivery
+  out_for_delivery --> delivered
+  delivered --> [*]
+  refunded --> [*]
+```
+
+## Journeys
+
+### J1. The owner looks at what an order can do
+
+**Where they are.** "Settings, order workflow". Empty until the read returns.
+
+1. `GET /admin/order-workflow/` → `version`, every state with its flags and in how many places it is the start or the end, every move with its guards and its three lists of effects, the **registry** of effects with their descriptions, and `problems`, a list of what is wrong with the graph as stored.
+2. The screen draws the graph, names seeded states in the viewer's language through `nameKey`, and custom ones with the typed `name`.
+3. The registry fills the pickers of the move editor: four kinds, guard, pre, effect, post. A guard reads and may refuse. A pre effect talks to the outside (the gateway) before anything is written. An effect runs in the same transaction as the move. A post effect runs afterwards.
+
+**Result.** Nothing changed.
+
+**If, and else.**
+
+| What is different                               | Answer                    | What the person sees                                         | What next                                                     |
+| ----------------------------------------------- | ------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| Only `order_workflow.view`                      | 200                       | The graph, with no editing                                   | Ask for `settings:manage`                                     |
+| No permission                                   | 403                       | The screen should not be in the menu                         | —                                                             |
+| `problems` is not empty                         | 200                       | A banner; the orders keep moving on the old edges            | Fix the edge named                                            |
+| A stored effect belongs to a module that is off | The server does not start | No panel at all [src/services/order/workflow/stored-keys.ts] | **Dead end** in the panel: turn the module on from the server |
+| Session ended                                   | 401                       | Sign in again                                                | Nothing was typed, nothing is lost                            |
+
+**What else changes.** Nothing. **Order and time.** The screen may be up to 30 seconds old if another process answered. **Can it be taken back.** Nothing to take back.
+
+### J2. The owner adds "at the workshop" between paid and the courier
+
+**Where they are.** The workflow page, "New state".
+
+1. They type a key, a name, choose a category, a colour and flags. `PUT /admin/order-workflow/states` with the whole state → 200 with the new graph. **It replaces, it does not merge**: a flag left out of the body goes back to its default (`customerVisible` and, on a move, `allowAdmin` default to true). The form must send every field it was given.
+2. The new state hangs in the air. That is allowed, so that the next step is possible.
+3. `PUT /admin/order-workflow/transitions`, key `to_workshop`, from `paid` to `at_workshop`, with a label and the notification wanted: `post.notify:order.handed_to_courier` style references name an event after the colon. → 200.
+4. A second move from `at_workshop` to `handed_to_courier`.
+5. They keep or delete the old direct move ([J4](#j4-the-owner-removes-a-move-or-a-state)).
+
+**Result.** Within 30 seconds an order in `paid` may be moved to "at the workshop", and the list can be filtered by it. Orders already past it are not touched.
+
+**If, and else.**
+
+| What is different                                                    | Answer                                                                | What the person sees                                                | What next                                                |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------- |
+| Key with capitals or spaces                                          | 400 from the schema, or 422 `order_workflow.invalid_key`              | The field is marked                                                 | Retype                                                   |
+| Unknown category                                                     | 400, or 422 `order_workflow.invalid_category`                         | —                                                                   | Pick from the list                                       |
+| The move names a state that is not there                             | 404 `order_workflow.state_not_found`                                  | —                                                                   | Make the state first                                     |
+| An effect nobody registered                                          | 422 `order_workflow.unknown_effect`, naming it                        | —                                                                   | Pick from the registry                                   |
+| An effect in the wrong list (a pre effect under effects)             | 422 `order_workflow.effect_wrong_kind`, naming the list it belongs in | —                                                                   | Move it                                                  |
+| A capability that does not exist                                     | 422 `order_workflow.unknown_capability`                               | —                                                                   | —                                                        |
+| Second move between the same two states                              | 409 `order_workflow.duplicate_edge`                                   | —                                                                   | Edit the first; one pair of states has one move          |
+| A state of category refunded without `pre.refund_payment` on its way | 422 `order_workflow.unbacked_meaning`                                 | "Refunded" would be a lie                                           | Add the effect                                           |
+| A move from unpaid to paid without `effect.mark_paid`                | 422 `order_workflow.unbacked_meaning`                                 | —                                                                   | Add it                                                   |
+| `post.notify:` with a misspelt event                                 | **200**                                                               | Nothing. The next start of the server refuses, naming the event     | Correct it before any restart, see "Seen as a product" 1 |
+| Two owners at once                                                   | 200 and 200                                                           | The second save wins, whole; the version in the read is not checked | Read again after saving                                  |
+| Second click                                                         | 200, the same state                                                   | One state                                                           | —                                                        |
+
+**What else changes.** Audit `OrderWorkflowChange` with the key only, not what it was before. The version counter. No mail and no domain event of its own.
+
+**Order and time.** An order that is being moved while the edge changes finishes on the graph it read. Orders do not migrate.
+
+**Can it be taken back.** Edit again or delete. The audit row does not let you put the old flags back.
+
+### J3. The owner changes how long an unpaid order waits
+
+**Where they are.** The move `cancel_unpaid`, whose timer says 48 hours.
+
+1. They set the minutes to 1 440 and save the whole move: `PUT /admin/order-workflow/transitions`.
+2. The sweep runs every 60 seconds, takes up to 50 orders per timed move, oldest `updatedAt` first, and makes the move as the system with `confirm: true` [src/services/order/workflow/auto-transition.service.ts].
+
+**Result.** Orders untouched for a day are cancelled at the next minute, **including those which were written yesterday under the old promise**.
+
+**If, and else.**
+
+| What is different                         | Answer                                         | What the person sees                         | What next                               |
+| ----------------------------------------- | ---------------------------------------------- | -------------------------------------------- | --------------------------------------- |
+| Timer empty                               | 200                                            | No sweep for that move                       | Orders wait for ever, with their pieces |
+| Somebody edited the order in the meantime | —                                              | The clock starts again: it reads `updatedAt` | —                                       |
+| The customer paid a second before         | The guard refuses, nothing moves               | The order is paid                            | Normal                                  |
+| More than 50 orders that always refuse    | They stay at the head of the queue each minute | Nothing; a debug line in the log             | Seen as a product 2                     |
+| `checkout` is off                         | The sweep is skipped                           | Unpaid orders wait                           | They go at once when it is back         |
+
+**What else changes.** Each cancelled order: pieces, slot, wallet hold and code given back, mail `order.cancelled` to the customer, an event line "Automatic: …".
+
+**Order and time.** Payment and sweep race on the state: the move claims `stateKey`, one wins, the loser gets 409 `order.state_moved`. **Can it be taken back.** The timer, yes; a cancelled order, no.
+
+### J4. The owner removes a move or a state
+
+**Where they are.** The workflow page, with a state nobody needs.
+
+1. `DELETE /admin/order-workflow/transitions/{key}` → 200 with the graph. Orders in the from-state lose that button.
+2. `DELETE /admin/order-workflow/states/{key}` → 200; the moves into and out of it go with it.
+
+**Result.** Gone, at once for this process.
+
+**If, and else.**
+
+| What is different                                     | Answer                                                                          | What the person sees                                                   | What next                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Unknown state, unknown move                           | 404 `order_workflow.state_not_found`, 404 `order_workflow.transition_not_found` | —                                                                      | Read again                                                                     |
+| Any order is **in** the state, finished ones included | 409 `order_workflow.state_in_use` with the number                               | "4 120 orders"                                                         | **Dead end** for a terminal state: orders never leave it. Hide it in the panel |
+| The removal would leave another state out of reach    | 409 `order_workflow.unreachable_state`                                          | —                                                                      | Add a path, then remove                                                        |
+| It was the only initial state, or there would be two  | 409 `order_workflow.no_initial_state` / `multiple_initial_states`               | —                                                                      | Choose another first; setting `isInitial` on one clears the others             |
+| The move `abandon_draft` is removed                   | 200 if the graph stays whole                                                    | Every draft now refuses to be given up: 409 `order.transition_refused` | Put it back, see Seen as a product 3                                           |
+| Second click                                          | 404                                                                             | —                                                                      | Nothing                                                                        |
+
+**What else changes.** Audit. Orders in a state that is later removed by other means answer 409 `order.state_retired` to every move.
+
+**Order and time.** A state check and an order entering it at the same moment: the check counts first, then deletes, and the state on an order is a plain text column, so an order that enters between the two is left in a state that no longer exists (409 `order.state_retired` to every later move) [src/services/order/workflow/workflow-admin.service.ts].
+
+**Can it be taken back.** By making it again with the same key; the moves must be rebuilt by hand.
+
+## Seen as a product
+
+1. **Found (checked):** a move may be saved with `post.notify:` and an event that does not exist, because the save classifies the effect key and not its argument (src/services/order/workflow/workflow-admin.service.ts:319). The next boot refuses to start over it (src/services/order/workflow/stored-keys.ts:70). One typo in the panel takes the instance down at the next deploy.
+2. **Found (checked):** the timed sweep takes the oldest 50 per move and those whose guard refuses stay oldest (src/services/order/workflow/auto-transition.service.ts:40). Fifty such orders starve the rest.
+3. **Found (checked):** deleting the move `abandon_draft` makes every expired draft throw (src/services/order/order-desk.service.ts:497), and the expiry loop has no catch (src/services/order/order-desk.service.ts:522), so the job that also releases expired holds and warns customers fails every five minutes until the move is back. The workflow editor lets it happen.
+4. **Found (checked):** `docs/order-workflow.md` does not describe `draft`, `finalise_draft` and `abandon_draft`.
+5. The audit row has no before and after. For the graph that decides when money moves, that is the first thing a dispute will ask.
+6. No check of the version sent by the editor: last write wins silently. The number is already in the read.
+7. A full replace with permissive defaults (`customerVisible`, `allowAdmin` true) means an API caller who forgets a flag opens something. Decide: refuse an incomplete body.
+8. An orders count per state on the read would let the screen warn before the 409.
+9. One graph for all organisations: a holding company with two shops cannot have two processes. Decide whether that is intended and say so in the screen.
+
+## Operations told here
+
+| Operation                                        | Journey | Scenario document                                                                                 |
+| ------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------- |
+| `GET /admin/order-workflow/`                     | J1      | [scenario](../../endpoints/scenarios/admin-orders/GET_admin_order_workflow.md)                    |
+| `PUT /admin/order-workflow/transitions`          | J2, J3  | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_order_workflow_transitions.md)        |
+| `PUT /admin/order-workflow/states`               | J2      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_order_workflow_states.md)             |
+| `DELETE /admin/order-workflow/transitions/{key}` | J4      | [scenario](../../endpoints/scenarios/admin-orders/DELETE_admin_order_workflow_transitions_key.md) |
+| `DELETE /admin/order-workflow/states/{key}`      | J4      | [scenario](../../endpoints/scenarios/admin-orders/DELETE_admin_order_workflow_states_key.md)      |

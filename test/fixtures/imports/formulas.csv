@@ -1,0 +1,5 @@
+﻿reference,name
+alpha,"=cmd|'/c calc'!A0"
+beta,+1234
+gamma,@SUM(A1)
+delta,-500

@@ -1,0 +1,29 @@
+meta {
+  name: Publish a draft version
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin/documents/:key/versions/:version/publish
+  body: json
+  auth: none
+}
+
+params:path {
+  key: terms
+  version: 1
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/documents/{key}/versions/{version}/publish
+  Tier: authenticated-write · Auth: admin
+}

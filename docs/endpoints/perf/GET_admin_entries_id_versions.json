@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/entries/{id}/versions",
+  "tier": 4,
+  "p50": 17,
+  "p90": 19,
+  "p95": 21,
+  "p99": 22,
+  "mean": 16.77,
+  "rps": 578.82,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "83869e3c",
+  "date": "2026-09-22T13:58:47.529Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "over 50 entryVersion rows; 10 connections; as admin"
+}

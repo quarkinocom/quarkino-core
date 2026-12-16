@@ -1,0 +1,29 @@
+meta {
+  name: Confirm a product top-up with the store's receipt
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/me/wallets/:id/deposits/:depositId/confirm
+  body: json
+  auth: none
+}
+
+params:path {
+  depositId: replace-me-depositId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/wallets/{id}/deposits/{depositId}/confirm
+  Tier: authenticated-write · Auth: user
+}

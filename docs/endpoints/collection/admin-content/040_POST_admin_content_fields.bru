@@ -1,0 +1,24 @@
+meta {
+  name: Create a content field definition
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{baseUrl}}/admin/content-fields/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/content-fields/
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,20 @@
+meta {
+  name: The reasons a return is raised for, with their rules
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/claims/reasons
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/claims/reasons
+  Tier: authenticated-read · Auth: admin
+}

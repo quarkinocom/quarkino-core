@@ -1,0 +1,28 @@
+meta {
+  name: Preview a sale-rule change without saving it
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/admin/content-types/:key/sale-rules/preview
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/content-types/{key}/sale-rules/preview
+  Tier: authenticated-write · Auth: admin
+}

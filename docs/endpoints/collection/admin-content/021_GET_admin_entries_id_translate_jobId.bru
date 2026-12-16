@@ -1,0 +1,25 @@
+meta {
+  name: Read a translation job, with the per-field reasons behind a failure
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/admin/entries/:id/translate/:jobId
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  jobId: replace-me-jobId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/entries/{id}/translate/{jobId}
+  Tier: authenticated-read · Auth: admin
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Vouch for a customer's VAT number
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/admin/tax/customers/:userId/vat-id/confirm
+  body: json
+  auth: none
+}
+
+params:path {
+  userId: replace-me-userId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/tax/customers/{userId}/vat-id/confirm
+  Tier: authenticated-write · Auth: admin
+}

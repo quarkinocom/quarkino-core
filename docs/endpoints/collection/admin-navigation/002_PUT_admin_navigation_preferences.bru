@@ -1,0 +1,24 @@
+meta {
+  name: Save the admin's sidebar preferences (pin / hide / reorder)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/admin/navigation/preferences
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/navigation/preferences
+  Tier: authenticated-write · Auth: admin
+}

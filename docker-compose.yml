@@ -1,0 +1,62 @@
+# Dev only — local Postgres and Redis. In production these run as separate
+# managed services (or separate containers), not part of this compose file.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: quarkino_core
+    # 5435, not 5432, to keep off a PostgreSQL the machine already runs; a
+    # second checkout beside this one (a project's fork) sets DEV_POSTGRES_PORT
+    # in its .env, and DATABASE_URL with it.
+    ports:
+      - "${DEV_POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Durability traded for speed — DEV AND TEST ONLY, never production.
+    #
+    # M30 T30.7 measured why this matters. The test harness gives every worker
+    # its own database, cloned from a template on each run; `DROP DATABASE`
+    # forces a synchronous checkpoint, and with several suites on one instance
+    # one checkpoint was observed doing:
+    #
+    #     write=27.188 s, sync=401.154 s, total=431.496 s; sync files=717710
+    #
+    # 93% of that was fsync. A second worktree's suite could not start at all
+    # while a first one ran. These flags remove the fsync cost, which is the
+    # whole cost.
+    #
+    # The trade: an unclean shutdown (power loss, `docker kill -s SIGKILL`) can
+    # corrupt this instance unrecoverably. Everything here is regenerable with
+    # `prisma migrate deploy && npm run prisma:seed`, which is why it is an acceptable
+    # trade for a dev box and an unacceptable one anywhere else.
+    command: >
+      postgres
+      -c fsync=off
+      -c synchronous_commit=off
+      -c full_page_writes=off
+      -c wal_level=minimal
+      -c max_wal_senders=0
+      -c bgwriter_lru_maxpages=0
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # 6385, not 6379, for the same reason; DEV_REDIS_PORT moves it, and REDIS_URL with it.
+    ports:
+      - "${DEV_REDIS_PORT:-6385}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

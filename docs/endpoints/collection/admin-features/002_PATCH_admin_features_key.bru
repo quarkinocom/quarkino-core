@@ -1,0 +1,28 @@
+meta {
+  name: Enable or disable a feature (config-guarded → 409 on violation)
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/admin/features/:key
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/features/{key}
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,150 @@
+import { defineListContract } from "../../utils/list-query.js";
+import { REPORT_CALENDARS } from "../../services/reports/period.js";
+
+/** JSON schemas for the admin labels API (M37 T37.4a). */
+
+const labelSchema = {
+  type: "object",
+  required: ["id", "key", "name", "applicableOwnerTypes", "sortOrder"],
+  properties: {
+    id: { type: "string" },
+    key: { type: "string" },
+    name: { type: "string" },
+    colour: { type: ["string", "null"] },
+    description: { type: ["string", "null"] },
+    applicableOwnerTypes: { type: "array", items: { type: "string" } },
+    sortOrder: { type: "integer", minimum: 0, maximum: 100000 },
+    parentId: { type: ["string", "null"] },
+    createdAt: { type: "string", format: "date-time" },
+    updatedAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+/**
+ * What the label list can be sorted and bounded by.
+ *
+ * A vocabulary is read in the order the operator arranged it, or alphabetically
+ * when they want to find one — so `sortOrder` and `key`, plus the date, and
+ * nothing else pretending to be useful.
+ */
+export const labelListContract = defineListContract({
+  model: "Label",
+  sortable: { sortOrder: "sortOrder", key: "key", createdAt: "createdAt" },
+  defaultSort: ["sortOrder", "key"],
+  dateRanges: ["createdAt", "updatedAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+  search: ["key", "name"],
+});
+
+export const labelListQuerySchema = {
+  type: "object",
+  properties: {
+    ...labelListContract.queryProperties,
+    page: { type: "integer", minimum: 1, default: 1 },
+    pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const labelListResponseSchema = {
+  type: "object",
+  required: ["labels", "total", "page", "pageSize"],
+  properties: {
+    labels: { type: "array", items: labelSchema },
+    total: { type: "integer" },
+    page: { type: "integer" },
+    pageSize: { type: "integer" },
+  },
+} as const;
+
+export const createLabelBodySchema = {
+  type: "object",
+  required: ["key", "name"],
+  properties: {
+    key: { type: "string", minLength: 1, maxLength: 64 },
+    name: { type: "string", minLength: 1, maxLength: 200 },
+    colour: { type: ["string", "null"], maxLength: 32 },
+    description: { type: ["string", "null"], maxLength: 1000 },
+    applicableOwnerTypes: {
+      type: "array",
+      items: { type: "string", maxLength: 64 },
+      maxItems: 30,
+    },
+    sortOrder: { type: "integer", minimum: 0, maximum: 100000 },
+    parentId: { type: ["string", "null"], maxLength: 200 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const labelResponseSchema = labelSchema;
+
+export const labelIdParamsSchema = {
+  type: "object",
+  required: ["id"],
+  properties: { id: { type: "string", minLength: 1, maxLength: 200 } },
+  additionalProperties: false,
+} as const;
+
+export const labelAssignParamsSchema = {
+  type: "object",
+  required: ["key", "ownerType", "ownerId"],
+  properties: {
+    key: { type: "string", minLength: 1, maxLength: 64 },
+    ownerType: { type: "string", minLength: 1, maxLength: 64 },
+    ownerId: { type: "string", minLength: 1, maxLength: 200 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const labelsOnRecordResponseSchema = {
+  type: "object",
+  required: ["labels"],
+  properties: {
+    labels: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["key", "name"],
+        properties: {
+          key: { type: "string" },
+          name: { type: "string" },
+          colour: { type: ["string", "null"] },
+          assignedAt: { type: "string", format: "date-time" },
+        },
+      },
+    },
+  },
+} as const;
+
+/**
+ * Who may use a label (M56 T56.7, #227).
+ *
+ * The END STATE, like every other write on this surface: `PUT` with the whole
+ * list rather than add/remove pairs, so a panel that shows a set of checkboxes
+ * saves what the operator sees rather than a diff it had to compute.
+ *
+ * An empty array is meaningful and is the way OFF: it gives the label back to
+ * everybody, which is also the state every label starts in.
+ */
+export const labelOperatorsBodySchema = {
+  type: "object",
+  required: ["userIds"],
+  properties: {
+    userIds: {
+      type: "array",
+      items: { type: "string", minLength: 1, maxLength: 200 },
+      maxItems: 200,
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const labelOperatorsResponseSchema = {
+  type: "object",
+  required: ["userIds"],
+  properties: {
+    // Ids, never names or addresses: this is a permission list, not a
+    // directory, and a label screen is not a way to enumerate colleagues.
+    userIds: { type: "array", items: { type: "string" } },
+  },
+} as const;

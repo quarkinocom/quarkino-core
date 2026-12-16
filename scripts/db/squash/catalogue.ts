@@ -1,0 +1,364 @@
+import type pg from "pg";
+
+/**
+ * A database's schema as Postgres itself describes it (M73 T73.5), for
+ * comparing the chain's database with the baseline's.
+ *
+ * Read through the catalogue and its `pg_get_*def` functions, never from
+ * `pg_dump`, so the comparison runs wherever Node and a Postgres connection
+ * do: the host, and CI's `node:24` image, which has no `pg_dump` (AC11). Every
+ * object is keyed by its name and carries its DEFINITION, so an object that
+ * changed under the same name is a difference (AC9), not a match.
+ *
+ * Only `public`, and never an object an extension owns or Prisma's own
+ * `_prisma_migrations`: the ledger differs by construction, one side having
+ * run 295 migrations and the other one.
+ */
+
+export type ObjectClass =
+  | "tables"
+  | "columns"
+  | "generated columns"
+  | "enums"
+  | "sequences"
+  | "functions"
+  | "triggers"
+  | "primary keys"
+  | "unique constraints"
+  | "foreign keys"
+  | "checks"
+  | "exclusions"
+  | "indexes"
+  | "partial indexes"
+  | "expression indexes"
+  | "views"
+  | "policies"
+  | "comments"
+  | "extensions";
+
+export interface ColumnDetail {
+  table: string;
+  column: string;
+  type: string;
+  notnull: boolean;
+  /** The default, or for a generated column its expression. */
+  def: string | null;
+  generated: boolean;
+  identity: string;
+  collation: string | null;
+}
+
+/** Each class: object key → its definition. */
+export type Catalogue = Record<ObjectClass, Map<string, string>> & {
+  /** Each table's columns, in their physical order. */
+  columnOrder: Map<string, string[]>;
+  /** A column's parts, by `table.column`, for the build to say what to change. */
+  columnDetails: Map<string, ColumnDetail>;
+};
+
+export const CLASSES: readonly ObjectClass[] = [
+  "tables",
+  "columns",
+  "generated columns",
+  "enums",
+  "sequences",
+  "functions",
+  "triggers",
+  "primary keys",
+  "unique constraints",
+  "foreign keys",
+  "checks",
+  "exclusions",
+  "indexes",
+  "partial indexes",
+  "expression indexes",
+  "views",
+  "policies",
+  "comments",
+  "extensions",
+];
+
+const LEDGER = "_prisma_migrations";
+
+/** Objects an extension owns are the extension's, created by it on both sides. */
+const NOT_EXTENSION_OWNED = (catalog: string, oid: string) =>
+  `NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = '${catalog}'::regclass AND d.objid = ${oid} AND d.deptype = 'e')`;
+
+async function rows<T extends Record<string, unknown>>(client: pg.Client, sql: string) {
+  return (await client.query<T>(sql)).rows;
+}
+
+function keyed(entries: { key: string; def: string }[]): Map<string, string> {
+  return new Map(
+    entries
+      .map((entry) => [entry.key, entry.def] as const)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+}
+
+export async function readCatalogue(client: pg.Client): Promise<Catalogue> {
+  // The `pg_get_*def` functions qualify a name only when the search path
+  // cannot see it; pinned, so both sides print the same.
+  await client.query("SET search_path TO public");
+
+  const tables = await rows<{ key: string; def: string }>(
+    client,
+    `SELECT c.relname AS key, c.relkind::text || coalesce(' ' || array_to_string(c.reloptions, ','), '') ||
+            CASE WHEN c.relrowsecurity THEN ' rls' ELSE '' END AS def
+       FROM pg_class c
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+        AND c.relname <> '${LEDGER}'`,
+  );
+
+  const columns = await rows<{
+    table: string;
+    column: string;
+    type: string;
+    notnull: boolean;
+    def: string | null;
+    generated: string;
+    identity: string;
+    collation: string | null;
+  }>(
+    client,
+    `SELECT c.relname AS "table", a.attname AS "column", format_type(a.atttypid, a.atttypmod) AS type,
+            a.attnotnull AS notnull, pg_get_expr(ad.adbin, ad.adrelid) AS def,
+            a.attgenerated::text AS generated, a.attidentity::text AS identity,
+            CASE WHEN a.attcollation <> t.typcollation THEN co.collname END AS collation
+       FROM pg_attribute a
+       JOIN pg_class c ON c.oid = a.attrelid
+       JOIN pg_type t ON t.oid = a.atttypid
+       LEFT JOIN pg_attrdef ad ON ad.adrelid = a.attrelid AND ad.adnum = a.attnum
+       LEFT JOIN pg_collation co ON co.oid = a.attcollation
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+        AND c.relname <> '${LEDGER}' AND a.attnum > 0 AND NOT a.attisdropped
+      ORDER BY c.relname, a.attnum`,
+  );
+  const columnDef = (column: (typeof columns)[number]) =>
+    [
+      column.type,
+      column.collation ? `COLLATE "${column.collation}"` : "",
+      column.notnull ? "NOT NULL" : "",
+      column.generated === "s"
+        ? `GENERATED ALWAYS AS (${column.def}) STORED`
+        : column.def
+          ? `DEFAULT ${column.def}`
+          : "",
+      column.identity === "a"
+        ? "GENERATED ALWAYS AS IDENTITY"
+        : column.identity === "d"
+          ? "GENERATED BY DEFAULT AS IDENTITY"
+          : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  const columnOrder = new Map<string, string[]>();
+  for (const column of columns) {
+    columnOrder.set(column.table, [...(columnOrder.get(column.table) ?? []), column.column]);
+  }
+
+  const enums = await rows<{ key: string; def: string }>(
+    client,
+    `SELECT t.typname AS key, string_agg(quote_literal(e.enumlabel), ', ' ORDER BY e.enumsortorder) AS def
+       FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid
+      WHERE t.typnamespace = 'public'::regnamespace
+      GROUP BY t.typname`,
+  );
+
+  const sequences = await rows<{ key: string; def: string }>(
+    client,
+    `SELECT c.relname AS key,
+            format_type(s.seqtypid, NULL) || ' start ' || s.seqstart || ' increment ' || s.seqincrement ||
+            ' min ' || s.seqmin || ' max ' || s.seqmax || ' cache ' || s.seqcache ||
+            CASE WHEN s.seqcycle THEN ' cycle' ELSE '' END ||
+            coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_depend d
+                JOIN pg_class oc ON oc.oid = d.refobjid
+                JOIN pg_attribute oa ON oa.attrelid = d.refobjid AND oa.attnum = d.refobjsubid
+               WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype IN ('a', 'i')
+               LIMIT 1), '') AS def
+       FROM pg_class c JOIN pg_sequence s ON s.seqrelid = c.oid
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'S'
+        AND ${NOT_EXTENSION_OWNED("pg_class", "c.oid")}`,
+  );
+
+  const functions = await rows<{ key: string; def: string }>(
+    client,
+    `SELECT p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' AS key,
+            pg_get_functiondef(p.oid) AS def
+       FROM pg_proc p
+      WHERE p.pronamespace = 'public'::regnamespace AND p.prokind IN ('f', 'p')
+        AND ${NOT_EXTENSION_OWNED("pg_proc", "p.oid")}`,
+  );
+
+  const triggers = await rows<{ key: string; def: string }>(
+    client,
+    `SELECT c.relname || '.' || t.tgname AS key,
+            pg_get_triggerdef(t.oid) || CASE t.tgenabled WHEN 'O' THEN '' ELSE ' [enabled ' || t.tgenabled::text || ']' END AS def
+       FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+      WHERE c.relnamespace = 'public'::regnamespace AND NOT t.tgisinternal`,
+  );
+
+  const constraints = await rows<{ type: string; key: string; def: string }>(
+    client,
+    `SELECT con.contype::text AS type, c.relname || '.' || con.conname AS key,
+            pg_get_constraintdef(con.oid) ||
+              CASE WHEN con.convalidated THEN '' ELSE ' NOT VALID' END AS def
+       FROM pg_constraint con JOIN pg_class c ON c.oid = con.conrelid
+      WHERE con.connamespace = 'public'::regnamespace AND c.relname <> '${LEDGER}'`,
+  );
+  const ofType = (type: string) => keyed(constraints.filter((row) => row.type === type));
+
+  const indexes = await rows<{ key: string; def: string; partial: boolean; expression: boolean }>(
+    client,
+    `SELECT i.relname AS key, pg_get_indexdef(x.indexrelid) AS def,
+            x.indpred IS NOT NULL AS partial, x.indexprs IS NOT NULL AS expression
+       FROM pg_index x
+       JOIN pg_class i ON i.oid = x.indexrelid
+       JOIN pg_class c ON c.oid = x.indrelid
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relname <> '${LEDGER}'`,
+  );
+
+  const views = await rows<{ key: string; def: string }>(
+    client,
+    `SELECT c.relname AS key, c.relkind::text || ' ' || pg_get_viewdef(c.oid) AS def
+       FROM pg_class c
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+        AND ${NOT_EXTENSION_OWNED("pg_class", "c.oid")}`,
+  );
+
+  const policies = await rows<{ key: string; def: string }>(
+    client,
+    `SELECT tablename || '.' || policyname AS key,
+            permissive || ' ' || cmd || ' ' || array_to_string(roles, ',') || ' USING ' ||
+            coalesce(qual, '') || ' CHECK ' || coalesce(with_check, '') AS def
+       FROM pg_policies WHERE schemaname = 'public'`,
+  );
+
+  const comments = await rows<{ key: string; def: string }>(
+    client,
+    `SELECT d.classoid::regclass::text || ':' || coalesce(c.relname, d.objoid::text) ||
+            CASE WHEN d.objsubid > 0 THEN '.' || d.objsubid ELSE '' END AS key,
+            d.description AS def
+       FROM pg_description d
+       LEFT JOIN pg_class c ON d.classoid = 'pg_class'::regclass AND c.oid = d.objoid
+      WHERE (d.classoid = 'pg_class'::regclass AND c.relnamespace = 'public'::regnamespace)
+         OR (d.classoid = 'pg_proc'::regclass AND EXISTS (
+              SELECT 1 FROM pg_proc p WHERE p.oid = d.objoid AND p.pronamespace = 'public'::regnamespace))`,
+  );
+
+  const extensions = await rows<{ key: string; def: string }>(
+    client,
+    "SELECT extname AS key, extversion AS def FROM pg_extension",
+  );
+
+  return {
+    tables: keyed(tables),
+    columns: keyed(
+      columns.map((column) => ({
+        key: `${column.table}.${column.column}`,
+        def: columnDef(column),
+      })),
+    ),
+    "generated columns": keyed(
+      columns
+        .filter((column) => column.generated === "s")
+        .map((column) => ({ key: `${column.table}.${column.column}`, def: columnDef(column) })),
+    ),
+    enums: keyed(enums),
+    sequences: keyed(sequences),
+    functions: keyed(functions),
+    triggers: keyed(triggers),
+    "primary keys": ofType("p"),
+    "unique constraints": ofType("u"),
+    "foreign keys": ofType("f"),
+    checks: ofType("c"),
+    exclusions: ofType("x"),
+    indexes: keyed(indexes),
+    "partial indexes": keyed(indexes.filter((index) => index.partial)),
+    "expression indexes": keyed(indexes.filter((index) => index.expression)),
+    views: keyed(views),
+    policies: keyed(policies),
+    comments: keyed(comments),
+    extensions: keyed(extensions),
+    columnOrder,
+    columnDetails: new Map(
+      columns.map((column) => [
+        `${column.table}.${column.column}`,
+        {
+          table: column.table,
+          column: column.column,
+          type: column.type,
+          notnull: column.notnull,
+          def: column.def,
+          generated: column.generated === "s",
+          identity: column.identity,
+          collation: column.collation,
+        },
+      ]),
+    ),
+  };
+}
+
+export interface ClassComparison {
+  class: ObjectClass;
+  a: number;
+  b: number;
+  onlyInA: string[];
+  onlyInB: string[];
+  /** Same key, different definition: `[key, A's, B's]`. */
+  changed: [string, string, string][];
+}
+
+export interface CatalogueComparison {
+  classes: ClassComparison[];
+  /** Tables whose columns match but sit in a different order: reported, never failed (AC10). */
+  columnOrder: string[];
+  identical: boolean;
+}
+
+export function compareCatalogues(a: Catalogue, b: Catalogue): CatalogueComparison {
+  const classes = CLASSES.map((name): ClassComparison => {
+    const left = a[name];
+    const right = b[name];
+    return {
+      class: name,
+      a: left.size,
+      b: right.size,
+      onlyInA: [...left.keys()].filter((key) => !right.has(key)),
+      onlyInB: [...right.keys()].filter((key) => !left.has(key)),
+      changed: [...left]
+        .filter(([key, def]) => right.has(key) && right.get(key) !== def)
+        .map(([key, def]) => [key, def, right.get(key)!]),
+    };
+  });
+  const columnOrder = [...a.columnOrder]
+    .filter(([table, order]) => {
+      const other = b.columnOrder.get(table);
+      return (
+        other !== undefined &&
+        other.length === order.length &&
+        [...other].sort().join() === [...order].sort().join() &&
+        other.join() !== order.join()
+      );
+    })
+    .map(([table]) => table);
+  return {
+    classes,
+    columnOrder,
+    identical: classes.every(
+      (entry) =>
+        entry.onlyInA.length === 0 && entry.onlyInB.length === 0 && entry.changed.length === 0,
+    ),
+  };
+}
+
+/** One line per difference, `<class>: <key> …`, for a report and a test to name. */
+export function describeDifferences(comparison: CatalogueComparison): string[] {
+  return comparison.classes.flatMap((entry) => [
+    ...entry.onlyInA.map((key) => `${entry.class}: ${key} is only in A (the chain)`),
+    ...entry.onlyInB.map((key) => `${entry.class}: ${key} is only in B (the baseline)`),
+    ...entry.changed.map(
+      ([key, left, right]) => `${entry.class}: ${key} differs\n    A: ${left}\n    B: ${right}`,
+    ),
+  ]);
+}

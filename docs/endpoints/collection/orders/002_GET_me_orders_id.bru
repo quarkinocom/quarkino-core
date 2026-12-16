@@ -1,0 +1,24 @@
+meta {
+  name: Get one of my orders
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/me/orders/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/orders/{id}
+  Tier: authenticated-read · Auth: user
+}

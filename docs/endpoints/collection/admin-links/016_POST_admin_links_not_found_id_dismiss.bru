@@ -1,0 +1,28 @@
+meta {
+  name: Take a collected URL out of the queue
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/admin/links/not-found/:id/dismiss
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/links/not-found/{id}/dismiss
+  Tier: authenticated-write · Auth: admin
+}

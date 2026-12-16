@@ -1,0 +1,595 @@
+{
+  "$comment": "Label and milestone taxonomy for the company's GitLab project quarkino/themes/quarkino-core (project id 689). Data only; scripts/gitlab/sync-taxonomy.mjs applies it idempotently. Scoped labels (key::value) are mutually exclusive within their scope in GitLab. Never delete a label to tidy up — it strips silently from every issue carrying it; edit here and re-sync.",
+  "labels": [
+    {
+      "name": "type::epic",
+      "color": "#6699cc",
+      "description": "A milestone as a whole; its tasks link back to it."
+    },
+    {
+      "name": "type::task",
+      "color": "#428bca",
+      "description": "A planned unit of work from a milestone breakdown (T<x>.<n>)."
+    },
+    {
+      "name": "type::idea",
+      "color": "#8e44ad",
+      "description": "A candidate improvement (IDEA-*), not yet in scope."
+    },
+    {
+      "name": "type::bug",
+      "color": "#d9534f",
+      "description": "Observed incorrect behaviour (BUG-*)."
+    },
+    {
+      "name": "type::chore",
+      "color": "#7f8c8d",
+      "description": "Tooling, dependency, CI or housekeeping work."
+    },
+    {
+      "name": "type::docs",
+      "color": "#16a085",
+      "description": "Documentation, breakdowns or runbooks."
+    },
+    {
+      "name": "type::spike",
+      "color": "#f0ad4e",
+      "description": "Time-boxed investigation whose output is a decision."
+    },
+    {
+      "name": "status::backlog",
+      "color": "#dddddd",
+      "description": "Captured; not scheduled."
+    },
+    {
+      "name": "status::ready",
+      "color": "#5cb85c",
+      "description": "Scoped and approved; may be started."
+    },
+    {
+      "name": "status::in-progress",
+      "color": "#1f78d1",
+      "description": "Being worked on right now."
+    },
+    {
+      "name": "status::in-review",
+      "color": "#f0ad4e",
+      "description": "Delivered; awaiting review or merge."
+    },
+    {
+      "name": "status::blocked",
+      "color": "#d9534f",
+      "description": "Cannot proceed; the blocker is named in a comment."
+    },
+    {
+      "name": "status::done",
+      "color": "#2e7d32",
+      "description": "Delivered and closed."
+    },
+    {
+      "name": "status::deferred",
+      "color": "#b0a8b9",
+      "description": "Consciously pushed out; revisit later."
+    },
+    {
+      "name": "area::content",
+      "color": "#0e8a16",
+      "description": "Content engine: types, fields, entries, blocks, versioning, workflow."
+    },
+    {
+      "name": "area::catalog",
+      "color": "#1abc9c",
+      "description": "Products, collections, brands, product query layer."
+    },
+    {
+      "name": "area::commerce",
+      "color": "#c0392b",
+      "description": "Sale rules, currency, pricing, campaigns, price lists."
+    },
+    {
+      "name": "area::cart-checkout",
+      "color": "#e67e22",
+      "description": "Cart, coupons, checkout, orders, invoices."
+    },
+    {
+      "name": "area::tax",
+      "color": "#a93226",
+      "description": "Tax classes/zones/rates, place of supply, reverse charge, exemptions."
+    },
+    {
+      "name": "area::wallet",
+      "color": "#8e44ad",
+      "description": "Customer wallet: store credit, deposits, transfers."
+    },
+    {
+      "name": "area::payments",
+      "color": "#6c3483",
+      "description": "Payment provider seam, methods, transactions, webhooks."
+    },
+    {
+      "name": "area::shipping",
+      "color": "#d35400",
+      "description": "Shipping rules, zones, carriers, windows, slots."
+    },
+    {
+      "name": "area::i18n",
+      "color": "#2980b9",
+      "description": "Localization: catalogs, translations, negotiation, coverage."
+    },
+    {
+      "name": "area::auth-2fa",
+      "color": "#c0392b",
+      "description": "Authentication, sessions, 2FA/WebAuthn, account security."
+    },
+    {
+      "name": "area::admin-rbac",
+      "color": "#8e44ad",
+      "description": "Admin roles, capabilities, developer tier, feature flags."
+    },
+    {
+      "name": "area::admin-panel",
+      "color": "#5b2c6f",
+      "description": "The Next.js admin-panel repo: client, nav, theming, features."
+    },
+    {
+      "name": "area::media",
+      "color": "#16a085",
+      "description": "Assets, image pipeline, uploads, albums, gated downloads."
+    },
+    {
+      "name": "area::notifications",
+      "color": "#f39c12",
+      "description": "Notification engine, events, providers, templates, ops alerts."
+    },
+    {
+      "name": "area::search",
+      "color": "#2c3e50",
+      "description": "Full-text search, ranking, unified search endpoint."
+    },
+    {
+      "name": "area::dashboard",
+      "color": "#2874a6",
+      "description": "Admin dashboard widgets, layout, registry."
+    },
+    {
+      "name": "area::seo",
+      "color": "#27ae60",
+      "description": "SEO fields, JSON-LD, sitemap, robots."
+    },
+    {
+      "name": "area::leads-forms",
+      "color": "#e74c3c",
+      "description": "Form builder, submissions, leads, newsletter."
+    },
+    {
+      "name": "area::ugc-cases",
+      "color": "#9b59b6",
+      "description": "UGC moderation and the generic case/CRM module."
+    },
+    {
+      "name": "area::white-label",
+      "color": "#34495e",
+      "description": "Feature registry, per-instance branding + secret provisioning."
+    },
+    {
+      "name": "area::api-contract",
+      "color": "#2980b9",
+      "description": "Error envelope, OpenAPI, endpoint inventory, typed client."
+    },
+    {
+      "name": "area::testing-perf",
+      "color": "#7f8c8d",
+      "description": "Test harness, endpoint tests, performance budgets & tuning."
+    },
+    {
+      "name": "area::dx",
+      "color": "#95a5a6",
+      "description": "Developer experience: skills, scripts, tooling, docs machinery."
+    },
+    {
+      "name": "area::database",
+      "color": "#795548",
+      "description": "Prisma schema, migrations, indexes, data integrity."
+    },
+    {
+      "name": "area::ops",
+      "color": "#607d8b",
+      "description": "Build, deploy, CI, workers, observability, health."
+    },
+    {
+      "name": "effort::S",
+      "color": "#c2e0c6",
+      "description": "≈ half a day."
+    },
+    {
+      "name": "effort::M",
+      "color": "#7ac29a",
+      "description": "≈ 1–2 days."
+    },
+    {
+      "name": "effort::L",
+      "color": "#2e8b57",
+      "description": "≈ 3–5 days."
+    },
+    {
+      "name": "effort::XL",
+      "color": "#145a32",
+      "description": "A week or more; consider splitting."
+    },
+    {
+      "name": "priority::critical",
+      "color": "#b60205",
+      "description": "Drop other things; a break or a blocker."
+    },
+    {
+      "name": "priority::high",
+      "color": "#d93f0b",
+      "description": "Next up."
+    },
+    {
+      "name": "priority::medium",
+      "color": "#fbca04",
+      "description": "Scheduled, not urgent."
+    },
+    {
+      "name": "priority::low",
+      "color": "#c5def5",
+      "description": "Nice to have; no timeline."
+    },
+    {
+      "name": "persona::security",
+      "color": "#b60205",
+      "description": "🔒 AuthZ/secrets/validation/blast-radius lens (always applies)."
+    },
+    {
+      "name": "persona::api",
+      "color": "#1f78d1",
+      "description": "🌐 Endpoint contract, idempotency, backward compatibility."
+    },
+    {
+      "name": "persona::data",
+      "color": "#795548",
+      "description": "🗄️ Schema/migrations/indexing/transactions/N+1."
+    },
+    {
+      "name": "persona::devops",
+      "color": "#607d8b",
+      "description": "⚙️ Build/deploy/rollback, config, CI gate, observability."
+    },
+    {
+      "name": "persona::dx",
+      "color": "#95a5a6",
+      "description": "👨‍💻 Ergonomics, errors, defaults, readability."
+    },
+    {
+      "name": "persona::qa",
+      "color": "#0e8a16",
+      "description": "🧪 Scenario coverage, determinism, regression guards."
+    },
+    {
+      "name": "persona::product",
+      "color": "#0052cc",
+      "description": "📊 Scope discipline, priority, is-this-the-right-thing."
+    },
+    {
+      "name": "persona::notifications",
+      "color": "#f39c12",
+      "description": "🔔 User + ops notifications, routed through the engine."
+    },
+    {
+      "name": "persona::i18n",
+      "color": "#2980b9",
+      "description": "🌍 Localization + RTL correctness."
+    },
+    {
+      "name": "persona::admin-experience",
+      "color": "#8e44ad",
+      "description": "🎨 Admin/operator UX of the surface."
+    },
+    {
+      "name": "persona::finance",
+      "color": "#145a32",
+      "description": "💰 Money correctness, rounding, tax, no money creation."
+    },
+    {
+      "name": "persona::ops",
+      "color": "#5d6d7e",
+      "description": "🛡 Runtime health, alerting, incident-readiness of the change."
+    },
+    {
+      "name": "persona::docs",
+      "color": "#7f8c8d",
+      "description": "📚 Documentation, knowledge base and MCP-facing artifacts."
+    },
+    {
+      "name": "needs-migration",
+      "color": "#fbca04",
+      "description": "Requires a Prisma migration."
+    },
+    {
+      "name": "breaking-change",
+      "color": "#b60205",
+      "description": "Changes a public contract or behaviour — an owner-approved break, with its row in docs/api-versioning.md."
+    },
+    {
+      "name": "gate-override::spec-diff",
+      "color": "#e4a3a3",
+      "description": "spec:diff is WRONG here (a false positive), not a break. CI passes it only when the description cites the defect: `spec-diff false positive: #N` (#748)."
+    },
+    {
+      "name": "security-review",
+      "color": "#d93f0b",
+      "description": "Must be reviewed through the 🔒 lens before merge."
+    },
+    {
+      "name": "manual-gate",
+      "color": "#e99695",
+      "description": "Needs an explicit owner action (consent/reset/deploy)."
+    },
+    {
+      "name": "new-dependency",
+      "color": "#c5def5",
+      "description": "Adds or pins a package."
+    },
+    {
+      "name": "needs-frontend",
+      "color": "#5319e7",
+      "description": "Requires matching work in the admin-panel repo."
+    },
+    {
+      "name": "out-of-scope",
+      "color": "#ededed",
+      "description": "Explicitly out of the current product scope; a drop-in later."
+    },
+    {
+      "name": "backfilled",
+      "color": "#ededed",
+      "description": "Recorded after the fact for shipped work."
+    }
+  ],
+  "milestones": [
+    {
+      "title": "M30 — Endpoint QA & Performance",
+      "summary": "Per-endpoint scenario tests + p95 performance budgets on a real harness, from the generated endpoint inventory.",
+      "doc": "M30-endpoint-qa-performance.md",
+      "areas": ["testing-perf", "api-contract", "ops", "dx"]
+    },
+    {
+      "title": "M31 — Typed API Client & Admin-Panel Foundation",
+      "summary": "Typed client + React Query hooks from OpenAPI; admin auth/nav/i18n/theming/onboarding foundation.",
+      "doc": null,
+      "areas": ["api-contract", "admin-panel", "dx"]
+    },
+    {
+      "title": "M32 — Admin-Panel Feature Milestones",
+      "summary": "Feature-by-feature admin panel build, driven by GitLab issues, with a backend feedback loop.",
+      "doc": null,
+      "areas": ["admin-panel"]
+    },
+    {
+      "title": "M33 — Roles, Permissions & Organizations",
+      "summary": "Replace the fixed admin-role enum with database-backed roles, a generated resource×action permission catalog, record-level ownership, and first-class Organizations with role-in-organization membership.",
+      "doc": "M33-roles-permissions-organizations.md",
+      "areas": [
+        "admin-rbac",
+        "api-contract",
+        "auth-2fa",
+        "commerce",
+        "content",
+        "database",
+        "media"
+      ]
+    },
+    {
+      "title": "M34 — Account Experience & Support Tooling",
+      "summary": "The account and support surface the legacy platform proved: impersonation, session directory and forced sign-out, customer-visible login history, sign-in configured as data, per-role dynamic profile fields, preferences and safe email change.",
+      "doc": "M34-account-experience-support.md",
+      "areas": ["admin-panel", "admin-rbac", "auth-2fa", "database", "notifications", "white-label"]
+    },
+    {
+      "title": "M35 — Unified Field Registry",
+      "summary": "Collapse the four parallel field systems (content, forms, specs, settings) into one typed field-type registry, add repeatable typed field-sets, and serve field metadata as the contract the admin panel renders from.",
+      "doc": "M35-unified-field-registry.md",
+      "areas": [
+        "admin-panel",
+        "api-contract",
+        "content",
+        "database",
+        "i18n",
+        "leads-forms",
+        "media"
+      ]
+    },
+    {
+      "title": "M36 — Media Policies & Attachments",
+      "summary": "Named, reusable upload policies selectable per context; polymorphic attachments with role groups; presigned direct-to-storage uploads bound to a policy; and managed renditions with batch regeneration and video posters.",
+      "doc": "M36-media-policies-attachments.md",
+      "areas": ["api-contract", "database", "media", "ops", "white-label"]
+    },
+    {
+      "title": "M37 — Change History & Annotations",
+      "summary": "A universal, diff-level change history over every domain record; confirmable entity timelines; internal admin remarks; cross-entity labels; and an explicit split between retained domain data and purgeable logs.",
+      "doc": "M37-change-history-annotations.md",
+      "areas": ["admin-panel", "cart-checkout", "database", "ops"]
+    },
+    {
+      "title": "M38 — Inventory Depth & Product Variants",
+      "summary": "Sellable units beneath a product, serial-tracked unique pieces, an audited stock-movement ledger with reasons, stock thresholds and alerts, composite/bundle availability, and a back-in-stock waitlist.",
+      "doc": "M38-inventory-depth-variants.md",
+      "areas": ["catalog", "commerce", "database", "notifications"]
+    },
+    {
+      "title": "M39 — Order Desk & Manual Orders",
+      "summary": "Create and edit orders from the back office: manual order building, free-form lines, order-level discounts and price overrides, a reservation desk, and payment links for assisted sales.",
+      "doc": "M39-order-desk-manual-orders.md",
+      "areas": ["admin-panel", "cart-checkout", "commerce", "payments", "tax"]
+    },
+    {
+      "title": "M40 — Returns, Claims & Legal Invoicing",
+      "summary": "A customer-initiated returns and claims workflow, the invoice as a first-class immutable fiscal document, credit notes for returns and partial refunds, and numbering series with statutory retention.",
+      "doc": "M40-returns-claims-legal-invoicing.md",
+      "areas": ["cart-checkout", "commerce", "database", "ops", "payments", "tax"]
+    },
+    {
+      "title": "M41 — Notification Channels & Reminders",
+      "summary": "Extend the notification engine beyond email: pluggable channels (SMS, web push), multiple providers per channel with per-event routing, a general in-app inbox, notifications to people without accounts, and scheduled lifecycle reminders.",
+      "doc": "M41-notification-channels-reminders.md",
+      "areas": ["api-contract", "cart-checkout", "i18n", "notifications", "ops"]
+    },
+    {
+      "title": "M42 — Import / Export Engine",
+      "summary": "A pluggable, asynchronous, permission-gated import/export engine: registered exporters producing downloadable files, importers with per-row validation and failure reporting, and the first concrete set for users, orders, prices and submissions.",
+      "doc": "M42-import-export-engine.md",
+      "areas": ["admin-panel", "catalog", "commerce", "database", "ops"]
+    },
+    {
+      "title": "M43 — Reporting & Analytics Engine",
+      "summary": "A pluggable report engine with declared filters and cached results, the commerce report set operators actually ask for, chart-ready series, and scheduled delivery.",
+      "doc": "M43-reporting-analytics-engine.md",
+      "areas": [
+        "admin-panel",
+        "api-contract",
+        "catalog",
+        "commerce",
+        "dashboard",
+        "notifications",
+        "ops"
+      ]
+    },
+    {
+      "title": "M44 — Content Engagement & Statistics",
+      "summary": "View statistics with guest-to-account merge, reactions on entries, universal favourites and typed relations, pinning, entry hierarchies, and a composable query-filter registry.",
+      "doc": "M44-content-engagement-statistics.md",
+      "areas": ["api-contract", "catalog", "content", "database", "search", "ugc-cases"]
+    },
+    {
+      "title": "M45 — Content Automation & AI",
+      "summary": "Entry duplication that carries everything, machine translation into sister locales with coverage tracking, and assistive generation in the back office.",
+      "doc": "M45-content-automation-ai.md",
+      "areas": ["admin-panel", "content", "i18n", "media", "ops"]
+    },
+    {
+      "title": "M46 — Page Composition & Layout",
+      "summary": "Rows, columns and nesting in the page composer; reusable layout templates and presets; and a cached one-call page payload with draft preview.",
+      "doc": "M46-page-composition-layout.md",
+      "areas": ["admin-panel", "api-contract", "content"]
+    },
+    {
+      "title": "M47 — Links, Redirects & Abuse Control",
+      "summary": "A broken-link collector feeding a redirect manager, short links with click analytics, persistent IP blocking per sensitive action, and a sitemap contributor registry with an HTML sitemap.",
+      "doc": "M47-links-redirects-abuse-control.md",
+      "areas": ["api-contract", "auth-2fa", "content", "ops", "seo"]
+    },
+    {
+      "title": "M48 — Memberships & Gated Content",
+      "summary": "Membership plans and subscriptions, entitlement checks gating content and media, and renewal, expiry and quota accounting.",
+      "doc": "M48-memberships-gated-content.md",
+      "areas": [
+        "admin-rbac",
+        "commerce",
+        "content",
+        "database",
+        "media",
+        "notifications",
+        "ops",
+        "wallet"
+      ]
+    },
+    {
+      "title": "M69 — Clean Slate: client identity out, guard in",
+      "summary": "Every client name and trace leaves the core, a neutrality guard keeps it out, and the instance secrets are provisioned and rotatable.",
+      "doc": "M69-clean-slate.md",
+      "areas": ["white-label", "dx", "testing-perf", "ops"]
+    },
+    {
+      "title": "M70 — Module Contract & Composition",
+      "summary": "A kernel plus content, commerce and engagement modules declared by one contract, composed at install time, with the boot cost counted first (#1148).",
+      "doc": "M70-module-contract.md",
+      "areas": ["dx", "testing-perf", "ops"]
+    },
+    {
+      "title": "M71 — Data Lifecycle: reference data, bootstrap, recipes",
+      "summary": "The monolithic seed splits into converging reference data, a once-only bootstrap with no default password, declarative recipes with provenance, and test fixtures.",
+      "doc": "M71-data-lifecycle.md",
+      "areas": ["database", "content", "commerce", "ops", "dx", "testing-perf"]
+    },
+    {
+      "title": "M72 — Open Registries & Module-aware Guards",
+      "summary": "Every closed registry opens to module contributions through one compose-and-freeze protocol, and every guard reads the composed set.",
+      "doc": "M72-open-registries.md",
+      "areas": ["dx", "admin-rbac", "i18n", "notifications", "testing-perf"]
+    },
+    {
+      "title": "M73 — Data-layer Conventions & Migration Squash",
+      "summary": "Module-owned migrations with a naming and header convention, a db:check of seven invariants, and a squash proved identical to the chain.",
+      "doc": "M73-data-layer-and-squash.md",
+      "areas": ["database", "testing-perf", "ops"]
+    },
+    {
+      "title": "M74 — Release Engineering: versions, install, upgrade",
+      "summary": "Semantic releases and immutable image tags, a quarkino CLI that installs and upgrades with preflight and history, and upgrade tests on every release (source: #1149).",
+      "doc": "M74-release-engineering.md",
+      "areas": ["ops", "dx", "api-contract"]
+    },
+    {
+      "title": "M75 — The 1.0.0 Release Gate",
+      "summary": "An API freeze review, the final squash and migration lock, release candidates soaked on stage with a security review, then 1.0.0.",
+      "doc": "M75-release-gate-1.0.md",
+      "areas": ["ops", "api-contract", "testing-perf"]
+    },
+    {
+      "title": "M76 — Domain Seams & Extension Points",
+      "summary": "The kernel stops importing modules; typed after-commit events, value filters, the order-line kind strategy and a search slot become stable extension points.",
+      "doc": "M76-domain-seams.md",
+      "areas": ["dx", "commerce", "search", "notifications", "api-contract"]
+    },
+    {
+      "title": "M77 — Packaging & Distribution for Custom Projects",
+      "summary": "The core ships as versioned packages and a builder image, with CI components, a project template and API reports, so a custom project never forks it.",
+      "doc": "M77-packaging.md",
+      "areas": ["dx", "ops", "api-contract"]
+    },
+    {
+      "title": "M78 — The First Custom Project on the New Model",
+      "summary": "One real custom project runs from the template with zero core edits, receives core patches through Renovate, and the model is measured.",
+      "doc": "M78-first-custom-project.md",
+      "areas": ["ops", "dx", "white-label"]
+    },
+    {
+      "title": "M79 — Product Variants",
+      "summary": "An operator declares a product type's variant axes and creates, prices, stocks and retires a product's variants; a shopper picks one and buys it, each variant's hold, sale and stock its own.",
+      "doc": "M79-product-variants.md",
+      "areas": ["catalog", "commerce", "cart-checkout"]
+    },
+    {
+      "title": "M80 — Services for App Back Ends",
+      "summary": "The wallet as its own module with a contract any module calls, sign-in by a code sent to an email or a phone as settings say, token sessions for non-browser clients, stable error keys, and a guide and reference module for building a project on the core.",
+      "doc": "M80-services-for-app-back-ends.md",
+      "areas": ["wallet", "payments", "auth-2fa", "notifications", "api-contract", "dx"]
+    },
+    {
+      "title": "M81 — Real-time Delivery and Services for a Second Product",
+      "summary": "A real-time layer in the kernel (stream kinds, topics, a bounded log, SSE and WebSocket, resumption, limits), payments as their own module with payable kinds, top-up products bought through a payment method, outside identities and account absorption, service clients, and channel providers as a contribution with a chat kind and broadcasts.",
+      "doc": "M81-real-time-and-services-for-a-second-product.md",
+      "areas": ["api-contract", "payments", "wallet", "auth-2fa", "notifications", "dx", "ops"]
+    },
+    {
+      "title": "M82 — Starting a Project on the Core",
+      "summary": "What a team needs to start a project on the core and keep taking its releases: the project's own API document and a typed client, its own npm dependencies and build version, a CI template for a fork, a throwaway trial end to end, and a Project Handbook tested by a reader who does not know the core.",
+      "doc": "M82-starting-a-project.md",
+      "areas": ["dx", "ops", "api-contract"]
+    },
+    {
+      "title": "1.1",
+      "summary": "The first minor after 1.0.0: what is released next on the 1.x line.",
+      "doc": null,
+      "areas": ["ops", "api-contract"]
+    },
+    {
+      "title": "Backlog & Tech-Debt",
+      "summary": "Captured ideas, deferred items, out-of-scope drop-ins and cross-cutting tech-debt not yet scheduled into a milestone.",
+      "doc": null,
+      "areas": ["dx"]
+    }
+  ]
+}

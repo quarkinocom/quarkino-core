@@ -1,0 +1,111 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "engine-site",
+  "version": "1.0.0",
+  "title": "Engine test: a small site",
+  "description": "A test recipe for the engine: settings, a type with its fields, a taxonomy, pages and a menu.",
+  "requires": { "modules": ["content"] },
+  "inputs": {
+    "siteName": { "type": "string", "description": "The site's name.", "default": "Engine Site" },
+    "locale": { "type": "locale", "description": "The pages' language.", "default": "en" }
+  },
+  "steps": [
+    {
+      "key": "site-title",
+      "kind": "setting",
+      "data": { "key": "site_title", "value": "{{inputs.siteName}}" }
+    },
+    {
+      "key": "site-logo",
+      "kind": "setting",
+      "data": { "key": "logo", "value": { "asset": "logo" } }
+    },
+    { "key": "reviews-off", "kind": "feature", "data": { "key": "reviews", "enabled": false } },
+    {
+      "key": "field-headline",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "eng_headline",
+        "label": "Headline",
+        "type": "TEXT",
+        "maxLength": 60
+      }
+    },
+    {
+      "key": "field-body",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "eng_body", "label": "Body", "type": "RICHTEXT" }
+    },
+    {
+      "key": "type-page",
+      "kind": "contentType",
+      "data": {
+        "key": "eng_page",
+        "name": "Page",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [{ "field": "eng_headline", "required": true }, { "field": "eng_body" }]
+      }
+    },
+    {
+      "key": "taxonomy-topics",
+      "kind": "taxonomy",
+      "data": {
+        "key": "eng_topics",
+        "name": "Topics",
+        "hierarchical": true,
+        "contentTypes": ["eng_page"]
+      }
+    },
+    {
+      "key": "term-news",
+      "kind": "term",
+      "data": { "taxonomy": "eng_topics", "slug": "news", "name": "News" }
+    },
+    {
+      "key": "page-home",
+      "kind": "entry",
+      "data": {
+        "type": "eng_page",
+        "slug": "home",
+        "title": "Welcome to {{inputs.siteName}}",
+        "locale": "{{inputs.locale}}",
+        "status": "PUBLISHED",
+        "data": {
+          "eng_headline": "{{inputs.siteName}}",
+          "eng_body": "<p>Hello<script>alert(1)</script> <a href=\"javascript:alert(2)\" onclick=\"steal()\">there</a></p>"
+        },
+        "terms": ["eng_topics/news"]
+      }
+    },
+    {
+      "key": "page-about",
+      "kind": "entry",
+      "data": {
+        "type": "eng_page",
+        "slug": "about",
+        "title": "About",
+        "locale": "{{inputs.locale}}",
+        "data": { "eng_headline": "About us" }
+      }
+    },
+    {
+      "key": "menu-header",
+      "kind": "menu",
+      "data": {
+        "slug": "eng-header",
+        "name": "Header",
+        "items": [
+          { "label": "Home", "href": "/" },
+          {
+            "label": "About",
+            "href": "/about",
+            "children": [{ "label": "Team", "href": "/about/team" }]
+          }
+        ]
+      }
+    }
+  ]
+}

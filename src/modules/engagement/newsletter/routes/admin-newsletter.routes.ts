@@ -1,0 +1,62 @@
+import type { FastifyInstance } from "fastify";
+import {
+  getSubscribers,
+  getSubscribersExport,
+} from "../controllers/admin-newsletter.controller.js";
+import {
+  subscriberExportQuerySchema,
+  subscriberListQuerySchema,
+  subscriberListResponseSchema,
+} from "../schemas/newsletter.schemas.js";
+import { errorRef } from "../../../../models/common.schemas.js";
+import type { ListSubscribersQuery } from "../services/newsletter-admin.service.js";
+
+/**
+ * Back-office newsletter management: view and segment subscribers by source +
+ * consent status, and export the filtered set as CSV. Admin-guarded; the export
+ * carries safe columns only (never the token hashes).
+ */
+export default function adminNewsletterRoutes(fastify: FastifyInstance) {
+  fastify.addHook("onRequest", fastify.authenticateAdmin);
+  const can_list = fastify.requirePermission("newsletter.list", "newsletter.list");
+
+  const tag = "admin-newsletter";
+  const sec = [{ cookieAuth: [] }];
+
+  fastify.get<{ Querystring: ListSubscribersQuery }>(
+    "/subscribers",
+    {
+      onRequest: can_list,
+      schema: {
+        tags: [tag],
+        summary: "List newsletter subscribers (filter by source + consent status)",
+        operationId: "listNewsletterSubscribers",
+        security: sec,
+        querystring: subscriberListQuerySchema,
+        response: {
+          200: subscriberListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+        },
+      },
+    },
+    getSubscribers,
+  );
+
+  fastify.get<{ Querystring: ListSubscribersQuery }>(
+    "/subscribers/export",
+    {
+      onRequest: can_list,
+      schema: {
+        tags: [tag],
+        summary: "Export the filtered subscribers as CSV",
+        operationId: "exportNewsletterSubscribers",
+        security: sec,
+        querystring: subscriberExportQuerySchema,
+        response: { 200: { type: "string" }, 400: errorRef, 401: errorRef, 403: errorRef },
+      },
+    },
+    getSubscribersExport,
+  );
+}

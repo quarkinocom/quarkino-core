@@ -1,0 +1,33 @@
+{
+  "id": "GET /reference/countries/{code}/provinces",
+  "tier": 2,
+  "p50": 4,
+  "p90": 7,
+  "p95": 10,
+  "p99": 13,
+  "mean": 4.46,
+  "rps": 2017.5,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "84334caa",
+  "date": "2026-09-09T08:01:42.266Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 5,
+      "entry": 49,
+      "order": 0
+    }
+  }
+}

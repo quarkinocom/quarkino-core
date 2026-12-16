@@ -1,0 +1,22 @@
+meta {
+  name: List the published entries that reference this one via a declared reverse relation
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug/reverse/:relationKey
+  body: none
+  auth: none
+}
+
+params:path {
+  relationKey: replace-me-relationKey
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}/reverse/{relationKey}
+  Tier: public-unauthenticated · Auth: public
+}

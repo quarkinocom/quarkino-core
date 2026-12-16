@@ -1,0 +1,20 @@
+meta {
+  name: The report schedules this administrator may see
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/report-schedules/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/report-schedules/
+  Tier: authenticated-read · Auth: admin
+}

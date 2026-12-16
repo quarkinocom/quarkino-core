@@ -1,0 +1,24 @@
+meta {
+  name: Read a topic's events from a cursor, without a stream
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/realtime/topics/:topic/events
+  body: none
+  auth: none
+}
+
+params:path {
+  topic: replace-me-topic
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /realtime/topics/{topic}/events
+  Tier: authenticated-read · Auth: user
+}

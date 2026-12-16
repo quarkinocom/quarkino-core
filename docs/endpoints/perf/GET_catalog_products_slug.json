@@ -1,0 +1,34 @@
+{
+  "id": "GET /catalog/products/{slug}",
+  "tier": 1,
+  "p50": 33,
+  "p90": 37,
+  "p95": 40,
+  "p99": 45,
+  "mean": 32.96,
+  "rps": 298.5,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "a9d50a22",
+  "date": "2026-09-22T19:30:00.540Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "10 connections"
+}

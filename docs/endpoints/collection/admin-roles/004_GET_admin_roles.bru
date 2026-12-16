@@ -1,0 +1,20 @@
+meta {
+  name: List roles (paginated)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/roles
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/roles
+  Tier: authenticated-read · Auth: admin
+}

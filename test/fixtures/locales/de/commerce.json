@@ -1,0 +1,6 @@
+{
+  "cart.empty": "Ihr Warenkorb ist leer.",
+  "coupon.not_found": "Gutschein nicht gefunden.",
+  "coupon.code_invalid": "Dieser Code ist ungültig.",
+  "order.not_found": "Bestellung nicht gefunden."
+}

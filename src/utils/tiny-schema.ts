@@ -1,0 +1,83 @@
+/**
+ * The tiny JSON-schema subset this codebase validates declared option objects
+ * against — type · enum · min/max · required · additionalProperties.
+ *
+ * It was written for the dashboard widgets' `configSchema` (M19) and is now
+ * shared with the report engine's `filterSchema` (M43). Extracted rather than
+ * copied: a widget option and a report filter are the same problem — a
+ * feature DECLARES what it accepts and the platform validates a request
+ * against that declaration — and two hand-written coercion tables would drift
+ * on the first edge case one of them met and the other did not.
+ *
+ * Ajv is deliberately not used here. The declarations are code-owned rather
+ * than user-supplied, the subset is five keywords wide, and the error messages
+ * this produces name the option and the reason in the shape the i18n catalog
+ * already carries.
+ */
+
+export interface TinySchemaProperty {
+  type: "string" | "number" | "integer" | "boolean";
+  enum?: (string | number | boolean)[];
+  default?: string | number | boolean;
+  minimum?: number;
+  maximum?: number;
+  description?: string;
+}
+
+export interface TinySchema {
+  type: "object";
+  properties: Record<string, TinySchemaProperty>;
+  required?: string[];
+  additionalProperties?: boolean;
+}
+
+export type TinySchemaResult =
+  { ok: true; value: string | number | boolean } | { ok: false; reason: string };
+
+/**
+ * Check one value against one declared property.
+ *
+ * Returns the reason rather than throwing so both callers can decide what a
+ * failure means — strict at save/request time, lenient at read time where a
+ * stored value that no longer fits a changed schema must fall back to its
+ * default rather than 500 a dashboard.
+ */
+export function coerceSchemaValue(prop: TinySchemaProperty, raw: unknown): TinySchemaResult {
+  if (prop.type === "boolean") {
+    if (typeof raw !== "boolean") return { ok: false, reason: "must be a boolean" };
+    return { ok: true, value: raw };
+  }
+  if (prop.type === "string") {
+    if (typeof raw !== "string") return { ok: false, reason: "must be a string" };
+    if (prop.enum && !prop.enum.includes(raw)) {
+      return { ok: false, reason: `must be one of ${prop.enum.join(", ")}` };
+    }
+    return { ok: true, value: raw };
+  }
+  // number | integer
+  if (typeof raw !== "number" || Number.isNaN(raw))
+    return { ok: false, reason: "must be a number" };
+  if (prop.type === "integer" && !Number.isInteger(raw)) {
+    return { ok: false, reason: "must be an integer" };
+  }
+  if (prop.enum && !prop.enum.includes(raw)) {
+    return { ok: false, reason: `must be one of ${prop.enum.join(", ")}` };
+  }
+  if (prop.minimum !== undefined && raw < prop.minimum) {
+    return { ok: false, reason: `must be ≥ ${prop.minimum}` };
+  }
+  if (prop.maximum !== undefined && raw > prop.maximum) {
+    return { ok: false, reason: `must be ≤ ${prop.maximum}` };
+  }
+  return { ok: true, value: raw };
+}
+
+/** The declared defaults of a schema, as the starting point for a merge. */
+export function schemaDefaults(schema: TinySchema | undefined): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!schema) return out;
+  for (const [key, prop] of Object.entries(schema.properties)) {
+    if (prop.default !== undefined) out[key] = prop.default;
+  }
+  return out;
+}

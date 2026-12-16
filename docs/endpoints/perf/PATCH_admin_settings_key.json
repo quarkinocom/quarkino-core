@@ -1,0 +1,20 @@
+{
+  "id": "PATCH /admin/settings/{key}",
+  "tier": 4,
+  "p50": 25,
+  "p90": 28,
+  "p95": 31,
+  "p99": 32,
+  "mean": 25.08,
+  "rps": 390.4,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "1e9c569e",
+  "date": "2026-09-10T11:50:04.545Z",
+  "seedProfile": "default"
+}

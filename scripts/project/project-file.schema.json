@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A project built on the core",
+  "description": "projects/project.json: what a project built as a fork of the core is (D82.2). Read by project:check, project:gate and the commands that follow them; the core itself has no such file. What a schema cannot say, scripts/project/project-file.ts checks: that `core` is in the branch's history, and that every module named is registered.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "core"],
+  "properties": {
+    "$schema": {
+      "description": "Where an editor finds this schema. Not read by any command.",
+      "type": "string",
+      "maxLength": 500
+    },
+    "name": {
+      "description": "The project's slug: lower-case letters, digits and hyphens, one to twenty characters, starting with a letter. It is the build metadata of the project's version (2.0.0+<name>.7), so it is never a client's secret.",
+      "type": "string",
+      "pattern": "^[a-z](?:[a-z0-9-]{0,18}[a-z0-9])?$"
+    },
+    "core": {
+      "description": "The core release the project is built on: its tag (v2.0.0, or a candidate, v2.0.0-rc.1), or the full commit of the core it was forked from where no tag exists yet. Move it in the commit that rebases onto the next release.",
+      "type": "string",
+      "pattern": "^(?:v(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-rc\\.(?:0|[1-9][0-9]*))?|[0-9a-f]{40})$"
+    },
+    "modules": {
+      "description": "The modules the project's instance runs, as QUARKINO_MODULES names them: the core's and the project's. Absent means every registered module that is not opt-in.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64 }
+    },
+    "dependencies": {
+      "description": "The project's own npm packages that an instance ships, each at an exact version. `npm run project:deps` writes them into package.json and the lockfile.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(?:@[a-z0-9-~][a-z0-9-._~]*/)?[a-z0-9-~][a-z0-9-._~]*$",
+        "maxLength": 214
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$"
+      }
+    },
+    "foreignKeys": {
+      "description": "A foreign key from one of the project's tables to a kernel column the data contract publishes (docs/data-contract.md), which Prisma cannot declare without a back-relation on the kernel's model. The project writes the constraint itself in its migration, named <from table>_<from column>_fkey; `db:check` accepts it, and refuses a key that is missing or differs. Absent means none.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to", "onDelete"],
+        "properties": {
+          "from": {
+            "description": "<table>.<column> of the project's own table, as the database names them.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+            "maxLength": 127
+          },
+          "to": {
+            "description": "<table>.<column> of the kernel column that docs/data-contract.md publishes (`users.id` is one).",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+            "maxLength": 127
+          },
+          "onDelete": {
+            "description": "What happens to the project's row when the row it points at is deleted.",
+            "enum": ["CASCADE", "SET NULL", "RESTRICT", "NO ACTION"]
+          }
+        }
+      }
+    }
+  }
+}

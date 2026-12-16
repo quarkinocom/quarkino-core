@@ -1,0 +1,20 @@
+meta {
+  name: Why is this permission allowed or denied for this account?
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/permissions/explain
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/permissions/explain
+  Tier: authenticated-read · Auth: admin
+}

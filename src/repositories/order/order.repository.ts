@@ -1,0 +1,537 @@
+import { emit } from "../../services/events/emit.js";
+import { ORDER_PLACED } from "../../modules/commerce/public/events.js";
+import { randomInt } from "node:crypto";
+import { prisma } from "../../database/prisma.js";
+import type { OrgReach } from "../../services/authz/org-reach.js";
+import { captureChange } from "../../services/history/capture.js";
+import { whereForOrg } from "../../services/authz/scope.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { DeliveryType } from "../../generated/prisma/enums.js";
+import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
+import { reportsChanged } from "../../services/reports/invalidation.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
+import { DEFAULT_PRODUCT_KIND } from "../../services/catalog/product-kind.js";
+
+export const orderInclude = {
+  // Ordered explicitly (M39 T39.3b AC8). Prisma leaves an unordered relation to
+  // Postgres, which is free to return the rows however it likes — and a
+  // discount allocated across lines by `Money.allocate` uses their ORDER to
+  // place the remainder. An unordered read therefore produces a different
+  // (still correct, still summing) allocation on different days, which is the
+  // kind of drift nobody would ever trace back to a missing `orderBy`.
+  lines: { orderBy: { id: "asc" } },
+  events: { orderBy: { createdAt: "asc" } },
+  // The codes a DRAFT is carrying (M39 T39.1f), in application order — which is
+  // what makes a multi-code total reproducible. Empty on every order that is
+  // not a draft, so nothing else pays for it.
+  coupons: { orderBy: [{ appliedAt: "asc" }, { couponId: "asc" }] },
+} satisfies Prisma.OrderInclude;
+
+export type OrderWithDetail = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
+
+/**
+ * The include every read of a full order must use, exported so the one write
+ * path outside this file (`transitionOrder`) cannot drift from it.
+ */
+export const ORDER_DETAIL_INCLUDE = orderInclude;
+
+/**
+ * The alphabet the random half of an order number is drawn from (#875).
+ *
+ * Crockford-style: no `I`, `L`, `O`, `U`, `0` or `1`, because this number is
+ * read off a screen, typed into a form and dictated over a telephone, and a
+ * character somebody can misread is a support ticket. 30 symbols over 5
+ * positions is ~24 million, against a lookup ceiling of ten attempts per ten
+ * minutes per address.
+ */
+const NUMBER_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+const NUMBER_ENTROPY_LENGTH = 5;
+
+function randomOrderSuffix(): string {
+  let out = "";
+  for (let i = 0; i < NUMBER_ENTROPY_LENGTH; i += 1) {
+    out += NUMBER_ALPHABET[randomInt(NUMBER_ALPHABET.length)];
+  }
+  return out;
+}
+
+/**
+ * `<prefix><year>-<6-digit seq>-<5 random>`, computed inside the create
+ * transaction.
+ *
+ * The prefix comes from the `order_number_prefix` setting rather than a literal
+ * (#121). Because the sequence counts only rows sharing the SAME prefix, an
+ * instance that changes its prefix starts a fresh run under the new one and can
+ * never collide with the numbers already issued under the old — the `@unique`
+ * constraint on `order_number` still holds across the mix.
+ *
+ * ## 🔴 Why the last segment exists (#875)
+ *
+ * `POST /orders/lookup` authenticates a guest on their email and this number.
+ * While the number was a running count, that pair was one address that is not
+ * secret plus an INDEX that is not secret: anybody holding one order number held
+ * the whole range, and a successful guess returns the full delivery address of a
+ * named buyer. The rate limit bounds how fast a range can be walked; it does not
+ * make the range unreachable, and a shop with a few thousand orders a year has a
+ * range small enough to walk.
+ *
+ * The ordinal stays, because operators read these numbers as a sequence and an
+ * order placed after another should look like it. What changes is that the
+ * WHOLE number is now required to name an order, and the whole number cannot be
+ * derived from a neighbour's.
+ *
+ * 🔴 #875 lists "some jurisdictions want invoice sequences gapless" as the cost
+ * of this option. It is not a cost HERE: invoice numbers are a separate sequence
+ * in this repository (`nextInvoiceNumber`, its own prefix, counted over
+ * `invoice_number`), and they are untouched. That is the fact that made the
+ * cheap option available.
+ */
+async function nextOrderNumber(tx: Prisma.TransactionClient): Promise<string> {
+  const prefix = `${await getOrderNumberPrefix()}${new Date().getFullYear()}-`;
+  const count = await tx.order.count({ where: { orderNumber: { startsWith: prefix } } });
+  return `${prefix}${String(count + 1).padStart(6, "0")}-${randomOrderSuffix()}`;
+}
+
+export interface CreateOrderLineInput {
+  productEntryId?: string | null;
+  /**
+   * Which UNIT was sold (M38 T38.1d AC5), recorded ALONGSIDE the snapshot
+   * below, never instead of any of it. An order has to keep reproducing its own
+   * numbers after the unit is renamed, re-optioned or withdrawn — which is why
+   * `title`, `reference` and `unitPriceCents` are still frozen here, and why
+   * the FK is RESTRICT rather than SET NULL.
+   */
+  productUnitId?: string | null;
+  /** How many, in the unit's declared increment. Omitted means 1. */
+  quantity?: number;
+  title: string;
+  reference?: string | null;
+  unitPriceCents: number;
+  /** The line's frozen share of the order's money (M29 T29.14). */
+  netCents?: number | null;
+  taxCents?: number | null;
+  taxClassKey?: string | null;
+  /**
+   * What was sold: `PHYSICAL` | `DIGITAL` | `SERVICE` (M29 T29.15). Omitted ⇒
+   * `PHYSICAL`, which every order placed before that task actually was.
+   */
+  kind?: string;
+}
+
+export interface CreateOrderInput {
+  /**
+   * The guest's credential for this order (#862) — the SHA-256 of the
+   * `cart_token` it was placed from. Null for a user order, which has an owner,
+   * and null for the order desk, where the operator IS the authorisation.
+   */
+  guestTokenHash?: string | null;
+  /**
+   * The organisation this order is a sale BY (#707).
+   *
+   * Derived by the caller rather than defaulted here, and required rather than
+   * optional, because the column carries `@default("org_root")` — an omission
+   * writes root just as surely as the constant this replaced, and only the type
+   * can tell the two apart. `listOrdersPage` has narrowed by the acting
+   * organisation for some time, so every order written to root was invisible to
+   * the tenant that made the sale.
+   *
+   * The two callers answer differently and both are right: the desk takes the
+   * administrator's acting organisation, and checkout takes the CART's —
+   * because a storefront request carries no acting organisation, and the order
+   * belongs wherever the basket it came from does. That leaves exactly one
+   * unanswered question (which organisation a guest cart belongs to, #712)
+   * instead of two.
+   */
+  organizationId: string;
+  userId?: string | null;
+  email: string;
+  /** The workflow's entry state; the caller resolves it (M29 T29.13). */
+  stateKey?: string;
+  workflowVersion?: number;
+  /** Placed by somebody entitled to priority handling (M63 T63.5, #526). */
+  priorityHandling?: boolean;
+  currency?: string;
+  subtotalCents: number;
+  discountCents: number;
+  shippingCents: number;
+  totalCents: number;
+  netCents: number;
+  vatCents: number;
+  shippingVatInclusive: boolean;
+  couponCode?: string | null;
+  giftPackaging: boolean;
+  deliveryRequest?: string | null;
+  deliveryType: DeliveryType;
+  shippingMethodTitle?: string | null;
+  shippingCourier?: string | null;
+  shipTo?: Prisma.InputJsonValue | null;
+  consentAcceptedAt?: Date | null;
+  consentDocVersion?: string | null;
+  /** The rules that produced this order's money, frozen (M29 T29.14). */
+  rulesSnapshot?: Prisma.InputJsonValue;
+  taxBreakdown?: Prisma.InputJsonValue;
+  taxSnapshot?: Prisma.InputJsonValue;
+  /** The method's per-method form answers, snapshotted (M29 T29.22). */
+  deliveryFormAnswers?: Prisma.InputJsonValue | null;
+  /** Store credit applied to this order + the hold to settle later (M29 T29.17c). */
+  walletId?: string | null;
+  walletHoldId?: string | null;
+  walletAppliedCents?: number;
+  /**
+   * A number to use instead of the next one in the sequence (M39 T39.1b).
+   *
+   * A DRAFT takes a `DRAFT-…` number rather than a real one, and gets its real
+   * one at finalisation. Without this an abandoned draft would burn a number
+   * and leave a gap in a sequence an accountant reads as a deleted order.
+   */
+  orderNumber?: string;
+  /** When an unfinished draft stops being kept (M39 T39.1b). */
+  expiresAt?: Date | null;
+  /** The language this order was placed in (M39 T39.1h). */
+  locale?: string | null;
+  lines: CreateOrderLineInput[];
+}
+
+/**
+ * Work to run inside the order-creation transaction once the row exists but
+ * before it commits (M29 T29.22 — atomic delivery-slot booking). Throwing from
+ * here rolls the whole order back, so a full slot never leaves an orphan order.
+ */
+export interface CreateOrderHooks {
+  afterCreate?: (tx: Prisma.TransactionClient, order: OrderWithDetail) => Promise<void>;
+}
+
+/**
+ * Creates an order + its lines + a "created" event in one transaction, with a
+ * collision-safe order number (retries if two concurrent creates race for the
+ * same sequence). An optional `afterCreate` hook runs in the SAME transaction —
+ * checkout books the delivery slot there so both commit or neither does.
+ */
+export async function createOrder(
+  input: CreateOrderInput,
+  hooks: CreateOrderHooks = {},
+): Promise<OrderWithDetail> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const created = await prisma.$transaction(async (tx) => {
+        const orderNumber = input.orderNumber ?? (await nextOrderNumber(tx));
+        const order = await tx.order.create({
+          data: {
+            organizationId: input.organizationId,
+            orderNumber,
+            userId: input.userId ?? null,
+            email: input.email,
+            // 🔴 This whitelist is not a spread: a field added to
+            // `CreateOrderInput` and not added HERE is dropped in silence and
+            // typechecks perfectly. #862 was written once without this line, and
+            // the symptom was every guest order refusing its own guest — which
+            // is at least loud. `updateAdminCredentials` carries the same
+            // warning for the same reason.
+            guestTokenHash: input.guestTokenHash ?? null,
+            ...(input.stateKey ? { stateKey: input.stateKey } : {}),
+            ...(input.workflowVersion ? { workflowVersion: input.workflowVersion } : {}),
+            ...(input.priorityHandling ? { priorityHandling: true } : {}),
+            currency: input.currency ?? "EUR",
+            subtotalCents: input.subtotalCents,
+            discountCents: input.discountCents,
+            shippingCents: input.shippingCents,
+            totalCents: input.totalCents,
+            netCents: input.netCents,
+            vatCents: input.vatCents,
+            shippingVatInclusive: input.shippingVatInclusive,
+            couponCode: input.couponCode ?? null,
+            giftPackaging: input.giftPackaging,
+            deliveryRequest: input.deliveryRequest ?? null,
+            deliveryType: input.deliveryType,
+            shippingMethodTitle: input.shippingMethodTitle ?? null,
+            shippingCourier: input.shippingCourier ?? null,
+            ...(input.shipTo != null ? { shipTo: input.shipTo } : {}),
+            consentAcceptedAt: input.consentAcceptedAt ?? null,
+            consentDocVersion: input.consentDocVersion ?? null,
+            walletId: input.walletId ?? null,
+            walletHoldId: input.walletHoldId ?? null,
+            walletAppliedCents: input.walletAppliedCents ?? 0,
+            expiresAt: input.expiresAt ?? null,
+            locale: input.locale ?? null,
+            ...(input.rulesSnapshot !== undefined ? { rulesSnapshot: input.rulesSnapshot } : {}),
+            ...(input.taxBreakdown !== undefined ? { taxBreakdown: input.taxBreakdown } : {}),
+            ...(input.taxSnapshot !== undefined ? { taxSnapshot: input.taxSnapshot } : {}),
+            ...(input.deliveryFormAnswers != null
+              ? { deliveryFormAnswers: input.deliveryFormAnswers }
+              : {}),
+            lines: {
+              create: input.lines.map((l) => ({
+                productEntryId: l.productEntryId ?? null,
+                productUnitId: l.productUnitId ?? null,
+                quantity: l.quantity ?? 1,
+                title: l.title,
+                reference: l.reference ?? null,
+                unitPriceCents: l.unitPriceCents,
+                netCents: l.netCents ?? null,
+                taxCents: l.taxCents ?? null,
+                taxClassKey: l.taxClassKey ?? null,
+                kind: l.kind ?? DEFAULT_PRODUCT_KIND,
+              })),
+            },
+            events: { create: { type: "created", message: `Order placed (${orderNumber}).` } },
+          },
+          include: orderInclude,
+        });
+        if (hooks.afterCreate) await hooks.afterCreate(tx, order);
+        // The fact, with the order (M76 T76.3). After the hook: a slot the hook
+        // could not book rolls both back, and nothing is stated.
+        await emit(tx, ORDER_PLACED, {
+          orderId: order.id,
+          organizationId: order.organizationId,
+        });
+        return order;
+      });
+      // A new order lands in whatever period its `paidAt` names — which may be
+      // a closed one (M43 T43.1c AC4). Cached answers for this organisation's
+      // orders are retired.
+      await reportsChanged(created.organizationId, "orders");
+      return created;
+    } catch (error) {
+      if (isUniqueViolation(error) && attempt < 4) continue;
+      throw error;
+    }
+  }
+  throw new Error("Failed to allocate a unique order number.");
+}
+
+// --- finders ---------------------------------------------------------------
+
+export function findOrderById(id: string): Promise<OrderWithDetail | null> {
+  return prisma.order.findUnique({ where: { id }, include: orderInclude });
+}
+
+/**
+ * One order, narrowed by the acting organisation (#850, #1052).
+ *
+ * `Order` is declared `scoped()`, `GET /admin/orders/` narrows, and every
+ * by-id handler beside it did not — so an operator could read, CLOSE and
+ * REOPEN another organisation's orders by naming one. An order id is not a
+ * secret: it is on invoices, payment links, support threads and the buyer's
+ * own email.
+ *
+ * The unscoped sibling above stays, and it has to: checkout, the Stripe
+ * webhook and the workflow engine act as the system or as the buyer and have
+ * no acting organisation at all. What was wrong was not that it exists but
+ * that the operator paths reached for it. The narrowing is applied ONCE, at
+ * the point an id first arrives from a request, and everything below works
+ * from the row it returned.
+ */
+export function findOrderInOrganization(
+  id: string,
+  access: OrgReach,
+): Promise<OrderWithDetail | null> {
+  return prisma.order.findFirst({
+    where: { id, ...whereForOrg(access.orgScope, access.organizationId) },
+    include: orderInclude,
+  });
+}
+export function findOrderByNumber(orderNumber: string): Promise<OrderWithDetail | null> {
+  return prisma.order.findUnique({ where: { orderNumber }, include: orderInclude });
+}
+export function findOrderByPaymentIntentId(
+  paymentIntentId: string,
+): Promise<OrderWithDetail | null> {
+  return prisma.order.findUnique({ where: { paymentIntentId }, include: orderInclude });
+}
+export async function listOrdersForUserPage(
+  userId: string,
+  {
+    skip,
+    take,
+    filter,
+    orderBy,
+  }: {
+    skip: number;
+    take: number;
+    /** The list contract's date range and sort (#544 T544.4). */
+    filter?: Prisma.OrderWhereInput;
+    orderBy?: Prisma.OrderOrderByWithRelationInput[];
+  },
+) {
+  const where = { ...(filter ?? {}), userId };
+  const [rows, total] = await prisma.$transaction([
+    prisma.order.findMany({
+      where,
+      orderBy: orderBy ?? { createdAt: "desc" },
+      include: orderInclude,
+      skip,
+      take,
+    }),
+    prisma.order.count({ where }),
+  ]);
+  return { rows, total };
+}
+
+/**
+ * Admin listing: filtered, sorted and paginated.
+ *
+ * `filter` and `orderBy` come from the list contract (#544 T544.3), which owns
+ * the date ranges and the sort allow-list. The one thing this function must not
+ * do is build two predicates: `where` is assembled once and handed to both the
+ * rows and the count, so a `total` cannot describe a different set than the
+ * page it accompanies.
+ */
+export async function listOrders(opts: {
+  stateKey?: string;
+  /** Date-range predicate from the contract. */
+  filter?: Prisma.OrderWhereInput;
+  orderBy: Prisma.OrderOrderByWithRelationInput[];
+  skip: number;
+  take: number;
+  /** The acting organisation (M33 T33.5b). */
+  organizationId: string;
+}): Promise<{ rows: OrderWithDetail[]; total: number }> {
+  const where: Prisma.OrderWhereInput = {
+    ...opts.filter,
+    ...(opts.stateKey ? { stateKey: opts.stateKey } : {}),
+    ...whereForOrg("own_org", opts.organizationId),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      orderBy: opts.orderBy,
+      skip: opts.skip,
+      take: opts.take,
+      include: orderInclude,
+    }),
+    prisma.order.count({ where }),
+  ]);
+  return { rows, total };
+}
+
+// --- mutations -------------------------------------------------------------
+
+/**
+ * An order edit, with its change record (M37 T37.1b).
+ *
+ * `OrderEvent` records what the WORKFLOW did — the transitions, driven by the
+ * state machine. This records what somebody EDITED, which is the half a dispute
+ * turns on: "the total used to be 128000" is not a transition and left no trace
+ * anywhere before this.
+ */
+export async function updateOrder(
+  id: string,
+  data: Prisma.OrderUpdateInput,
+): Promise<OrderWithDetail> {
+  const after = await prisma.$transaction(async (tx) => {
+    const before = await tx.order.findUnique({ where: { id } });
+    const updated = await tx.order.update({ where: { id }, data, include: orderInclude });
+    await captureChange(tx, "order", { before, after: updated });
+    return updated;
+  });
+  // Every edit to an order's money, its payment date, its refund total or its
+  // cancellation comes through here, and any of them can change what a CLOSED
+  // period's report says (M43 T43.1c AC4). Cached answers for this
+  // organisation's orders are retired.
+  await reportsChanged(after.organizationId, "orders");
+  return after;
+}
+
+/** `INV-<year>-<6-digit seq>`, computed inside the assign transaction. */
+async function nextInvoiceNumber(tx: Prisma.TransactionClient): Promise<string> {
+  const prefix = `INV-${new Date().getFullYear()}-`;
+  const count = await tx.order.count({ where: { invoiceNumber: { startsWith: prefix } } });
+  return `${prefix}${String(count + 1).padStart(6, "0")}`;
+}
+
+/**
+ * Lazily allocates a stable, unique invoice number the first time one is needed
+ * (a paid order's invoice is requested). Idempotent — a second call returns the
+ * already-assigned number — and collision-safe under concurrency.
+ */
+export async function ensureInvoiceNumber(orderId: string): Promise<OrderWithDetail> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const order = await tx.order.findUnique({ where: { id: orderId }, include: orderInclude });
+        if (!order) throw new Error("Order not found for invoice numbering.");
+        if (order.invoiceNumber) return order;
+        const invoiceNumber = await nextInvoiceNumber(tx);
+        return tx.order.update({
+          where: { id: orderId },
+          data: { invoiceNumber },
+          include: orderInclude,
+        });
+      });
+    } catch (error) {
+      if (isUniqueViolation(error) && attempt < 4) continue;
+      throw error;
+    }
+  }
+  throw new Error("Failed to allocate a unique invoice number.");
+}
+
+/**
+ * The prefix a DRAFT order's provisional number carries (M39 T39.1b).
+ *
+ * Deliberately not the shop's own prefix: `nextOrderNumber` counts the rows
+ * already carrying that prefix, so a draft holding a real number would both
+ * consume one and, once abandoned, leave a permanent gap in the sequence.
+ */
+export const DRAFT_ORDER_NUMBER_PREFIX = "DRAFT-";
+
+/**
+ * Gives a finalised draft its real number, from the same sequence a storefront
+ * order draws from (M39 T39.1g AC7). Idempotent: an order that already has a
+ * real number keeps it, so a retried finalisation cannot renumber an order.
+ */
+export async function assignOrderNumber(
+  orderId: string,
+  client?: Prisma.TransactionClient,
+): Promise<string> {
+  const run = async (tx: Prisma.TransactionClient): Promise<string> => {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      select: { orderNumber: true },
+    });
+    if (!order) throw new Error("Order not found for numbering.");
+    if (!order.orderNumber.startsWith(DRAFT_ORDER_NUMBER_PREFIX)) return order.orderNumber;
+    const orderNumber = await nextOrderNumber(tx);
+    await tx.order.update({ where: { id: orderId }, data: { orderNumber } });
+    return orderNumber;
+  };
+  if (client) return run(client);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await prisma.$transaction(run);
+    } catch (error) {
+      if (isUniqueViolation(error) && attempt < 4) continue;
+      throw error;
+    }
+  }
+  throw new Error("Failed to allocate a unique order number.");
+}
+
+export function appendOrderEvent(
+  orderId: string,
+  input: { type: string; message?: string | null; metadata?: Prisma.InputJsonValue },
+) {
+  return prisma.orderEvent.create({
+    data: {
+      orderId,
+      type: input.type,
+      message: input.message ?? null,
+      ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
+    },
+  });
+}
+
+// --- order-history helpers (wire the coupon context ports in T6.4) ---------
+
+export async function hasPaidOrderForUser(userId: string): Promise<boolean> {
+  return (await prisma.order.count({ where: { userId, paymentStatus: "PAID" } })) > 0;
+}
+/* The four coupon-redemption counts that used to live here were deleted in
+ * W3.10 (#829). They counted PAID orders carrying the code, which is a count
+ * that cannot be CLAIMED: there is no row to lock and no constraint that
+ * refuses an N+1st order. The caps are counted from `coupon_redemptions` now —
+ * see `src/repositories/coupon/redemption.repository.ts`. `hasPaidOrderForUser`
+ * above stays, because FIRST_ORDER asks a question about orders and not about a
+ * redemption budget. */
+
+export type { OrgReach };

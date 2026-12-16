@@ -1,0 +1,28 @@
+meta {
+  name: Record money that arrived somewhere other than the gateway
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/admin/orders/:id/payments
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/orders/{id}/payments
+  Tier: metered · Auth: admin
+}

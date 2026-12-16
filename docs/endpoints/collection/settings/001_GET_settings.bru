@@ -1,0 +1,16 @@
+meta {
+  name: Get public site settings (grouped; logos as /media URLs)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/settings/
+  body: none
+  auth: none
+}
+
+docs {
+  GET /settings/
+  Tier: public-unauthenticated · Auth: public
+}

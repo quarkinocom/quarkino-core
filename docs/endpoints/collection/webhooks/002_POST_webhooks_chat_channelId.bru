@@ -1,0 +1,28 @@
+meta {
+  name: A messenger's update for a bot channel (secret in a header)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/webhooks/chat/:channelId
+  body: json
+  auth: none
+}
+
+params:path {
+  channelId: replace-me-channelId
+}
+
+headers {
+  Stripe-Signature: {{webhookSignature}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /webhooks/chat/{channelId}
+  Tier: webhook · Auth: machine
+}

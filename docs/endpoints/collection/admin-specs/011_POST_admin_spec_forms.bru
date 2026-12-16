@@ -1,0 +1,24 @@
+meta {
+  name: Create a spec form
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/admin/spec-forms/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/spec-forms/
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Roll an entry back to a version (restored as a DRAFT)
+  type: http
+  seq: 59
+}
+
+post {
+  url: {{baseUrl}}/admin/entries/:id/versions/:versionId/rollback
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  versionId: replace-me-versionId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/entries/{id}/versions/{versionId}/rollback
+  Tier: authenticated-write · Auth: admin
+}

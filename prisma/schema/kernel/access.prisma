@@ -1,0 +1,284 @@
+// ---------------------------------------------------------------------
+// Roles as DATA (M33 T33.1a) — the `AdminRole` enum becomes rows an operator
+// edits from the panel, so adding a role, or giving one role one extra
+// capability, stops being a migration plus a deploy.
+//
+// This sub-task is the data model only: nothing reads these tables yet. The
+// migration that creates them also backfills every existing admin, so the two
+// sources agree from the moment they coexist, and `T33.1b` switches the readers
+// over behind a resolver.
+// ---------------------------------------------------------------------
+
+model Role {
+  id          String  @id @default(cuid())
+  /// Stable machine key (`super_admin`, `editor`). Immutable for system roles.
+  key         String  @unique
+  name        String
+  description String?
+
+  /// Numeric rank, taken from Quark's `persons_levels`. "May A act on B" —
+  /// grant, assign and later impersonate — all reduce to comparing this, so it
+  /// exists from the first migration rather than being added once a guard needs
+  /// it. Higher is more powerful; DEVELOPER 100, SUPER_ADMIN 80, the three
+  /// operational roles 40.
+  level Int @default(0)
+
+  /// A role the system itself provisions. It may be renamed and re-described,
+  /// never deleted or re-keyed (T33.1d), because code and seeds address it by key.
+  isSystem Boolean @default(false) @map("is_system")
+
+  sortOrder Int @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  capabilities RoleCapability[]
+  assignments  RoleAssignment[]
+  /// M33 T33.4a — memberships that grant this role inside an organisation.
+  memberships  Membership[]
+  /// M33 T33.4c — invitations that will grant this role on acceptance.
+  invitations  OrganizationInvitation[]
+
+  @@index([level])
+  @@map("roles")
+}
+
+/// One grant. A grant is a ROW — never a substring of a delimited string, which
+/// is how the Quark precedent stored them and why its permission check was a
+/// `str_contains` that matched `orders.vi` against `orders.view`.
+model RoleCapability {
+  roleId     String @map("role_id")
+  capability String
+
+  /// The scope suffix this grant carries (#989). Null means UNSCOPED, which is
+  /// what every grant meant before this column existed and what every existing
+  /// row keeps — so nothing narrows or widens by the migration that added it.
+  ///
+  /// 🔴 The vocabulary is exactly two values, and the omission is deliberate.
+  /// `parseGrant` accepts `:own`, `:all` and `:all_orgs`, but `:all` resolves to
+  /// the same pair as no suffix at all — so storing it would be a second
+  /// representation of one state, which is how two rows come to mean the same
+  /// thing and disagree later. `own` narrows the RECORD axis; `all_orgs` widens
+  /// the ORGANISATION axis. Null is the middle.
+  ///
+  /// Why a column here rather than a `role_permissions` table (the T33.2c
+  /// shape): the vocabulary a role grants stays the twenty capabilities, so
+  /// seeds, the admin surface and every `asAdmin()` fixture are untouched, and
+  /// there is no second answer to "what does this role grant". The suffix is a
+  /// property OF a grant, not a different kind of grant.
+  ///
+  /// A CHECK constraint refuses anything else, because the resolver's
+  /// deny-by-default would silently drop a typo and the role would quietly hold
+  /// the unscoped form.
+  scope String?
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  /// The composite key IS the "a grant cannot be duplicated" rule. Deliberately
+  /// NOT widened to include `scope`: one role granting one capability twice
+  /// with two scopes is not a richer grant, it is an unanswered question.
+  @@id([roleId, capability])
+  @@index([capability])
+  @@map("role_capabilities")
+}
+
+/// A user holds a role. Named `RoleAssignment` rather than `UserRole` because
+/// that name is already an enum on this schema (CUSTOMER | ADMIN) — a collision
+/// worth naming here, since every other document calls this the user-role join.
+model RoleAssignment {
+  userId String @map("user_id")
+  roleId String @map("role_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// When this grant stops applying (#150). Null is the ordinary case: a grant
+  /// with no end. A date makes it a TIME-BOUNDED grant — a contractor, somebody
+  /// covering a colleague — and it is enforced at READ time, in
+  /// `liveGrantFilter()`, so an expired row can never resolve to a capability
+  /// even if the sweep that removes it has not run or has failed.
+  ///
+  /// Deliberately NOT a status column. An expiry is a fact about the grant, and
+  /// a status would have to be kept true by something running on time.
+  expiresAt DateTime? @map("expires_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  /// A user may hold several roles; the effective set is their union (T33.1b).
+  @@id([userId, roleId])
+  @@index([roleId])
+  /// The sweep's query: every grant already past its date (#150).
+  @@index([expiresAt])
+  @@map("role_assignments")
+}
+
+/// A persistent block against an address or a range (M47 T47.3a).
+///
+/// Rate limiting bounds a BURST; this bounds a CAMPAIGN. The existing limiters
+/// work and are untouched — what was missing is persistence: an attacker
+/// distributing attempts just under each threshold accumulates no consequence,
+/// waits out the window, and starts again. The precedent has exactly this in
+/// `tracker_ips`, with an expiring blacklist and a note, and it is worth
+/// copying.
+///
+/// 🔒 Two rules the schema itself enforces:
+///
+///   · `expiresAt` is NOT NULL. There is no permanent-by-default block, and it
+///     is impossible at the database level to write one — a permanent block is
+///     a support ticket that arrives months later with no context, and false
+///     positives here are CERTAIN rather than possible because corporate NAT
+///     and mobile carriers share addresses.
+///   · The address is HASHED, never stored raw. Abuse control needs a key and
+///     an expiry, not an address book — the precedent's `tracker_ips` and
+///     `tracker_logs` keep bare addresses indefinitely, which is the thing to
+///     refuse.
+model IpBlock {
+  id String @id @default(cuid())
+
+  /// HMAC of the exact address, or null for a range block.
+  ///
+  /// Keyed with the instance's own secret, so the hashes are useless outside
+  /// this deployment and a leaked table is not a list of who was blocked. It is
+  /// matchable because the check hashes the incoming address the same way.
+  addressHash String? @map("address_hash")
+
+  /// A CIDR range, in the clear, or null for a single address.
+  ///
+  /// Deliberately NOT hashed, and the reason is arithmetic rather than
+  /// principle: a hash cannot be range-matched, so hashing this would make the
+  /// feature impossible. A /24 also identifies a NETWORK rather than a person,
+  /// which is a different disclosure from a specific address — and an operator
+  /// has to be able to read back what they blocked in order to lift it.
+  cidr String?
+
+  /// The declared sensitive action this applies to, or `*` for all of them.
+  action String @default("*")
+
+  /// Why it exists, in words an operator will read months later.
+  reason String
+
+  /// `SYSTEM` when a threshold created it, `OPERATOR` when a person did.
+  createdByKind String @default("SYSTEM") @map("created_by_kind")
+
+  /// The operator who created or lifted it, when it was a person.
+  createdById String? @map("created_by_id")
+
+  /// How many times this address has offended, which decides the duration.
+  /// Carried on the row so the escalation survives the previous block expiring.
+  offenceCount Int @default(1) @map("offence_count")
+
+  /// REQUIRED. Not nullable, by design — see the note above.
+  expiresAt DateTime @map("expires_at")
+
+  /// When an operator lifted it early. The row survives so the escalation and
+  /// the audit trail both still have their history.
+  liftedAt   DateTime? @map("lifted_at")
+  liftedById String?   @map("lifted_by_id")
+
+  note String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// The hot read: is this address blocked right now, for this action?
+  @@index([addressHash, expiresAt])
+  @@index([expiresAt])
+  @@index([action, expiresAt])
+  @@map("ip_blocks")
+}
+
+/// Failures against a sensitive action, aggregated per address per hour
+/// (M47 T47.3b).
+///
+/// One row per (address, action, hour), never one row per failure. That is what
+/// makes the cross-action question — "how much has this address failed at
+/// EVERYTHING recently" — a single cheap sum instead of a scan, and it is what
+/// closes the gap this task exists for: an attacker distributed just under each
+/// individual threshold still crosses the aggregate.
+///
+/// The address is hashed for the reason `IpBlock` gives, and the rows expire:
+/// the retention policy purges them, so this is a counter with a clock and not
+/// a log of who tried what.
+model AbuseCounter {
+  id String @id @default(cuid())
+
+  addressHash String @map("address_hash")
+
+  /// A declared sensitive action key.
+  action String
+
+  /// The start of the hour being counted, UTC. The bucket size is the decay
+  /// resolution: finer buckets cost rows, coarser ones make an old failure
+  /// contribute for longer than it should.
+  windowStart DateTime @map("window_start")
+
+  count Int @default(0)
+
+  /// One row per address per action per hour. The unique key is what lets the
+  /// counter be an upsert rather than a read-modify-write two requests race.
+  @@unique([addressHash, action, windowStart])
+  @@index([windowStart])
+  @@index([addressHash, windowStart])
+  @@map("abuse_counters")
+}
+
+// ---------------------------------------------------------------------
+// Service clients (M81 T81.13, D81.11): a caller that is not a person.
+//
+// A partner's back end or an integration calls this API as itself, with a key
+// of its own, and reaches only the `/service` routes whose scope it was given.
+// It is a principal of its own kind: never a user with a flag, never a session,
+// and never the bearer of a capability an operator holds.
+//
+// An instance's configuration and not an organisation's (Q81.9): a client is
+// not a tenant, and a `service` route says for itself whose data it reads.
+// ---------------------------------------------------------------------
+
+/// A caller that is not a person (M81 T81.13): a partner's back end, an integration.
+model ServiceClient {
+  id                 String              @id @default(cuid())
+  /// A slug an operator chose; what logs and audit entries name it by.
+  key                String              @unique
+  name               String
+  description        String?
+  /// ACTIVE | DISABLED, checked in code. A disabled client's keys are refused
+  /// on the next request, and are not revoked: enabling it brings them back.
+  status             String              @default("ACTIVE")
+  /// Scopes it holds: keys modules declared (`clientScopes`).
+  scopes             String[]
+  /// Addresses it may call from (CIDR). Empty: any.
+  allowedIps         String[]            @map("allowed_ips")
+  /// Requests a minute; null: the tier's.
+  ratePerMinute      Int?                @map("rate_per_minute")
+  /// The operator who created it. A plain reference: a client outlives the
+  /// account of whoever set it up.
+  createdById        String              @map("created_by_id")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+  keys               ServiceClientKey[]
+  /// What its writes answered, kept for their repeats (`Idempotency-Key`).
+  idempotencyRecords IdempotencyRecord[]
+
+  @@map("service_clients")
+}
+
+/// One key of a service client (M81 T81.13). Two may be live at once, so a key
+/// is rotated with an overlap.
+model ServiceClientKey {
+  id         String        @id @default(cuid())
+  clientId   String        @map("client_id")
+  client     ServiceClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  /// The public part of the key, by which the row is found. Not secret.
+  prefix     String        @unique
+  /// SHA-256 of the secret part. The secret is shown once and never stored.
+  secretHash String        @map("secret_hash")
+  label      String?
+  expiresAt  DateTime?     @map("expires_at")
+  revokedAt  DateTime?     @map("revoked_at")
+  /// Written at most once a minute per key, so it says "in use" and not "when exactly".
+  lastUsedAt DateTime?     @map("last_used_at")
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  @@index([clientId])
+  @@map("service_client_keys")
+}

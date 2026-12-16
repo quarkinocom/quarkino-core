@@ -1,0 +1,24 @@
+meta {
+  name: How often a short link was followed, per day
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/admin/links/short-links/:id/clicks
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/links/short-links/{id}/clicks
+  Tier: authenticated-read · Auth: admin
+}

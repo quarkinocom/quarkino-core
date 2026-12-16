@@ -1,0 +1,37 @@
+import { BadRequestError } from "../../utils/app-error.js";
+import { changeCaseStatus } from "../case/case-admin.service.js";
+import { defineBulkAction } from "./define.js";
+import type { BulkActionDefinition } from "./types.js";
+
+/**
+ * Case bulk actions. `set_status` moves each selected case to one target status,
+ * validated per-case against its type's configured transitions — a case that
+ * can't legally move fails individually (its result carries the error). The
+ * per-case customer email is SUPPRESSED (D1): a batch emits one ops summary, not
+ * N emails; the in-app feed notification still fires for each owner.
+ */
+export const casesBulkActions: BulkActionDefinition[] = [
+  defineBulkAction({
+    resource: "cases",
+    action: "set_status",
+    label: "Set case status",
+    capability: "cases:manage",
+    feature: "cases",
+    parseParams: (params) => {
+      if (typeof params.status !== "string" || !params.status.trim()) {
+        throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_status" });
+      }
+    },
+    run: async (id, params, ctx) => {
+      await changeCaseStatus(
+        { id: ctx.actorId, reach: { organizationId: ctx.organizationId, orgScope: "own_org" } },
+        id,
+        {
+          status: params.status as string,
+          ...(typeof params.note === "string" ? { note: params.note } : {}),
+        },
+        { notifyOwner: false },
+      );
+    },
+  }),
+];

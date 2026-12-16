@@ -1,0 +1,31 @@
+meta {
+  name: Translate a spec key's label/unit + option labels for a locale
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{baseUrl}}/admin/spec-forms/:id/groups/:groupId/keys/:keyId/translations/:locale
+  body: json
+  auth: none
+}
+
+params:path {
+  groupId: replace-me-groupId
+  id: replace-me-id
+  keyId: replace-me-keyId
+  locale: replace-me-locale
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}/translations/{locale}
+  Tier: authenticated-write · Auth: admin
+}

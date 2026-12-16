@@ -1,0 +1,25 @@
+meta {
+  name: Remove a pattern bound on a channel
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/admin/notifications/channels/:id/patterns/:patternId
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  patternId: replace-me-patternId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/notifications/channels/{id}/patterns/{patternId}
+  Tier: authenticated-write · Auth: admin
+}

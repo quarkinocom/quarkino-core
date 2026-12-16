@@ -1,0 +1,20 @@
+meta {
+  name: Read the current version of a document
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/documents/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: terms
+}
+
+docs {
+  GET /documents/{key}
+  Tier: public-unauthenticated · Auth: public
+}

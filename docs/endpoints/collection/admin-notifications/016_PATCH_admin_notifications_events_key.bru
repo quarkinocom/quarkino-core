@@ -1,0 +1,28 @@
+meta {
+  name: Enable or disable an event, or set the form its text messages take
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/admin/notifications/events/:key
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/notifications/events/{key}
+  Tier: authenticated-write · Auth: admin
+}

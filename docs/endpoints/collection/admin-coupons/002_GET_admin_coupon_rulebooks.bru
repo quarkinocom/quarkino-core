@@ -1,0 +1,20 @@
+meta {
+  name: List coupon rulebooks (paginated)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/coupon-rulebooks/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/coupon-rulebooks/
+  Tier: authenticated-read · Auth: admin
+}

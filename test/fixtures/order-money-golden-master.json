@@ -1,0 +1,296 @@
+{
+  "services only, inclusive": {
+    "subtotalMinor": 100000,
+    "discountMinor": 0,
+    "shippingMinor": 0,
+    "totalMinor": 100000,
+    "netMinor": 81967,
+    "taxMinor": 18033,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 18033
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 81967,
+        "taxMinor": 18033,
+        "grossMinor": 100000,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "services only, exclusive": {
+    "subtotalMinor": 100000,
+    "discountMinor": 0,
+    "shippingMinor": 0,
+    "totalMinor": 122000,
+    "netMinor": 100000,
+    "taxMinor": 22000,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 22000
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 100000,
+        "taxMinor": 22000,
+        "grossMinor": 122000,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "services only, no tax": {
+    "subtotalMinor": 100000,
+    "discountMinor": 0,
+    "shippingMinor": 0,
+    "totalMinor": 100000,
+    "netMinor": 100000,
+    "taxMinor": 0,
+    "breakdown": [],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 100000,
+        "taxMinor": 0,
+        "grossMinor": 100000,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "with a courier, no method class": {
+    "subtotalMinor": 100000,
+    "discountMinor": 0,
+    "shippingMinor": 1500,
+    "totalMinor": 101500,
+    "netMinor": 83197,
+    "taxMinor": 18303,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 18303
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 81967,
+        "taxMinor": 18033,
+        "grossMinor": 100000,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "with a courier under its own reduced class": {
+    "subtotalMinor": 100000,
+    "discountMinor": 0,
+    "shippingMinor": 1500,
+    "totalMinor": 101500,
+    "netMinor": 83331,
+    "taxMinor": 18169,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 18033
+      },
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 10,
+        "amountMinor": 136
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 81967,
+        "taxMinor": 18033,
+        "grossMinor": 100000,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "with a courier under its own reduced class, exclusive": {
+    "subtotalMinor": 100000,
+    "discountMinor": 0,
+    "shippingMinor": 1500,
+    "totalMinor": 123650,
+    "netMinor": 101500,
+    "taxMinor": 22150,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 22000
+      },
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 10,
+        "amountMinor": 150
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 100000,
+        "taxMinor": 22000,
+        "grossMinor": 122000,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "a line under its own reduced class": {
+    "subtotalMinor": 100000,
+    "discountMinor": 0,
+    "shippingMinor": 1500,
+    "totalMinor": 101500,
+    "netMinor": 92273,
+    "taxMinor": 9227,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 10,
+        "amountMinor": 9227
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 90909,
+        "taxMinor": 9091,
+        "grossMinor": 100000,
+        "taxClassKey": "reduced"
+      }
+    ]
+  },
+  "mixed physical and digital": {
+    "subtotalMinor": 150000,
+    "discountMinor": 0,
+    "shippingMinor": 1500,
+    "totalMinor": 151500,
+    "netMinor": 124181,
+    "taxMinor": 27319,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 27319
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 81967,
+        "taxMinor": 18033,
+        "grossMinor": 100000,
+        "taxClassKey": null
+      },
+      {
+        "id": "line-1",
+        "netMinor": 40984,
+        "taxMinor": 9016,
+        "grossMinor": 50000,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "mixed physical and service, a discount": {
+    "subtotalMinor": 150000,
+    "discountMinor": 10000,
+    "shippingMinor": 1500,
+    "totalMinor": 141500,
+    "netMinor": 115984,
+    "taxMinor": 25516,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 25516
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 76502,
+        "taxMinor": 16831,
+        "grossMinor": 93333,
+        "taxClassKey": null
+      },
+      {
+        "id": "line-1",
+        "netMinor": 38252,
+        "taxMinor": 8415,
+        "grossMinor": 46667,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "a discount, inclusive": {
+    "subtotalMinor": 100000,
+    "discountMinor": 10000,
+    "shippingMinor": 1500,
+    "totalMinor": 91500,
+    "netMinor": 75000,
+    "taxMinor": 16500,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 16500
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 73770,
+        "taxMinor": 16230,
+        "grossMinor": 90000,
+        "taxClassKey": null
+      }
+    ]
+  },
+  "shipped out of the union": {
+    "subtotalMinor": 100000,
+    "discountMinor": 0,
+    "shippingMinor": 1500,
+    "totalMinor": 101500,
+    "netMinor": 83197,
+    "taxMinor": 18303,
+    "breakdown": [
+      {
+        "key": "vat",
+        "label": "VAT",
+        "percent": 22,
+        "amountMinor": 18303
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-0",
+        "netMinor": 81967,
+        "taxMinor": 18033,
+        "grossMinor": 100000,
+        "taxClassKey": null
+      }
+    ]
+  }
+}

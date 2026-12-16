@@ -1,0 +1,20 @@
+meta {
+  name: Create an order from the current cart
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/checkout/
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /checkout/
+  Tier: public-unauthenticated · Auth: public
+}

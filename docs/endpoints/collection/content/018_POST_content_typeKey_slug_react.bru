@@ -1,0 +1,29 @@
+meta {
+  name: Set or clear my reaction on an entry
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/content/:typeKey/:slug/react
+  body: json
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /content/{typeKey}/{slug}/react
+  Tier: authenticated-write · Auth: user
+}

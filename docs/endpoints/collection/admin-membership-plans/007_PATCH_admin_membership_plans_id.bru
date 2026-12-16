@@ -1,0 +1,28 @@
+meta {
+  name: Change a plan
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/membership-plans/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/membership-plans/{id}
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,53 @@
+/** English catalog — shipping zones / methods / rates (M27 T27.8 batch C; M29 T29.21). */
+export const enShipping: Readonly<Record<string, string>> = {
+  "shipping.zone_not_found": "Shipping zone not found.",
+  "shipping.method_not_found": "Shipping method not found.",
+  "shipping.rate_not_found": "Shipping rate not found.",
+  "shipping.rate_exists": "A rate for that method and zone already exists.",
+  "shipping.method_key_exists": "A shipping method with that key already exists.",
+  "shipping.tax_class_not_found":
+    "This tax class does not exist. Leave it empty to use the order's default class.",
+  "shipping.form_not_found":
+    "This form is not one the instance can use. A shipping method is offered by the whole instance, so it may only ask questions from a form the instance owns — not one belonging to a company. Leave it empty if the method asks no delivery questions.",
+  "shipping.media_asset_not_found":
+    "This image is not one the instance can use. A shipping method is offered by the whole instance, so it may only show an image the instance owns.",
+  "shipping.zone_matches_nothing":
+    "A zone needs at least one place to match on — countries, regions, postcode patterns, named places, or the customs union. A zone with none of them can never be offered.",
+  "shipping.rate_currency_unknown":
+    "This currency is not one the shop trades in. Add it under Currencies first, or price the rate in an existing one.",
+  "shipping.rate_currency_unconvertible":
+    "There is no exchange rate from this currency to the shop's default, so this rate could not be quoted correctly. Add a rate for the pair, or price this one in the shop's default currency.",
+  "shipping.rules_invalid": "One or more shipping rules are invalid.",
+  // Shop-level shipping rules (T29.16).
+  "shipping.inactive": "This shop is not shipping orders at the moment.",
+  "shipping.method_not_allowed": "That shipping method is not available for this shop.",
+  // Delivery windows & slots (T29.22).
+  "shipping.window_invalid": "The delivery-window settings are invalid.",
+  "shipping.slot_invalid": "The delivery-slot settings are invalid.",
+  "shipping.slot_not_found": "Delivery slot not found.",
+  // Carriers, shipments & tracking (T29.23).
+  "shipping.carrier_unavailable": "No carrier is available to ship this method.",
+  "shipping.carrier_not_found": "Shipping carrier not found.",
+  "shipping.carrier_key_exists": "A shipping carrier with that key already exists.",
+  "shipping.carrier_provider_unknown": "That shipping provider is not registered.",
+  // Quote reasons — why a method is not offered (T29.21).
+  "shipping.unavailable": "This shipping method is not available for your order.",
+  "shipping.no_rate": "No rate is configured for this destination.",
+  // A fee in a currency with no rate to the order currency (#1087).
+  "shipping.rate_not_convertible":
+    "This method is priced in {currency}, which can't be converted right now.",
+  "shipping.unknown_rule": "This method has an unrecognised rule and cannot be quoted.",
+  // A free line the customer cannot explain is a support ticket (T63.5 AC 3).
+  "shipping.member_free": "Free delivery, included with your membership.",
+  "shipping.gate_destination": "This method does not deliver to your destination.",
+  "shipping.gate_weight_min": "Your order is too light for this method.",
+  "shipping.gate_weight_max": "Your order is too heavy for this method.",
+  "shipping.gate_dimension": "An item is too large for this method.",
+  "shipping.gate_value_min": "Your order value is below this method's minimum.",
+  "shipping.gate_value_max": "Your order value is above this method's maximum.",
+  "shipping.gate_items_min": "Your order has too few items for this method.",
+  "shipping.gate_items_max": "Your order has too many items for this method.",
+  "shipping.gate_category": "An item's category is not eligible for this method.",
+  "shipping.gate_product_kind": "This method does not carry one of your items.",
+  "shipping.gate_customer_group": "This method is not available to your account.",
+};

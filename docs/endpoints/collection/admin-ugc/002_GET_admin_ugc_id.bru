@@ -1,0 +1,24 @@
+meta {
+  name: A post's full detail: thread (any status) + reports + attachment
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/ugc/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/ugc/{id}
+  Tier: authenticated-read · Auth: admin
+}

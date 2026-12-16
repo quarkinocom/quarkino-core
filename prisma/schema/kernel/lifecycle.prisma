@@ -1,0 +1,183 @@
+// ---------------------------------------------------------------------
+// The reference-data ledger (M71 T71.2, D-003 decision 2): what the sync last
+// wrote, one row per (definition, row key). A row's `default` fields may move
+// to a newer default only while the row still hashes to what the sync wrote;
+// a row with a ledger entry and no row was deleted by an operator, and is not
+// put back.
+//
+// 🔒 Keys and hashes only, never a value: a default setting may hold a secret.
+// ---------------------------------------------------------------------
+model ReferenceDataLedger {
+  id             String   @id @default(cuid())
+  /// The definition's key, `<domain>.<name>`.
+  definition     String
+  /// The row's stable natural key within the definition.
+  rowKey         String   @map("row_key")
+  /// The unit that contributed the definition: `kernel` or a module id.
+  owner          String
+  /// sha256 of the `default` fields as the sync last wrote them; null when it never wrote them.
+  hash           String?
+  /// The release that last wrote this entry.
+  appliedVersion String   @map("applied_version")
+  appliedAt      DateTime @default(now()) @map("applied_at")
+
+  @@unique([definition, rowKey])
+  @@map("reference_data_ledger")
+}
+
+// ---------------------------------------------------------------------
+// The instance's bootstrap (M71 T71.6, D-003 decision 5): the one row that
+// says this instance has its first identity, and what it was installed with.
+// Its presence is what makes a second bootstrap a reported no-op, so a re-run
+// can never reset the owner's password, as `seedAdmin` used to on every seed.
+//
+// 🔒 No secret, ever: the owner's password is shown once to whoever ran the
+// install and stored only as the account's argon2id hash. A CHECK constraint
+// in the migration holds the table to one row.
+// ---------------------------------------------------------------------
+model InstanceBootstrap {
+  /// Always `instance`: there is one bootstrap per instance.
+  id             String   @id @default("instance")
+  /// The first owner, `super_admin`. Null once that account is erased.
+  ownerId        String?  @map("owner_id")
+  owner          User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  /// The inputs the reference data was first written with (D71.5). Every
+  /// later sync reads them, so an upgrade never moves a default the install
+  /// set back to the platform's own.
+  siteName       String   @map("site_name")
+  defaultLocale  String   @map("default_locale")
+  baseCurrency   String   @map("base_currency")
+  /// The release the instance was installed at.
+  version        String
+  bootstrappedAt DateTime @default(now()) @map("bootstrapped_at")
+
+  @@index([ownerId])
+  @@map("instance_bootstrap")
+}
+
+// ---------------------------------------------------------------------
+// Each run of `quarkino upgrade` (M74 T74.8): from which version, to which,
+// how it ended, and what it applied. The newest release row is the
+// instance's installed version (D-005 §7); a row still RUNNING when the next
+// run takes the lock belonged to a run that died, and becomes INTERRUPTED.
+// ---------------------------------------------------------------------
+model InstanceUpgrade {
+  id                String                @id @default(cuid())
+  /// The version installed before: the newest release this instance recorded, or null.
+  fromVersion       String?               @map("from_version")
+  /// This build's.
+  toVersion         String                @map("to_version")
+  status            InstanceUpgradeStatus @default(RUNNING)
+  startedAt         DateTime              @default(now()) @map("started_at")
+  finishedAt        DateTime?             @map("finished_at")
+  /// The migrations this run applied, in order.
+  migrationsApplied String[]              @default([]) @map("migrations_applied")
+  /// Where a failed run stopped: `migrate`, `adopt`, `sync` or `secrets`.
+  failedPhase       String?               @map("failed_phase")
+  /// The migration that failed, when `failedPhase` is `migrate`.
+  failedMigration   String?               @map("failed_migration")
+  /// What failed, in the words it failed with. Never a secret: a database URL is not in it.
+  error             String?
+  /// The reference sync's counts, by outcome.
+  sync              Json?
+  /// How ops heard of it: `delivered`, `queued`, `skipped` or `failed`.
+  notification      String?
+
+  @@index([startedAt])
+  @@map("instance_upgrades")
+}
+
+enum InstanceUpgradeStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+  INTERRUPTED
+
+  @@map("instance_upgrade_status")
+}
+
+// ---------------------------------------------------------------------
+// The job schedulers the worker installed from module manifests, reserved by
+// M74 T74.8 for #1283, which writes and reads it: a scheduler recorded here
+// that no enabled module declares any more is removed, and one created at
+// runtime is never recorded, so never touched.
+// ---------------------------------------------------------------------
+model InstalledScheduler {
+  queue       String
+  key         String
+  /// The module whose manifest declared it.
+  module      String
+  installedAt DateTime @default(now()) @map("installed_at")
+
+  @@id([queue, key])
+  @@map("installed_schedulers")
+}
+
+// ---------------------------------------------------------------------
+// Recipes applied, and what they wrote (M71 T71.8, D-003 decision 3): the
+// provenance `removeRecipe` needs to take back exactly what a recipe created
+// and nobody has touched since, and the record of what was applied, when, and
+// with which inputs. Inputs are never secret: a recipe cannot carry one.
+// ---------------------------------------------------------------------
+enum RecipeApplicationStatus {
+  RUNNING
+  APPLIED
+  FAILED
+  REMOVED
+
+  @@map("recipe_application_status")
+}
+
+enum RecipeRecordAction {
+  /// The step made the row: removing the recipe deletes it, if untouched.
+  CREATED
+  /// The step changed a row that was there (a setting's value): removing the
+  /// recipe puts `previous` back, if untouched.
+  UPDATED
+
+  @@map("recipe_record_action")
+}
+
+/// One per recipe per instance: applying it again resumes or confirms this row.
+model RecipeApplication {
+  id           String                  @id @default(cuid())
+  recipeId     String                  @unique @map("recipe_id")
+  version      String
+  /// The input values it was applied with.
+  inputs       Json
+  /// The recipes it requires: removing one of them while this stands is refused.
+  requires     String[]
+  /// Step keys applied, in order. A re-run skips them and continues after.
+  appliedSteps String[]                @map("applied_steps")
+  status       RecipeApplicationStatus @default(RUNNING)
+  failedStep   String?                 @map("failed_step")
+  error        String?
+  startedAt    DateTime                @default(now()) @map("started_at")
+  finishedAt   DateTime?               @map("finished_at")
+  records      RecipeRecord[]
+
+  @@map("recipe_applications")
+}
+
+model RecipeRecord {
+  id            String             @id @default(cuid())
+  applicationId String             @map("application_id")
+  application   RecipeApplication  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  stepKey       String             @map("step_key")
+  /// The Prisma model the row belongs to.
+  model         String
+  recordId      String             @map("record_id")
+  /// The order the application wrote its rows in. Removal walks it backwards:
+  /// rows written in one transaction share `createdAt`, so time cannot.
+  position      Int
+  action        RecipeRecordAction
+  /// For an update, the value before it; never a secret.
+  previous      Json?
+  /// sha256 of the row's content once the step finished.
+  contentHash   String             @map("content_hash")
+  createdAt     DateTime           @default(now()) @map("created_at")
+
+  @@unique([applicationId, model, recordId])
+  @@index([applicationId, position])
+  @@map("recipe_records")
+}

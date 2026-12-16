@@ -1,0 +1,28 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+# Never bake secrets into the image — env is injected at runtime via env_file.
+# At any depth: an instance run from this checkout's deploy/compose keeps its
+# `.env` there, and a pattern without `**/` matches the root alone.
+**/.env
+**/.env.*
+!**/.env.example
+# The compose bundle runs the image; the image never reads it (M74 T74.9).
+deploy
+# Regenerated inside the image by `prisma generate`.
+src/generated
+# Local/editor noise
+*.log
+.vscode
+.idea
+.DS_Store
+npm-debug.log*
+# Vendored renderer artefacts are rebuilt from pins inside the image (T62.5).
+vendor
+# The SBOM generator, installed beside its own lockfile by `npm run sbom`, and
+# what it writes (#1224): a release attaches the document, the image does not
+# carry the tool.
+scripts/sbom/tool/node_modules
+sbom.cdx.json

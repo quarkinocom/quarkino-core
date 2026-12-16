@@ -1,0 +1,24 @@
+meta {
+  name: Start an offline (bank transfer) payment for an order (T29.25)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/checkout/:orderId/offline-payment
+  body: json
+  auth: none
+}
+
+params:path {
+  orderId: replace-me-orderId
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /checkout/{orderId}/offline-payment
+  Tier: public-unauthenticated · Auth: public
+}

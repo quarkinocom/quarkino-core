@@ -1,0 +1,47 @@
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { resolveCartForRequest } from "../../services/cart/cart-session.js";
+import {
+  createOrderFromCart,
+  type CheckoutBody,
+} from "../../services/checkout/checkout.service.js";
+import { startPaymentForOrder } from "../../services/checkout/payment.service.js";
+import { cartTokenOf } from "../../services/cart/cart-session.js";
+import { edgeCountry } from "../../services/commerce/tax/edge-country.js";
+import { toOrderDTO } from "../../models/order/order.mappers.js";
+
+export async function postCheckout(
+  request: FastifyRequest<{ Body: CheckoutBody }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCartForRequest(request, reply);
+  const order = await createOrderFromCart(
+    cart,
+    request.body,
+    request.authUserId ?? null,
+    // The language THIS request negotiated (M39 T39.1h), frozen onto the order
+    // so a receipt sent months later still speaks it. Resolved rather than read
+    // off the memo: the memo is only populated by routes that have already
+    // asked, and checkout is not one of them.
+    await resolveRequestLocale(request),
+    await edgeCountry(request.headers),
+  );
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(201)
+    .send({ order: toOrderDTO(order) });
+}
+
+export async function postPay(
+  request: FastifyRequest<{ Params: { orderId: string }; Body?: { storeCard?: boolean } }>,
+  reply: FastifyReply,
+) {
+  const session = await startPaymentForOrder(
+    request.params.orderId,
+    request.authUserId ?? null,
+    false,
+    cartTokenOf(request),
+    request.body?.storeCard ?? false,
+  );
+  return reply.header("cache-control", "private, no-store").code(200).send(session);
+}

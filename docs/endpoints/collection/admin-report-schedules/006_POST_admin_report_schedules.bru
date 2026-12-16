@@ -1,0 +1,24 @@
+meta {
+  name: Schedule a report
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/admin/report-schedules/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/report-schedules/
+  Tier: authenticated-write · Auth: admin
+}

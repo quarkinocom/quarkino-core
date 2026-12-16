@@ -1,0 +1,24 @@
+meta {
+  name: Drop this organization's override, falling back to the instance's value
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/admin/settings/:key/override
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/settings/{key}/override
+  Tier: authenticated-write · Auth: admin
+}

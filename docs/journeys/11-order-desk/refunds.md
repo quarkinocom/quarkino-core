@@ -1,0 +1,110 @@
+# Refunds
+
+Giving the customer's money back through the gateway that took it, and settling the rare attempt whose end nobody knows: the request left, and no answer came. Writing money twice to a customer and writing it never are both worse than asking a person, so such an attempt waits in a queue.
+
+## Who, and what must be true first
+
+- **Refund**: `orders.process`, and the move's own capability. **Read the queue**: `orders.list`. **Decide**: `orders.refund_resolve.create`.
+- The order is `paid` and the money came through a gateway. The whole rest is given back; a part is not possible here.
+- The queue has no feature switch, so it works while `checkout` is off; the refund button does not.
+- A customer's own cancel or withdrawal before dispatch, and returns after delivery, are in [12-buying](../12-buying/README.md).
+
+## The map
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING : claim written, money reserved
+  PENDING --> SUCCEEDED : gateway said yes
+  PENDING --> FAILED : gateway said no, claim given back
+  PENDING --> ERROR : no answer, claim kept
+  PENDING --> PENDING : the process died
+  ERROR --> SUCCEEDED : operator found the money left
+  ERROR --> FAILED : operator found it did not
+  PENDING --> FAILED : operator, when stale
+  PENDING --> SUCCEEDED : operator, when stale
+```
+
+## Journeys
+
+### J1. An operator refunds an order
+
+**Where they are.** A paid order, "Refund". `refundSupported` in the order's read tells whether the gateway can.
+
+1. "Refund 1 250" → `POST /admin/orders/{id}/refund`, no body.
+2. Under the order's lock the rest is worked out and **reserved**, and an attempt row is written. Then the gateway is asked, with a key made of the order, what was refunded before, and the amount.
+3. Yes → the move runs: payment `REFUNDED`, slot seat free, the store-credit part back in the wallet (unless the setting `wallet_refundable` is off), downloads revoked, membership cancelled → 200 with the order in `refunded`.
+
+**Result.** Money on its way, order finished. **The pieces are not put back on the shelf, the code's use is not returned, and the customer is not mailed**, all by the seeded move.
+
+**If, and else.**
+
+| What is different                                    | Answer                                                                 | What the person sees                                           | What next                                                            |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Any state but `paid` (shipped, delivered, cancelled) | 409 `order.invalid_status_transition`                                  | —                                                              | Claims and returns, 12-buying                                        |
+| Already refunded, second click                       | 409 `order.invalid_status_transition`                                  | Done                                                           | —                                                                    |
+| Paid by recorded cash or transfer                    | 422 `order.only_paid_refundable`                                       | "Only paid orders", of a paid order                            | **Dead end**: the money goes back by hand and the order stays `paid` |
+| Payment marked as refunded while the state is `paid` | 422 `order.already_refunded`                                           | —                                                              | The owner, or the workflow                                           |
+| The gateway says no                                  | An error; attempt `FAILED`, reservation returned, order `paid`         | The gateway's reason is in the attempt                         | Try again: a second row, the same key                                |
+| The gateway is not configured any more               | An error; attempt `FAILED`                                             | —                                                              | Configure it                                                         |
+| **No answer came**                                   | An error; attempt `ERROR`, reservation kept, order `paid`              | "Unknown. Do not press again"                                  | J2                                                                   |
+| **Pressed again after that**                         | **200, order `refunded`, nothing sent**                                | Looks done                                                     | Seen as a product 1                                                  |
+| The process dies between reservation and answer      | Nothing; attempt `PENDING`                                             | Order `paid`                                                   | J2 with `stalePendingMinutes`                                        |
+| Operator without the move's capability               | 403                                                                    | —                                                              | —                                                                    |
+| Two operators at once                                | One sends; the other finds nothing left, and one of the two moves wins | 200 for one, 409 `order.state_moved` or 200-like for the other | One refund                                                           |
+| Gateway yes, then our write fails                    | 500; attempt `SUCCEEDED`, order `paid`                                 | —                                                              | Press again: nothing left to send, the order moves                   |
+| A refund made at the gateway's own site              | Comes as a notice                                                      | The order moves by itself                                      | [Notices](../13-money/notices-from-outside.md)                       |
+
+**What else changes.** Audit `OrderRefund`; attempt row; order event; `commerce.order.stateChanged`; wallet entry and its mail; reports.
+
+**Order and time.** The lock makes refunds of one order queue up. Days pass until the customer's bank shows it; nothing here says so. **Can it be taken back.** No.
+
+### J2. Somebody settles an attempt nobody knows the end of
+
+**Where they are.** "Refunds to decide". Empty on a good day.
+
+1. `GET /admin/refund-attempts/?stalePendingMinutes=60` → every `ERROR`, and each `PENDING` that has waited more than an hour; oldest first. Without the number, stuck `PENDING` ones are **not shown**. `q` searches the gateway's reference.
+2. The operator looks in the gateway's own site for the payment named in the row.
+3. `POST /admin/refund-attempts/{id}/resolve` `{outcome: "SUCCEEDED" | "FAILED", note, refundRef?}` → 200 with the row, who and when.
+4. `SUCCEEDED`: the reservation stays. The order is still `paid`: they press "Refund" on it, nothing is sent, and it moves to `refunded`. `FAILED`: the reservation is returned, and "Refund" sends for real, with the same key, so that a gateway that did get the first one answers the same.
+
+**Result.** The attempt is terminal, with a person's name and note.
+
+**If, and else.**
+
+| What is different                                                       | Answer                                                    | What the person sees                                             | What next                             |
+| ----------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------- |
+| Note empty / spaces                                                     | 400 / 422 `refund_resolution.note_required`               | —                                                                | Where did you look, what did you find |
+| A colleague decided first, second click                                 | 409 `refund_resolution.already_terminal` with its outcome | "Decided as failed"                                              | Read                                  |
+| Unknown, other organisation                                             | 404 `refund_resolution.not_found`                         | —                                                                | —                                     |
+| A `PENDING` that is seconds old                                         | 200: it can be decided by id                              | —                                                                | The list hides it, the call does not  |
+| Decided `FAILED` and it had succeeded                                   | 200; a retry asks with the same key                       | Depends on the gateway's memory                                  | Danger: an old key may be forgotten   |
+| Decided `FAILED` after a second press had moved the order to `refunded` | 200                                                       | Money returned to "refundable" on an order that has no such move | **Dead end**                          |
+| `stalePendingMinutes` 0 or over 20 160                                  | 400                                                       | —                                                                | —                                     |
+| No power to decide                                                      | 403                                                       | Read only                                                        | —                                     |
+
+**What else changes.** The attempt, and the order's refunded amount on `FAILED`. **No audit row.** No mail.
+
+**Order and time.** Under the order's lock and read again inside it. If the gateway answers a "stale" one while the operator decides, whoever takes the lock first decides (_unverified_ for the late answer's write).
+
+**Can it be taken back.** No: terminal.
+
+## Seen as a product
+
+1. **Found (checked):** a second press after an unanswered refund finds nothing left to reserve, returns no claim (src/services/order/refund-claim.ts:185), and the pre effect ignores that (src/services/order/workflow/effects.ts:165), so the order becomes `refunded` although nobody knows whether money moved. If the attempt is then decided `FAILED`, the customer has no money and the order has no move that could send it. The null answer is right after `SUCCEEDED` and wrong after `ERROR`; the claim must look at open attempts.
+2. **Found (checked):** deciding an attempt writes no audit row (src/controllers/order/admin-refund-attempt.controller.ts:108); it is a decision about money by one person.
+3. **Found (checked):** `answeredAt` is written also for `ERROR` (src/services/order/refund-claim.ts:368), so a decided row has both `answeredAt` and `resolvedAt`, which the schema calls impossible (prisma/schema/commerce/orders.prisma:944).
+4. **Found (checked):** the guard wants a gateway's payment id (src/services/order/workflow/effects.ts:105), so recorded cash cannot be given back in the panel. The customer's own cancel of such an order marks it `REFUNDED` (src/services/order/workflow/effects.ts:198) with no money returned, and nothing writes an outgoing payment.
+5. Refund does not restock. An unsent piece is sold for ever after a refund, and an operator cannot cancel instead ([working an order](working-an-order.md)). Decide: restock when nothing was dispatched.
+6. No mail to the customer about a refund. They will call.
+7. The queue hides stuck `PENDING` unless asked with a number. Make it a default, say 60.
+8. The queue has no filter by order and no way back from an order to its attempts.
+9. Whole refunds only. A goodwill part goes by the wallet ([wallet desk](../13-money/wallet-desk.md)).
+10. The reach of "decide" is asked with `orders.list` (the handler) while the door asks `orders.refund_resolve.create`.
+
+## Operations told here
+
+| Operation                                  | Journey | Scenario document                                                                                    |
+| ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/refund`           | J1      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_id_refund.md)                    |
+| `GET /admin/refund-attempts/`              | J2      | [scenario](../../endpoints/scenarios/admin-refund-attempts/GET_admin_refund-attempts.md)             |
+| `POST /admin/refund-attempts/{id}/resolve` | J2      | [scenario](../../endpoints/scenarios/admin-refund-attempts/POST_admin_refund-attempts_id_resolve.md) |

@@ -1,0 +1,24 @@
+meta {
+  name: Add a term that must survive translation
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/admin/i18n/glossary/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/i18n/glossary/
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Change a glossary term or its fixed targets
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/admin/i18n/glossary/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/i18n/glossary/{id}
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Restore a recorded value
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/admin/history/:targetType/:targetId/restore
+  body: json
+  auth: none
+}
+
+params:path {
+  targetId: replace-me-targetId
+  targetType: replace-me-targetType
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/history/{targetType}/{targetId}/restore
+  Tier: authenticated-write · Auth: admin
+}

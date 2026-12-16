@@ -1,0 +1,24 @@
+meta {
+  name: Delete a channel (blocked while it is the default)
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/admin/notifications/channels/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/notifications/channels/{id}
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,0 +1,24 @@
+meta {
+  name: A queue's failed jobs
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/system/queues/:queue/failed
+  body: none
+  auth: none
+}
+
+params:path {
+  queue: replace-me-queue
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/system/queues/{queue}/failed
+  Tier: authenticated-read · Auth: admin
+}

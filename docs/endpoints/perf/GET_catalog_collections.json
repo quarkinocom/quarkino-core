@@ -1,0 +1,34 @@
+{
+  "id": "GET /catalog/collections",
+  "tier": 1,
+  "p50": 32,
+  "p90": 36,
+  "p95": 40,
+  "p99": 42,
+  "mean": 31.99,
+  "rps": 307.5,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "83869e3c",
+  "date": "2026-09-22T13:25:26.539Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2012,
+      "entry": 3049,
+      "order": 6000
+    }
+  },
+  "note": "over 3049 entry rows; 10 connections"
+}

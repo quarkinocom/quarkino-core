@@ -1,0 +1,20 @@
+meta {
+  name: Get a taxonomy's active term tree (with facet counts)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/taxonomies/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+docs {
+  GET /taxonomies/{key}
+  Tier: public-unauthenticated · Auth: public
+}

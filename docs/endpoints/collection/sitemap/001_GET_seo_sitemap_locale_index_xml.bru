@@ -1,0 +1,21 @@
+meta {
+  name: One shard of the sitemap
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/seo/sitemap-:locale-:index.xml
+  body: none
+  auth: none
+}
+
+params:path {
+  index: replace-me-index
+  locale: replace-me-locale
+}
+
+docs {
+  GET /seo/sitemap-{locale}-{index}.xml
+  Tier: public-unauthenticated · Auth: public
+}

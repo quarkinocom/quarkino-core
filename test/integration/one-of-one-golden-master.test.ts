@@ -1,0 +1,246 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FastifyInstance } from "fastify";
+
+const mockQueues = vi.hoisted(() => ({ transactionalEmailQueue: { add: vi.fn() } }));
+vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
+
+const { buildApp } = await import("../../src/app.js");
+const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { catalogFixture } = await import("../fixtures/catalog.js");
+const { baseCurrency } = await import("../../src/services/currency/reference-data.js");
+const { syncReference } = await import("../helpers/reference.js");
+const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
+const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
+
+/**
+ * The one-of-one golden master (M38 D38.4 / T38.1b AC7).
+ *
+ * M38 puts a `ProductUnit` underneath every product. The milestone's whole
+ * safety claim is that a shop selling one-of-one pieces **cannot tell it
+ * shipped**, and this file is the proof: it drives the public surfaces a
+ * storefront actually reads and compares them byte-for-byte with a fixture
+ * captured from `main` BEFORE the first schema change.
+ *
+ * The ordering is the point, and is why this file is committed on its own ahead
+ * of the model. A golden master captured after the change proves only that the
+ * change is self-consistent. Captured before it, any diff from here on is a
+ * defect in M38 — never an expected consequence of it.
+ *
+ * ## Why the payloads are normalised rather than compared raw
+ *
+ * Ids are cuids and timestamps are wall-clock, so a raw comparison would fail
+ * on the second run for reasons that have nothing to do with inventory.
+ * `stabilise()` replaces each volatile value with a token the FIRST time it is
+ * seen, in traversal order — so identity and ORDERING are still asserted (the
+ * same entry referenced from two payloads gets the same token, and a reordered
+ * list changes the tokens), while the clock is not.
+ *
+ * Regenerating the fixture is deliberately awkward: `UPDATE_GOLDEN_MASTER=1`.
+ * During M38 there is no legitimate reason to run it.
+ *
+ * ## Re-captured once since, and why it is written down here
+ *
+ * **2026-09-18, wave 7 W7.12 (#840).** `cart.requiresShipping` was added to the
+ * public cart payload. The field had been COMPUTED on every cart read since
+ * M29 and stripped by the response schema, so the golden master was faithfully
+ * recording a payload that was missing a field its own service had always
+ * produced. This master caught the addition, which is what it is for; the
+ * addition is deliberate, so the fixture was re-captured.
+ *
+ * The rule the M38 sentence above was written from still holds and is what
+ * makes this note necessary: a regeneration is only ever legitimate when
+ * somebody can say, here, WHICH change made the old payload wrong. A fixture
+ * refreshed because a test went red is a golden master that has stopped being
+ * one.
+ *
+ * **2026-09-28, M69 T69.3 — renamed, NOT re-captured.** The inputs were a real
+ * fashion house and two of its products. They became `Example Works`,
+ * `Birch 30` and `Kite 28` — chosen to keep the old alphabetical order — and
+ * the fixture was edited by the same mapping, name for name. The master still
+ * passes against it, which is the proof that the payloads moved by the names
+ * and by nothing else.
+ *
+ * **2026-09-29, #1286 — `catalog.facets` re-captured, and nothing else.** The
+ * facets response named four product fields in code (`color`, `material`,
+ * `condition` and one former client's own attribute); it now lists the product
+ * type's own facet fields under `attributes`. The change is the breaking one
+ * recorded in `docs/api-versioning.md`, and the re-capture was checked to move
+ * that one surface: every other surface's section of the fixture is
+ * byte-identical.
+ */
+
+const FIXTURE = fileURLToPath(
+  new URL("../fixtures/one-of-one-golden-master.json", import.meta.url),
+);
+
+/** ISO-8601 instants, cuids, and the guest cart cookie — everything wall-clock or random. */
+const CUID = /^c[a-z0-9]{20,}$/;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+/**
+ * Replaces volatile scalars with stable tokens, numbering each KIND in the
+ * order it is first met. Object keys are visited in insertion order, which is
+ * the order Fastify serialised them — so a payload whose fields were reordered
+ * is a diff, exactly as a byte comparison would have been.
+ */
+function stabilise(value: unknown, seen: Map<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((v) => stabilise(v, seen));
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = stabilise(v, seen);
+    }
+    return out;
+  }
+  if (typeof value !== "string") return value;
+
+  const kind = CUID.test(value) ? "id" : ISO.test(value) ? "ts" : null;
+  if (!kind) return value;
+  const existing = seen.get(value);
+  if (existing) return existing;
+  const token = `<${kind}:${[...seen.values()].filter((t) => t.startsWith(`<${kind}:`)).length}>`;
+  seen.set(value, token);
+  return token;
+}
+
+describe("one-of-one golden master (M38 D38.4)", () => {
+  let app: FastifyInstance;
+  let brandId: string;
+
+  beforeAll(async () => {
+    app = await buildApp();
+    await app.ready();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase();
+    vi.clearAllMocks();
+    await catalogFixture();
+    await syncReference(baseCurrency);
+    await bustCurrencyCache();
+    await bustSaleRules();
+
+    const productType = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
+    const brandType = await prisma.contentType.findUniqueOrThrow({ where: { key: "brand" } });
+
+    const brand = await prisma.entry.create({
+      data: {
+        contentTypeId: brandType.id,
+        title: "Example Works",
+        slug: "example-works",
+        locale: "en",
+        status: "PUBLISHED",
+        publishedAt: new Date("2026-01-01T00:00:00.000Z"),
+        data: {},
+      },
+    });
+    brandId = brand.id;
+
+    // Two one-of-one pieces, one in stock and one already sold, so the fixture
+    // pins BOTH availability states the state machine can serve publicly.
+    await prisma.entry.create({
+      data: {
+        contentTypeId: productType.id,
+        title: "Birch 30",
+        slug: "birch-30",
+        locale: "en",
+        status: "PUBLISHED",
+        publishedAt: new Date("2026-01-02T00:00:00.000Z"),
+        data: {
+          brand: brandId,
+          reference: "HRM-BRK30",
+          price_cents: 1500000,
+          compare_at_cents: 1800000,
+          availability: "in_stock",
+          color: "black",
+          product_media: [
+            {
+              image: { url: "https://cdn.example.test/birch.jpg", alt: "Birch" },
+              role: "product",
+              sort: 0,
+            },
+          ],
+        },
+      },
+    });
+    await prisma.entry.create({
+      data: {
+        contentTypeId: productType.id,
+        title: "Kite 28",
+        slug: "kite-28",
+        locale: "en",
+        status: "PUBLISHED",
+        publishedAt: new Date("2026-01-03T00:00:00.000Z"),
+        data: {
+          brand: brandId,
+          reference: "HRM-KLY28",
+          price_cents: 900000,
+          availability: "sold",
+          color: "brown",
+        },
+      },
+    });
+  });
+
+  /**
+   * The surfaces a storefront reads for a product. Between them they carry
+   * every field M38 moves onto the unit — the code, the availability, the
+   * price basis and the JSON-LD Offer derived from all three.
+   */
+  const SURFACES: readonly { name: string; url: string }[] = [
+    { name: "catalog.products", url: "/catalog/products" },
+    { name: "catalog.products.sorted", url: "/catalog/products?sort=price_asc" },
+    { name: "catalog.products.filtered", url: "/catalog/products?availability=in_stock" },
+    { name: "catalog.facets", url: "/catalog/facets" },
+    { name: "catalog.product.in_stock", url: "/catalog/products/birch-30" },
+    { name: "catalog.product.sold", url: "/catalog/products/kite-28" },
+    { name: "content.product.in_stock", url: "/content/product/birch-30" },
+    { name: "content.product.sold", url: "/content/product/kite-28" },
+    { name: "content.product.list", url: "/content/product" },
+  ];
+
+  it("serves the pre-M38 payload for every public product surface", async () => {
+    const seen = new Map<string, string>();
+    const captured: Record<string, unknown> = {};
+
+    for (const surface of SURFACES) {
+      const res = await app.inject({ method: "GET", url: surface.url });
+      captured[surface.name] = {
+        status: res.statusCode,
+        body: stabilise(res.json(), seen),
+      };
+    }
+
+    // The cart is the fourth surface a one-of-one shop exposes, and the one
+    // T38.1d rewires: a line resolves through the product entry today and
+    // through its unit afterwards. The customer-visible shape must not move.
+    const empty = await app.inject({ method: "GET", url: "/cart" });
+    const cookie = empty.cookies.find((c) => c.name === "cart_token");
+    const headers = cookie ? { cookie: `cart_token=${cookie.value}` } : {};
+    const birch = await prisma.entry.findFirstOrThrow({ where: { slug: "birch-30" } });
+    const added = await app.inject({
+      method: "POST",
+      url: "/cart/lines",
+      headers,
+      payload: { productId: birch.id },
+    });
+    captured["cart.after_add"] = { status: added.statusCode, body: stabilise(added.json(), seen) };
+
+    if (process.env.UPDATE_GOLDEN_MASTER === "1") {
+      writeFileSync(FIXTURE, `${JSON.stringify(captured, null, 2)}\n`);
+    }
+
+    const expected = JSON.parse(readFileSync(FIXTURE, "utf8")) as Record<string, unknown>;
+    // Compared as parsed objects rather than strings so the failure names the
+    // surface and the field, instead of a character offset in a 900-line blob.
+    for (const name of Object.keys(expected)) {
+      expect(captured[name], `public payload changed: ${name}`).toEqual(expected[name]);
+    }
+    expect(Object.keys(captured)).toEqual(Object.keys(expected));
+  });
+});

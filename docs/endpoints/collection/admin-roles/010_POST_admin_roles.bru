@@ -1,0 +1,24 @@
+meta {
+  name: Create a role
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/admin/roles
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/roles
+  Tier: authenticated-write · Auth: admin
+}

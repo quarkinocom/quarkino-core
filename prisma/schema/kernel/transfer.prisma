@@ -1,0 +1,673 @@
+// ---------------------------------------------------------------------------
+// M42 — Import / Export Engine (T42.1a)
+// ---------------------------------------------------------------------------
+
+/// Which way the data is moving (D42.1).
+///
+/// An ENUM and never a boolean. `isImport: false` reads as "not an import"
+/// rather than "an export", and a third direction later — a sync, a migration
+/// — would have nowhere to go.
+enum TransferDirection {
+  EXPORT
+  IMPORT
+}
+
+/// One status vocabulary for BOTH directions (T42.1a AC8).
+///
+/// Two vocabularies were the alternative and they drift: the day an import
+/// gains a state, somebody has to decide whether the export screen shows it,
+/// and the answer is made twice. `PREVIEWED` is the one value meaningful to a
+/// single direction, and it is REFUSED on an export at the write — see
+/// `assertTransferStatus` and the CHECK constraint in the migration — rather
+/// than tolerated as a value nothing sets.
+enum TransferStatus {
+  QUEUED
+  RUNNING
+  /// Import only: the file has been validated and nothing has been written.
+  PREVIEWED
+  READY
+  FAILED
+  CANCELLED
+}
+
+/// The file formats a transfer reads or writes.
+enum TransferFormat {
+  CSV
+  XLSX
+  /// M57 T57.6 — JSON carries the type the exporter declared; a spreadsheet does not.
+  JSONL
+  JSON
+}
+
+/// Where a scheduled export delivers to (M57 T57.10, #370).
+///
+/// One value today. The interface it drives declares SFTP as the second driver
+/// and does not implement it — adding a value here is what makes that visible
+/// as a schema change rather than a string somebody typed.
+enum ExportDestinationKind {
+  S3
+
+  @@map("export_destination_kind")
+}
+
+/// How often a scheduled export delivers (M57 T57.10, #370).
+///
+/// The same three values as `ReportScheduleCadence`, and deliberately its own
+/// type rather than a reuse: a shared enum would mean widening one feature's
+/// vocabulary silently widens the other's. What IS shared is the arithmetic —
+/// `schedule-cadence.ts` computes the next firing for both, because two
+/// implementations of "when does a weekly thing next happen" is how two
+/// features come to disagree about a Sunday.
+enum ExportScheduleCadence {
+  DAILY
+  WEEKLY
+  MONTHLY
+
+  @@map("export_schedule_cadence")
+}
+
+/// One job table for both directions (D42.1).
+///
+/// An import and an export are both a long-running, auditable transfer with a
+/// file, a status, a progress figure, a row count and an error report. Two
+/// tables would mean two schedulers, two status vocabularies that drift, and
+/// two places to remember when retention or scope changes.
+///
+/// ## The row outlives the file, deliberately (D42.3)
+///
+/// A generated export is a COPY of personal data sitting on storage, reachable
+/// by whoever holds its link, and its whole purpose is to be collected once.
+/// So the file is purgeable at seven days whether collected or not, and this
+/// row survives the purge with `filePurgedAt` set. That an export HAPPENED is
+/// an audit fact, and it outlives the data it produced.
+model TransferJob {
+  id String @id @default(cuid())
+
+  direction TransferDirection
+  status    TransferStatus    @default(QUEUED)
+  format    TransferFormat
+
+  /// The registered exporter or importer key, e.g. "people.customers".
+  definitionKey String @map("definition_key")
+
+  /// Who asked. Cascades: a job is the operator's action, and an account that
+  /// is hard-deleted takes its actions' handles with it — the AUDIT entry is
+  /// the record that survives, and it renders an erased actor as a tombstone.
+  requestedById String @map("requested_by_id")
+  requestedBy   User   @relation("TransferJobRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+
+  /// The address the request came from, on the `DataExportRequest` precedent:
+  /// an export requested from somewhere unexpected is worth being able to see
+  /// afterwards. The audit entry has who and when; this is what answers "was
+  /// this us".
+  requestedIp String? @map("requested_ip")
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The RESOLVED filters the run used, so the file is explainable later
+  /// (T42.1h AC4). Recorded after a saved view is dereferenced, not before —
+  /// "saved view 7" stops explaining anything the moment somebody edits it.
+  filters Json @default("{}")
+
+  /// The column keys actually written, AFTER personal-column gating. What the
+  /// operator asked for and what they got are the same list or the request was
+  /// refused (T42.1d AC3), so one column is enough.
+  columnKeys Json @default("[]") @map("column_keys")
+
+  /// Whether the personal columns were included (D42.4).
+  includesPersonal Boolean @default(false) @map("includes_personal")
+
+  /// Why the personal columns were taken. Required when `includesPersonal`, and
+  /// absent otherwise — the asymmetry IS the decision: accountability under
+  /// Art. 5(2) needs an answer to "why was this taken" for a disclosure, and
+  /// demanding one for a CSV of product SKUs teaches operators to type
+  /// "export" in the box.
+  reason String?
+
+  /// 0-100, written at a bounded cadence rather than per row (T42.1e AC4).
+  progress Int @default(0)
+
+  /// How many rows the file holds, once known.
+  rowCount Int? @map("row_count")
+
+  /// How many rows were refused. Always 0 for an export, which cannot refuse a
+  /// row it is reading; the import half is what makes this column earn its
+  /// place (D42.1 — one table, so one column).
+  ///
+  /// This is the TRUE total and is never bounded. `rowErrorsTruncated` below
+  /// says whether the stored detail goes that far.
+  failedCount Int? @map("failed_count")
+
+  /// True when the file had more failed rows than `MAX_STORED_ROW_ERRORS`
+  /// (T42.2d AC4).
+  ///
+  /// A separate flag rather than a comparison the reader has to make, because
+  /// `failedCount > stored` also happens transiently while a run is still
+  /// writing. This is set once, deliberately, by the code that stopped
+  /// storing — so a report can say plainly that it is partial instead of
+  /// looking complete.
+  rowErrorsTruncated Boolean @default(false) @map("row_errors_truncated")
+
+  /// Where the generated file sits (D42.5). A storage OBJECT KEY, not an
+  /// Asset: an Asset is content-addressed and deduplicated by checksum, so two
+  /// operators exporting the same filtered view would share one row — and
+  /// purging the first job's file would break the second job's download while
+  /// its row still said READY. An Asset is content; an export is an EVENT that
+  /// happens to have bytes.
+  objectKey String? @map("object_key")
+  sizeBytes Int?    @map("size_bytes")
+  /// The name the download is served under, decided when the file is built.
+  fileName  String? @map("file_name")
+
+  /// The collection credential, HASHED at rest, so a leaked row — a database
+  /// backup, an export of this very table — cannot fetch the file. The link is
+  /// additionally bound to `requestedById` at redemption (T42.1c AC2): a
+  /// forwarded link does not work for somebody else.
+  tokenHash String? @unique @map("token_hash")
+
+  /// When the file stops being collectable and the retention sweep removes it.
+  expiresAt DateTime? @map("expires_at")
+
+  /// When the file was purged. Set even when it was never collected — that is
+  /// what "purged whether collected or not" means, and the row saying so is
+  /// how a download refusal can say EXPIRED rather than NEVER EXISTED.
+  filePurgedAt DateTime? @map("file_purged_at")
+
+  /// The file the operator UPLOADED, for an import (D42.7).
+  ///
+  /// Its own columns rather than a second use of `objectKey`, because an import
+  /// job has two files and they have different lives: the upload is what
+  /// T42.2b binds a preview to and what T42.2f bounds before parsing, while
+  /// `objectKey` above carries the failure report an import GENERATES. One
+  /// column could not hold both, and overloading it would make "which file is
+  /// this" a question about `direction`.
+  inputObjectKey String?   @map("input_object_key")
+  inputSizeBytes Int?      @map("input_size_bytes")
+  inputFileName  String?   @map("input_file_name")
+  /// Set when the sweep deletes the upload. D42.7: the same seven-day window as
+  /// the generated file, measured from the job's TERMINAL state rather than
+  /// from creation, so an abandoned preview does not sit for a week after the
+  /// operator walked away.
+  inputPurgedAt  DateTime? @map("input_purged_at")
+
+  /// The header row of the uploaded file, EXACTLY as it was written.
+  ///
+  /// Kept because the failure report must be the operator's own file with one
+  /// column added (T42.2d AC2), and that file cannot be regenerated from the
+  /// importer's columns: it differs whenever the operator added a column of
+  /// their own or left out a read-only one. It survives `inputPurgedAt`
+  /// because it is a list of column NAMES, not the data underneath them.
+  inputHeader Json? @map("input_header")
+
+  /// The confirmation nonce that ties an APPLY to the file that was previewed
+  /// (T42.2b AC3).
+  ///
+  /// Deliberately NOT `tokenHash`. That one is a bearer credential — whoever
+  /// holds it fetches a file — and it is `@unique` across the whole table, so
+  /// reusing it here would not merely blur two concepts, it would make them
+  /// collide. This is a different thing with a different threat and a much
+  /// shorter life: it proves the operator is confirming what they were shown.
+  previewTokenHash String?   @unique @map("preview_token_hash")
+  previewExpiresAt DateTime? @map("preview_expires_at")
+  /// The counts and samples the preview produced, as shown to the operator.
+  previewSummary   Json?     @map("preview_summary")
+
+  /// Why it failed, as a message-catalog key the requester can read, and a
+  /// redacted detail for ops.
+  ///
+  /// ⚠️ `errorDetail` never carries the exported CONTENTS and never a database
+  /// error verbatim: an export's own data must not leak through the account of
+  /// what went wrong while building it. The import half's per-row failure
+  /// report has the OPPOSITE rule — it echoes the offending value back,
+  /// because the operator supplied it and a report that will not say which
+  /// value failed cannot be corrected and re-uploaded.
+  errorKey    String? @map("error_key")
+  errorDetail String? @map("error_detail")
+
+  /// Set by a cancel request; the runner checks it between batches, which is
+  /// the only safe point (T42.1e AC2).
+  cancelRequestedAt DateTime? @map("cancel_requested_at")
+
+  startedAt  DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  /// The change-history batch every record this run wrote belongs to (T42.2e).
+  ///
+  /// Set when the run starts and pinned into the request context, so a
+  /// thousand rows written in a thousand transactions still share one batch —
+  /// which is what makes "show me the history this import caused" a single
+  /// indexed query on `change_records.batch_id` rather than a scan by
+  /// timestamp with a guess at the window.
+  ///
+  /// Only records of HISTORY-TRACKED models get an entry at all: tracking is
+  /// opt-in (D37.1) and most importable models are not tracked. For the rest,
+  /// `touchedRecords` below IS the record — see TransferTouchedRecord.
+  historyBatchId String? @map("history_batch_id")
+
+  /// The rows this import refused, bounded — see TransferRowError.
+  rowErrors TransferRowError[]
+
+  /// Every record this import created or changed — see TransferTouchedRecord.
+  touchedRecords TransferTouchedRecord[]
+
+  /// The operator's own job list, newest first.
+
+  /// The scheduled firings that produced this job (M57 T57.10). Empty for a
+  /// manual export, which is every job before this feature.
+  scheduleRuns ExportScheduleRun[] @relation("ExportScheduleRunJob")
+
+  @@index([organizationId, requestedById, createdAt])
+  /// The retention sweep's only query: which files are collectable and past due.
+  @@index([status, expiresAt])
+  @@map("transfer_jobs")
+}
+
+/// A named column set an operator reuses on one exporter (M57 T57.7, #376).
+///
+/// An operator who needs the same three columns every week should not re-pick
+/// them from forty. `SavedView` is the precedent and the shape is deliberately
+/// the same: owner-scoped, unique per owner per subject, and a preference
+/// rather than a permission.
+///
+/// ## D57.7 — a preset is not a permission, and that is the whole security story
+///
+/// The columns a preset names go through the IDENTICAL gate as columns named by
+/// hand: the personal-column capability, and the `reason` a disclosure
+/// requires. A preset that could carry a personal column past the gate would be
+/// a stored bypass — created once by somebody who held the capability and cited
+/// forever by somebody who does not. So `columnKeys` is a CLAIM about the
+/// exporter, checked at every citation and never trusted from the row.
+///
+/// ## Private, with no SHARED scope — unlike `SavedView`
+///
+/// `SavedView` carries `scope: PRIVATE | SHARED`, and it is tempting to copy.
+/// It is deliberately absent: sharing a VIEW is sharing a way to look at rows,
+/// and the rows are scoped independently, so a shared view cannot widen what
+/// anybody sees. A shared PRESET is a way to extract, and its whole content is
+/// a list of columns whose interesting members are the personal ones. Adding
+/// the scope later is additive; removing it would not be.
+///
+/// ## What it is NOT: it does not store the filters
+///
+/// The filters are `SavedView`'s job, cited on the same request through
+/// `savedViewId`. Two records, because an operator reuses a column set across
+/// several filter sets and a filter set across several column sets — folding
+/// them together would force a row per combination.
+model ExportColumnPreset {
+  id String @id @default(cuid())
+
+  /// Cascades: a preset is a personal preference, and an account that is
+  /// hard-deleted takes its preferences with it. The JOB it once resolved is
+  /// unaffected — `TransferJob.columnKeys` holds the resolved list, never the
+  /// preset id, for the same reason `filters` dereferences a saved view.
+  ownerId String @map("owner_id")
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  /// The registered exporter this preset belongs to, e.g. "people.customers".
+  /// NOT a foreign key: the registry is code, and a preset naming an exporter
+  /// that has been retired is refused at citation with the key named.
+  exporterKey String @map("exporter_key")
+
+  name String
+
+  /// The column keys, as the operator chose them. The FILE's order is the
+  /// exporter's, always — one file order whatever a preset says — so this is a
+  /// set that happens to be stored as a list, and nothing reads its order.
+  columnKeys Json @map("column_keys")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One name per exporter per owner. Two operators may each have a "Weekly".
+  @@unique([ownerId, exporterKey, name])
+  /// The list this surface serves: an operator's presets for one exporter.
+  @@index([ownerId, exporterKey])
+  @@map("export_column_presets")
+}
+
+/// Somewhere a file may be delivered to, outside this system (M57 T57.10, #370).
+///
+/// The largest disclosure surface here: bytes leaving the building on a
+/// schedule, unattended. Three decisions are recorded in the columns.
+///
+/// ## The credential is SEALED and is never readable back
+///
+/// `credentialsSealed` is a `secret-box` blob — AES-256-GCM under
+/// `ENCRYPTION_KEY`, the same mechanism an SMTP password uses. No endpoint ever
+/// returns it, in any shape. What an operator sees is `credentialsFingerprint`,
+/// a truncated digest, which answers "is this the key I think it is" without
+/// answering "what is the key".
+///
+/// It is a ROW rather than an environment variable for the reason every
+/// white-label secret is: an instance provisions its own, and an env var would
+/// mean one destination per deployment and a redeploy to add a second.
+///
+/// ## The creator is nullable, and that is not laziness
+///
+/// A destination is shared infrastructure — several people's schedules point at
+/// it. `ReportSchedule` cascades on its creator because a standing instruction
+/// running under an account that no longer exists is the thing its
+/// re-resolution exists to prevent; a BUCKET is not an instruction, and
+/// deleting the person who typed the endpoint must not silently stop everybody
+/// else's deliveries. So the column is set null and the row survives.
+///
+/// ## `@@unique([organizationId, label])`
+///
+/// Two destinations called "Nightly archive" in one organisation is a schedule
+/// pointed at the wrong bucket by somebody reading a dropdown.
+model ExportDestination {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  kind ExportDestinationKind @default(S3)
+
+  /// What an operator calls it in a dropdown.
+  label String
+
+  /// The S3-compatible endpoint. `https://` only — refused at write time, and
+  /// the refusal cannot be waived by a flag (T57.10 AC5).
+  endpoint String
+  region   String @default("auto")
+  bucket   String
+
+  /// Prefixed to every delivered key, so one bucket can serve several
+  /// instances without them being able to overwrite each other's files.
+  pathPrefix String @default("") @map("path_prefix")
+
+  /// `secret-box` ciphertext. Never returned by any endpoint, in any shape.
+  credentialsSealed String @map("credentials_sealed")
+
+  /// A truncated digest of the credential, so an operator can tell two apart
+  /// without either being disclosed.
+  credentialsFingerprint String @map("credentials_fingerprint")
+
+  /// Whoever typed it. Null once that account is hard-deleted — see above.
+  createdById String? @map("created_by_id")
+  createdBy   User?   @relation("ExportDestinationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  schedules ExportSchedule[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, label])
+  @@index([organizationId])
+  @@map("export_destinations")
+}
+
+/// A standing instruction to export something on a cadence (M57 T57.10, #370).
+///
+/// Built from `ReportSchedule`'s shape, which is deliberate: the claim, the
+/// signature, the `disabledAt` / `disabledReason` pair and the
+/// minutes-past-midnight-in-the-reporting-timezone convention are all decisions
+/// M43 already took and tested, and a second answer to any of them would be a
+/// second thing to watch.
+///
+/// ## `columnKeys`, never `presetId`
+///
+/// A preset may be renamed, re-scoped or deleted. Storing its id would mean a
+/// deleted preset silently widens the nightly file to the default column set —
+/// a disclosure caused by somebody tidying up. So the preset is resolved to a
+/// list of keys when the schedule is written, exactly as `TransferJob` does,
+/// and the file stays explainable after the preset is gone.
+///
+/// ## `includesPersonal` and `reason` travel together
+///
+/// D42.4's split survives the convenience: a schedule whose columns identify
+/// people records WHY at creation, that reason is copied onto every generated
+/// job, and it appears in the audit entry for every firing. A standing
+/// disclosure with no stated purpose is the thing Art. 5(2) asks about.
+model ExportSchedule {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name String
+
+  /// The registered exporter this delivers. A key rather than a relation:
+  /// exporters are code, and the service refuses a key the registry does not
+  /// know rather than the database refusing a foreign key that cannot exist.
+  exporterKey String @map("exporter_key")
+
+  /// Validated against the exporter's OWN filter schema at write time and again
+  /// at every firing — a filter the exporter stops declaring must not keep
+  /// being applied by a row nobody re-reads.
+  filters Json @default("{}")
+
+  /// The resolved column keys, or null for the exporter's default set.
+  columnKeys Json? @map("column_keys")
+
+  format TransferFormat @default(CSV)
+
+  cadence ExportScheduleCadence
+
+  /// Minutes past midnight IN THE REPORTING TIMEZONE, matching
+  /// `ReportSchedule` (T57.10 AC13). Not UTC: an operator asking for the
+  /// nightly file "at two" means two where the shop is.
+  sendAtMinute Int @default(120) @map("send_at_minute")
+
+  /// 0 (Sunday) to 6, for WEEKLY. Null otherwise.
+  dayOfWeek Int? @map("day_of_week")
+
+  /// 1 to 28, for MONTHLY — capped for the reason `ReportSchedule` caps it: a
+  /// schedule set to the 31st silently skips February.
+  dayOfMonth Int? @map("day_of_month")
+
+  /// Whether the resolved columns identify people, decided at write time from
+  /// the exporter's own personal-column rule rather than asserted by a caller.
+  includesPersonal Boolean @default(false) @map("includes_personal")
+
+  /// Required when `includesPersonal`. Copied onto every job this produces.
+  reason String?
+
+  /// Whose continued authority keeps this alive (AC2, AC3). Cascades, for the
+  /// reason `ReportSchedule` cascades: a standing instruction running under an
+  /// account that no longer exists is what the re-resolution exists to prevent.
+  createdById String @map("created_by_id")
+  createdBy   User   @relation("ExportScheduleCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  /// Restrict, not cascade: deleting a bucket out from under a live schedule
+  /// would leave it firing into nothing. The destination must be detached or
+  /// the schedule deleted first, deliberately.
+  destinationId String            @map("destination_id")
+  destination   ExportDestination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+
+  isEnabled      Boolean   @default(true) @map("is_enabled")
+  /// When and why it stopped. A schedule that simply goes quiet is the failure
+  /// this pair exists to make impossible (AC2).
+  disabledAt     DateTime? @map("disabled_at")
+  disabledReason String?   @map("disabled_reason")
+
+  /// A digest over everything that decides WHAT this delivers and WHERE.
+  /// Unique per organisation, so the same schedule twice is refused naming the
+  /// first rather than producing two identical nightly files.
+  signature String
+
+  lastRunAt DateTime? @map("last_run_at")
+  /// The next instant this is due. The sweep's only query.
+  nextRunAt DateTime  @map("next_run_at")
+
+  runs ExportScheduleRun[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, signature])
+  @@index([isEnabled, nextRunAt])
+  @@index([organizationId, exporterKey])
+  @@map("export_schedules")
+}
+
+/// One firing of an export schedule (M57 T57.10, #370).
+///
+/// `@@unique([scheduleId, dueAt])` is the idempotency guarantee and it is
+/// enforced by CATCHING the violation rather than by reading first: a read-then-
+/// insert has a window between the two, and two sweeps a second apart both find
+/// nothing and both insert. The insert is the claim.
+model ExportScheduleRun {
+  id String @id @default(cuid())
+
+  scheduleId String         @map("schedule_id")
+  schedule   ExportSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  /// The instant this firing was due, in UTC. The claim key.
+  dueAt DateTime @map("due_at")
+
+  /// `PENDING`, `DELIVERED`, `SKIPPED` or `FAILED`.
+  status String @default("PENDING")
+
+  /// What happened, in words an operator can act on.
+  reason String?
+
+  /// The job that built the file. Set null if that job is later purged, because
+  /// the run is the record that a delivery happened and outlives the file.
+  transferJobId String?      @map("transfer_job_id")
+  transferJob   TransferJob? @relation("ExportScheduleRunJob", fields: [transferJobId], references: [id], onDelete: SetNull)
+
+  /// How many bytes left the building.
+  bytes Int?
+
+  /// The object key it was written to, so an operator can find the file at the
+  /// far end. Never the credential, and never a signed URL.
+  objectKey String? @map("object_key")
+
+  startedAt  DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([scheduleId, dueAt])
+  @@index([status, dueAt])
+  @@map("export_schedule_runs")
+}
+
+/// One row an import refused, kept so the operator can correct it (M42 T42.2d).
+///
+/// ## Why one record per ROW and not per bad CELL
+///
+/// The acceptance criterion names "column, value and keyed reason" in the
+/// singular, which reads like a record per cell. It is stored per row instead,
+/// with the cells in `errors`, for three reasons that all point the same way:
+///
+/// - **A row is what the operator corrects.** They open a spreadsheet and fix a
+///   line; they do not fix a cell in isolation. The failure report has one line
+///   per row for the same reason, and a per-cell table would have to be grouped
+///   back into rows before it could be written.
+/// - **The original row would be duplicated on every cell error.** One
+///   systematically bad column in a wide file stores the entire file again,
+///   once per bad cell.
+/// - **Nothing is lost.** Every column, value and reason is still recorded; the
+///   AC is met more completely this way than by keeping the first error and
+///   discarding the rest, which is what a single-column record invites.
+///
+/// ⚠️ This table deliberately holds the operator's OWN offending values. That is
+/// the opposite of the rule on `TransferJob.errorDetail`, and the two are not in
+/// tension: an export's error is about data the requester may not be entitled to
+/// see, while an import's is about data they supplied a minute ago. A report
+/// that will not say which value failed cannot be corrected.
+model TransferRowError {
+  id String @id @default(cuid())
+
+  jobId String      @map("job_id")
+  job   TransferJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  /// The row number as the FILE counts it, header included — so "row 42" in the
+  /// report is row 42 in the operator's spreadsheet.
+  rowNumber Int @map("row_number")
+
+  /// The failed cells: `{ column, key, value }[]`, in the file's column order.
+  /// `key` is a message-catalog key, never a sentence — AC3's localisation
+  /// happens when the report is rendered, in the reader's language, not when
+  /// the failure is stored in whatever language the run happened to have.
+  errors Json
+
+  /// The row's own cells as text, aligned to `TransferJob.inputHeader`.
+  ///
+  /// This is what makes the report re-uploadable: the line written out is the
+  /// line that came in, so correcting one value and sending it back is a
+  /// correction rather than a reconstruction.
+  originalRow Json @map("original_row")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// The report generator's only query: one job's failures in file order.
+  @@index([jobId, rowNumber])
+  @@map("transfer_row_errors")
+}
+
+/// What one import actually changed (M42 T42.2e).
+///
+/// The precedent's best idea, and the reason it is here: `data_trader_relations`
+/// links a job to every record it touched, which is what turns "reversible in
+/// principle" into a query. Without it, "what did job 412 do" is answered by
+/// scanning the change history on a timestamp window and hoping nothing else
+/// ran at the same time.
+///
+/// ## Why this exists BESIDE the change history rather than instead of it
+///
+/// History tracking is opt-in (D37.1), and eight models carry it. Most models an
+/// operator imports do not, and forcing history on every importable model to
+/// satisfy a correlation requirement would reverse that decision by the back
+/// door — the largest table in the system would grow by whatever anyone chose to
+/// import. So the two answer different questions and both are needed: the
+/// history says WHAT changed on a record that carries one, and this says WHICH
+/// records a job touched, for every model.
+///
+/// ## Only real changes reach this table
+///
+/// A row that matched a record already holding its values is a SKIP, and a skip
+/// is not written here. Recording it would record an intent to change rather
+/// than a change, which is the naive implementation T42.2e AC4 names.
+model TransferTouchedRecord {
+  id String @id @default(cuid())
+
+  jobId String      @map("job_id")
+  job   TransferJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  /// The Prisma model, from the importer's own declaration. Polymorphic, like
+  /// `audit_logs` and `change_records`: one table per importable entity is the
+  /// same table copied N times.
+  ///
+  /// The PRISMA model name rather than the history registry's key, because this
+  /// covers models the history registry has never heard of. Where a model is
+  /// tracked, the two are joined through `TransferJob.historyBatchId`.
+  targetType String @map("target_type")
+  targetId   String @map("target_id")
+
+  /// Created or updated — reversal differs, which is the whole reason this is
+  /// recorded rather than inferred (AC3). Undoing a create means deleting a row;
+  /// undoing an update means restoring values that only the history holds.
+  action TransferTouchAction
+
+  /// The row of the operator's file this came from, so a ledger entry can be
+  /// traced back to the line that caused it.
+  rowNumber Int @map("row_number")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  /// AC2 — "what did this job touch", keyset-paginated. The id is in the index
+  /// because this table grows with the largest imports and an OFFSET page over
+  /// twenty thousand rows is the thing that stops being answerable first.
+  @@index([jobId, id])
+  /// The reverse question, and the one that makes the ledger worth its write
+  /// cost: "this record looks wrong — which import touched it". Two indexes on
+  /// a table this size is a deliberate cost, taken because a ledger that can
+  /// only be read forwards does not help anybody diagnosing a bad import.
+  @@index([targetType, targetId])
+  @@map("transfer_touched_records")
+}
+
+/// Created or updated by an import (M42 T42.2e). A skip is absent, not a value.
+enum TransferTouchAction {
+  CREATE
+  UPDATE
+
+  @@map("transfer_touch_action")
+}

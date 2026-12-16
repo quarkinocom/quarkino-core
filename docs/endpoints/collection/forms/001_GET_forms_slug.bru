@@ -1,0 +1,20 @@
+meta {
+  name: Get a published form definition by slug
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/forms/:slug
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+}
+
+docs {
+  GET /forms/{slug}
+  Tier: public-unauthenticated · Auth: public
+}

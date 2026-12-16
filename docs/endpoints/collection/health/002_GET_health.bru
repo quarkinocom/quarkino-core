@@ -1,0 +1,16 @@
+meta {
+  name: Liveness check
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+docs {
+  GET /health
+  Tier: public-unauthenticated · Auth: public
+}

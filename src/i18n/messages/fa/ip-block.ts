@@ -1,0 +1,16 @@
+/**
+ * Persian catalog — abuse control: address blocks (M47 T47.3). Mirrors
+ * `en/ip-block.ts` key for key.
+ */
+export const faIpBlock: Readonly<Record<string, string>> = {
+  // --- abuse control (T47.3a, T47.3d) ---------------------------------------
+  "ip_block.not_found": "چنین مسدودسازی‌ای وجود ندارد.",
+  "ip_block.already_lifted": "این مسدودسازی پیش‌تر برداشته شده است.",
+  "ip_block.target_exactly_one": "یا یک نشانی را مسدود کنید یا یک بازه؛ نه هر دو و نه هیچ‌کدام.",
+  "ip_block.cidr_invalid": "این بازهٔ نشانی معتبر نیست.",
+  "ip_block.action_unknown": "این مورد جزو کنش‌های حساس تعریف‌شده نیست.",
+  "ip_block.reason_required": "دلیل را بنویسید؛ ماه‌ها بعد کسی آن را خواهد خواند.",
+  "ip_block.expiry_invalid": "تاریخ انقضای واردشده معتبر نیست.",
+  "ip_block.expiry_in_past":
+    "زمان انقضا باید در آینده باشد. مسدودسازی نمی‌تواند دائمی باشد — نشانی‌های مشترک باعث می‌شوند مسدودسازی به افرادی برسد که کاری نکرده‌اند.",
+};

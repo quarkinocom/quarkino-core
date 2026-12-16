@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/wallet/top-up-products/",
+  "tier": 4,
+  "p50": 12,
+  "p90": 15,
+  "p95": 18,
+  "p99": 21,
+  "mean": 12.22,
+  "rps": 785.6,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "fe0f2734",
+  "date": "2026-10-11T12:07:35.429Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "development",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": false,
+    "dataset": {
+      "user": 209,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "twenty products on sale and `wallet_deposit_mode: both` (`perf:seed --member`); no store is composed, so the public list reads all twenty and answers none; 10 connections; as admin"
+}

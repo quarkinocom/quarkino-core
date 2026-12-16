@@ -1,0 +1,20 @@
+meta {
+  name: Return from a redirect payment gateway, for a payment of any kind
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/payments/return/:providerKey
+  body: none
+  auth: none
+}
+
+params:path {
+  providerKey: replace-me-providerKey
+}
+
+docs {
+  GET /payments/return/{providerKey}
+  Tier: public-unauthenticated · Auth: public
+}

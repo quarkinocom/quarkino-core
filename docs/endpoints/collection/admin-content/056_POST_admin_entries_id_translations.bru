@@ -1,0 +1,28 @@
+meta {
+  name: Create a translation of an entry (DRAFT, joins its sisterhood group)
+  type: http
+  seq: 56
+}
+
+post {
+  url: {{baseUrl}}/admin/entries/:id/translations
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/entries/{id}/translations
+  Tier: authenticated-write · Auth: admin
+}

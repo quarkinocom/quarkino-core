@@ -1,0 +1,48 @@
+# dependencies
+node_modules
+
+# vendored renderer binaries — scripts/vendor/renderer.mjs downloads and verifies them
+/vendor/
+
+# build output
+dist
+src/generated
+
+# env
+.env
+.env.local
+.env.*.local
+
+# logs
+*.log
+npm-debug.log*
+
+# os
+.DS_Store
+
+# editors
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# test coverage
+coverage
+
+# prisma
+prisma/migrations/dev.db
+
+
+# Scratch output from `make:exporter` / `make:importer` scaffold tests. Never committed:
+# the generated definitions are probes, and a leftover one would be typechecked,
+# linted and formatted by the gate as if somebody meant it.
+test/tmp/
+
+# The compose-bundle jobs' JUnit report (scripts/ci/bundle-test.ts), written where it runs.
+bundle-test-report.xml
+bundle-images.env
+
+# The test job's near-timeout list (test/setup/timeout-margin-reporter.ts), written where it runs.
+timeout-margin-report.json
+
+# The CycloneDX SBOM `npm run sbom` writes (#1224); a release attaches it.
+sbom.cdx.json

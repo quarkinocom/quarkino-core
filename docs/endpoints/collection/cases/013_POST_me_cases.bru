@@ -1,0 +1,24 @@
+meta {
+  name: Open a case for a case-enabled entry
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/me/cases/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/cases/
+  Tier: authenticated-write · Auth: user
+}

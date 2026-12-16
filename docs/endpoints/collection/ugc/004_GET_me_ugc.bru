@@ -1,0 +1,20 @@
+meta {
+  name: List my reviews & comments (any status)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/me/ugc/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/ugc/
+  Tier: authenticated-read · Auth: user
+}

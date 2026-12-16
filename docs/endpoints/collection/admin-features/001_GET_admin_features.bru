@@ -1,0 +1,20 @@
+meta {
+  name: List the feature catalog with live state + dependents
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/features/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/features/
+  Tier: authenticated-read · Auth: admin
+}

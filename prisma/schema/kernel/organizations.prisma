@@ -1,0 +1,336 @@
+/// An organisation's override of an instance setting (#153, M34).
+///
+/// An OVERLAY, not a copy. The `Setting` row remains the definition — its type,
+/// its config, its label, whether it is public — and this table carries only a
+/// value that replaces the instance's for one organisation. Duplicating the
+/// definition per organisation would let two tenants disagree about what a
+/// setting IS, which is not a thing an owner would ever want to be true.
+///
+/// Which keys may appear here is decided in code, not by a column:
+/// `src/services/settings/setting-overrides.ts` names the groups and keys that
+/// belong to the instance alone. A boolean here would be one more thing that
+/// can drift out of step with the reason behind it.
+model OrganizationSetting {
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The instance setting this overrides. Not a foreign key on purpose: a
+  /// setting deleted from the registry should not silently take a tenant's
+  /// value with it — the row is harmless and the resolver ignores it.
+  key String
+
+  /// The replacement value, validated against the instance row's type.
+  value Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@id([organizationId, key])
+  @@index([key])
+  @@map("organization_settings")
+}
+
+// ---------------------------------------------------------------------
+// Organization / Membership (M33 T33.4a) — a company as a first-class
+// party, so one account can act inside several with a different role in
+// each.
+//
+// `Organization` is its OWN table, and that is the milestone's central
+// refusal. The precedent platform put people and companies in one
+// `persons` table — its own migration shows `user_id` and
+// `organization_id` both referencing it — and that unification is the
+// recorded source of its problems: every query has to remember which kind
+// of row it is looking at, and the ones that forget are the bugs.
+//
+// A root organisation is seeded and every user is a member of it, so no
+// code path needs a "when there is no organisation" branch. That is the
+// whole reason it exists: a null-free model is one where the null case
+// cannot be forgotten.
+// ---------------------------------------------------------------------
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED // access denied, data retained — a billing or compliance hold
+  ARCHIVED // closed; kept for the records that reference it
+
+  @@map("organization_status")
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED // created, not yet accepted (T33.4c drives the transition)
+  SUSPENDED // this person's access to THIS organisation, independent of the org's own status
+
+  @@map("membership_status")
+}
+
+model Organization {
+  /// @contract The key a tenant-scoped module row carries as `organization_id`.
+  id String @id @default(cuid())
+
+  /// Stable machine key, so a seed and a test can address an organisation
+  /// without knowing its cuid. The root organisation's is `root`.
+  key  String @unique
+  name String
+
+  /// The registered identity, separate from the display name a storefront shows.
+  legalName          String? @map("legal_name")
+  registrationNumber String? @map("registration_number")
+
+  /// The organisation's OWN tax identity. Deliberately not shared with
+  /// `CustomerTaxProfile`, which stays personal — see the note on that model.
+  vatId        String? @map("vat_id")
+  vatIdCountry String? @map("vat_id_country")
+
+  /// Billing address, inline rather than a relation: `Address` is owned by a
+  /// user (`userId` is required on it), so it cannot be reused here without
+  /// making its owner nullable — the shape this milestone is removing.
+  billingAddress1    String? @map("billing_address1")
+  billingAddress2    String? @map("billing_address2")
+  billingCity        String? @map("billing_city")
+  billingProvince    String? @map("billing_province")
+  billingZip         String? @map("billing_zip")
+  /// ISO 3166-1 alpha-2.
+  billingCountryCode String? @map("billing_country_code")
+
+  contactEmail String? @map("contact_email")
+  contactPhone String? @map("contact_phone")
+
+  status OrganizationStatus @default(ACTIVE)
+
+  /// Exactly one row may be true, enforced by a partial unique index in the
+  /// migration (Prisma cannot express one). The root organisation is never
+  /// deletable — see `assertNotRootOrganization`.
+  isRoot Boolean @default(false) @map("is_root")
+
+  stockLocations StockLocation[]
+
+  /// The glossary's change counter (M61 T61.2 AC 5). Every glossary write —
+  /// create, update, delete, import — increments it in the same transaction,
+  /// and `TranslationUnit.glossaryRevision` is compared against it: a unit
+  /// approved under an older revision is stale and is not served, because a
+  /// memory that kept serving pre-glossary text would make the glossary appear
+  /// not to work. A counter rather than max(updatedAt) because a DELETE also
+  /// invalidates, and a deleted row moves no timestamp.
+  glossaryRevision Int @default(0) @map("glossary_revision")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  memberships                 Membership[]
+  invitations                 OrganizationInvitation[]
+  settingOverrides            OrganizationSetting[]
+  fieldClaims                 EntryFieldClaim[]
+  scopedAsset                 Asset[]
+  scopedAuditLog              AuditLog[]
+  scopedCart                  Cart[]
+  scopedCase                  Case[]
+  scopedCoupon                Coupon[]
+  scopedCouponRulebook        CouponRulebook[]
+  scopedCouponRulebookVersion CouponRulebookVersion[]
+  scopedCouponRedemption      CouponRedemption[]
+  scopedEntry                 Entry[]
+  scopedForm                  Form[]
+  scopedFormSubmission        FormSubmission[]
+  scopedOrder                 Order[]
+  scopedUgcPost               UgcPost[]
+  productUnits                ProductUnit[]
+  productOptionMedia          ProductOptionMedia[]
+  inventoryItems              InventoryItem[]
+  modelUsage                  ModelUsage[]
+  translationUnits            TranslationUnit[]
+  glossaryTerms               GlossaryTerm[]
+  bulkTranslationRuns         BulkTranslationRun[]
+  linkCheckRuns               LinkCheckRun[]
+  scopedTransferJob           TransferJob[]
+  reportSchedules             ReportSchedule[]
+  exportDestinations          ExportDestination[]
+  exportSchedules             ExportSchedule[]
+  membershipPlanCategories    MembershipPlanCategory[]
+  membershipPlans             MembershipPlan[]
+  scopedUploadGrant           UploadGrant[]
+  collections                 Collection[] // M52 T52.2
+  costingPolicies             InventoryCostingPolicy[] // M67 T67.1
+  stocktakes                  Stocktake[] // M67 T67.4
+  warrantyRegistrations       WarrantyRegistration[] // M67 T67.6
+  keyClaims                   OrganizationKeyClaim[] // #971
+  shortLinks                  ShortLink[] // #1006
+  shortLinkKeyClaims          ShortLinkKeyClaim[] // #1124
+  storefrontKeys              StorefrontKey[] // #1106
+
+  @@index([status])
+  @@map("organizations")
+}
+
+/// Every organisation key that has ever been in use, and who held it (#971).
+///
+/// 🔴 `X-Organization` carries the KEY, and `acting-organization.ts` chose it
+/// over the id on the stated ground that a key is **stable**. It was not:
+/// `PATCH /admin/organizations/{id}` re-keyed any non-root organisation,
+/// checking only that nobody held the new value right now. So a key released by
+/// one tenant could be taken by another, and a client whose header never
+/// changed was silently redirected into a different organisation — same cookie,
+/// same header, same URL, 200 both times.
+///
+/// The key column is the PRIMARY KEY, which is what makes this a guarantee
+/// rather than a check: the database refuses a second claim on a key, so a race
+/// between two re-keys cannot produce one. A service-level lookup alone would
+/// be the check-then-act shape this repository keeps finding.
+///
+/// `organizationId` is NULLABLE with `SetNull`, and that is the load-bearing
+/// half: deleting an organisation must not release its keys back into the pool.
+/// A key whose holder is gone keeps its row, holds its place, and can never be
+/// claimed again — because a client still sending it would otherwise land in
+/// whatever tenant took it next.
+///
+/// An organisation may re-claim a key it held before. That is an undo, not a
+/// redirection: the traffic goes back where it was already going.
+model OrganizationKeyClaim {
+  /// The key itself. Lower-cased at the service, like `Organization.key`.
+  key String @id
+
+  organizationId String?       @map("organization_id")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  claimedAt DateTime @default(now()) @map("claimed_at")
+
+  @@index([organizationId])
+  @@map("organization_key_claims")
+}
+
+model Membership {
+  id String @id @default(cuid())
+
+  userId         String       @map("user_id")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The role this person holds INSIDE this organisation, independent of any
+  /// other membership they have (AC3). Null means a member with no back-office
+  /// role there — a customer of that organisation rather than an operator.
+  ///
+  /// One role, not a set, unlike the global `RoleAssignment`. The membership is
+  /// already the unit that carries the answer, and a second join table would
+  /// bring its own cache invalidation for a need nothing has yet expressed.
+  /// Widening it later is additive: a join table, with this column read as its
+  /// first row.
+  roleId String? @map("role_id")
+  role   Role?   @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  status MembershipStatus @default(ACTIVE)
+
+  /// When this membership stops applying (#150), for a contractor or temporary
+  /// cover. Null is the ordinary case. Enforced at read time by
+  /// `effectiveStatus`, which narrows an expired membership to SUSPENDED — the
+  /// same direction the organisation's own status narrows in, so the failure
+  /// mode stays "less access than expected".
+  ///
+  /// The membership's DECLARED status is left untouched, exactly as an
+  /// organisation suspension leaves it, so extending the date restores whatever
+  /// the row already said.
+  expiresAt DateTime? @map("expires_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One membership per person per organisation (AC4). Two would make "their
+  /// role here" ambiguous, which is the question the whole model exists to
+  /// answer.
+  @@unique([userId, organizationId])
+  @@index([organizationId, status])
+  @@index([roleId])
+  /// The sweep's query (#150).
+  @@index([expiresAt])
+  @@map("memberships")
+}
+
+/// An invitation to join an organisation (M33 T33.4c).
+///
+/// An invitation is a CREDENTIAL: whoever holds the token can join a company.
+/// So it is stored the way a credential is stored — the raw token is generated,
+/// emailed once and never persisted; only its SHA-256 hash is here, exactly as
+/// `CaseDownloadToken` does. A database dump therefore contains no usable
+/// invitations.
+///
+/// Bound, single-use and expiring, which are three separate properties and each
+/// is enforced by a column rather than by the service that reads it:
+///   - bound to an ORGANISATION and an EMAIL, so a token leaked from one
+///     invitation cannot be redeemed by another person or into another company;
+///   - single-use through `acceptedAt`, flipped by a conditional update so two
+///     concurrent redemptions cannot both win;
+///   - expiring through `expiresAt`.
+/// What a storefront sends to say which shop it is (#1106).
+///
+/// A public request carried no organisation, so every public read was the
+/// whole instance and every public write went to root. The `Host` of an API
+/// request is the API's host, not the storefront's, and a server-rendered
+/// storefront sends no `Origin`, so neither can say which shop is asking.
+/// Instead the storefront DECLARES itself with `x-storefront-key` and the
+/// server validates it, as Medusa's publishable API keys do.
+///
+/// 🔒 The key is public by design and grants nothing. It names a storefront:
+/// it narrows what a public read returns and says which organisation a cart
+/// belongs to. It is not a credential, and no admin or `/me` route reads it.
+/// Revoked rather than deleted, so the list keeps its history and a revoked
+/// key is refused exactly as one that never existed.
+model StorefrontKey {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The value sent in `x-storefront-key`. Random and never re-issued.
+  key   String @unique
+  /// The operator's name for it — "main site", "wholesale app".
+  label String
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  @@index([organizationId])
+  @@map("storefront_keys")
+}
+
+model OrganizationInvitation {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// Lower-cased at write time, so `Ada@x.com` and `ada@x.com` are one address.
+  /// Deliberately NOT a relation to `User`: the whole point of AC3 is that an
+  /// invitation can name somebody who has no account yet.
+  email String
+
+  /// The role the invitee will hold inside this organisation once they accept.
+  /// Null is a member with no back-office role there, the same as a membership.
+  roleId String? @map("role_id")
+  role   Role?   @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  /// SHA-256 of the token. Unique so a lookup is by hash and never by scan.
+  tokenHash String @unique @map("token_hash")
+
+  expiresAt        DateTime  @map("expires_at")
+  acceptedAt       DateTime? @map("accepted_at")
+  /// Who redeemed it — not necessarily an address match at invite time, since
+  /// the account may not have existed then.
+  acceptedByUserId String?   @map("accepted_by_user_id")
+  acceptedBy       User?     @relation("InvitationAcceptedBy", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
+
+  revokedAt DateTime? @map("revoked_at")
+
+  invitedByUserId String? @map("invited_by_user_id")
+  invitedBy       User?   @relation("InvitationInvitedBy", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// At most one PENDING invitation per address per organisation, enforced by a
+  /// partial unique index in the migration (Prisma cannot express the WHERE).
+  /// Re-inviting is therefore an explicit act — revoke, then invite — rather
+  /// than a quiet pile of live tokens for one address.
+  @@index([organizationId, email])
+  @@index([expiresAt])
+  @@map("organization_invitations")
+}

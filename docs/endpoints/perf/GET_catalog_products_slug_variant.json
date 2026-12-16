@@ -1,0 +1,34 @@
+{
+  "id": "GET /catalog/products/{slug}/variant",
+  "tier": 1,
+  "p50": 34,
+  "p90": 42,
+  "p95": 50,
+  "p99": 53,
+  "mean": 35.84,
+  "rps": 274.64,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "ffd1949e",
+  "date": "2026-10-07T08:30:49.441Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v24.19.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2007,
+      "entry": 3045,
+      "order": 6000
+    }
+  },
+  "note": "a seeded product, which has no variants: the page's own read and a null answer · 10 connections"
+}

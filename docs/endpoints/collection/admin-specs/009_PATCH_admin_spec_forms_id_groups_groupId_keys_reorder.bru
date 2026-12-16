@@ -1,0 +1,29 @@
+meta {
+  name: Reorder a group's keys
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/admin/spec-forms/:id/groups/:groupId/keys/reorder
+  body: json
+  auth: none
+}
+
+params:path {
+  groupId: replace-me-groupId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/reorder
+  Tier: authenticated-write · Auth: admin
+}

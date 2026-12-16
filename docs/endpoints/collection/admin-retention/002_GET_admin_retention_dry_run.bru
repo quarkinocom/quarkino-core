@@ -1,0 +1,20 @@
+meta {
+  name: What the registered purges would delete if they ran now
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/retention/dry-run
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/retention/dry-run
+  Tier: authenticated-read · Auth: admin
+}

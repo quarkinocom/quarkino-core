@@ -1,0 +1,20 @@
+meta {
+  name: The org-wide admin sign-in attempt log (success + failure)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/security/login-attempts
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/security/login-attempts
+  Tier: authenticated-read · Auth: admin
+}

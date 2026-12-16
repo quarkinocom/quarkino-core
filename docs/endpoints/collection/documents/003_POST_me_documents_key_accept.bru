@@ -1,0 +1,28 @@
+meta {
+  name: Accept the current version of a document
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/me/documents/:key/accept
+  body: json
+  auth: none
+}
+
+params:path {
+  key: terms
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/documents/{key}/accept
+  Tier: authenticated-write · Auth: user
+}

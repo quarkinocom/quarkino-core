@@ -1,0 +1,20 @@
+meta {
+  name: Verify a login code and start a session
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/verify
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /auth/otp/verify
+  Tier: public-unauthenticated · Auth: public
+}

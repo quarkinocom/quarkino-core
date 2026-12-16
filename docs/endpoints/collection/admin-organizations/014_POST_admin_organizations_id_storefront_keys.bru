@@ -1,0 +1,28 @@
+meta {
+  name: Issue a storefront key
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/admin/organizations/:id/storefront-keys
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/organizations/{id}/storefront-keys
+  Tier: authenticated-write · Auth: admin
+}

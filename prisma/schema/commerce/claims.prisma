@@ -1,0 +1,348 @@
+/// Where a claim is in its life. The precedent's five states, as a vocabulary
+/// the rest of the system reads instead of comparing keys.
+enum ClaimStateCategory {
+  /// The customer has asked; nobody has touched it yet.
+  RAISED
+  /// We have it, or are working on it.
+  PROCESSING
+  /// Decided, effects run, money moved.
+  RESOLVED
+  /// Decided against the customer.
+  REJECTED
+  /// Withdrawn before processing started.
+  CANCELLED
+
+  @@map("claim_state_category")
+}
+
+/// What happened to one claimed item.
+enum ClaimItemOutcome {
+  /// No decision yet. A claim cannot finalise while any item is here.
+  PENDING
+  ACCEPTED
+  REJECTED
+
+  @@map("claim_item_outcome")
+}
+
+/// A state a claim can be in (M40 T40.1a). Rows, not an enum.
+model ClaimState {
+  id String @id @default(cuid())
+
+  key     String  @unique
+  name    String
+  /// i18n catalog key for a built-in state; null for one an owner invented.
+  nameKey String? @map("name_key")
+
+  category   ClaimStateCategory
+  isInitial  Boolean            @default(false) @map("is_initial")
+  isTerminal Boolean            @default(false) @map("is_terminal")
+  sortOrder  Int                @default(0) @map("sort_order")
+
+  /// Flags the rest of the system reads instead of comparing keys — the same
+  /// discipline `OrderState` uses, with the four a RETURN actually has.
+  ///
+  /// `customerCancellable` — the customer may still withdraw it.
+  /// `goodsReceived` — the pieces are physically with us.
+  /// `decisionsOpen` — an operator may still record an outcome per item.
+  /// `customerVisible` — the state may be shown outside the back office.
+  /// How long a claim may sit in this state before somebody is told, in
+  /// minutes, escalating (M51 T51.8a, #317 AC3).
+  ///
+  /// A LIST, because #317 AC2 asks that a claim already alerted on is not
+  /// alerted again until it crosses the NEXT threshold — with a single number
+  /// there is no next one and half the criterion is unimplementable.
+  ///
+  /// Per state and not per instance: a claim awaiting a customer's return
+  /// shipment ages differently from one awaiting an operator's decision. Empty
+  /// means this state is not watched, which is the default and what every
+  /// existing row keeps.
+  slaThresholdsMinutes Int[] @default([]) @map("sla_thresholds_minutes")
+
+  customerCancellable Boolean @default(false) @map("customer_cancellable")
+  goodsReceived       Boolean @default(false) @map("goods_received")
+  decisionsOpen       Boolean @default(false) @map("decisions_open")
+  customerVisible     Boolean @default(true) @map("customer_visible")
+
+  claims   Claim[]
+  outgoing ClaimTransition[] @relation("ClaimTransitionFrom")
+  incoming ClaimTransition[] @relation("ClaimTransitionTo")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("claim_states")
+}
+
+/// One move a claim may make, and what it does (M40 T40.1a).
+///
+/// The effect keys name handlers from a CLOSED registry, exactly as the order
+/// workflow's do, so an owner can compose a return process and can never
+/// describe new behaviour. A key naming nothing fails validation at save time.
+model ClaimTransition {
+  id String @id @default(cuid())
+
+  key   String @unique
+  label String
+
+  fromKey String     @map("from_key")
+  from    ClaimState @relation("ClaimTransitionFrom", fields: [fromKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+  toKey   String     @map("to_key")
+  to      ClaimState @relation("ClaimTransitionTo", fields: [toKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+
+  requiredCapability String? @map("required_capability")
+
+  guardKeys      String[] @map("guard_keys")
+  preEffectKeys  String[] @map("pre_effect_keys")
+  effectKeys     String[] @map("effect_keys")
+  postEffectKeys String[] @map("post_effect_keys")
+
+  allowCustomer Boolean @default(false) @map("allow_customer")
+  allowAdmin    Boolean @default(true) @map("allow_admin")
+
+  sortOrder Int @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([fromKey, toKey])
+  @@index([fromKey])
+  @@map("claim_transitions")
+}
+
+/// Why a customer is sending something back, and what that implies (T40.1b).
+///
+/// A withdrawal has a statutory deadline; an authenticity claim does not.
+/// Whether a returned piece goes back on sale depends on why it came back.
+/// Those are RULES, and rules belong in data — `WITHDRAWAL_WINDOW_DAYS` was a
+/// constant in `order-cancel.service.ts`, which is why a shop could not change
+/// its own return window without a deploy.
+model ClaimReason {
+  id String @id @default(cuid())
+
+  key     String  @unique
+  name    String
+  /// i18n key for a seeded reason; null for an owner's own, whose `name` is
+  /// then the label and is translated through the M28 store.
+  nameKey String? @map("name_key")
+
+  /// Days from the DELIVERY event within which this reason may be raised.
+  /// Null means no deadline at all — an authenticity claim does not expire
+  /// because a fortnight passed.
+  deadlineDays Int? @map("deadline_days")
+
+  /// Whether a claim for this reason must carry evidence. A damage claim
+  /// without a photograph is a claim an inspector cannot assess.
+  requiresEvidence Boolean @default(false) @map("requires_evidence")
+
+  /// Whether an ACCEPTED item comes back into sellable stock.
+  ///
+  /// False is the damaged case, and it is a decision rather than a default
+  /// (D40.3): a damaged return is WITHDRAWN from stock with its reason, and
+  /// there is deliberately no reduced-price restock path. Introducing one would
+  /// mean a second condition state on the item, a second price basis and a
+  /// storefront surface for it — a product line, not a return reason.
+  restocks Boolean @default(true)
+
+  /// Whether the original shipping fee comes back too. It does when the fault
+  /// was ours and does not when the customer simply changed their mind.
+  refundsShipping Boolean @default(false) @map("refunds_shipping")
+
+  /// Hidden from the customer's picker without breaking the claims that already
+  /// name it — a reason in use can never simply go.
+  isActive  Boolean @default(true) @map("is_active")
+  isSystem  Boolean @default(false) @map("is_system")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  claims Claim[]
+
+  @@index([isActive, sortOrder])
+  @@map("claim_reasons")
+}
+
+/// A return, with a life of its own (M40 T40.1a).
+///
+/// What this replaces was `requestWithdrawal`: an `OrderEvent`, an email and a
+/// computed deadline. No record, no process, no queue — so "where has my return
+/// got to" had no answer anywhere in the system, and neither did "how many are
+/// waiting".
+model Claim {
+  id String @id @default(cuid())
+
+  /// The human reference a customer quotes and an operator searches for,
+  /// allocated from the shared numbering machinery (T40.4a) rather than from a
+  /// second sequence of its own. Not a fiscal number — a claim is not a fiscal
+  /// document — but the same "assigned once, never reused" property is what
+  /// makes it usable as a reference at all.
+  claimNumber String @unique @map("claim_number")
+
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  /// The claimant. Null for a GUEST order's claim, which has no account behind
+  /// it — the address is then how the person is reached and identified.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email  String
+
+  reasonKey String      @map("reason_key")
+  reason    ClaimReason @relation(fields: [reasonKey], references: [key], onUpdate: Cascade)
+
+  stateKey String     @map("state_key")
+  state    ClaimState @relation(fields: [stateKey], references: [key], onUpdate: Cascade)
+
+  /// The workflow revision this claim was raised under, so a graph edited later
+  /// does not rewrite what happened.
+  workflowVersion Int @default(1) @map("workflow_version")
+
+  /// What the customer said when they raised it, in their own words.
+  note String?
+
+  /// The deadline this claim was raised against, frozen at raise time.
+  ///
+  /// Computed from the DELIVERY event and the reason's rule, then stored —
+  /// because the reason's `deadlineDays` may be changed by an owner afterwards,
+  /// and a claim's eligibility must not be re-litigated by a configuration
+  /// change made a month later.
+  deadlineAt DateTime? @map("deadline_at")
+
+  /// The language the claim was raised in, so the customer is answered in it
+  /// even when there is no account to read a preference from.
+  locale String?
+
+  /// When this claim entered its CURRENT state (M51 T51.8a).
+  ///
+  /// Its own column rather than `updatedAt`, which any edit moves: the SLA
+  /// question is "how long has it been waiting HERE", and an operator adding a
+  /// note is not the claim making progress.
+  stateSince DateTime @default(now()) @map("state_since")
+
+  raisedAt   DateTime  @default(now()) @map("raised_at")
+  receivedAt DateTime? @map("received_at")
+  resolvedAt DateTime? @map("resolved_at")
+
+  /// What was actually returned to the customer when this claim finalised, in
+  /// minor units. A recorded outcome rather than a figure to re-derive.
+  refundedMinor Int @default(0) @map("refunded_minor")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  items        ClaimItem[]
+  ageingAlerts ClaimAgeingAlert[]
+
+  @@index([stateKey, raisedAt])
+  @@index([orderId])
+  @@index([userId])
+  @@index([reasonKey])
+  @@map("claims")
+}
+
+/// One line of a return, and the three things said about it (M40 T40.1a).
+///
+/// ## Three reasons, not one
+///
+/// The precedent carries `claimed_reason`, `damaged_reason` and
+/// `rejected_reason` per item, and that is the finding worth taking: THREE
+/// PARTIES speak during a return and each statement matters later. The customer
+/// says why they are sending it back; the inspector says what they actually
+/// found; whoever decided says why it went that way. Collapsing them into one
+/// "reason" loses the inspection record, which is the only thing that can
+/// settle a dispute afterwards.
+model ClaimItem {
+  id String @id @default(cuid())
+
+  claimId String @map("claim_id")
+  claim   Claim  @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  orderLineId String    @map("order_line_id")
+  orderLine   OrderLine @relation(fields: [orderLineId], references: [id], onDelete: Restrict)
+
+  /// WHICH physical piece is coming back, when the line named one (M38 T38.2a).
+  /// Null for a counted unit, where "which one" has no answer.
+  inventoryItemId String?        @map("inventory_item_id")
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  /// How much the customer says is coming back, and how much was accepted.
+  /// Two figures because partial acceptance is the NORMAL case — the precedent
+  /// carries the same pair, in floats, which is the part not taken.
+  requestedQty Int @map("requested_qty")
+  acceptedQty  Int @default(0) @map("accepted_qty")
+
+  outcome ClaimItemOutcome @default(PENDING)
+
+  /// What the CUSTOMER said about this item.
+  claimedReason   String? @map("claimed_reason")
+  /// What the INSPECTOR found — distinct from the above, and the whole point.
+  inspectedReason String? @map("inspected_reason")
+  /// Why the decision went the way it did, when it went against the customer.
+  rejectedReason  String? @map("rejected_reason")
+
+  /// The inspector's finding: damaged, and in what condition. `damaged` drives
+  /// the restock-or-withdraw decision together with the reason's rule (D40.3).
+  damaged   Boolean @default(false)
+  condition String?
+
+  /// What this item is worth against the invoice, in minor units — frozen from
+  /// the order line at raise time so a later edit cannot move it.
+  lineGrossMinor Int @default(0) @map("line_gross_minor")
+
+  decidedAt DateTime? @map("decided_at")
+  decidedBy String?   @map("decided_by")
+  decider   User?     @relation("ClaimItemDecider", fields: [decidedBy], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  /// One row per order line per claim. A second would be the same item claimed
+  /// twice inside one return, which is a mistake rather than a case.
+  @@unique([claimId, orderLineId])
+  @@index([claimId])
+  @@index([orderLineId])
+  @@index([outcome])
+  @@map("claim_items")
+}
+
+/// One ageing alert, recorded rather than only sent (M51 T51.8a, #317 AC2, AC8).
+///
+/// This row is three things at once, deliberately:
+///
+///  - the **record**: which claim, in which state, for which reason, how old it
+///    actually was — so "how long do claims take, by reason" is answerable from
+///    rows rather than from an inbox (#317 AC8);
+///  - the **already-alerted guard**: an alarm that fires every sweep is an alarm
+///    somebody mutes, so a threshold once crossed is never re-announced;
+///  - the **claim between two sweeping workers**: the unique key is the lock.
+///    An INSERT that loses on P2002 is a worker that does not send, which is a
+///    guarantee the database enforces rather than a lock everybody must remember
+///    to take (#317 AC5).
+model ClaimAgeingAlert {
+  id String @id @default(cuid())
+
+  claimId String @map("claim_id")
+  claim   Claim  @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  /// The state it had aged in, and the reason it was filed under. Denormalised
+  /// so the reporting read does not have to join a claim that has since moved
+  /// on — the question is about the time it spent HERE.
+  stateKey  String @map("state_key")
+  reasonKey String @map("reason_key")
+
+  /// Which escalation step this alert is for, and how old it actually was —
+  /// two different numbers, and the difference between them is how late the
+  /// sweep noticed.
+  thresholdMinutes Int @map("threshold_minutes")
+  ageMinutes       Int @map("age_minutes")
+
+  alertedAt DateTime @default(now()) @map("alerted_at")
+
+  /// One alert per claim, per state, per threshold. The guarantee, not a
+  /// convention.
+  @@unique([claimId, stateKey, thresholdMinutes])
+  @@index([alertedAt])
+  @@map("claim_ageing_alerts")
+}

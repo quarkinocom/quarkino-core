@@ -1,0 +1,20 @@
+{
+  "id": "POST /admin/users/{id}/activate",
+  "tier": 4,
+  "p50": 34,
+  "p90": 38,
+  "p95": 42,
+  "p99": 44,
+  "mean": 33.91,
+  "rps": 290,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "63e4fb44",
+  "date": "2026-09-10T13:13:13.534Z",
+  "seedProfile": "2000 users"
+}

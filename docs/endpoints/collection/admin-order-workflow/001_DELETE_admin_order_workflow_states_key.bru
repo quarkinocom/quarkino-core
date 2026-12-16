@@ -1,0 +1,24 @@
+meta {
+  name: Retire a state
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/admin/order-workflow/states/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/order-workflow/states/{key}
+  Tier: authenticated-write · Auth: admin
+}

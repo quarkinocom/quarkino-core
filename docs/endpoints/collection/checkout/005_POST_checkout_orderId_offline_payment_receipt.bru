@@ -1,0 +1,24 @@
+meta {
+  name: Submit an offline payment receipt for an order (T29.25)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/checkout/:orderId/offline-payment/receipt
+  body: json
+  auth: none
+}
+
+params:path {
+  orderId: replace-me-orderId
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /checkout/{orderId}/offline-payment/receipt
+  Tier: public-unauthenticated · Auth: public
+}

@@ -1,0 +1,24 @@
+meta {
+  name: The entries of any wallet, newest first, by cursor
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/admin/wallets/:id/entries
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/wallets/{id}/entries
+  Tier: authenticated-read · Auth: admin
+}

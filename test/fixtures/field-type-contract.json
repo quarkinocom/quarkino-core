@@ -1,0 +1,392 @@
+{
+  "album": {
+    "kind": "list",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          }
+        },
+        "required": ["assetId"],
+        "additionalProperties": true
+      }
+    },
+    "controls": [],
+    "needs": ["assets"],
+    "capabilities": {
+      "sortable": false,
+      "filterable": false,
+      "searchable": false,
+      "localisable": true
+    },
+    "surfaces": ["content"]
+  },
+  "boolean": {
+    "kind": "boolean",
+    "strictness": "coercing",
+    "onEmpty": "false",
+    "valueSchema": {
+      "type": "boolean"
+    },
+    "controls": ["checkbox", "switch"],
+    "needs": [],
+    "capabilities": {
+      "sortable": true,
+      "filterable": true,
+      "searchable": false,
+      "localisable": false
+    },
+    "surfaces": ["content", "form", "profile", "setting", "spec"]
+  },
+  "date": {
+    "kind": "date",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": true,
+      "filterable": true,
+      "searchable": false,
+      "localisable": false
+    },
+    "surfaces": ["content", "form", "profile"]
+  },
+  "email": {
+    "kind": "string",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string",
+      "format": "email"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": true,
+      "filterable": true,
+      "searchable": true,
+      "localisable": false
+    },
+    "surfaces": ["form", "profile", "setting"]
+  },
+  "file": {
+    "kind": "reference",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": false,
+      "filterable": false,
+      "searchable": false,
+      "localisable": false
+    },
+    "surfaces": ["form", "profile", "setting"]
+  },
+  "gallery": {
+    "kind": "list",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          }
+        },
+        "required": ["assetId"]
+      }
+    },
+    "controls": [],
+    "needs": ["assets"],
+    "capabilities": {
+      "sortable": false,
+      "filterable": false,
+      "searchable": false,
+      "localisable": true
+    },
+    "surfaces": ["content"]
+  },
+  "group": {
+    "kind": "structured",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": false,
+      "filterable": false,
+      "searchable": false,
+      "localisable": true
+    },
+    "surfaces": ["content", "spec"]
+  },
+  "image": {
+    "kind": "reference",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "object",
+      "properties": {
+        "assetId": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        }
+      },
+      "required": ["assetId"]
+    },
+    "controls": [],
+    "needs": ["assets"],
+    "capabilities": {
+      "sortable": false,
+      "filterable": false,
+      "searchable": false,
+      "localisable": true
+    },
+    "surfaces": ["content", "profile"]
+  },
+  "multiselect": {
+    "kind": "list",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "controls": ["select", "checkboxes"],
+    "needs": [],
+    "capabilities": {
+      "sortable": false,
+      "filterable": true,
+      "searchable": false,
+      "localisable": false
+    },
+    "surfaces": ["content", "form", "profile", "spec"]
+  },
+  "number": {
+    "kind": "number",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "number"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": true,
+      "filterable": true,
+      "searchable": false,
+      "localisable": false
+    },
+    "surfaces": ["content", "form", "profile", "setting", "spec"]
+  },
+  "phone": {
+    "kind": "string",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": false,
+      "filterable": true,
+      "searchable": true,
+      "localisable": false
+    },
+    "surfaces": ["form", "profile", "setting"]
+  },
+  "reference": {
+    "kind": "reference",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string"
+    },
+    "controls": [],
+    "needs": ["references"],
+    "capabilities": {
+      "sortable": false,
+      "filterable": true,
+      "searchable": false,
+      "localisable": false
+    },
+    "surfaces": ["content"]
+  },
+  "richtext": {
+    "kind": "string",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": true,
+      "filterable": true,
+      "searchable": true,
+      "localisable": true
+    },
+    "surfaces": ["content"]
+  },
+  "select": {
+    "kind": "string",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string"
+    },
+    "controls": ["select", "radio"],
+    "needs": [],
+    "capabilities": {
+      "sortable": true,
+      "filterable": true,
+      "searchable": false,
+      "localisable": false
+    },
+    "surfaces": ["content", "form", "profile", "setting", "spec"]
+  },
+  "taxonomy": {
+    "kind": "list",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": false,
+      "filterable": true,
+      "searchable": false,
+      "localisable": false
+    },
+    "surfaces": ["content"]
+  },
+  "text": {
+    "kind": "string",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": true,
+      "filterable": true,
+      "searchable": true,
+      "localisable": true
+    },
+    "surfaces": ["content", "form", "profile", "setting", "spec"]
+  },
+  "textarea": {
+    "kind": "string",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": true,
+      "filterable": true,
+      "searchable": true,
+      "localisable": true
+    },
+    "surfaces": ["content", "form", "profile", "setting", "spec"]
+  },
+  "url": {
+    "kind": "string",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "controls": [],
+    "needs": [],
+    "capabilities": {
+      "sortable": false,
+      "filterable": false,
+      "searchable": true,
+      "localisable": true
+    },
+    "surfaces": ["content", "profile", "setting"]
+  },
+  "video": {
+    "kind": "reference",
+    "strictness": "coercing",
+    "onEmpty": "null",
+    "valueSchema": {
+      "type": "object",
+      "properties": {
+        "assetId": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        }
+      },
+      "required": ["assetId"]
+    },
+    "controls": [],
+    "needs": ["assets"],
+    "capabilities": {
+      "sortable": false,
+      "filterable": false,
+      "searchable": false,
+      "localisable": true
+    },
+    "surfaces": ["content"]
+  }
+}

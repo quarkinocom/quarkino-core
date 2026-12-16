@@ -1,0 +1,16 @@
+meta {
+  name: Filter facets (available brands/colors/… with counts) for the current filter set
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/catalog/facets
+  body: none
+  auth: none
+}
+
+docs {
+  GET /catalog/facets
+  Tier: public-unauthenticated · Auth: public
+}

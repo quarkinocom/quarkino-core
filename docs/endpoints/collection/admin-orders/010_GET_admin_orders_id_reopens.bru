@@ -1,0 +1,24 @@
+meta {
+  name: This order's reopen history, oldest first
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/admin/orders/:id/reopens
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/orders/{id}/reopens
+  Tier: authenticated-read · Auth: admin
+}

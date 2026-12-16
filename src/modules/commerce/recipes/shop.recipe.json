@@ -1,0 +1,626 @@
+{
+  "$schema": "../../../recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "shop",
+  "version": "1.0.0",
+  "title": "Shop",
+  "description": "A small shop on top of the corporate site: brands, collections, six sample products (four physical, two digital), delivery and a tax rate. Prices are in the instance's base currency, which the install chose.",
+  "requires": { "modules": ["commerce"], "recipes": ["corporate-site"] },
+  "inputs": {
+    "country": {
+      "type": "country",
+      "description": "The shop's home country: where delivery is charged when shipping is not free.",
+      "default": "DE"
+    },
+    "vatRate": {
+      "type": "integer",
+      "description": "The standard tax rate, in percent, included in every price.",
+      "default": 22,
+      "minimum": 0,
+      "maximum": 100
+    },
+    "freeShippingRegion": {
+      "type": "enum",
+      "description": "eu: every address in the European Union ships free. none: the home country is charged the shipping rate.",
+      "values": ["eu", "none"],
+      "default": "eu"
+    },
+    "shippingRate": {
+      "type": "integer",
+      "description": "The home-country delivery charge in the base currency's minor units, when shipping is not free.",
+      "default": 500,
+      "minimum": 0
+    }
+  },
+  "steps": [
+    {
+      "key": "field-brand",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "brand",
+        "label": "Brand",
+        "type": "REFERENCE",
+        "config": { "refContentTypeKey": "brand" }
+      }
+    },
+    {
+      "key": "field-collections",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "collections",
+        "label": "Collections",
+        "type": "GROUP",
+        "config": {
+          "subFields": [
+            {
+              "key": "collection",
+              "type": "REFERENCE",
+              "config": { "refContentTypeKey": "collection" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "field-quantity",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "quantity", "label": "Quantity", "type": "NUMBER" }
+    },
+    {
+      "key": "field-best-seller",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "best_seller", "label": "Best seller", "type": "BOOLEAN" }
+    },
+    {
+      "key": "field-product-kind",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "product_kind",
+        "label": "Product kind",
+        "type": "SELECT",
+        "config": { "optionsFrom": "commerce.order.lineKind" },
+        "helpText": "Physical goods ship and hold stock; a digital product delivers the files in its downloads."
+      }
+    },
+    {
+      "key": "field-color",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "color",
+        "label": "Colour",
+        "type": "SELECT",
+        "config": {
+          "facet": true,
+          "options": [
+            { "value": "black" },
+            { "value": "white" },
+            { "value": "grey" },
+            { "value": "blue" },
+            { "value": "green" },
+            { "value": "red" },
+            { "value": "natural" },
+            { "value": "other" }
+          ]
+        }
+      }
+    },
+    {
+      "key": "field-material",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "material",
+        "label": "Material",
+        "type": "SELECT",
+        "config": {
+          "facet": true,
+          "options": [
+            { "value": "cotton" },
+            { "value": "wool" },
+            { "value": "wood" },
+            { "value": "metal" },
+            { "value": "ceramic" },
+            { "value": "glass" },
+            { "value": "paper" },
+            { "value": "other" }
+          ]
+        }
+      }
+    },
+    {
+      "key": "field-condition",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "condition",
+        "label": "Condition",
+        "type": "SELECT",
+        "config": {
+          "facet": true,
+          "options": [{ "value": "new" }, { "value": "refurbished" }, { "value": "used" }]
+        }
+      }
+    },
+    {
+      "key": "field-tagline",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "tagline", "label": "Tagline", "type": "TEXT" }
+    },
+    {
+      "key": "field-reference",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "reference",
+        "label": "Reference code",
+        "type": "TEXT",
+        "config": { "shared": true, "unique": true }
+      }
+    },
+    {
+      "key": "field-origin",
+      "kind": "fieldDefinition",
+      "data": { "pool": "content", "key": "origin", "label": "Origin", "type": "TEXT" }
+    },
+    {
+      "key": "field-dimensions",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "dimensions",
+        "label": "Dimensions (cm)",
+        "type": "GROUP",
+        "config": {
+          "subFields": [
+            { "key": "width", "type": "NUMBER" },
+            { "key": "height", "type": "NUMBER" },
+            { "key": "depth", "type": "NUMBER" }
+          ]
+        }
+      }
+    },
+    {
+      "key": "field-highlights",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "highlights",
+        "label": "Highlights",
+        "type": "GROUP",
+        "config": { "subFields": [{ "key": "text", "type": "TEXT", "required": true }] }
+      }
+    },
+    {
+      "key": "field-gallery",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "gallery",
+        "label": "Image gallery",
+        "type": "GALLERY",
+        "config": { "assetKind": "IMAGE" }
+      }
+    },
+    {
+      "key": "field-product-media",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "product_media",
+        "label": "Media",
+        "type": "GROUP",
+        "config": {
+          "subFields": [
+            { "key": "image", "type": "IMAGE", "required": true },
+            { "key": "alt", "type": "TEXT" },
+            {
+              "key": "role",
+              "type": "SELECT",
+              "config": { "options": [{ "value": "product" }, { "value": "editorial" }] }
+            },
+            { "key": "sort", "type": "NUMBER" }
+          ]
+        }
+      }
+    },
+    {
+      "key": "field-downloads",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "downloads",
+        "label": "Downloads",
+        "type": "ALBUM",
+        "config": { "access": "members" },
+        "helpText": "The files a buyer of a digital product receives. Members only, so nobody else can download them."
+      }
+    },
+    {
+      "key": "field-care-guidance",
+      "kind": "fieldDefinition",
+      "data": {
+        "pool": "content",
+        "key": "care_guidance",
+        "label": "Care guidance",
+        "type": "RICHTEXT"
+      }
+    },
+    {
+      "key": "type-brand",
+      "kind": "contentType",
+      "data": {
+        "key": "brand",
+        "name": "Brand",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [{ "field": "logo" }, { "field": "body" }]
+      }
+    },
+    {
+      "key": "type-collection",
+      "kind": "contentType",
+      "data": {
+        "key": "collection",
+        "name": "Collection",
+        "kind": "COLLECTION",
+        "isRoutable": true,
+        "fields": [{ "field": "cover" }, { "field": "body" }, { "field": "excerpt" }]
+      }
+    },
+    {
+      "key": "product-fields",
+      "kind": "productType",
+      "data": {
+        "fields": [
+          { "field": "excerpt" },
+          { "field": "body" },
+          { "field": "quantity" },
+          { "field": "best_seller" },
+          { "field": "product_kind" },
+          { "field": "brand" },
+          { "field": "collections" },
+          { "field": "color" },
+          { "field": "material" },
+          { "field": "condition" },
+          { "field": "tagline" },
+          { "field": "reference" },
+          { "field": "origin" },
+          { "field": "dimensions" },
+          { "field": "highlights" },
+          { "field": "gallery" },
+          { "field": "product_media" },
+          { "field": "downloads" },
+          { "field": "care_guidance" }
+        ]
+      }
+    },
+    {
+      "key": "brand-example-goods",
+      "kind": "entry",
+      "data": {
+        "type": "brand",
+        "slug": "example-goods",
+        "title": "Example Goods",
+        "status": "PUBLISHED",
+        "data": {
+          "logo": { "asset": "logo" },
+          "body": "<p>The house brand of this sample shop: simple shapes and honest materials.</p>"
+        }
+      }
+    },
+    {
+      "key": "brand-example-works",
+      "kind": "entry",
+      "data": {
+        "type": "brand",
+        "slug": "example-works",
+        "title": "Example Works",
+        "status": "PUBLISHED",
+        "data": {
+          "logo": { "asset": "logo" },
+          "body": "<p>A second sample brand, so brand pages and filters have more than one to show.</p>"
+        }
+      }
+    },
+    {
+      "key": "collection-new-arrivals",
+      "kind": "entry",
+      "data": {
+        "type": "collection",
+        "slug": "new-arrivals",
+        "title": "New arrivals",
+        "status": "PUBLISHED",
+        "data": { "cover": { "asset": "hero" }, "excerpt": "New arrivals: a sample selection." }
+      }
+    },
+    {
+      "key": "collection-essentials",
+      "kind": "entry",
+      "data": {
+        "type": "collection",
+        "slug": "essentials",
+        "title": "Essentials",
+        "status": "PUBLISHED",
+        "data": { "cover": { "asset": "hero" }, "excerpt": "Essentials: a sample selection." }
+      }
+    },
+    {
+      "key": "collection-gifts",
+      "kind": "entry",
+      "data": {
+        "type": "collection",
+        "slug": "gifts",
+        "title": "Gifts",
+        "status": "PUBLISHED",
+        "data": { "cover": { "asset": "hero" }, "excerpt": "Gifts: a sample selection." }
+      }
+    },
+    {
+      "key": "collection-limited-edition",
+      "kind": "entry",
+      "data": {
+        "type": "collection",
+        "slug": "limited-edition",
+        "title": "Limited edition",
+        "status": "PUBLISHED",
+        "data": { "cover": { "asset": "hero" }, "excerpt": "Limited edition: a sample selection." }
+      }
+    },
+    {
+      "key": "product-floor-lamp",
+      "kind": "product",
+      "data": {
+        "slug": "floor-lamp",
+        "title": "Floor lamp",
+        "status": "PUBLISHED",
+        "data": {
+          "brand": { "entry": "brand/example-goods" },
+          "collections": [
+            { "collection": { "entry": "collection/new-arrivals" } },
+            { "collection": { "entry": "collection/essentials" } },
+            { "collection": { "entry": "collection/gifts" } },
+            { "collection": { "entry": "collection/limited-edition" } }
+          ],
+          "featured_image": { "asset": "product" },
+          "gallery": [
+            { "asset": "product" },
+            { "asset": "product" },
+            { "asset": "product" },
+            { "asset": "product" }
+          ],
+          "product_media": [
+            { "image": { "asset": "product" }, "role": "product", "sort": 0 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 1 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 2 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 3 }
+          ],
+          "price_cents": 320000,
+          "availability": "in_stock",
+          "quantity": 1,
+          "featured": true,
+          "product_kind": "PHYSICAL",
+          "color": "black",
+          "material": "metal",
+          "condition": "new",
+          "reference": "SAMPLE-001",
+          "tagline": "Warm light, quiet shape.",
+          "excerpt": "A black steel floor lamp with a linen shade and a dimmer on the cord.",
+          "body": "<p>A tall steel stand, a linen shade and a dimmer within reach: a lamp that works in a reading corner or beside a desk.</p>",
+          "highlights": [
+            { "text": "Powder-coated steel" },
+            { "text": "Linen shade" },
+            { "text": "Dimmer on the cord" }
+          ],
+          "dimensions": [{ "width": 40, "height": 160, "depth": 40 }],
+          "care_guidance": "<p>Dust with a dry cloth. Unplug before changing the bulb.</p>"
+        }
+      }
+    },
+    {
+      "key": "product-canvas-tote",
+      "kind": "product",
+      "data": {
+        "slug": "canvas-tote",
+        "title": "Canvas tote",
+        "status": "PUBLISHED",
+        "data": {
+          "brand": { "entry": "brand/example-works" },
+          "collections": [
+            { "collection": { "entry": "collection/new-arrivals" } },
+            { "collection": { "entry": "collection/essentials" } }
+          ],
+          "featured_image": { "asset": "product" },
+          "gallery": [{ "asset": "product" }, { "asset": "product" }, { "asset": "product" }],
+          "product_media": [
+            { "image": { "asset": "product" }, "role": "product", "sort": 0 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 1 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 2 }
+          ],
+          "price_cents": 4500,
+          "availability": "in_stock",
+          "quantity": 12,
+          "product_kind": "PHYSICAL",
+          "color": "natural",
+          "material": "cotton",
+          "condition": "new",
+          "reference": "SAMPLE-002",
+          "tagline": "Carries the week's shopping.",
+          "excerpt": "A heavy cotton-canvas tote with long handles and an inside pocket.",
+          "body": "<p>Heavy cotton canvas, long handles and an inside pocket for keys.</p>",
+          "highlights": [{ "text": "Organic cotton" }, { "text": "Inside pocket" }],
+          "dimensions": [{ "width": 38, "height": 42, "depth": 12 }]
+        }
+      }
+    },
+    {
+      "key": "product-ceramic-mug",
+      "kind": "product",
+      "data": {
+        "slug": "ceramic-mug",
+        "title": "Ceramic mug",
+        "status": "PUBLISHED",
+        "data": {
+          "brand": { "entry": "brand/example-goods" },
+          "collections": [
+            { "collection": { "entry": "collection/essentials" } },
+            { "collection": { "entry": "collection/gifts" } }
+          ],
+          "featured_image": { "asset": "product" },
+          "gallery": [{ "asset": "product" }, { "asset": "product" }, { "asset": "product" }],
+          "product_media": [
+            { "image": { "asset": "product" }, "role": "product", "sort": 0 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 1 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 2 }
+          ],
+          "price_cents": 1800,
+          "availability": "in_stock",
+          "quantity": 40,
+          "best_seller": true,
+          "product_kind": "PHYSICAL",
+          "color": "white",
+          "material": "ceramic",
+          "condition": "new",
+          "reference": "SAMPLE-003",
+          "tagline": "The one you reach for first.",
+          "excerpt": "A 350 ml stoneware mug, glazed inside and out.",
+          "body": "<p>Stoneware, 350 ml, dishwasher safe.</p>",
+          "highlights": [{ "text": "350 ml" }, { "text": "Dishwasher safe" }]
+        }
+      }
+    },
+    {
+      "key": "product-notebook",
+      "kind": "product",
+      "data": {
+        "slug": "notebook",
+        "title": "Notebook",
+        "status": "PUBLISHED",
+        "data": {
+          "brand": { "entry": "brand/example-works" },
+          "collections": [
+            { "collection": { "entry": "collection/new-arrivals" } },
+            { "collection": { "entry": "collection/gifts" } }
+          ],
+          "featured_image": { "asset": "product" },
+          "gallery": [{ "asset": "product" }, { "asset": "product" }, { "asset": "product" }],
+          "product_media": [
+            { "image": { "asset": "product" }, "role": "product", "sort": 0 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 1 },
+            { "image": { "asset": "product" }, "role": "product", "sort": 2 }
+          ],
+          "price_cents": 2200,
+          "availability": "in_stock",
+          "quantity": 25,
+          "product_kind": "PHYSICAL",
+          "color": "blue",
+          "material": "paper",
+          "condition": "new",
+          "reference": "SAMPLE-004",
+          "tagline": "Lies flat, takes ink.",
+          "excerpt": "An A5 notebook with 192 dotted pages and a lay-flat binding.",
+          "body": "<p>A5, 192 dotted pages of 100 g paper, sewn to lie flat.</p>"
+        }
+      }
+    },
+    {
+      "key": "product-wallpaper-pack",
+      "kind": "product",
+      "data": {
+        "slug": "wallpaper-pack",
+        "title": "Wallpaper pack",
+        "status": "PUBLISHED",
+        "data": {
+          "brand": { "entry": "brand/example-goods" },
+          "collections": [{ "collection": { "entry": "collection/new-arrivals" } }],
+          "featured_image": { "asset": "product" },
+          "gallery": [{ "asset": "product" }],
+          "product_media": [{ "image": { "asset": "product" }, "role": "product", "sort": 0 }],
+          "price_cents": 900,
+          "availability": "in_stock",
+          "product_kind": "DIGITAL",
+          "reference": "SAMPLE-005",
+          "tagline": "Downloaded, never shipped.",
+          "excerpt": "A desktop wallpaper, delivered as a download after purchase.",
+          "body": "<p>A digital product: the file in its downloads is what the buyer receives. Nothing ships and no stock is held.</p>",
+          "downloads": [{ "asset": "hero", "title": "Wallpaper, 1600 × 900" }]
+        }
+      }
+    },
+    {
+      "key": "product-print-file",
+      "kind": "product",
+      "data": {
+        "slug": "print-file",
+        "title": "Print file",
+        "status": "PUBLISHED",
+        "data": {
+          "brand": { "entry": "brand/example-works" },
+          "collections": [{ "collection": { "entry": "collection/limited-edition" } }],
+          "featured_image": { "asset": "product" },
+          "gallery": [{ "asset": "product" }],
+          "product_media": [{ "image": { "asset": "product" }, "role": "product", "sort": 0 }],
+          "price_cents": 1500,
+          "availability": "in_stock",
+          "product_kind": "DIGITAL",
+          "reference": "SAMPLE-006",
+          "tagline": "Print it at any size.",
+          "excerpt": "A high-resolution image to print at home or at a print shop.",
+          "body": "<p>A digital product: one high-resolution file, delivered as a download after purchase.</p>",
+          "downloads": [{ "asset": "product", "title": "Print file, 1200 × 1500" }]
+        }
+      }
+    },
+    {
+      "key": "method-standard",
+      "kind": "shippingMethod",
+      "data": {
+        "key": "standard_delivery",
+        "title": "Standard delivery",
+        "deliveryType": "HOME_DELIVERY",
+        "sortOrder": 0
+      }
+    },
+    {
+      "key": "zone-european-union",
+      "kind": "shippingZone",
+      "when": { "input": "freeShippingRegion", "equals": "eu" },
+      "data": {
+        "name": "European Union",
+        "matchesUnion": true,
+        "sortOrder": 0,
+        "rates": [{ "method": "standard_delivery", "amountMinor": 0 }]
+      }
+    },
+    {
+      "key": "zone-home",
+      "kind": "shippingZone",
+      "when": { "input": "freeShippingRegion", "equals": "none" },
+      "data": {
+        "name": "Home country",
+        "countryCodes": ["{{inputs.country}}"],
+        "sortOrder": 0,
+        "rates": [{ "method": "standard_delivery", "amountMinor": "{{inputs.shippingRate}}" }]
+      }
+    },
+    {
+      "key": "tax-standard",
+      "kind": "taxPreset",
+      "data": {
+        "zone": "world",
+        "name": "All destinations",
+        "isDefault": true,
+        "rates": [
+          {
+            "class": "standard",
+            "name": "VAT {{inputs.vatRate}}%",
+            "percent": "{{inputs.vatRate}}"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+meta {
+  name: List notification events with routing + declared variables (paginated)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin/notifications/events/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/notifications/events/
+  Tier: authenticated-read · Auth: admin
+}

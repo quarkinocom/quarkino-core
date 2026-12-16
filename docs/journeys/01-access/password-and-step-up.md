@@ -1,0 +1,186 @@
+# Own password and step-up
+
+A customer sets a first password, changes it, or goes back to codes only. And anybody, customer or
+administrator, proves again that it is really them when something sensitive asks for recent proof.
+
+## Who, and what must be true first
+
+- A session, not inside a support visit.
+- For the password: role `CUSTOMER`, and `password` among `auth_methods`. Otherwise setting and removing
+  answer 404 `auth.password_sign_in_is_not_offered`; reading still answers. An administrator is 403
+  `auth.operator_password_is_changed_in_the_panel` and uses
+  [administrator-access.md](administrator-access.md).
+- For the step-up: a second step (app or recovery code), or a password when there is none.
+
+## The map
+
+```mermaid
+flowchart TD
+  G["GET /me/security/ (hasPassword)"] -->|"false"| N["Set a first password"]
+  G -->|"true"| C["Change or remove"]
+  N --> U{"Recent proof?"}
+  U -->|"no: 403 STEP_UP_REQUIRED"| S["POST /me/security/step-up"]
+  S -->|"200"| P
+  U -->|"yes"| P["PUT /me/security/password"]
+  C -->|"current password"| P
+  C -->|"remove"| U2{"Recent proof?"}
+  U2 -->|"no"| S2["POST /me/security/step-up"]
+  U2 -->|"yes"| D["DELETE /me/security/password"]
+  S2 --> D
+  P --> R["Other sessions end, notice sent"]
+  D --> R2["Sessions stay, notice sent"]
+```
+
+## Journeys
+
+### J1. Somebody is asked for recent proof and gives it
+
+**Where they are.** In the middle of something: changing the email, exporting their data, removing the
+password; or an administrator whose policy is `required`, saving anything in the panel.
+
+1. The write answers 403 with code `STEP_UP_REQUIRED`. Nothing was done; the form keeps its values.
+2. The screen reads `GET /me/security/2fa` to know what to ask: `hasSecondFactor` true asks for a code,
+   false for the password.
+3. `POST /me/security/step-up` with `{ code }` or `{ password }`. 200 `{ steppedUp: true }` and a
+   `step_up` cookie for `security_step_up_max_age_minutes` (10). A client with a bearer token gets
+   `stepUpToken` and `stepUpExpiresInSeconds`, and sends it as `X-Step-Up-Token`.
+4. The screen repeats the first request by itself.
+
+**Result.** For ten minutes sensitive writes go through. A fresh sign-in opens the same window, except a
+hand-off.
+
+**If, and else.**
+
+| What is different                                              | Answer                                       | What the person sees                 | Next                                                     |
+| -------------------------------------------------------------- | -------------------------------------------- | ------------------------------------ | -------------------------------------------------------- |
+| Wrong or already used code                                     | 400 `security.code_invalid`                  | "Not right"                          | Next code                                                |
+| They have a second step and type the password                  | 400 `security.code_invalid`                  | "A code is needed"                   | Type a code                                              |
+| Wrong password, no second step                                 | 400 `security.password_incorrect`            | "Not right"                          | Again                                                    |
+| No second step **and** no password (a customer who uses codes) | 400 `security.password_incorrect`, always    | A box nothing fits: **dead end**     | Sign out and in again: a sign-in opens the window        |
+| Only a passkey, recovery codes lost                            | 400 `security.code_invalid`, always          | **Dead end** here                    | Sign out and in with the key                             |
+| Came by a hand-off and has neither                             | the same, and a new hand-off opens no window | **Dead end**                         | Sign in by a code if there is an address; otherwise none |
+| The window closed while the form was open                      | 403 `STEP_UP_REQUIRED` again                 | The dialog again                     | Repeat                                                   |
+| Dialog closed                                                  | no call                                      | The form, unsent                     | Later                                                    |
+| Lost network after the 200                                     | the cookie may be there                      | The screen repeats the write first   | 403 means ask again                                      |
+| Session ran out                                                | 401                                          | One refresh; the step-up survives it | Repeat                                                   |
+| Support visit                                                  | 403 `auth.a_support_session_may_not_do_this` | "Not during a visit"                 | Leave                                                    |
+
+**What else changes.** A failure writes a login-attempt row (`twofa_failed` or `bad_password`), so it
+counts toward the lockout of the sign-in door. A success writes none. No notice.
+
+**Order and time.** The proof names the person, not the session: it is good in another session of the
+same account that holds the cookie or token, and it outlives a sign-out until its time ends.
+
+**Can it be taken back.** It ends by itself. There is no "end now".
+
+### J2. A customer sets a first password
+
+**Where they are.** Security page. `GET /me/security/` answered `{ hasPassword: false }`.
+
+1. They type a new password twice; the page shows `passwordPolicy.minLength` from `GET /auth/config`.
+2. `PUT /me/security/password` with `{ newPassword }`. Without recent proof, 403 `STEP_UP_REQUIRED` and
+   J1. Soon after a sign-in it passes at once.
+3. 200 `{ hasPassword: true, sessionsRevoked: 1 }`. "Other devices were signed out."
+
+**Result.** The password door works for them, if it is on.
+
+**If, and else.**
+
+| What is different                             | Answer                                                                                            | What the person sees     | Next                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------- |
+| Too short, too long                           | 422 `auth.password_too_short`, `auth.password_too_long`                                           | The rule under the box   | Another                             |
+| A missing class                               | 422 `auth.password_needs_lower_case`, `…_upper_case`, `…_a_digit`, `…_a_symbol`                   | The rule                 | Another                             |
+| Known from a leak                             | 422 `auth.password_is_known_to_be_breached`                                                       | "This one is known"      | Another                             |
+| Door off                                      | 404 `auth.password_sign_in_is_not_offered`                                                        | The section is not drawn | Owner                               |
+| An administrator                              | 403 `auth.operator_password_is_changed_in_the_panel`                                              | A link to the panel      | There                               |
+| A second tab set one meanwhile                | 422 `auth.current_password_required`, or 409 `auth.password_changed_meanwhile` at the same moment | "It has a password now"  | J3                                  |
+| Empty, or over 512 characters                 | 400 `REQUEST_VALIDATION`                                                                          | Box marked               | Fix                                 |
+| More than ten in ten minutes from one address | 429 `RATE_LIMITED`                                                                                | Wait                     | Wait                                |
+| Network lost after the save                   | it is set                                                                                         | Thinks nothing happened  | The repeat asks for the current one |
+
+**What else changes.** Other sessions end at once. Notice `account.password_changed` (cannot be switched
+off), audit `account.password.set`.
+
+**Order and time.** Who may, proof, policy, one conditional write, then the consequences.
+
+**Can it be taken back.** J4.
+
+### J3. A customer changes the password
+
+**Where they are.** Security page, `hasPassword: true`.
+
+1. `PUT /me/security/password` with `{ currentPassword, newPassword }`. A step-up does not stand in for
+   the current one.
+2. 200 `{ hasPassword: true, sessionsRevoked }`; this session stays.
+
+**Result.** As J2, audit `account.password.change`.
+
+**If, and else.** As J2, and:
+
+| What is different                          | Answer                                                                   | What the person sees       | Next                         |
+| ------------------------------------------ | ------------------------------------------------------------------------ | -------------------------- | ---------------------------- |
+| No current password sent                   | 422 `auth.current_password_required`                                     | Box marked                 | Type it                      |
+| Wrong                                      | 401 `auth.current_password_incorrect`: not about the session, no refresh | "Not right"                | Again                        |
+| Five wrong in the window from this address | the same 401 for the right one; the sign-in door is locked too           | "Not right"                | Wait without trying          |
+| Forgotten                                  | none                                                                     | A link "remove it instead" | J4, then J2: both by step-up |
+| The same as now, or used lately            | 422 `auth.new_password_must_differ`, `auth.password_was_used_recently`   | The rule                   | Another                      |
+| Two changes at once                        | 409 `auth.password_changed_meanwhile` for one                            | "Changed a moment ago"     | Sign in with the other       |
+
+**What else changes.** As J2.
+
+**Order and time.** As J2; the current password is proved before the new one is judged.
+
+**Can it be taken back.** By another change, unless reuse is refused.
+
+### J4. A customer goes back to codes only
+
+**Where they are.** Security page, perhaps after forgetting the password.
+
+1. "Remove the password", with the warning that codes are what remains.
+2. `DELETE /me/security/password`, with recent proof (always asked). 200 `{ hasPassword: false }`.
+
+**Result.** The password door refuses them as it refuses an unknown identifier.
+
+**If, and else.**
+
+| What is different                                                | Answer                                 | What the person sees          | Next                                                            |
+| ---------------------------------------------------------------- | -------------------------------------- | ----------------------------- | --------------------------------------------------------------- |
+| No recent proof                                                  | 403 `STEP_UP_REQUIRED`                 | J1                            | A forgotten password cannot prove itself: sign in again by code |
+| No address or number a code could go to, or the code door is off | 409 `auth.password_is_the_only_way_in` | Why, and "add an email first" | Add one, then again                                             |
+| None to remove                                                   | 200 `{ hasPassword: false }`           | As after a removal            | Nothing                                                         |
+| Changed at the same moment                                       | 409 `auth.password_changed_meanwhile`  | "Changed a moment ago"        | Read again                                                      |
+| Door off, administrator, visit                                   | 404, 403, 403 as J2                    |                               |                                                                 |
+
+**What else changes.** Earlier passwords are forgotten, notice `account.password_removed`, audit
+`account.password.remove`. No session ends.
+
+**Order and time.** The check of a code that could arrive reads the settings as they are now; closing the
+code door afterwards strands these people.
+
+**Can it be taken back.** J2.
+
+## Seen as a product
+
+1. **Found:** src/services/security/step-up.service.ts:65 (`performStepUp`). No lockout is asked and no limit
+   beyond the write tier is set, though failures are recorded: a thief with an open session can try
+   about a hundred passwords a minute, while the sign-in door locks after five. Each miss also counts
+   against the owner's own sign-in from that address.
+2. **Found:** the same function accepts only a code or a password. A passkey-only account and a customer
+   without a password have nothing to give; the refusal names a wrong password for somebody who has none.
+   Accepting a passkey and an emailed code would close both.
+3. The proof is not bound to the session and is not cleared by signing out (checked in code). On a shared
+   computer it dies only by its ten minutes.
+4. The step-up dialog cannot learn from the 403 which proof to ask for; it needs a second call. (checked
+   in code)
+5. Open question: should the owner closing `otp` be told how many accounts have no other way in?
+6. Password expiry (`auth_password_expiry_days`) has no warning call: a customer learns of it when
+   refused ([J4 there](signing-in.md)). (checked in code)
+
+## Operations told here
+
+| Operation                      | Journey | Scenario document                                                                     |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------- |
+| `POST /me/security/step-up`    | J1      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step-up.md)    |
+| `GET /me/security/`            | J2, J3  | [scenario](../../endpoints/scenarios/account-security/GET_me_security.md)             |
+| `PUT /me/security/password`    | J2, J3  | [scenario](../../endpoints/scenarios/account-security/PUT_me_security_password.md)    |
+| `DELETE /me/security/password` | J4      | [scenario](../../endpoints/scenarios/account-security/DELETE_me_security_password.md) |

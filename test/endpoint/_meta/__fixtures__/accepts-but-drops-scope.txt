@@ -1,0 +1,12 @@
+// FIXTURE — the defect this meta-test exists for (M33 T33.3c).
+//
+// This is the `?q=` branch of the admin entry list as T33.3a shipped it: the
+// function TAKES a scope, so any rule that only checks the signature is
+// satisfied, and then builds its own raw-SQL clauses without ever reading it.
+// The parameter is present, the control is not.
+
+async function searchNotes(params: { contentTypeId?: string; scope?: EntryWhereInput }) {
+  const clauses = [Prisma.sql`deleted_at IS NULL`];
+  if (params.contentTypeId) clauses.push(Prisma.sql`content_type_id = ${params.contentTypeId}`);
+  return prisma.$queryRaw`SELECT id FROM entries WHERE ${Prisma.join(clauses, " AND ")}`;
+}

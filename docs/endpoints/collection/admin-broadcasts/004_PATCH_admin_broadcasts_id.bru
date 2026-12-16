@@ -1,0 +1,28 @@
+meta {
+  name: Change a draft broadcast
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/admin/broadcasts/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/broadcasts/{id}
+  Tier: authenticated-write · Auth: admin
+}

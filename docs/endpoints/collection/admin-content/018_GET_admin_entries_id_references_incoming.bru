@@ -1,0 +1,24 @@
+meta {
+  name: List the entries that reference this one (reverse lookup)
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/admin/entries/:id/references/incoming
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/entries/{id}/references/incoming
+  Tier: authenticated-read · Auth: admin
+}

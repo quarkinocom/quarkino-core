@@ -1,0 +1,422 @@
+import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { recordMovement } from "./ledger.js";
+import { settleAvailability } from "./stock-adjust.service.js";
+
+/**
+ * Counting the shelf, and letting the ledger record why it disagreed
+ * (M67 T67.4, D67.3 + D67.3a, #249).
+ *
+ * ## The defect stocktake features actually ship with
+ *
+ * A counter starts at 09:00 and finishes at 11:00, and orders ship in between.
+ * Compute the adjustment against the 09:00 figure and you **write in a
+ * discrepancy that never existed** — the stock did not vanish, it was sold, and
+ * the ledger already says so. Every implementation is correct when nothing
+ * moves during the count, which is every test and no real warehouse.
+ *
+ * The arithmetic that fixes it is one line:
+ *
+ * ```
+ * adjustment = counted − (snapshot expected + movements since the snapshot)
+ * ```
+ *
+ * and the ledger was built for it. `occurredAt` is deliberately distinct from
+ * `createdAt` — *"when it HAPPENED, which is not always when it was recorded"* —
+ * so every movement during the count is already recorded, timestamped and
+ * subtractable. The data the reconciliation needs exists before the feature is
+ * written.
+ *
+ * ## Freezing is refused as a design (D67.3a)
+ *
+ * It is simpler, and **the business pays for it rather than the code**: two
+ * hours of counting is two hours of not selling, and for a shop trading around
+ * the clock that means never counting at all. So stock keeps moving and the
+ * count reconciles.
+ *
+ * ## What is stored, and why it is not derived later
+ *
+ * Counted, expected, moved-since and the adjustment are all kept on the line
+ * (AC 9). *"Why did stock drop by 40 in March"* is asked in September, by which
+ * time recomputing would answer with today's arithmetic over a history that has
+ * moved on.
+ */
+
+export interface OpenStocktakeInput {
+  organizationId: string;
+  stockLocationId?: string | null;
+  actorId?: string | null;
+  note?: string | null;
+  /** Narrow the snapshot. Absent counts every unit the organisation holds. */
+  productUnitIds?: readonly string[];
+}
+
+export interface StocktakeLineCount {
+  productUnitId: string;
+  inventoryItemId?: string | null;
+  countedQuantity: number;
+  note?: string | null;
+}
+
+/** What one count may hold: a larger warehouse is counted in parts, each closed in a transaction of its own. */
+const MAX_LINES = 5000;
+
+/** A count of a few thousand lines is hours of counting, and more than a transaction's default five seconds of closing. */
+const CLOSE_LIMITS = { maxWait: 10_000, timeout: 120_000 } as const;
+
+/**
+ * Open a count and snapshot what the system believes, line by line.
+ *
+ * The snapshot instant is stored per line rather than per document, because a
+ * partial count can be extended: a line added an hour later must reconcile
+ * against the hour it was actually snapshotted in, not against the document's
+ * opening.
+ */
+export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: string }> {
+  const snapshotAt = new Date();
+  const units = await prisma.productUnit.findMany({
+    where: {
+      organizationId: input.organizationId,
+      ...(input.productUnitIds?.length ? { id: { in: [...input.productUnitIds] } } : {}),
+      // A unit nobody counts is a unit nobody tracks. Counting it would produce
+      // a line whose expected figure is meaningless.
+      tracksQuantity: true,
+      // A retired one is on no shelf.
+      retiredAt: null,
+    },
+    select: { id: true, quantity: true },
+    take: MAX_LINES + 1,
+  });
+  if (units.length === 0) {
+    throw new ValidationError({ productUnitIds: "inventory.stocktake_nothing_to_count" });
+  }
+  if (units.length > MAX_LINES) {
+    throw new ValidationError({ productUnitIds: "inventory.stocktake_too_many" });
+  }
+
+  const stocktake = await prisma.stocktake.create({
+    data: {
+      organizationId: input.organizationId,
+      stockLocationId: input.stockLocationId ?? null,
+      openedById: input.actorId ?? null,
+      note: input.note ?? null,
+      lines: {
+        create: units.map((unit) => ({
+          productUnitId: unit.id,
+          expectedAtSnapshot: unit.quantity,
+          snapshotAt,
+        })),
+      },
+    },
+    select: { id: true },
+  });
+  return stocktake;
+}
+
+/** Record what a counter found. Idempotent per line; a recount replaces it. */
+export async function recordCount(
+  stocktakeId: string,
+  counts: readonly StocktakeLineCount[],
+): Promise<number> {
+  return prisma.$transaction(async (tx) => {
+    // Every count or none, and none after the close: this write holds the
+    // document's row until it commits, and a close asks for the same row first.
+    const open = await tx.stocktake.updateMany({
+      where: { id: stocktakeId, state: "OPEN" },
+      data: { updatedAt: new Date() },
+    });
+    if (open.count === 0) {
+      const found = await tx.stocktake.count({ where: { id: stocktakeId } });
+      if (found === 0) throw new NotFoundError({ messageKey: "inventory.stocktake_not_found" });
+      throw new ConflictError({ messageKey: "inventory.stocktake_not_open" });
+    }
+
+    const countedAt = new Date();
+    let written = 0;
+    for (const count of counts) {
+      if (!Number.isSafeInteger(count.countedQuantity) || count.countedQuantity < 0) {
+        throw new ValidationError({ countedQuantity: "inventory.stocktake_count_invalid" });
+      }
+      const line = await tx.stocktakeLine.findFirst({
+        where: {
+          stocktakeId,
+          productUnitId: count.productUnitId,
+          inventoryItemId: count.inventoryItemId ?? null,
+        },
+        select: { id: true },
+      });
+      if (!line) {
+        // A count for something this stocktake never snapshotted. Refused rather
+        // than created: a line with no snapshot has no expected figure, so its
+        // "discrepancy" would be the whole quantity, every time.
+        throw new ValidationError({ productUnitId: "inventory.stocktake_line_not_in_count" });
+      }
+      await tx.stocktakeLine.update({
+        where: { id: line.id },
+        data: {
+          countedQuantity: count.countedQuantity,
+          countedAt,
+          note: count.note ?? null,
+        },
+      });
+      written += 1;
+    }
+    return written;
+  }, CLOSE_LIMITS);
+}
+
+export interface CompletedStocktake {
+  id: string;
+  linesCounted: number;
+  linesAdjusted: number;
+  movementsWritten: number;
+}
+
+/**
+ * Reconcile and close.
+ *
+ * 🔴 **An uncounted line adjusts nothing.** A partial stocktake touches only
+ * what it counted (AC 7): treating "nobody counted this shelf" as "this shelf
+ * is empty" would write off the whole warehouse on the strength of one aisle.
+ *
+ * 🔴 **A line that agrees writes no movement** (AC 2). A ledger full of
+ * zero-quantity rows is a ledger nobody reads, and the count is still recorded
+ * — on the line, where it belongs.
+ */
+export async function completeStocktake(input: {
+  stocktakeId: string;
+  actorId?: string | null;
+  reasonKey?: string;
+}): Promise<CompletedStocktake> {
+  return prisma.$transaction(async (tx) => {
+    const stocktake = await tx.stocktake.findUnique({
+      where: { id: input.stocktakeId },
+      select: { id: true, stockLocationId: true },
+    });
+    if (!stocktake) throw new NotFoundError({ messageKey: "inventory.stocktake_not_found" });
+
+    // 🔴 The close carries the state it decides from (#1082): of two closes at
+    // once the second finds no open stocktake, and a stocktake is never posted
+    // twice. It is FIRST, because it takes the document's row: a count that
+    // lands after the lines below were read would be on the line and never
+    // adjusted for. Anything that throws below takes the claim back with it.
+    const closed = await tx.stocktake.updateMany({
+      where: { id: stocktake.id, state: "OPEN" },
+      data: {
+        state: "COMPLETED",
+        completedAt: new Date(),
+        closedById: input.actorId ?? null,
+      },
+    });
+    if (closed.count === 0) {
+      throw new ConflictError({ messageKey: "inventory.stocktake_not_open" });
+    }
+    const lines = await tx.stocktakeLine.findMany({
+      where: { stocktakeId: stocktake.id },
+      select: {
+        id: true,
+        productUnitId: true,
+        inventoryItemId: true,
+        expectedAtSnapshot: true,
+        snapshotAt: true,
+        countedQuantity: true,
+        countedAt: true,
+      },
+      // One order for every close, so that two of them never wait for each other.
+      orderBy: [{ productUnitId: "asc" }, { id: "asc" }],
+    });
+
+    const reasonKey = input.reasonKey ?? "stocktake";
+    let linesCounted = 0;
+    let linesAdjusted = 0;
+    let movementsWritten = 0;
+
+    for (const line of lines) {
+      if (line.countedQuantity === null) continue;
+      linesCounted += 1;
+
+      const movedSince = await movedUntilTheCount(tx, line);
+      // The one line the whole task turns on. Without `movedSince`, an order
+      // shipped at 10:00 becomes a shortfall the counter never saw.
+      const adjustment = line.countedQuantity - (line.expectedAtSnapshot + movedSince);
+
+      let movementId: string | null = null;
+      if (adjustment !== 0) {
+        const movement = await recordMovement(tx, {
+          productUnitId: line.productUnitId,
+          inventoryItemId: line.inventoryItemId,
+          ...(stocktake.stockLocationId ? { stockLocationId: stocktake.stockLocationId } : {}),
+          quantity: adjustment,
+          kind: "adjustment",
+          reasonKey,
+          actorId: input.actorId ?? null,
+          // The document, so the set is recognisable as one event without a
+          // foreign key that could delete the evidence (D67.3).
+          documentType: "stocktake",
+          documentId: stocktake.id,
+          note: `Stocktake: counted ${line.countedQuantity}, expected ${
+            line.expectedAtSnapshot + movedSince
+          }.`,
+        });
+        movementId = movement.id;
+        // The count moved the balance, so it decides what is offered as a
+        // recorded delivery does: a shelf found empty is off sale, and stock
+        // found on an empty one is back.
+        const unit = await tx.productUnit.findUniqueOrThrow({
+          where: { id: line.productUnitId },
+          select: {
+            id: true,
+            translationGroupId: true,
+            quantity: true,
+            availability: true,
+            retiredAt: true,
+          },
+        });
+        if (unit.quantity < 0) {
+          throw new ValidationError({ countedQuantity: "inventory.stock_below_zero" });
+        }
+        await settleAvailability(tx, unit);
+        movementsWritten += 1;
+        linesAdjusted += 1;
+      }
+
+      await tx.stocktakeLine.update({
+        where: { id: line.id },
+        data: { movedSinceSnapshot: movedSince, adjustment, movementId },
+      });
+    }
+
+    return { id: stocktake.id, linesCounted, linesAdjusted, movementsWritten };
+    // A whole warehouse closes in one transaction, or none of it does.
+  }, CLOSE_LIMITS);
+}
+
+interface CountedLine {
+  productUnitId: string;
+  inventoryItemId: string | null;
+  expectedAtSnapshot: number;
+  snapshotAt: Date;
+  countedAt: Date | null;
+}
+
+/**
+ * What moved between the snapshot and the COUNT, and nothing after it: a piece
+ * sold between the count and the close is already off the balance, and the
+ * counter saw it on the shelf. Taken into this figure it would be put back.
+ *
+ * `occurredAt`, not `createdAt`: a movement entered late but timed earlier
+ * belongs to the period it happened in, and the whole point of the ledger
+ * keeping the two apart is that this question can be asked.
+ *
+ * It is read back from the balance, which is every movement there is, less what
+ * happened after the count. So a movement that committed around the snapshot is
+ * counted once whichever side of it was read. The unit's row is locked first:
+ * a movement is in both figures or in neither.
+ *
+ * A serial's line is about one piece, and a unit's balance is not.
+ */
+async function movedUntilTheCount(
+  tx: Prisma.TransactionClient,
+  line: CountedLine,
+): Promise<number> {
+  const until = line.countedAt ?? new Date();
+  const sum = async (occurredAt: Prisma.DateTimeFilter) =>
+    (
+      await tx.stockMovement.aggregate({
+        where: { productUnitId: line.productUnitId, occurredAt },
+        _sum: { quantity: true },
+      })
+    )._sum.quantity ?? 0;
+
+  if (line.inventoryItemId !== null) return sum({ gt: line.snapshotAt, lte: until });
+
+  const [unit] = await tx.$queryRaw<{ quantity: number }[]>`
+    SELECT quantity FROM product_units WHERE id = ${line.productUnitId} FOR UPDATE`;
+  if (!unit) return 0;
+  return unit.quantity - (await sum({ gt: until })) - line.expectedAtSnapshot;
+}
+
+/** Walk away from a count: nothing is adjusted, and the document stays. */
+export async function abandonStocktake(stocktakeId: string, actorId: string): Promise<void> {
+  const closed = await prisma.stocktake.updateMany({
+    where: { id: stocktakeId, state: "OPEN" },
+    data: { state: "ABANDONED", closedById: actorId },
+  });
+  if (closed.count === 0) throw new ConflictError({ messageKey: "inventory.stocktake_not_open" });
+}
+
+/**
+ * A serial that was found on the shelf, judged against what the system believed.
+ *
+ * 🔴 Not folded into a quantity delta (AC 6). A piece the system believed SOLD
+ * and the counter is holding is not "one more than expected" — the quantity may
+ * even be right — it is a **history** that is wrong, and the only part anybody
+ * can act on is which serial and which order. A number would lose both.
+ */
+export async function reconcileSerial(
+  tx: Prisma.TransactionClient,
+  stocktakeId: string,
+  serial: string,
+  organizationId: string,
+): Promise<"PRESENT_BUT_SOLD" | "UNKNOWN_SERIAL" | "AVAILABLE"> {
+  const item = await tx.inventoryItem.findFirst({
+    where: { organizationId, serial },
+    select: { id: true, productUnitId: true, state: true },
+  });
+  if (!item) return "UNKNOWN_SERIAL";
+  if (item.state === "SOLD") {
+    await tx.stocktakeLine.upsert({
+      where: {
+        stocktakeId_productUnitId_inventoryItemId: {
+          stocktakeId,
+          productUnitId: item.productUnitId,
+          inventoryItemId: item.id,
+        },
+      },
+      update: { discrepancy: "PRESENT_BUT_SOLD", countedQuantity: 1, countedAt: new Date() },
+      create: {
+        stocktakeId,
+        productUnitId: item.productUnitId,
+        inventoryItemId: item.id,
+        expectedAtSnapshot: 0,
+        snapshotAt: new Date(),
+        countedQuantity: 1,
+        countedAt: new Date(),
+        discrepancy: "PRESENT_BUT_SOLD",
+      },
+    });
+    return "PRESENT_BUT_SOLD";
+  }
+  return "AVAILABLE";
+}
+
+/** Counted, expected, moved-since and delta per line — the September question. */
+export function reviewStocktake(stocktakeId: string) {
+  return prisma.stocktake.findUnique({
+    where: { id: stocktakeId },
+    select: {
+      id: true,
+      state: true,
+      openedAt: true,
+      completedAt: true,
+      note: true,
+      lines: {
+        select: {
+          productUnitId: true,
+          inventoryItemId: true,
+          expectedAtSnapshot: true,
+          snapshotAt: true,
+          countedQuantity: true,
+          countedAt: true,
+          movedSinceSnapshot: true,
+          adjustment: true,
+          movementId: true,
+          discrepancy: true,
+          note: true,
+        },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+}

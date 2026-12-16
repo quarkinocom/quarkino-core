@@ -1,0 +1,28 @@
+meta {
+  name: Pin a content entry (every locale of it) to the top of its listings
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{baseUrl}}/admin/entries/:id/pin
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/entries/{id}/pin
+  Tier: authenticated-write · Auth: admin
+}

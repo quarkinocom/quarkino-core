@@ -1,0 +1,24 @@
+meta {
+  name: Create a menu
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/admin/menus/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/menus/
+  Tier: authenticated-write · Auth: admin
+}

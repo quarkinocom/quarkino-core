@@ -1,0 +1,20 @@
+meta {
+  name: The retention report: purgeable tables, their jobs, and the last run
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/retention/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/retention/
+  Tier: authenticated-read · Auth: admin
+}

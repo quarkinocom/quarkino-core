@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../src/recipes/recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "engine-shop",
+  "version": "1.0.0",
+  "title": "Engine test: a shop",
+  "description": "A test recipe for the engine: shipping, tax and a product, which need commerce.",
+  "requires": { "modules": ["commerce"] },
+  "inputs": {
+    "currency": { "type": "currency", "description": "The price currency.", "default": "EUR" },
+    "vatRate": {
+      "type": "integer",
+      "description": "VAT, in percent.",
+      "default": 22,
+      "minimum": 0,
+      "maximum": 100
+    }
+  },
+  "steps": [
+    {
+      "key": "method-courier",
+      "kind": "shippingMethod",
+      "data": { "key": "eng_courier", "title": "Courier", "deliveryType": "HOME_DELIVERY" }
+    },
+    {
+      "key": "zone-home",
+      "kind": "shippingZone",
+      "data": {
+        "name": "Engine home",
+        "countryCodes": ["DE"],
+        "rates": [
+          { "method": "eng_courier", "amountMinor": 500, "currency": "{{inputs.currency}}" }
+        ]
+      }
+    },
+    {
+      "key": "tax-home",
+      "kind": "taxPreset",
+      "data": {
+        "zone": "eng_home",
+        "name": "Engine home",
+        "countryCodes": ["DE"],
+        "rates": [
+          {
+            "class": "standard",
+            "name": "VAT {{inputs.vatRate}}%",
+            "percent": "{{inputs.vatRate}}"
+          }
+        ]
+      }
+    },
+    {
+      "key": "product-mug",
+      "kind": "product",
+      "data": {
+        "slug": "eng-mug",
+        "title": "A mug",
+        "status": "PUBLISHED",
+        "data": { "price_cents": 1200, "availability": "in_stock" },
+        "prices": [{ "currency": "{{inputs.currency}}", "amountMinor": 1200 }]
+      }
+    }
+  ]
+}

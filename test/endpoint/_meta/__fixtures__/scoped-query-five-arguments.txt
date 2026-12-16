@@ -1,0 +1,14 @@
+export async function getEntries(request: FastifyRequest, reply: FastifyReply) {
+  const admin = request.adminUser!;
+  // #679, as it stood: five arguments. An omitted sixth is not a default, it
+  // declares that the caller reads every organisation — and every comma that
+  // makes this look like six belongs to an argument of its own.
+  const scope = scopedQuery(
+    permissionsForCapabilities(admin.capabilities),
+    "content.*.list",
+    "authorId",
+    Prisma.raw(`"author_id"`),
+    admin.id,
+  );
+  return reply.code(200).send(await listEntriesForAdmin(request.query, scope));
+}

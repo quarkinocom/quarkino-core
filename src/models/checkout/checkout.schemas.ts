@@ -1,0 +1,144 @@
+/** Request schema for POST /checkout. */
+
+const addressSchema = {
+  type: "object",
+  required: ["address1", "city", "zip", "countryCode"],
+  properties: {
+    firstName: { type: ["string", "null"], maxLength: 100 },
+    lastName: { type: ["string", "null"], maxLength: 100 },
+    company: { type: ["string", "null"], maxLength: 120 },
+    address1: { type: "string", minLength: 1, maxLength: 200 },
+    address2: { type: ["string", "null"], maxLength: 200 },
+    city: { type: "string", minLength: 1, maxLength: 120 },
+    province: { type: ["string", "null"], maxLength: 120 },
+    zip: { type: "string", minLength: 1, maxLength: 32 },
+    countryCode: { type: "string", minLength: 2, maxLength: 2 },
+    phone: { type: ["string", "null"], maxLength: 32 },
+    // The place the address resolves to (M54 T54.5/T54.6), optional. A zone may
+    // be written against it, and it is frozen onto the order beside the free
+    // text. An id the tree does not have resolves to no place and the
+    // destination matches exactly as it did before M54 — degraded, never
+    // refused, because a stale id in a saved address must not stop a checkout.
+    divisionId: { type: ["string", "null"], maxLength: 64 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const orderIdParamsSchema = {
+  type: "object",
+  required: ["orderId"],
+  properties: { orderId: { type: "string" } },
+  additionalProperties: false,
+} as const;
+
+/**
+ * Starting a payment, and the one thing the customer can say about it (#891).
+ *
+ * 🔴 `storeCard` belongs on the START and nowhere else. The gateway records the
+ * customer's agreement to be charged off-session on the authorisation itself,
+ * and the later renewal claims its exemption under that record — so a card
+ * taken from a payment that did not carry it is a token that exists, looks
+ * right on the account screen, and is refused on every renewal.
+ *
+ * The whole body is optional so an existing client that sends none keeps
+ * working: this route took no body at all until now.
+ */
+export const startPaymentBodySchema = {
+  // 🔴 `["object", "null"]` and not `"object"`. This route took NO body until
+  // now, so every existing client posts none — and a plain `"object"` schema
+  // makes an absent body a 400 `REQUEST_VALIDATION` with `fields._: "Must be of
+  // type object."`. Adding an optional flag would have broken every caller that
+  // never sends one, which is the opposite of additive.
+  type: ["object", "null"],
+  properties: { storeCard: { type: "boolean" } },
+  additionalProperties: false,
+} as const;
+
+export const paymentSessionResponseSchema = {
+  type: "object",
+  required: ["clientSecret", "publishableKey"],
+  properties: {
+    clientSecret: { type: "string" },
+    publishableKey: { type: "string" },
+    /**
+     * Present only for a gateway that finishes on its own page (M62b T62.4).
+     * Additive: the two required fields are unchanged and are empty strings for
+     * a redirect provider, so a client written against the old shape still
+     * parses this one.
+     */
+    redirectUrl: { type: "string" },
+  },
+} as const;
+
+/**
+ * The redirect-gateway return (M62b T62.4).
+ *
+ * Deliberately four words. The route is unauthenticated and reachable by
+ * anyone holding an order id, so the body says what happened to THIS request
+ * and nothing about which payments exist — an unknown authority, a forged one
+ * and another customer's all render as `cancelled`.
+ */
+export const paymentReturnResponseSchema = {
+  type: "object",
+  required: ["status"],
+  properties: {
+    status: { type: "string", enum: ["confirmed", "cancelled", "failed"] },
+  },
+  additionalProperties: false,
+} as const;
+
+export const paymentReturnParamsSchema = {
+  type: "object",
+  required: ["providerKey"],
+  properties: { providerKey: { type: "string", minLength: 1, maxLength: 64 } },
+  additionalProperties: false,
+} as const;
+
+/**
+ * Whatever the gateway put on the URL. Unvalidated ON PURPOSE and passed to the
+ * provider as opaque strings: every gateway names its parameters differently,
+ * and nothing here is believed, so a schema over them would be a schema over
+ * an attacker's choices.
+ */
+export const paymentReturnQuerySchema = {
+  type: "object",
+  // Empty, and it has to be present (#1131): with no `properties`, the
+  // document generator reads the schema's own keywords as the parameter list
+  // and publishes `type` and `additionalProperties` as query parameters.
+  properties: {},
+  additionalProperties: { type: "string" },
+} as const;
+
+export const checkoutBodySchema = {
+  type: "object",
+  // `shippingMethodId` is deliberately NOT required (M29 T29.15): a basket of
+  // files has no courier to choose. Whether one is needed depends on the cart,
+  // which only the server can see, so the requirement is enforced there — an
+  // all-digital order omits it, and a basket with anything physical is refused
+  // with `checkout.shipping_option_invalid` if it does the same.
+  required: ["consentAccepted"],
+  properties: {
+    shippingMethodId: { type: "string", minLength: 1 },
+    address: addressSchema,
+    /**
+     * The country the customer is billed in, ISO 3166-1 alpha-2 (#1324): the
+     * evidence a download or a service is taxed on. A basket that ships
+     * nothing and sends no `address` must send it.
+     */
+    billingCountry: { type: "string", minLength: 2, maxLength: 2, pattern: "^[A-Za-z]{2}$" },
+    email: { type: "string", format: "email" },
+    deliveryRequest: { type: "string", maxLength: 1000 },
+    consentAccepted: { type: "boolean" },
+    /**
+     * The total the customer saw, in minor units. Sent back so a rule that
+     * changed between the cart read and this request is caught and
+     * re-confirmed rather than silently charged (M29 T29.14 AC7).
+     */
+    expectedTotalMinor: { type: "integer", minimum: 0 },
+    /** Pay with store credit (M29 T29.17c); ignored when the feature is off. */
+    useWallet: { type: "boolean" },
+    /** A specific wallet to pay from; defaults to the customer's default wallet. */
+    walletId: { type: "string", minLength: 1 },
+  },
+  additionalProperties: false,
+} as const;

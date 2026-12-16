@@ -1,0 +1,13 @@
+// FIXTURE — deliberately violates the round-trip rule while NAMING everything it
+// looks for (#1037). Not a real test.
+const { prisma } = await import("../../helpers/db.js");
+
+describe("POST /admin/things", () => {
+  it("201 — creates a thing", async () => {
+    await prisma.thing.create({ data: { name: "fixture" } });
+    const res = await app.inject({ method: "POST", url: "/admin/things", payload: { name: "x" } });
+    expect(res.statusCode).toBe(201);
+    // No expectPersisted here, and no prisma read either: the row is taken on
+    // trust. A rule that matched these words would pass this file.
+  });
+});

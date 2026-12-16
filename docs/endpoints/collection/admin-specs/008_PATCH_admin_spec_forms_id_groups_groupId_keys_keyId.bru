@@ -1,0 +1,30 @@
+meta {
+  name: Update a key (label, unit, options, config, active)
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/admin/spec-forms/:id/groups/:groupId/keys/:keyId
+  body: json
+  auth: none
+}
+
+params:path {
+  groupId: replace-me-groupId
+  id: replace-me-id
+  keyId: replace-me-keyId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}
+  Tier: authenticated-write · Auth: admin
+}

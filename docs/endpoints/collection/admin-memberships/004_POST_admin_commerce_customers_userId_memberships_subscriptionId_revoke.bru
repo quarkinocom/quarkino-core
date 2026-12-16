@@ -1,0 +1,29 @@
+meta {
+  name: Take a membership back
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/admin/commerce/customers/:userId/memberships/:subscriptionId/revoke
+  body: json
+  auth: none
+}
+
+params:path {
+  subscriptionId: replace-me-subscriptionId
+  userId: replace-me-userId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/revoke
+  Tier: authenticated-write · Auth: admin
+}

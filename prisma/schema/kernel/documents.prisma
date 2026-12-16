@@ -1,0 +1,86 @@
+// ---------------------------------------------------------------------
+// Documents a person accepts, and the record that they did (M80 T80.15).
+//
+// "By continuing you accept the terms" is a claim an operator must be able to
+// prove: which text, which version, when. A document is a key (`terms`,
+// `privacy`, or one a module declares); a version is its text in each locale
+// and the moment it takes effect; an acceptance names the person, the version
+// and the time. A published version's text never changes: a change is a new
+// version, and a new version asks again.
+//
+// Named `Terms…` and not `Legal…`: `LegalDocument` is commerce's fiscal
+// document (an invoice, a credit note), a different thing with the better
+// claim to the name.
+// ---------------------------------------------------------------------
+model TermsDocument {
+  id String @id @default(cuid())
+
+  /// What a route, a module and a client name the document by: `terms`, `privacy`.
+  key   String @unique
+  /// The name the panel lists it under. A version carries the text people read.
+  title String
+
+  /// A route guarded by `requiresAcceptance(key)` refuses until the current version is accepted. When false the guard lets everybody through, and `/me/documents` does not list it as owed.
+  isRequired Boolean @default(true) @map("is_required")
+  /// An account cannot be created without accepting the current version (#1377): every sign-in door that makes one takes the acceptance in its body and writes it with the user. An existing account is never refused at sign-in for it; the guard is what asks.
+  requiredAtRegistration Boolean @default(false) @map("required_at_registration")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  versions    TermsDocumentVersion[]
+  acceptances TermsAcceptance[]
+
+  @@map("terms_documents")
+}
+
+model TermsDocumentVersion {
+  id String @id @default(cuid())
+
+  documentId String        @map("document_id")
+  document   TermsDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  /// 1, 2, 3 within its document: the number an acceptance quotes.
+  version Int
+
+  /// The text, per locale: `{ "en": "…", "fa": "…" }`.
+  bodies Json
+
+  /// When this version becomes the current one. Null on a draft that has not been given a date.
+  effectiveAt DateTime? @map("effective_at")
+  /// When it was published. Null while it is a draft; from then on the text and the date are fixed.
+  publishedAt DateTime? @map("published_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  acceptances TermsAcceptance[]
+
+  @@unique([documentId, version])
+  @@index([documentId, publishedAt, effectiveAt])
+  @@map("terms_document_versions")
+}
+
+model TermsAcceptance {
+  id String @id @default(cuid())
+
+  /// Who accepted. The row goes with the account.
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  documentId String               @map("document_id")
+  document   TermsDocument        @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  versionId  String               @map("version_id")
+  version    TermsDocumentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+
+  acceptedAt DateTime @default(now()) @map("accepted_at")
+
+  /// The address the acceptance came from, kept as proof of the act.
+  ipAddress String? @map("ip_address")
+  /// What the client called its device (`X-Device-Id`), when it said.
+  deviceId  String? @map("device_id")
+
+  @@unique([userId, versionId])
+  @@index([userId, documentId])
+  @@map("terms_acceptances")
+}

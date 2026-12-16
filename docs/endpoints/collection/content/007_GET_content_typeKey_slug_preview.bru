@@ -1,0 +1,21 @@
+meta {
+  name: Preview a draft entry's composed page (token-gated, uncached)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/content/:typeKey/:slug/preview
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: replace-me-slug
+  typeKey: replace-me-typeKey
+}
+
+docs {
+  GET /content/{typeKey}/{slug}/preview
+  Tier: public-unauthenticated · Auth: public
+}

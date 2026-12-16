@@ -1,0 +1,16 @@
+meta {
+  name: List published collections (paginated)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/catalog/collections
+  body: none
+  auth: none
+}
+
+docs {
+  GET /catalog/collections
+  Tier: public-unauthenticated · Auth: public
+}

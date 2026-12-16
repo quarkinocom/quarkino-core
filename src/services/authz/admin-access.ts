@@ -1,0 +1,66 @@
+import type { AdminIdentity } from "../../plugins/auth.plugin.js";
+import { orgScopeFor } from "./scope.js";
+import type { Capability } from "./capabilities.js";
+import { viewerForAdmin } from "./visibility.js";
+import type { OrgScope } from "./actions.js";
+import type { Viewer } from "./visibility.js";
+
+/**
+ * Both access axes an admin request carries, in one value (#966).
+ *
+ * A row can be out of reach for two unrelated reasons — it belongs to another
+ * organisation, or it is restricted to roles this operator does not hold — and
+ * the two are enforced by different helpers over different columns. Passing
+ * them separately is what lets a caller apply one and forget the other, which
+ * is exactly what happened on the six entry-layout routes: every one of them
+ * passed the entry id and nothing else, while the seventh route in the same
+ * file passed both.
+ */
+export interface AdminAccess {
+  organizationId: string;
+  orgScope: OrgScope;
+  viewer: Viewer;
+}
+
+/**
+ * The access a verified admin has for one permission.
+ *
+ * `permission` is the route's own — a read and a delete on the same resource
+ * can have different organisation reach, so taking the caller's word for which
+ * permission is in play is the only correct thing to do. Read from
+ * `request.adminUser`, never from the request body or a header: the narrowing
+ * must not be client input.
+ */
+export function adminAccess(admin: AdminIdentity, permission: string): AdminAccess {
+  return {
+    organizationId: admin.organization.id,
+    orgScope: orgScopeFor(admin.grants, permission),
+    viewer: viewerForAdmin(admin),
+  };
+}
+
+/**
+ * The access a WORKER acts with, for one organisation (#1025).
+ *
+ * A queue job has no request and therefore no acting organisation of its own:
+ * it acts for the organisation of the row it was authorised against, which the
+ * job record carries. Naming that here keeps the required-parameter rule intact
+ * for callers that genuinely have no admin identity, instead of re-opening a
+ * default on the signature for everybody.
+ *
+ * The viewer holds `instance:manage`, which `seesRestrictedEntries` reads as
+ * "sees restricted rows". That is correct and it is the point worth stating: a
+ * worker writing a sister entry for a RESTRICTED source must not be blocked by
+ * a restriction that exists to hide the row from people, not from the system.
+ */
+export function systemAccessFor(organizationId: string): AdminAccess {
+  return {
+    organizationId,
+    orgScope: "own_org",
+    viewer: {
+      kind: "admin",
+      roleIds: [],
+      capabilities: new Set<Capability>(["instance:manage"]),
+    },
+  };
+}

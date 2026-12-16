@@ -1,0 +1,305 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FastifyInstance } from "fastify";
+
+/**
+ * Endpoint QA — POST /orders/lookup  (tier 2, public).
+ * Scenarios: docs/endpoints/scenarios/orders/POST_orders_lookup.md
+ * Depends on: POST /checkout (the order the guest is looking up).
+ *
+ * 🔴 THE TWO REFUSALS ARE COMPARED TO EACH OTHER.
+ *
+ * The bundle's AC 3 asks that a mismatched email not confirm whether an order
+ * exists. Two separate `toBe(404)` assertions pass against a system that says
+ * "no such order" to one and "that email does not match" to the other — which
+ * is precisely the oracle. So the two responses are compared byte for byte, the
+ * shape T30.22 AC 5 uses for the notification receipt.
+ *
+ * 🔴 AND THE PAIR IT AUTHENTICATES ON IS MEASURED, NOT ASSUMED.
+ *
+ * The design is tokenless by decision (M6 T6.7) and rate-limited "to blunt
+ * enumeration" (the route's own comment). It used to authenticate on an address
+ * that is not secret plus an INDEX that is not secret — `nextOrderNumber` was a
+ * running count, so anybody holding one number held the whole range, and a
+ * successful guess returns the full delivery address of a named buyer (#875).
+ *
+ * The number now carries five random characters after the ordinal. S9 asserts
+ * both halves: the ordinal is still consecutive, because operators read these as
+ * a sequence, and a number built by walking a neighbour's ordinal does NOT open
+ * the door.
+ */
+const mockQueues = vi.hoisted(() => ({
+  transactionalEmailQueue: { add: vi.fn() },
+  reservationReleaseQueue: { add: vi.fn() },
+  notificationDeliveryQueue: { add: vi.fn() },
+  documentRenderQueue: { add: vi.fn() },
+  scheduleReservationRelease: vi.fn(),
+}));
+vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
+
+const { buildApp } = await import("../../../src/app.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
+const { expectError, expectValidationError, expectNoPii } =
+  await import("../../helpers/contract.js");
+const { expectRowCount } = await import("../../helpers/round-trip.js");
+const { makeCustomer, makeOrder, nextIp } = await import("./_fixtures.js");
+
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  app = await buildApp();
+  await app.ready();
+});
+afterAll(async () => app.close());
+beforeEach(async () => {
+  await resetDatabase();
+  await seedOrderWorkflowForTest();
+  vi.clearAllMocks();
+});
+
+const lookup = (payload: Record<string, unknown>, ip = nextIp()) =>
+  app.inject({ method: "POST", url: "/orders/lookup", payload, remoteAddress: ip });
+
+describe("POST /orders/lookup — a guest finds their order by number and email", () => {
+  it("S1 200 — the matching pair returns the order and its tracker", async () => {
+    const order = await makeOrder({ email: "guest-s1@example.test" });
+
+    const res = await lookup({ orderNumber: order.orderNumber, email: "guest-s1@example.test" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().order.orderNumber).toBe(order.orderNumber);
+    // The tracker travels WITH the lookup and is not optional (D50.21): a guest
+    // has no session to hang a second request on, so removing `events` without
+    // this would have left them with less than they had.
+    expect(Array.isArray(res.json().tracker.entries)).toBe(true);
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+  });
+
+  it("S2 200 — a SIGNED-IN customer's order answers through the same public door", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+
+    // No cookie. The endpoint does not distinguish a guest order from a
+    // registered customer's, so the pair is the whole authorisation for both.
+    const res = await lookup({ orderNumber: order.orderNumber, email: customer.email });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().order.shipTo).toMatchObject({ city: "Turin" });
+  });
+
+  it("S3 404 — 🔴 a wrong email and an unknown number are byte-identical (bundle AC 3)", async () => {
+    const order = await makeOrder({ email: "guest-s3@example.test" });
+
+    const wrongEmail = await lookup({
+      orderNumber: order.orderNumber,
+      email: "somebody-else@example.test",
+    });
+    const unknownNumber = await lookup({
+      orderNumber: "ORD-2999-999999",
+      email: "guest-s3@example.test",
+    });
+
+    expectError(wrongEmail, 404, "NOT_FOUND");
+    expect(wrongEmail.statusCode).toBe(unknownNumber.statusCode);
+    expect(wrongEmail.body).toBe(unknownNumber.body);
+    // Headers too: a differing `content-length` or a reason header would be the
+    // same oracle wearing different clothes.
+    expect(wrongEmail.headers["content-length"]).toBe(unknownNumber.headers["content-length"]);
+  });
+
+  it("S4 200 — the email matches case-insensitively and the number is trimmed", async () => {
+    const order = await makeOrder({ email: "Mixed.Case@Example.Test" });
+
+    const res = await lookup({
+      orderNumber: `  ${order.orderNumber}  `,
+      email: "mixed.case@example.test",
+    });
+    // A customer retyping their own address from an email client must not be
+    // refused over capitalisation — the alternative is a support ticket that
+    // looks exactly like a lost order.
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("S5 400 — each missing or malformed field is named", async () => {
+    const order = await makeOrder({ email: "guest-s5@example.test" });
+    expectValidationError(await lookup({ email: "guest-s5@example.test" }), "orderNumber");
+    expectValidationError(await lookup({ orderNumber: order.orderNumber }), "email");
+    expectValidationError(
+      await lookup({ orderNumber: order.orderNumber, email: "not-an-email" }),
+      "email",
+    );
+    expectValidationError(
+      await lookup({ orderNumber: "", email: "guest-s5@example.test" }),
+      "orderNumber",
+    );
+  });
+
+  it("S6 400 — an undeclared field is refused rather than ignored", async () => {
+    const order = await makeOrder({ email: "guest-s6@example.test" });
+    expectValidationError(
+      await lookup({
+        orderNumber: order.orderNumber,
+        email: "guest-s6@example.test",
+        userId: "somebody",
+      }),
+      "userId",
+    );
+  });
+
+  it("S7 429 — 🔴 the eleventh attempt from one address is refused (bundle AC 3)", async () => {
+    const order = await makeOrder({ email: "guest-s7@example.test" });
+    const address = nextIp();
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      const res = await lookup(
+        { orderNumber: order.orderNumber, email: "guest-s7@example.test" },
+        address,
+      );
+      statuses.push(res.statusCode);
+    }
+    // Ten through, the eleventh refused: the route's own bespoke ceiling, not
+    // the deployment default the suite raises.
+    expect(statuses.slice(0, 10)).toEqual(Array(10).fill(200));
+    expect(statuses[10]).toBe(429);
+
+    // And the budget is per ADDRESS: a second guest is not locked out by the
+    // first. A limiter keyed by the order number would be a denial-of-service
+    // against whoever is looking up that order.
+    const elsewhere = await lookup(
+      { orderNumber: order.orderNumber, email: "guest-s7@example.test" },
+      nextIp(),
+    );
+    expect(elsewhere.statusCode).toBe(200);
+  });
+
+  it("S8 404 — a DRAFT an operator is building is not reachable by lookup", async () => {
+    const draft = await makeOrder({ email: "guest-s8@example.test", stateKey: "draft" });
+    expectError(
+      await lookup({ orderNumber: draft.orderNumber, email: "guest-s8@example.test" }),
+      404,
+      "NOT_FOUND",
+    );
+  });
+
+  it("S9 — the ordinal is still consecutive, and the number is not derivable from it (#875)", async () => {
+    // REVISITED (#875 AC 4). It used to assert that order numbers are
+    // consecutive and say that the second factor was therefore the email alone:
+    // anybody holding one number held the whole range, and a successful guess
+    // returns the full delivery address of a named buyer.
+    //
+    // `nextOrderNumber` now appends five random characters. The ordinal stays,
+    // because operators read these as a sequence, so both halves are asserted:
+    // the part that is meant to be predictable, and the part that must not be.
+    const first = await makeOrder({ email: "guest-a@example.test" });
+    const second = await makeOrder({ email: "guest-b@example.test" });
+
+    // `ORD-2026-000002-K4QF2` → ["ORD", "2026", "000002", "K4QF2"].
+    const parts = (n: string) => n.split("-");
+    const ordinal = (n: string) => Number(parts(n).at(-2));
+    const suffix = (n: string) => parts(n).at(-1) ?? "";
+
+    // 🔴 `ordinal` reads the SECOND-TO-LAST segment. The previous version took
+    // the last one, which the new format makes the random suffix —
+    // `Number("K4QF2")` is NaN, and `expect(NaN).toBe(NaN + 1)` PASSES, because
+    // `Object.is(NaN, NaN)` is true. The assertion survived the change it was
+    // written to detect and went on reporting green.
+    expect(ordinal(second.orderNumber)).toBe(ordinal(first.orderNumber) + 1);
+    expect(suffix(second.orderNumber)).toHaveLength(5);
+    expect(suffix(second.orderNumber)).not.toBe(suffix(first.orderNumber));
+    // Nothing a person can misread back to the wrong order.
+    expect(suffix(second.orderNumber)).toMatch(/^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$/);
+
+    // The property, driven rather than argued: hold ONE order number, walk the
+    // ordinal to a neighbour, and the door does not open — even with that
+    // neighbour's own address, which is the strongest form of the guess.
+    const guessed = first.orderNumber.replace(
+      `-${parts(first.orderNumber).at(-2)}-`,
+      `-${parts(second.orderNumber).at(-2)}-`,
+    );
+    expect(guessed).not.toBe(second.orderNumber);
+    expectError(await lookup({ orderNumber: guessed, email: "guest-b@example.test" }), 404);
+
+    // And the real number still works, so the refusal above is about the guess.
+    expect(
+      (await lookup({ orderNumber: second.orderNumber, email: "guest-b@example.test" })).statusCode,
+    ).toBe(200);
+  });
+
+  it("S10 200 — no payment secret, no credential material, and no operator's words", async () => {
+    const order = await makeOrder({ email: "guest-s10@example.test" });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { paymentIntentId: `pi_secret_${order.id}` },
+    });
+    await prisma.orderEvent.create({
+      data: {
+        orderId: order.id,
+        type: "delivered",
+        message: "Left with the neighbour, customer was rude about it.",
+      },
+    });
+
+    const res = await lookup({ orderNumber: order.orderNumber, email: "guest-s10@example.test" });
+    expectNoPii(res.json());
+    expect(res.body).not.toContain("pi_secret_");
+    // The tracker renders its labels from the message catalogue, so an
+    // operator's note cannot ride out on a public endpoint.
+    expect(res.body).not.toContain("rude about it");
+    expect(res.json().order).not.toHaveProperty("events");
+  });
+
+  it("S11 404 — a failed lookup writes nothing at all", async () => {
+    const order = await makeOrder({ email: "guest-s11@example.test" });
+    const before = await prisma.orderEvent.count({ where: { orderId: order.id } });
+
+    await lookup({ orderNumber: order.orderNumber, email: "wrong@example.test" });
+    await lookup({ orderNumber: "ORD-2999-000001", email: "guest-s11@example.test" });
+
+    // A read endpoint, and it stays one: no event, no claim, no audit row
+    // hanging off a refusal that a later feature might start counting.
+    expect(await prisma.orderEvent.count({ where: { orderId: order.id } })).toBe(before);
+    await expectRowCount("claim", { orderId: order.id }, 0);
+  });
+
+  it("S12 200 — a successful lookup writes nothing either", async () => {
+    const order = await makeOrder({ email: "guest-s12@example.test" });
+    const before = await prisma.orderEvent.count({ where: { orderId: order.id } });
+    expect(
+      (await lookup({ orderNumber: order.orderNumber, email: "guest-s12@example.test" }))
+        .statusCode,
+    ).toBe(200);
+    expect(await prisma.orderEvent.count({ where: { orderId: order.id } })).toBe(before);
+  });
+
+  it("S13 200 — 🔴 `shipTo` answers with the snapshot's keys, and nothing stored beside them (#1096)", async () => {
+    // A key no writer accepts, put where a future writer — an import, a
+    // migration, a mapper that spreads a saved address row — could put one.
+    // While `shipTo` was an open object this tokenless read published whatever
+    // the column held; the schema now names the eleven `AddressSnapshot` keys.
+    const order = await makeOrder({ email: "guest-s13@example.test" });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        shipTo: {
+          firstName: "Ada",
+          address1: "1 Analytical Way",
+          city: "Turin",
+          zip: "10121",
+          countryCode: "IT",
+          savedAddressUserId: "usr_leaked",
+          deliveryNote: "key under the mat",
+        },
+      },
+    });
+
+    const res = await lookup({ orderNumber: order.orderNumber, email: "guest-s13@example.test" });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().order.shipTo).toEqual({
+      firstName: "Ada",
+      address1: "1 Analytical Way",
+      city: "Turin",
+      zip: "10121",
+      countryCode: "IT",
+    });
+    expect(res.body).not.toContain("usr_leaked");
+    expect(res.body).not.toContain("under the mat");
+  });
+});

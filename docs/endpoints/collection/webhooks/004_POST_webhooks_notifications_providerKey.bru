@@ -1,0 +1,28 @@
+meta {
+  name: Notification delivery receipt callback (signature-verified)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/webhooks/notifications/:providerKey
+  body: json
+  auth: none
+}
+
+params:path {
+  providerKey: replace-me-providerKey
+}
+
+headers {
+  Stripe-Signature: {{webhookSignature}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /webhooks/notifications/{providerKey}
+  Tier: webhook · Auth: machine
+}

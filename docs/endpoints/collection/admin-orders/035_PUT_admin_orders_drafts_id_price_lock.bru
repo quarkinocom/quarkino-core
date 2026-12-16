@@ -1,0 +1,28 @@
+meta {
+  name: Freeze, or unfreeze, the operator's quoted prices
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{baseUrl}}/admin/orders/drafts/:id/price-lock
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/orders/drafts/{id}/price-lock
+  Tier: authenticated-write · Auth: admin
+}

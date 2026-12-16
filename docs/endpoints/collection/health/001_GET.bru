@@ -1,0 +1,16 @@
+meta {
+  name: Service liveness banner
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/
+  body: none
+  auth: none
+}
+
+docs {
+  GET /
+  Tier: public-unauthenticated · Auth: public
+}

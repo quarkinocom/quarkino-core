@@ -1,0 +1,29 @@
+meta {
+  name: Edit a draft version
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/admin/documents/:key/versions/:version
+  body: json
+  auth: none
+}
+
+params:path {
+  key: terms
+  version: 1
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/documents/{key}/versions/{version}
+  Tier: authenticated-write · Auth: admin
+}

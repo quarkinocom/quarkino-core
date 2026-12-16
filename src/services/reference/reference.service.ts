@@ -1,0 +1,42 @@
+import {
+  findCountry,
+  listCountries,
+  listProvinces,
+} from "../../repositories/reference/reference.repository.js";
+import { NotFoundError } from "../../utils/app-error.js";
+
+export interface CountryDTO {
+  code: string;
+  name: string;
+  region: string | null;
+  isEu: boolean;
+}
+
+export interface ProvinceDTO {
+  /**
+   * ISO 3166-2 where the subdivision has one, and its division id where it does
+   * not (M54 T54.8).
+   *
+   * The field is required and has always been a string, so it stays one. Every
+   * row the retirement migration moved and every row the seed writes carries an
+   * ISO code; the fallback fires only for a place an operator added through the
+   * panel, which the flat table could not hold at all. A client using this as an
+   * opaque key is unaffected either way.
+   */
+  code: string;
+  name: string;
+}
+
+export async function getCountries(): Promise<{ countries: CountryDTO[] }> {
+  const rows = await listCountries();
+  return {
+    countries: rows.map((c) => ({ code: c.code, name: c.name, region: c.region, isEu: c.isEu })),
+  };
+}
+
+export async function getProvinces(countryCode: string): Promise<{ provinces: ProvinceDTO[] }> {
+  const country = await findCountry(countryCode);
+  if (!country) throw new NotFoundError({ messageKey: "reference.country_not_found" });
+  const rows = await listProvinces(countryCode);
+  return { provinces: rows.map((p) => ({ code: p.isoCode ?? p.id, name: p.name })) };
+}

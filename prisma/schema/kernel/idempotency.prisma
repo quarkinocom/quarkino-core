@@ -1,0 +1,49 @@
+// ---------------------------------------------------------------------
+// What a write answered, kept so its repeat is answered the same (M80 T80.8).
+//
+// A client on a bad connection repeats a request it never saw the answer to.
+// A route that opts in (`config.idempotency`) stores, per person and per key
+// the client chose, a fingerprint of the request and the status and body it
+// answered; the repeat is served from this row and the handler does not run
+// again. A row with no `completed_at` is a first attempt still running.
+//
+// Keyed by the person, or by the service client (M81 T81.13): the same key
+// from two owners is two rows, and one never reads the other's answer. Rows are pruned by the retention sweep.
+// ---------------------------------------------------------------------
+model IdempotencyRecord {
+  id String @id @default(cuid())
+
+  /// Whose request, when a person's. The row goes with the account.
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Whose request, when a service client's (M81 T81.13). Exactly one of the
+  /// two owners is set, which a CHECK constraint holds: a row nobody owns
+  /// would be an answer anybody's repeat could be served.
+  clientId String?        @map("client_id")
+  client   ServiceClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  /// The `Idempotency-Key` header as the client sent it: 16 to 128 characters.
+  key String
+
+  /// SHA-256 of the method, the route, its parameters, the body and the acting organisation. The same key with another fingerprint is refused.
+  requestHash String @map("request_hash")
+
+  /// The status the first attempt answered. Null while it runs.
+  statusCode Int? @map("status_code")
+
+  /// The body the first attempt answered, as it was sent. Secret-boxed when `sensitive`.
+  responseBody String? @map("response_body")
+
+  /// The route said its answer must not be readable at rest.
+  sensitive Boolean @default(false)
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  /// When the answer was stored. Null while the first attempt runs.
+  completedAt DateTime? @map("completed_at")
+
+  @@unique([userId, key])
+  @@unique([clientId, key])
+  @@index([createdAt])
+  @@map("idempotency_records")
+}

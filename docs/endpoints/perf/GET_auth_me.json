@@ -1,0 +1,19 @@
+{
+  "id": "GET /auth/me",
+  "tier": 2,
+  "p50": 0,
+  "p90": 0,
+  "p95": 1,
+  "p99": 1,
+  "mean": 0.04,
+  "rps": 19154.67,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "c384cfb",
+  "date": "2026-08-15T17:05:24.359Z",
+  "seedProfile": "300e-200u"
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Create or update a transition (by key)
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/admin/order-workflow/transitions
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/order-workflow/transitions
+  Tier: authenticated-write · Auth: admin
+}

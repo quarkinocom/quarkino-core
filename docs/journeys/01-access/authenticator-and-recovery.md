@@ -1,0 +1,190 @@
+# The authenticator app and recovery codes
+
+An account holder turns on a second step with an authenticator app, keeps the recovery codes that come
+with it, makes new ones, and turns it off. Administrators do it on the same routes: there is no
+separate panel operation.
+
+## Who, and what must be true first
+
+- An account holder with a session, customer or administrator. Not inside a support visit (403
+  `auth.a_support_session_may_not_do_this` for each write below).
+- Turning on needs the feature `two_factor`. When it is off, `setup` and `enable` are 404, as if the
+  routes did not exist; whatever is already on keeps working and can be turned off
+  [src/services/features/platform.features.ts].
+- Making new codes or turning it off needs a proof: a current app code or an unused recovery code,
+  **and** the password when the account has one.
+- A role may have the policy `off`, `optional` or `required` (`two_factor_policy`). The policy is shown
+  (`admin.twoFactor.policy`) and, when `required`, asks every administrator write for a recent
+  [step-up](password-and-step-up.md). It does not force enrolment by itself.
+
+## The map
+
+```mermaid
+stateDiagram-v2
+  [*] --> Off
+  Off --> Pending: POST setup (secret, QR text)
+  Pending --> Pending: POST setup again, or a wrong code
+  Pending --> On: POST enable (recovery codes, once)
+  On --> On: POST regenerate (old codes die)
+  On --> Pending2: POST setup while on
+  Pending2 --> On: POST enable (new secret, new codes)
+  On --> Off: POST disable
+```
+
+## Journeys
+
+### J1. Somebody turns the second step on
+
+**Where they are.** My account, security. An administrator may be sent here by the panel, because
+`admin.twoFactor` is `{ enabled: false, policy: "required" }`.
+
+1. `GET /me/security/2fa` answers `enabled` (the app only), `enabledAt`, `recoveryCodesRemaining`,
+   `hasSecondFactor` (app or passkey: the question a sign-in asks) and `passkeys.count`. Everything is
+   `private, no-store`. The page says "protected" from `hasSecondFactor`, never from `enabled`.
+2. "Set up": `POST /me/security/2fa/setup`, no body. 200 `{ secret, otpauthUri }`. The screen draws the
+   QR from `otpauthUri` itself and shows `secret` for typing, left to right in any language.
+3. They scan, and type the app's code. `POST /me/security/2fa/enable` with `{ code }`.
+4. 200 `{ recoveryCodes: [...] }`, the only time they are shown. The screen offers copy, download and
+   print, and leaves only after "I have kept them".
+
+**Result.** The next sign-in asks for a code, on every door.
+
+**If, and else.**
+
+| What is different                        | Answer                                                              | What the person sees                                       | Next                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
+| The feature is off                       | 404 on `setup` and `enable`                                         | The section is not drawn (read `features` from `/config/`) | Owner turns it on                                     |
+| Wrong code                               | 400 `security.2fa_code_invalid`                                     | "Not right, try the next one"                              | Type again: the secret waits                          |
+| The phone's clock is wrong               | the same 400, for ever                                              | The same                                                   | Set the clock; the text should say so                 |
+| `enable` without `setup`                 | 400 `security.2fa_setup_first`                                      | "Start again"                                              | Press set up                                          |
+| "Set up" in two tabs                     | 200 twice; the **second** secret counts                             | A code from the first QR is "not right"                    | Delete the first entry in the app, scan the second    |
+| Page closed between setup and enable     | nothing on                                                          | Still "off"                                                | Set up again; an orphan stays in the app              |
+| Page closed or network lost after enable | it is on, the codes are gone                                        | Comes back to "on", `recoveryCodesRemaining` 10, none kept | Make new codes at once (J3), with the app             |
+| Second click on enable                   | 400 `security.2fa_setup_first`: nothing is pending                  | An error over a page that shows the codes                  | Screen disables the button and keeps the first answer |
+| Empty code                               | 400 `REQUEST_VALIDATION`                                            | Box marked                                                 | Type                                                  |
+| Session ran out                          | 401 `auth.access_expired` or `auth.missing_or_invalid_access_token` | One refresh, then the same                                 | Nothing is lost                                       |
+| Support visit                            | 403 `auth.a_support_session_may_not_do_this`                        | "Not during a visit"                                       | Leave it                                              |
+
+**What else changes.** Pending secret (encrypted) on each setup; on enable the active secret, the time
+step of the code (so that it cannot be used again), ten recovery codes as hashes, audit
+`account.2fa.enable`, notice `auth.2fa_enabled`.
+
+**Order and time.** A pending secret has no end of its own. Other sessions are kept: a device that was
+already in stays in without a second step.
+
+**Can it be taken back.** J4.
+
+### J2. Somebody moves to a new phone
+
+**Where they are.** Security page, the app is on, both phones in hand.
+
+1. `POST /me/security/2fa/setup` gives a new secret; the old one goes on working until the end.
+2. They scan it with the new phone and send its code to `POST /me/security/2fa/enable`.
+3. 200 with a **new** set of recovery codes.
+
+**Result.** The old phone's codes stop, and so do the earlier recovery codes.
+
+**If, and else.** As J1, and:
+
+| What is different                                   | Answer                                         | What the person sees          | Next                                     |
+| --------------------------------------------------- | ---------------------------------------------- | ----------------------------- | ---------------------------------------- |
+| The old phone, a code and the password are all away | 200: none of them is asked for (Found 1)       | The change goes through       | Nothing                                  |
+| They stop after the first call                      | nothing changed                                | The old phone goes on working | Delete the orphan in the new phone's app |
+| The feature is off                                  | 404: an existing factor cannot be moved either | The section without "set up"  | Owner                                    |
+
+A person who printed the first set must be told that it is void; the notice says only "turned on".
+
+**What else changes.** As J1: the same audit line and notice as a first enrolment.
+
+**Order and time.** The old secret works until the new code is accepted, then stops at once.
+
+**Can it be taken back.** Only by enrolling the old phone again.
+
+### J3. Somebody makes new recovery codes
+
+**Where they are.** Security page; few codes are left, or the paper is lost.
+
+1. `POST /me/security/2fa/recovery-codes/regenerate` with `{ code, password? }`. `code` is from the app
+   or a recovery code.
+2. 200 `{ recoveryCodes }`, shown once. All earlier ones are void.
+
+**Result.** Ten fresh codes.
+
+**If, and else.**
+
+| What is different                                   | Answer                             | What the person sees                | Next                                                               |
+| --------------------------------------------------- | ---------------------------------- | ----------------------------------- | ------------------------------------------------------------------ |
+| No second step at all                               | 400 `security.2fa_not_enabled`     | "Turn it on first"                  | J1                                                                 |
+| The account has a password and it is wrong or empty | 400 `security.password_incorrect`  | Password box marked                 | Type it; a forgotten one is another journey                        |
+| Wrong code                                          | 400 `security.code_invalid`        | Code box marked                     | Again                                                              |
+| Passkeys only, all codes used or lost               | 400 `security.code_invalid`        | No box can be filled: **dead end**  | Remove all passkeys and add one again ([passkeys.md](passkeys.md)) |
+| A recovery code used as proof                       | 200                                | It is spent with the rest           | Nothing                                                            |
+| Second click                                        | 400 for an app code (already used) | Codes of the first answer must stay | Screen disables the button                                         |
+| Lost network after success                          | old codes void, new ones not seen  | Thinks nothing happened             | Press again with the next app code                                 |
+
+**What else changes.** Audit `account.2fa.recovery_regenerate`. No notice is sent.
+
+**Order and time.** The password is asked before the code, so a wrong password does not spend one.
+
+**Can it be taken back.** No: the earlier codes are gone.
+
+### J4. Somebody turns the second step off
+
+**Where they are.** Security page, "turn off".
+
+1. The screen warns, and asks for password (if any) and code.
+2. `POST /me/security/2fa/disable` with `{ code, password? }`. 200.
+3. `GET /me/security/2fa` again: if `hasSecondFactor` is still true there are passkeys, and the page
+   must not say "off".
+
+**Result.** The authenticator is gone, and every recovery code with it.
+
+**If, and else.** As J3, and:
+
+| What is different                 | Answer                                       | What the person sees                                       | Next                                                     |
+| --------------------------------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
+| A role whose policy is `required` | 200: a deliberate decision, see the scenario | Off; the panel sends them back to enrol                    | J1                                                       |
+| Passkeys remain                   | 200                                          | "Off" in the notice, yet the next sign-in asks for the key | Keep the key safe: there are no codes any more (Found 3) |
+| An account with passkeys only     | 200, with a recovery code as proof           | The codes are deleted, nothing else changes                | The same                                                 |
+| Already off                       | 400 `security.2fa_not_enabled`               | "Already off"                                              | Read the status again                                    |
+
+**What else changes.** Audit `account.2fa.disable`, notice `auth.2fa_disabled`. Remembered browsers,
+sessions and step-ups stay.
+
+**Order and time.** Immediate for the next sign-in.
+
+**Can it be taken back.** Turn it on again with a new secret.
+
+## Seen as a product
+
+1. **Found:** src/services/security/two-factor.service.ts:51 and :69. With the app already on, setup and
+   enable replace the active secret and all recovery codes with no proof of the old factor or password,
+   while turning off and making codes need both. A session left open on a desk is enough to take the
+   second step over; only the notice `auth.2fa_enabled` tells the owner.
+2. **Found:** src/services/security/two-factor.service.ts:171 (`assertSecondFactor`). Neither the code nor the
+   password asked here is counted, locked or limited beyond the ordinary write tier: a hundred guesses a
+   minute per account, unseen in the history. The same password at the sign-in door locks after five.
+3. **Found:** src/services/security/two-factor.service.ts:234. Turning off deletes all recovery codes while
+   passkeys remain. The account still needs a second step at sign-in and has no way back if the key is
+   lost: the state #856 was filed to end.
+4. **Found:** src/services/security/two-factor.service.ts:143. For an account with passkeys only the
+   status says `recoveryCodesRemaining: 0` though it was given codes; the page would urge it to make
+   new ones.
+5. New recovery codes send no notice, though they void the paper somebody kept and are what a thief
+   would make first. (checked in code)
+6. Policy `required` changes nothing for an account that never enrolls, except that its writes ask for a
+   step-up by password. (checked in code; open question: should the panel be closed until enrolment?)
+
+7. **Found:** docs/endpoints/scenarios/account-security/POST_me_security_2fa_recovery-codes_regenerate.md:10 and
+   docs/endpoints/scenarios/account-security/GET_me_security_2fa.md:11 and :72. They describe a refusal of passkey-only accounts (#856)
+   and an answer of exactly three keys (#857); the code accepts a recovery code there and answers five. Stale.
+
+## Operations told here
+
+| Operation                                         | Journey | Scenario document                                                                                        |
+| ------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /me/security/2fa`                            | J1, J4  | [scenario](../../endpoints/scenarios/account-security/GET_me_security_2fa.md)                            |
+| `POST /me/security/2fa/setup`                     | J1, J2  | [scenario](../../endpoints/scenarios/account-security/POST_me_security_2fa_setup.md)                     |
+| `POST /me/security/2fa/enable`                    | J1, J2  | [scenario](../../endpoints/scenarios/account-security/POST_me_security_2fa_enable.md)                    |
+| `POST /me/security/2fa/recovery-codes/regenerate` | J3      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_2fa_recovery-codes_regenerate.md) |
+| `POST /me/security/2fa/disable`                   | J4      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_2fa_disable.md)                   |

@@ -1,0 +1,20 @@
+meta {
+  name: The filters the entry list supports, public and admin-only, each marked
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/admin/entries/filters
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/entries/filters
+  Tier: authenticated-read · Auth: admin
+}

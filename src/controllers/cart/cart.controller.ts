@@ -1,0 +1,136 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+import {
+  addLineToCart,
+  buildCartView,
+  removeLineFromCart,
+  setCartGift,
+  setCartNote,
+  type CartView,
+} from "../../services/cart/cart.service.js";
+import { resolveCartForRequest as resolveCart } from "../../services/cart/cart-session.js";
+import { storefrontReadScope } from "../../services/organization/storefront-key.service.js";
+import { reserveCart } from "../../services/cart/reservation.service.js";
+import {
+  applyCouponToCart,
+  removeCouponFromCart,
+} from "../../services/coupon/coupon-cart.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+
+/**
+ * A cart is private and volatile — never cache it, not even shared. Each
+ * dropped code's reason is localized here (the service carries only the i18n
+ * key + params so the message text is resolved in the request locale; M27
+ * T27.8).
+ */
+async function sendCart(request: FastifyRequest, reply: FastifyReply, view: CartView, code = 200) {
+  const locale = await resolveRequestLocale(request);
+  const couponsDropped = view.couponsDropped.map((drop) => ({
+    code: drop.code,
+    reason: resolveMessage(drop.reasonKey, locale, {
+      params: drop.reasonParams,
+      fallback: drop.reasonKey,
+    }),
+  }));
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(code)
+    .send({ cart: { ...view, couponsDropped } });
+}
+
+export async function getCart(request: FastifyRequest, reply: FastifyReply) {
+  const cart = await resolveCart(request, reply);
+  return sendCart(request, reply, await buildCartView(cart, await resolveRequestLocale(request)));
+}
+
+export async function postLine(
+  request: FastifyRequest<{ Body: { productId: string; productUnitId?: string } }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCart(request, reply);
+  const updated = await addLineToCart(
+    cart,
+    request.body.productId,
+    storefrontReadScope(request),
+    request.body.productUnitId ?? null,
+  );
+  return sendCart(
+    request,
+    reply,
+    await buildCartView(updated, await resolveRequestLocale(request)),
+    201,
+  );
+}
+
+export async function deleteLine(
+  request: FastifyRequest<{
+    Params: { productId: string };
+    Querystring: { productUnitId?: string };
+  }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCart(request, reply);
+  const updated = await removeLineFromCart(
+    cart,
+    request.params.productId,
+    request.query.productUnitId ?? null,
+  );
+  return sendCart(
+    request,
+    reply,
+    await buildCartView(updated, await resolveRequestLocale(request)),
+  );
+}
+
+export async function postGift(
+  request: FastifyRequest<{ Body: { giftPackaging: boolean; note?: string | null } }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCart(request, reply);
+  let updated = await setCartGift(cart, request.body.giftPackaging);
+  if (request.body.note !== undefined) updated = await setCartNote(updated, request.body.note);
+  return sendCart(
+    request,
+    reply,
+    await buildCartView(updated, await resolveRequestLocale(request)),
+  );
+}
+
+export async function postReserve(request: FastifyRequest, reply: FastifyReply) {
+  const cart = await resolveCart(request, reply);
+  // The view is built from what the reserve already resolved (#1145): the same
+  // basket, the same price context, one pass.
+  const resolved = await reserveCart(cart);
+  return sendCart(
+    request,
+    reply,
+    await buildCartView(cart, await resolveRequestLocale(request), resolved),
+  );
+}
+
+export async function postCoupon(
+  request: FastifyRequest<{ Body: { code: string } }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCart(request, reply);
+  const updated = await applyCouponToCart(cart, request.body.code);
+  return sendCart(
+    request,
+    reply,
+    await buildCartView(updated, await resolveRequestLocale(request)),
+  );
+}
+
+export async function deleteCoupon(
+  request: FastifyRequest<{ Params: { code?: string } }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCart(request, reply);
+  // No `:code` on the path removes every code; naming one removes just it.
+  const updated = await removeCouponFromCart(cart, request.params.code);
+  return sendCart(
+    request,
+    reply,
+    await buildCartView(updated, await resolveRequestLocale(request)),
+  );
+}

@@ -1,0 +1,10 @@
+/** Persian catalog — admin user management (M27 T27.6 batch A). */
+export const faUser: Readonly<Record<string, string>> = {
+  "user.not_found": "کاربر یافت نشد.",
+  "user.password_required_promote": "برای ارتقای کاربر به مدیر، رمز عبور لازم است.",
+  "user.no_self_demote": "نمی‌توانید حساب خود را تنزل دهید.",
+  "user.last_admin": "حداقل یک مدیر فعال لازم است.",
+  "user.no_self_deactivate": "نمی‌توانید حساب خود را غیرفعال کنید.",
+  "user.no_self_delete": "نمی‌توانید حساب خود را حذف کنید.",
+  "user.last_instance_admin": "رد شد: این آخرین حسابی است که می‌تواند اینستنس را مدیریت کند.",
+};

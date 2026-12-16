@@ -1,0 +1,28 @@
+meta {
+  name: Record an exchange-rate observation
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/admin/currencies/:code/rates
+  body: json
+  auth: none
+}
+
+params:path {
+  code: replace-me-code
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/currencies/{code}/rates
+  Tier: authenticated-write · Auth: admin
+}

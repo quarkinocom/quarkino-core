@@ -1,0 +1,16 @@
+meta {
+  name: The membership plans a customer may buy
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/membership/plans
+  body: none
+  auth: none
+}
+
+docs {
+  GET /membership/plans
+  Tier: public-unauthenticated · Auth: public
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Create a saved view
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/admin/saved-views/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/saved-views/
+  Tier: authenticated-write · Auth: admin
+}
