@@ -56,7 +56,7 @@ npm run gate > /tmp/gate.log 2>&1; tail -5 /tmp/gate.log
 PostgreSQL is on **5435** and Redis on **6385** locally (remapped on purpose). Read the gate's own
 last line (`The gate passed` / `The gate failed: ...`), never just an exit code, and never a summary
 that cannot tell a skipped test from a passing one. `npm run test:impacted` runs only what your
-change can affect. CI (`.github/workflows/ci.yml`) runs the same gate in two shards.
+change can affect. CI (`.github/workflows/ci.yml`) runs the static checks on every pull request and the whole gate, in six shards, in the merge queue before anything lands on `main`.
 
 ## Rules that are not negotiable
 

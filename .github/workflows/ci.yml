@@ -1,34 +1,87 @@
 name: CI
 
-# The gate (`scripts/gate/definition.ts`) on GitHub's runners: the same groups
-# the GitLab pipeline ran (`.gitlab-ci.yml`, kept for reference), split across
-# two shards. Each shard brings its own PostgreSQL and Redis.
+# The gate (`scripts/gate/definition.ts`) on GitHub's runners, in two weights:
+#
+# - `checks`, on every push to a pull request that is not a draft: the static
+#   group (typecheck, lint, build, licences, neutrality, dependencies, format)
+#   and the API contract. No database, about ten minutes.
+# - `gate`, in the merge queue, on exactly what will land on `main`: the
+#   migrations, the whole suite in six shards, and the generated files. A red
+#   gate takes the pull request out of the queue, so `main` is never red.
+#
+# On a pull request the `gate` jobs are skipped, which a required check counts
+# as passing; the queue is where they run. `workflow_dispatch` runs everything
+# by hand on any branch. `.gitlab-ci.yml` is kept for reference.
 
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  CI: "true"
+
 jobs:
+  checks:
+    name: checks
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI_NODE_INDEX: "1"
+      CI_NODE_TOTAL: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Base commit
+        run: |
+          case "${{ github.event_name }}" in
+            pull_request) base=$(git merge-base "origin/${{ github.base_ref }}" HEAD) ;;
+            merge_group)  base="${{ github.event.merge_group.base_sha }}" ;;
+            *)            base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD) ;;
+          esac
+          echo "CI_MERGE_REQUEST_DIFF_BASE_SHA=$base" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: DATABASE_URL=postgresql://unused@127.0.0.1:1/unused npx --no prisma generate
+      - name: Static checks
+        run: NODE_OPTIONS="--max-old-space-size=4096" npx tsx scripts/gate/run.ts --ci --group static
+      # Labels exist only on a pull request; in the queue the change was
+      # already judged here.
+      - name: API contract
+        if: github.event_name == 'pull_request'
+        run: |
+          case ",${{ join(github.event.pull_request.labels.*.name, ',') }}," in
+            *,breaking-change,*) ALLOW="--accepted-by=breaking-change" ;;
+            *,gate-override::spec-diff,*) ALLOW="--accepted-by=false-positive" ;;
+            *) ALLOW="" ;;
+          esac
+          npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
+
   gate:
-    name: gate (${{ matrix.shard }}/2)
+    name: gate (${{ matrix.shard }}/6)
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
-      CI: "true"
       CI_NODE_INDEX: ${{ matrix.shard }}
-      CI_NODE_TOTAL: "2"
+      CI_NODE_TOTAL: "6"
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_test
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_test
       REDIS_URL: redis://localhost:6379
@@ -56,21 +109,17 @@ jobs:
           for i in $(seq 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
           docker exec pg pg_isready -U postgres
 
-      # The base the branch is compared against: the merge base of a pull
-      # request, the previous commit of a push (none on the first one).
       - name: Base commit
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
-          else
-            base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
-          fi
+          case "${{ github.event_name }}" in
+            merge_group) base="${{ github.event.merge_group.base_sha }}" ;;
+            *)           base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD) ;;
+          esac
           echo "CI_MERGE_REQUEST_DIFF_BASE_SHA=$base" >> "$GITHUB_ENV"
 
       # The invoice renderer's pinned toolchain (sha256-verified on every run).
       - name: Renderer toolchain
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils unzip
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils unzip
       - uses: actions/cache@v4
         with:
           path: vendor/
@@ -79,10 +128,6 @@ jobs:
 
       - run: npm ci
       - run: npx --no prisma generate
-
-      - name: Static checks
-        if: matrix.shard == 1
-        run: NODE_OPTIONS="--max-old-space-size=4096" npx tsx scripts/gate/run.ts --ci --group static
 
       - name: Migrations
         if: matrix.shard == 1
@@ -94,16 +139,6 @@ jobs:
       - name: Generated files
         if: matrix.shard == 1
         run: npx tsx scripts/gate/run.ts --ci --group generators
-
-      - name: API contract
-        if: matrix.shard == 1 && github.event_name == 'pull_request'
-        run: |
-          case ",${{ join(github.event.pull_request.labels.*.name, ',') }}," in
-            *,breaking-change,*) ALLOW="--accepted-by=breaking-change" ;;
-            *,gate-override::spec-diff,*) ALLOW="--accepted-by=false-positive" ;;
-            *) ALLOW="" ;;
-          esac
-          npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
 
       - uses: actions/upload-artifact@v4
         if: always()

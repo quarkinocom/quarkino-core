@@ -30,8 +30,10 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 
 ### 1. Move the tooling to GitHub
 
-- **CI**: `.github/workflows/ci.yml` runs the gate in two shards. Check its first runs, fix what
-  differs from the GitLab runners (timings, heap, the renderer toolchain), and keep it green.
+- **CI**: `.github/workflows/ci.yml` runs the static checks (`checks`) on every pull request that is
+  not a draft, and the whole gate (`gate (1/6)` … `gate (6/6)`) in the merge queue. `main` is
+  protected by a ruleset: changes land through a pull request and the merge queue, with every check
+  green.
 - **Release**: ported, not yet run. `.github/workflows/release.yml` (run by hand) uses
   `@semantic-release/github`, builds the image once, tests install / upgrade / rollback on it,
   publishes it to GHCR and, when its secrets exist, Docker Hub, and signs it keyless with GitHub's
