@@ -9,8 +9,10 @@ name: CI
 #   migrations, the whole suite in six shards, and the generated files. A red
 #   gate takes the pull request out of the queue, so `main` is never red.
 #
-# On a pull request the `gate` jobs are skipped, which a required check counts
-# as passing; the queue is where they run. `workflow_dispatch` runs everything
+# The required checks are `checks` and `gate`, one job that stands for the six
+# shards: a skipped matrix job reports its name unexpanded, so the shards
+# themselves cannot be required. On a pull request `gate` is skipped, which a
+# required check counts as passing; the queue is where it runs. `workflow_dispatch` runs everything
 # by hand on any branch. `.gitlab-ci.yml` is kept for reference.
 
 on:
@@ -70,8 +72,8 @@ jobs:
           esac
           npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
 
-  gate:
-    name: gate (${{ matrix.shard }}/6)
+  shard:
+    name: gate shard ${{ matrix.shard }}/6
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -146,3 +148,12 @@ jobs:
           name: timeout-margin-report-${{ matrix.shard }}
           path: timeout-margin-report.json
           if-no-files-found: ignore
+
+  gate:
+    name: gate
+    if: always() && github.event_name != 'pull_request'
+    needs: [shard]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every shard passed
+        run: test "${{ needs.shard.result }}" = success
