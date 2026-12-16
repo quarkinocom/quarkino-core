@@ -25,7 +25,7 @@ Move the runtime from Node.js 24 to Node.js 26 everywhere the core declares it (
   - `bullmq`: `>=14.17.0`
   - `ioredis`: `>=20.0.0`
   - `fastify` and `msgpackr-extract`: none
-- **Native code runs on 26.** `argon2` hashes on 26 with the binaries `npm ci` installed under 24 (N-API prebuilds). `npx prisma --version` runs on 26.
+- **Native code runs on 26.** `argon2` hashes on 26 with the binaries `npm ci` installed under 24 (N-API prebuilds). `npx --no prisma --version` runs on 26.
 - **The unit suite is green on 26:** `npx vitest run test/unit` passed, 275 files and 3 441 tests, with the `node_modules` of a Node 24 `npm ci`.
 - **Not yet run on 26:** the integration, endpoint and contract suites (real Postgres and Redis); the build of the production image; the bundle tests (install, upgrade, rollback); the PDF renderer; and media upload, which uses streams.
 

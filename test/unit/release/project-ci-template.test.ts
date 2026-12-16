@@ -29,7 +29,7 @@ import { decide, type Rule } from "../../helpers/gitlab-rules.js";
 const ROOT = join(import.meta.dirname, "../../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 /** The company's source host, as the neutrality policy holds it (the policy is the one place that knows it). */
-const COMPANY_HOST = DENYLIST.find((term) => term.id === "company-source-host")!.sample;
+const COMPANY_HOST = DENYLIST.find((term) => term.id === "company-source-host")?.sample;
 const TEMPLATE_PATH = "ci/project.gitlab-ci.yml";
 const STARTER_PATH = "ci/project-starter.gitlab-ci.yml";
 const TEMPLATE_TEXT = read(TEMPLATE_PATH);
@@ -367,7 +367,8 @@ describe("nothing reaches the core's GitLab project (AC7)", () => {
       for (const forbidden of [
         "quarkino/themes",
         "quarkino-core",
-        COMPANY_HOST,
+        // The company's host is a private term: a public checkout has none to look for.
+        ...(COMPANY_HOST ? [COMPANY_HOST] : []),
         "STAGE_",
         "GITLAB_TOKEN",
         "COSIGN_",
