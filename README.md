@@ -7,6 +7,7 @@
 [Website](https://quarkino.com) · [Handbook](docs/handbook/README.md) · [User journeys](docs/journeys/README.md) · [Admin panel guide](docs/admin-panel/README.md) · [Contributing](CONTRIBUTING.md)
 
 [![CI](https://github.com/quarkinocom/quarkino-core/actions/workflows/ci.yml/badge.svg)](https://github.com/quarkinocom/quarkino-core/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/quarkinocom/quarkino-core?include_prereleases&sort=semver)](https://github.com/quarkinocom/quarkino-core/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Node.js 24](https://img.shields.io/badge/node-24-339933.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)
@@ -34,7 +35,7 @@ npm run prisma:generate && npm run prisma:deploy && npm run prisma:seed
 npm run dev                   # http://localhost:4000, API reference at /docs
 ```
 
-Container images will be published to `ghcr.io/quarkinocom/quarkino-core`; until the first release on GitHub, build the image from the `Dockerfile`. The full setup is under [Getting started](#getting-started).
+Container images are published to `ghcr.io/quarkinocom/quarkino-core` (mirrored on Docker Hub), signed, from the first release, `1.0.0-rc.1`; until it is out, build the image from the `Dockerfile`. The full setup is under [Getting started](#getting-started).
 
 ## Built with Quarkino?
 

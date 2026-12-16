@@ -156,7 +156,7 @@ hands the core such a key (a value filter's refusal, a guard's reason, the key g
 travels through (`src/modules/error-key-seams.ts`), and it joins the module's own list (#1419).
 
 A key has a message in every locale, belongs to its unit's namespace, and is never a sentence. The
-`error.` namespace is reserved for the keys of throws that named none. From 2.0.0 a key is
+`error.` namespace is reserved for the keys of throws that named none. From 1.0.0 a key is
 contract: `docs/api-versioning.md`, "An error key is contract".
 
 Enforced by `scripts/gen-error-keys.ts` over `src/`, by `test/unit/error-keys.test.ts` over the

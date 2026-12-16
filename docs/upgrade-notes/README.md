@@ -50,6 +50,10 @@ reads, with git, the notes **added** between the previous release and this one. 
 the release notes under **Upgrade notes**, `Action required` first. So:
 
 - a note is released once, with the first release that contains it;
+- the very first release carries none, and says why: nothing upgrades to it. The notes in this
+  folder when the public line began (`1.0.0-rc.1`) were written on the private pre-release line
+  that reached `2.0.0-rc.6`; they stay, as the record of those changes, and the second release
+  lists only the notes added after the first;
 - editing a released note does not release it again;
 - a note is never moved, renamed or deleted to "mark it done": nothing needs marking. The one
   exception is the archive below, made once per major;
@@ -59,7 +63,8 @@ the release notes under **Upgrade notes**, `Action required` first. So:
 ## The archive
 
 `released/<version>/` holds the notes a major's first release carried, moved there once that
-release is out: [`released/1.0.0/`](released/1.0.0/) is what 1.0.0 was made of. A file in a
+release is out: [`released/1.0.0/`](released/1.0.0/) is what the private line's 1.0.0 was made of, not the public
+1.0.0. A file in a
 sub-folder is not a note to the release job or to `release:hygiene`, and a move is not an addition,
 so an archived note is never released again. This folder then holds only the notes of the releases
 since.

@@ -62,8 +62,8 @@ shape):
 
 `core` is the release you built on: every project command compares with it, so no command needs
 the tag typed, and one that finds `core` missing from the branch's history refuses and says to move
-it. `v2.0.0` stands for the release you build on: until 2.0.0 is cut, write the newest tag
-(`git tag --list 'v*'`), a `v2.0.0-rc.N`. `modules` is what your instance runs, the core's and yours, checked as the boot checks
+it. `v2.0.0` stands for the release you build on: until 1.0.0 is cut, write the newest tag
+(`git tag --list 'v*'`), a candidate (`-rc.N`). `modules` is what your instance runs, the core's and yours, checked as the boot checks
 `QUARKINO_MODULES`; leave it out to mean what an unset `QUARKINO_MODULES` means. `name` is a lower-case slug, the build
 metadata of your version. `dependencies` is the packages your own code ships, empty until you need one.
 

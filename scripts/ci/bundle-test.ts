@@ -1,6 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -28,7 +36,10 @@ import { pathToFileURL } from "node:url";
  *
  * The previous release is `scripts/ci/previous-release.ts`'s answer, named in
  * the log and in the JUnit report (`bundle-test-report.xml`, the pipeline's
- * test summary). Each job is its own Compose project, `COMPOSE_PROJECT_NAME`,
+ * test summary). When it answers that there is none (the first release, on
+ * GitHub, where no commit stands in), `upgrade` and `rollback` are skipped:
+ * they say so in the log, as a skipped case in the report, and in the GitHub
+ * job summary, and pass. A release that exists and cannot be pulled fails. Each job is its own Compose project, `COMPOSE_PROJECT_NAME`,
  * with nothing published on the shared host (`docker-compose.ci.yml`).
  *
  * Every line the job prints goes through here: the passwords and secrets it
@@ -69,6 +80,7 @@ interface Case {
   ok: boolean;
   detail: string;
   seconds: number;
+  skipped?: boolean;
 }
 const cases: Case[] = [];
 const secrets = new Set<string>();
@@ -95,6 +107,14 @@ function record(name: string, ok: boolean, detail: string, started: number): voi
   const clean = redact(detail);
   cases.push({ name, ok, detail: clean, seconds: (Date.now() - started) / 1000 });
   say(`${ok ? "✓" : "✖"} ${name}${clean ? ` — ${clean}` : ""}`);
+}
+
+/** A check that does not apply to this run: passed, and reported as skipped, never silently. */
+function skip(name: string, why: string): void {
+  cases.push({ name, ok: true, detail: why, seconds: 0, skipped: true });
+  say(`- ${name}: SKIPPED. ${why}`);
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) appendFileSync(summary, `**${name}: skipped.** ${why}\n`);
 }
 
 /** A step that must pass for the rest to mean anything: recorded, and the run stops on failure. */
@@ -188,7 +208,8 @@ function currentImage(): string {
   return tag;
 }
 
-function previousImage(): string {
+/** The previous release's image, or null when there is none to start from (it says why). */
+function previousImage(): string | null {
   const given = process.env.BUNDLE_TEST_PREVIOUS_IMAGE;
   if (given && held(given)) {
     step("the previous release", () => `given: ${given}`);
@@ -207,7 +228,12 @@ function previousImage(): string {
   );
   const previous = JSON.parse(answer.stdout) as
     | { kind: "release"; tag: string; commit: string; image: string }
-    | { kind: "stand-in"; commit: string; why: string };
+    | { kind: "stand-in"; commit: string; why: string }
+    | { kind: "none"; why: string };
+  if (previous.kind === "none") {
+    skip("the previous release", `there is none to upgrade from: ${previous.why}`);
+    return null;
+  }
   if (previous.kind === "release") {
     step(`the previous release: ${previous.tag}`, () => {
       ok(run("docker", ["pull", "--quiet", previous.image]), `docker pull ${previous.image}`);
@@ -581,8 +607,9 @@ function installPrevious(current: string, previous: string): { password: string 
 }
 
 function upgradeJob(): void {
-  const current = currentImage();
   const previous = previousImage();
+  if (previous === null) return skip("upgrade", "the first release has nothing to upgrade from");
+  const current = currentImage();
   smokeImage = current;
   searchingLogsAfter(current, () => {
     const { password } = installPrevious(current, previous);
@@ -597,8 +624,10 @@ function upgradeJob(): void {
 }
 
 function rollbackJob(): void {
-  const current = currentImage();
   const previous = previousImage();
+  if (previous === null)
+    return skip("rollback", "the first release has no older release to roll back to");
+  const current = currentImage();
   smokeImage = current;
   searchingLogsAfter(previous, () => {
     const { password } = installPrevious(current, previous);
@@ -647,19 +676,22 @@ const escape = (text: string) =>
 
 function junit(suite: string, seconds: number): string {
   const failures = cases.filter((test) => !test.ok).length;
+  const skipped = cases.filter((test) => test.skipped).length;
   const body = cases
     .map((test) => {
-      const inner = test.ok
-        ? test.detail
-          ? `<system-out>${escape(test.detail)}</system-out>`
-          : ""
-        : `<failure message="${escape(test.detail.slice(0, 500))}">${escape(test.detail)}</failure>`;
+      const inner = test.skipped
+        ? `<skipped message="${escape(test.detail.slice(0, 500))}"/>`
+        : test.ok
+          ? test.detail
+            ? `<system-out>${escape(test.detail)}</system-out>`
+            : ""
+          : `<failure message="${escape(test.detail.slice(0, 500))}">${escape(test.detail)}</failure>`;
       return `    <testcase classname="${escape(suite)}" name="${escape(test.name)}" time="${test.seconds.toFixed(1)}">${inner}</testcase>`;
     })
     .join("\n");
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites>\n` +
-    `  <testsuite name="${escape(suite)}" tests="${cases.length}" failures="${failures}" time="${seconds.toFixed(1)}">\n` +
+    `  <testsuite name="${escape(suite)}" tests="${cases.length}" failures="${failures}" skipped="${skipped}" time="${seconds.toFixed(1)}">\n` +
     `${body}\n  </testsuite>\n</testsuites>\n`
   );
 }
@@ -848,7 +880,8 @@ function imagesJob(): void {
   sweepStaleStacks();
   sweepStaleImages();
   const current = currentImage();
-  const previous = previousImage();
+  // Never null here: GitLab's pipeline lets a commit stand in (D74.6).
+  const previous = previousImage() ?? "";
   writeFileSync(
     IMAGES_ENV,
     `BUNDLE_TEST_CURRENT_IMAGE=${current}\nBUNDLE_TEST_PREVIOUS_IMAGE=${previous}\n`,

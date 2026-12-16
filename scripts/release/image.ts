@@ -99,6 +99,23 @@ export function releaseTags(version: Version, released: readonly Version[]): str
   return tags;
 }
 
+/**
+ * `releaseTags` from tag names, as the GitHub release workflow asks for them
+ * (`image.ts release-tags <version>`): `version` and the `v*` git tags, every
+ * other tag left out. The release's own tag may already be among them: it is
+ * created just before the image is pushed.
+ */
+export function releaseTagsFor(version: string, gitTags: readonly string[]): string[] {
+  const parsed = parseVersion(version);
+  if (!parsed || parsed.build !== undefined || version.startsWith("v")) {
+    throw new Error(`${version} is not a release version (X.Y.Z or X.Y.Z-rc.N)`);
+  }
+  const released = gitTags
+    .map((tag) => (/^v\d+\.\d+\.\d+(?:-rc\.\d+)?$/.test(tag) ? parseVersion(tag) : null))
+    .filter((other): other is Version => other !== null);
+  return releaseTags(parsed, released);
+}
+
 export type Plan =
   | { kind: "edge"; version: string }
   | { kind: "release"; version: string; gitTag: string; rolling: string[] };
@@ -758,6 +775,13 @@ const realIo: Io = {
 
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
+  if (command === "release-tags") {
+    // GitHub: the tags to push for a version, one per line, read from the
+    // checkout's `v*` tags. Needs no registry and no CI variable.
+    const tags = check(realIo, "git", ["tag", "--list", "v*"], true).split("\n");
+    console.log(releaseTagsFor(args[0] ?? "", tags).join("\n"));
+    return;
+  }
   const env = envFrom(args, process.env);
   if (command === "publish") {
     await publish(env, realIo);
@@ -769,7 +793,7 @@ async function main(): Promise<void> {
     console.log(ref);
   } else {
     throw new Error(
-      "usage: image.ts publish | deploy-target [--image …] [--released a,b] [--no-record]",
+      "usage: image.ts publish | deploy-target [--image …] [--released a,b] [--no-record] | release-tags <version>",
     );
   }
 }

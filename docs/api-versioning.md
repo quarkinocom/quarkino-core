@@ -101,14 +101,18 @@ From 1.0.0:
 
 ### What `info.version` says
 
-The document's `info.version` is the **contract's** version, `2.0.0`: the major line it promises.
+The document's `info.version` is the **contract's** version, `1.0.0`: the major line it promises.
 It is not the build's version and does not move with a minor or a patch, so the `openapi.json` a
-`2.4.2` release publishes still says `2.0.0`. It said `1.0.0` through the 1.x releases and became
-`2.0.0` with the 2.0.0 release, the first that broke stable operations (`API_CONTRACT_VERSION` in
-`src/plugins/swagger.plugin.ts`). The running build's version is `GET /admin/system/info`'s to report, and a
+`1.4.2` release publishes still says `1.0.0`. It becomes `2.0.0` with the first release that breaks
+stable operations (`API_CONTRACT_VERSION` in `src/plugins/swagger.plugin.ts`).
+
+The public line starts at `1.0.0`: its first release is `1.0.0-rc.1`, and the stable `1.0.0`
+follows the candidates. Before the project moved to GitHub, a private pre-release line reached
+`2.0.0-rc.6`; no instance outside it runs that line, and its numbers are history (the
+`since: "2.0.0"` of some extension points, the milestone records). Nothing upgrades from it. The running build's version is `GET /admin/system/info`'s to report, and a
 release's own number is the tag its asset hangs from (#1353).
 
-### An error key is contract, from 2.0.0
+### An error key is contract, from 1.0.0
 
 Every error response carries `error.key` beside `error.code` (M80 T80.6): `code` says what kind of
 refusal it is (`CONFLICT`), `key` says which one (`wallet.insufficient_funds`), and the key is the
@@ -123,7 +127,7 @@ That page is the core's list. A module that is not part of the core (a project's
 lists both: the core's keys and those of each such module it runs. The document a core release
 publishes is the core's, and is not changed by a project's keys.
 
-From the first release that lists them, 2.0.0:
+From the first release of the public line, 1.0.0 (and its candidates):
 
 - **A key that is removed or renamed is a breaking change** (`error-key-removed`). A client that
   shows its own wording switches on the key, and a renamed key no longer matches. Keep the old key
@@ -201,7 +205,7 @@ identifier.
 | A **request** bound tightens (see below)                   | yes       |
 | A **request** field stops admitting `null`                 | yes       |
 | A **response** bound loosens (see below)                   | yes       |
-| An **error key** is removed or renamed (from 2.0.0)        | yes       |
+| An **error key** is removed or renamed (from 1.0.0)        | yes       |
 | A **response** field may now be `null`                     | yes       |
 | A **response** field is no longer required                 | yes       |
 | An `operationId` is renamed or removed (see below)         | yes       |

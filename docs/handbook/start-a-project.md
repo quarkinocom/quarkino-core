@@ -13,7 +13,7 @@ Tick the boxes in a copy of this page, in the project's own issue tracker.
       `projects/project.json`, the folder `src/projects/<name>/`, and the build part of every image
       version (`2.0.0+myproject.17`). It never changes.
 - [ ] **The core release it starts on.** The newest release tag of the core (`git tag --list 'v*'`
-      after the clone). Until 2.0.0 is cut, that is the newest `v2.0.0-rc.N`: a release candidate is
+      after the clone). Until 1.0.0 is cut, that is the newest candidate tag (`git tag --list 'v*-rc.*'`): a release candidate is
       fine for building; production runs on a final release. `<core tag>` below is this tag.
 - [ ] **Rebase or merge, when a core release is taken.** A rebase keeps the history readable and is
       what the guide teaches, but it rewrites the default branch, so that branch must allow a force

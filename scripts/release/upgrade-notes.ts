@@ -158,6 +158,35 @@ interface NotesContext {
   nextRelease: { gitHead: string };
 }
 
+/** The oldest commit before `to` that carries a `v*` tag: where the first release was cut. */
+export function firstTaggedCommit(cwd: string, to: string): string | undefined {
+  const out = git(cwd, [
+    "log",
+    "--reverse",
+    "--simplify-by-decoration",
+    "--decorate-refs=refs/tags/v*",
+    "--format=%H %D",
+    to,
+  ]);
+  for (const line of out.split("\n")) {
+    const [hash, ...refs] = line.split(" ");
+    if (hash && refs.join(" ").includes("tag: v")) return hash;
+  }
+  return undefined;
+}
+
+/**
+ * The first release's section, in place of its notes. With no earlier release
+ * there is no instance to upgrade, and every note in the folder would be
+ * listed: on the public line that began at 1.0.0-rc.1, 43 notes written for a
+ * private pre-release line no public instance ever ran. The notes stay in the
+ * folder, and every later release lists the ones added since the release
+ * before it.
+ */
+export const FIRST_RELEASE_NOTE =
+  "### Upgrade notes\n\nThe first release: there is no earlier release to upgrade from, so it " +
+  "carries no upgrade notes. Install it as `docs/install.md` says.\n";
+
 /**
  * semantic-release's `generateNotes` step. Its output is appended to the
  * conventional-commits notes. A malformed note fails the release rather than
@@ -165,7 +194,14 @@ interface NotesContext {
  * request, so this is the second line.
  */
 export function generateNotes(_config: unknown, context: NotesContext): string {
-  return renderNotes(
-    readAddedNotes(context.cwd, context.lastRelease.gitHead, context.nextRelease.gitHead),
-  );
+  let from = context.lastRelease.gitHead;
+  if (from === undefined) {
+    // No last release on this branch. On `stable`, before its first release,
+    // that is semantic-release ignoring the candidates: the stable 1.0.0
+    // carries every note added since the first of them. With no tag at all,
+    // this is the very first release.
+    from = firstTaggedCommit(context.cwd, context.nextRelease.gitHead);
+    if (from === undefined) return FIRST_RELEASE_NOTE;
+  }
+  return renderNotes(readAddedNotes(context.cwd, from, context.nextRelease.gitHead));
 }

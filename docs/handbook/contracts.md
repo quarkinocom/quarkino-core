@@ -152,9 +152,9 @@ as in the core's document, not your build's.
 
 They are a list of your module's own, written by `npm run gen:error-keys` beside its `module.ts` and
 held current by `npm run gen:error-keys:check` (guide, step 7). Your instance's document publishes
-them with the core's, in `x-error-keys`. From 2.0.0 a key is contract: removing or renaming one is
+them with the core's, in `x-error-keys`. From 1.0.0 a key is contract: removing or renaming one is
 breaking, and adding one is not
-([api-versioning](../api-versioning.md#an-error-key-is-contract-from-200)). That holds for your keys
+([api-versioning](../api-versioning.md#an-error-key-is-contract-from-100)). That holds for your keys
 in your document as for the core's.
 
 ### The typed client

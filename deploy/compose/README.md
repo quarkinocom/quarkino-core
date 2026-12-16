@@ -3,7 +3,7 @@
 This directory runs one instance: the API, the worker, Postgres 17 and Redis 7, plus the commands
 that install, upgrade and back it up. You need a host with Docker Engine 28 or newer and the Compose
 plugin. Nothing else is installed on the host, and nothing is built there: the image comes from the
-registry.
+registry, `ghcr.io/quarkinocom/quarkino-core` (mirrored on Docker Hub as `quarkino/quarkino-core`).
 
 Copy this directory to the host, `cd` into it, and run every command below from there.
 

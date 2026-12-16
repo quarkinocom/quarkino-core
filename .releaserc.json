@@ -1,6 +1,10 @@
 {
-  "$comment": "M74 T74.2, D-005 §2: the version and the notes from Conventional Commits, run by the manual `release` job. No npm publish and no git write-back: the tag is the version. T74.3: the upgrade notes added since the previous release are appended to the notes. M75 T75.1: each release carries its OpenAPI document and recipe schema as generic-package assets, which is what `spec:diff --against-release` reads. M75 T75.3: no comment on the issues a release resolves and no issue for a release that fails (the plugin's defaults): rc.1 wrote on 140 issues before GitLab answered 429 and failed the job after the release was already out. The release page and the job say both. #1224: `scripts/release/sbom.mjs` writes `sbom.cdx.json` (`npm run sbom`) in `prepare`, before the tag, and the GitLab plugin attaches it.",
-  "branches": [{ "name": "+([0-9]).+([0-9]).x" }, "main", { "name": "next", "prerelease": "rc" }],
+  "$comment": "D-005 §2: the version and the notes from Conventional Commits, cut by the GitHub workflow `.github/workflows/release.yml` (docs/releasing.md). No npm publish and no git write-back: the tag is the version. Branches: `main` releases candidates (`X.Y.Z-rc.N`); the public line starts at 1.0.0-rc.1. `channel: false` keeps every tag on the default channel, so a tag without semantic-release's git note still counts as the last release. semantic-release requires at least one release branch that exists on the remote: `stable` is it, created once at the first commit; it cuts the first stable 1.0.0 when the maintainer moves it to a tested `main` (the stable guard holds that back until RELEASE_STABLE_ENABLED=true). `N.N.x` are maintenance branches. T74.3: the upgrade notes added since the previous release are appended to the notes (none for the first release). Every release carries `openapi.json` (what `spec:diff --against-release` reads), `recipe.schema.json` and `sbom.cdx.json` (#1224, written by `scripts/release/sbom.mjs` in `prepare`, before the tag). M75 T75.3: no comment on the issues and pull requests a release resolves, no issue for a release that fails, no `released` label (the `…Condition` keys: `successComment: false` and `failComment: false` still work and the plugin logs them as deprecated): the plugin's defaults once wrote on 140 issues and failed a release that was already out.",
+  "branches": [
+    { "name": "+([0-9]).+([0-9]).x" },
+    { "name": "stable" },
+    { "name": "main", "prerelease": "rc", "channel": false }
+  ],
   "tagFormat": "v${version}",
   "plugins": [
     ["@semantic-release/commit-analyzer", { "preset": "conventionalcommits" }],
@@ -8,26 +12,23 @@
     "./scripts/release/upgrade-notes.mjs",
     "./scripts/release/sbom.mjs",
     [
-      "@semantic-release/gitlab",
+      "@semantic-release/github",
       {
         "successCommentCondition": false,
         "failCommentCondition": false,
+        "releasedLabels": false,
         "assets": [
           {
             "path": "docs/endpoints/openapi.json",
-            "label": "openapi.json",
-            "target": "generic_package"
+            "name": "openapi.json",
+            "label": "openapi.json"
           },
           {
             "path": "src/recipes/recipe.schema.json",
-            "label": "recipe.schema.json",
-            "target": "generic_package"
+            "name": "recipe.schema.json",
+            "label": "recipe.schema.json"
           },
-          {
-            "path": "sbom.cdx.json",
-            "label": "sbom.cdx.json",
-            "target": "generic_package"
-          }
+          { "path": "sbom.cdx.json", "name": "sbom.cdx.json", "label": "sbom.cdx.json" }
         ]
       }
     ]

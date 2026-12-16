@@ -33,6 +33,32 @@ describe("the stable-release guard", () => {
     expect(stableGuard(input({ branch: "1.1.x" }))).toBeNull();
   });
 
+  describe("given the next version (the GitHub release workflow)", () => {
+    it("always lets a release candidate through, on any branch", () => {
+      expect(stableGuard(input({ nextVersion: "1.0.0-rc.1" }))).toBeNull();
+      expect(stableGuard(input({ branch: "stable", nextVersion: "1.0.0-rc.7" }))).toBeNull();
+    });
+
+    it("holds back a first stable version on every branch, not only the default one", () => {
+      expect(stableGuard(input({ nextVersion: "1.0.0" }))).toMatch(/RELEASE_STABLE_ENABLED=true/);
+      expect(stableGuard(input({ branch: "stable", nextVersion: "1.0.0" }))).toMatch(
+        /refusing to cut 1\.0\.0 from stable/,
+      );
+      expect(
+        stableGuard(input({ branch: "stable", nextVersion: "1.0.0", stableExists: true })),
+      ).toBeNull();
+      expect(
+        stableGuard(
+          input({
+            branch: "stable",
+            nextVersion: "1.0.0",
+            env: { RELEASE_STABLE_ENABLED: "true" },
+          }),
+        ),
+      ).toBeNull();
+    });
+  });
+
   describe("as the job runs it", () => {
     const root = mkdtempSync(join(REPO, "test/tmp/stable-guard-"));
     afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -42,7 +68,9 @@ describe("the stable-release guard", () => {
       });
     const run = (env: Record<string, string>) => {
       try {
-        execFileSync("npx", ["--no", "tsx", join(REPO, "scripts/release/stable-guard.ts")], {
+        const args = ["--no", "tsx", join(REPO, "scripts/release/stable-guard.ts")];
+        if (env.NEXT) args.push(env.NEXT);
+        execFileSync("npx", args, {
           cwd: root,
           env: { PATH: process.env.PATH!, HOME: process.env.HOME!, ...env },
           stdio: "pipe",
@@ -60,6 +88,14 @@ describe("the stable-release guard", () => {
       expect(run(ci)).toBe(1);
       git("tag", "v1.0.0");
       expect(run(ci)).toBe(0);
+    }, 60_000);
+
+    it("reads GitHub's branch and the version it is given", () => {
+      const github = { GITHUB_REF_NAME: "main", DEFAULT_BRANCH: "main" };
+      git("tag", "-d", "v1.0.0");
+      expect(run(github)).toBe(1);
+      expect(run({ ...github, NEXT: "1.0.0-rc.1" })).toBe(0);
+      expect(run({ ...github, NEXT: "1.0.0" })).toBe(1);
     }, 60_000);
   });
 });

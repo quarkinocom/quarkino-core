@@ -5,8 +5,13 @@ import { pathToFileURL } from "node:url";
  * The release an upgrade test starts from (M74 T74.10, D74.6).
  *
  * - The newest `v*` tag on an earlier commit, when an instance at it can
- *   upgrade to this commit: its image, `$CI_REGISTRY_IMAGE:X.Y.Z`, is the
- *   previous release.
+ *   upgrade to this commit: its image, `<repository>:X.Y.Z`, is the previous
+ *   release. The repository is `$RELEASE_IMAGE_REPO` (GitHub Actions:
+ *   `ghcr.io/<owner>/<name>`), or GitLab's `$CI_REGISTRY_IMAGE`.
+ * - Otherwise, with `PREVIOUS_RELEASE_STAND_IN=false` (the GitHub release
+ *   workflow), **none**: there is no earlier release, and the upgrade and
+ *   rollback tests have nothing to start from. The public line's first
+ *   release, `1.0.0-rc.1`, is such a release: no instance runs anything older.
  * - Otherwise a **stand-in**, built in the job from a commit: the oldest one
  *   an instance could upgrade from. It must carry the compose bundle
  *   (`deploy/compose/docker-compose.yml`, T74.9), which the jobs run as it is,
@@ -28,7 +33,17 @@ const RELEASE_TAG = /^v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$/;
 
 export type PreviousRelease =
   | { kind: "release"; tag: string; commit: string; image: string }
-  | { kind: "stand-in"; commit: string; why: string };
+  | { kind: "stand-in"; commit: string; why: string }
+  | { kind: "none"; why: string };
+
+export interface PreviousOptions {
+  /**
+   * Whether a commit stands in when there is no release to start from (D74.6,
+   * the GitLab pipeline's answer before its first release). When false, the
+   * answer is `none`.
+   */
+  standIn?: boolean;
+}
 
 export type Git = (args: readonly string[]) => string;
 
@@ -61,7 +76,11 @@ export function newestRelease(tags: readonly string[]): string | null {
 
 const lines = (text: string) => text.split("\n").filter((line) => line !== "");
 
-export function previousRelease(run: Git, registryImage: string | undefined): PreviousRelease {
+export function previousRelease(
+  run: Git,
+  registryImage: string | undefined,
+  { standIn = true }: PreviousOptions = {},
+): PreviousRelease {
   const isAncestor = (older: string, newer: string) => {
     try {
       run(["merge-base", "--is-ancestor", older, newer]);
@@ -96,9 +115,20 @@ export function previousRelease(run: Git, registryImage: string | undefined): Pr
     const commit = run(["rev-list", "-n", "1", tag]);
     if (!squash || isAncestor(squash, commit)) {
       if (!registryImage)
-        throw new Error(`${tag} is the previous release, and CI_REGISTRY_IMAGE is not set`);
+        throw new Error(
+          `${tag} is the previous release, and neither RELEASE_IMAGE_REPO nor CI_REGISTRY_IMAGE is set`,
+        );
       return { kind: "release", tag, commit, image: `${registryImage}:${tag.slice(1)}` };
     }
+  }
+
+  if (!standIn) {
+    return {
+      kind: "none",
+      why: tag
+        ? `${tag} is from before the last squash, which no upgrade crosses, and no commit stands in`
+        : "there is no v* tag yet: this is the first release, and nothing upgrades to it",
+    };
   }
 
   const bundle = lines(
@@ -129,6 +159,10 @@ export function previousRelease(run: Git, registryImage: string | undefined): Pr
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const previous = previousRelease(git(process.cwd()), process.env.CI_REGISTRY_IMAGE);
+  const previous = previousRelease(
+    git(process.cwd()),
+    process.env.RELEASE_IMAGE_REPO || process.env.CI_REGISTRY_IMAGE,
+    { standIn: process.env.PREVIOUS_RELEASE_STAND_IN !== "false" },
+  );
   console.log(JSON.stringify(previous));
 }

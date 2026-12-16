@@ -16,11 +16,10 @@ import {
  * `.releaserc.json` run by semantic-release itself over fixture histories
  * (M74 T74.2 AC1–AC4, AC6, AC7, AC9; T74.3 AC5, AC7): a temporary repository
  * with a local bare remote, so the analyzer reads real tags and commits and
- * nothing reaches GitLab. It stands in for a merge-request dry run, which
- * cannot work: there semantic-release returns early, and the protected token
- * is absent.
+ * nothing reaches GitHub. It stands in for a pull-request dry run, which
+ * cannot work: there semantic-release returns early, and the token is absent.
  *
- * The GitLab plugin is left out of the run (it would call GitLab); its entry
+ * The GitHub plugin is left out of the run (it would call GitHub); its entry
  * is checked by loading the configuration. A local plugin's path is resolved
  * against this repository, as the release job's working directory would.
  */
@@ -34,15 +33,22 @@ const CONFIG = JSON.parse(readFileSync(join(REPO, ".releaserc.json"), "utf8")) a
 const pluginName = (plugin: (typeof CONFIG.plugins)[number]) =>
   Array.isArray(plugin) ? plugin[0] : plugin;
 const OFFLINE = CONFIG.plugins
-  .filter((plugin) => pluginName(plugin) !== "@semantic-release/gitlab")
+  .filter((plugin) => pluginName(plugin) !== "@semantic-release/github")
   .map((plugin) =>
     typeof plugin === "string" && plugin.startsWith("./") ? resolve(REPO, plugin) : plugin,
   );
 
 afterAll(removeGitFixtures);
 
-/** What the configured analyzer and notes generators would release from `branch`. */
+/**
+ * What the configured analyzer and notes generators would release from `branch`.
+ * semantic-release refuses a configuration whose release branch is not on the
+ * remote, so `stable` is pushed at `main`'s head when the fixture has none.
+ */
 async function next(repo: GitFixture, branch: string) {
+  if (repo.git("ls-remote", "--heads", "origin", "stable").trim() === "") {
+    repo.git("push", "-q", "origin", "main:refs/heads/stable");
+  }
   repo.git("checkout", "-q", branch);
   const sink = new Writable({
     write: (_chunk, _encoding, done) => done(),
@@ -75,13 +81,13 @@ const note = (kind: string, action: string, body: string) =>
   `---\nkind: ${kind}\naction: ${action}\n---\n\n${body}\n`;
 
 describe(".releaserc.json", () => {
-  it("uses the conventionalcommits preset in both plugins, then the upgrade notes, the SBOM, then a GitLab release (AC7)", () => {
+  it("uses the conventionalcommits preset in both plugins, then the upgrade notes, the SBOM, then a GitHub release (AC7)", () => {
     expect(CONFIG.plugins.map(pluginName)).toEqual([
       "@semantic-release/commit-analyzer",
       "@semantic-release/release-notes-generator",
       "./scripts/release/upgrade-notes.mjs",
       "./scripts/release/sbom.mjs",
-      "@semantic-release/gitlab",
+      "@semantic-release/github",
     ]);
     for (const plugin of CONFIG.plugins.slice(0, 2)) {
       expect((plugin as [string, { preset: string }])[1].preset).toBe("conventionalcommits");
@@ -89,38 +95,38 @@ describe(".releaserc.json", () => {
     expect(CONFIG.tagFormat).toBe("v${version}");
   });
 
-  it("names a GitLab plugin that loads, with the steps that tag and publish", async () => {
+  it("names a GitHub plugin that loads, with the steps that tag and publish", async () => {
     // @ts-expect-error -- the plugin ships no type declarations.
-    const gitlab = (await import("@semantic-release/gitlab")) as Record<string, unknown>;
-    expect(typeof gitlab.verifyConditions).toBe("function");
-    expect(typeof gitlab.publish).toBe("function");
+    const github = (await import("@semantic-release/github")) as Record<string, unknown>;
+    expect(typeof github.verifyConditions).toBe("function");
+    expect(typeof github.publish).toBe("function");
   });
 
-  it("attaches the spec and the recipe schema to every release, where a job token can read them (M75 T75.1)", () => {
-    const gitlab = CONFIG.plugins.find(
-      (plugin) => pluginName(plugin) === "@semantic-release/gitlab",
-    ) as [string, { assets: { path: string; label: string; target: string }[] }];
-    expect(gitlab[1].assets).toEqual([
-      { path: "docs/endpoints/openapi.json", label: SPEC_ASSET, target: "generic_package" },
+  it("attaches the spec, the recipe schema and the SBOM to every release, by name (M75 T75.1)", () => {
+    const github = CONFIG.plugins.find(
+      (plugin) => pluginName(plugin) === "@semantic-release/github",
+    ) as [string, { assets: { path: string; name: string; label: string }[] }];
+    expect(github[1].assets).toEqual([
+      { path: "docs/endpoints/openapi.json", name: SPEC_ASSET, label: SPEC_ASSET },
       {
         path: "src/recipes/recipe.schema.json",
+        name: "recipe.schema.json",
         label: "recipe.schema.json",
-        target: "generic_package",
       },
-      { path: SBOM_FILE, label: SBOM_FILE, target: "generic_package" },
+      { path: SBOM_FILE, name: SBOM_FILE, label: SBOM_FILE },
     ]);
     // Committed, all but the SBOM, which the release writes (#1224, below).
-    for (const asset of gitlab[1].assets.filter((asset) => asset.path !== SBOM_FILE)) {
+    for (const asset of github[1].assets.filter((asset) => asset.path !== SBOM_FILE)) {
       expect(existsSync(join(REPO, asset.path)), asset.path).toBe(true);
     }
   });
 
   it("writes the SBOM it attaches in a step that runs before the tag, and before the upload (#1224)", async () => {
     // semantic-release runs `prepare` once the version is known, then tags,
-    // then `publish`, where the GitLab plugin uploads the assets.
+    // then `publish`, where the GitHub plugin uploads the assets.
     const names = CONFIG.plugins.map(pluginName);
     expect(names.indexOf("./scripts/release/sbom.mjs")).toBeLessThan(
-      names.indexOf("@semantic-release/gitlab"),
+      names.indexOf("@semantic-release/github"),
     );
     const step = (await import(resolve(REPO, "scripts/release/sbom.mjs"))) as Record<
       string,
@@ -129,36 +135,90 @@ describe(".releaserc.json", () => {
     expect(Object.keys(step)).toEqual(["prepare"]);
   });
 
-  it("writes on no issue: not for a release that resolves it, not for one that fails (M75 T75.3)", () => {
-    // The plugin's defaults comment on every issue and merge request a release
-    // names. rc.1 named the whole history: 140 comments, then GitLab's 429
+  it("writes on no issue and labels none: not for a release that resolves it, not for one that fails (M75 T75.3)", () => {
+    // The plugin's defaults comment on every issue and pull request a release
+    // names. A private rc named the whole history: 140 comments, then a 429
     // failed a job whose release was already published.
-    const gitlab = CONFIG.plugins.find(
-      (plugin) => pluginName(plugin) === "@semantic-release/gitlab",
+    const github = CONFIG.plugins.find(
+      (plugin) => pluginName(plugin) === "@semantic-release/github",
     ) as [string, Record<string, unknown>];
-    // The `…Condition` keys: `successComment: false` and `failTitle: false`
+    // The `…Condition` keys: `successComment: false` and `failComment: false`
     // still work, and the plugin calls them deprecated in the job's log.
-    expect(gitlab[1]).toMatchObject({
+    expect(github[1]).toMatchObject({
       successCommentCondition: false,
       failCommentCondition: false,
+      releasedLabels: false,
     });
     for (const old of ["successComment", "failComment", "failTitle"]) {
-      expect(gitlab[1], old).not.toHaveProperty(old);
+      expect(github[1], old).not.toHaveProperty(old);
     }
   });
 
-  it("declares main, next as rc, and the N.N.x maintenance branches (AC9)", () => {
+  it("declares the N.N.x maintenance branches, stable, and main as rc on the default channel (AC9)", () => {
     expect(CONFIG.branches).toEqual([
       { name: "+([0-9]).+([0-9]).x" },
-      "main",
-      { name: "next", prerelease: "rc" },
+      { name: "stable" },
+      { name: "main", prerelease: "rc", channel: false },
     ]);
   });
 });
 
-describe("the next version, over fixture histories (AC6)", () => {
+describe("the public line: candidates on main, from 1.0.0-rc.1", () => {
+  it("starts at 1.0.0-rc.1 with no tag at all, after a feature or a fix", async () => {
+    for (const message of ["feat: everything so far", "fix: everything so far"]) {
+      const repo = gitFixture();
+      repo.commit(message);
+      repo.push();
+      expect((await next(repo, "main"))?.version).toBe("1.0.0-rc.1");
+    }
+  }, 60_000);
+
+  it("is nothing with no tag and no releasable commit: the first release needs a feat or a fix", async () => {
+    const repo = gitFixture();
+    repo.commit("baseline");
+    repo.push();
+    expect(await next(repo, "main")).toBeNull();
+  }, 60_000);
+
+  it("counts a candidate up, whatever the commit, and never leaves the line on its own", async () => {
+    for (const message of ["fix: a fix", "feat: a feature", "feat!: a break"]) {
+      const repo = gitFixture();
+      repo.commit("feat: the first candidate");
+      repo.git("tag", "v1.0.0-rc.1");
+      repo.commit(message);
+      repo.push();
+      expect((await next(repo, "main"))?.version, message).toBe("1.0.0-rc.2");
+    }
+  }, 60_000);
+
+  it("reads a tag made by hand, with no semantic-release note, as the last release (channel false)", async () => {
+    const repo = gitFixture();
+    repo.commit("feat: the first candidate");
+    repo.git("tag", "-a", "v1.0.0-rc.4", "-m", "made by hand");
+    repo.commit("fix: a fix");
+    repo.push();
+    expect((await next(repo, "main"))?.version).toBe("1.0.0-rc.5");
+  }, 60_000);
+
+  it("is an rc of the next version on main once a stable release exists", async () => {
+    const repo = released();
+    repo.commit("feat: a feature on main");
+    repo.push();
+    expect((await next(repo, "main"))?.version).toBe("1.1.0-rc.1");
+  }, 60_000);
+});
+
+/** `next` on `stable`, moved to `main`'s head: how a stable release is cut. */
+async function nextStable(repo: GitFixture) {
+  repo.git("push", "-q", "-f", "origin", "main:refs/heads/stable");
+  repo.git("fetch", "-q", "origin");
+  repo.git("checkout", "-q", "-B", "stable", "origin/stable");
+  return next(repo, "stable");
+}
+
+describe("the next version on stable, over fixture histories (AC6)", () => {
   it("is a patch after only fixes, and the notes list them (AC1)", async () => {
-    const release = await next(released("fix: the first fix", "fix(cart): the second fix"), "main");
+    const release = await nextStable(released("fix: the first fix", "fix(cart): the second fix"));
     expect(release?.version).toBe("1.0.1");
     expect(release?.notes).toContain("the first fix");
     expect(release?.notes).toContain("the second fix");
@@ -166,29 +226,20 @@ describe("the next version, over fixture histories (AC6)", () => {
   }, 60_000);
 
   it("is a minor after a feature, and a major after a breaking change (AC2)", async () => {
-    expect((await next(released("fix: a fix", "feat: a feature"), "main"))?.version).toBe("1.1.0");
+    expect((await nextStable(released("fix: a fix", "feat: a feature")))?.version).toBe("1.1.0");
     expect(
-      (await next(released("fix: a fix\n\nBREAKING CHANGE: the old shape is gone"), "main"))
-        ?.version,
+      (await nextStable(released("fix: a fix\n\nBREAKING CHANGE: the old shape is gone")))?.version,
     ).toBe("2.0.0");
   }, 60_000);
 
   it("is a major after `feat!:` with no footer, which the default preset cannot read (AC7)", async () => {
-    expect((await next(released("feat!: a breaking feature"), "main"))?.version).toBe("2.0.0");
-  }, 60_000);
-
-  it("is an rc on next (AC3)", async () => {
-    const repo = released();
-    repo.git("checkout", "-q", "-b", "next");
-    repo.commit("feat: a feature on next");
-    repo.push();
-    expect((await next(repo, "next"))?.version).toBe("1.1.0-rc.1");
+    expect((await nextStable(released("feat!: a breaking feature")))?.version).toBe("2.0.0");
   }, 60_000);
 
   it("is nothing when no commit is releasable, and says so by returning none (AC4)", async () => {
-    expect(
-      await next(released("docs: a page", "chore: a tidy", "test: a test"), "main"),
-    ).toBeNull();
+    const repo = released("docs: a page", "chore: a tidy", "test: a test");
+    expect(await nextStable(repo)).toBeNull();
+    expect(await next(repo, "main")).toBeNull();
   }, 60_000);
 
   it("is the next 1.1.Z for a fix on 1.1.x after 1.3.0 exists (AC9)", async () => {
@@ -206,18 +257,52 @@ describe("the next version, over fixture histories (AC6)", () => {
     repo.commit("fix: a backported fix");
     repo.git("checkout", "-q", "main");
     repo.push();
+    repo.git("push", "-q", "origin", "main:refs/heads/stable");
     expect((await next(repo, "1.1.x"))?.version).toBe("1.1.1");
   }, 60_000);
 
-  it("would make the first stable release 1.0.0: why the job's guard exists (AC8)", async () => {
+  it("would make the first stable release 1.0.0 after any candidates: why the guard exists (AC8)", async () => {
     const repo = gitFixture();
     repo.commit("feat: everything so far");
+    repo.git("tag", "v1.0.0-rc.3");
+    repo.commit("fix: one more");
     repo.push();
-    expect((await next(repo, "main"))?.version).toBe("1.0.0");
+    expect((await nextStable(repo))?.version).toBe("1.0.0");
   }, 60_000);
 });
 
 describe("the upgrade notes in the release (T74.3)", () => {
+  it("lists none in the first release, which nothing upgrades to, and says why", async () => {
+    const repo = gitFixture();
+    repo.change("feat: everything so far", {
+      "docs/upgrade-notes/widgets-code.md": note("migration", "required", "Adds `widgets.code`."),
+    });
+    repo.push();
+    const notes = (await next(repo, "main"))!.notes ?? "";
+    expect(notes).toContain("### Upgrade notes");
+    expect(notes).toContain("there is no earlier release to upgrade from");
+    expect(notes).not.toContain("widgets-code");
+  }, 60_000);
+
+  it("carries into the stable 1.0.0 every note added since the first candidate, none from before it", async () => {
+    const repo = gitFixture();
+    repo.change("feat: the private line", {
+      "docs/upgrade-notes/private-line.md": note("migration", "none", "Before the public line."),
+    });
+    repo.git("tag", "v1.0.0-rc.1");
+    repo.change("fix: during the candidates", {
+      "docs/upgrade-notes/during-rc.md": note("env", "required", "Set `X` before upgrading."),
+    });
+    repo.git("tag", "v1.0.0-rc.2");
+    repo.commit("fix: one more");
+    repo.push();
+    const release = await nextStable(repo);
+    expect(release?.version).toBe("1.0.0");
+    expect(release?.notes).toContain("`during-rc`");
+    expect(release?.notes).not.toContain("private-line");
+    expect(release?.notes).not.toContain("there is no earlier release");
+  }, 60_000);
+
   it("carries every note added since the previous release, required first (AC5)", async () => {
     const repo = released();
     repo.change("feat: a column", {

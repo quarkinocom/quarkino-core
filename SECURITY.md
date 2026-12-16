@@ -11,7 +11,7 @@ credit you in the advisory unless you prefer otherwise.
 
 ## Supported versions
 
-Until 2.0.0 is released, fixes land on `main` and in the next release candidate. After it, the
+Until 1.0.0 is released, fixes land on `main` and in the next release candidate. After it, the
 latest minor release of the current major is supported; see `docs/support-policy.md`.
 
 ## Known open issues

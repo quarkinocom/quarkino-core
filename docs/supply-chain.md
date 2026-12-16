@@ -8,13 +8,13 @@ was until now the only supply-chain step, and it reads the same tree.
 
 ## The SBOM
 
-| What              | Where                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| The document      | `sbom.cdx.json`, an asset of every GitLab release, beside `openapi.json`              |
-| The format        | CycloneDX 1.6, JSON (`application/vnd.cyclonedx+json`)                                |
-| What it describes | the application, at the release's version, and every package `dependencies` reach     |
-| Made by           | `npm run sbom` (`scripts/sbom/`), in the release job's `prepare` step, before the tag |
-| Checked in review | the `sbom` CI job, on a merge request that changes the dependencies or the generator  |
+| What              | Where                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| The document      | `sbom.cdx.json`, an asset of every GitHub release, beside `openapi.json`               |
+| The format        | CycloneDX 1.6, JSON (`application/vnd.cyclonedx+json`)                                 |
+| What it describes | the application, at the release's version, and every package `dependencies` reach      |
+| Made by           | `npm run sbom` (`scripts/sbom/`), in semantic-release's `prepare` step, before the tag |
+| Checked in review | GitLab's `sbom` job did, on a change to the dependencies; GitHub's CI does not yet     |
 
 ```bash
 npm run sbom                      # sbom.cdx.json at the package's version (0.0.0-development)
@@ -45,14 +45,51 @@ below.
 
 ## The image's signature
 
-On a release tag, after the image is pushed, the `sign_image` job (`scripts/release/sign.ts`)
-signs the image's **digest** with cosign and attaches the release's `sbom.cdx.json` to it as a
-signed CycloneDX attestation. The signature and the attestation are stored in the registry beside
-the image. Until the two variables below exist, the job says the image is not signed and passes;
-once they exist, a signature that cannot be made fails it. With `cosign.pub` committed, the job
-verifies both before it ends.
+A release's image is signed **keyless**, in the `sign` job of `.github/workflows/release.yml`
+([`releasing.md`](releasing.md)): GitHub gives the job an OIDC token, Sigstore's Fulcio exchanges it
+for a certificate valid for ten minutes that names the workflow which asked
+(`https://github.com/quarkinocom/quarkino-core/.github/workflows/release.yml@refs/heads/<branch>`),
+cosign signs the image's **digest** with it, and the signature goes to Sigstore's public
+transparency log, Rekor. There is no key to create, keep or lose. The same job attaches the
+release's `sbom.cdx.json` as a signed CycloneDX attestation, checked first to be of this version,
+and adds GitHub's build provenance (`actions/attest-build-provenance`, SLSA). It signs each copy:
+GHCR's, and Docker Hub's when the release was pushed there (a signature is stored in the
+registry beside the image, so each registry holds its own). It verifies both before it ends.
 
-### For the owner: the key pair, once
+### For anyone: checking a release's image
+
+The digest is on the release page and in the `publish` job's summary; `docker buildx imagetools
+inspect ghcr.io/quarkinocom/quarkino-core:<version>` prints it too. With cosign 2.6 or newer:
+
+```bash
+IMAGE=ghcr.io/quarkinocom/quarkino-core@sha256:<digest>   # or docker.io/quarkino/quarkino-core@…
+
+# Signed by this repository's release workflow, from one of its branches:
+cosign verify "$IMAGE" \
+  --certificate-identity-regexp '^https://github\.com/quarkinocom/quarkino-core/\.github/workflows/release\.yml@refs/heads/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Its SBOM, signed the same way, as the predicate of a CycloneDX attestation:
+cosign verify-attestation "$IMAGE" --type cyclonedx \
+  --certificate-identity-regexp '^https://github\.com/quarkinocom/quarkino-core/\.github/workflows/release\.yml@refs/heads/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r .payload | base64 -d | jq .predicate
+
+# GitHub's build provenance (GHCR only):
+gh attestation verify "oci://$IMAGE" --repo quarkinocom/quarkino-core
+```
+
+The identity is what is checked: a signature made by any other workflow, repository or fork fails
+it. The predicate has the same content as the release's `sbom.cdx.json` asset.
+
+### Before GitHub: the GitLab pipeline's key pair
+
+The GitLab pipeline (`.gitlab-ci.yml`, kept for reference) signed with a key pair instead, in its
+`sign_image` job (`scripts/release/sign.ts`), and a release it signed is checked with `cosign.pub`,
+which stays in the repository for that reason and for the job's own tests. What follows is how that
+pair was made; GitHub releases need none of it.
+
+#### For the owner: the key pair, once
 
 The key is made on your machine and never passes through the repository, a merge request, a
 chat or a CI log. Nobody else creates, sees or stores it.
@@ -92,7 +129,7 @@ chat or a CI log. Nobody else creates, sees or stores it.
    the public key it was signed with, so keep each retired `cosign.pub` (for example as
    `cosign-<year>.pub`) when you replace it.
 
-### For anyone: checking a release's image
+#### Checking an image the GitLab pipeline signed
 
 The digest of a release's image is on its GitLab release page (the "Container image" link). With
 cosign 2.6.5 or newer, and the `cosign.pub` of that release's tag:
@@ -148,7 +185,15 @@ runner, and the runner is short of disk. The package tree is what this repositor
 packages are its publisher's. Recorded as a gap, not settled: the image carries the development
 tree, and a buyer's questionnaire about the image would rightly ask about it.
 
-**A key pair, not keyless signing.** Keyless signing swaps the job's OIDC token for a short-lived
+**On GitHub, keyless.** GitHub's OIDC issuer is one the public Sigstore instance trusts, so the
+reason below for a key pair no longer holds: the release workflow signs keyless, with
+`id-token: write`, and the certificate names the workflow and branch that signed. That reverses
+the next two decisions for GitHub releases: there is no key, and every signature is in the public
+transparency log, which is what makes a keyless signature checkable (the certificate outlives its
+ten minutes only through the log's timestamp). Publishing a release's digest there costs nothing:
+the digest is public on GHCR anyway.
+
+**On GitLab, a key pair, not keyless signing.** Keyless signing swaps the job's OIDC token for a short-lived
 certificate from Sigstore's Fulcio, which issues one only for an OIDC issuer it trusts. The public
 instance trusts GitLab.com, and GitLab documents keyless signing for GitLab.com only; a
 self-managed GitLab needs a self-hosted Sigstore (Fulcio and Rekor) of its own
@@ -158,13 +203,14 @@ repository, as the triage of #1224 proposed. The variables are created by hand b
 `gitlab://` provider writes them unprotected and unmasked (`pkg/cosign/git/gitlab/gitlab.go` at
 v2.6.5).
 
-**Nothing in the public transparency log** (`--tlog-upload=false`). With a key pair, the key is
+**On GitLab, nothing in the public transparency log** (`--tlog-upload=false`). With a key pair, the key is
 the root of trust; the log would add a public timestamp of each signature. It would also make the
 job depend on a service outside this GitLab, from a runner whose internet access has failed
 before (#1306), and publish each release's digest. Left for the owner to reverse: removing the
 flag uploads, and the verifier then drops `--insecure-ignore-tlog=true`.
 
-**cosign 2.6.5, not 3.x.** cosign 3 turns on by default the protobuf bundle format, service URLs
+**cosign 2.6.5, not 3.x** (on GitHub too: `sigstore/cosign-installer` installs 2.6.5, verified
+against its checksum, so both pipelines sign in the same format). cosign 3 turns on by default the protobuf bundle format, service URLs
 fetched from Sigstore's TUF repository, and signatures stored as OCI 1.1 referring artifacts
 ([changelog](https://github.com/sigstore/cosign/blob/main/CHANGELOG.md)). The first needs the
 network the key pair avoids, and the last needs a registry that serves the referrers API, which

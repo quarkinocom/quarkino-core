@@ -16,6 +16,7 @@ import {
   publish,
   pushDecision,
   releaseTags,
+  releaseTagsFor,
   type ImageEnv,
   type Io,
   type RemoteImage,
@@ -91,6 +92,26 @@ describe("releaseTags: which tags a release moves", () => {
       "1",
       "latest",
     ]);
+  });
+});
+
+describe("releaseTagsFor: the GitHub workflow's question, from tag names", () => {
+  it("pushes only its own tag for a candidate, and the rolling ones for a newest stable", () => {
+    expect(releaseTagsFor("1.0.0-rc.1", [])).toEqual(["1.0.0-rc.1"]);
+    expect(releaseTagsFor("1.0.0-rc.2", ["v1.0.0-rc.1", "v1.0.0-rc.2"])).toEqual(["1.0.0-rc.2"]);
+    expect(releaseTagsFor("1.0.0", ["v1.0.0-rc.9", "v1.0.0", "baseline", ""])).toEqual([
+      "1.0.0",
+      "1.0",
+      "1",
+      "latest",
+    ]);
+    expect(releaseTagsFor("1.0.1", ["v1.0.0", "v1.1.0", "v1.0.1"])).toEqual(["1.0.1", "1.0"]);
+  });
+
+  it("refuses what is not a release version", () => {
+    expect(() => releaseTagsFor("v1.0.0", [])).toThrow(/not a release version/);
+    expect(() => releaseTagsFor("1.0.0+trial.1", [])).toThrow(/not a release version/);
+    expect(() => releaseTagsFor("", [])).toThrow(/not a release version/);
   });
 });
 

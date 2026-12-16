@@ -32,29 +32,20 @@ and the `build`. Its image is tagged `2.0.0_trial.7`, because an image tag may n
 version whose metadata is not SemVer's (`2.0.0+trial_7`) is a development build, judged by its
 migration history alone, as `0.0.0-development` is.
 
-Read the release notes first: the GitLab release of every version between yours and the new one.
-A release that needs something from you says so in an upgrade note.
+Read the release notes first: the [GitHub release](https://github.com/quarkinocom/quarkino-core/releases)
+of every version between yours and the new one. A release that needs something from you says so in
+an upgrade note.
 
-## From 1.x to 2.0
+## Release candidates
 
-Straight from any 1.x: there is no stop on the way (`release-policy.json`). The steps are the ones
-below. What is different from a minor:
+The public line starts at `1.0.0`, and its first releases are candidates: `1.0.0-rc.1`, `-rc.2`, and
+so on, until the stable `1.0.0`. A candidate is for trying: it may still change what the one before
+it did, and a client's instance waits for `1.0.0`. Until then one candidate upgrades to the next
+and to `1.0.0` (`release-policy.json`, `minUpgradeFrom: 1.0.0-rc.1`); the stable `1.0.0` raises the
+floor to `1.0.0`, after which a candidate is no longer a version to upgrade from.
 
-1. **Read every upgrade note of 2.0.0**, in its release notes; the ones marked `Action required`
-   come first. They are for an instance that has payment messages in a locales directory, a gateway
-   calling the generic payment webhook, a Stripe webhook endpoint, or custom roles that confirm
-   payments. An instance with none of these has nothing to do beforehand.
-2. **Check the clients.** 2.0 breaks parts of the API that 1.x promised:
-   [`api-versioning.md`](api-versioning.md) lists each with what replaces it. A front end built
-   against 1.x is updated with the instance, not after it.
-3. **Modules.** Payments and the wallet are modules of their own. The shop needs both and takes them
-   with it. An instance that names its modules, without the shop, names them too if it takes
-   payments.
-4. **The media volume** becomes the `node` user's on the first start. With a very large one the
-   first start takes as long as a listing of its files.
-
-A 2.0.0 release candidate upgrades to the next one and to 2.0.0. It is for trying: a candidate may
-still change what the one before it did, and a client's instance waits for 2.0.0.
+A private pre-release line reached `2.0.0-rc.6` before the project moved to GitHub. No instance
+outside it runs that line, and nothing upgrades from it to the public one.
 
 ## 1. The new release
 

@@ -32,13 +32,15 @@ describe("the release policy file", () => {
     expect(Array.isArray(policy.requiredStops)).toBe(true);
   });
 
-  it("starts the release line at 1.0.0: a candidate is no longer a version to upgrade from (M75 T75.5)", () => {
+  it("lets one candidate upgrade to the next until the stable 1.0.0 raises the floor (docs/releasing.md)", () => {
     const policy = readReleasePolicy(RELEASE_POLICY_FILE);
-    expect(policy.minUpgradeFrom).toBe("1.0.0");
-    for (const candidate of ["1.0.0-rc.1", "1.0.0-rc.2"]) {
-      const verdict = judgeUpgrade({ installed: candidate, target: "1.0.1", policy, unknown: [] });
-      expect(verdict.allowed, candidate).toBe(false);
-    }
+    expect(policy.minUpgradeFrom).toBe("1.0.0-rc.1");
+    expect(
+      judgeUpgrade({ installed: "1.0.0-rc.1", target: "1.0.0-rc.2", policy, unknown: [] }).allowed,
+    ).toBe(true);
+    expect(
+      judgeUpgrade({ installed: "1.0.0-rc.5", target: "1.0.0", policy, unknown: [] }).allowed,
+    ).toBe(true);
     expect(judgeUpgrade({ installed: "1.0.0", target: "1.0.1", policy, unknown: [] }).allowed).toBe(
       true,
     );

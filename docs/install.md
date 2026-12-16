@@ -11,8 +11,9 @@ Every command below is run on the host, in the directory that holds the bundle.
 ## What the host needs
 
 - **Linux with Docker Engine 28 or newer and the Compose plugin.** Nothing else is installed on
-  the host, and nothing is built there: the image comes from the registry. If the registry is
-  private, sign in to it once with `docker login <registry>`.
+  the host, and nothing is built there: the image comes from the registry,
+  `ghcr.io/quarkinocom/quarkino-core`, public, with no sign-in. Docker Hub carries the same images
+  as a mirror, `docker.io/quarkino/quarkino-core`, with the same digests.
 - **Memory:** the four containers use about 700 MiB between them when idle: the API about 400,
   the worker 240, Postgres 60 and Redis 6 (measured 2026-09-29, with the `corporate-site` and
   `shop` recipes installed). Leave room for the reverse proxy and for peaks.
@@ -31,14 +32,15 @@ Every command below is run on the host, in the directory that holds the bundle.
 ## 1. The bundle
 
 Copy the `deploy/compose/` directory of the release you install to the host, for example into
-`/opt/quarkino`. Take it from the release's tag (for example `v2.0.0`), so the bundle and the image are the same
-release.
+`/opt/quarkino`. Take it from the release's tag (`v<version>`), so the bundle and the image are the same
+release. The public line starts at `1.0.0`; until it is stable, the releases are candidates
+(`v1.0.0-rc.N`, [the releases page](https://github.com/quarkinocom/quarkino-core/releases)).
 You need `docker-compose.yml` and `.env.example`; `README.md` is a one-page summary of this page.
 `docker-compose.stage.yml` is the stage's override, and a client's instance never uses it.
 
 To check that the image is the one the release built, its signature and its SBOM: see
-[`supply-chain.md`](supply-chain.md), _For anyone: checking a release's image_. A release before
-the signing key existed carries the SBOM and no signature.
+[`supply-chain.md`](supply-chain.md), _For anyone: checking a release's image_. Every release
+published on GitHub is signed.
 
 ## 2. The settings
 
@@ -50,7 +52,7 @@ Edit `.env`. The lines marked "set" in it are yours to fill in:
 
 | Setting                                                            | What to put there                                                                                                                                                                                                                                     |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `QUARKINO_IMAGE`                                                   | The release, by version (`<registry>/quarkino-core:<version>`, the release you install) or by digest. Never `latest` or `edge`, which move to another release (D-005).                                                                                |
+| `QUARKINO_IMAGE`                                                   | The release, by version (`ghcr.io/quarkinocom/quarkino-core:<version>`, the release you install) or by digest. Never `latest` or `edge`, which move to another release (D-005).                                                                       |
 | `ADMIN_EMAIL`                                                      | The first owner's address.                                                                                                                                                                                                                            |
 | `PUBLIC_APP_URL`, `PUBLIC_WEB_URL`, `CORS_ORIGIN`, `COOKIE_DOMAIN` | The API's public address, the front end's, the origins allowed to call the API, and the cookie domain.                                                                                                                                                |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`   | The mail relay. The install makes it the default email channel. It needs the three things listed under the prerequisites: `SMTP_USER` set, `SMTP_PASS` set, and STARTTLS (or port 465). A send that lacks one is refused with an error that names it. |

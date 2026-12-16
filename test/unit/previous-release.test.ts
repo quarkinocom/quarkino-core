@@ -157,6 +157,28 @@ describe("previousRelease", () => {
     expect(previous()).toMatchObject({ kind: "stand-in", commit: bundle });
   });
 
+  it("without a stand-in (the GitHub release workflow): none before the first release, never a commit", () => {
+    write(BUNDLE, "services: {}\n");
+    commit("the bundle");
+    const none = () => previousRelease(git(repo), REGISTRY, { standIn: false });
+    expect(none()).toEqual({
+      kind: "none",
+      why: "there is no v* tag yet: this is the first release, and nothing upgrades to it",
+    });
+    // The tag on this very commit is the release being cut: still none.
+    run("tag", "v1.0.0-rc.1");
+    expect(none()).toMatchObject({ kind: "none" });
+    write("README.md", "after the first release\n");
+    const after = commit("after the first release");
+    expect(after).not.toBe("");
+    expect(none()).toEqual({
+      kind: "release",
+      tag: "v1.0.0-rc.1",
+      commit: run("rev-list", "-n", "1", "v1.0.0-rc.1"),
+      image: `${REGISTRY}:1.0.0-rc.1`,
+    });
+  });
+
   it("reads only tags this commit carries", () => {
     write(BUNDLE, "services: {}\n");
     const bundle = commit("the bundle");

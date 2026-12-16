@@ -58,6 +58,12 @@ version. `semantic-release` with `@semantic-release/gitlab` derives the number a
 Conventional Commits, and runs from a **manual** job on `main`, so a person decides when; `next`
 cuts `X.Y.Z-rc.N` prereleases (T74.2). Maintenance branches `N.N.x` carry backports (§5).
 
+**Since the move to GitHub (December 2026)** the same rules run in `.github/workflows/release.yml`
+with `@semantic-release/github` ([`releasing.md`](../releasing.md)): a person runs the workflow;
+`main` cuts the candidates `X.Y.Z-rc.N`, a `stable` branch cuts the stable releases, and `N.N.x`
+the backports. The public line starts at `1.0.0` (its first release is `1.0.0-rc.1`); the private
+line that reached `2.0.0-rc.6` before the move is history, and nothing upgrades from it.
+
 **Deviation from #1149 AC1:** the version is **not** written back into `package.json`, which
 becomes `"0.0.0-development"`, semantic-release's convention for a package whose version lives in
 its tags. The **tag** is the source of truth, and the build bakes it into the image (T74.4) and the
@@ -80,7 +86,9 @@ head: `deploy_stage` deploys the **digest** of the `edge` image its own pipeline
 `deploy_stage_tag` deploys a release tag resolved to its digest (D74.8). On GitLab Free/CE there are
 no protected container tags, so the release job's existence check is the only thing that keeps
 `X.Y.Z` immutable, and the GitLab release records the image digest so a deploy can refuse a tag
-that no longer matches it (T74.4).
+that no longer matches it (T74.4). On GitHub the release workflow keeps the same rule: it tags the
+tested digest, refuses an existing `X.Y.Z` that names another digest, and publishes `edge` nowhere
+yet (GHCR, and Docker Hub as a mirror; [`releasing.md`](../releasing.md)).
 
 ### 4. Upgrade paths, and `release-policy.json` (D74.4)
 

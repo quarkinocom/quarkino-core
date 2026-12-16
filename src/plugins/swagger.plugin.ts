@@ -23,7 +23,7 @@ declare module "fastify" {
 }
 
 /** The API contract's version: `<major>.0.0`, changed only by a breaking release. */
-export const API_CONTRACT_VERSION = "2.0.0";
+export const API_CONTRACT_VERSION = "1.0.0";
 
 export interface SwaggerPluginOptions {
   /** The composed shared schemas (`sharedSchemasOf`), which the validator is handed too. */

@@ -8,9 +8,9 @@ Use it for a stage box. For an instance that holds real data, read "Before real 
 
 ## The first deploy
 
-1. **Let Dokploy pull the image.** The image is in a private registry. Give Dokploy a registry
-   credential for it (`gitlab.example.com:5050`, a deploy token with `read_registry`), so the Swarm
-   node can pull.
+1. **Let Dokploy pull the image.** Releases are public on `ghcr.io/quarkinocom/quarkino-core` (and
+   mirrored on Docker Hub), so no credential is needed. An image in a private registry (a project's
+   own build) needs a registry credential in Dokploy, so the Swarm node can pull.
 2. **Create a Stack** and paste `stack.yml` as its compose file.
 3. **Fill in the Environment tab** from `.env.example`. Set the image, the five secrets (each its
    own value; the file has the commands), `ADMIN_EMAIL`, and the four addresses. `CORS_ORIGIN` lists
@@ -44,8 +44,8 @@ restarting `api` service. Its log names the check that refused and the fix.
 
 ## Day to day
 
-- **A new build**: redeploy the Stack. With `QUARKINO_IMAGE=…:edge`, enable Dokploy's auto-deploy
-  webhook, or redeploy by hand, after a merge to `main`.
+- **A new release**: set `QUARKINO_IMAGE` to it and redeploy the Stack. (`…:edge`, `main`'s head,
+  is not published on GitHub yet: until it is, a stage box follows the release candidates.)
 - **Health**: open a terminal on the `api` service and run `node dist/cli.js doctor`.
 - **Backups**: the `backups` service writes one a day and keeps fourteen, on this server only.
   [`backups.md`](../../docs/runbooks/backups.md) has the copy off it and the restore to try. One taken by

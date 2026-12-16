@@ -5,12 +5,13 @@ reaches the instances that need it. The version rules behind it are
 [D-005](decisions/D-005-versions-and-upgrades.md); moving an instance between releases is
 [`upgrade.md`](upgrade.md).
 
-> **The window started on 2026-10-10, with 1.0.0.** Nothing before it is supported: a
-> `1.0.0-rc.N` promised nothing (SemVer keeps what comes before a release for development, where
-> anything may change: [SemVer §4](https://semver.org/spec/v2.0.0.html#spec-item-4) and §9), and
-> from 1.0.1 on such a candidate is not a version an instance can upgrade from
-> (`release-policy.json`). The newest minor is `1.0`, and there is no older one yet. The next release
-> is `2.0.0`; a `2.0.0-rc.N` is for trying and promises nothing either, though it upgrades to the next.
+> **The window starts with the public 1.0.0.** The public line begins at `1.0.0`, and its first
+> releases are candidates, `1.0.0-rc.N`. A candidate is for trying and promises nothing (SemVer
+> keeps what comes before a release for development, where anything may change:
+> [SemVer §4](https://semver.org/spec/v2.0.0.html#spec-item-4) and §9), and it is not a version an
+> instance can upgrade from (`release-policy.json`). A private pre-release line reached
+> `2.0.0-rc.6` before the project moved to GitHub; it is not supported, and nothing upgrades from
+> it.
 
 ## What a version promises
 

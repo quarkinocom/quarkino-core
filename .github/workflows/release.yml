@@ -1,0 +1,346 @@
+name: Release
+
+# Cuts a release (D-005, docs/releasing.md). A person decides when: Actions →
+# Release → Run workflow, on `main` (a release candidate, X.Y.Z-rc.N), on
+# `stable` (a stable release) or on a maintenance branch `N.N.x`.
+#
+#   version  semantic-release's dry run: the version this commit would be, or
+#            a refusal when there is none. The stable guard holds back a first
+#            stable release (scripts/release/stable-guard.ts).
+#   image    the runtime image, built once, pushed to GHCR by digest only
+#            (no tag): what every later job tests, publishes and signs.
+#   bundle   install, upgrade and rollback on the compose bundle, side by side
+#            (scripts/ci/bundle-test.ts). Before the first release there is no
+#            previous release: upgrade and rollback say so and pass.
+#   publish  semantic-release for real (the tag, the GitHub release and its
+#            assets), then the tested digest tagged on GHCR and, when its
+#            secrets exist, copied to Docker Hub. Never rebuilt.
+#   sign     keyless cosign signatures and the SBOM attestation for each pushed
+#            digest, verified, plus GitHub's build provenance.
+#
+# `.gitlab-ci.yml` is kept for reference; it no longer releases.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+  issues: write
+  pull-requests: write
+  # actions/attest-build-provenance, in `sign`.
+  attestations: write
+
+# One release at a time, and never cancelled halfway: a cancelled `publish`
+# can leave a tag without its image.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOCKERHUB_REPOSITORY: docker.io/${{ vars.DOCKERHUB_NAMESPACE || 'quarkino' }}/quarkino-core
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # `contents: write`: semantic-release checks, even in a dry run, that it
+    # could push the tag.
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      git_tag: ${{ steps.next.outputs.git_tag }}
+      prerelease: ${{ steps.next.outputs.prerelease }}
+      image: ${{ steps.repo.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: The next version (a dry run)
+        id: next
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx tsx scripts/release/next-version.ts
+      - name: The stable guard
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASE_STABLE_ENABLED: ${{ vars.RELEASE_STABLE_ENABLED }}
+        run: npx tsx scripts/release/stable-guard.ts "${{ steps.next.outputs.version }}"
+      # GHCR names are lower-case; the repository's may not be.
+      - name: The image's repository
+        id: repo
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: The build's date
+        id: date
+        run: echo "now=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      # linux/amd64 only (docs/releasing.md says what arm64 would cost).
+      # Pushed by digest with no tag: nothing in GHCR names it until `publish`
+      # has tested it. No buildx provenance or SBOM in the image's index: the
+      # pushed digest is then the image manifest itself, the one the tests
+      # pull, the tags name and cosign signs; provenance is attested in `sign`.
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          build-args: |
+            QUARKINO_VERSION=${{ needs.version.outputs.version }}
+            QUARKINO_COMMIT=${{ github.sha }}
+            QUARKINO_BUILD_DATE=${{ steps.date.outputs.now }}
+          labels: |
+            org.opencontainers.image.title=Quarkino Core
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.date.outputs.now }}
+            org.opencontainers.image.licenses=Apache-2.0
+          outputs: type=image,name=${{ needs.version.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: The image under test
+        run: echo "${{ needs.version.outputs.image }}@${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+
+  bundle:
+    name: ${{ matrix.test }}
+    needs: [version, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [install, upgrade, rollback]
+    env:
+      BUNDLE_TEST: ${{ matrix.test }}
+      BUNDLE_TEST_CURRENT_IMAGE: ${{ needs.version.outputs.image }}@${{ needs.image.outputs.digest }}
+      # Each job is a VM of its own: the run id names its Compose project.
+      COMPOSE_PROJECT_NAME: qc-${{ github.run_id }}
+      # The previous release is `<this>:X.Y.Z` on GHCR (scripts/ci/previous-release.ts),
+      # and with no earlier release there is none: no commit stands in.
+      RELEASE_IMAGE_REPO: ${{ needs.version.outputs.image }}
+      PREVIOUS_RELEASE_STAND_IN: "false"
+    steps:
+      # The whole history and its tags: the previous release is read from them.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: bundle-test ${{ matrix.test }}
+        run: node --disable-warning=ExperimentalWarning scripts/ci/bundle-test.ts "$BUNDLE_TEST"
+      - name: Clean up
+        if: always()
+        run: node --disable-warning=ExperimentalWarning scripts/ci/bundle-test.ts clean
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bundle-test-${{ matrix.test }}
+          path: bundle-test-report.xml
+          if-no-files-found: ignore
+          overwrite: true
+
+  publish:
+    needs: [version, image, bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+      issues: write
+      pull-requests: write
+    outputs:
+      dockerhub: ${{ steps.push.outputs.dockerhub }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GIT_TAG: ${{ needs.version.outputs.git_tag }}
+      IMAGE: ${{ needs.version.outputs.image }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      HAVE_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+
+      # The tag and the GitHub release. A re-run after a failed image push finds
+      # the tag on this commit and goes straight to the push; a tag on another
+      # commit, or a release of another version, fails before anything is pushed.
+      - name: The release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The checkout holds every tag, and semantic-release tags locally before it pushes.
+          tagged() { git rev-parse -q --verify "refs/tags/$GIT_TAG^{commit}" || true; }
+          existing=$(tagged)
+          if [ -n "$existing" ]; then
+            if [ "$existing" != "$GITHUB_SHA" ]; then
+              echo "::error::$GIT_TAG exists on $existing, not on $GITHUB_SHA: a version is cut once."
+              exit 1
+            fi
+            echo "$GIT_TAG is already on this commit: a re-run. Its SBOM comes from the release."
+            gh release download "$GIT_TAG" --repo "$GITHUB_REPOSITORY" --pattern sbom.cdx.json --clobber
+          else
+            npx --no semantic-release
+            if [ "$(tagged)" != "$GITHUB_SHA" ]; then
+              echo "::error::semantic-release did not cut $GIT_TAG on this commit (the dry run's version). Nothing was pushed."
+              exit 1
+            fi
+          fi
+          test -s sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
+          overwrite: true
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@v3
+        if: env.HAVE_DOCKERHUB == 'true'
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # The tested digest, tagged: `X.Y.Z[-rc.N]` once, never overwritten, and
+      # `X.Y`, `X`, `latest` for the newest stable release of each line
+      # (D-005 §3, `image.ts release-tags`). skopeo copies the manifest as it
+      # is, so every tag names the digest the tests ran and `sign` signs.
+      - name: Push the tested image
+        id: push
+        run: |
+          tags=$(node --disable-warning=ExperimentalWarning scripts/release/image.ts release-tags "$VERSION")
+          echo "tags: $(echo $tags)"
+          push() { # <repository>
+            for tag in $tags; do
+              if [ "$tag" = "$VERSION" ]; then
+                have=$(skopeo inspect --format '{{.Digest}}' "docker://$1:$tag" 2>/dev/null || true)
+                if [ "$have" = "$DIGEST" ]; then echo "$1:$tag is this image already"; continue; fi
+                if [ -n "$have" ]; then
+                  echo "::error::$1:$tag exists as $have: a release image is never overwritten (D-005 §3)."
+                  exit 1
+                fi
+              fi
+              skopeo copy --preserve-digests "docker://$IMAGE@$DIGEST" "docker://$1:$tag"
+              got=$(skopeo inspect --format '{{.Digest}}' "docker://$1:$tag")
+              [ "$got" = "$DIGEST" ] || { echo "::error::$1:$tag is $got, not $DIGEST"; exit 1; }
+              echo "- \`$1:$tag\` → \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+            done
+          }
+          push "$IMAGE"
+          if [ "$HAVE_DOCKERHUB" = "true" ]; then
+            push "$DOCKERHUB_REPOSITORY"
+            echo "dockerhub=$DOCKERHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+          else
+            echo "Docker Hub: skipped, the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN are not both set." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  sign:
+    needs: [version, image, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      IMAGE: ${{ needs.version.outputs.image }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+      DOCKERHUB: ${{ needs.publish.outputs.dockerhub }}
+      # Who may have signed: this workflow, on a branch of this repository.
+      IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/release.yml@${{ github.ref }}
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: v2.6.5
+      - uses: actions/download-artifact@v4
+        with:
+          name: sbom
+      - name: The SBOM is this release's
+        run: |
+          jq -e --arg v "$VERSION" '.bomFormat == "CycloneDX" and .metadata.component.version == $v' sbom.cdx.json
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@v3
+        if: needs.publish.outputs.dockerhub != ''
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # Keyless: GitHub's OIDC token buys a short-lived certificate naming this
+      # workflow; the signature and the certificate go to Sigstore's public
+      # transparency log (docs/supply-chain.md). Only a digest is signed.
+      - name: Sign, attest and verify
+        run: |
+          refs="$IMAGE@$DIGEST"
+          [ -n "$DOCKERHUB" ] && refs="$refs $DOCKERHUB@$DIGEST"
+          for ref in $refs; do
+            cosign sign --yes "$ref"
+            cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$ref"
+            cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$ref" > /dev/null
+            cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITY" \
+              --certificate-oidc-issuer "$ISSUER" "$ref" > /dev/null
+            echo "- signed, SBOM attested, both verified: \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ needs.version.outputs.image }}
+          subject-digest: ${{ needs.image.outputs.digest }}
+          push-to-registry: true
