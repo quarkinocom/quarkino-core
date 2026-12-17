@@ -53,6 +53,13 @@ export interface FieldSurface {
    */
   allows?(row: SourceRow, capabilities: CapabilitySet): boolean;
   /**
+   * Set when the rows have no organisation and serve every one: the route
+   * permission whose `:all_orgs` speaks for the instance (F-041). A write is
+   * then refused to a caller who does not speak for the instance, as the
+   * type's own endpoints refuse it. Omitted: the rows are the organisation's.
+   */
+  readonly instancePermission?: string;
+  /**
    * A `json-labels` field's SOURCE, as a `value → label` map: what a
    * translation may relabel and nothing else. Required when a field is
    * `json-labels`; `{}` for a shape it does not recognise.

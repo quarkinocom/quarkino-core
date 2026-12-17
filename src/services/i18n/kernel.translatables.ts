@@ -52,6 +52,7 @@ export const settingTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "settings:manage",
+    instancePermission: "settings.edit",
     loadOne: (key) => prisma.setting.findUnique({ where: { key } }),
     loadAll: () => prisma.setting.findMany(),
     idOf: (r) => String(r.key),

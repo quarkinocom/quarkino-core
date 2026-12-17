@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
-import { asAdmin, asAdminWithout, asOperatorIn, type Actor } from "../../helpers/actors.js";
+import {
+  asAdmin,
+  asAdminWithCapability,
+  asAdminWithout,
+  asOperatorIn,
+  type Actor,
+} from "../../helpers/actors.js";
 import {
   expectError,
   expectFieldValidationError,
@@ -666,6 +672,29 @@ describe("POST /admin/layout-templates/capture — a shape, and only ever a shap
     });
     expect(expectError(refused, 403, "FORBIDDEN").key).toBe("layout.templates_are_the_instances");
     expect(refused.body).not.toContain("BETA-CONFIDENTIAL-PRICING");
+    expect(await prisma.layoutTemplate.count()).toBe(0);
+  });
+
+  it("404s capturing a page restricted to a role the instance's operator lacks", async () => {
+    // The instance guard passes here, so the page's own reach is what answers:
+    // a template must not copy what its author could not open.
+    const page = await pageWithContent("RESTRICTED-PAGE-TEXT");
+    const pinned = await prisma.role.create({
+      data: { key: `vis_${uid()}`, name: "Editors", level: 40 },
+    });
+    await prisma.entry.update({
+      where: { id: page.entry.id },
+      data: { visibleToRoleIds: [pinned.id] },
+    });
+    const operator = await asAdminWithCapability(app, ["content:manage"]);
+
+    const refused = await call("POST", "/admin/layout-templates/capture", {
+      payload: { entryId: page.entry.id, key: `k${uid()}`, name: "Copied" },
+      cookie: operator.cookie,
+    });
+
+    expectError(refused, 404, "NOT_FOUND");
+    expect(refused.body).not.toContain("RESTRICTED-PAGE-TEXT");
     expect(await prisma.layoutTemplate.count()).toBe(0);
   });
 

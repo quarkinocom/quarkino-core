@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { asAdmin, giveSystemRole } from "../../helpers/actors.js";
+import { asAdmin, asOperatorIn, giveSystemRole } from "../../helpers/actors.js";
 import { expectPersisted, expectRowCount } from "../../helpers/round-trip.js";
 
 /**
@@ -418,6 +418,42 @@ describe("admin i18n workbench (T30.63)", () => {
         headers: { cookie },
       });
       expect(read.statusCode).toBe(200);
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe("PUT /admin/i18n/translatable/{entityType}/{id} — a row every organisation shares (F-041)", () => {
+    // `PUT /admin/taxonomies/{id}/terms/{termId}/translations/{locale}` refuses
+    // a tenant; this door wrote the same translation rows with no such check.
+    async function tenant(scope: "" | "@all_orgs" = "") {
+      const key = `org${Math.random().toString(36).slice(2, 8)}`;
+      const organization = await prisma.organization.create({ data: { key, name: "Tenant" } });
+      return asOperatorIn(app, organization, [`taxonomy:manage${scope}` as "taxonomy:manage"]);
+    }
+    const put = (headers: Record<string, string>, id: string) =>
+      app.inject({
+        method: "PUT",
+        url: `/admin/i18n/translatable/term/${id}`,
+        headers,
+        payload: { locale: "fa", values: { name: "کفش" } },
+      });
+
+    it("🔴 refuses a tenant's operator with 403, and writes nothing", async () => {
+      const term = await makeTerm("Shoes", "shoes");
+      const operator = await tenant();
+
+      const res = await put(operator.headers, term.id);
+
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.key).toBe("translation.rows_are_the_instances");
+      await expectRowCount("translation", { entityType: "term" }, 0);
+    });
+
+    it("lets the permission held with `:all_orgs` translate it", async () => {
+      const term = await makeTerm("Shoes", "shoes");
+      const supervisor = await tenant("@all_orgs");
+      const res = await put(supervisor.headers, term.id);
+      expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
     });
   });
 });

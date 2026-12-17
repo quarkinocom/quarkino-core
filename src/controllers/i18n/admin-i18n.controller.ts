@@ -89,8 +89,7 @@ export async function putTranslatable(
     id,
     request.body.locale,
     request.body.values,
-    request.adminUser!.organization.id,
-    request.adminUser!.capabilities,
+    request.adminUser!,
   );
   await recordAudit(
     {

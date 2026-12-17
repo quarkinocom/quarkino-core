@@ -13,6 +13,7 @@ import { validateTranslationValue } from "./translate.service.js";
 import type { AnyCapability, CapabilitySet } from "../authz/capabilities.js";
 import type { AdminIdentity } from "../../plugins/auth.plugin.js";
 import { adminAccess } from "../authz/admin-access.js";
+import { assertSpeaksForTheInstance } from "../authz/org-reach.js";
 import type { TranslationRowGroup } from "./translatable-define.js";
 import type { TranslationTuple } from "../../repositories/i18n/translation.repository.js";
 
@@ -159,9 +160,19 @@ export async function writeTranslatableEntity(
   id: string,
   locale: string,
   values: Record<string, string | Record<string, string>>,
-  organizationId: string,
-  capabilities: CapabilitySet,
+  admin: AdminIdentity,
 ): Promise<TranslatableEntityView> {
+  const organizationId = admin.organization.id;
+  const capabilities = admin.capabilities;
+  // A row every organisation shares is the instance's to relabel (F-041): the
+  // type's own endpoints refuse a tenant, so this one must too.
+  const permission = entitySource(entityType)?.instancePermission;
+  if (permission !== undefined) {
+    assertSpeaksForTheInstance(
+      adminAccess(admin, permission),
+      "translation.rows_are_the_instances",
+    );
+  }
   const { row, entityId } = await loadRow(entityType, id, organizationId, capabilities);
   await assertEnabledLocale(locale, "locale");
 
