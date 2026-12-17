@@ -780,6 +780,13 @@ hat. The developer tier is a **ceiling**: a super-admin must never hold
 in `src/services/authz/capabilities.ts` is a **default**: any role may be given
 one of these, and none is given one until somebody decides to.
 
+Who gives one out (#5, F-232): nobody holds one when the instance is provisioned, so "grant only what
+you hold" would leave each of them a gate nobody can open. The install tier, which holds
+`instance:manage`, may grant one of these without holding it, on a role or by assigning a role that
+carries it. A super-admin may not, since it is denied the install tier. Once given, such a
+capability is passed on by its holders like any other, and every other guard (outranking, the
+developer ceiling) still applies.
+
 Merging the two would be wrong in both directions. A developer-only capability
 that became grantable is a security hole; an unassigned capability that became
 ungrantable is a gate nobody can pass, which is indistinguishable from one that

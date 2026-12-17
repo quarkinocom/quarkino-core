@@ -345,6 +345,13 @@ existing client can be broken by a field it does not read. A row is still owed w
 that a reader must now consult to interpret the old ones. Those are invisible in a diff of the
 label, and a reviewer six months on has no way to find them.
 
+### The install tier may grant a capability no role holds by default (#5: F-232)
+
+`POST /admin/roles`, `PUT /admin/roles/{id}/capabilities` and `PUT /admin/users/{id}/roles` answered
+**403** `role.cannot_grant_capability_you_lack` to everybody for a capability of
+`UNASSIGNED_BY_DEFAULT`, since no role holds one. An actor holding `instance:manage` is now answered
+201 or 200 for one. Every other actor is answered as before.
+
 ### The wallet reads publish whether the counter and the ledger agree (wave 5 — #943)
 
 | Surface                                                | Before                                         | After                                    |

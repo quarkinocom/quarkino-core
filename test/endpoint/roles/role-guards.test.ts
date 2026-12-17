@@ -130,6 +130,121 @@ describe("guard 1 — nobody grants what they do not hold (T33.1d)", () => {
   });
 });
 
+describe("POST /admin/roles — a capability no role holds by default (#5: F-232)", () => {
+  // `UNASSIGNED_BY_DEFAULT` is held by no seeded role, developer included, so
+  // "grant only what you hold" made every one of them a gate nobody could
+  // open. The install tier, which holds `instance:manage`, decides to hand one
+  // out; everybody else still grants only what they hold.
+
+  it("🔴 F-232 — the install tier grants one, and the person given the role can use it", async () => {
+    const dev = await asDeveloper(app);
+    const key = freshKey();
+    const created = await app.inject({
+      method: "POST",
+      url: "/admin/roles",
+      headers: { cookie: dev.cookie },
+      payload: {
+        key,
+        name: "Auditors",
+        level: 10,
+        capabilities: ["history:search", "users:manage"],
+      },
+    });
+    expect(created.statusCode, created.body.slice(0, 300)).toBe(201);
+    const role = await prisma.role.findUniqueOrThrow({
+      where: { key },
+      include: { capabilities: true },
+    });
+    expect(role.capabilities.map((row) => row.capability).sort()).toEqual([
+      "history:search",
+      "users:manage",
+    ]);
+    // The grant is an act somebody performed, and the log says who.
+    await prisma.auditLog.findFirstOrThrow({
+      where: { actorId: dev.id, action: "role.create", targetId: role.id },
+    });
+
+    // Assigning it is granting it, and the same tier may.
+    const person = await asBareAdmin(app);
+    const assigned = await app.inject({
+      method: "PUT",
+      url: `/admin/users/${person.id}/roles`,
+      headers: { cookie: dev.cookie },
+      payload: { roleIds: [role.id] },
+    });
+    expect(assigned.statusCode, assigned.body.slice(0, 300)).toBe(200);
+    expect(await prisma.roleAssignment.count({ where: { userId: person.id } })).toBe(1);
+    await invalidateUser(person.id);
+
+    const search = await app.inject({
+      method: "POST",
+      url: "/admin/history/search",
+      headers: { cookie: person.cookie! },
+      payload: { targetType: "user", field: "status", value: "DISABLED" },
+    });
+    expect(search.statusCode, search.body.slice(0, 300)).toBe(200);
+  });
+
+  it("🔴 F-232 — the install tier adds one to an existing role", async () => {
+    const dev = await asDeveloper(app);
+    const target = await prisma.role.create({
+      data: { key: freshKey(), name: "Support", level: 10 },
+    });
+    const res = await app.inject({
+      method: "PUT",
+      url: `/admin/roles/${target.id}/capabilities`,
+      headers: { cookie: dev.cookie },
+      payload: { capabilities: ["supervision:read"] },
+    });
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    expect(
+      (await prisma.roleCapability.findMany({ where: { roleId: target.id } })).map(
+        (row) => row.capability,
+      ),
+    ).toEqual(["supervision:read"]);
+  });
+
+  it("a super-admin, who does not hold one, still may not grant it", async () => {
+    const superAdmin = await asAdmin(app);
+    const key = freshKey();
+    const res = await app.inject({
+      method: "POST",
+      url: "/admin/roles",
+      headers: { cookie: superAdmin.cookie },
+      payload: { key, name: "Auditors", level: 10, capabilities: ["history:search"] },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(await prisma.role.count({ where: { key } })).toBe(0);
+  });
+
+  it("the install tier still may not create a role at its own level", async () => {
+    const dev = await asDeveloper(app);
+    const key = freshKey();
+    const res = await app.inject({
+      method: "POST",
+      url: "/admin/roles",
+      headers: { cookie: dev.cookie },
+      payload: { key, name: "Peer", level: 100, capabilities: ["history:search"] },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(await prisma.role.count({ where: { key } })).toBe(0);
+  });
+
+  it("whoever holds one passes it on like any other capability", async () => {
+    const holder = await actorWithRole({
+      level: 50,
+      capabilities: ["users:manage", "history:search"],
+    });
+    const res = await app.inject({
+      method: "POST",
+      url: "/admin/roles",
+      headers: { cookie: holder.cookie },
+      payload: { key: freshKey(), name: "Juniors", level: 10, capabilities: ["history:search"] },
+    });
+    expect(res.statusCode).toBe(201);
+  });
+});
+
 describe("guard 2 — an actor may only act on a role below their own (T33.1d)", () => {
   it("refuses editing a role ranked above the actor", async () => {
     const actor = await actorWithRole({ level: 40, capabilities: ["users:manage"] });

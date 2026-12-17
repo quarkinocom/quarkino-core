@@ -2,7 +2,12 @@ import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
 import { ConflictError, ForbiddenError, ServiceUnavailableError } from "../../utils/app-error.js";
 import { resolveCapabilities } from "./capability-resolver.js";
-import { isDeveloperCapability, type AnyCapability, type Capability } from "./capabilities.js";
+import {
+  isDeveloperCapability,
+  UNASSIGNED_BY_DEFAULT,
+  type AnyCapability,
+  type Capability,
+} from "./capabilities.js";
 import { liveGrantFilter, UNBOUNDED_GRANT } from "./grant-expiry.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { whereForOrg } from "./scope.js";
@@ -116,6 +121,8 @@ export async function resolveActorAuthorityIn(
   return { ...global, level };
 }
 
+const UNASSIGNED: ReadonlySet<string> = new Set(UNASSIGNED_BY_DEFAULT);
+
 /**
  * Guard 1 — nobody grants what they do not hold.
  *
@@ -123,7 +130,16 @@ export async function resolveActorAuthorityIn(
  * post-edit set here would let an operator widen their own role in one call.
  */
 export function assertMayGrant(actor: ActorAuthority, requested: readonly string[]): void {
-  const beyond = requested.filter((c) => !actor.capabilities.has(c as Capability));
+  // F-232: a capability of `UNASSIGNED_BY_DEFAULT` is held by no role when the
+  // instance is provisioned (#560), so "only what you hold" made it a gate
+  // nobody could ever open. The install tier, which holds `instance:manage`,
+  // is the one that decides to hand one out: it may grant these without
+  // holding them. Everybody else still grants only what they hold, so once
+  // given, such a capability is passed on by its holders like any other.
+  const decidesUnassigned = actor.capabilities.has("instance:manage");
+  const beyond = requested.filter(
+    (c) => !actor.capabilities.has(c as Capability) && !(decidesUnassigned && UNASSIGNED.has(c)),
+  );
   if (beyond.length > 0) {
     throw new ForbiddenError({
       messageKey: "role.cannot_grant_capability_you_lack",

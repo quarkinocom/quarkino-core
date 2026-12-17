@@ -39,3 +39,10 @@ the actor's own level is refused (`assertOutranks`, the same escalation wearing 
 Both are guards on the actor's authority, not on the `roles.create` permission, and they are the only
 things on this surface that two different actors answer differently — see the note in
 `GET_admin_roles.md`.
+
+## A capability no role holds by default (F-232)
+
+A capability of `UNASSIGNED_BY_DEFAULT` (`history:search`, `supervision:read` and the narrow tier) is
+held by no seeded role, so the rule "grant only what you hold" made it ungrantable. The install
+tier, which holds `instance:manage`, may now grant one without holding it; a super-admin still may
+not. Its holders pass it on like any other capability.
