@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1383 keys.
+1391 keys.
 
-## kernel (629)
+## kernel (631)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -487,6 +487,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `settings.a_setting_with_that_key_already`           | 409      | `CONFLICT`                                |
 | `settings.a_value_is_required`                       | 422      | `VALIDATION_FAILED`                       |
 | `settings.image_asset_not_found`                     | 422      | `VALIDATION_FAILED`                       |
+| `settings.key_belongs_to_its_group`                  | 422      | `VALIDATION_FAILED`                       |
 | `settings.only_the_instance_may_define_settings`     | 403      | `FORBIDDEN`                               |
 | `settings.setting_not_found`                         | 404      | `NOT_FOUND`                               |
 | `settings.there_is_no_override_at_the_instance`      | 403      | `FORBIDDEN`                               |
@@ -563,6 +564,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `translation.invalid_labels`                         | 422      | `VALIDATION_FAILED`                       |
 | `translation.invalid_value`                          | 422      | `VALIDATION_FAILED`                       |
 | `translation.option_value_unknown`                   | 422      | `VALIDATION_FAILED`                       |
+| `translation.rows_are_the_instances`                 | 403      | `FORBIDDEN`                               |
 | `translation.value_too_long`                         | 422      | `VALIDATION_FAILED`                       |
 | `translation_bulk.not_found`                         | 404      | `NOT_FOUND`                               |
 | `translation_bulk.nothing_to_do`                     | 400      | `BAD_REQUEST`                             |
@@ -653,7 +655,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (292)
+## commerce (293)
 
 | Key                                       | Status        | Code                                                     |
 | ----------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -923,6 +925,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `refund_resolution.note_required`         | 422           | `VALIDATION_FAILED`                                      |
 | `sale_rules.not_enabled`                  | 404           | `NOT_FOUND`                                              |
 | `sale_rules.panel_forbidden`              | 403           | `FORBIDDEN`                                              |
+| `sale_rules.rules_are_the_instances`      | 403           | `FORBIDDEN`                                              |
 | `sale_rules.stale_write`                  | 409           | `CONFLICT`                                               |
 | `shipping.carrier_key_exists`             | 409           | `CONFLICT`                                               |
 | `shipping.carrier_not_found`              | 404           | `NOT_FOUND`                                              |
@@ -950,7 +953,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                      | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`             | 403           | `FORBIDDEN`                                              |
 
-## content (326)
+## content (330)
 
 | Key                                                    | Status   | Code                             |
 | ------------------------------------------------------ | -------- | -------------------------------- |
@@ -1130,6 +1133,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `content.relation_type_unknown`                        | 400      | `BAD_REQUEST`                    |
 | `content.reverse_relation_not_reference`               | 422      | `VALIDATION_FAILED`              |
 | `content.reverse_relation_unknown_type`                | 422      | `VALIDATION_FAILED`              |
+| `content.sale_rules_have_their_own_endpoint`           | 422      | `VALIDATION_FAILED`              |
 | `content.sort_with_search`                             | 400      | `BAD_REQUEST`                    |
 | `content.spec_form_key_unknown`                        | 422      | `VALIDATION_FAILED`              |
 | `content.subfield_key_duplicate`                       | 422      | `VALIDATION_FAILED`              |
@@ -1194,6 +1198,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `layout.template_mode_required`                        | 400      | `BAD_REQUEST`                    |
 | `layout.template_not_applicable`                       | 400      | `BAD_REQUEST`                    |
 | `layout.template_not_found`                            | 404      | `NOT_FOUND`                      |
+| `layout.templates_are_the_instances`                   | 403      | `FORBIDDEN`                      |
 | `layout.too_many_rows`                                 | 400      | `BAD_REQUEST`                    |
 | `layout.version_invalid`                               | 400      | `BAD_REQUEST`                    |
 | `link_check.not_found`                                 | 404      | `NOT_FOUND`                      |
@@ -1247,6 +1252,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `spec.config_min_must_be_config_max`                   | 400      | `BAD_REQUEST`                    |
 | `spec.disabled_group_unknown`                          | 400      | `BAD_REQUEST`                    |
 | `spec.disabled_key_unknown`                            | 400      | `BAD_REQUEST`                    |
+| `spec.forms_are_the_instances`                         | 403      | `FORBIDDEN`                      |
 | `spec.group_requires_subfield`                         | 400      | `BAD_REQUEST`                    |
 | `spec.group_too_deep`                                  | 400      | `BAD_REQUEST`                    |
 | `spec.no_comparable_published_entries_found`           | 404      | `NOT_FOUND`                      |
@@ -1265,6 +1271,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `taxonomy.key_exists`                                  | 409      | `CONFLICT`                       |
 | `taxonomy.not_found`                                   | 404      | `NOT_FOUND`                      |
 | `taxonomy.unknown_content_type_keys`                   | 400      | `BAD_REQUEST`                    |
+| `taxonomy.vocabularies_are_the_instances`              | 403      | `FORBIDDEN`                      |
 | `term.icon_or_image`                                   | 400      | `BAD_REQUEST`                    |
 | `term.image_asset_unknown`                             | 400      | `BAD_REQUEST`                    |
 | `term.invalid_terms`                                   | 422      | `VALIDATION_FAILED`              |
@@ -1281,7 +1288,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                    |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                    |
 
-## engagement (61)
+## engagement (62)
 
 | Key                                             | Status   | Code                      |
 | ----------------------------------------------- | -------- | ------------------------- |
@@ -1315,6 +1322,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `form.form_not_found`                           | 404      | `NOT_FOUND`               |
 | `form.invalid_email`                            | 422      | `VALIDATION_FAILED`       |
 | `form.one_or_more_field_ids_do`                 | 422      | `VALIDATION_FAILED`       |
+| `form.questions_are_the_instances`              | 403      | `FORBIDDEN`               |
 | `form.submission_not_found`                     | 404      | `NOT_FOUND`               |
 | `form.this_form_has_no_such_file`               | 400      | `BAD_REQUEST`             |
 | `ugc.a_moderation_decision_must_be_approved`    | 400      | `BAD_REQUEST`             |

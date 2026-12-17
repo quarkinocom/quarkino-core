@@ -11,6 +11,7 @@ import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/
 import { notifySaleRulesChanged } from "../../services/commerce/sale-rules/sale-rules-notify.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
+import { adminAccess } from "../../services/authz/admin-access.js";
 
 /**
  * The admin sale-rules endpoints (M29 T29.4). Authorization is deliberately NOT
@@ -49,6 +50,7 @@ export async function putSaleRules(
     request.params.key,
     request.body,
     await actorOf(request),
+    adminAccess(request.adminUser!, "content_types.edit"),
   );
   await recordAudit(
     {

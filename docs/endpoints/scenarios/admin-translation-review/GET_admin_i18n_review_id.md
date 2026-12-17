@@ -48,3 +48,8 @@ rather than rewritten.
 **Not applicable.** `validation` (one path parameter, unbounded by design — any string that is not an
 entry is S3's 404), `round-trip` (a read, and S2 is the assertion that it stays one), `conflict`,
 `list`, `feature-gate`, `ratelimit`.
+
+## Who is reviewing (F-046)
+
+An entry restricted to roles the caller lacks is **404** `entry.not_found`, the same answer as an id
+in another organisation. Approving or rejecting it is refused the same way.

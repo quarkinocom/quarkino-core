@@ -62,19 +62,20 @@ template does not free its key.
 
 ## Scenarios
 
-| #   | Given / When                                        | Then                                                                             | Class        |
-| --- | --------------------------------------------------- | -------------------------------------------------------------------------------- | ------------ |
-| 1   | A two-row template with no blocks                   | 201; both rows with their derived columns                                        | `happy`      |
-| 2   | A template carrying a block with valid default data | 201; the block and its data are stored                                           | `happy`      |
-| 3   | Either create, read back through `GET /{id}`        | the rows, columns, blocks and default data persist                               | `round-trip` |
-| 4   | A row shape outside the allow-list                  | 400 `REQUEST_VALIDATION`, `details.fields["rows.0.shape"]` enumerating the eight | `validation` |
-| 5   | A presentational property on the body               | 400 `REQUEST_VALIDATION`, "Unknown field."                                       | `validation` |
-| 6   | A body with no `key`, and one with no `name`        | 400 `REQUEST_VALIDATION` naming each                                             | `validation` |
-| 7   | A key another template already holds                | 409 `CONFLICT`, the same answer the sibling resource gives (#977 closed)         | `conflict`   |
-| 8   | A key held by a **deleted** template                | the same refusal — deleting does not free the key                                | `conflict`   |
-| 9   | A `contentTypeId` no type has                       | 400 naming it                                                                    | `notfound`   |
-| 10  | No cookie, then a garbage token                     | 401 both times                                                                   | `unauth`     |
-| 11  | An admin without `content:manage`                   | 403 `FORBIDDEN`                                                                  | `forbidden`  |
+| #   | Given / When                                                                                       | Then                                                                                                                                                        | Class        |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | A two-row template with no blocks                                                                  | 201; both rows with their derived columns                                                                                                                   | `happy`      |
+| 2   | A template carrying a block with valid default data                                                | 201; the block and its data are stored                                                                                                                      | `happy`      |
+| 3   | Either create, read back through `GET /{id}`                                                       | the rows, columns, blocks and default data persist                                                                                                          | `round-trip` |
+| 4   | A row shape outside the allow-list                                                                 | 400 `REQUEST_VALIDATION`, `details.fields["rows.0.shape"]` enumerating the eight                                                                            | `validation` |
+| 5   | A presentational property on the body                                                              | 400 `REQUEST_VALIDATION`, "Unknown field."                                                                                                                  | `validation` |
+| 6   | A body with no `key`, and one with no `name`                                                       | 400 `REQUEST_VALIDATION` naming each                                                                                                                        | `validation` |
+| 7   | A key another template already holds                                                               | 409 `CONFLICT`, the same answer the sibling resource gives (#977 closed)                                                                                    | `conflict`   |
+| 8   | A key held by a **deleted** template                                                               | the same refusal — deleting does not free the key                                                                                                           | `conflict`   |
+| 9   | A `contentTypeId` no type has                                                                      | 400 naming it                                                                                                                                               | `notfound`   |
+| 10  | No cookie, then a garbage token                                                                    | 401 both times                                                                                                                                              | `unauth`     |
+| 11  | An admin without `content:manage`                                                                  | 403 `FORBIDDEN`                                                                                                                                             | `forbidden`  |
+| 12  | An operator of another organisation (a tenant) who holds the permission, writing a layout template | 403 `FORBIDDEN`, key `layout.templates_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds | `forbidden`  |
 
 **Not applicable.** `list` — a single write. `ownership` — templates are instance-wide by
 classification, and the consequence of that is #976 on the capture route rather than here.

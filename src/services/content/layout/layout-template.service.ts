@@ -34,6 +34,14 @@ import { requireLayoutEnabledEntry } from "./layout-admin.service.js";
 import type { AdminAccess } from "../../authz/admin-access.js";
 import { isRowShape, widthsOf } from "./row-shapes.js";
 import { listDateContext } from "../../settings/report-settings.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../../authz/org-reach.js";
+
+/**
+ * A layout template has no organisation: one row serves every organisation of the
+ * instance, so only the instance changes it (#1448, #1449, F-041). That is
+ * acting in the root organisation, or holding the permission with `:all_orgs`.
+ */
+const LAYOUT_TEMPLATES_ARE_THE_INSTANCES = "layout.templates_are_the_instances";
 
 /**
  * Layout templates (M46 T46.2a, T46.2b).
@@ -92,7 +100,9 @@ export async function createLayoutTemplate(
     rows?: TemplateRowSpec[];
   },
   opts: { isSeeded?: boolean } = {},
+  reach: OrgReach,
 ): Promise<TemplateWithStructure> {
+  assertSpeaksForTheInstance(reach, LAYOUT_TEMPLATES_ARE_THE_INSTANCES);
   await requireApplicableType(body.contentTypeId ?? null);
   // Taken means taken, soft-deleted rows included: the key is unique in the
   // DATABASE, so reusing a deleted preset's key would fail on the insert with a
@@ -124,13 +134,16 @@ export async function createLayoutTemplate(
 export async function updateLayoutTemplate(
   id: string,
   body: { name?: string; description?: string | null; contentTypeId?: string | null },
+  reach: OrgReach,
 ): Promise<TemplateWithStructure> {
+  assertSpeaksForTheInstance(reach, LAYOUT_TEMPLATES_ARE_THE_INSTANCES);
   await getTemplate(id);
   if (body.contentTypeId !== undefined) await requireApplicableType(body.contentTypeId);
   return updateTemplateScalars(id, body);
 }
 
-export async function deleteLayoutTemplate(id: string): Promise<void> {
+export async function deleteLayoutTemplate(id: string, reach: OrgReach): Promise<void> {
+  assertSpeaksForTheInstance(reach, LAYOUT_TEMPLATES_ARE_THE_INSTANCES);
   await getTemplate(id);
   await softDeleteTemplate(id);
 }
@@ -151,7 +164,9 @@ export async function captureTemplateFromEntry(
     description?: string | null;
   },
   access: AdminAccess,
+  reach: OrgReach,
 ): Promise<TemplateWithStructure> {
+  assertSpeaksForTheInstance(reach, LAYOUT_TEMPLATES_ARE_THE_INSTANCES);
   const entry = await requireLayoutEnabledEntry(body.entryId, access);
   const rows = await listLayoutByEntry(body.entryId);
 
@@ -166,13 +181,17 @@ export async function captureTemplateFromEntry(
       })),
     }));
 
-  return createLayoutTemplate({
-    key: body.key,
-    name: body.name,
-    description: body.description ?? null,
-    contentTypeId: entry.contentTypeId,
-    rows: specs,
-  });
+  return createLayoutTemplate(
+    {
+      key: body.key,
+      name: body.name,
+      description: body.description ?? null,
+      contentTypeId: entry.contentTypeId,
+      rows: specs,
+    },
+    {},
+    reach,
+  );
 }
 
 /**

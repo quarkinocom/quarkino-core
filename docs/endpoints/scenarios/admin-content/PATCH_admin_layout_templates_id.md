@@ -54,17 +54,18 @@ contract and the round-trip.
 
 ## Scenarios
 
-| #   | Given / When                                            | Then                                                               | Class        |
-| --- | ------------------------------------------------------- | ------------------------------------------------------------------ | ------------ |
-| 1   | `{"name":"Renamed"}`                                    | 200; the new name in the response                                  | `happy`      |
-| 2   | `{"contentTypeId":null}` on a template pinned to a type | 200; it now offers itself to any laid-out type                     | `happy`      |
-| 3   | Either edit, read back through `GET /{id}`              | the persisted field, and the rows untouched                        | `round-trip` |
-| 4   | 🔴 `{"rows":[{"shape":"12"}]}`                          | 400 `REQUEST_VALIDATION`, `details.fields.rows` = "Unknown field." | `validation` |
-| 5   | `{"name":""}`                                           | 400 `REQUEST_VALIDATION` naming `name`                             | `validation` |
-| 6   | A `contentTypeId` no type has                           | 400 naming it                                                      | `notfound`   |
-| 7   | An id no template has, and a deleted template           | 404 both times                                                     | `notfound`   |
-| 8   | No cookie, then a garbage token                         | 401 both times                                                     | `unauth`     |
-| 9   | An admin without `content:manage`                       | 403 `FORBIDDEN`                                                    | `forbidden`  |
+| #   | Given / When                                                                                       | Then                                                                                                                                                        | Class        |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | `{"name":"Renamed"}`                                                                               | 200; the new name in the response                                                                                                                           | `happy`      |
+| 2   | `{"contentTypeId":null}` on a template pinned to a type                                            | 200; it now offers itself to any laid-out type                                                                                                              | `happy`      |
+| 3   | Either edit, read back through `GET /{id}`                                                         | the persisted field, and the rows untouched                                                                                                                 | `round-trip` |
+| 4   | 🔴 `{"rows":[{"shape":"12"}]}`                                                                     | 400 `REQUEST_VALIDATION`, `details.fields.rows` = "Unknown field."                                                                                          | `validation` |
+| 5   | `{"name":""}`                                                                                      | 400 `REQUEST_VALIDATION` naming `name`                                                                                                                      | `validation` |
+| 6   | A `contentTypeId` no type has                                                                      | 400 naming it                                                                                                                                               | `notfound`   |
+| 7   | An id no template has, and a deleted template                                                      | 404 both times                                                                                                                                              | `notfound`   |
+| 8   | No cookie, then a garbage token                                                                    | 401 both times                                                                                                                                              | `unauth`     |
+| 9   | An admin without `content:manage`                                                                  | 403 `FORBIDDEN`                                                                                                                                             | `forbidden`  |
+| 10  | An operator of another organisation (a tenant) who holds the permission, writing a layout template | 403 `FORBIDDEN`, key `layout.templates_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds | `forbidden`  |
 
 **Not applicable.** `conflict` — `key` is not editable, so there is no unique field to collide on.
 `list`, `locale`, `pii`, `ratelimit`, `feature-gate`.

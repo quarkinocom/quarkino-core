@@ -1381,6 +1381,54 @@ async function source(H: Headers, typeId: string) {
 }
 
 describe("GET /admin/entries/{id}/translations — the locales that exist and the ones that do not", () => {
+  it("🔴 F-046 — a sister restricted to other roles is not listed, and its locale is not offered as missing", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const w = await i18nWorld(H);
+    const en = await source(H, w.typeId);
+    const fa = (await post(H, `/admin/entries/${en.id}/translations`, { locale: "fa" })).json()
+      .entry;
+    const pinned = await prisma.role.create({
+      data: { key: `vis_${unique()}`, name: "Editor", level: 40 },
+    });
+    await prisma.entry.update({ where: { id: fa.id }, data: { visibleToRoleIds: [pinned.id] } });
+
+    const outsider = await outsiderFor(pinned.id);
+    const group = await get(outsider, `/admin/entries/${en.id}/translations`);
+    expect(group.statusCode).toBe(200);
+    expect(group.json().entries.map((e: { id: string }) => e.id)).toEqual([en.id]);
+    // Offering "fa" would end in a conflict on a sister they cannot see.
+    expect(group.json().missingLocales).toEqual([]);
+
+    const coverage = await get(outsider, `/admin/entries/${en.id}/translation-coverage`);
+    expect(coverage.statusCode).toBe(200);
+    expect(JSON.stringify(coverage.json())).not.toContain(fa.id);
+    expect(coverage.json().locales.map((l: { locale: string }) => l.locale)).not.toContain("fa");
+
+    // Whoever holds the role still sees the whole group.
+    const insiderUser = await prisma.user.create({
+      data: { email: `in-${unique()}@x.test`, role: "ADMIN" },
+    });
+    const editorRole = await prisma.role.create({
+      data: { key: `k_${unique()}`, name: "Custom", level: 30 },
+    });
+    await prisma.roleCapability.create({
+      data: { roleId: editorRole.id, capability: "content:manage" },
+    });
+    for (const roleId of [editorRole.id, pinned.id]) {
+      await prisma.roleAssignment.create({ data: { userId: insiderUser.id, roleId } });
+    }
+    await invalidateUser(insiderUser.id);
+    const insider = { cookie: `access_token=${app.jwt.sign({ userId: insiderUser.id })}` };
+    const all = await get(insider, `/admin/entries/${en.id}/translations`);
+    expect(
+      all
+        .json()
+        .entries.map((e: { id: string }) => e.id)
+        .sort(),
+    ).toEqual([en.id, fa.id].sort());
+  });
+
   it("S1 answers a lone entry with itself and the missing locale", async () => {
     const { cookie } = await asAdmin(app);
     const H = { cookie };

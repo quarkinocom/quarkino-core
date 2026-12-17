@@ -2407,6 +2407,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "content.sale_rules_have_their_own_endpoint",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "content.sort_with_search",
       "unit": "content",
       "statuses": [400],
@@ -3433,6 +3439,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "form.questions_are_the_instances",
+      "unit": "engagement",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "form.submission_not_found",
       "unit": "engagement",
       "statuses": [404],
@@ -4109,6 +4121,12 @@
       "unit": "content",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "layout.templates_are_the_instances",
+      "unit": "content",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "layout.too_many_rows",
@@ -6307,6 +6325,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "sale_rules.rules_are_the_instances",
+      "unit": "commerce",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "sale_rules.stale_write",
       "unit": "commerce",
       "statuses": [409],
@@ -6482,6 +6506,12 @@
     },
     {
       "key": "settings.image_asset_not_found",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.key_belongs_to_its_group",
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
@@ -6727,6 +6757,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "spec.forms_are_the_instances",
+      "unit": "content",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "spec.group_requires_subfield",
       "unit": "content",
       "statuses": [400],
@@ -6929,6 +6965,12 @@
       "unit": "content",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "taxonomy.vocabularies_are_the_instances",
+      "unit": "content",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "term.icon_or_image",
@@ -7391,6 +7433,12 @@
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "translation.rows_are_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "translation.value_too_long",

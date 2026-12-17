@@ -29,6 +29,7 @@ import {
   type AuditActionValue,
 } from "../../services/audit/audit.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
+import { adminAccess } from "../../services/authz/admin-access.js";
 
 function audit(
   request: FastifyRequest,
@@ -77,7 +78,10 @@ export async function postSpecForm(
   request: FastifyRequest<{ Body: FormBody & { key: string; name: string } }>,
   reply: FastifyReply,
 ) {
-  const form = await createSpecFormForAdmin(request.body);
+  const form = await createSpecFormForAdmin(
+    request.body,
+    adminAccess(request.adminUser!, "specs.create"),
+  );
   await audit(request, AuditAction.SpecFormCreate, AuditTargetType.SpecForm, form.id);
   return reply.code(201).send({ form });
 }
@@ -86,7 +90,11 @@ export async function patchSpecForm(
   request: FastifyRequest<{ Params: Id; Body: FormBody }>,
   reply: FastifyReply,
 ) {
-  const form = await updateSpecFormForAdmin(request.params.id, request.body);
+  const form = await updateSpecFormForAdmin(
+    request.params.id,
+    request.body,
+    adminAccess(request.adminUser!, "specs.edit"),
+  );
   await audit(request, AuditAction.SpecFormUpdate, AuditTargetType.SpecForm, form.id);
   return reply.code(200).send({ form });
 }
@@ -95,7 +103,7 @@ export async function deleteSpecFormHandler(
   request: FastifyRequest<{ Params: Id }>,
   reply: FastifyReply,
 ) {
-  await deleteSpecFormForAdmin(request.params.id);
+  await deleteSpecFormForAdmin(request.params.id, adminAccess(request.adminUser!, "specs.destroy"));
   await audit(request, AuditAction.SpecFormDelete, AuditTargetType.SpecForm, request.params.id);
   return reply.code(204).send();
 }
@@ -106,7 +114,11 @@ export async function postSpecGroup(
   request: FastifyRequest<{ Params: Id; Body: GroupInput & { name: string } }>,
   reply: FastifyReply,
 ) {
-  const group = await createSpecGroupForAdmin(request.params.id, request.body);
+  const group = await createSpecGroupForAdmin(
+    request.params.id,
+    request.body,
+    adminAccess(request.adminUser!, "specs.create"),
+  );
   await audit(request, AuditAction.SpecGroupCreate, AuditTargetType.SpecGroup, group.id, {
     formId: request.params.id,
   });
@@ -121,6 +133,7 @@ export async function patchSpecGroup(
     request.params.id,
     request.params.groupId,
     request.body,
+    adminAccess(request.adminUser!, "specs.edit"),
   );
   await audit(request, AuditAction.SpecGroupUpdate, AuditTargetType.SpecGroup, group.id, {
     formId: request.params.id,
@@ -132,7 +145,11 @@ export async function deleteSpecGroupHandler(
   request: FastifyRequest<{ Params: GroupId }>,
   reply: FastifyReply,
 ) {
-  await deleteSpecGroupForAdmin(request.params.id, request.params.groupId);
+  await deleteSpecGroupForAdmin(
+    request.params.id,
+    request.params.groupId,
+    adminAccess(request.adminUser!, "specs.destroy"),
+  );
   await audit(
     request,
     AuditAction.SpecGroupDelete,
@@ -147,7 +164,11 @@ export async function patchReorderSpecGroups(
   request: FastifyRequest<{ Params: Id; Body: Reorder }>,
   reply: FastifyReply,
 ) {
-  const form = await reorderSpecGroupsForAdmin(request.params.id, request.body.orderedIds);
+  const form = await reorderSpecGroupsForAdmin(
+    request.params.id,
+    request.body.orderedIds,
+    adminAccess(request.adminUser!, "specs.edit"),
+  );
   await audit(request, AuditAction.SpecGroupReorder, AuditTargetType.SpecForm, request.params.id);
   return reply.code(200).send({ form });
 }
@@ -159,10 +180,15 @@ export async function postSpecKey(
   reply: FastifyReply,
 ) {
   // `type` is required by the route schema (enforced at runtime), so it's present.
-  const key = await createSpecKeyForAdmin(request.params.id, request.params.groupId, {
-    ...request.body,
-    type: request.body.type!,
-  });
+  const key = await createSpecKeyForAdmin(
+    request.params.id,
+    request.params.groupId,
+    {
+      ...request.body,
+      type: request.body.type!,
+    },
+    adminAccess(request.adminUser!, "specs.create"),
+  );
   await audit(request, AuditAction.SpecKeyCreate, AuditTargetType.SpecKey, key.id, {
     groupId: request.params.groupId,
   });
@@ -178,6 +204,7 @@ export async function patchSpecKey(
     request.params.groupId,
     request.params.keyId,
     request.body,
+    adminAccess(request.adminUser!, "specs.edit"),
   );
   await audit(request, AuditAction.SpecKeyUpdate, AuditTargetType.SpecKey, key.id, {
     groupId: request.params.groupId,
@@ -189,7 +216,12 @@ export async function deleteSpecKeyHandler(
   request: FastifyRequest<{ Params: KeyId }>,
   reply: FastifyReply,
 ) {
-  await deleteSpecKeyForAdmin(request.params.id, request.params.groupId, request.params.keyId);
+  await deleteSpecKeyForAdmin(
+    request.params.id,
+    request.params.groupId,
+    request.params.keyId,
+    adminAccess(request.adminUser!, "specs.destroy"),
+  );
   await audit(request, AuditAction.SpecKeyDelete, AuditTargetType.SpecKey, request.params.keyId, {
     groupId: request.params.groupId,
   });
@@ -204,6 +236,7 @@ export async function patchReorderSpecKeys(
     request.params.id,
     request.params.groupId,
     request.body.orderedIds,
+    adminAccess(request.adminUser!, "specs.edit"),
   );
   await audit(
     request,
@@ -227,6 +260,7 @@ export async function putSpecFormTranslation(
     request.params.id,
     request.params.locale,
     request.body,
+    adminAccess(request.adminUser!, "specs.edit"),
   );
   await audit(request, AuditAction.SpecFormUpdate, AuditTargetType.SpecForm, form.id, {
     locale: request.params.locale,
@@ -246,6 +280,7 @@ export async function putSpecGroupTranslation(
     request.params.groupId,
     request.params.locale,
     request.body,
+    adminAccess(request.adminUser!, "specs.edit"),
   );
   await audit(request, AuditAction.SpecGroupUpdate, AuditTargetType.SpecGroup, group.id, {
     formId: request.params.id,
@@ -267,6 +302,7 @@ export async function putSpecKeyTranslation(
     request.params.keyId,
     request.params.locale,
     request.body,
+    adminAccess(request.adminUser!, "specs.edit"),
   );
   await audit(request, AuditAction.SpecKeyUpdate, AuditTargetType.SpecKey, key.id, {
     groupId: request.params.groupId,

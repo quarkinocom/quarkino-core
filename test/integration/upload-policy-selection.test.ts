@@ -81,12 +81,15 @@ describe("upload policy selection (T36.1b)", () => {
 
     it("refuses a form FILE field naming a policy that does not exist", async () => {
       const result = await refusal(() =>
-        createFormField({
-          key: "passport",
-          label: "Passport",
-          type: "FILE",
-          config: { uploadPolicyKey: "no_such_policy" },
-        }),
+        createFormField(
+          {
+            key: "passport",
+            label: "Passport",
+            type: "FILE",
+            config: { uploadPolicyKey: "no_such_policy" },
+          },
+          INSTANCE,
+        ),
       );
       expect(result).toEqual({ status: 422, key: "upload_policy.unknown_key" });
     });
@@ -164,12 +167,15 @@ describe("upload policy selection (T36.1b)", () => {
         },
         INSTANCE,
       );
-      await createFormField({
-        key: "upload",
-        label: "Upload",
-        type: "FILE",
-        config: { uploadPolicyKey: policy.key },
-      });
+      await createFormField(
+        {
+          key: "upload",
+          label: "Upload",
+          type: "FILE",
+          config: { uploadPolicyKey: policy.key },
+        },
+        INSTANCE,
+      );
 
       const result = await refusal(() => assertPolicyUnreferenced(policy.key));
       expect(result).toEqual({ status: 409, key: "upload_policy.in_use_by_fields" });
@@ -230,12 +236,15 @@ describe("upload policy selection (T36.1b)", () => {
   describe("AC5 — all three contexts name a policy the same way", () => {
     it("uses the identical `uploadPolicyKey` shape on each", async () => {
       const contentConfig = validateFieldConfig("ALBUM", { uploadPolicyKey: "default" });
-      const formField = await createFormField({
-        key: "cv",
-        label: "CV",
-        type: "FILE",
-        config: { uploadPolicyKey: "default" },
-      });
+      const formField = await createFormField(
+        {
+          key: "cv",
+          label: "CV",
+          type: "FILE",
+          config: { uploadPolicyKey: "default" },
+        },
+        INSTANCE,
+      );
       const ugc = normalizeUgcConfig({ enabled: true, uploadPolicyKey: "default" });
 
       expect(contentConfig).toMatchObject({ uploadPolicyKey: "default" });
@@ -254,12 +263,15 @@ describe("upload policy selection (T36.1b)", () => {
 
     it("refuses a config on a form field type that takes none", async () => {
       const result = await refusal(() =>
-        createFormField({
-          key: "note",
-          label: "Note",
-          type: "TEXT",
-          config: { uploadPolicyKey: "default" },
-        }),
+        createFormField(
+          {
+            key: "note",
+            label: "Note",
+            type: "TEXT",
+            config: { uploadPolicyKey: "default" },
+          },
+          INSTANCE,
+        ),
       );
       // #833: a refusal the schema could not have made is the service half — 422, and it
       // names `config`, the property the unsupported settings were read from.

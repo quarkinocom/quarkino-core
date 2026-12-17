@@ -5,15 +5,17 @@ import {
   reviewDetail,
   reviewQueue,
 } from "../../services/content/translation-review.service.js";
+import { viewerForAdmin } from "../../services/authz/visibility.js";
 
 /**
  * The translation-review surface (M61 T61.7). Queue, sheet, and the two verbs
  * — approve carries the supervisory grant AC 6 separates from requesting.
  */
 
-/** The operator's own organisation, never a parameter. */
+/** The operator's own organisation, never a parameter, and who they are (F-046). */
 const orgOf = (request: FastifyRequest) => ({
   organizationId: request.adminUser!.organization.id,
+  viewer: viewerForAdmin(request.adminUser!),
 });
 
 export async function getReviewQueue(

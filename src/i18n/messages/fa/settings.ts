@@ -1,6 +1,8 @@
 /** Persian catalog — settings (M27 T27.9 batch D). */
 export const faSettings: Readonly<Record<string, string>> = {
   "settings.setting_not_found": "تنظیم یافت نشد.",
+  "settings.key_belongs_to_its_group":
+    "این کلید در گروه {group} تعریف شده و فقط در همان گروه نگه داشته می‌شود.",
   "settings.you_do_not_have_permission_to": "شما اجازهٔ مدیریت آن گروه تنظیمات را ندارید.",
   "settings.a_setting_with_that_key_already": "تنظیمی با این کلید از قبل وجود دارد.",
   "settings.value_out_of_bounds": "این مقدار پذیرفته نیست: {problem}.",

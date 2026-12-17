@@ -1,5 +1,7 @@
 /** English catalog — taxonomies & terms (M27 T27.7 batch B). */
 export const enTaxonomy: Readonly<Record<string, string>> = {
+  "taxonomy.vocabularies_are_the_instances":
+    "Vocabularies and their terms are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change, reorder, translate or delete them.",
   "taxonomy.not_found": "Taxonomy not found.",
   "taxonomy.key_exists": "A taxonomy with that key already exists.",
   "term.not_found": "Term not found.",

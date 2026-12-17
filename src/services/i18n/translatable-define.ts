@@ -1,6 +1,6 @@
 import type { TranslatableField } from "../../i18n/translatable.js";
 import type { OrgScope } from "../authz/actions.js";
-import type { AnyCapability } from "../authz/capabilities.js";
+import type { AnyCapability, CapabilitySet } from "../authz/capabilities.js";
 import type { Viewer } from "../authz/visibility.js";
 
 /**
@@ -45,6 +45,20 @@ export interface FieldSurface {
   loadAll(organizationId: string): Promise<SourceRow[]>;
   /** The id used as the translation store's `entityId` for a row. */
   idOf(row: SourceRow): string;
+  /**
+   * Whether the acting admin may see this row, beyond the type's capability
+   * (F-045). A setting in a developer-only group is behind that group's own
+   * capability, which `settings:manage` alone does not give. A row refused here
+   * is not found, and is left out of coverage. Omitted: every row is allowed.
+   */
+  allows?(row: SourceRow, capabilities: CapabilitySet): boolean;
+  /**
+   * Set when the rows have no organisation and serve every one: the route
+   * permission whose `:all_orgs` speaks for the instance (F-041). A write is
+   * then refused to a caller who does not speak for the instance, as the
+   * type's own endpoints refuse it. Omitted: the rows are the organisation's.
+   */
+  readonly instancePermission?: string;
   /**
    * A `json-labels` field's SOURCE, as a `value → label` map: what a
    * translation may relabel and nothing else. Required when a field is

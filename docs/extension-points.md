@@ -1125,7 +1125,6 @@ No entries yet.
 | `user.create`                          | kernel |
 | `user.update`                          | kernel |
 | `user.email_change`                    | kernel |
-| `user.phone_change`                    | kernel |
 | `user.role_change`                     | kernel |
 | `user.admin_role_change`               | kernel |
 | `user.activate`                        | kernel |
@@ -1395,6 +1394,7 @@ No entries yet.
 | `tax_zone.delete`                      | kernel |
 | `account.passkey.add`                  | kernel |
 | `account.passkey.remove`               | kernel |
+| `user.phone_change`                    | kernel |
 
 ## `clientScopes`
 

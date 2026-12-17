@@ -67,3 +67,10 @@ same shape as **#865**.
 | S8  | The response body for any group                            | carries no `passwordHash`, `twoFactorSecret`, token or e-mail                            | `pii`       |
 | S9  | `?locale=fa` on the request, and an unknown locale         | 200 either way; the group is not locale-negotiated and never 500s                        | `locale`    |
 | S10 | An operator holding none of the entry's `visibleToRoleIds` | should be 404; today 200 with the title and slug — **skipped, #867**                     | `ownership` |
+
+## A sister out of sight (F-046)
+
+A group can hold a sister the caller may not open: restricted to other roles, or in another
+organisation joined by a link. It is left out of `entries`. Its locale is **not** listed in
+`missingLocales` either, because offering it would end in a conflict on a sister the caller cannot
+see.

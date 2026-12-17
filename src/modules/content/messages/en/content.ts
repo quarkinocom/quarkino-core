@@ -169,6 +169,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.subfield_key_duplicate": 'Duplicate sub-field key "{key}".',
   "content.lead_form_slug_unpublished":
     'leadFormSlug "{slug}" must reference a real, published form.',
+  "content.sale_rules_have_their_own_endpoint":
+    "Sale rules are changed through the sale rules endpoint of the content type, which checks each rule and records the change.",
   "content.inherits_from_not_reference":
     'config.inheritsFrom.fieldKey "{fieldKey}" must be a REFERENCE field of this type.',
   "content.breadcrumb_parent_not_reference":

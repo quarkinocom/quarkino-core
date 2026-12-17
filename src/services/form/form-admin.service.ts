@@ -41,6 +41,15 @@ import { assertUploadPolicyExists } from "../media/policy-resolution.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { patchedValue } from "../../utils/patch.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
+
+/**
+ * A form question (a form field definition) has no organisation: one row serves every organisation of the
+ * instance, so only the instance changes it (#1448, #1449, F-041). That is
+ * acting in the root organisation, or holding the permission with `:all_orgs`. A form itself is
+ * per organisation; the questions it asks are not.
+ */
+const FORM_QUESTIONS_ARE_THE_INSTANCES = "form.questions_are_the_instances";
 
 const CHOICE_TYPES: ReadonlySet<FormFieldType> = new Set(["SELECT", "MULTISELECT", "RADIO"]);
 
@@ -163,7 +172,11 @@ export async function getField(id: string): Promise<FormFieldDefinitionDTO> {
   return toFieldDefinitionDTO(field);
 }
 
-export async function createField(body: CreateFieldBody): Promise<FormFieldDefinitionDTO> {
+export async function createField(
+  body: CreateFieldBody,
+  reach: OrgReach,
+): Promise<FormFieldDefinitionDTO> {
+  assertSpeaksForTheInstance(reach, FORM_QUESTIONS_ARE_THE_INSTANCES);
   // A public form may not declare a `reference`, an `album` or anything else
   // the content surface has (M35 T35.1d).
   assertSurfaceAllows("form", body.type);
@@ -209,7 +222,9 @@ export async function createField(body: CreateFieldBody): Promise<FormFieldDefin
 export async function editField(
   id: string,
   body: UpdateFieldBody,
+  reach: OrgReach,
 ): Promise<FormFieldDefinitionDTO> {
+  assertSpeaksForTheInstance(reach, FORM_QUESTIONS_ARE_THE_INSTANCES);
   const existing = await findFieldDefinitionById(id);
   if (!existing) {
     throw new NotFoundError({ messageKey: "form.field_not_found" });
@@ -270,7 +285,8 @@ export async function editField(
   }
 }
 
-export async function removeField(id: string): Promise<void> {
+export async function removeField(id: string, reach: OrgReach): Promise<void> {
+  assertSpeaksForTheInstance(reach, FORM_QUESTIONS_ARE_THE_INSTANCES);
   const existing = await findFieldDefinitionById(id);
   if (!existing) {
     throw new NotFoundError({ messageKey: "form.field_not_found" });

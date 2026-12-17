@@ -43,3 +43,9 @@ would read as "there is nothing to do", which is the opposite of the truth.
 | S2  | list       | 200 — an untranslated locale reports everything missing |
 | S3  | validation | 400 — the query parameters are required                 |
 | S4  | unauth     | 401 — no cookie                                         |
+
+## Only the rows the caller may see (F-045)
+
+Coverage counts and lists only the rows the surface's `allows` lets the caller see: an operator with
+`settings:manage` alone is not told the keys of the developer-only settings that still need a
+translation.

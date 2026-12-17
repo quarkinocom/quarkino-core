@@ -35,6 +35,14 @@ import {
   MAX_TERM_DEPTH,
 } from "./term-validation.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
+
+/**
+ * A vocabulary, and each term in it, has no organisation: one row serves every organisation of the
+ * instance, so only the instance changes it (#1448, #1449, F-041). That is
+ * acting in the root organisation, or holding the permission with `:all_orgs`.
+ */
+const VOCABULARIES_ARE_THE_INSTANCES = "taxonomy.vocabularies_are_the_instances";
 
 export interface CreateTermInput {
   parentId?: string | null;
@@ -96,7 +104,9 @@ function toScalarWrite(input: UpdateTermInput): TermScalarData {
 export async function createTermForAdmin(
   taxonomyId: string,
   input: CreateTermInput,
+  reach: OrgReach,
 ): Promise<TermNode> {
+  assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   const taxonomy = await loadTaxonomy(taxonomyId);
 
   const parent = input.parentId ? await findTermById(input.parentId) : null;
@@ -132,7 +142,9 @@ export async function updateTermForAdmin(
   taxonomyId: string,
   termId: string,
   input: UpdateTermInput,
+  reach: OrgReach,
 ): Promise<TermNode> {
+  assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   const taxonomy = await loadTaxonomy(taxonomyId);
   const term = await loadTermInTaxonomy(taxonomyId, termId);
 
@@ -198,7 +210,9 @@ export async function reorderTermsForAdmin(
   taxonomyId: string,
   parentId: string | null,
   orderedTermIds: string[],
+  reach: OrgReach,
 ): Promise<TaxonomyDetail> {
+  assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   const taxonomy = await loadTaxonomy(taxonomyId);
   // The membership loop that used to stand here moved into `reorderTerms`,
   // which reads the sibling set in the same transaction that renumbers (#975).
@@ -210,7 +224,12 @@ export async function reorderTermsForAdmin(
   return toTaxonomyDetail(taxonomy, await listTerms(taxonomyId));
 }
 
-export async function deleteTermForAdmin(taxonomyId: string, termId: string): Promise<void> {
+export async function deleteTermForAdmin(
+  taxonomyId: string,
+  termId: string,
+  reach: OrgReach,
+): Promise<void> {
+  assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   const taxonomy = await loadTaxonomy(taxonomyId);
   const term = await loadTermInTaxonomy(taxonomyId, termId);
   await deleteTerm(termId); // cascades the subtree + EntryTerm rows
@@ -237,7 +256,9 @@ export async function translateTermForAdmin(
   termId: string,
   locale: string,
   input: TermTranslationInput,
+  reach: OrgReach,
 ): Promise<TermNode> {
+  assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   const taxonomy = await loadTaxonomy(taxonomyId);
   const term = await loadTermInTaxonomy(taxonomyId, termId);
 
