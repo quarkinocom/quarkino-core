@@ -77,10 +77,21 @@ function termWhere(tsquery: string): Prisma.Sql {
 }
 
 /**
- * The `ts_headline` snippet options — a single short fragment with the match
- * highlighted (`<mark>…</mark>`), safe against very large documents.
+ * Where `ts_headline` puts the start and the end of a match: two private-use
+ * characters, never markup (F-058). The excerpt is the author's RAW text — a
+ * `<script>` typed into a field is in it as written — so the caller escapes the
+ * whole excerpt first and only then turns these two into `<mark>` and `</mark>`.
+ * With `<mark>` as the selector itself the two could not be told apart.
  */
-const HEADLINE_OPTS = "StartSel=<mark>, StopSel=</mark>, MaxWords=25, MinWords=8, MaxFragments=1";
+export const MATCH_START = "\uE000";
+export const MATCH_END = "\uE001";
+
+/**
+ * The `ts_headline` snippet options — a single short fragment with the match
+ * between {@link MATCH_START} and {@link MATCH_END}, safe against very large
+ * documents.
+ */
+const HEADLINE_OPTS = `StartSel=${MATCH_START}, StopSel=${MATCH_END}, MaxWords=25, MinWords=8, MaxFragments=1`;
 
 export async function searchEntriesAndTerms(params: {
   tsquery: string;

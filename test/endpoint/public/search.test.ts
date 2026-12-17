@@ -293,22 +293,12 @@ describe("GET /search/ — one ranked answer over entries and terms", () => {
     expectNoPii(body);
   });
 
-  it("🔴 S10 — the snippet is HTML by contract and carries the stored text unescaped", async () => {
-    // 🔴 ASSERTED AS IT BEHAVES — #937.
-    //
-    // `snippet` is documented in the OpenAPI schema as "A highlighted excerpt
-    // (`<mark>…</mark>`)", so a client can only render the highlight by
-    // inserting the string as HTML. It is built by `ts_headline` over the stored
-    // document with no escaping, so an author's markup arrives live.
-    //
-    // Both halves are asserted, because the partial filtering is what makes this
-    // dangerous rather than obvious: Postgres's parser treats `<script>` as a
-    // single tag token and drops it, while `<img src=x onerror=…>` contains
-    // spaces, is not one token, and is re-emitted verbatim. Anyone who probes
-    // this with a `<script>` tag concludes it is safe.
-    //
-    // When #937 is fixed, the `<` below arrives as `&lt;` and the only markup in
-    // a snippet is the `<mark>` this code put there.
+  it("🔒 S10 — the snippet is HTML by contract, so the author's text arrives escaped (F-058, #937)", async () => {
+    // `snippet` is documented as "A highlighted excerpt (`<mark>…</mark>`)", so a
+    // client renders it as HTML. It used to be `ts_headline` over the stored
+    // text, unescaped: Postgres's parser drops `<script>` as one tag token, but
+    // `<img src=x onerror=…>` is not one token and came back live — which is
+    // why a probe with `<script>` concluded it was safe.
     const world = await seedWorld();
     await entry(world, "Ordinary title", "a b c <img src=x onerror=alert(1)> sapphire d e f");
     await entry(world, "Second one", "one two three <script>alert(1)</script> sapphire four five");
@@ -317,11 +307,11 @@ describe("GET /search/ — one ranked answer over entries and terms", () => {
     const withImg = body.results.find((r) => r.title === "Ordinary title")!;
     const withScript = body.results.find((r) => r.title === "Second one")!;
 
-    expect(withImg.snippet).toContain("<img src=x onerror=alert(1)>");
-    expect(
-      withScript.snippet,
-      "the OBVIOUS payload is dropped by the tokenizer, which is why this reads as safe",
-    ).not.toContain("<script>");
-    expect(withImg.snippet).toMatch(/<mark>sapphire<\/mark>/);
+    for (const hit of [withImg, withScript]) {
+      expect(hit.snippet).toMatch(/<mark>sapphire<\/mark>/);
+      // The only markup left is the search's own.
+      expect(hit.snippet.replace(/<\/?mark>/g, "")).not.toMatch(/[<>]/);
+    }
+    expect(withImg.snippet).toContain("&lt;img src=x onerror=alert(1)&gt;");
   });
 });
