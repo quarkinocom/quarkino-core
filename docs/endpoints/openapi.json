@@ -3587,6 +3587,22 @@
                           "example": false,
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "A login address asked for with `PATCH /admin/auth/me` and not yet confirmed. `email` stays the address until the link sent to this one is followed. Null when there is none, including when the request has lapsed.",
+                          "example": null,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "pendingEmailExpiresAt": {
+                          "example": null,
+                          "format": "date-time",
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
                         "preferredLocale": {
                           "example": "en",
                           "type": "string"
@@ -3882,6 +3898,22 @@
                           "example": false,
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "A login address asked for with `PATCH /admin/auth/me` and not yet confirmed. `email` stays the address until the link sent to this one is followed. Null when there is none, including when the request has lapsed.",
+                          "example": null,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "pendingEmailExpiresAt": {
+                          "example": null,
+                          "format": "date-time",
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
                         "preferredLocale": {
                           "example": "en",
                           "type": "string"
@@ -4149,6 +4181,22 @@
                           "description": "The password was set by somebody else (generated at install, or given by the administrator who promoted this account). Until it is changed with `PATCH /admin/auth/me`, every other admin route answers 403 `PASSWORD_CHANGE_REQUIRED`.",
                           "example": false,
                           "type": "boolean"
+                        },
+                        "pendingEmail": {
+                          "description": "A login address asked for with `PATCH /admin/auth/me` and not yet confirmed. `email` stays the address until the link sent to this one is followed. Null when there is none, including when the request has lapsed.",
+                          "example": null,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "pendingEmailExpiresAt": {
+                          "example": null,
+                          "format": "date-time",
+                          "type": [
+                            "null",
+                            "string"
+                          ]
                         },
                         "preferredLocale": {
                           "example": "en",
@@ -82708,7 +82756,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "The root organization is editable, except for its `key` and `status`: the key is an address the code uses, and suspending root would suspend every account at once.",
+        "description": "The root organization is editable, except for its `key` and `status`: the key is an address the code uses, and suspending root would suspend every account at once. Only a platform administrator changes any organization's `key` or `status` (403 otherwise); an organization's own administrator edits its name and details.",
         "operationId": "updateOrganization",
         "parameters": [
           {
@@ -154653,6 +154701,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "404": {
             "content": {
               "application/json": {
@@ -154798,6 +154856,16 @@
             "description": "Default Response"
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -156364,6 +156432,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "404": {
             "content": {
               "application/json": {
@@ -156553,6 +156631,16 @@
             "description": "Default Response"
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -165479,12 +165567,16 @@
     "glossary.term_exists",
     "glossary.term_invalid",
     "history.batch_not_found",
+    "history.creation_not_restorable",
     "history.field_not_in_batch",
     "history.field_values_not_recorded",
     "history.not_restorable",
     "history.nothing_to_restore",
+    "history.restore_belongs_to_the_instance",
     "history.target_not_found",
     "history.target_not_tracked",
+    "history.value_no_longer_valid",
+    "history.value_truncated",
     "history.values_not_recorded",
     "idempotency.in_progress",
     "idempotency.key_invalid",
@@ -165807,6 +165899,7 @@
     "organization.invitation_already_pending",
     "organization.invitation_email_required",
     "organization.invitation_expired",
+    "organization.invitation_membership_suspended",
     "organization.invitation_not_found",
     "organization.invitation_organization_inactive",
     "organization.invitation_revoked",

@@ -83,14 +83,11 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "state that must survive a restart rather than a preference anybody sets. It reads its own " +
     "write back and it upserts — `ensure-secret.ts`'s reasoning, and an override standing in for " +
     "it would make one tenant's edit renumber the instance's workflow.",
-  "services/history/history-search.ts":
-    "an EXISTENCE check. It asks which of a set of ids are settings keys, to label search results, " +
-    "and selects `key` and nothing else. There is no value to resolve, and an overlay could only " +
-    "change which tenant's copy of a key it found — while the question is whether the key exists " +
-    "at all.",
-  "services/history/history.service.ts":
-    "the same existence check on one id, resolving a change record's target to a label. It selects " +
-    "`key`. A resolved value would answer a question this code is not asking.",
+  "services/history/visibility.ts":
+    "an EXISTENCE check, for the history's read and its search alike (F-037). It asks which of a " +
+    "set of ids are settings keys and selects `key` and nothing else. There is no value to " +
+    "resolve, and an overlay could only change which tenant's copy of a key it found — while the " +
+    "question is whether the key exists at all.",
   "services/i18n/kernel.translatables.ts":
     "the kernel's TRANSLATION sources (the registry's table until M76 T76.2, #1318). It hands the " +
     "i18n engine a loader for the `setting` type's rows so a label can be translated, and what it " +

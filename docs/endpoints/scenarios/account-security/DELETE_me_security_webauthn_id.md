@@ -63,6 +63,8 @@ the door it cannot reach: removing the passkey would fix everything, and it need
 | S5  | the same id twice                                 | 200 then 404 — never a 500                                                                   | conflict (idempotency)     |
 | S6  | 🔴 the account's **last** passkey, TOTP off       | 200; and the one-time code alone now completes a sign-in that was challenged before          | **round-trip**             |
 | S7  | any success body                                  | `{ message }` only; no credential material                                                   | pii                        |
+| S8  | 🔴 no step-up                                     | 403 `STEP_UP_REQUIRED`; the key survives (F-009)                                             | forbidden                  |
+| S9  | a removal                                         | audited `account.passkey.remove`, and the owner is told `auth.passkey_removed` (F-009)       | audit                      |
 
 **Not applicable:** `forbidden` — no capability; everyone may remove their own key, so there is no
 actor who is authenticated and refused. `validation` — no body. `list`, `locale`, `feature-gate` — no

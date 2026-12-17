@@ -299,6 +299,24 @@
       "label": "Login code (OTP) by text message",
       "smsForm": "pattern"
     },
+    "auth.passkey_added": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "Tells the account owner a passkey was added: a new way past the second step (F-009).",
+      "isEnabled": true,
+      "key": "auth.passkey_added",
+      "label": "Passkey added",
+      "smsForm": "either"
+    },
+    "auth.passkey_removed": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "Tells the account owner a passkey was removed from their account (F-009).",
+      "isEnabled": true,
+      "key": "auth.passkey_removed",
+      "label": "Passkey removed",
+      "smsForm": "either"
+    },
     "auth.recovery_code_used": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -1557,6 +1575,22 @@
       "channel": null,
       "channelKind": "sms",
       "eventKey": "auth.otp_code_sms",
+      "isEnabled": true,
+      "position": 0
+    },
+    "auth.passkey_added:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "auth.passkey_added",
+      "isEnabled": true,
+      "position": 0
+    },
+    "auth.passkey_removed:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "auth.passkey_removed",
       "isEnabled": true,
       "position": 0
     },
@@ -2969,6 +3003,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "کد ورود شما به Quarkino Demo"
+    },
+    "auth.passkey_added:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>A passkey was added to your account at {{at}}.</p><p>If this wasn't you, secure your account and contact support immediately.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.passkey_added",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A passkey was added to your account"
+    },
+    "auth.passkey_removed:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>A passkey was removed from your account at {{at}}.</p><p>If this wasn't you, secure your account and contact support immediately.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.passkey_removed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A passkey was removed from your account"
     },
     "auth.recovery_code_used:email:USER:en": {
       "audience": "USER",

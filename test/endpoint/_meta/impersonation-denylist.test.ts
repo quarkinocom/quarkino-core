@@ -50,7 +50,7 @@ const toRoutePattern = (path: string) =>
  * or an exemption with a reason — and a false negative costs an account.
  */
 const CREDENTIAL_SHAPE =
-  /(password|credential|2fa|two[-_]?factor|recovery|passkey|webauthn|totp|step-up|trusted-device|session|email|identity|impersonate|logout)/i;
+  /(password|credential|2fa|two[-_]?factor|recovery|passkey|webauthn|totp|step-up|trusted-device|session|email|identit(y|ies)|phone|impersonate|logout)/i;
 
 /**
  * The whole `/admin` surface is closed to an impersonated session by
@@ -87,6 +87,22 @@ const ALLOWED_ANYWAY: Readonly<Record<string, string>> = {
     "pre-authentication (M34 T34.4b). It is how a session BEGINS, and a support session calling " +
     "it proves nothing it did not already have — the credential still has to be the customer's, " +
     "and the result is an ordinary sign-in rather than a change to the account.",
+  "POST /me/phones":
+    "contact numbers (M54 T54.1, D54.4), not a sign-in identifier: `user-phone.service.ts` " +
+    "never reads or writes `User.phone`, which is what OTP signs in with. Support may help " +
+    "with them as with an address. Caught when `phone` joined the shape for F-010.",
+  "PATCH /me/phones/:id":
+    "contact numbers (M54 T54.1, D54.4), not a sign-in identifier: `user-phone.service.ts` " +
+    "never reads or writes `User.phone`, which is what OTP signs in with. Support may help " +
+    "with them as with an address. Caught when `phone` joined the shape for F-010.",
+  "DELETE /me/phones/:id":
+    "contact numbers (M54 T54.1, D54.4), not a sign-in identifier: `user-phone.service.ts` " +
+    "never reads or writes `User.phone`, which is what OTP signs in with. Support may help " +
+    "with them as with an address. Caught when `phone` joined the shape for F-010.",
+  "POST /me/phones/:id/primary":
+    "contact numbers (M54 T54.1, D54.4), not a sign-in identifier: `user-phone.service.ts` " +
+    "never reads or writes `User.phone`, which is what OTP signs in with. Support may help " +
+    "with them as with an address. Caught when `phone` joined the shape for F-010.",
   "POST /auth/impersonate/stop":
     "the way OUT. Denying the exit would trap the operator in the session until its TTL.",
 };

@@ -889,6 +889,21 @@ What changes is when they come. A client that retried a wrong second-factor code
 reaches the lock, which is the point. The admin's sign-in activity now shows a risk challenge as a
 challenge (`risk_challenged`), not as a successful sign-in.
 
+### Every sensitive action counts its failures, and a payment start can be refused (#4: F-260)
+
+| Surface                                                                                   | Before             | After                                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `POST /auth/otp/request` (400, 422, 429)                                                  | not counted        | counted toward `auth.otp_request`; an address that trips it is refused with `429`                   |
+| `POST /admin/auth/password-reset/complete` (400)                                          | not counted        | counted toward `auth.password_reset`                                                                |
+| `POST /forms/{slug}/submissions`, `/forms/{slug}/upload/{fieldKey}` (refusals)            | no action declared | counted toward `engagement.form_submission`, `media.public_upload`; refused with `429` once tripped |
+| `GET /payments/return/{providerKey}`, `/checkout/return/{providerKey}` answering `failed` | not counted        | counted toward `commerce.payment_attempt`; the return itself is never refused                       |
+| `POST /checkout/{orderId}/pay`, `POST /me/payments`                                       | no action declared | refused with `429` once the address trips `commerce.payment_attempt`                                |
+
+No new status: `429` is documented on every route. The thresholds are the ones the operator was
+already shown; they could not be reached before. A declined payment is counted only where a
+redirect gateway sends the browser back: a card confirmed on the gateway's side (Stripe) reports
+its failure by webhook, which carries no client address.
+
 ### A password change ends the account's other sessions (#805)
 
 | Surface                                 | Status | Rule                    |
@@ -919,6 +934,49 @@ it passed. Found by this task's test.
 
 **No client exists** — see the preamble to this section.
 
+### Changing an account's second factors needs a step-up; Google obeys the sign-up and method switches (#4: F-006, F-009, F-019, F-021)
+
+| Surface                                        | Before                                   | After                                                                   |
+| ---------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `POST /me/security/2fa/setup`, `/2fa/enable`   | `200` from the session alone             | `403 STEP_UP_REQUIRED` when the account already has a second factor     |
+| `POST /me/security/webauthn/register/options`  | `200` from the session alone             | `403 STEP_UP_REQUIRED` when the account already has a second factor     |
+| `DELETE /me/security/webauthn/{id}`            | `200` from the session alone             | `403 STEP_UP_REQUIRED` without a step-up                                |
+| `POST /auth/google`, a subject with no account | `200`, an account made                   | `401`, as the other doors refuse, while `auth_registration_open` is off |
+| `POST /auth/google`                            | `200` while `auth_google_enabled` is off | `403`, the refusal of a switched-off method                             |
+
+**BREAKING for a caller that sent these requests from a session alone.** The 403 is the point: a
+stolen session must not be able to replace an authenticator, its recovery codes, or a passkey. A
+client already handles `STEP_UP_REQUIRED` (the admin credential change answers it), and the proof
+is the cookie or `X-Step-Up-Token` from `POST /me/security/step-up` or from any finished sign-in.
+An account with no second factor adds its first one without a step-up: it has nothing to step up
+with. A passkey-only account steps up by signing in again (every finished sign-in issues the proof)
+or with a recovery code; a passkey assertion at `POST /me/security/step-up` is not offered yet.
+
+The Google rows make the route do what the settings already said: the descriptor hid the button
+and the registration switch closed the other doors. An existing account still signs in while
+registration is closed.
+
+**Additive beside them:** removing a passkey and adding one are audited (`account.passkey.remove`,
+`.add`) and told to the owner (`auth.passkey_removed`, `_added`, mandatory notices). Turning off the
+authenticator keeps the recovery codes while a passkey remains (F-008), where it used to delete them.
+
+### The admin's own login email moves in two phases (#4: F-004)
+
+| Surface                                      | Before                                  | After                                                                                       |
+| -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `PATCH /admin/auth/me` `{ email }`, proven   | `200`, `admin.email` is the new address | `200`, `admin.email` unchanged, `admin.pendingEmail` the new one until its link is followed |
+| `GET /admin/auth/me`, `PATCH /admin/auth/me` | —                                       | `pendingEmail`, `pendingEmailExpiresAt` (additive)                                          |
+
+**A change of meaning that `spec:diff` cannot see:** the `200` used to say the address had moved
+and now says a move was asked for. A panel that showed "your email is now X" from the response
+shows `pendingEmail` instead and says the link was sent. It cannot be made additive: writing the
+address at once is the defect, since a typo or a stolen session takes the login with it, and the
+old address is never told. An address another account holds is still `409`, after the proof, as #804 settled it, and now before any mail goes out.
+
+The admin's change is now the customer's, through the same service: the old address is told, the
+admin calls it off with `DELETE /me/profile/email`, and the move is audited (`user.email_change`)
+when its link is followed, for customers too.
+
 ### Moving the admin's own login email needs the password or a step-up (#804)
 
 | Surface                | Before                    | After                                      |
@@ -944,6 +1002,43 @@ oracle over every address on the instance, from a session cookie alone.
 
 **Unchanged on purpose:** replacing the password still requires the current password and a step-up
 token does **not** substitute — there the current password is the thing being retired.
+
+### Ended sessions stay ended, and a support visit cannot reach the account's own identity (#4: F-010, F-011, F-013, F-016)
+
+| Surface                                                       | Before                                                         | After                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| `POST /auth/refresh` with a token its owner signed out        | `401`, and every other session of the account ended as a theft | `401`, and nothing else is touched          |
+| `POST /auth/refresh` for a disabled account                   | `200`, a new pair                                              | `401`, and the account's chains are revoked |
+| A route open to guests, with the token of an ended session    | served as the person                                           | served as a guest                           |
+| A route open to guests, during a support visit that has ended | served as a guest                                              | `401`, as on any signed-in route            |
+| `/me/identities/*`, `/me/profile/*` during a support visit    | allowed                                                        | `403`, like `/me/security/*`                |
+
+**BREAKING for a support tool that edited a customer's profile or sign-in identities while
+impersonating them.** That is the change: an operator on a support visit must not be able to move
+the address the account is recovered at, or attach a sign-in of their own. The visit still reads
+them. `/me/phones` stays open on purpose: a number is reached only through its own verification.
+
+The refresh rows narrow what a stolen token can do and widen nothing a client relied on: the
+signed-out device is told what it was always told (`401`), and the owner's other devices stay
+signed in. A refresh raced from two tabs leaves one living chain instead of two (F-014).
+
+### A restore is asked what an edit is asked, and history stays inside its organisation (#5: F-035–F-038)
+
+| Surface                                                          | Before                                    | After                                                                                                             |
+| ---------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/history/setting/{key}/restore`                      | asked `settings:manage`, wrote the row    | also the group's own right, the publish rule and the value's rules: `403`, or `409 history.value_no_longer_valid` |
+| the same, from inside an organisation                            | wrote the instance's row                  | `403 history.restore_belongs_to_the_instance`                                                                     |
+| the same, a value cut at the history's cap, or a creation        | wrote half a value, or nulls              | `409 history.value_truncated`, `409 history.creation_not_restorable`                                              |
+| the same, a secret setting's value                               | put the recorded value (or envelope) back | `409 history.values_not_recorded`                                                                                 |
+| a recorded text value such as `"5"`                              | came back as the number 5                 | read by the setting's type: text stays text                                                                       |
+| `GET /admin/history/{claim_item,subscription}/{id}`              | `200` for another organisation's record   | `404`                                                                                                             |
+| `POST /admin/history/search` over claims and memberships         | listed other organisations' matches       | answers as a search that matched nothing                                                                          |
+| A secret setting's `value` in `GET /admin/history/setting/{key}` | the old value, as typed or as an envelope | `valuesRecorded: false`, no values; older rows are scrubbed by `npm run data:upgrade`                             |
+
+No status is added to any route: `403`, `404` and `409` were each documented already. Four error keys
+are new: `history.value_no_longer_valid`, `history.restore_belongs_to_the_instance`,
+`history.value_truncated` and `history.creation_not_restorable`. A restore is recorded with
+`operation: RESTORE`, as before.
 
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 
@@ -979,6 +1074,24 @@ does `findUserById`.
 answering success for a session the account holder had ended.
 
 **No client exists** — see the preamble to this section.
+
+### Ranks and reach on grants, members and organisations (#5: F-025–F-033)
+
+| Surface                                                                                  | Before                                         | After                                                                                                               |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/users/{id}/role` to `ADMIN`                                                | `200` whatever grants the account kept         | `403` when the actor does not outrank every grant it kept                                                           |
+| `PUT /admin/users/{id}/roles`, `DELETE /admin/roles/{id}?reassignTo=`                    | rank only                                      | `403` also when a role newly handed out carries a capability the actor lacks                                        |
+| `GET`, `PUT /admin/users/{id}/roles` of an erased account                                | `200`                                          | `404`                                                                                                               |
+| `DELETE /admin/roles/{id}?reassignTo=`                                                   | moved grants became permanent, lapsed ones too | each moved grant keeps its end date; a lapsed one is not moved                                                      |
+| `PATCH`, `DELETE /admin/organizations/{id}/members/{userId}` (status, end date, removal) | no rank                                        | `403` when the actor does not outrank the member's role there, and in root every role they hold                     |
+| The last-administrator rule                                                              | counted lapsed memberships                     | counts live ones only, so it refuses more often                                                                     |
+| `POST /me/organizations/invitations/{token}/accept`                                      | reactivated a suspended membership             | `410 organization.invitation_membership_suspended`; the invitation stays unspent; an active member keeps their role |
+| `POST /admin/organizations` with a retired key                                           | `409`, and the organisation was made           | `409`, and nothing is made                                                                                          |
+| `PATCH /admin/organizations/{id}` `key` or `status`                                      | an organisation's own administrator could      | `403 organization.platform_admin_required` unless a platform administrator                                          |
+
+No new status on any route: each refusal is one its route already documented. What changes is who
+is refused. The rule throughout is the one `setUserRoles` already had: an operator acts only on
+what they outrank, and hands out only what they hold.
 
 ### Enrolling a passkey on an unprotected account returns recovery codes (#856)
 

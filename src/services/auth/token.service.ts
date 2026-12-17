@@ -8,9 +8,11 @@ import {
   createRefreshToken,
   expireRefreshToken,
   findRefreshTokenByHash,
+  claimRefreshToken,
+  linkReplacement,
   revokeAllRefreshTokensForUser,
-  revokeRefreshToken,
 } from "../../repositories/auth/refresh-token.repository.js";
+import { findUserById } from "../../repositories/user/user.repository.js";
 
 export interface TokenMeta {
   ipAddress?: string;
@@ -131,11 +133,16 @@ export async function issueTokenPair(
  * Rotates a refresh token: the presented token is revoked (chained via
  * replacedByTokenId) and a brand new pair is issued.
  *
- * If the presented token hashes to a row that's already revoked, that's a
- * strong signal of theft — a previously-rotated (and therefore no longer
- * valid) token being replayed by someone who intercepted it earlier. Every
- * active refresh token for that user is revoked immediately as a precaution,
- * forcing a fresh login on every device.
+ * If the presented token hashes to a row that was already ROTATED (it names
+ * the token that replaced it), that's a strong signal of theft: a
+ * previously-rotated token being replayed by someone who intercepted it
+ * earlier. Every active refresh token for that user is revoked immediately as
+ * a precaution, forcing a fresh login on every device.
+ *
+ * A token that was ENDED rather than rotated (its owner signed that device
+ * out, or it lost a race to a concurrent refresh) is only refused (F-013).
+ * Read as theft, a signed-out laptop waking up and refreshing signed its owner
+ * out everywhere.
  */
 export async function rotateRefreshToken(
   fastify: FastifyInstance,
@@ -150,6 +157,9 @@ export async function rotateRefreshToken(
   }
 
   if (existing.revokedAt) {
+    if (existing.replacedByTokenId === null) {
+      throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
+    }
     await revokeAllRefreshTokensForUser(existing.userId);
     throw new UnauthorizedError({ messageKey: "auth.refresh_reused" });
   }
@@ -188,6 +198,25 @@ export async function rotateRefreshToken(
     throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
   }
 
+  // F-016: the account is asked, not only the token. Blocking a user ends their
+  // sessions, but a status set any other way (an import, a direct update, a
+  // closure) left the chain renewing for ever: guarded requests refused, and
+  // the refresh kept minting.
+  const user = await findUserById(existing.userId);
+  if (!user || user.deletedAt || user.status !== "ACTIVE") {
+    await revokeAllRefreshTokensForUser(existing.userId);
+    throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
+  }
+
+  // F-014: the presented token is claimed BEFORE a pair is issued, by one
+  // conditional write. Checked and then revoked unconditionally, two refreshes
+  // at one moment both passed the check and left two living chains. The loser
+  // finds the token taken and is refused as an ended token is: two tabs
+  // refreshing together is not theft.
+  if (!(await claimRefreshToken(existing.id))) {
+    throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
+  }
+
   const tokens = await issueTokenPair(fastify, existing.userId, {
     ...meta,
     // The session goes on; it does not begin again.
@@ -198,7 +227,9 @@ export async function rotateRefreshToken(
       deviceId: presented.deviceId ?? existing.deviceId ?? undefined,
     },
   });
-  await revokeRefreshToken(existing.id, tokens.refreshTokenId);
+  // Only now does the claimed token name its successor, which is what makes a
+  // later replay of it read as theft.
+  await linkReplacement(existing.id, tokens.refreshTokenId);
 
   return { userId: existing.userId, tokens };
 }

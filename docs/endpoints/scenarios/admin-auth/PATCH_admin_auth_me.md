@@ -7,7 +7,7 @@ dependsOn:
   - POST /admin/auth/login
 settings: []
 i18n: per-locale
-notes: "Three fields, two of them credentials. The EMAIL now needs the current password or a live step-up (#804), and a password change ends every OTHER session (#805). `panelLocale` still needs nothing. An address another account holds is a 409, not the 400 it was."
+notes: "Three fields, two of them credentials. The EMAIL now needs the current password or a live step-up (#804), and a password change ends every OTHER session (#805). `panelLocale` still needs nothing. The email moves in two phases, as a customer's does (F-004): the old address is told, the new one gets a link, and an address another account holds is still a 409, after the proof."
 ---
 
 # PATCH /admin/auth/me — scenarios
@@ -75,38 +75,50 @@ is never checked against one. The #805 scenarios sign in **for real**, twice —
 S4 signed in once and called the same cookie both "stolen" and the acting session, which could not
 have told an ends-the-others fix from an ends-nothing one.
 
-## The duplicate email is a 409 now, and it was a 400
+## 🔴 The email is asked for, not written (F-004)
 
-This document used to file `conflict` under not-applicable, because a duplicate email answered a
-**400** `account.email_in_use` rather than a 409 — "worth knowing before writing a client that
-switches on the code". #977's census is what made that a defect rather than a quirk:
-`PATCH /admin/users/{id}` answers **409** for the same message key, from adjacent admin code, so one
-collision had two answers and neither was decided. S5 is a `conflict` row now.
+Proven, the request records a PENDING change and answers with it (`pendingEmail`,
+`pendingEmailExpiresAt`); `email` stays the address until the link sent to the new one is followed
+(`GET /auth/verify-email/{token}`). It is the customer's flow, `email-change.service`, not a copy:
+the old address is told a change was asked for and how to stop it, the admin calls it off with
+`DELETE /me/profile/email` as a customer does, and the completed move is audited
+(`user.email_change`, both addresses, by the account itself).
 
-The order of the two checks does not change: since #804 the step-up wall runs **before** the
-uniqueness lookup, and that is the security property, not an inconvenience. An unproven caller who
-could tell "taken" from "free" would have an account-existence oracle over every address on the
-instance, from a session alone. Moving the status moves nothing about that — a 409 is reachable
-only by a caller who has already proved they are the account holder.
+S5 keeps its 409. The customer flow answers a taken address as a free one; here the 409 comes only
+after the proof wall (#804), and it is said before any mail goes out, so a refused move leaves
+nothing pending.
+
+The same address as now is no change: 200, nothing pending, nothing sent, so a panel that sends
+its whole form back is not refused for it. Everything else in the body is checked before the
+change is recorded: a request refused for its password leaves no pending change and sends no
+mail.
+
+A new instance's first administrator moves the address the installer gave only once mail works.
+Until then, another administrator with `users:manage` sets it with `PATCH /admin/users/{id}`.
 
 ## Not applicable
 
 `notfound` (the target is the caller), `list`, `feature-gate`, `ratelimit` (inherits the admin tier).
 
-| #   | Given / When                                        | Then                                                         | Class              |
-| --- | --------------------------------------------------- | ------------------------------------------------------------ | ------------------ |
-| S1  | `panelLocale: "fa"`                                 | 200; the row carries `fa`, and no proof was asked for        | happy + round-trip |
-| S2  | a new password with the WRONG current one           | 400 `auth.current_password_incorrect`; the hash is unchanged | validation         |
-| S3  | an email change with a session and nothing else     | 403 `STEP_UP_REQUIRED`; the row is unchanged                 | security           |
-| S3b | an email change with the WRONG current password     | 400; the row is unchanged                                    | validation         |
-| S3c | an email change with the RIGHT current password     | 200; the address moves                                       | happy              |
-| S3d | an email change with a live step-up and no password | 200; the address moves                                       | security           |
-| S3e | an email change with ANOTHER admin's step-up token  | 403; the row is unchanged                                    | security           |
-| S4  | a session from before a password change             | 401 on its next admin request                                | security           |
-| S4b | the session that PERFORMED the password change      | still 200                                                    | security           |
-| S4c | one call moving the email and the password together | the notice names the OLD address                             | security           |
-| S4d | a locale-only change with a second session live     | that session still reads; no password-changed notice         | round-trip         |
-| S5  | an email another account already holds (stepped up) | 409 `account.email_in_use`; the row is unchanged             | conflict           |
-| S6  | a `panelLocale` that is not an enabled locale       | 422                                                          | validation         |
-| S7  | an empty body                                       | 400, and nothing is written (#1058)                          | validation         |
-| S8  | no cookie, then a garbage token                     | 401 both times, and nothing is written                       | unauth             |
+| #   | Given / When                                          | Then                                                         | Class              |
+| --- | ----------------------------------------------------- | ------------------------------------------------------------ | ------------------ |
+| S1  | `panelLocale: "fa"`                                   | 200; the row carries `fa`, and no proof was asked for        | happy + round-trip |
+| S2  | a new password with the WRONG current one             | 400 `auth.current_password_incorrect`; the hash is unchanged | validation         |
+| S3  | an email change with a session and nothing else       | 403 `STEP_UP_REQUIRED`; the row is unchanged                 | security           |
+| S3b | an email change with the WRONG current password       | 400; the row is unchanged                                    | validation         |
+| S3c | an email change with the RIGHT current password       | 200; the change is pending, and following the link moves it  | happy + round-trip |
+| S3d | an email change with a live step-up and no password   | 200; the change is pending                                   | security           |
+| S3e | an email change with ANOTHER admin's step-up token    | 403; the row is unchanged                                    | security           |
+| S4  | a session from before a password change               | 401 on its next admin request                                | security           |
+| S4b | the session that PERFORMED the password change        | still 200                                                    | security           |
+| S4c | one call moving the email and the password together   | the notice names the OLD address                             | security           |
+| S4d | a locale-only change with a second session live       | that session still reads; no password-changed notice         | round-trip         |
+| S5  | an email another account already holds (stepped up)   | 409 `account.email_in_use`; nothing pending, nothing sent    | conflict           |
+| S5b | 🔴 a proven change, then its link                     | the old address is told; the move is audited with both       | audit              |
+| S5c | the same address as now                               | 200; nothing pending, nothing sent                           | happy              |
+| S5d | email and a new password, the password wrong          | 400; nothing pending, nothing sent                           | validation         |
+| S5e | an operator with no email                             | the notice goes to the phone; the link gives the address     | happy              |
+| S5f | the change called off with `DELETE /me/profile/email` | the link then moves nothing                                  | round-trip         |
+| S6  | a `panelLocale` that is not an enabled locale         | 422                                                          | validation         |
+| S7  | an empty body                                         | 400, and nothing is written (#1058)                          | validation         |
+| S8  | no cookie, then a garbage token                       | 401 both times, and nothing is written                       | unauth             |

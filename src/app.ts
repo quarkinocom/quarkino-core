@@ -17,7 +17,11 @@ import type { LocaleMeta } from "./i18n/locales.js";
 import type { DomainEvent } from "./services/events/define.js";
 import { flushVisitReads } from "./services/security/support-visit-recording.js";
 import { buildImpersonationDenylist } from "./plugins/impersonation-denylist.js";
-import { assertAbuseActionsDeclared, buildAbuseGate } from "./plugins/abuse-gate.js";
+import {
+  assertAbuseActionsDeclared,
+  buildAbuseFailureCounter,
+  buildAbuseGate,
+} from "./plugins/abuse-gate.js";
 import Fastify from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import envPlugin from "./plugins/env.plugin.js";
@@ -244,6 +248,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   // snapshot: a query per request would make a blocked flood a database flood,
   // which is the failure this exists to prevent.
   app.addHook("onRequest", buildAbuseGate());
+  app.addHook("onResponse", buildAbuseFailureCounter());
   // A route that names a sensitive action nobody declared fails the boot, not
   // a request: a block on a misspelt action would refuse nothing (F-001).
   app.addHook("onRoute", (route) => assertAbuseActionsDeclared(route.url, route.config));

@@ -55,22 +55,32 @@ admin, so removing the self-demotion guard entirely still produced a 409 from th
 admin is what separates the hypotheses, plus a non-vacuity assertion from the other side — the same
 request against the **colleague** must succeed.
 
+## 🔴 Promotion is refused when the account kept a grant above the actor (F-025)
+
+Demotion keeps the grants (#817), and a promotion with a new password revives them. So an operator
+could bring a demoted senior back, with a password of their own choosing, and hold the keys to an
+account that outranks them. The promotion now asks the actor to outrank every live role grant the
+account kept, and answers 403 when they do not (S9). An account whose grants all sit below the actor
+is still promoted (S10). Tests: `test/endpoint/roles/rank-and-reach.test.ts`.
+
 ## Promotion requires a password, and it is not a lesser one
 
 An admin signs in with a password and a customer has none, so a promotion without one would create an
 account that cannot use the door it was just given (400). `acceptPassword` puts it through the same
 policy an admin's own change goes through: a password set FOR somebody is held to the same bar.
 
-| #   | Given / When                                                 | Then                                                                           | Class              |
-| --- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------ |
-| S1  | 🔴 a customer promoted to ADMIN                              | 200; **zero** role assignments; `/admin/me` 200 and every gated route 403      | happy + round-trip |
-| S2  | promoting without a password                                 | 400; they stay a CUSTOMER                                                      | validation         |
-| S3  | 🔴 demote, then re-promote with a new password and no grants | every capability is back, `settings:manage` among them (#817)                  | round-trip         |
-| S4  | the operator's own demotion, with a colleague present        | 409 — and the same request against the colleague is 200                        | conflict           |
-| S5  | the role somebody already holds                              | 200, a no-op — no password is written                                          | happy              |
-| S6  | an unknown id, then a successful promotion's body            | 404; and no password, hash or credential key in the answer                     | notfound           |
-| S7  | the audit row left behind                                    | `user.role_change` naming the actor, the target and the new role — no password | round-trip         |
-| S8  | an admin without `users:manage`, then no session             | 403 then 401, and the role is unchanged                                        | unauth + forbidden |
+| #   | Given / When                                                      | Then                                                                           | Class              |
+| --- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------ |
+| S1  | 🔴 a customer promoted to ADMIN                                   | 200; **zero** role assignments; `/admin/me` 200 and every gated route 403      | happy + round-trip |
+| S2  | promoting without a password                                      | 400; they stay a CUSTOMER                                                      | validation         |
+| S3  | 🔴 demote, then re-promote with a new password and no grants      | every capability is back, `settings:manage` among them (#817)                  | round-trip         |
+| S4  | the operator's own demotion, with a colleague present             | 409 — and the same request against the colleague is 200                        | conflict           |
+| S5  | the role somebody already holds                                   | 200, a no-op — no password is written                                          | happy              |
+| S6  | an unknown id, then a successful promotion's body                 | 404; and no password, hash or credential key in the answer                     | notfound           |
+| S7  | the audit row left behind                                         | `user.role_change` naming the actor, the target and the new role — no password | round-trip         |
+| S8  | an admin without `users:manage`, then no session                  | 403 then 401, and the role is unchanged                                        | unauth + forbidden |
+| S9  | 🔴 promoting an account that kept a grant above the actor (F-025) | 403; the account stays a CUSTOMER with no password                             | forbidden          |
+| S10 | promoting an account that holds nothing above the actor           | 200 — the refusal is for rank, not for any kept grant                          | happy              |
 
 **Not applicable:** `ownership`, `list`, `locale`, `feature-gate`, `ratelimit`, `pii` (asserted inside
 S6 rather than as its own row).
