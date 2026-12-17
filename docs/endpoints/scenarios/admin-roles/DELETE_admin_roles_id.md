@@ -18,16 +18,18 @@ notes: "🔴 `?reassignTo=` grants a role and checks nothing about it — #965, 
 
 ## Scenarios
 
-| #   | class                            | actor                    | expectation                                                                |
-| --- | -------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
-| S1  | happy · round-trip               | `users:manage`           | 204 on a role nobody holds; the row is gone                                |
-| S2  | notfound · ownership             | `users:manage`           | 404 on an invalid `reassignTo`, **and the holder keeps their role** (AC 2) |
-| S3  | happy                            | `users:manage`           | 204 — an invalid `reassignTo` is **ignored** when nobody holds the role    |
-| S4  | notfound                         | `users:manage`           | 404 on an id that is not a role                                            |
-| S5  | forbidden                        | bare admin               | 403, **and the role survives**                                             |
-| S6  | unauth                           | guest                    | 401, **and the role survives**                                             |
-| S7  | 🔴 forbidden · **skipped, #965** | level 50, `users:manage` | 403 — `reassignTo` may not name a role the actor does not outrank          |
-| S8  | 🔴 forbidden · **skipped, #965** | level 50, `users:manage` | 403 — and the actor may not ride the reassignment up themselves            |
+| #   | class                            | actor                    | expectation                                                                                                 |
+| --- | -------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip               | `users:manage`           | 204 on a role nobody holds; the row is gone                                                                 |
+| S2  | notfound · ownership             | `users:manage`           | 404 on an invalid `reassignTo`, **and the holder keeps their role** (AC 2)                                  |
+| S3  | happy                            | `users:manage`           | 204 — an invalid `reassignTo` is **ignored** when nobody holds the role                                     |
+| S4  | notfound                         | `users:manage`           | 404 on an id that is not a role                                                                             |
+| S5  | forbidden                        | bare admin               | 403, **and the role survives**                                                                              |
+| S6  | unauth                           | guest                    | 401, **and the role survives**                                                                              |
+| S7  | 🔴 forbidden · **skipped, #965** | level 50, `users:manage` | 403 — `reassignTo` may not name a role the actor does not outrank                                           |
+| S8  | 🔴 forbidden · **skipped, #965** | level 50, `users:manage` | 403 — and the actor may not ride the reassignment up themselves                                             |
+| S9  | 🔴 forbidden                     | `users:manage`           | 403 when `reassignTo` names a role carrying a capability the actor lacks, **and the role survives** (F-026) |
+| S10 | happy · round-trip               | `users:manage`           | 204; moved grants keep their `expiresAt`, and a lapsed grant is not moved (F-033)                           |
 
 ## What the existing suite already proves, and what S2 adds
 
@@ -40,6 +42,19 @@ effect" forbids, and the status alone cannot tell a refusal from a refusal that 
 S3 is its pair: the same invalid target against a role nobody holds, where the code never looks at it
 and the delete rightly succeeds. Sabotage 2 removed the existence check on the target and reddened S2
 alone, which is what says the two scenarios are measuring different things.
+
+## S9 and S10 — what `reassignTo` now asks, and how it moves
+
+`reassignTo` hands the target role to every holder, so the actor must hold every capability the
+target carries; if not, 403 and nothing is deleted (S9, F-026). This closes the capability half of
+the defect below. Whether the target's **rank** is also asked is still what S7 and S8 are for, so
+they stay skipped until they are shown to pass.
+
+The move is part of the same transaction as the deletion and the administrator-floor check, so they
+stand or fall together and the floor is counted after both (F-033). A moved grant keeps its
+`expiresAt`, so a week-long grant does not come out permanent. A grant that has already lapsed is not
+moved, because it was not access anybody had (S10). Test:
+`test/endpoint/roles/rank-and-reach.test.ts`.
 
 ## 🔴 S7 and S8 — the defect this bundle found
 

@@ -1,6 +1,7 @@
 import { NO, global_, purgeable, retained, scoped } from "../../data/models/classify.js";
 import { defineModel, type ModelDeclaration } from "../../data/models/define.js";
 import { HistoryTargetType } from "../../services/history/constants.js";
+import { entriesVisibleAmong } from "../../services/content/history-reach.js";
 
 /**
  * Why a column does not move when two accounts are merged (M81 T81.12), where
@@ -125,6 +126,8 @@ export const CONTENT_MODELS: readonly ModelDeclaration[] = Object.freeze([
     retention: retained(),
     history: {
       type: HistoryTargetType.Entry,
+      // Who sees this record's history, answered by the module that owns it (F-037).
+      visibleAmong: entriesVisibleAmong,
       model: "Entry",
       capability: "content:manage",
       reason:

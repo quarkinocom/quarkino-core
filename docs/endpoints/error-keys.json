@@ -3547,6 +3547,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "history.creation_not_restorable",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "history.field_not_in_batch",
       "unit": "kernel",
       "statuses": [409],
@@ -3571,6 +3577,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "history.restore_belongs_to_the_instance",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "history.target_not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -3581,6 +3593,18 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "history.value_no_longer_valid",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "history.value_truncated",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "history.values_not_recorded",
@@ -5510,6 +5534,12 @@
     },
     {
       "key": "organization.invitation_expired",
+      "unit": "kernel",
+      "statuses": [410],
+      "codes": ["GONE"]
+    },
+    {
+      "key": "organization.invitation_membership_suspended",
       "unit": "kernel",
       "statuses": [410],
       "codes": ["GONE"]

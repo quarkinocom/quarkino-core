@@ -102,6 +102,8 @@ export function diffFields(
 ): CapturedField[] {
   const definition = trackedModels()[type];
   const out: CapturedField[] = [];
+  const row = after ?? before;
+  const withheld: readonly string[] = row ? (definition.withheldFor?.(row) ?? []) : [];
 
   for (const [field, sensitivity] of Object.entries(definition.fields)) {
     // Defensive, not decorative: `excluded` wins over `fields` so that adding a
@@ -112,7 +114,7 @@ export function diffFields(
     const newRaw = after?.[field] ?? null;
     if (!changed(oldRaw, newRaw)) continue;
 
-    if (sensitivity === "changed") {
+    if (sensitivity === "changed" || withheld.includes(field)) {
       out.push({ field, oldValue: null, newValue: null, valuesRecorded: false, truncated: false });
       continue;
     }

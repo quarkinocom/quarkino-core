@@ -49,7 +49,11 @@ export async function postRestoreChange(
       changeRecordId: request.body.changeRecordId,
       ...(request.body.fields ? { fields: request.body.fields } : {}),
     },
-    { capabilities: admin.capabilities, organizationId: admin.organization.id },
+    {
+      capabilities: admin.capabilities,
+      organizationId: admin.organization.id,
+      organization: admin.organization,
+    },
   );
   return reply.code(200).send({ restored: true });
 }

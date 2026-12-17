@@ -126,28 +126,33 @@ export async function createOrganization(
   // new organisation either (#971). A key released by a deleted tenant keeps
   // its row with a null holder, which is what stops a recreated organisation
   // from inheriting somebody else's traffic.
-  const created = await keyedWrite(
-    key,
-    prisma.organization.create({
-      data: {
-        key,
-        name: body.name!,
-        legalName: body.legalName ?? null,
-        registrationNumber: body.registrationNumber ?? null,
-        vatId: body.vatId ?? null,
-        vatIdCountry: body.vatIdCountry ?? null,
-        contactEmail: body.contactEmail ?? null,
-        contactPhone: body.contactPhone ?? null,
-        status: body.status ?? "ACTIVE",
-        // Never settable through the API: exactly one root exists, the migration
-        // made it, and a partial unique index refuses a second. Accepting the
-        // field would turn a 500 from the database into the API's problem.
-        isRoot: false,
-      },
-      select: ORGANIZATION_SELECT,
-    }),
-  );
-  await claimOrganizationKey(key, created.id);
+  // F-031: one transaction, so a key that is refused leaves no organisation
+  // behind it. The create used to commit first and the claim's 409 came after.
+  const created = await prisma.$transaction(async (tx) => {
+    const row = await keyedWrite(
+      key,
+      tx.organization.create({
+        data: {
+          key,
+          name: body.name!,
+          legalName: body.legalName ?? null,
+          registrationNumber: body.registrationNumber ?? null,
+          vatId: body.vatId ?? null,
+          vatIdCountry: body.vatIdCountry ?? null,
+          contactEmail: body.contactEmail ?? null,
+          contactPhone: body.contactPhone ?? null,
+          status: body.status ?? "ACTIVE",
+          // Never settable through the API: exactly one root exists, the migration
+          // made it, and a partial unique index refuses a second. Accepting the
+          // field would turn a 500 from the database into the API's problem.
+          isRoot: false,
+        },
+        select: ORGANIZATION_SELECT,
+      }),
+    );
+    await claimOrganizationKey(key, row.id, tx);
+    return row;
+  });
   return { organization: toView(created) };
 }
 
@@ -176,14 +181,18 @@ export async function createOrganization(
  * resolves to its old owner, is the ambiguity that caused this bug with a timer
  * on it, and it buys nothing while no client exists.
  */
-async function claimOrganizationKey(key: string, organizationId: string): Promise<void> {
-  const existing = await prisma.organizationKeyClaim.findUnique({ where: { key } });
+async function claimOrganizationKey(
+  key: string,
+  organizationId: string,
+  db: Pick<typeof prisma, "organizationKeyClaim"> = prisma,
+): Promise<void> {
+  const existing = await db.organizationKeyClaim.findUnique({ where: { key } });
   if (existing) {
     if (existing.organizationId === organizationId) return;
     throw new ConflictError({ messageKey: "organization.key_already_exists", params: { key } });
   }
   try {
-    await prisma.organizationKeyClaim.create({ data: { key, organizationId } });
+    await db.organizationKeyClaim.create({ data: { key, organizationId } });
   } catch (error) {
     // Lost the race. The winner holds the key; this caller is told the same
     // thing they would have been told a millisecond earlier.

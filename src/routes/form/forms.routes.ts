@@ -60,6 +60,8 @@ export default function formRoutes(fastify: FastifyInstance) {
       config: {
         // Bound public-form abuse without blocking legitimate resubmits.
         rateLimit: { max: 10, timeWindow: "10 minutes" },
+        abuseActions: ["engagement.form_submission"],
+        abuseFailureStatuses: [400, 422, 429],
       },
     },
     postSubmission,
@@ -93,6 +95,8 @@ export default function formRoutes(fastify: FastifyInstance) {
       },
       config: {
         rateLimit: { max: 20, timeWindow: "10 minutes" },
+        abuseActions: ["media.public_upload"],
+        abuseFailureStatuses: [400, 413, 415, 422, 429],
       },
     },
     postFormFieldUpload,
