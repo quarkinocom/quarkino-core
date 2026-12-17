@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { defineTranslatable, optionLabelMap } from "./translatable-define.js";
+import { canAccessGroup } from "../settings/setting-groups.js";
 
 /**
  * The kernel's translatable types (M28, M76 T76.2 #1318): the copy of the
@@ -54,6 +55,7 @@ export const settingTranslatable = defineTranslatable({
     loadOne: (key) => prisma.setting.findUnique({ where: { key } }),
     loadAll: () => prisma.setting.findMany(),
     idOf: (r) => String(r.key),
+    allows: (row, capabilities) => canAccessGroup(capabilities, String(row.group)),
     labels: (row, field) =>
       field === "options"
         ? optionLabelMap((row.config as { options?: unknown } | null)?.options)

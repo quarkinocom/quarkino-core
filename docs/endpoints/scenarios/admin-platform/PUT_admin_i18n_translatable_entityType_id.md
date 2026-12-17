@@ -53,3 +53,9 @@ credits the transaction for S3's pass is how the transaction gets deleted as unu
 | S3  | validation 🔴      | 422 — a non-translatable field, and the valid one does not land |
 | S4  | notfound           | 404 — an entityType the registry does not declare               |
 | S5  | unauth             | 401 — nothing written                                           |
+
+## A row behind its own capability (F-045)
+
+A row the surface's `allows` refuses is **404** `translation.entity_not_found`, and nothing is
+written: a setting in a developer-only group cannot be relabelled by an operator who could not read
+it.

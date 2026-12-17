@@ -57,7 +57,14 @@ export async function getTranslatable(
   if (rows) return reply.code(200).send(rows);
   return reply
     .code(200)
-    .send(await getTranslatableEntity(entityType, id, request.adminUser!.organization.id));
+    .send(
+      await getTranslatableEntity(
+        entityType,
+        id,
+        request.adminUser!.organization.id,
+        request.adminUser!.capabilities,
+      ),
+    );
 }
 
 export async function putTranslatable(
@@ -83,6 +90,7 @@ export async function putTranslatable(
     request.body.locale,
     request.body.values,
     request.adminUser!.organization.id,
+    request.adminUser!.capabilities,
   );
   await recordAudit(
     {
@@ -105,5 +113,13 @@ export async function getCoverageReport(
   assertCapability(request, entityType);
   return reply
     .code(200)
-    .send(await getCoverage(entityType, locale, request.adminUser!.organization.id, { limit }));
+    .send(
+      await getCoverage(
+        entityType,
+        locale,
+        request.adminUser!.organization.id,
+        request.adminUser!.capabilities,
+        { limit },
+      ),
+    );
 }

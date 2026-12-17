@@ -10,7 +10,7 @@ import {
   type SourceRow,
 } from "./translatable-registry.js";
 import { validateTranslationValue } from "./translate.service.js";
-import type { AnyCapability } from "../authz/capabilities.js";
+import type { AnyCapability, CapabilitySet } from "../authz/capabilities.js";
 import type { AdminIdentity } from "../../plugins/auth.plugin.js";
 import { adminAccess } from "../authz/admin-access.js";
 import type { TranslationRowGroup } from "./translatable-define.js";
@@ -90,6 +90,7 @@ async function loadRow(
   entityType: string,
   id: string,
   organizationId: string,
+  capabilities: CapabilitySet,
 ): Promise<{ row: SourceRow; entityId: string }> {
   const source = entitySource(entityType);
   if (!source) {
@@ -102,7 +103,9 @@ async function loadRow(
   // A row belonging to another organisation comes back null and 404s here —
   // the same answer as an id that does not exist, which is the answer that
   // does not confirm the row is real (M33 T33.5c).
-  if (!row) throw new NotFoundError({ messageKey: "translation.entity_not_found" });
+  if (!row || (source.allows && !source.allows(row, capabilities))) {
+    throw new NotFoundError({ messageKey: "translation.entity_not_found" });
+  }
   return { row, entityId: source.idOf(row) };
 }
 
@@ -111,8 +114,9 @@ export async function getTranslatableEntity(
   entityType: string,
   id: string,
   organizationId: string,
+  capabilities: CapabilitySet,
 ): Promise<TranslatableEntityView> {
-  const { row, entityId } = await loadRow(entityType, id, organizationId);
+  const { row, entityId } = await loadRow(entityType, id, organizationId, capabilities);
   const [translations, enabledLocales, defaultLocale] = await Promise.all([
     loadOneEntityTranslations(entityType, entityId),
     getEnabledLocales(),
@@ -156,8 +160,9 @@ export async function writeTranslatableEntity(
   locale: string,
   values: Record<string, string | Record<string, string>>,
   organizationId: string,
+  capabilities: CapabilitySet,
 ): Promise<TranslatableEntityView> {
-  const { row, entityId } = await loadRow(entityType, id, organizationId);
+  const { row, entityId } = await loadRow(entityType, id, organizationId, capabilities);
   await assertEnabledLocale(locale, "locale");
 
   const tuples: TranslationTuple[] = [];
@@ -196,5 +201,5 @@ export async function writeTranslatableEntity(
   }
 
   await writeEntityTranslations(entityType, entityId, tuples);
-  return getTranslatableEntity(entityType, id, organizationId);
+  return getTranslatableEntity(entityType, id, organizationId, capabilities);
 }

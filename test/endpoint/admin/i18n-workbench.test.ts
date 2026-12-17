@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { giveSystemRole } from "../../helpers/actors.js";
+import { asAdmin, giveSystemRole } from "../../helpers/actors.js";
 import { expectPersisted, expectRowCount } from "../../helpers/round-trip.js";
 
 /**
@@ -341,6 +341,83 @@ describe("admin i18n workbench (T30.63)", () => {
         url: `/admin/i18n/coverage?entityType=term&locale=fa`,
       });
       expect(res.statusCode).toBe(401);
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe("GET/PUT /admin/i18n/translatable/setting/{key} and GET /admin/i18n/coverage — a developer-only setting (F-045)", () => {
+    // `instance_display_name` sits in the `instance` group, behind
+    // `instance:manage`. The workbench asked only for `settings:manage`, the
+    // capability of the `setting` type as a whole, so the label of a setting
+    // the operator cannot even see could be read and rewritten there.
+    async function settings() {
+      await prisma.setting.create({
+        data: {
+          key: "instance_display_name",
+          group: "instance",
+          label: "Owner only",
+          type: "TEXT",
+        },
+      });
+      await prisma.setting.create({
+        data: { key: "site_title", group: "general", label: "Site title", type: "TEXT" },
+      });
+    }
+
+    it("🔴 is not found to an operator without the group's capability, and nothing is written", async () => {
+      await settings();
+      const { cookie } = await asAdmin(app, ["settings:manage"]);
+
+      const read = await app.inject({
+        method: "GET",
+        url: "/admin/i18n/translatable/setting/instance_display_name",
+        headers: { cookie },
+      });
+      expect(read.statusCode).toBe(404);
+      expect(read.json().error.key).toBe("translation.entity_not_found");
+
+      const write = await app.inject({
+        method: "PUT",
+        url: "/admin/i18n/translatable/setting/instance_display_name",
+        headers: { cookie },
+        payload: { locale: "fa", values: { label: "rewritten" } },
+      });
+      expect(write.statusCode).toBe(404);
+      await expectRowCount("translation", { entityType: "setting" }, 0);
+
+      // The setting the operator may see is still theirs to translate.
+      const open = await app.inject({
+        method: "GET",
+        url: "/admin/i18n/translatable/setting/site_title",
+        headers: { cookie },
+      });
+      expect(open.statusCode).toBe(200);
+    });
+
+    it("🔴 coverage counts only the settings the operator may see", async () => {
+      await settings();
+      const { cookie } = await asAdmin(app, ["settings:manage"]);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/admin/i18n/coverage?entityType=setting&locale=fa",
+        headers: { cookie },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().total).toBe(1);
+      expect(JSON.stringify(res.json())).not.toContain("instance_display_name");
+    });
+
+    it("the group's capability opens it", async () => {
+      await settings();
+      const { cookie } = await asAdmin(app, ["settings:manage", "instance:manage"]);
+      const read = await app.inject({
+        method: "GET",
+        url: "/admin/i18n/translatable/setting/instance_display_name",
+        headers: { cookie },
+      });
+      expect(read.statusCode).toBe(200);
     });
   });
 });
