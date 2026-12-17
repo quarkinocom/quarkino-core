@@ -383,9 +383,12 @@ export async function acceptInvitation(
     if (existing?.status === "SUSPENDED") {
       throw new GoneError({ messageKey: "organization.invitation_membership_suspended" });
     }
+    // Nor does it change the role of somebody already a member: that role was
+    // set later, or by somebody else, and changing it is `changeMemberRole`'s
+    // act, with its rank. The invitation is spent and the membership stands.
     await tx.membership.upsert({
       where: key,
-      update: { status: "ACTIVE", roleId: row.roleId },
+      update: {},
       create: {
         userId: user.id,
         organizationId: row.organizationId,

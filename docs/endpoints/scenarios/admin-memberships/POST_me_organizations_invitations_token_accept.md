@@ -41,9 +41,10 @@ member or change their role, so the answer is 410 and the membership keeps its s
 role. The claim and the membership are written in one transaction, so the refusal also leaves the
 invitation unspent: an administrator who lifts the suspension lets it be used.
 
-This covers a **suspended** membership only. For a person with an active membership, accepting still
-sets the role the invitation names (the upsert is unchanged); the test does not pin that case.
-Test: `test/endpoint/admin/organizations.test.ts`.
+For a person who is already an active member, accepting spends the invitation and changes nothing:
+the role they hold was set later, or by somebody else, and changing it is
+`PATCH /admin/organizations/{id}/members/{userId}`, with its rank.
+Test: `test/endpoint/admin/organizations.test.ts` (both cases).
 
 ## S1 asserts the absence against the whole body
 

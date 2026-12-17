@@ -1123,6 +1123,33 @@ describe("🔴 #5: ranks on members, live administrators, old invitations, keys 
     ).toBeNull();
   });
 
+  it("F-030: an old invitation does not change an active member's role", async () => {
+    const acme = await organization("acme");
+    const kept = await role([]);
+    const offered = await role(["memberships:manage"]);
+    const invitee = await person();
+    await prisma.membership.create({
+      data: { userId: invitee.id, organizationId: acme.id, roleId: kept, status: "ACTIVE" },
+    });
+    const token = `invitation-token-${unique()}`;
+    await prisma.organizationInvitation.create({
+      data: {
+        organizationId: acme.id,
+        email: invitee.email!,
+        roleId: offered,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      },
+    });
+
+    const res = await accept(token, invitee.cookie);
+    expect(res.statusCode).toBeLessThan(300);
+    const row = await prisma.membership.findFirstOrThrow({
+      where: { userId: invitee.id, organizationId: acme.id },
+    });
+    expect(row).toMatchObject({ status: "ACTIVE", roleId: kept });
+  });
+
   it("F-031: a retired key is refused and leaves no organisation behind", async () => {
     const actor = await admin(PLATFORM);
     const created = await call({
