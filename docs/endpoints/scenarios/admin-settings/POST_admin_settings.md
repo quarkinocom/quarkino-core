@@ -25,6 +25,16 @@ well-formed and a domain rule refused it, and the field named is the registered 
 Both name the offending field in `details.fields`, which is what the panel renders inline. "It
 rejects" is not the contract; "it says which field" is.
 
+## A declared key keeps its group's guard (F-044)
+
+A key the kernel declares in `setting-specs.ts` is guarded by the capability of the group it was
+declared in. While `i18n_active_locales` had no row, an operator with `settings:manage` alone could
+create it under `general`, and the instance's languages were behind `settings:manage` from then on.
+Now the declared group's capability is asked as well as the body's (403 when either is missing), and
+a group guarded by another capability than the declared one is **422** `settings.key_belongs_to_its_group`
+on `group`. A group with the same guard is accepted: moving `tagline` from `general` to `frontend`
+changes nothing anybody may do. A key nobody declared is the instance's own, in any group.
+
 ## The order of the checks is deliberate
 
 `createSettingForAdmin` runs the group capability check **before** `assertSurfaceAllows`. A 422

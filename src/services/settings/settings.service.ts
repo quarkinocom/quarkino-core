@@ -37,7 +37,8 @@ import {
 } from "../../repositories/settings/organization-setting.repository.js";
 import { validateSettingValue } from "./setting-value.js";
 import { CLIENT_VERSIONS_KEY, parseClientVersions } from "../clients/client-versions.js";
-import { canAccessGroup, deniedGroups } from "./setting-groups.js";
+import { canAccessGroup, capabilityForGroup, deniedGroups } from "./setting-groups.js";
+import { settingSpecs } from "./setting-specs.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { loadEntityTranslations, type EntityTranslations } from "../i18n/translation-store.js";
 import { resolveField, resolveOptionLabels } from "../../i18n/translatable.js";
@@ -327,15 +328,45 @@ export async function getSettingForAdmin(
   return overrides.has(key) ? withOverride(dto, overrides.get(key)!) : dto;
 }
 
+/**
+ * The group a key of the specification lives in (F-044).
+ *
+ * A setting is guarded by its group's capability, so a key the kernel declares
+ * must stay behind the capability of the group it was declared in: created
+ * under `general`, `i18n_active_locales` would be the instance's languages
+ * behind `settings:manage` instead of `locales:manage`. Moving a key between
+ * two groups with the same guard changes nothing anybody may do, and stays
+ * allowed. A key nobody declared is the instance's own, in any group.
+ */
+function declaredGroupOf(key: string): string | undefined {
+  return settingSpecs().find((spec) => spec.key === key)?.group;
+}
+
+function assertKeepsDeclaredGuard(key: string, group: string): void {
+  const declared = declaredGroupOf(key);
+  if (declared === undefined || capabilityForGroup(declared) === capabilityForGroup(group)) return;
+  throw new ValidationError(
+    { group: "settings.key_belongs_to_its_group" },
+    { messageKey: "settings.key_belongs_to_its_group", params: { group: declared } },
+  );
+}
+
 export async function createSettingForAdmin(
   body: CreateSettingBody,
   capabilities: CapabilitySet,
   organization?: OrganizationContext | null,
 ): Promise<SettingDTO> {
   assertActingAtInstance(organization);
-  if (!canAccessGroup(capabilities, body.group)) {
+  // The declared group's capability too: a caller who may not touch the group
+  // a key belongs to is refused for that, before being told it is misfiled.
+  const declared = declaredGroupOf(body.key);
+  if (
+    !canAccessGroup(capabilities, body.group) ||
+    (declared !== undefined && !canAccessGroup(capabilities, declared))
+  ) {
     throw new ForbiddenError({ messageKey: "settings.you_do_not_have_permission_to" });
   }
+  assertKeepsDeclaredGuard(body.key, body.group);
   // AFTER the permission check, deliberately: a 422 naming the type would
   // otherwise answer a caller who may not touch this group at all — the
   // ordering BUG-AUTH-01 settled for the capability gate.
@@ -537,6 +568,7 @@ export async function updateSettingForAdmin(
   if (body.group !== undefined && !canAccessGroup(capabilities, body.group)) {
     throw new ForbiddenError({ messageKey: "settings.you_do_not_have_permission_to" });
   }
+  if (body.group !== undefined) assertKeepsDeclaredGuard(key, body.group);
 
   assertMayBePublished(key, body.isPublic);
 

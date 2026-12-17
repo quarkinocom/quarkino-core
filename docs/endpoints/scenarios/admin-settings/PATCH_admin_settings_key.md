@@ -86,3 +86,10 @@ What a company may _not_ change — the type, the group, `isPublic`, whether the
 **Not applicable:** `conflict` (the key is the path, not the body), `ownership`, `list`, `locale`
 (labels are translated through the translation store, not through this body), `feature-gate`,
 `ratelimit`, `pii`.
+
+## A declared key keeps its group's guard (F-044)
+
+Re-grouping a key the kernel declares into a group guarded by another capability is **422**
+`settings.key_belongs_to_its_group` on `group`, and the row is unchanged. Without it, a holder of
+`locales:manage` could move `i18n_active_locales` into `general`, and every holder of
+`settings:manage` could change the instance's languages from the next write on.
