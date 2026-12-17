@@ -36,10 +36,16 @@ export function bumpLastStep(userId: string, step: number): Promise<unknown> {
   return prisma.user.update({ where: { id: userId }, data: { twoFactorLastStep: step } });
 }
 
-/** Fully disable 2FA — clears the secret, pending, step, and every recovery code. */
-export function clearTwoFactor(userId: string): Promise<unknown> {
+/**
+ * Fully disable TOTP — clears the secret, pending, step, and every recovery
+ * code unless told to keep them (another factor still needs them, F-008).
+ */
+export function clearTwoFactor(
+  userId: string,
+  options: { keepRecoveryCodes?: boolean } = {},
+): Promise<unknown> {
   return prisma.$transaction([
-    prisma.recoveryCode.deleteMany({ where: { userId } }),
+    ...(options.keepRecoveryCodes ? [] : [prisma.recoveryCode.deleteMany({ where: { userId } })]),
     prisma.user.update({
       where: { id: userId },
       data: {

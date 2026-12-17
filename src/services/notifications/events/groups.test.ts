@@ -54,6 +54,11 @@ const MANDATORY_EVENT_KEYS: readonly string[] = [
   "auth.admin_password_reset",
   "auth.2fa_enabled",
   "auth.2fa_disabled",
+  // F-009 — SECURITY, on `auth.2fa_enabled`/`auth.2fa_disabled`'s reasoning: a
+  // passkey is a second factor, and a way past the second step added or taken
+  // away is exactly what its owner must not be able to stop hearing about.
+  "auth.passkey_added",
+  "auth.passkey_removed",
   "auth.recovery_code_used",
   "auth.new_device",
   // M64 T64.5 — SECURITY, on `auth.new_device`'s reasoning exactly. It tells
