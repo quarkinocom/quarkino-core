@@ -448,6 +448,49 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
     );
   });
 
+  it("S1c 200 🔒 — moving a number tells the person and logs from where to where (F-068)", async () => {
+    const admin = await asAdmin(app, ["users:manage"]);
+    const person = await customer();
+    await prisma.user.update({ where: { id: person.id }, data: { phone: "+393337778899" } });
+
+    const res = await call("PATCH", `/admin/users/${person.id}`, admin.cookie, {
+      phone: "+393330001122",
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+
+    const told = mockNotify.notify.mock.calls.filter(
+      ([event]) => event === "account.phone_changed_by_support",
+    );
+    expect(told).toHaveLength(1);
+    expect(told[0]![1]).toMatchObject({ newPhone: "+393330001122" });
+    const audit = await prisma.auditLog.findFirst({
+      where: { targetId: person.id, action: "user.phone_change" },
+    });
+    expect(audit).toMatchObject({
+      actorId: admin.id,
+      metadata: { from: "+393337778899", to: "+393330001122" },
+    });
+
+    // A name correction moves no number, and tells nobody anything.
+    mockNotify.notify.mockClear();
+    await call("PATCH", `/admin/users/${person.id}`, admin.cookie, { firstName: "Sofía" });
+    expect(mockNotify.notify).not.toHaveBeenCalled();
+  });
+
+  it("S1d 429 🔒 — one account's number moves at most six times an hour (F-068)", async () => {
+    const admin = await asAdmin(app, ["users:manage"]);
+    const person = await customer();
+    const statuses: number[] = [];
+    for (let n = 0; n < 7; n += 1) {
+      const res = await call("PATCH", `/admin/users/${person.id}`, admin.cookie, {
+        phone: `+39333000110${n}`,
+      });
+      statuses.push(res.statusCode);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 429]);
+    await expectPersisted("user", { id: person.id }, { phone: "+393330001105" });
+  });
+
   it("🔴 S2 400 — an email in the body is REFUSED, not quietly ignored", async () => {
     // The email has its own endpoint because changing it re-opens verification.
     // A profile PATCH that accepted the field and dropped it would leave an

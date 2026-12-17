@@ -34,7 +34,12 @@ import {
 import { declaredIdentityProvider } from "../identity/registry.js";
 import { toAdminUserDetail, toAdminUserListItem } from "../../models/user/admin-user.mappers.js";
 import { toAddressDTO } from "../../models/account/address.mappers.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  RateLimitedError,
+} from "../../utils/app-error.js";
 import type { AdminUserDetail, AdminUserListResult } from "../../models/user/admin-user.types.js";
 import type { UpdateProfileBody } from "../../models/account/profile.types.js";
 import { provisionAccount } from "../auth/account-points.js";
@@ -45,6 +50,7 @@ import { addressListContract } from "../../models/account/address.schemas.js";
 import { resolveProfileMetadata } from "./profile-fields/values.js";
 import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
 import { prisma } from "../../database/prisma.js";
+import { countAndCheck } from "../security/degradable-counter.js";
 import { assertOutranksEveryRoleOf } from "../authz/guards.js";
 import { liveGrantFilter } from "../authz/grant-expiry.js";
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
@@ -172,8 +178,22 @@ export async function updateUserForAdmin(
   const user = await findUserById(id);
   if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
 
-  if (body.phone !== undefined && body.phone !== user.phone) {
+  const phoneMoves = body.phone !== undefined && body.phone !== user.phone;
+  if (phoneMoves) {
     await assertOutranksUnlessSelf(id, actorId);
+    // 🔒 Its own budget, per account (F-068), the self-service change's numbers.
+    // The number is a way in wherever sign-in by phone is on, so moving it is
+    // the email change by another column, and an operator walking it through
+    // numbers is the one pattern a per-request permission cannot see.
+    const budget = await countAndCheck(`admin:phone-change:${id}`, {
+      limit: ADMIN_PHONE_CHANGES_PER_WINDOW,
+      windowSeconds: ADMIN_PHONE_CHANGE_WINDOW_SECONDS,
+      expectedInstances: 1,
+      failClosed: true,
+    });
+    if (!budget.allowed) {
+      throw new RateLimitedError({ messageKey: "account.phone_changed_too_often" });
+    }
   }
 
   // The same gate the account holder's own edit goes through (M35 T34.5a).
@@ -218,8 +238,35 @@ export async function updateUserForAdmin(
     throw error;
   }
 
+  if (phoneMoves) {
+    // 🔒 The person is told, and the log says from what to what (F-068), as
+    // for the email (#816). After the write rather than before it: the notice
+    // goes to the EMAIL, which this act does not move, so the owner is still
+    // reachable there, and a number refused as taken must not be announced.
+    await notify(
+      "account.phone_changed_by_support",
+      {
+        firstName: user.firstName ?? "",
+        newPhone: body.phone ?? "",
+        at: new Date().toISOString(),
+      },
+      { user: contactAddressOf(user), dedupeKey: `phone-moved-${id}-${Date.now()}` },
+    );
+    await recordAudit({
+      actorId,
+      action: AuditAction.UserPhoneChange,
+      targetType: AuditTargetType.User,
+      targetId: id,
+      metadata: { from: user.phone, to: body.phone ?? null },
+    });
+  }
+
   return getUserForAdmin(id);
 }
+
+/** An operator's phone changes to one account, per hour (F-068): the self-service numbers. */
+const ADMIN_PHONE_CHANGES_PER_WINDOW = 6;
+const ADMIN_PHONE_CHANGE_WINDOW_SECONDS = 60 * 60;
 
 export interface CreateUserBody {
   /** Absent on an instance that does not require one (M80 T80.16). */

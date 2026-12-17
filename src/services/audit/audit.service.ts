@@ -70,6 +70,8 @@ export const AuditAction = {
   UserCreate: "user.create",
   UserUpdate: "user.update",
   UserEmailChange: "user.email_change",
+  /** An operator moved or removed an account's phone (F-068); `{ from, to }`. */
+  UserPhoneChange: "user.phone_change",
   UserRoleChange: "user.role_change",
   UserAdminRoleChange: "user.admin_role_change",
   UserActivate: "user.activate",
