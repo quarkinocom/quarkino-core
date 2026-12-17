@@ -51143,7 +51143,7 @@
     },
     "/admin/inventory/items/{serial}": {
       "get": {
-        "description": "Everything the instance knows about it, including what it cost and which orders it appears on. Distinct from the PUBLIC verification endpoint, which discloses only what an operator has opted into — the two are separate functions on purpose, because one function with a `full` flag is one wrong argument away from publishing a margin.",
+        "description": "Everything the instance knows about it and which orders it appears on. What it cost is included only for a caller holding `inventory_cost.view`. When several organisations in the caller's reach hold the serial, the acting organisation's piece is answered, and without one it is 409. Distinct from the PUBLIC verification endpoint, which discloses only what an operator has opted into — the two are separate functions on purpose, because one function with a `full` flag is one wrong argument away from publishing a margin.",
         "operationId": "getInventoryItemBySerial",
         "parameters": [
           {
@@ -165678,6 +165678,7 @@
     "inventory.reason_kind_immutable",
     "inventory.reason_not_found",
     "inventory.reason_system_required",
+    "inventory.serial_in_several_organizations",
     "inventory.serial_not_verified",
     "inventory.serial_taken",
     "inventory.stocktake_not_found",
