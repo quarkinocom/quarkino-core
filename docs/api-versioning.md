@@ -836,6 +836,17 @@ written by the service rather than the controller; there is still exactly one pe
 
 **No client exists** — see the preamble to this section.
 
+### A block on one action refuses that action, and a forged session lifts no block (#4: F-001, F-002)
+
+| Surface                                                                              | Before                           | After              |
+| ------------------------------------------------------------------------------------ | -------------------------------- | ------------------ |
+| A route that declares a blocked action (sign-in, codes, password reset, reactions)   | served; only a `*` block refused | `429 RATE_LIMITED` |
+| Any route, an address under a `*` block, with an unverifiable `Authorization` header | served as if signed in           | `429 RATE_LIMITED` |
+
+Not a change of contract: `429` was already documented on every route, and a block the operator
+set is now the refusal it claimed to be. A signed-in person whose own address is blocked keeps
+their session, and a refresh is still let through so it can end in a signed-in request.
+
 ### Two new endpoints: an administrator can recover their own password (#803)
 
 | Surface                                    | Status              | Change  |
