@@ -1,3 +1,5 @@
+import type { CUSTOMER_ORDER_FIELDS, CUSTOMER_ORDER_LINE_FIELDS } from "./customer-order.fields.js";
+
 export interface OrderLineDTO {
   id: string;
   productEntryId: string | null;
@@ -141,9 +143,12 @@ export interface AdminOrderDTO extends OrderDTO {
  * reads. What replaces it is the tracker: the same timeline, through an
  * allow-list, rendered from the catalogue.
  *
- * Expressed as an `Omit` rather than as a hand-written second interface so the
- * two shapes cannot drift: a field added to the order tomorrow reaches the
- * customer's view unless somebody subtracts it here, which is the direction
- * that fails loudly.
+ * Since F-065 it is an ALLOW-LIST (`customer-order.fields.ts`): the
+ * subtraction this used to be let every operator field through by default,
+ * ids and written reasons included.
  */
-export type CustomerOrderDTO = Omit<OrderDTO, "events">;
+export type CustomerOrderLineDTO = Pick<OrderLineDTO, (typeof CUSTOMER_ORDER_LINE_FIELDS)[number]>;
+export type CustomerOrderDTO = Omit<
+  Pick<OrderDTO, (typeof CUSTOMER_ORDER_FIELDS)[number]>,
+  "lines"
+> & { lines: CustomerOrderLineDTO[] };
