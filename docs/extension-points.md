@@ -456,6 +456,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `account.password_changed`                 | kernel     |
 | `account.password_removed`                 | kernel     |
 | `account.email_changed_by_support`         | kernel     |
+| `account.phone_changed_by_support`         | kernel     |
 | `account.session_revoked`                  | kernel     |
 | `account.absorbed_another`                 | kernel     |
 | `account.email_change_requested`           | kernel     |
@@ -794,6 +795,7 @@ No entries yet.
 | `forms:manage`                  | engagement |
 | `submissions:manage`            | engagement |
 | `newsletter:manage`             | engagement |
+| `newsletter:view`               | engagement |
 | `cases:manage`                  | engagement |
 | `cases:author`                  | engagement |
 | `ugc:manage`                    | engagement |
@@ -1009,6 +1011,7 @@ No entries yet.
 | `Order`               | commerce |
 | `AdminOrder`          | commerce |
 | `CustomerOrder`       | commerce |
+| `CustomerOrderLine`   | commerce |
 | `OrderLine`           | commerce |
 | `OrderEvent`          | commerce |
 | `OrderAddress`        | commerce |
@@ -1124,6 +1127,7 @@ No entries yet.
 | `user.create`                          | kernel |
 | `user.update`                          | kernel |
 | `user.email_change`                    | kernel |
+| `user.phone_change`                    | kernel |
 | `user.role_change`                     | kernel |
 | `user.admin_role_change`               | kernel |
 | `user.activate`                        | kernel |
