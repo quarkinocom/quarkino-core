@@ -81,8 +81,8 @@ describe("M7 full flows (T7.6)", () => {
     });
     expect(submit.statusCode).toBe(201);
 
-    // The submitter is acked AND ops is notified.
-    expect(jobsFor("form.submission_ack")).toHaveLength(1);
+    // Ops is notified; a guest's typed address is not mailed (F-059).
+    expect(jobsFor("form.submission_ack")).toHaveLength(0);
     expect(jobsFor("form.lead_notification")).toHaveLength(1);
     expect(jobsFor("form.lead_notification")[0]?.[2]).toMatchObject({
       admin: ["sales@example.com"],

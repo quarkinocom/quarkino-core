@@ -63,7 +63,7 @@ describe("public form submission", () => {
     vi.clearAllMocks();
   });
 
-  it("accepts a valid guest submission, stores a value snapshot, and queues an ack email", async () => {
+  it("accepts a valid guest submission, stores a value snapshot, and mails nobody it typed (F-059)", async () => {
     await seedContactForm();
     const res = await app.inject({
       method: "POST",
@@ -91,20 +91,23 @@ describe("public form submission", () => {
       ]),
     );
 
-    expect(mockNotify.notify).toHaveBeenCalledWith(
+    // An unproved address is not mailed: a guest is thanked on the page.
+    expect(mockNotify.notify).not.toHaveBeenCalledWith(
       "form.submission_ack",
-      expect.objectContaining({ formTitle: "Contact us" }),
-      expect.objectContaining({
-        user: "sofia@example.com",
-        dedupeKey: expect.stringContaining("form-ack"),
-      }),
+      expect.anything(),
+      expect.anything(),
     );
   });
 
   it("links a logged-in submission to the user and uses the account email (anti-spoof)", async () => {
     await seedContactForm();
     const user = await prisma.user.create({
-      data: { email: "vip@example.com", firstName: "Vip", phone: "+393401112233" },
+      data: {
+        email: "vip@example.com",
+        emailVerifiedAt: new Date(),
+        firstName: "Vip",
+        phone: "+393401112233",
+      },
     });
     const token = app.jwt.sign({ userId: user.id });
 
