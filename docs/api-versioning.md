@@ -895,6 +895,32 @@ it passed. Found by this task's test.
 
 **No client exists** — see the preamble to this section.
 
+### Changing an account's second factors needs a step-up; Google obeys the sign-up and method switches (#4: F-006, F-009, F-019, F-021)
+
+| Surface                                        | Before                                   | After                                                                   |
+| ---------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `POST /me/security/2fa/setup`, `/2fa/enable`   | `200` from the session alone             | `403 STEP_UP_REQUIRED` when the account already has a second factor     |
+| `POST /me/security/webauthn/register/options`  | `200` from the session alone             | `403 STEP_UP_REQUIRED` when the account already has a second factor     |
+| `DELETE /me/security/webauthn/{id}`            | `200` from the session alone             | `403 STEP_UP_REQUIRED` without a step-up                                |
+| `POST /auth/google`, a subject with no account | `200`, an account made                   | `401`, as the other doors refuse, while `auth_registration_open` is off |
+| `POST /auth/google`                            | `200` while `auth_google_enabled` is off | `403`, the refusal of a switched-off method                             |
+
+**BREAKING for a caller that sent these requests from a session alone.** The 403 is the point: a
+stolen session must not be able to replace an authenticator, its recovery codes, or a passkey. A
+client already handles `STEP_UP_REQUIRED` (the admin credential change answers it), and the proof
+is the cookie or `X-Step-Up-Token` from `POST /me/security/step-up` or from any finished sign-in.
+An account with no second factor adds its first one without a step-up: it has nothing to step up
+with. A passkey-only account steps up by signing in again (every finished sign-in issues the proof)
+or with a recovery code; a passkey assertion at `POST /me/security/step-up` is not offered yet.
+
+The Google rows make the route do what the settings already said: the descriptor hid the button
+and the registration switch closed the other doors. An existing account still signs in while
+registration is closed.
+
+**Additive beside them:** removing a passkey and adding one are audited (`account.passkey.remove`,
+`.add`) and told to the owner (`auth.passkey_removed`, `_added`, mandatory notices). Turning off the
+authenticator keeps the recovery codes while a passkey remains (F-008), where it used to delete them.
+
 ### Moving the admin's own login email needs the password or a step-up (#804)
 
 | Surface                | Before                    | After                                      |
