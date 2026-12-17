@@ -3,6 +3,7 @@ import { governed } from "../../data/models/govern.js";
 import type { OwnedModel } from "../../data/models/define.js";
 import { fromKnownModels } from "../../data/models/known.js";
 import { HistoryTargetType, type HistoryTargetTypeValue } from "./constants.js";
+import { isSecretSetting } from "../settings/secret-settings.js";
 
 /**
  * Which models carry a change history, and what may be recorded about them
@@ -101,6 +102,28 @@ export interface TrackedModelDefinition {
    * milestone exists to make answerable.
    */
   readonly identify: (row: Record<string, unknown>) => string;
+  /**
+   * Fields whose values this ROW may not keep, though the model's may (F-038).
+   *
+   * Sensitivity is per model; a secret is per row. A setting's `value` is the
+   * whole point of tracking settings, and for the few keys that hold a
+   * credential it is the one thing the history must not hold: recorded as
+   * typed before values were encrypted, and as an envelope after, which a
+   * restore would put back over a rotation. Named fields are captured as
+   * "changed, and no values", as a `"changed"` sensitivity is.
+   */
+  readonly withheldFor?: (row: Record<string, unknown>) => readonly string[];
+  /**
+   * Which of these targets may a caller acting in this organisation see?
+   * (F-037)
+   *
+   * Declared by the module that owns the model, because only it may read its
+   * tables, and only it knows how its rows belong to an organisation (an order
+   * carries one; a claim item is reached through its claim's order). A module
+   * model without it shows its history to nobody: a tracked model that forgot
+   * to say fails closed, not open.
+   */
+  readonly visibleAmong?: (ids: readonly string[], organizationId: string) => Promise<string[]>;
   /**
    * May a recorded value be put back (T37.1d)?
    *
@@ -208,6 +231,8 @@ const KERNEL_TRACKED_MODELS = {
     },
     // A setting's primary key is its `key`; it has no `id`.
     identify: (row) => String(row.key),
+    // A credential's value is never kept, in clear or in its envelope (F-038).
+    withheldFor: (row) => (isSecretSetting(String(row.key)) ? ["value"] : []),
   },
 } as const satisfies Record<string, TrackedModelDefinition>;
 

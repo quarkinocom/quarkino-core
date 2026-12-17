@@ -6,6 +6,13 @@ export const faHistory: Readonly<Record<string, string>> = {
   "history.not_restorable": "رکوردهای نوع «{targetType}» قابل بازگردانی نیستند.",
   "history.values_not_recorded":
     "این فیلد فقط به‌عنوان «تغییر کرد» ثبت شده و مقدارش نگه‌داری نشده است، پس چیزی برای بازگرداندن وجود ندارد.",
+  "history.value_truncated":
+    "این مقدار کوتاه‌شده ثبت شده است؛ بازگرداندنش فقط بخشی از آن را ذخیره می‌کند.",
+  "history.creation_not_restorable":
+    "آن تغییر خودِ ایجاد رکورد بود و مقدار قبلی‌ای برای بازگرداندن ندارد.",
+  "history.value_no_longer_valid": "مقدار ثبت‌شده با قواعد فعلی این تنظیم سازگار نیست.",
+  "history.restore_belongs_to_the_instance":
+    "بازگرداندن یک تنظیم مقدار خودِ سامانه را تغییر می‌دهد و بیرون از سازمان‌ها انجام می‌شود.",
   "history.field_values_not_recorded": "جست‌وجوی مقدار برای «{field}» ممکن نیست.",
   "history.batch_not_found": "چنین تغییری وجود ندارد.",
   "history.field_not_in_batch": "«{field}» در آن تغییر عوض نشده بود.",

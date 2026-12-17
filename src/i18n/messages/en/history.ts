@@ -27,6 +27,14 @@ export const enHistory: Readonly<Record<string, string>> = {
   "history.not_restorable": "Records of type “{targetType}” cannot be restored.",
   "history.values_not_recorded":
     "That field is recorded as changed without its values, so there is nothing to restore.",
+  "history.value_truncated":
+    "That value was recorded cut short, so restoring it would store half of it.",
+  "history.creation_not_restorable":
+    "That change created the record; there is no earlier value to restore.",
+  "history.value_no_longer_valid":
+    "The recorded value does not fit the setting's rules as they are now.",
+  "history.restore_belongs_to_the_instance":
+    "Restoring a setting changes the instance's own value; it is done outside an organisation.",
   "history.field_values_not_recorded": "The field “{field}” cannot be searched by value.",
   "history.batch_not_found": "That change does not exist.",
   "history.field_not_in_batch": "“{field}” did not change in that batch.",

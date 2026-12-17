@@ -114,6 +114,7 @@ export async function patchAdminMe(
       // keeps. Named by the access token's session id (#1298): the refresh
       // cookie's path is `/auth`, and a browser does not send it here.
       currentSessionId: request.user.sid,
+      baseUrl: request.server.config.PUBLIC_APP_URL,
     },
   );
   return reply.code(200).send({ admin });

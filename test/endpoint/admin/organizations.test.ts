@@ -980,3 +980,253 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
     });
   });
 });
+
+describe("🔴 #5: ranks on members, live administrators, old invitations, keys (F-028–F-032)", () => {
+  const member = (orgId: string, userId: string) =>
+    `/admin/organizations/${orgId}/members/${userId}`;
+
+  it("F-028: a lower operator cannot suspend, date or remove a member whose role outranks theirs", async () => {
+    const acme = await organization("acme");
+    const actor = await orgAdmin(acme.id); // its role is at OPERATOR_LEVEL
+    const senior = await person();
+    await prisma.membership.create({
+      data: {
+        userId: senior.id,
+        organizationId: acme.id,
+        roleId: await role(["memberships:manage"], OPERATOR_LEVEL + 10),
+      },
+    });
+
+    for (const body of [{ status: "SUSPENDED" }, { expiresAt: "2099-01-01T00:00:00.000Z" }]) {
+      const res = await call({
+        method: "PATCH",
+        url: member(acme.id, senior.id),
+        cookie: actor.cookie,
+        org: "acme",
+        body,
+      });
+      expect(res.statusCode, JSON.stringify(body)).toBe(403);
+    }
+    const removed = await call({
+      method: "DELETE",
+      url: member(acme.id, senior.id),
+      cookie: actor.cookie,
+      org: "acme",
+    });
+    expect(removed.statusCode).toBe(403);
+    const row = await prisma.membership.findFirstOrThrow({
+      where: { userId: senior.id, organizationId: acme.id },
+    });
+    expect(row).toMatchObject({ status: "ACTIVE", expiresAt: null });
+  });
+
+  it("F-028: a time-boxed member cannot push out their own end date", async () => {
+    const acme = await organization("acme");
+    const actor = await orgAdmin(acme.id);
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    await prisma.membership.updateMany({
+      where: { userId: actor.id, organizationId: acme.id },
+      data: { expiresAt: tomorrow },
+    });
+
+    const res = await call({
+      method: "PATCH",
+      url: member(acme.id, actor.id),
+      cookie: actor.cookie,
+      org: "acme",
+      body: { expiresAt: "2099-01-01T00:00:00.000Z" },
+    });
+    expect(res.statusCode).toBe(403);
+    const row = await prisma.membership.findFirstOrThrow({
+      where: { userId: actor.id, organizationId: acme.id },
+    });
+    expect(row.expiresAt).toEqual(tomorrow);
+  });
+
+  it("F-028: in root, a member's instance roles count, so the developer is not suspended out of it", async () => {
+    const actor = await admin(PLATFORM); // level OPERATOR_LEVEL, acting in root
+    const developer = await admin([]);
+    await prisma.roleAssignment.create({
+      data: { userId: developer.id, roleId: await role(["instance:manage"], 100) },
+    });
+    await invalidateUser(developer.id);
+
+    const res = await call({
+      method: "PATCH",
+      url: member(ROOT_ORGANIZATION_ID, developer.id),
+      cookie: actor.cookie,
+      body: { status: "SUSPENDED" },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(
+      (
+        await prisma.membership.findFirstOrThrow({
+          where: { userId: developer.id, organizationId: ROOT_ORGANIZATION_ID },
+        })
+      ).status,
+    ).toBe("ACTIVE");
+  });
+
+  it("F-029: an administrator whose membership has lapsed does not count as the one left", async () => {
+    const actor = await admin(PLATFORM);
+    const acme = await organization("acme");
+    const adminRole = await role(["memberships:manage"]);
+    const [live, lapsed] = [await person(), await person()];
+    for (const [p, expiresAt] of [
+      [live, null],
+      [lapsed, new Date(Date.now() - 60_000)],
+    ] as const) {
+      await prisma.user.update({ where: { id: p.id }, data: { role: "ADMIN" } });
+      await prisma.membership.create({
+        data: { userId: p.id, organizationId: acme.id, roleId: adminRole, expiresAt },
+      });
+    }
+
+    const res = await call({
+      method: "DELETE",
+      url: member(acme.id, live.id),
+      cookie: actor.cookie,
+    });
+    expect(res.statusCode).toBe(409);
+  });
+
+  it("F-030: an old invitation does not undo a suspension, nor change the role", async () => {
+    const acme = await organization("acme");
+    const kept = await role([]);
+    const offered = await role(["memberships:manage"]);
+    const invitee = await person();
+    await prisma.membership.create({
+      data: { userId: invitee.id, organizationId: acme.id, roleId: kept, status: "SUSPENDED" },
+    });
+    const token = `invitation-token-${unique()}`;
+    await prisma.organizationInvitation.create({
+      data: {
+        organizationId: acme.id,
+        email: invitee.email!,
+        roleId: offered,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      },
+    });
+
+    const res = await accept(token, invitee.cookie);
+    expect(res.statusCode).toBe(410);
+    expect(res.json().error.key).toBe("organization.invitation_membership_suspended");
+    const row = await prisma.membership.findFirstOrThrow({
+      where: { userId: invitee.id, organizationId: acme.id },
+    });
+    expect(row).toMatchObject({ status: "SUSPENDED", roleId: kept });
+    // Refused, so not spent: an administrator who lifts the suspension can let it be used.
+    expect(
+      (await prisma.organizationInvitation.findFirstOrThrow({ where: { organizationId: acme.id } }))
+        .acceptedAt,
+    ).toBeNull();
+  });
+
+  it("F-030: an old invitation does not change an active member's role", async () => {
+    const acme = await organization("acme");
+    const kept = await role([]);
+    const offered = await role(["memberships:manage"]);
+    const invitee = await person();
+    await prisma.membership.create({
+      data: { userId: invitee.id, organizationId: acme.id, roleId: kept, status: "ACTIVE" },
+    });
+    const token = `invitation-token-${unique()}`;
+    await prisma.organizationInvitation.create({
+      data: {
+        organizationId: acme.id,
+        email: invitee.email!,
+        roleId: offered,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      },
+    });
+
+    const res = await accept(token, invitee.cookie);
+    expect(res.statusCode).toBeLessThan(300);
+    const row = await prisma.membership.findFirstOrThrow({
+      where: { userId: invitee.id, organizationId: acme.id },
+    });
+    expect(row).toMatchObject({ status: "ACTIVE", roleId: kept });
+  });
+
+  it("F-030: accepting completes an INVITED membership, keeping its role", async () => {
+    const acme = await organization("acme");
+    const kept = await role([]);
+    const offered = await role(["memberships:manage"]);
+    const invitee = await person();
+    await prisma.membership.create({
+      data: { userId: invitee.id, organizationId: acme.id, roleId: kept, status: "INVITED" },
+    });
+    const token = `invitation-token-${unique()}`;
+    await prisma.organizationInvitation.create({
+      data: {
+        organizationId: acme.id,
+        email: invitee.email!,
+        roleId: offered,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      },
+    });
+
+    const res = await accept(token, invitee.cookie);
+    expect(res.statusCode).toBeLessThan(300);
+    const row = await prisma.membership.findFirstOrThrow({
+      where: { userId: invitee.id, organizationId: acme.id },
+    });
+    expect(row).toMatchObject({ status: "ACTIVE", roleId: kept });
+  });
+
+  it("F-031: a retired key is refused and leaves no organisation behind", async () => {
+    const actor = await admin(PLATFORM);
+    const created = await call({
+      method: "POST",
+      url: "/admin/organizations",
+      cookie: actor.cookie,
+      body: { key: "old-key", name: "Old" },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().organization.id;
+    expect(
+      (
+        await call({
+          method: "PATCH",
+          url: `/admin/organizations/${id}`,
+          cookie: actor.cookie,
+          body: { key: "new-key" },
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const again = await call({
+      method: "POST",
+      url: "/admin/organizations",
+      cookie: actor.cookie,
+      body: { key: "old-key", name: "Usurper" },
+    });
+    expect(again.statusCode).toBe(409);
+    expect(await prisma.organization.count({ where: { name: "Usurper" } })).toBe(0);
+  });
+
+  it("F-032: an organisation's own administrator renames it, and may not re-key or suspend it", async () => {
+    const acme = await organization("acme");
+    const actor = await orgAdmin(acme.id);
+    const patch = (body: Record<string, unknown>) =>
+      call({
+        method: "PATCH",
+        url: `/admin/organizations/${acme.id}`,
+        cookie: actor.cookie,
+        org: "acme",
+        body,
+      });
+
+    expect((await patch({ key: "elsewhere" })).statusCode).toBe(403);
+    expect((await patch({ status: "SUSPENDED" })).statusCode).toBe(403);
+    expect((await patch({ name: "Acme Ltd" })).statusCode).toBe(200);
+    expect(await prisma.organization.findUniqueOrThrow({ where: { id: acme.id } })).toMatchObject({
+      key: "acme",
+      status: "ACTIVE",
+      name: "Acme Ltd",
+    });
+  });
+});

@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { noteAbuseFailure } from "../../services/security/ip-block.service.js";
 import { getDefaultCurrency } from "../../services/currency/currency.service.js";
 import {
   cancelOwnPayment,
@@ -156,5 +157,11 @@ export async function getGatewayReturn(
   reply: FastifyReply,
 ) {
   const result = await completeGatewayReturn(request.params.providerKey, request.query);
+  // A declined attempt counts toward `commerce.payment_attempt` (F-260). The
+  // route itself declares no action: a block must never refuse the return of a
+  // payment the payer has already made.
+  if (result.status === "failed") {
+    await noteAbuseFailure(request.ip, "commerce.payment_attempt", request.log);
+  }
   return reply.header("cache-control", "no-store").redirect(await returnDestination(result), 303);
 }

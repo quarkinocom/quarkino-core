@@ -232,6 +232,20 @@ async function withPassword(id: string) {
   });
 }
 
+/** The `notify()` calls for one event key, with their context and recipients. */
+const sends = (eventKey: string) =>
+  notifyMock.notify.mock.calls.filter((call) => call[0] === eventKey);
+
+/** The raw token from the link the NEW address was sent. */
+const confirmToken = (): string => {
+  const [, context] = sends("account.email_change_confirm")[0]!;
+  return String((context as { verifyUrl: string }).verifyUrl)
+    .split("/")
+    .pop()!;
+};
+
+const follow = (token: string) => app.inject({ method: "GET", url: `/auth/verify-email/${token}` });
+
 describe("PATCH /admin/auth/me — the admin's own email, password and panel language", () => {
   const patch = (cookie: string | undefined, payload: Record<string, unknown>) =>
     app.inject({
@@ -302,7 +316,15 @@ describe("PATCH /admin/auth/me — the admin's own email, password and panel lan
       currentPassword: FIXTURE_PASSWORD,
     });
 
+    // F-004: proven, the change is ASKED for, not made. The link moves it.
     expect(res.statusCode).toBe(200);
+    expect(res.json().admin.email).toBe(admin.email);
+    expect(res.json().admin.pendingEmail).toBe("chosen-by-the-owner@example.test");
+    expect(sends("account.email_change_confirm")[0]?.[2]).toMatchObject({
+      user: "chosen-by-the-owner@example.test",
+    });
+
+    expect((await follow(confirmToken())).statusCode).toBe(302);
     expect((await prisma.user.findUnique({ where: { id: admin.id } }))?.email).toBe(
       "chosen-by-the-owner@example.test",
     );
@@ -320,9 +342,7 @@ describe("PATCH /admin/auth/me — the admin's own email, password and panel lan
     });
 
     expect(res.statusCode).toBe(200);
-    expect((await prisma.user.findUnique({ where: { id: admin.id } }))?.email).toBe(
-      "stepped-up@example.test",
-    );
+    expect(res.json().admin.pendingEmail).toBe("stepped-up@example.test");
   });
 
   it("🔴 S3f 200 — F-012: a step-up presented as the header is proof too", async () => {
@@ -340,9 +360,7 @@ describe("PATCH /admin/auth/me — the admin's own email, password and panel lan
     });
 
     expect(res.statusCode).toBe(200);
-    expect((await prisma.user.findUnique({ where: { id: admin.id } }))?.email).toBe(
-      "stepped-up-by-header@example.test",
-    );
+    expect(res.json().admin.pendingEmail).toBe("stepped-up-by-header@example.test");
   });
 
   it("🔴 S2c 400 — F-005: wrong current passwords are counted, and the lockout holds", async () => {
@@ -477,19 +495,107 @@ describe("PATCH /admin/auth/me — the admin's own email, password and panel lan
     const stepUp = await mintStepUpToken(app, admin.id);
 
     // Stepped up on purpose. Since #804 the wall runs BEFORE the uniqueness
-    // lookup, which is the right order and not an inconvenience: an unproven
-    // caller who could tell "taken" from "free" would have an account-existence
-    // oracle over every address on the instance, from a session alone.
-    //
-    // 🔴 This was a **400**, while `PATCH /admin/users/{id}` answers 409 for the
-    // same message key — one collision answered two ways from adjacent admin
-    // code, which is what a census finds and a pair of issues does not. The
-    // predicate is narrowed with it: `User` carries more than one unique index,
-    // and a bare check tells somebody their email is taken when it was not.
+    // lookup: an unproven caller who could tell "taken" from "free" would have
+    // an account-existence oracle over every address on the instance. Past the
+    // wall the 409 is said before any mail goes out (F-004): nothing pending,
+    // nothing sent.
     const res = await patch(`${admin.cookie}; step_up=${stepUp.token}`, { email: other.email });
     expect(res.statusCode).toBe(409);
     expect(res.json().error.code).toBe("CONFLICT");
-    expect((await prisma.user.findUnique({ where: { id: admin.id } }))?.email).toBe(admin.email);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
+    expect(row.email).toBe(admin.email);
+    expect(row.pendingEmail).toBeNull();
+    expect(notifyMock.notify).not.toHaveBeenCalled();
+  });
+
+  describe("🔴 F-004: the login address moves in two phases, told and audited", () => {
+    const stepped = async (id: string, cookie: string) =>
+      `${cookie}; step_up=${(await mintStepUpToken(app, id)).token}`;
+
+    it("S5b — the old address is told, and the move is audited with both addresses", async () => {
+      const admin = await asAdmin(app, ["settings:manage"]);
+      const res = await patch(await stepped(admin.id, admin.cookie), {
+        email: "moved@example.test",
+      });
+      expect(res.statusCode).toBe(200);
+
+      const [told] = sends("account.email_change_requested");
+      expect(told?.[2]).toMatchObject({ user: admin.email });
+      expect(told?.[1]).toMatchObject({ newEmail: "moved@example.test" });
+      // Nothing is audited for a request: it changes nothing yet.
+      expect(await prisma.auditLog.count({ where: { action: "user.email_change" } })).toBe(0);
+
+      expect((await follow(confirmToken())).statusCode).toBe(302);
+      const row = await prisma.auditLog.findFirst({ where: { action: "user.email_change" } });
+      expect(row).toMatchObject({ actorId: admin.id, targetId: admin.id });
+      expect(row?.metadata).toMatchObject({ from: admin.email, to: "moved@example.test" });
+    });
+
+    it("S5c 200 — the same address is no change: 200, nothing pending, nothing sent", async () => {
+      const admin = await asAdmin(app, ["settings:manage"]);
+      const res = await patch(await stepped(admin.id, admin.cookie), {
+        email: admin.email.toUpperCase(),
+        panelLocale: "fa",
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().admin.pendingEmail).toBeNull();
+      expect(notifyMock.notify).not.toHaveBeenCalled();
+    });
+
+    it("S5d 400 — a request refused for its password leaves nothing pending and sends nothing", async () => {
+      const admin = await asAdmin(app, ["settings:manage"]);
+      await withPassword(admin.id);
+      const res = await patch(await stepped(admin.id, admin.cookie), {
+        email: "never@example.test",
+        currentPassword: "not-the-password",
+        newPassword: "a-fresh-strong-passphrase",
+      });
+      expect(res.statusCode).toBe(400);
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: admin.id } })).pendingEmail).toBe(
+        null,
+      );
+      expect(sends("account.email_change_requested")).toHaveLength(0);
+      expect(sends("account.email_change_confirm")).toHaveLength(0);
+    });
+
+    it("S5e 200 — an operator with no email yet is given one the same way", async () => {
+      const admin = await asAdmin(app, ["settings:manage"]);
+      await prisma.user.update({
+        where: { id: admin.id },
+        data: { email: null, phone: "+15550001111" },
+      });
+      const res = await patch(await stepped(admin.id, admin.cookie), {
+        email: "first@example.test",
+      });
+      expect(res.statusCode).toBe(200);
+      expect(sends("account.email_change_requested")[0]?.[2]).toMatchObject({
+        user: "+15550001111",
+      });
+      expect((await follow(confirmToken())).statusCode).toBe(302);
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: admin.id } })).email).toBe(
+        "first@example.test",
+      );
+    });
+
+    it("S5f — the admin calls it off as a customer does, and the link then moves nothing", async () => {
+      const admin = await asAdmin(app, ["settings:manage"]);
+      const cookie = await stepped(admin.id, admin.cookie);
+      await patch(cookie, { email: "regret@example.test" });
+      const token = confirmToken();
+
+      const cancel = await app.inject({
+        method: "DELETE",
+        url: "/me/profile/email",
+        headers: { cookie },
+      });
+      expect(cancel.statusCode).toBe(200);
+      expect((await get("/admin/auth/me", admin.cookie)).json().admin.pendingEmail).toBeNull();
+
+      await follow(token);
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: admin.id } })).email).toBe(
+        admin.email,
+      );
+    });
   });
 
   it("S6 422 — a panel locale that is not enabled", async () => {

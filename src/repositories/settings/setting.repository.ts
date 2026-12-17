@@ -146,13 +146,21 @@ export function createSetting(key: string, data: SettingRequired) {
   });
 }
 
-export function updateSetting(key: string, data: SettingWriteData) {
+/**
+ * `operation` is `RESTORE` when the write puts back a recorded value: the
+ * history shows it as one, never as an ordinary edit.
+ */
+export function updateSetting(
+  key: string,
+  data: SettingWriteData,
+  operation: "UPDATE" | "RESTORE" = "UPDATE",
+) {
   return prisma.$transaction(async (tx) => {
     // Read inside the transaction, so the "before" is the row this write
     // actually replaced rather than whatever it looked like a moment earlier.
     const before = await tx.setting.findUnique({ where: { key } });
     const after = await tx.setting.update({ where: { key }, data: toWrite(data) });
-    await captureChange(tx, "setting", { before, after });
+    await captureChange(tx, "setting", { before, after, operation });
     return after;
   });
 }
