@@ -1,10 +1,15 @@
 import { prisma } from "../../database/prisma.js";
 import { ConflictError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import { hasCapability } from "../authz/capabilities.js";
-import { bustSettingGroupCaches, invalidateSetting } from "../settings/setting-invalidation.js";
-import { captureChange } from "./capture.js";
+import type { OrganizationContext } from "../settings/setting-resolution.js";
+import { restoreSettingForAdmin } from "../settings/settings.service.js";
 import { trackedModels, isTrackedType } from "./registry.js";
 import type { HistoryReader } from "./history.service.js";
+
+/** Who restores: a reader, and the organisation they act in (F-035). */
+export interface HistoryRestorer extends HistoryReader {
+  organization?: OrganizationContext | null;
+}
 
 /**
  * Putting a value back (M37 T37.1d).
@@ -28,6 +33,11 @@ import type { HistoryReader } from "./history.service.js";
  * that was taken against it, and a ledger that disagrees with its order is
  * worse than an order with a wrong total, because the disagreement is silent.
  *
+ * ## A restore is an edit, asked what an edit is asked
+ *
+ * It goes through the owning service (F-035): for a setting, the group's own
+ * right, the publish rule and the value's rules as they stand now.
+ *
  * ## A restore is a new change, never an erasure of history
  *
  * It is captured like any other write, with `operation: RESTORE`. The history
@@ -45,26 +55,7 @@ export interface RestoreRequest {
   fields?: readonly string[];
 }
 
-/**
- * Read a stored value back into the shape its column holds.
- *
- * The inverse of the capture's renderer, and deliberately lossy in one narrow
- * way: a JSON string that looks like a number (`"5"`) comes back as the number
- * 5, because the rendered form is the same for both. That is acceptable HERE —
- * the only restorable model is `setting`, whose values are authored by an
- * operator who can see and correct the result — and it is the reason a model
- * does not become restorable without somebody deciding it is.
- */
-function parseStored(text: string | null): unknown {
-  if (text === null) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-}
-
-export async function restoreChange(request: RestoreRequest, reader: HistoryReader) {
+export async function restoreChange(request: RestoreRequest, reader: HistoryRestorer) {
   const { targetType, targetId, changeRecordId } = request;
   if (!isTrackedType(targetType)) {
     throw new NotFoundError({ messageKey: "history.target_not_tracked", params: { targetType } });
@@ -101,25 +92,34 @@ export async function restoreChange(request: RestoreRequest, reader: HistoryRead
     throw new ConflictError({ messageKey: "history.values_not_recorded" });
   }
 
-  const data = Object.fromEntries(
-    wanted.map((field) => [field.field, parseStored(field.oldValue)]),
-  );
+  // F-036: a value cut at the history's cap is a prefix, and writing it back
+  // would store half a value as if it were the whole one.
+  if (wanted.some((field) => field.truncated)) {
+    throw new ConflictError({ messageKey: "history.value_truncated" });
+  }
+  // F-036: the batch of a creation has no "before" to go back to; its old
+  // values are nulls that stand for "did not exist".
+  if (record.operation === "CREATE") {
+    throw new ConflictError({ messageKey: "history.creation_not_restorable" });
+  }
+  // F-038: a secret's value is not the history's to give back, even from a row
+  // written before the capture withheld it and not yet scrubbed. Putting an
+  // old envelope back would also undo a rotation.
+  const secret = definition.withheldFor?.({ key: targetId }) ?? [];
+  if (wanted.some((field) => secret.includes(field.field))) {
+    throw new ConflictError({ messageKey: "history.values_not_recorded" });
+  }
 
   // Only `setting` is restorable today, so this is a switch with one arm rather
   // than a generic writer. That is deliberate: a generic one would silently
   // start working for the next model added to `restorable`, without anybody
-  // checking that its invariants survive being rewound.
-  const { before, after } = await prisma.$transaction(async (tx) => {
-    const before = await tx.setting.findUnique({ where: { key: targetId } });
-    if (!before) throw new NotFoundError({ messageKey: "history.target_not_found" });
-    const after = await tx.setting.update({ where: { key: targetId }, data });
-    await captureChange(tx, targetType, { before, after, operation: "RESTORE" });
-    return { before, after };
-  });
-  // A restore is an edit of the setting, and owes what an edit owes: the pages
-  // that baked the value in, and the caches that resolve its group, the one it
-  // left as well as the one it is back in (#1311).
-  await bustSettingGroupCaches(before.group, after.group);
-  await invalidateSetting({ key: after.key, level: "instance" });
-  return after;
+  // checking that its invariants survive being rewound. And the write goes
+  // through the settings service (F-035), so a restore is asked what an edit
+  // is asked, and owes what an edit owes.
+  return restoreSettingForAdmin(
+    targetId,
+    wanted.map((field) => ({ field: field.field, text: field.oldValue })),
+    reader.capabilities,
+    reader.organization,
+  );
 }

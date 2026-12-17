@@ -346,6 +346,32 @@ describe("upgradeInstance (M71 T71.10)", () => {
     }
   }, 120_000);
 
+  it("🔴 F-038: takes a secret setting's recorded value out of the history, once", async () => {
+    await install();
+    // A history row as the capture wrote it before F-038: a secret in clear.
+    const [secret] = PROVISIONED_SECRETS;
+    const record = await prisma.changeRecord.create({
+      data: {
+        batchId: "batch-f038",
+        targetType: "setting",
+        targetId: secret.key,
+        operation: "UPDATE",
+        actorId: "system",
+        actorKind: "SYSTEM",
+        fields: {
+          create: { field: "value", oldValue: "typed-in-clear", newValue: "typed-again" },
+        },
+      },
+    });
+
+    const first = await upgradeInstance(prisma, { modules: "all" });
+    expect(first.secretHistoryScrubbed).toBe(1);
+    expect(
+      await prisma.changeField.findFirstOrThrow({ where: { changeRecordId: record.id } }),
+    ).toMatchObject({ valuesRecorded: false, oldValue: null, newValue: null });
+    expect((await upgradeInstance(prisma, { modules: "all" })).secretHistoryScrubbed).toBe(0);
+  }, 300_000);
+
   it("adopts an instance the old seed installed, keeping the currency it chose", async () => {
     // Such an instance holds everything an install writes, and neither the
     // record nor the ledger: the seed kept neither. The seed itself is retired
