@@ -191,7 +191,11 @@ contributed as `models`, holding every decision a new table owes (scope, persona
 and where those decide so its export section, purge job and history). The registries read the
 models of every unit the process knows, **enabled or not**: a module that is off stays in a
 person's export, on the sweep's clock and in the leakage matrix (`test/helpers/leakage/<id>.ts`).
-A model the schema lacks, or one two units classify, stops the boot.
+A model the schema lacks, or one two units classify, stops the boot. A model whose `history` a
+module declares also says who may read that history, with `visibleAmong(ids, organizationId)`
+answered from the module's own tables (an order by its organisation, a claim item through its
+claim's order). The kernel may not read a module's tables, so without it the history shows that
+model to nobody, and the registry test refuses it.
 
 **A module's words are its own:** its catalogues live in `src/modules/<id>/messages/<locale>/`,
 merged per locale by `messages/index.ts` (`defineCatalogue`) and contributed as `messages`. `en` is

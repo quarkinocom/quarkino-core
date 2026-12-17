@@ -5,11 +5,11 @@ import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { hasCapability, type CapabilitySet } from "../authz/capabilities.js";
-import { whereForOrg } from "../authz/scope.js";
 import { resolveAdminActors } from "../actor/actor.js";
 import { historyListContract } from "../../models/history/history.schemas.js";
 import type { ChangeHistoryResult, ChangeRecordDTO } from "../../models/history/history.types.js";
 import { trackedModels, isTrackedType, type TrackedType } from "./registry.js";
+import { visibleTargetIds } from "./visibility.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 /**
@@ -49,59 +49,17 @@ function definitionFor(targetType: string): asserts targetType is TrackedType {
 }
 
 /**
- * Does this target exist, and may this caller see it?
- *
- * Answered against the TARGET's own table, with its own organisation narrowing
- * where it has one. The two organisation-scoped tracked models are `Order` and
- * `Entry`; the rest are instance-owned, which `scoped-tables.ts` records with
- * the reason.
+ * Does this target exist, and may this caller see it? One answer with the
+ * search's: see `visibleTargetIds`. A grant row can legitimately be gone, and
+ * its history is still served.
  */
 async function assertTargetVisible(
   targetType: TrackedType,
   targetId: string,
   reader: HistoryReader,
 ): Promise<void> {
-  const notFound = () => new NotFoundError({ messageKey: "history.target_not_found" });
-  const org = whereForOrg("own_org", reader.organizationId);
-
-  switch (targetType) {
-    case "user": {
-      const row = await prisma.user.findUnique({ where: { id: targetId }, select: { id: true } });
-      if (!row) throw notFound();
-      return;
-    }
-    case "order": {
-      const row = await prisma.order.findFirst({
-        where: { id: targetId, ...org },
-        select: { id: true },
-      });
-      if (!row) throw notFound();
-      return;
-    }
-    case "entry": {
-      const row = await prisma.entry.findFirst({
-        where: { id: targetId, ...org },
-        select: { id: true },
-      });
-      if (!row) throw notFound();
-      return;
-    }
-    case "setting": {
-      const row = await prisma.setting.findUnique({
-        where: { key: targetId },
-        select: { key: true },
-      });
-      if (!row) throw notFound();
-      return;
-    }
-    // A grant row can legitimately be GONE — that is what a revocation is, and
-    // its history is the most interesting one there is. Refusing to serve the
-    // history of a deleted assignment would hide exactly the act somebody is
-    // investigating, so existence is not required for these two.
-    case "role_assignment":
-    case "role_capability":
-      return;
-  }
+  const visible = await visibleTargetIds(targetType, [targetId], reader.organizationId);
+  if (visible.length === 0) throw new NotFoundError({ messageKey: "history.target_not_found" });
 }
 
 /**

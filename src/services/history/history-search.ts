@@ -3,10 +3,10 @@ import { logger } from "../../lib/logger.js";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
 import { hasCapability } from "../authz/capabilities.js";
-import { whereForOrg } from "../authz/scope.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { resolveAdminActors } from "../actor/actor.js";
 import { fieldLabel, type HistoryReader } from "./history.service.js";
+import { visibleTargetIds } from "./visibility.js";
 import {
   trackedModels,
   isTrackedType,
@@ -128,64 +128,6 @@ function assertSearchableField(targetType: TrackedType, field: string): void {
   if (definition.fields[field] !== "values") refuse();
 }
 
-/**
- * Which of these candidate ids may this caller see?
- *
- * Answered on the TARGET's own table with its own organisation narrowing, the
- * same way the forward read answers it. `Order` and `Entry` are the two
- * organisation-scoped tracked models; the rest are instance-owned, which
- * `scoped-tables.ts` records with the reason, and for those visibility is
- * existence.
- */
-async function visibleTargetIds(
-  targetType: TrackedType,
-  ids: string[],
-  reader: HistorySearcher,
-): Promise<string[]> {
-  if (ids.length === 0) return [];
-  const org = whereForOrg("own_org", reader.organizationId);
-
-  switch (targetType) {
-    case "order": {
-      const rows = await prisma.order.findMany({
-        where: { id: { in: ids }, ...org },
-        select: { id: true },
-      });
-      return rows.map((row) => row.id);
-    }
-    case "entry": {
-      const rows = await prisma.entry.findMany({
-        where: { id: { in: ids }, ...org },
-        select: { id: true },
-      });
-      return rows.map((row) => row.id);
-    }
-    case "user": {
-      const rows = await prisma.user.findMany({
-        where: { id: { in: ids } },
-        select: { id: true },
-      });
-      return rows.map((row) => row.id);
-    }
-    case "setting": {
-      const rows = await prisma.setting.findMany({
-        where: { key: { in: ids } },
-        select: { key: true },
-      });
-      return rows.map((row) => row.key);
-    }
-    // A grant row can legitimately be GONE — that is what a revocation is, and
-    // its history is the most interesting one there is. The forward read makes
-    // the same exception, for the same reason: refusing the history of a
-    // deleted assignment would hide exactly the act somebody is investigating.
-    case "role_assignment":
-    case "role_capability":
-    case "claim_item":
-    case "subscription":
-      return ids;
-  }
-}
-
 export async function searchChangeHistory(
   input: HistorySearchInput,
   reader: HistorySearcher,
@@ -246,7 +188,7 @@ export async function searchChangeHistory(
     );
   }
   const candidateIds = [...new Set(candidates.map((row) => row.record.targetId))];
-  const visible = await visibleTargetIds(targetType, candidateIds, reader);
+  const visible = await visibleTargetIds(targetType, candidateIds, reader.organizationId);
 
   // ⚠️ Two reads over the same table, and this is NOT the "an id was checked
   // upstream, so the second read can skip the scope predicate" mistake (#692,

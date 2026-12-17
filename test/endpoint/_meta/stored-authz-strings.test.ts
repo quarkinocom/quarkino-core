@@ -81,7 +81,7 @@ const NOT_A_GATE: Readonly<Record<string, string>> = {
     'a VALIDATION-ERROR field map, not a gate: `{ requiredCapability: "order_workflow.' +
     'unknown_capability" }` names the field that is wrong and the i18n key explaining why. It is ' +
     "the code that REJECTS an unknown capability, which is the check this rule generalises.",
-  "src/services/history/registry.ts:188":
+  "src/services/history/registry.ts:211":
     'a COLUMN NAME in a field-redaction map — `fields: { roleId: "values", capability: ' +
     '"values" }` says how each column of `RoleCapability` is recorded, and "values" is the ' +
     "redaction mode. The key is the same word by coincidence; the entry's real gate is the " +
@@ -176,7 +176,7 @@ describe("a gate written into a registry resolves against the vocabulary (#1028,
       // down carries the same string, and matched it after the line moved.
       "src/services/order/workflow/workflow-admin.service.ts:351":
         'requiredCapability: "order_workflow.unknown_capability"',
-      "src/services/history/registry.ts:188": 'capability: "values"',
+      "src/services/history/registry.ts:211": 'capability: "values"',
     };
     for (const [where, fragment] of Object.entries(expected)) {
       const [file, line] = [where.slice(0, where.lastIndexOf(":")), Number(where.split(":").pop())];
