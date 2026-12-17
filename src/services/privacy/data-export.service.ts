@@ -320,18 +320,37 @@ export async function purgeStoredExports(
   storage?: MediaStorage,
   logger?: FastifyBaseLogger,
 ): Promise<number> {
+  return removeStoredExports(userId, await storedExportKeys(userId), storage, logger);
+}
+
+/**
+ * The keys of a person's stored exports, read BEFORE an erasure deletes the rows
+ * that name them (F-172): the files are removed only once the erasure has gone
+ * through, and by then nothing else remembers where they are.
+ */
+export async function storedExportKeys(userId: string): Promise<string[]> {
   const rows = await prisma.dataExportRequest.findMany({
     where: { userId, objectKey: { not: null } },
     select: { objectKey: true },
   });
+  return rows.map((row) => row.objectKey!);
+}
+
+/** Remove those files, best-effort and bounded, as `purgeStoredExports` says. */
+export async function removeStoredExports(
+  userId: string,
+  keys: readonly string[],
+  storage?: MediaStorage,
+  logger?: FastifyBaseLogger,
+): Promise<number> {
   // Resolved only when there is something to remove: an erasure for somebody
   // who never asked for an export must not need a bucket to exist.
-  if (rows.length === 0) return 0;
+  if (keys.length === 0) return 0;
   const store = storage ?? getMediaStorage();
   let removed = 0;
-  for (const row of rows) {
+  for (const key of keys) {
     try {
-      await withinBudget(store.delete(row.objectKey!));
+      await withinBudget(store.delete(key));
       removed += 1;
     } catch (error) {
       logger?.error({ err: error, userId }, "could not remove a stored data export");

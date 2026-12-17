@@ -21,7 +21,7 @@ import {
 import { toCsvDocument } from "../../lib/spreadsheet/index.js";
 import { revokeAllRefreshTokensForUser } from "../../repositories/auth/refresh-token.repository.js";
 import { issueEmailVerification } from "../auth/email-verification.service.js";
-import { purgeStoredExports } from "../privacy/data-export.service.js";
+import { removeStoredExports, storedExportKeys } from "../privacy/data-export.service.js";
 import { notify } from "../notifications/notify.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import type { FastifyBaseLogger } from "fastify";
@@ -650,12 +650,15 @@ export async function deleteUserForAdmin(id: string, actorId: string): Promise<v
   }
   if (actorId !== SYSTEM_ACTOR_ID) await assertOutranksEveryRoleOf(id, actorId);
 
-  // The stored data exports go FIRST, and outside the transaction (#547).
+  // The stored data exports are found FIRST, and removed LAST (#547, F-172).
   // Deleting the rows without the files would leave one person's whole account
   // in a bucket that nothing points at any more — leftover data in the worst
-  // possible shape, because nothing remains to find it by. It runs before the
-  // guards refuse, which costs an outage-safe no-op in the rare case they do.
-  await purgeStoredExports(id);
+  // possible shape, because nothing remains to find it by — so the keys are
+  // read before the erasure deletes the rows that name them. The files go only
+  // once the erasure has gone through: removed first, a refused erasure (the
+  // last administrator) destroyed the person's copy and left its row READY.
+  // Outside the transaction either way, because storage is a network call.
+  const keys = await storedExportKeys(id);
 
   const outcome = await softDeleteUserIfAllowed(id);
   if (outcome === "not_found") throw new NotFoundError({ messageKey: "user.not_found" });
@@ -663,6 +666,8 @@ export async function deleteUserForAdmin(id: string, actorId: string): Promise<v
   if (outcome === "last_instance_admin") {
     throw new ConflictError({ messageKey: "user.last_instance_admin" });
   }
+
+  await removeStoredExports(id, keys);
 }
 
 async function assertUserExists(id: string): Promise<void> {
