@@ -1232,6 +1232,16 @@ always said, and the field that answers "is this account protected" is named for
 
 **No client exists** — see the preamble to this section.
 
+### An entry's other reads withhold what its own read withholds (#5: F-047 to F-051)
+
+| Surface                                            | Before                                                                               | After                                                                                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/entries/{id}/effective`                | Walked the inheritance parents as the system and returned every field                | Parents are walked as the caller (one they may not open is not walked); fields they may not read are left out of `own`, `inherited` and `effective` |
+| `GET /admin/entries/{id}/versions/{versionId}`     | `data` whole                                                                         | Fields the caller may not read are left out, as in the entry read                                                                                   |
+| `POST /admin/entries/{id}/duplicate` with children | Children read as the system, so restricted ones were copied into the caller's drafts | A child the caller may not open is not copied, nor anything under it                                                                                |
+| Creating an entry with `translationOf`             | Any id, in any organisation, was joined                                              | An id outside the caller's reach is **404** `entry.translation_source_not_found`                                                                    |
+| Block create and update, rollback                  | A file was checked against the root organisation's library                           | It is checked against the entry's own organisation: its own files are accepted, the root's alone are refused                                        |
+
 ### `POST /auth/password` accepts the answer to its own challenge (#841)
 
 | Surface               | Change                                                  | Rule                              |

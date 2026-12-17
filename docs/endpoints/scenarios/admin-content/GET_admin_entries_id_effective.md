@@ -61,3 +61,7 @@ that endpoint.
 **Not applicable:** `round-trip` (read-only), `validation` (path id only, covered by S4), `conflict`,
 `list`, `ownership` (org-scoped, covered by `entry-scope.test.ts`), `feature-gate` (unflagged),
 `locale` (values are the entry's own), `ratelimit` (admin default only).
+
+## What the caller may not read or open (F-047)
+
+The breakdown is computed as the caller, not as the system. A parent the caller may not open (restricted to roles they lack, or in another organisation) is not walked: `inherited` is `{}` and nothing of it reaches `effective`. A field the caller may not read is removed from `own`, `inherited` and `effective` alike, whichever entry of the chain it came from, because the three views would otherwise hand back what the entry read withholds.
