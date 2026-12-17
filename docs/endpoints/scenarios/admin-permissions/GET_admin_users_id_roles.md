@@ -23,6 +23,7 @@ notes: "The one read on this surface that deliberately does NOT filter by expiry
 | S2  | notfound  | `users:manage` | 404 on an id that is not a user                                                     |
 | S3  | forbidden | bare admin     | 403                                                                                 |
 | S4  | unauth    | guest          | 401                                                                                 |
+| S5  | notfound  | `users:manage` | 404 on an erased account (`deletedAt` set), as on one that never existed (F-027)    |
 
 ## 🔴 S1 — the deliberate exemption, asserted so it stays deliberate
 
@@ -39,6 +40,12 @@ The capability set is the other half. Listed does not mean effective: the respon
 role and must not show the capability it used to grant. Sabotage B replaced the unfiltered `where`
 with an expiry predicate — the change that would look like a tidy-up to somebody enforcing the sibling
 rule — and reddened S1 alone.
+
+## S5 — an erased account has no roles to read
+
+The 404 for an erased account is the same answer as for an id that was never a user, so the read
+does not tell an operator that the person once existed (F-027). Test:
+`test/endpoint/roles/rank-and-reach.test.ts`.
 
 ## Existing coverage, referenced rather than repeated
 
