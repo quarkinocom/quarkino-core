@@ -53,6 +53,7 @@ actually goes.
 | S5  | a garbage token                                              | 401 `UNAUTHORIZED`                                                                                                                               | unauth                     |
 | S6  | 🔴 a 2FA challenge token as the session cookie               | 401 — a half-finished login cannot enrol a credential                                                                                            | security                   |
 | S7  | any success body                                             | no credential material at any depth                                                                                                              | pii                        |
+| S8  | 🔴 an account that already has a second factor, no step-up   | 403 `STEP_UP_REQUIRED` (F-009); the first passkey of an account with none needs none                                                             | forbidden                  |
 
 **Not applicable:** `forbidden` — no capability; everyone may enrol their own key. `notfound`,
 `validation` — no id and no body. `conflict` — enrolling twice is prevented in the browser via

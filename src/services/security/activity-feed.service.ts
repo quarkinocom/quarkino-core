@@ -48,6 +48,8 @@ import { listDateContext } from "../settings/report-settings.js";
 export const CUSTOMER_VISIBLE_ACTIONS: Readonly<Record<string, string>> = {
   "account.2fa.enable": "security.activity.two_factor_enabled",
   "account.2fa.disable": "security.activity.two_factor_disabled",
+  "account.passkey.add": "security.activity.passkey_added",
+  "account.passkey.remove": "security.activity.passkey_removed",
   "account.2fa.recovery_regenerate": "security.activity.recovery_codes_regenerated",
   // #803 — both halves, and the REQUEST especially: "somebody asked to reset
   // your password" is the signal a person can still act on. A feed that carried

@@ -446,6 +446,8 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `auth.admin_password_reset`                | kernel     |
 | `auth.2fa_enabled`                         | kernel     |
 | `auth.2fa_disabled`                        | kernel     |
+| `auth.passkey_added`                       | kernel     |
+| `auth.passkey_removed`                     | kernel     |
 | `auth.recovery_code_used`                  | kernel     |
 | `auth.new_device`                          | kernel     |
 | `auth.suspicious_sign_in`                  | kernel     |
@@ -1389,6 +1391,8 @@ No entries yet.
 | `media.metadata_update`                | kernel |
 | `fiscal_document.render_requested`     | kernel |
 | `tax_zone.delete`                      | kernel |
+| `account.passkey.add`                  | kernel |
+| `account.passkey.remove`               | kernel |
 
 ## `clientScopes`
 

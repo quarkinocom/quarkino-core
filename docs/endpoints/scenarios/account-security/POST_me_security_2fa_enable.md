@@ -76,6 +76,7 @@ exemption with a reason — which is the pattern this repo already uses everywhe
 | S8  | no credentials, malformed body                       | 401 with **no** `details.fields` — the guard runs in `onRequest`, ahead of validation                                                                                                         | unauth                     |
 | S9  | 🔴 any success body                                  | exactly `["recoveryCodes"]`; no other credential material at any depth; the secret is not echoed                                                                                              | pii                        |
 | S10 | 🔴 enrolling a second time                           | the first set is gone, not appended to                                                                                                                                                        | **round-trip**             |
+| S11 | 🔴 an account with a second factor on, no step-up    | 403 `STEP_UP_REQUIRED`; nothing is replaced (F-006)                                                                                                                                           | forbidden                  |
 
 **Not applicable:** `forbidden` — no capability. `notfound` — no id or slug. `list`, `locale`,
 `feature-gate` — no collection, no translatable content, no flag. `conflict` — the double-enrol case

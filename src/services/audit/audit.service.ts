@@ -648,6 +648,12 @@ export const AuditAction = {
    * target; a zone a rate names, or the default one, is refused and writes none.
    */
   TaxZoneDelete: "tax_zone.delete",
+  /**
+   * The account holder added or removed a passkey (F-009): a second factor,
+   * audited as turning the authenticator on or off is.
+   */
+  AccountPasskeyAdd: "account.passkey.add",
+  AccountPasskeyRemove: "account.passkey.remove",
 } as const;
 
 /**

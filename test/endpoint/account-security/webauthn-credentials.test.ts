@@ -58,11 +58,18 @@ const list = (cookie?: string) =>
     ...(cookie ? { headers: { cookie } } : {}),
   });
 
-const remove = (cookie: string | undefined, id: string) =>
+const { asCookieUser } = await import("../../helpers/step-up.js");
+
+/**
+ * Removing a passkey needs a fresh step-up (F-009): an account with one has a
+ * second factor. The helper steps up as the cookie's own user unless told not
+ * to; the refusal without one is its own case below.
+ */
+const remove = async (cookie: string | undefined, id: string, options = { stepUp: true }) =>
   app.inject({
     method: "DELETE",
     url: `/me/security/webauthn/${id}`,
-    ...(cookie ? { headers: { cookie } } : {}),
+    headers: await asCookieUser(app, cookie, options),
   });
 
 describe("GET /me/security/webauthn — the caller's registered passkeys", () => {
@@ -187,6 +194,32 @@ describe("DELETE /me/security/webauthn/{id} — remove one passkey", () => {
     const after = await signIn("last-key@b.com");
     expect(after.challenged, "with no factor left there is nothing to challenge").toBe(false);
     expect(after.session, "the account is reachable again").toBeTruthy();
+  });
+
+  it("🔴 S8 403 — F-009: no step-up, no removal; the key survives", async () => {
+    const user = await asUser(app);
+    const key = await seedKey(user.id, "cred-needs-proof");
+
+    const res = await remove(user.cookie, key.id, { stepUp: false });
+    expectError(res, 403);
+    expect(res.json().error.code).toBe("STEP_UP_REQUIRED");
+    expect(await prisma.webAuthnCredential.count({ where: { id: key.id } })).toBe(1);
+  });
+
+  it("🔴 S9 200 — F-009: a removal is audited and told to the owner", async () => {
+    const user = await asUser(app);
+    const key = await seedKey(user.id, "cred-announced");
+
+    expect((await remove(user.cookie, key.id)).statusCode).toBe(200);
+    const row = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "account.passkey.remove", targetId: user.id },
+    });
+    expect(row.actorId).toBe(user.id);
+    expect(mockNotify.notify).toHaveBeenCalledWith(
+      "auth.passkey_removed",
+      expect.anything(),
+      expect.anything(),
+    );
   });
 
   it("S7 200 — the body carries no credential material", async () => {

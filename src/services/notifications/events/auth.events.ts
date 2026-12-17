@@ -91,6 +91,35 @@ export const authEvents: NotificationEventDefinition[] = [
     },
   }),
   defineNotificationEvent({
+    key: "auth.passkey_added",
+    label: "Passkey added",
+    description:
+      "Tells the account owner a passkey was added: a new way past the second step (F-009).",
+    audience: { user: true },
+    group: "account_security",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["at"],
+    defaults: {
+      subject: "A passkey was added to your account",
+      body: "<p>A passkey was added to your account at {{at}}.</p><p>If this wasn't you, secure your account and contact support immediately.</p>",
+    },
+  }),
+  defineNotificationEvent({
+    key: "auth.passkey_removed",
+    label: "Passkey removed",
+    description: "Tells the account owner a passkey was removed from their account (F-009).",
+    audience: { user: true },
+    group: "account_security",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["at"],
+    defaults: {
+      subject: "A passkey was removed from your account",
+      body: "<p>A passkey was removed from your account at {{at}}.</p><p>If this wasn't you, secure your account and contact support immediately.</p>",
+    },
+  }),
+  defineNotificationEvent({
     key: "auth.recovery_code_used",
     label: "Recovery code used to sign in",
     description: "Alerts the account owner that a one-time recovery code was consumed at login.",
