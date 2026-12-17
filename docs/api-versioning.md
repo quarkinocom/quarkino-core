@@ -889,6 +889,21 @@ What changes is when they come. A client that retried a wrong second-factor code
 reaches the lock, which is the point. The admin's sign-in activity now shows a risk challenge as a
 challenge (`risk_challenged`), not as a successful sign-in.
 
+### Every sensitive action counts its failures, and a payment start can be refused (#4: F-260)
+
+| Surface                                                                                   | Before             | After                                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `POST /auth/otp/request` (400, 422, 429)                                                  | not counted        | counted toward `auth.otp_request`; an address that trips it is refused with `429`                   |
+| `POST /admin/auth/password-reset/complete` (400)                                          | not counted        | counted toward `auth.password_reset`                                                                |
+| `POST /forms/{slug}/submissions`, `/forms/{slug}/upload/{fieldKey}` (refusals)            | no action declared | counted toward `engagement.form_submission`, `media.public_upload`; refused with `429` once tripped |
+| `GET /payments/return/{providerKey}`, `/checkout/return/{providerKey}` answering `failed` | not counted        | counted toward `commerce.payment_attempt`; the return itself is never refused                       |
+| `POST /checkout/{orderId}/pay`, `POST /me/payments`                                       | no action declared | refused with `429` once the address trips `commerce.payment_attempt`                                |
+
+No new status: `429` is documented on every route. The thresholds are the ones the operator was
+already shown; they could not be reached before. A declined payment is counted only where a
+redirect gateway sends the browser back: a card confirmed on the gateway's side (Stripe) reports
+its failure by webhook, which carries no client address.
+
 ### A password change ends the account's other sessions (#805)
 
 | Surface                                 | Status | Rule                    |
@@ -944,21 +959,6 @@ registration is closed.
 **Additive beside them:** removing a passkey and adding one are audited (`account.passkey.remove`,
 `.add`) and told to the owner (`auth.passkey_removed`, `_added`, mandatory notices). Turning off the
 authenticator keeps the recovery codes while a passkey remains (F-008), where it used to delete them.
-
-### Every sensitive action counts its failures, and a payment start can be refused (#4: F-260)
-
-| Surface                                                                                   | Before             | After                                                                                               |
-| ----------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
-| `POST /auth/otp/request` (400, 422, 429)                                                  | not counted        | counted toward `auth.otp_request`; an address that trips it is refused with `429`                   |
-| `POST /admin/auth/password-reset/complete` (400)                                          | not counted        | counted toward `auth.password_reset`                                                                |
-| `POST /forms/{slug}/submissions`, `/forms/{slug}/upload/{fieldKey}` (refusals)            | no action declared | counted toward `engagement.form_submission`, `media.public_upload`; refused with `429` once tripped |
-| `GET /payments/return/{providerKey}`, `/checkout/return/{providerKey}` answering `failed` | not counted        | counted toward `commerce.payment_attempt`; the return itself is never refused                       |
-| `POST /checkout/{orderId}/pay`, `POST /me/payments`                                       | no action declared | refused with `429` once the address trips `commerce.payment_attempt`                                |
-
-No new status: `429` is documented on every route. The thresholds are the ones the operator was
-already shown; they could not be reached before. A declined payment is counted only where a
-redirect gateway sends the browser back: a card confirmed on the gateway's side (Stripe) reports
-its failure by webhook, which carries no client address.
 
 ### Moving the admin's own login email needs the password or a step-up (#804)
 
