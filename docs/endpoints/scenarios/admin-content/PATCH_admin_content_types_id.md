@@ -85,3 +85,12 @@ endpoints through this one.
 `list`, `ownership` (no owner column), `feature-gate` (unflagged), `locale` (the record echoes the
 authored `name`; translation is written through the translation endpoints), `pii` (no user object),
 `ratelimit` (admin default only).
+
+## Sale rules have their own endpoint (F-042)
+
+`config.sale` used to be written here with a shape check only: any key, any value, no capability and no
+audit row. The sale rules are written by `PUT /admin/content-types/{key}/sale-rules` alone, which checks
+each rule against the panel registry, the caller's capabilities and its range. Here a `sale` that differs
+from the stored one is **422** `content.sale_rules_have_their_own_endpoint` on `config.sale`, and the row
+is unchanged. Sent back exactly as read, it is accepted, so a panel can save the whole config. A config
+without `sale`, or `config: null`, keeps the stored sale rules instead of erasing them.

@@ -421,6 +421,41 @@ describe("GET /admin/content-types/{id} — the record the whole CMS reads throu
 // ---------------------------------------------------------------------------
 
 describe("PATCH /admin/content-types/{id} — everything except the two things that matter most", () => {
+  it("🔴 F-042 — sale rules are not written through the type's config, and survive a config without them", async () => {
+    const { cookie } = await asAdmin(app);
+    const id = await makeType(cookie);
+    const stored = { enabled: true, values: { min_quantity: 2 } };
+    await prisma.contentType.update({ where: { id }, data: { config: { sale: stored } } });
+    const saleOf = async () =>
+      (
+        (await prisma.contentType.findUniqueOrThrow({ where: { id } })).config as {
+          sale?: unknown;
+        } | null
+      )?.sale;
+
+    // A rule the sale-rules endpoint would check against the registry, the
+    // caller's capabilities and its range, written here with a shape check only.
+    const changed = await patchType({ cookie }, id, {
+      config: { sale: { enabled: true, values: { min_quantity: -500 } } },
+    });
+    expect(expectError(changed, 422, "VALIDATION_FAILED").details?.fieldKeys).toEqual({
+      "config.sale": "content.sale_rules_have_their_own_endpoint",
+    });
+    expect(await saleOf()).toEqual(stored);
+
+    // Sent back as read, it is accepted: a panel saves the whole config.
+    const same = await patchType({ cookie }, id, { config: { sale: stored } });
+    expect(same.statusCode, same.body.slice(0, 240)).toBe(200);
+
+    // A config without them, or none at all, keeps them.
+    expect((await patchType({ cookie }, id, { config: { searchFields: [] } })).statusCode).toBe(
+      200,
+    );
+    expect(await saleOf()).toEqual(stored);
+    expect((await patchType({ cookie }, id, { config: null })).statusCode).toBe(200);
+    expect(await saleOf()).toEqual(stored);
+  });
+
   it("🔴 #1112 — a case type's form is the instance's, never one organisation's", async () => {
     const { cookie } = await asAdmin(app);
     const id = await makeType(cookie);

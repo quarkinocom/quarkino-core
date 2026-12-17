@@ -171,6 +171,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.subfield_key_duplicate": 'کلید زیرفیلد تکراری "{key}".',
   "content.lead_form_slug_unpublished":
     'leadFormSlug "{slug}" باید به یک فرم واقعیِ منتشرشده اشاره کند.',
+  "content.sale_rules_have_their_own_endpoint":
+    "قوانین فروش از مسیر قوانین فروشِ همان نوع محتوا تغییر می‌کنند که هر قانون را بررسی و تغییر را ثبت می‌کند.",
   "content.inherits_from_not_reference":
     'config.inheritsFrom.fieldKey "{fieldKey}" باید یک فیلد REFERENCE از این نوع باشد.',
   "content.breadcrumb_parent_not_reference":
