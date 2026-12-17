@@ -85,6 +85,10 @@ import { withoutComments } from "./org-scope-predicates.js";
 
 /** `<file>::<function>::<binding>.<column>` → why an explicit null cannot reach it. */
 const SAFE: Record<string, string> = {
+  "src/services/account/notification-preferences.service.ts::updateNotificationPreferences::row.enabled":
+    "Not the request's value (F-062): the STORED row's, the fallback for a group the patch " +
+    "left out. The body schema types `enabled` as a boolean, so an explicit null is refused " +
+    "by validation, and `patch.enabled` is read first.",
   "src/services/wallet/wallet-top-up.service.ts::updateTopUpProduct::current.enabled":
     "Not the write (M80 T80.5): the value the product WILL have, computed to check that a " +
     "product left on sale can still be sold. The body schema types `enabled` as a " +

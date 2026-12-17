@@ -204,6 +204,7 @@ const SEPARABLE: readonly string[] = [
   "layout_templates", // …create without …destroy — content:author (#981)
   "links", // links.create without links.destroy — content:author (#981)
   "media", // media.create without media.config — media:author (#1024)
+  "newsletter", // newsletter.list without newsletter.export — newsletter:view (F-061)
   "notifications", // notifications.create without …process — notifications:author (#925)
   "order_desk", // order_desk.create without …process — order_desk:author (#1073)
   "order_workflow", // view without config — the readOnlyResources split, by accident
