@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from "../features/feature-state.js";
 import { findReadableEntry } from "../content/readable-entry.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
 import { acceptUpload } from "../media/media.service.js";
@@ -26,6 +27,16 @@ export async function uploadUgcAttachment(
   actor: UgcActor,
   file: { filename: string; mimeType: string; body: Buffer },
 ) {
+  // 🔒 F-085 — an attachment exists only to be referenced by a comment or a
+  // review, so with both switched off there is nothing to attach it to, and
+  // the upload is the same 404 those two routes give. It took files from
+  // guests regardless.
+  const [comments, reviews] = await Promise.all([
+    isFeatureEnabled("comments"),
+    isFeatureEnabled("reviews"),
+  ]);
+  if (!comments && !reviews) throw new NotFoundError({ messageKey: "feature.not_found" });
+
   const type = await findContentTypeByKey(ctx.type);
   if (!type || !type.isActive) throw new NotFoundError({ messageKey: "content.type_not_found" });
   const config = assertUgcEnabled(type.config);

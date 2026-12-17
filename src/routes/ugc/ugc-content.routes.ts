@@ -109,6 +109,10 @@ export default function ugcContentRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { typeKey: string; slug: string } }>(
     "/:typeKey/:slug/ugc-attachment",
     {
+      // A limit of its own, as its neighbours have (F-085): a guest could
+      // otherwise store files as fast as the connection allowed. Looser than a
+      // post's, because one post may carry several.
+      config: { rateLimit: { max: 20, timeWindow: "10 minutes" } },
       schema: {
         tags: ["ugc"],
         summary: "Upload a private attachment for a UGC post (multipart)",
@@ -124,6 +128,7 @@ export default function ugcContentRoutes(fastify: FastifyInstance) {
           413: errorRef,
           415: errorRef,
           422: errorRef, // disallowed MIME / too large
+          429: errorRef,
         },
       },
     },
