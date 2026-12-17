@@ -58,6 +58,8 @@ With the `comments` feature disabled, `GET /content/{type}/{slug}/comments` answ
 a decision this is right — an operator who turns a surface off still has a queue to clear and
 reports to answer — but nothing in the code says it was a decision, so the scenario pins it.
 
+Each item of the summary carries `authorPrivate`, true when its author made the post private; a moderator cannot make such a post public (F-074, `PATCH /admin/ugc/{id}/private`).
+
 ## Scenarios
 
 | #   | Given / When                                                  | Then                                                                                        | Class          |

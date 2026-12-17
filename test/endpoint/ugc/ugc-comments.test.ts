@@ -431,6 +431,29 @@ describe("POST /content/{typeKey}/{slug}/comments — the same route answers 201
   });
 });
 
+describe("POST /content/{typeKey}/{slug}/comments — a private comment is the author's decision (F-074)", () => {
+  it("records that the AUTHOR made it private, and a public one as nobody's choice", async () => {
+    const { typeKey, slug } = await ugcEntry({ ...AUTO_GUEST, allowPrivate: true });
+    const guest = { authorName: "Gus", authorEmail: "gus@example.com" };
+
+    const hidden = await post(typeKey, slug, {
+      bodySource: "for staff",
+      isPrivate: true,
+      ...guest,
+    });
+    const open = await post(typeKey, slug, { bodySource: "for all", ...guest });
+    expect([hidden.statusCode, open.statusCode]).toEqual([201, 201]);
+
+    const rows = await prisma.ugcPost.findMany({
+      where: { id: { in: [hidden.json().id, open.json().id] } },
+      select: { id: true, isPrivate: true, authorPrivate: true },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    expect(byId.get(hidden.json().id)).toMatchObject({ isPrivate: true, authorPrivate: true });
+    expect(byId.get(open.json().id)).toMatchObject({ isPrivate: false, authorPrivate: false });
+  });
+});
+
 describe("GET /content/{typeKey}/{slug}/comments — approved, public, threaded, and nothing else", () => {
   it("S1 200 — a root and its reply, nested, with the total counting roots", async () => {
     const { typeKey, slug, entry } = await ugcEntry(AUTO_GUEST);

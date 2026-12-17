@@ -25,6 +25,7 @@ const { hashOpaqueToken } = await import("../../../src/utils/crypto.js");
  */
 
 let app: FastifyInstance;
+const OBJECTED_AT = new Date("2026-03-01T10:00:00.000Z");
 const unique = () => Math.random().toString(36).slice(2, 10);
 const randomIp = () =>
   `10.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`;
@@ -157,7 +158,7 @@ describe("POST /newsletter/subscribe — two branches, and the branch is visible
     });
     await prisma.newsletterSubscriber.update({
       where: { id: row.id },
-      data: { consentStatus: "UNSUBSCRIBED", unsubscribedAt: new Date() },
+      data: { consentStatus: "UNSUBSCRIBED", unsubscribedAt: OBJECTED_AT },
     });
     await prisma.user.update({ where: { id: user.id }, data: { marketingConsent: false } });
     vi.clearAllMocks();
@@ -169,17 +170,11 @@ describe("POST /newsletter/subscribe — two branches, and the branch is visible
     const after = await prisma.newsletterSubscriber.findUniqueOrThrow({
       where: { email: user.email },
     });
-    // 🔴 PENDING, not UNSUBSCRIBED — and the difference matters, so it is
-    // written down rather than asserted loosely.
-    //
-    // What the defect did was RESTORE consent: SUBSCRIBED, silently, on a
-    // stranger's say-so. What happens now is that the address is asked again,
-    // which is exactly what S6 already does for an address with no account
-    // behind it — the same deliberate design, now applied to both. A withdrawn
-    // address that is asked again is not on the list and receives no marketing;
-    // it has a question sitting in its owner's inbox, and only the owner can
-    // answer it.
-    expect(after.consentStatus, "asked again — never put back on the list").toBe("PENDING");
+    // 🔒 The objection stands, with its time (F-060). It used to be turned back
+    // into PENDING with `unsubscribedAt` erased, so a stranger who typed the
+    // address wiped the record of the owner's objection.
+    expect(after.consentStatus, "the objection stands").toBe("UNSUBSCRIBED");
+    expect(after.unsubscribedAt, "and so does its date").toEqual(OBJECTED_AT);
     expect(after.consentStatus).not.toBe("SUBSCRIBED");
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).marketingConsent).toBe(
       false,
@@ -245,25 +240,44 @@ describe("POST /newsletter/subscribe — two branches, and the branch is visible
     ).toHaveLength(1);
   });
 
-  it("S6 200 🔴 — the same situation WITHOUT an account re-proves consent, which is the contrast", async () => {
+  it("S6 200 🔒 — the same situation WITHOUT an account: the objection stands until the link is followed (F-060)", async () => {
     const email = `optout-${unique()}@example.com`;
     await subscribe({ email });
     const row = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } });
     await prisma.newsletterSubscriber.update({
       where: { id: row.id },
-      data: { consentStatus: "UNSUBSCRIBED", unsubscribedAt: new Date() },
+      data: { consentStatus: "UNSUBSCRIBED", unsubscribedAt: OBJECTED_AT },
     });
     vi.clearAllMocks();
 
     const res = await subscribe({ email });
     expect(res.json()).toEqual({ status: "pending" });
     const after = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } });
-    expect(after.consentStatus, "back to pending — not to subscribed").toBe("PENDING");
-    expect(after.unsubscribedAt, "the withdrawal is cleared only by a fresh opt-in").toBeNull();
+    expect(after.consentStatus, "a request anybody can make undoes no objection").toBe(
+      "UNSUBSCRIBED",
+    );
+    expect(after.unsubscribedAt, "and erases no date").toEqual(OBJECTED_AT);
+    expect(after.unsubscribeToken, "the old unsubscribe link keeps working").toBe(
+      row.unsubscribeToken,
+    );
     expect(
       mockNotify.notify.mock.calls.filter((c) => c[0] === "newsletter.confirm"),
-      "and they are asked again, by email",
+      "the owner is asked, by email",
     ).toHaveLength(1);
+    const confirmToken = tokenFromNotification("confirmUrl");
+    const unsubscribeToken = tokenFromNotification("unsubscribeUrl");
+
+    // The mail's own unsubscribe link answers, and moves nothing.
+    expect(outcomeOf(await unsubscribe(unsubscribeToken))).toBe("unsubscribed");
+    expect(
+      (await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } })).unsubscribedAt,
+    ).toEqual(OBJECTED_AT);
+
+    // Only following the confirmation link puts the address back on the list.
+    expect(outcomeOf(await confirm(confirmToken))).toBe("subscribed");
+    const confirmed = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } });
+    expect(confirmed.consentStatus).toBe("SUBSCRIBED");
+    expect(confirmed.unsubscribedAt, "a fresh opt-in clears the old objection").toBeNull();
   });
 
   it("S7 400 — the body is closed and the address is a format, not a string", async () => {
@@ -338,6 +352,37 @@ describe("GET /newsletter/confirm/{token} — single-use, expiring, and every an
     const row = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } });
     expect(row.consentStatus).toBe("SUBSCRIBED");
     expect(row.confirmedAt).not.toBeNull();
+  });
+
+  it("S1b 302 🔒 — confirming reaches the account that holds the address (F-086)", async () => {
+    // Unsubscribing has always cleared the account's consent; confirming used
+    // to leave it false, so the two records said opposite things.
+    const user = await asUser(app);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).marketingConsent).toBe(
+      false,
+    );
+    const { token } = await pending(user.email);
+    expect(outcomeOf(await confirm(token))).toBe("subscribed");
+
+    const account = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(account.marketingConsent, "the account says what the newsletter says").toBe(true);
+    expect(account.marketingConsentUpdatedAt).not.toBeNull();
+    const row = await prisma.newsletterSubscriber.findUniqueOrThrow({
+      where: { email: user.email },
+    });
+    expect(row.userId, "and the row is linked to it").toBe(user.id);
+  });
+
+  it("S1c 302 — confirming an address with no account touches no account", async () => {
+    const other = await asUser(app);
+    const { email, token } = await pending();
+    expect(outcomeOf(await confirm(token))).toBe("subscribed");
+    expect(
+      (await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } })).userId,
+    ).toBeNull();
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: other.id } })).marketingConsent,
+    ).toBe(false);
   });
 
   it("S2 302 🔴 — the link is spent, not merely used", async () => {

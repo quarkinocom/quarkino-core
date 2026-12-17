@@ -7531,6 +7531,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "ugc.author_kept_private",
+      "unit": "engagement",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "ugc.avatar_must_be_your_own_or_a_public_image",
       "unit": "engagement",
       "statuses": [422],

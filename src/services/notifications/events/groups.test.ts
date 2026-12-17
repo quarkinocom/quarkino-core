@@ -73,6 +73,8 @@ const MANDATORY_EVENT_KEYS: readonly string[] = [
   // switch it off would learn what happened only by no longer being able to
   // sign in.
   "account.email_changed_by_support",
+  // F-068 — the same, for the number: a way in wherever sign-in by phone is on.
+  "account.phone_changed_by_support",
   // #805 — SECURITY, and the one this group was written for: the comment on
   // `account_security` in groups.ts says "there is no password-change event
   // today; when one is added it belongs here". It is the notice that the way in

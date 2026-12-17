@@ -72,7 +72,13 @@ beforeEach(async () => {
 
 /** A physical piece, sold on a paid order. Built directly: `receiveItem` needs a ledger location. */
 async function soldPiece(
-  opts: { serial: string; email?: string; paidAt?: Date; organizationId?: string } = {
+  opts: {
+    serial: string;
+    email?: string;
+    paidAt?: Date;
+    organizationId?: string;
+    userId?: string;
+  } = {
     serial: "SN-1",
   },
 ) {
@@ -101,7 +107,9 @@ async function soldPiece(
     data: {
       organizationId,
       orderNumber: `O-${uid()}`,
-      email: opts.email ?? `buyer-${uid()}@example.com`,
+      // The address the order was placed with, which a registration repeats (F-072).
+      email: opts.email ?? "buyer@example.com",
+      ...(opts.userId ? { userId: opts.userId } : {}),
       stateKey: "processing",
       currency: "EUR",
       paidAt: opts.paidAt ?? new Date("2026-02-01T00:00:00.000Z"),
@@ -401,7 +409,7 @@ describe("POST /inventory/warranty/register — the order reference is the passw
       { userId: buyer.id },
     );
 
-    const guestPiece = await soldPiece({ serial: "SN-W2C" });
+    const guestPiece = await soldPiece({ serial: "SN-W2C", email: "guest@example.com" });
     await register({
       serial: "SN-W2C",
       orderReference: guestPiece.order.orderNumber,
@@ -419,7 +427,7 @@ describe("POST /inventory/warranty/register — the order reference is the passw
     // identity is a BONUS on this route, never a requirement and never an
     // override. A customer whose session expired must still be able to
     // register, and somebody registering a gift keeps the address they typed.
-    const expiredPiece = await soldPiece({ serial: "SN-W2D" });
+    const expiredPiece = await soldPiece({ serial: "SN-W2D", email: "expired@example.com" });
     const expired = await register(
       {
         serial: "SN-W2D",
@@ -437,7 +445,9 @@ describe("POST /inventory/warranty/register — the order reference is the passw
     );
 
     const buyer = await asUser(app);
-    const giftPiece = await soldPiece({ serial: "SN-W2E" });
+    // The buyer's own order: their session is what lets them register it under
+    // the recipient's address (F-072).
+    const giftPiece = await soldPiece({ serial: "SN-W2E", userId: buyer.id });
     await register(
       {
         serial: "SN-W2E",
@@ -466,7 +476,10 @@ describe("POST /inventory/warranty/register — the order reference is the passw
     // scenario here would still be green.
     const buyer = await asUser(app);
     await prisma.user.update({ where: { id: buyer.id }, data: { status: "DISABLED" } });
-    const { item, order } = await soldPiece({ serial: "SN-W2F" });
+    const { item, order } = await soldPiece({
+      serial: "SN-W2F",
+      email: "switched-off@example.com",
+    });
 
     const res = await register(
       { serial: "SN-W2F", orderReference: order.orderNumber, email: "switched-off@example.com" },
@@ -505,7 +518,7 @@ describe("POST /inventory/warranty/register — the order reference is the passw
   });
 
   it("S5 422 🔒 — a different buyer is told what an unknown serial is told", async () => {
-    const { order } = await soldPiece({ serial: "SN-W5" });
+    const { order } = await soldPiece({ serial: "SN-W5", email: "first@example.com" });
     await register({
       serial: "SN-W5",
       orderReference: order.orderNumber,
@@ -523,6 +536,32 @@ describe("POST /inventory/warranty/register — the order reference is the passw
     });
     expect(stranger.body).toBe(unknown.body);
     expect(await prisma.warrantyRegistration.count()).toBe(1);
+  });
+
+  it("S5b 422 🔒 — an address that is not the order's is refused like an unknown serial; the order's own account may name another (F-072)", async () => {
+    const { order } = await soldPiece({ serial: "SN-W5B" });
+    const stranger = await register({
+      serial: "SN-W5B",
+      orderReference: order.orderNumber,
+      email: "stranger@example.com",
+    });
+    const unknown = await register({
+      serial: "SN-NOBODY",
+      orderReference: order.orderNumber,
+      email: "stranger@example.com",
+    });
+    expect(stranger.statusCode).toBe(422);
+    expect(stranger.body).toBe(unknown.body);
+
+    // A signed-in account that did NOT place the order is a stranger too.
+    const other = await asUser(app);
+    const signedInStranger = await register(
+      { serial: "SN-W5B", orderReference: order.orderNumber, email: "stranger@example.com" },
+      testAddress,
+      other.cookie,
+    );
+    expect(signedInStranger.body).toBe(unknown.body);
+    expect(await prisma.warrantyRegistration.count()).toBe(0);
   });
 
   it("S6 422 🔒 — four different failures give one byte-identical refusal", async () => {

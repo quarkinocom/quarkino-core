@@ -24,16 +24,17 @@ import { errorRef } from "../../models/common.schemas.js";
  * client would have gone on sending it and gone on getting 200, with nothing
  * happening. Keeping the property and changing what it MEANS is additive.
  *
- * ## Why neither of these is behind a step-up
+ * ## The request asks a step-up; the confirm and the cancel do not
  *
- * The email change's pair is, because that flow moves the recovery channel: a
- * stolen session that completes it owns every future password reset. This one
- * does not. The phone is a sign-in identifier, so moving it still needs the
- * password to be worth anything, and the confirm endpoint already demands a
- * secret the caller can only have by holding the new number — which is a
- * stronger proof than a step-up, not a weaker one.
+ * Moving or removing the number through `PATCH /me/profile` requires a fresh
+ * step-up (F-070, decided in #22). The phone is a sign-in identifier, and where
+ * sign-in by phone code is on, a stolen session that points it at a number the
+ * attacker holds owns the account: the code sent to the new number proves who
+ * holds THAT number, not that the owner asked. Once the request has passed the
+ * wall, the confirm endpoint demands the code, which the step-up does not
+ * replace.
  *
- * Cancelling deliberately asks for even less. It is the SAFE direction: it
+ * Cancelling asks for nothing more than the session. It is the SAFE direction: it
  * undoes a change rather than making one, and it is what somebody who reads the
  * notice on their email and did not ask for any of this needs to be able to do
  * immediately. A guard in front of the brake is a guard on the wrong pedal.

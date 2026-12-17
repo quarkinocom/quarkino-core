@@ -135,6 +135,8 @@ export const PUSH_TRANSPORTS = ["webpush", "fcm"] as const;
 export async function registerPushDevice(
   userId: string,
   input: PushSubscriptionInput,
+  /** The session registering it, the access token's `sid` (F-064). */
+  sessionId: string | null = null,
 ): Promise<{ id: string }> {
   // A token and no endpoint is a phone's app; the schema lets only one form in.
   const token = input.token?.trim() ?? "";
@@ -146,8 +148,14 @@ export async function registerPushDevice(
   // The same rule for both: a token is minted per installation of the app, so
   // the same one under a second account is a shared phone or a claim on
   // somebody else's. It is the first person's until they remove it.
+  //
+  // Unless the session that registered it has ENDED (F-064): the first person
+  // signed out, or their session ran out, and the browser is now the second
+  // person's. Refused, the next person on a shared computer could not be
+  // reached there at all; a registration from before sessions were recorded
+  // names none, and stays refused.
   const existing = await findPushSubscriptionByEndpoint(endpoint);
-  if (existing && existing.userId !== userId) {
+  if (existing && existing.userId !== userId && !sessionEnded(existing.session)) {
     throw new ForbiddenError({ messageKey: "notification.push_subscription_not_yours" });
   }
   const row = await upsertPushSubscription({
@@ -157,8 +165,15 @@ export async function registerPushDevice(
     p256dh: isApp ? null : encryptSecret(input.keys!.p256dh),
     auth: isApp ? null : encryptSecret(input.keys!.auth),
     label: input.label?.slice(0, 120) ?? null,
+    sessionId,
   });
   return { id: row.id };
+}
+
+/** Whether a registration's session is over: revoked, or past its end. Null is a legacy row. */
+function sessionEnded(session: { revokedAt: Date | null; expiresAt: Date } | null): boolean {
+  if (!session) return false;
+  return session.revokedAt !== null || session.expiresAt <= new Date();
 }
 
 /** The browsers this person registered — never the keys that reach them. */

@@ -192,7 +192,10 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
           "A phone already used by another account → 409. Changing the phone of an account " +
           "that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) " +
           "unless the caller outranks every role it holds, or the account is the caller's own; " +
-          "the other fields compare no rank.",
+          "the other fields compare no rank. A phone that moves loses its verified mark, the " +
+          "person is told by email (`account.phone_changed_by_support`), the audit row " +
+          "`user.phone_change` carries `{ from, to }`, and one account's number moves at most six " +
+          "times an hour (429).",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: updateProfileBodySchema,
@@ -204,6 +207,7 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
           404: errorRef,
           409: errorRef,
           422: errorRef,
+          429: errorRef,
         },
       },
     },

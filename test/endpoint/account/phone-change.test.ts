@@ -34,6 +34,7 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectError, expectNoPii } = await import("../../helpers/contract.js");
+const { asCookieUser } = await import("../../helpers/step-up.js");
 
 let app: FastifyInstance;
 
@@ -72,8 +73,13 @@ const smsGateway = (destinationMatch: string[] = []) =>
     },
   });
 
-const ask = (cookie: string, phone: string | null) =>
-  app.inject({ method: "PATCH", url: "/me/profile", headers: { cookie }, payload: { phone } });
+const ask = async (cookie: string, phone: string | null) =>
+  app.inject({
+    method: "PATCH",
+    url: "/me/profile",
+    headers: await asCookieUser(app, cookie),
+    payload: { phone },
+  });
 
 const confirm = (cookie: string, code: string) =>
   app.inject({
@@ -166,6 +172,61 @@ describe("nothing moves until the code comes back (AC1)", () => {
     // The second attempt finds no pending change, which is the same answer a
     // fabricated code gets.
     expectError(await confirm(user.cookie, code), 422);
+  });
+});
+
+describe("moving or removing the number asks for a fresh step-up (F-070)", () => {
+  const plain = (cookie: string, payload: Record<string, unknown>) =>
+    app.inject({ method: "PATCH", url: "/me/profile", headers: { cookie }, payload });
+
+  it("S12 403 🔒 — moving the number without a fresh step-up is refused, and nothing is spent (F-070)", async () => {
+    await smsGateway();
+    const user = await asUser(app, { phone: freshPhone() });
+    const current = user.user.phone!;
+
+    const res = await plain(user.cookie, { phone: freshPhone() });
+    expectError(res, 403, "STEP_UP_REQUIRED");
+
+    const row = await rowOf(user.id);
+    expect(row.phone, "the stored number has not moved").toBe(current);
+    expect(row.pendingPhone).toBeNull();
+    expect(row.pendingPhoneCodeHash).toBeNull();
+    expect(
+      ((await profile(user.cookie)).json() as { profile: { pendingPhone: unknown } }).profile
+        .pendingPhone,
+    ).toBeNull();
+    expect(sends("account.phone_change_confirm"), "no code was sent").toHaveLength(0);
+    expect(sends("account.phone_change_requested"), "no notice was sent").toHaveLength(0);
+    expect(notifyMock.notify).not.toHaveBeenCalled();
+  });
+
+  it("S12b 403 🔒 — removing the number without a fresh step-up is refused (F-070)", async () => {
+    const user = await asUser(app, { phone: freshPhone() });
+    const current = user.user.phone!;
+
+    const res = await plain(user.cookie, { phone: null });
+    expectError(res, 403, "STEP_UP_REQUIRED");
+    expect((await rowOf(user.id)).phone).toBe(current);
+  });
+
+  it("S12c 200 — the same move WITH a fresh step-up goes through; plain edits and a repeated number need none (F-070)", async () => {
+    await smsGateway();
+    const user = await asUser(app, { phone: freshPhone() });
+    const current = user.user.phone!;
+    const next = freshPhone();
+
+    const moved = await app.inject({
+      method: "PATCH",
+      url: "/me/profile",
+      headers: await asCookieUser(app, user.cookie),
+      payload: { phone: next },
+    });
+    expect(moved.statusCode, moved.body).toBe(200);
+    expect((await rowOf(user.id)).pendingPhone).toBe(next);
+
+    expect((await plain(user.cookie, { firstName: "Jane" })).statusCode).toBe(200);
+    expect((await plain(user.cookie, { phone: current })).statusCode).toBe(200);
+    expect((await rowOf(user.id)).phone).toBe(current);
   });
 });
 

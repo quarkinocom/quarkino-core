@@ -181,6 +181,8 @@ const adminUgcPostProps = {
   bodySource: { type: ["string", "null"] },
   bodyHtml: { type: ["string", "null"] },
   isPrivate: { type: "boolean" },
+  // The author made it private, so it cannot be made public here (F-074).
+  authorPrivate: { type: "boolean" },
   isOfficial: { type: "boolean" },
   authorName: { type: ["string", "null"] },
   authorEmail: { type: ["string", "null"] },

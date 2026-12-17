@@ -57,18 +57,18 @@ export default function profileRoutes(fastify: FastifyInstance) {
         summary: "Update the authenticated user's profile (email is immutable)",
         operationId: "updateMyProfile",
         description:
-          "`phone` is `@unique`, so a number another account holds is refused with 400 " +
-          "`account.phone_in_use`. Changing the number is METERED per account (#870): the " +
-          "status of that refusal is a lookup for whether a given number has an account here, " +
-          "and the ceiling makes the probe cost something. It narrows the signal rather than " +
-          "closing it — closing it needs the two-phase shape the email change uses, which for a " +
-          "phone number needs a verification flow this product does not have yet.",
+          "A new `phone` is not written: it opens a pending change, confirmed by the code sent to " +
+          "the new number (`POST /me/profile/phone/confirm`). Moving or removing the number " +
+          "requires a recent re-authentication (step-up) and is otherwise 403 " +
+          "`STEP_UP_REQUIRED`; every other edit, and a body that repeats the stored number, needs " +
+          "none. Changing the number is METERED per account (#870).",
         security: [{ cookieAuth: [] }],
         body: updateProfileBodySchema,
         response: {
           200: profileResponseSchema,
           400: errorRef,
           401: errorRef,
+          403: errorRef,
           409: errorRef,
           422: errorRef,
           429: errorRef,

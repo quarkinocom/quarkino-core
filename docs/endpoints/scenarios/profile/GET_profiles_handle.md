@@ -53,6 +53,14 @@ body included. A profile set private is hiding the fact that it exists; a distin
 be a directory of exactly the handles that are taken but hidden, which is the one thing the setting
 is for. S7 compares the two responses byte for byte rather than comparing status codes.
 
+## A deactivated or erased account has no page — F-067
+
+The profile row outlives the account's sign-in, and `APPROVED` and `isPublic` say nothing about whether
+the account behind it is still active. A deactivated account, or one that has been erased, now answers
+404 on its handle, exactly as an unknown handle does, so the page cannot be read for a person who is
+gone. Asserted by S6b in `test/endpoint/account/public-profile.test.ts` ("S6b 404 🔒 — a deactivated
+account's page, and a deleted one's, go with the account (F-067)").
+
 ## Only approved posts, and the post is not a row
 
 `listApprovedByUser` filters by status, so a pending or rejected review does not appear on its
@@ -64,19 +72,20 @@ The end-to-end walk of the moderation lifecycle — pending profile becomes visi
 a pending post stays invisible — is `test/integration/ugc-profiles.test.ts`. It is referenced here
 rather than duplicated: two tests of one rule disagree the day the rule changes.
 
-| #   | Given / When                                                          | Then                                                                               | Class      |
-| --- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------- |
-| S1  | an approved, public profile                                           | 200; the exact key set `handle`, `displayName`, `bio`, `avatarUrl`, `posts`        | happy      |
-| S2  | 🔴 that profile's owner has a phone, an address and a moderation note | none of them, nor the user id nor the profile row id, appears anywhere in the body | pii        |
-| S3  | a **different** input: a profile with no display name and no bio      | 200; nulls, not omissions, and an empty post list                                  | happy      |
-| S4  | an unknown handle                                                     | 404 in the standard envelope                                                       | notfound   |
-| S5  | 🔴 the owner has set `isPublic: false`                                | 404 — the public route does not serve a hidden profile                             | notfound   |
-| S6  | 🔴 a `PENDING` profile, and a `REJECTED` one                          | 404 for both — moderation state gates the public read                              | notfound   |
-| S7  | 🔴 hidden vs never-existed                                            | identical status **and identical body** — no oracle for which handles are taken    | pii        |
-| S8  | the handle typed as `CaseCheck` and as `CASECHECK`                    | 200 both times — the read matches what the write lower-cased                       | happy      |
-| S9  | three approved posts, `?page=1&pageSize=2`, then `?page=99`           | 2 posts, then an empty list — past the end is empty, not an error                  | list       |
-| S10 | `?pageSize=1000`                                                      | 400 `REQUEST_VALIDATION` with `details.fields`                                     | validation |
-| S11 | 🔴 one approved post by a member                                      | the post's exact key set — no `userId`, no `status`, no moderation columns         | pii        |
+| #   | Given / When                                                                                                      | Then                                                                               | Class      |
+| --- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------- |
+| S1  | an approved, public profile                                                                                       | 200; the exact key set `handle`, `displayName`, `bio`, `avatarUrl`, `posts`        | happy      |
+| S2  | 🔴 that profile's owner has a phone, an address and a moderation note                                             | none of them, nor the user id nor the profile row id, appears anywhere in the body | pii        |
+| S3  | a **different** input: a profile with no display name and no bio                                                  | 200; nulls, not omissions, and an empty post list                                  | happy      |
+| S4  | an unknown handle                                                                                                 | 404 in the standard envelope                                                       | notfound   |
+| S5  | 🔴 the owner has set `isPublic: false`                                                                            | 404 — the public route does not serve a hidden profile                             | notfound   |
+| S6  | 🔴 a `PENDING` profile, and a `REJECTED` one                                                                      | 404 for both — moderation state gates the public read                              | notfound   |
+| S6b | 🔴 an approved, public profile whose account is then deactivated, and another whose account is erased (**F-067**) | 404 for both, like an unknown handle                                               | notfound   |
+| S7  | 🔴 hidden vs never-existed                                                                                        | identical status **and identical body** — no oracle for which handles are taken    | pii        |
+| S8  | the handle typed as `CaseCheck` and as `CASECHECK`                                                                | 200 both times — the read matches what the write lower-cased                       | happy      |
+| S9  | three approved posts, `?page=1&pageSize=2`, then `?page=99`                                                       | 2 posts, then an empty list — past the end is empty, not an error                  | list       |
+| S10 | `?pageSize=1000`                                                                                                  | 400 `REQUEST_VALIDATION` with `details.fields`                                     | validation |
+| S11 | 🔴 one approved post by a member                                                                                  | the post's exact key set — no `userId`, no `status`, no moderation columns         | pii        |
 
 **Not applicable:** `unauth` and `forbidden` (the endpoint is public by design — that is what makes
 the `pii` rows the sharp ones), `round-trip` (read-only), `conflict`, `ownership` (there is no

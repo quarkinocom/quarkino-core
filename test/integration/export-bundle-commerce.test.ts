@@ -365,6 +365,17 @@ describe("a guest order that became theirs (AC5)", () => {
     expect(numbers).not.toContain(somebodyElse.orderNumber);
   });
 
+  it("🔒 leaves a guest order out while the account's address is unproved (F-089)", async () => {
+    const user = await asUser(app);
+    await prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: null } });
+    const guestOrder = await orderFor({ email: user.email });
+
+    const sections = await sectionsOf(user.id);
+
+    const numbers = (sections.orders as { orderNumber: string }[]).map((o) => o.orderNumber);
+    expect(numbers).not.toContain(guestOrder.orderNumber);
+  });
+
   it("includes an enquiry sent before they had an account", async () => {
     const user = await asUser(app);
     const form = await prisma.form.create({

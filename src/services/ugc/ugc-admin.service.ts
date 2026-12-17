@@ -27,7 +27,12 @@ import { bustContentPagesForEntry } from "../content/content-page.service.js";
 import { acceptsReplyAt, depthOf, maxDepthForEntry } from "./thread-depth.js";
 import { renderBody } from "./ugc-render.js";
 import type { UgcStatus } from "../../generated/prisma/enums.js";
-import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from "../../utils/app-error.js";
 
 /**
  * The moderator-facing UGC CRM (M24 T24.6), all behind `ugc:manage`. The
@@ -80,6 +85,7 @@ function toAdminSummary(p: PostRow, actors?: ReadonlyMap<string, ActorRef>) {
     bodySource: p.bodySource,
     bodyHtml: p.bodyHtml,
     isPrivate: p.isPrivate,
+    authorPrivate: p.authorPrivate,
     isOfficial: p.isOfficial,
     authorName: p.authorName,
     authorEmail: p.authorEmail,
@@ -288,6 +294,12 @@ export async function replyToUgc(
 export async function setUgcPrivate(actor: UgcAdminActor, id: string, isPrivate: boolean) {
   const post = await findUgcPostInOrganization(id, actor.reach);
   if (!post || post.deletedAt) throw new NotFoundError({ messageKey: "ugc.post_not_found" });
+  // 🔒 A moderator hides a post and shows it again; they never publish one its
+  // AUTHOR kept private (F-074). One flag served both, so lifting a hide could
+  // put on the storefront what somebody wrote for staff alone.
+  if (!isPrivate && post.authorPrivate) {
+    throw new ConflictError({ messageKey: "ugc.author_kept_private" });
+  }
   const updated = await setUgcPostPrivate(id, isPrivate);
   // The same sentence `moderateUgc` has forty lines above: a decision changes
   // what the public page's aggregate shows, so bust its cache (#958).

@@ -393,6 +393,34 @@ describe("PATCH /me/notification-preferences — deciding what reaches me", () =
     ).toBe("daily");
   });
 
+  it("🔒 a patch merges over what is stored: a muted group stays muted when only its rhythm changes (F-062)", async () => {
+    const me = await asUser(app);
+    const email = (res: { json: () => unknown }) =>
+      group(groups(res), "order_lifecycle").channels.find((c) => c.channelKind === "email")!;
+    await patch(
+      { preferences: [{ groupKey: "order_lifecycle", channelKind: "email", enabled: false }] },
+      me.cookie,
+    );
+
+    const cadenceOnly = await patch(
+      { preferences: [{ groupKey: "order_lifecycle", channelKind: "email", cadence: "daily" }] },
+      me.cookie,
+    );
+    expect(cadenceOnly.statusCode).toBe(200);
+    expect(email(cadenceOnly), "the rhythm changed and the switch did not").toMatchObject({
+      enabled: false,
+      cadence: "daily",
+    });
+
+    // And the other way round: naming only the switch keeps the rhythm.
+    const switchOnly = await patch(
+      { preferences: [{ groupKey: "order_lifecycle", channelKind: "email", enabled: true }] },
+      me.cookie,
+    );
+    expect(email(switchOnly)).toMatchObject({ enabled: true, cadence: "daily" });
+    expect(email(await get(me.cookie))).toMatchObject({ enabled: true, cadence: "daily" });
+  });
+
   it("refuses an unknown group, channel or cadence at the schema edge", async () => {
     const me = await asUser(app);
     for (const [bad, field] of [

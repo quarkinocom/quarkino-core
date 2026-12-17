@@ -70,7 +70,7 @@ describe("lead notifications (T7.1)", () => {
     return mockNotify.notify.mock.calls.filter((c) => c[0] === "form.lead_notification");
   }
 
-  it("notifies the form's own recipients and still acks the submitter", async () => {
+  it("notifies the form's own recipients, and mails no unproved submitter (F-059)", async () => {
     await seedForm({ notifyEmails: ["sales@example.com", "ops@example.com"] });
     const res = await submit({
       full_name: "Sofia",
@@ -87,8 +87,8 @@ describe("lead notifications (T7.1)", () => {
       submitterName: "Sofia",
     });
     expect(notes[0]?.[2]).toMatchObject({ admin: ["sales@example.com", "ops@example.com"] });
-    // The submitter ack still fires.
-    expect(mockNotify.notify.mock.calls.some((c) => c[0] === "form.submission_ack")).toBe(true);
+    // A guest's typed address is not mailed (F-059).
+    expect(mockNotify.notify.mock.calls.some((c) => c[0] === "form.submission_ack")).toBe(false);
   });
 
   it("falls back to the global lead_notification_emails setting when the form has none", async () => {
