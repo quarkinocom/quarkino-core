@@ -21,6 +21,8 @@ export const enOrganization: Readonly<Record<string, string>> = {
   "organization.invitation_revoked": "That invitation was revoked.",
   "organization.invitation_expired": "That invitation has expired. Ask for a new one.",
   "organization.invitation_organization_inactive": "That organization is not active.",
+  "organization.invitation_membership_suspended":
+    "Your membership of that organization is suspended. One of its administrators can reactivate it.",
   "organization.platform_admin_required": "Only a platform administrator may do that.",
   "organization.storefront_key_not_found": "Storefront key not found.",
   "organization.form_store_unavailable":

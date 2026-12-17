@@ -1060,6 +1060,24 @@ answering success for a session the account holder had ended.
 
 **No client exists** — see the preamble to this section.
 
+### Ranks and reach on grants, members and organisations (#5: F-025–F-033)
+
+| Surface                                                                                  | Before                                         | After                                                                                                               |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/users/{id}/role` to `ADMIN`                                                | `200` whatever grants the account kept         | `403` when the actor does not outrank every grant it kept                                                           |
+| `PUT /admin/users/{id}/roles`, `DELETE /admin/roles/{id}?reassignTo=`                    | rank only                                      | `403` also when a role newly handed out carries a capability the actor lacks                                        |
+| `GET`, `PUT /admin/users/{id}/roles` of an erased account                                | `200`                                          | `404`                                                                                                               |
+| `DELETE /admin/roles/{id}?reassignTo=`                                                   | moved grants became permanent, lapsed ones too | each moved grant keeps its end date; a lapsed one is not moved                                                      |
+| `PATCH`, `DELETE /admin/organizations/{id}/members/{userId}` (status, end date, removal) | no rank                                        | `403` when the actor does not outrank the member's role there, and in root every role they hold                     |
+| The last-administrator rule                                                              | counted lapsed memberships                     | counts live ones only, so it refuses more often                                                                     |
+| `POST /me/organizations/invitations/{token}/accept`                                      | reactivated a suspended membership             | `410 organization.invitation_membership_suspended`; the invitation stays unspent; an active member keeps their role |
+| `POST /admin/organizations` with a retired key                                           | `409`, and the organisation was made           | `409`, and nothing is made                                                                                          |
+| `PATCH /admin/organizations/{id}` `key` or `status`                                      | an organisation's own administrator could      | `403 organization.platform_admin_required` unless a platform administrator                                          |
+
+No new status on any route: each refusal is one its route already documented. What changes is who
+is refused. The rule throughout is the one `setUserRoles` already had: an operator acts only on
+what they outrank, and hands out only what they hold.
+
 ### Enrolling a passkey on an unprotected account returns recovery codes (#856)
 
 | Surface                                      | Change                           | Rule                      |

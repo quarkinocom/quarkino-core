@@ -17,15 +17,23 @@ notes: "🔴 Re-keying changes the address clients send in X-Organization, and a
 
 ## Scenarios
 
-| #   | class                           | actor          | expectation                                                            |
-| --- | ------------------------------- | -------------- | ---------------------------------------------------------------------- |
-| S1  | happy · round-trip              | platform admin | 200; an **absent** field is left alone, not nulled                     |
-| S2  | conflict                        | platform admin | 409 on a key another organisation currently holds                      |
-| S3  | notfound                        | platform admin | 404 on an id that is not an organisation                               |
-| S4  | forbidden                       | bare admin     | 403, **and the record is unchanged**                                   |
-| S5  | unauth                          | guest          | 401, **and the record is unchanged**                                   |
-| S6  | 🔴 happy, **and the defect**    | platform admin | 200 — re-keying cuts off every client acting under the old key (#971)  |
-| S7  | 🔴 conflict · **skipped, #971** | platform admin | 409 — a key another organisation has **released** cannot be re-claimed |
+| #   | class                           | actor              | expectation                                                                                                                                     |
+| --- | ------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip              | platform admin     | 200; an **absent** field is left alone, not nulled                                                                                              |
+| S2  | conflict                        | platform admin     | 409 on a key another organisation currently holds                                                                                               |
+| S3  | notfound                        | platform admin     | 404 on an id that is not an organisation                                                                                                        |
+| S4  | forbidden                       | bare admin         | 403, **and the record is unchanged**                                                                                                            |
+| S5  | unauth                          | guest              | 401, **and the record is unchanged**                                                                                                            |
+| S6  | 🔴 happy, **and the defect**    | platform admin     | 200 — re-keying cuts off every client acting under the old key (#971)                                                                           |
+| S7  | 🔴 conflict · **skipped, #971** | platform admin     | 409 — a key another organisation has **released** cannot be re-claimed                                                                          |
+| S8  | 🔴 forbidden                    | organisation admin | 403 `organization.platform_admin_required` on a change of `key` or `status`, **and the record is unchanged**; a change of `name` is 200 (F-032) |
+
+## 🔴 S8 — the address and the switch are the platform's (F-032)
+
+The `key` is the address every client of the tenant sends, and `status` suspends every member at
+once. Only a platform administrator changes either; an organisation's own administrator gets 403
+`organization.platform_admin_required`. They may still change the name and the other details.
+Test: `test/endpoint/admin/organizations.test.ts`.
 
 ## S1 is about the spread, not the schema
 

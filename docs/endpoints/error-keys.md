@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1381 keys.
+1382 keys.
 
-## kernel (628)
+## kernel (629)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -378,6 +378,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `organization.invitation_already_pending`            | 409      | `CONFLICT`                                |
 | `organization.invitation_email_required`             | 400      | `BAD_REQUEST`                             |
 | `organization.invitation_expired`                    | 410      | `GONE`                                    |
+| `organization.invitation_membership_suspended`       | 410      | `GONE`                                    |
 | `organization.invitation_not_found`                  | 404      | `NOT_FOUND`                               |
 | `organization.invitation_organization_inactive`      | 410      | `GONE`                                    |
 | `organization.invitation_revoked`                    | 410      | `GONE`                                    |

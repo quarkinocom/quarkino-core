@@ -16,11 +16,13 @@ notes: "The row going is the smaller half — the round-trip asserts access stop
 
 ## Scenarios
 
-| #   | class                | actor              | expectation                                                   |
-| --- | -------------------- | ------------------ | ------------------------------------------------------------- |
-| S1  | happy · round-trip   | platform admin     | 200; the row is gone **and access stops on the next request** |
-| S2  | notfound · ownership | organisation admin | 404 — a member of another organisation through their own      |
-| S3  | unauth               | guest              | 401, **and the membership survives**                          |
+| #   | class                | actor              | expectation                                                                                          |
+| --- | -------------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip   | platform admin     | 200; the row is gone **and access stops on the next request**                                        |
+| S2  | notfound · ownership | organisation admin | 404 — a member of another organisation through their own                                             |
+| S3  | unauth               | guest              | 401, **and the membership survives**                                                                 |
+| S4  | 🔴 forbidden         | organisation admin | 403 on a member whose role outranks theirs; in root, also one holding a higher instance role (F-028) |
+| S5  | 🔴 conflict          | platform admin     | 409 when the only other administrator's membership has lapsed (F-029)                                |
 
 S1 asserts the 200 before the removal for the same reason S1 on the sibling PATCH does: a 403 after a
 removal and a 403 from an account that never had access are the same status code, and only the
@@ -30,6 +32,16 @@ S2 is the cross-organisation attempt the route guard cannot catch, because the o
 path is genuinely the caller's. `memberOrThrow` composes both ids —
 `findFirst({ where: { organizationId, userId } })` — and sabotage B dropped `organizationId` from it,
 reddening this scenario and its PATCH counterpart and nothing else.
+
+## 🔴 S4 and S5 — rank, and who counts as the administrator left
+
+Removing a member asks the actor to outrank the member's role in that organisation, and in the root
+organisation every instance role the member holds (S4, F-028). A member removing **themselves**
+(leaving) is asked only the last-administrator rule.
+
+That rule counts only **live** memberships. An administrator whose end date has passed administers
+nothing, whatever their status says, so removing the last live one is a 409 (S5, F-029). Tests:
+`test/endpoint/admin/organizations.test.ts`.
 
 ## Existing coverage, referenced rather than repeated
 

@@ -285,7 +285,9 @@ describe("PUT /admin/users/{id}/roles — replacing what they hold", () => {
     // AC 5's third clause. The roles array is the easy half; `capabilities` is
     // the resolved answer, and a replace that wrote the rows and returned a
     // pre-write resolution would satisfy any assertion about `roles` alone.
-    const a = await actor();
+    // The actor holds `media:manage`: handing out a role grants what it
+    // carries (F-026).
+    const a = await asAdmin(app, ["users:manage", "media:manage"]);
     const before = await roleWith(["orders:manage"]);
     const after = await roleWith(["media:manage"]);
     const subject = await subjectHolding(before);
@@ -358,7 +360,9 @@ describe("PATCH /admin/users/{id}/roles/{roleId} — bounding one grant", () => 
     // in the past must drop the capability, and removing it must bring it back.
     // A test that only set the date would pass against a write that never
     // resolved, and one that only removed it would pass against a no-op.
-    const a = await actor();
+    // The actor holds `orders:manage`: taking the date off again hands the
+    // role's capabilities back out, which asks for them (F-026).
+    const a = await asAdmin(app, ["users:manage", "orders:manage"]);
     const held = await roleWith(["orders:manage"]);
     const subject = await subjectHolding(held);
     const capabilities = async () => {

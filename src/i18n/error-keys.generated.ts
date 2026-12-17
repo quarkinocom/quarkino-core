@@ -925,6 +925,7 @@ export const ERROR_KEYS: readonly string[] = [
   "organization.invitation_already_pending",
   "organization.invitation_email_required",
   "organization.invitation_expired",
+  "organization.invitation_membership_suspended",
   "organization.invitation_not_found",
   "organization.invitation_organization_inactive",
   "organization.invitation_revoked",

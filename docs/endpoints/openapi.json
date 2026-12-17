@@ -82756,7 +82756,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "The root organization is editable, except for its `key` and `status`: the key is an address the code uses, and suspending root would suspend every account at once.",
+        "description": "The root organization is editable, except for its `key` and `status`: the key is an address the code uses, and suspending root would suspend every account at once. Only a platform administrator changes any organization's `key` or `status` (403 otherwise); an organization's own administrator edits its name and details.",
         "operationId": "updateOrganization",
         "parameters": [
           {
@@ -165899,6 +165899,7 @@
     "organization.invitation_already_pending",
     "organization.invitation_email_required",
     "organization.invitation_expired",
+    "organization.invitation_membership_suspended",
     "organization.invitation_not_found",
     "organization.invitation_organization_inactive",
     "organization.invitation_revoked",
