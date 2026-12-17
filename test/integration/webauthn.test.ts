@@ -20,6 +20,7 @@ vi.mock("@simplewebauthn/server", () => mockWebauthn);
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { asCookieUser } = await import("../helpers/step-up.js");
 const { hashPassword } = await import("../../src/utils/password.js");
 
 describe("M20 T20.9 — WebAuthn / passkeys", () => {
@@ -208,14 +209,16 @@ describe("M20 T20.9 — WebAuthn / passkeys", () => {
     const cross = await app.inject({
       method: "DELETE",
       url: `/me/security/webauthn/${cred.id}`,
-      headers: { cookie: attacker.cookie },
+      // Stepped up, so the 404 is the ownership check and not the step-up's.
+      headers: await asCookieUser(app, attacker.cookie),
     });
     expect(cross.statusCode).toBe(404);
 
     const own = await app.inject({
       method: "DELETE",
       url: `/me/security/webauthn/${cred.id}`,
-      headers: { cookie: owner.cookie },
+      // Removing a passkey is a change to the account's factors (F-009).
+      headers: await asCookieUser(app, owner.cookie),
     });
     expect(own.statusCode).toBe(200);
     expect(await prisma.webAuthnCredential.count({ where: { userId: owner.user.id } })).toBe(0);
