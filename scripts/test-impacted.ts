@@ -272,7 +272,10 @@ function main(): void {
     return;
   }
 
-  const args = ["vitest", "run", ...selection.files];
+  // Everything after `--` goes to vitest as it is: CI passes `--shard=i/n`.
+  const passThrough = process.argv.indexOf("--");
+  const extra = passThrough === -1 ? [] : process.argv.slice(passThrough + 1);
+  const args = ["vitest", "run", ...selection.files, ...extra];
   execFileSync("npx", args, { cwd: REPO, stdio: "inherit" });
 }
 

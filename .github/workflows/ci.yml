@@ -9,6 +9,13 @@ name: CI
 #   migrations, the whole suite in six shards, and the generated files. A red
 #   gate takes the pull request out of the queue, so `main` is never red.
 #
+# - `tests`, on every push to a pull request that is not a draft: only the tests
+#   the change can reach (`scripts/test-impacted.ts`, which runs everything when
+#   it cannot tell), in three shards, and the generated files. Not required:
+#   the queue still runs the whole gate. It is here so a pull request learns of
+#   a red test before it spends a place in the queue, and so the suites run on
+#   GitHub's runners rather than on the author's machine.
+#
 # The required checks are `checks` and `gate`, one job that stands for the six
 # shards: a skipped matrix job reports its name unexpanded, so the shards
 # themselves cannot be required. On a pull request `gate` is skipped, which a
@@ -71,6 +78,56 @@ jobs:
             *) ALLOW="" ;;
           esac
           npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
+
+  tests:
+    name: tests ${{ matrix.shard }}/3
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      CI_NODE_INDEX: ${{ matrix.shard }}
+      CI_NODE_TOTAL: "3"
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_test
+      REDIS_URL: redis://localhost:6379
+      TEST_WORKERS: "3"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: PostgreSQL and Redis
+        run: |
+          docker run -d --name pg -p 5432:5432 \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
+            mirror.gcr.io/library/postgres:17-alpine postgres -c fsync=off -c synchronous_commit=off \
+            -c full_page_writes=off -c wal_level=minimal -c max_wal_senders=0
+          docker run -d --name redis -p 6379:6379 mirror.gcr.io/library/redis:7-alpine
+          for i in $(seq 60); do docker exec pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 2; done
+          docker exec pg pg_isready -h 127.0.0.1 -U postgres
+      - name: Renderer toolchain
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils unzip
+      - uses: actions/cache@v4
+        with:
+          path: vendor/
+          key: renderer-${{ hashFiles('scripts/vendor/renderer.mjs') }}
+      - run: node scripts/vendor/renderer.mjs
+      - run: npm ci
+      - run: npx --no prisma generate
+      - name: The tests the change reaches
+        run: |
+          base=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
+          npx tsx scripts/test-impacted.ts --base "$base" -- --shard=${{ matrix.shard }}/3
+      - name: Generated files
+        if: matrix.shard == 1
+        run: npx tsx scripts/gate/run.ts --ci --group generators
 
   shard:
     name: gate shard ${{ matrix.shard }}/6
