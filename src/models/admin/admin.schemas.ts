@@ -51,6 +51,15 @@ export const adminProfileSchema = {
         "`PATCH /admin/auth/me`, every other admin route answers 403 `PASSWORD_CHANGE_REQUIRED`.",
       examples: [false],
     },
+    pendingEmail: {
+      type: ["string", "null"],
+      description:
+        "A login address asked for with `PATCH /admin/auth/me` and not yet confirmed. `email` stays " +
+        "the address until the link sent to this one is followed. Null when there is none, " +
+        "including when the request has lapsed.",
+      examples: [null],
+    },
+    pendingEmailExpiresAt: { type: ["string", "null"], format: "date-time", examples: [null] },
   },
 } as const;
 

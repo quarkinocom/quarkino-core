@@ -5,6 +5,7 @@ import { signInWithPassword } from "./password-login.js";
 import type { FastifyInstance } from "fastify";
 import { resolveCapabilities } from "../authz/capability-resolver.js";
 import {
+  findUserByEmail,
   findUserById,
   recordSuccessfulLogin,
   updateAdminCredentials,
@@ -26,7 +27,8 @@ import { type AntiAutomationChallenge } from "../security/anti-automation.servic
 import type { AdminProfileDTO } from "../../models/admin/admin.types.js";
 import { localeDirection } from "../../i18n/locales.js";
 import { assertEnabledLocale, getDefaultLocale, isEnabledLocale } from "../i18n/locale-settings.js";
-import { isUniqueViolationOn } from "../../database/unique-violation.js";
+import { normalise } from "./identifiers.js";
+import { pendingEmailChangeOf, requestEmailChange } from "./email-change.service.js";
 
 /**
  * The panel locale a just-authenticated admin will see (M27 T27.10): their
@@ -45,6 +47,17 @@ function loginContext(email: string | null, ipAddress?: string) {
 }
 
 type UserRecord = NonNullable<Awaited<ReturnType<typeof findUserById>>>;
+
+function pendingEmailOf(user: UserRecord): {
+  pendingEmail: string | null;
+  pendingEmailExpiresAt: string | null;
+} {
+  const pending = pendingEmailChangeOf(user);
+  return {
+    pendingEmail: pending?.email ?? null,
+    pendingEmailExpiresAt: pending?.expiresAt.toISOString() ?? null,
+  };
+}
 
 async function toAdminProfile(user: UserRecord, effectiveLocale: string): Promise<AdminProfileDTO> {
   // From the user's ROLES, so the panel is told exactly what the gate will
@@ -74,6 +87,9 @@ async function toAdminProfile(user: UserRecord, effectiveLocale: string): Promis
     // Surfaced only — the frontend decides whether to force/offer enrolment.
     twoFactor: await resolveTwoFactorStatus(user),
     passwordChangeRequired: user.passwordChangeRequired,
+    // F-004: an asked-for move of the login address waits for the link sent to
+    // the new one. Named as `GET /me/profile` names it.
+    ...pendingEmailOf(user),
   };
 }
 
@@ -227,8 +243,12 @@ async function assertCurrentPassword(
  *
  * `panelLocale` stays free (a string must be an enabled locale, 422 otherwise;
  * `null` clears) — it is a preference, and putting a password prompt in front of
- * a language menu teaches people to type their password at prompts. Email
- * uniqueness is enforced by the DB and surfaced as a friendly 400.
+ * a language menu teaches people to type their password at prompts.
+ *
+ * Past the wall, the email is not written: it becomes the customer's pending
+ * change (F-004), which tells the old address, sends the new one a link, and
+ * moves the login only when that link is followed. An address that is taken
+ * is a 409, after the wall, as before.
  */
 export async function changeAdminCredentials(
   userId: string,
@@ -244,6 +264,8 @@ export async function changeAdminCredentials(
     currentSessionId?: string;
     /** Where the proof came from, for the sign-in ledger and its lockout. */
     request?: ProofRequest;
+    /** Base URL of this API, for the confirmation link a new address is sent. */
+    baseUrl: string;
   },
 ): Promise<AdminProfileDTO> {
   const user = await findUserById(userId);
@@ -251,8 +273,14 @@ export async function changeAdminCredentials(
     throw new UnauthorizedError({ messageKey: "auth.user_gone" });
   }
 
-  const update: { email?: string; passwordHash?: string; panelLocale?: string | null } = {};
+  const update: { passwordHash?: string; panelLocale?: string | null } = {};
 
+  // F-004: the address is not written here. It becomes a pending change, and
+  // moves only when the link sent to the new address is followed: the
+  // customer's flow (`email-change.service`), so the old address is told and a
+  // typo takes nothing over. The same address as now is no change at all, so a
+  // panel that sends its whole form back is not refused for it.
+  let newEmail: string | undefined;
   if (params.email !== undefined) {
     await assertRecentlyAuthenticated(
       user,
@@ -260,7 +288,13 @@ export async function changeAdminCredentials(
       context.stepUpVerified,
       context.request ?? {},
     );
-    update.email = params.email.trim().toLowerCase();
+    const email = normalise("email", params.email);
+    // A taken address is still a 409 here, as #804 settled it: only a caller
+    // past the wall above can see it. Said before any mail goes out.
+    if (email && email !== user.email && (await findUserByEmail(email))) {
+      throw new ConflictError({ messageKey: "account.email_in_use" });
+    }
+    if (email !== user.email) newEmail = params.email;
   }
 
   if (params.newPassword !== undefined) {
@@ -277,31 +311,22 @@ export async function changeAdminCredentials(
     update.panelLocale = params.panelLocale;
   }
 
-  if (
-    update.email === undefined &&
-    update.passwordHash === undefined &&
-    update.panelLocale === undefined
-  ) {
-    // Nothing to change — return the current profile rather than issuing an
-    // empty UPDATE.
-    return toAdminProfile(user, effectiveLocale);
+  // Last of the checks and first of the writes: everything above can still
+  // refuse, and a refused request must leave no pending change and send no mail.
+  if (newEmail !== undefined) {
+    await requestEmailChange({ userId, email: newEmail, baseUrl: context.baseUrl });
   }
 
-  let updated: UserRecord;
-  try {
-    updated = await updateAdminCredentials(userId, update);
-  } catch (error) {
-    // 🔴 409, not 400 (#977's census). `updateUserForAdmin` answers a 409 for
-    // this same message key, and one collision answered two ways from adjacent
-    // admin code is the defect the census exists to find. The narrowing
-    // predicate for the same reason its own file gives: `User` carries more
-    // than one unique index, and a bare check tells somebody their email is
-    // taken when it was their username.
-    if (isUniqueViolationOn(error, "email")) {
-      throw new ConflictError({ messageKey: "account.email_in_use" });
-    }
-    throw error;
+  if (update.passwordHash === undefined && update.panelLocale === undefined) {
+    // Nothing else to change: return the profile rather than issue an empty
+    // UPDATE, read again when an email change was just recorded on it.
+    return toAdminProfile(
+      newEmail !== undefined ? ((await findUserById(userId)) ?? user) : user,
+      effectiveLocale,
+    );
   }
+
+  const updated = await updateAdminCredentials(userId, update);
 
   if (update.passwordHash !== undefined) {
     await endOtherSessionsAfterPasswordChange(user, context.currentSessionId);
