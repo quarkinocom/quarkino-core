@@ -1,4 +1,5 @@
 import { signInNameOf } from "../auth/sign-in-name.js";
+import { proofFor, type ProofRequest } from "./proof-lockout.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import {
@@ -168,7 +169,11 @@ export interface TwoFactorProofInput {
  * when the account has one. Consumes the recovery code / advances the TOTP
  * replay step as a side effect of a successful check.
  */
-async function assertSecondFactor(user: UserRecord, input: TwoFactorProofInput): Promise<void> {
+async function assertSecondFactor(
+  user: UserRecord,
+  input: TwoFactorProofInput,
+  request: ProofRequest,
+): Promise<void> {
   // 🔴 A passkey-only account is a second-factor account (#856).
   //
   // This read `!user.twoFactorEnabledAt || !user.twoFactorSecret` and threw
@@ -187,10 +192,21 @@ async function assertSecondFactor(user: UserRecord, input: TwoFactorProofInput):
 
   // Password is required only when the account actually has one (customers who
   // sign in with OTP/Google may not).
+  // Counted and limited as the sign-in door is (F-007): see `proof-lockout.ts`.
+  // The lockout answers with the code refusal, the one a guesser is trying to
+  // get past.
+  const proof = proofFor(user, request);
+  const codeRefused = () => new BadRequestError({ messageKey: "security.code_invalid" });
+  await proof.assertNotLockedOut(codeRefused);
+
   if (user.passwordHash) {
     const ok = await verifyPassword(user.passwordHash, input.password ?? "");
     if (!ok) {
-      throw new BadRequestError({ messageKey: "security.password_incorrect" });
+      throw await proof.failed(
+        "bad_password",
+        "password",
+        () => new BadRequestError({ messageKey: "security.password_incorrect" }),
+      );
     }
   }
 
@@ -207,7 +223,7 @@ async function assertSecondFactor(user: UserRecord, input: TwoFactorProofInput):
 
   const consumed = await consumeRecoveryCode(user.id, hashRecoveryCode(input.code));
   if (!consumed) {
-    throw new BadRequestError({ messageKey: "security.code_invalid" });
+    throw await proof.failed("twofa_failed", "totp", codeRefused);
   }
 }
 
@@ -215,9 +231,10 @@ async function assertSecondFactor(user: UserRecord, input: TwoFactorProofInput):
 export async function regenerateRecoveryCodes(
   userId: string,
   input: TwoFactorProofInput,
+  request: ProofRequest = {},
 ): Promise<TwoFactorEnableResult> {
   const user = await loadUser(userId);
-  await assertSecondFactor(user, input);
+  await assertSecondFactor(user, input, request);
 
   const { plain, hashes } = generateRecoveryCodes();
   await replaceRecoveryCodes(userId, hashes);
@@ -231,9 +248,13 @@ export async function regenerateRecoveryCodes(
 }
 
 /** Fully turn off 2FA (after proving a second factor) and alert the account owner. */
-export async function disableTwoFactor(userId: string, input: TwoFactorProofInput): Promise<void> {
+export async function disableTwoFactor(
+  userId: string,
+  input: TwoFactorProofInput,
+  request: ProofRequest = {},
+): Promise<void> {
   const user = await loadUser(userId);
-  await assertSecondFactor(user, input);
+  await assertSecondFactor(user, input, request);
 
   await clearTwoFactor(userId);
   await notify(

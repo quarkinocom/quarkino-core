@@ -1,4 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { presentedStepUp } from "../../plugins/step-up-guard.js";
+import { proofRequestOf } from "../../services/security/proof-lockout.js";
 import { revokeSession } from "../../services/security/session.service.js";
 import {
   changeAdminCredentials,
@@ -97,14 +99,17 @@ export async function patchAdminMe(
       panelLocale: request.body.panelLocale,
     },
     effectiveLocale,
-    // #804: read the cookie here, where the request is. The service is given a
+    // #804: read the proof here, where the request is. The service is given a
     // verdict, not a token, so it cannot be handed one out of a request body.
+    // The cookie OR the header (F-012): a panel that keeps its own tokens is
+    // handed the step-up as a token and presents it as `X-Step-Up-Token`.
     {
       stepUpVerified: verifyStepUpToken(
         request.server,
-        request.cookies.step_up,
+        presentedStepUp(request),
         request.user.userId,
       ),
+      request: proofRequestOf(request),
       // #805: the session making the request is the one a password change
       // keeps. Named by the access token's session id (#1298): the refresh
       // cookie's path is `/auth`, and a browser does not send it here.
