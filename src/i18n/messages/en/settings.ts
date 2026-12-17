@@ -2,7 +2,7 @@
 export const enSettings: Readonly<Record<string, string>> = {
   "settings.setting_not_found": "Setting not found.",
   "settings.key_belongs_to_its_group":
-    "That key is declared in the {group} group, and cannot be moved to a group guarded by another permission.",
+    "That key is declared in the {group} group, and only that group holds it.",
   "settings.you_do_not_have_permission_to":
     "You do not have permission to manage that settings group.",
   "settings.a_setting_with_that_key_already": "A setting with that key already exists.",

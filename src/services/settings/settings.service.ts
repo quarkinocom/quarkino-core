@@ -37,7 +37,7 @@ import {
 } from "../../repositories/settings/organization-setting.repository.js";
 import { validateSettingValue } from "./setting-value.js";
 import { CLIENT_VERSIONS_KEY, parseClientVersions } from "../clients/client-versions.js";
-import { canAccessGroup, capabilityForGroup, deniedGroups } from "./setting-groups.js";
+import { canAccessGroup, deniedGroups } from "./setting-groups.js";
 import { settingSpecs } from "./setting-specs.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { loadEntityTranslations, type EntityTranslations } from "../i18n/translation-store.js";
@@ -331,20 +331,21 @@ export async function getSettingForAdmin(
 /**
  * The group a key of the specification lives in (F-044).
  *
- * A setting is guarded by its group's capability, so a key the kernel declares
- * must stay behind the capability of the group it was declared in: created
- * under `general`, `i18n_active_locales` would be the instance's languages
- * behind `settings:manage` instead of `locales:manage`. Moving a key between
- * two groups with the same guard changes nothing anybody may do, and stays
- * allowed. A key nobody declared is the instance's own, in any group.
+ * A key the kernel declares stays in the group it was declared in. The group
+ * decides two things about a setting: the capability that guards it, and
+ * whether an organisation may override it (`isOverridable`). Created under
+ * `general`, `i18n_active_locales` would be the instance's languages behind
+ * `settings:manage` instead of `locales:manage`; moved to an overridable
+ * group, an instance-only key would become a tenant's. A key nobody declared
+ * is the instance's own, in any group.
  */
 function declaredGroupOf(key: string): string | undefined {
   return settingSpecs().find((spec) => spec.key === key)?.group;
 }
 
-function assertKeepsDeclaredGuard(key: string, group: string): void {
+function assertKeepsDeclaredGroup(key: string, group: string): void {
   const declared = declaredGroupOf(key);
-  if (declared === undefined || capabilityForGroup(declared) === capabilityForGroup(group)) return;
+  if (declared === undefined || declared === group) return;
   throw new ValidationError(
     { group: "settings.key_belongs_to_its_group" },
     { messageKey: "settings.key_belongs_to_its_group", params: { group: declared } },
@@ -366,7 +367,7 @@ export async function createSettingForAdmin(
   ) {
     throw new ForbiddenError({ messageKey: "settings.you_do_not_have_permission_to" });
   }
-  assertKeepsDeclaredGuard(body.key, body.group);
+  assertKeepsDeclaredGroup(body.key, body.group);
   // AFTER the permission check, deliberately: a 422 naming the type would
   // otherwise answer a caller who may not touch this group at all — the
   // ordering BUG-AUTH-01 settled for the capability gate.
@@ -568,7 +569,7 @@ export async function updateSettingForAdmin(
   if (body.group !== undefined && !canAccessGroup(capabilities, body.group)) {
     throw new ForbiddenError({ messageKey: "settings.you_do_not_have_permission_to" });
   }
-  if (body.group !== undefined) assertKeepsDeclaredGuard(key, body.group);
+  if (body.group !== undefined) assertKeepsDeclaredGroup(key, body.group);
 
   assertMayBePublished(key, body.isPublic);
 

@@ -405,7 +405,7 @@ describe("POST /admin/settings/ — defining a field", () => {
     expect(JSON.stringify(row)).not.toContain("a-value-nobody-should-log");
   });
 
-  it("🔴 F-044 — a declared key is created only by whoever holds its group, and never behind another permission", async () => {
+  it("🔴 F-044 — a declared key is created only by whoever holds its group, and only in that group", async () => {
     // `i18n_active_locales` is the instance's languages, guarded by
     // `locales:manage`. While its row is absent, naming another group in the
     // body put it behind `settings:manage` alone.
@@ -501,7 +501,7 @@ describe("GET /admin/settings/{key} — reading one field", () => {
 });
 
 describe("PATCH /admin/settings/{key} — changing a field", () => {
-  it("🔴 F-044 — a declared key cannot be moved behind another permission", async () => {
+  it("🔴 F-044 — a declared key cannot be moved out of its group", async () => {
     // Moved into `general`, the instance's languages would be anybody's with
     // `settings:manage` from the next write on.
     await seed("i18n_active_locales", { group: "locales", value: JSON.stringify(["en", "fa"]) });
@@ -1009,7 +1009,7 @@ describe("🔒 publishable — the panel is told which isPublic toggles can work
   it("AC 4 — on the create response (201)", async () => {
     const admin = await asAdmin(app, ["settings:manage"]);
     const res = await call("POST", "/admin/settings/", admin.cookie, {
-      payload: { key: "tagline", group: "frontend", label: "Tagline", type: "TEXT" },
+      payload: { key: "tagline", group: "general", label: "Tagline", type: "TEXT" },
     });
     expect(res.statusCode, res.body).toBe(201);
     expect(res.json().setting.publishable).toBe(true);
