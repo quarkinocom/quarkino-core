@@ -204,7 +204,9 @@ export async function updateUserForAdmin(
     await updateUserProfile(id, {
       firstName: body.firstName,
       lastName: body.lastName,
-      phone: body.phone,
+      // Only a number that MOVES is written, so one repeated back keeps the
+      // mark its owner earned by proving it (F-069).
+      phone: body.phone !== user.phone ? body.phone : undefined,
       locale: body.preferredLocale,
       marketingConsent: body.marketingConsent,
       metadata,

@@ -271,11 +271,17 @@ describe("PATCH /me/profile — the account holder edits their own record", () =
 
   it("S2 200 — a DIFFERENT input: clearing a field is not the same as omitting it", async () => {
     const user = await asUser(app, { firstName: "Jane", phone: freshPhone() });
+    await prisma.user.update({ where: { id: user.id }, data: { phoneVerifiedAt: new Date() } });
 
     await patch(user.cookie, { phone: null });
 
-    // `firstName` was not mentioned and survives; `phone` was explicitly nulled.
-    await expectPersisted("user", { id: user.id }, { firstName: "Jane", phone: null });
+    // `firstName` was not mentioned and survives; `phone` was explicitly nulled,
+    // and its verified mark with it: the mark belongs to the number (F-069).
+    await expectPersisted(
+      "user",
+      { id: user.id },
+      { firstName: "Jane", phone: null, phoneVerifiedAt: null },
+    );
   });
 
   it("S3 400 🔴 — a phone that is not E.164 names the field (AC4)", async () => {

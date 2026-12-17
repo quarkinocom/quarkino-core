@@ -935,7 +935,11 @@ export function updateUserProfile(userId: string, input: UpdateUserProfileInput)
   return writeUserTracked(userId, {
     ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
     ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
-    ...(input.phone !== undefined ? { phone: input.phone } : {}),
+    // 🔒 The verified mark belongs to the NUMBER (F-069). A number set or
+    // cleared here was proved by nobody, and `identity.service.ts`, the merge
+    // and the messenger link all trust the mark; kept, it vouched for a number
+    // the account never confirmed. A caller passes `phone` only when it moves.
+    ...(input.phone !== undefined ? { phone: input.phone, phoneVerifiedAt: null } : {}),
     ...(input.locale !== undefined ? { locale: input.locale } : {}),
     ...(input.marketingConsent !== undefined
       ? { marketingConsent: input.marketingConsent, marketingConsentUpdatedAt: new Date() }

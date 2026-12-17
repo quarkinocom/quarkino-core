@@ -218,7 +218,7 @@ export async function updateProfile(
   const updated: UserRecord = await updateUserProfile(userId, {
     firstName: body.firstName,
     lastName: body.lastName,
-    phone: asked === null ? null : undefined,
+    phone: phoneMoves && asked === null ? null : undefined,
     locale: body.preferredLocale,
     marketingConsent: body.marketingConsent,
     metadata,

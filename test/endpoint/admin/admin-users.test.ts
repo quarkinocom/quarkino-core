@@ -420,6 +420,34 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
     expect(audit[0]).toMatchObject({ targetId: person.id, actorId: admin.id });
   });
 
+  it("S1b 200 🔒 — a number the operator moves loses its verified mark; one repeated keeps it (F-069)", async () => {
+    const admin = await asAdmin(app, ["users:manage"]);
+    const person = await customer();
+    const proved = new Date("2026-01-01T00:00:00.000Z");
+    await prisma.user.update({
+      where: { id: person.id },
+      data: { phone: "+393331112233", phoneVerifiedAt: proved },
+    });
+
+    // The same number, sent back with the form: nothing moved, nothing is lost.
+    await call("PATCH", `/admin/users/${person.id}`, admin.cookie, {
+      firstName: "Sofía",
+      phone: "+393331112233",
+    });
+    await expectPersisted("user", { id: person.id }, { phoneVerifiedAt: proved });
+
+    // A new number was proved by nobody, so the identity checks must not trust it.
+    const moved = await call("PATCH", `/admin/users/${person.id}`, admin.cookie, {
+      phone: "+393334445566",
+    });
+    expect(moved.statusCode, moved.body.slice(0, 200)).toBe(200);
+    await expectPersisted(
+      "user",
+      { id: person.id },
+      { phone: "+393334445566", phoneVerifiedAt: null },
+    );
+  });
+
   it("🔴 S2 400 — an email in the body is REFUSED, not quietly ignored", async () => {
     // The email has its own endpoint because changing it re-opens verification.
     // A profile PATCH that accepted the field and dropped it would leave an
