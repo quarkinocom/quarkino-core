@@ -101,7 +101,7 @@ export async function postUploadPolicyRegeneration(
     // One in flight per policy: BullMQ de-duplicates on the job id, so a second
     // click while the first is still queued is the same job rather than a
     // second pass over the same library.
-    { jobId: `regenerate:${policy.id}` },
+    { jobId: `regenerate-${policy.id}` },
   );
   return reply.code(202).send({ policyId: policy.id, assetCount: policy.assetCount ?? 0 });
 }

@@ -14,7 +14,7 @@ import {
   createOtpToken,
   findActiveOtpToken,
   findOtpTokenByChallenge,
-  incrementOtpAttempts,
+  tryOtpCode,
   isOtpRequestLimitReached,
   lastOtpRequestAt,
   type OtpIdentifier,
@@ -169,6 +169,8 @@ export async function verifyOtpFor(params: VerifyOtpParams): Promise<VerifiedOtp
     if (!token || token.consumedAt || token.expiresAt.getTime() <= Date.now()) {
       throw new InvalidOtpError({ messageKey: "auth.otp.expired" });
     }
+    // Spent already: said before the length is judged, as it always was. The
+    // count that decides is the one read under the lock below.
     if (token.attempts >= policy.maxAttempts) {
       throw new OtpLockedError({ messageKey: "auth.otp.too_many_attempts" });
     }
@@ -181,14 +183,21 @@ export async function verifyOtpFor(params: VerifyOtpParams): Promise<VerifiedOtp
         { messageKey: "auth.otp.code_length", params: { length } },
       );
     }
-    if (!verifyOtpCodeHash(params.code, pepper, token.codeHash)) {
-      const after = await incrementOtpAttempts(token.id);
+    // Counted under a lock on the code's row (F-023), so parallel guesses
+    // cannot all be compared against one count.
+    const tried = await tryOtpCode(token.id, policy.maxAttempts, (hash) =>
+      verifyOtpCodeHash(params.code, pepper, hash),
+    );
+    if (tried.kind === "locked") {
+      throw new OtpLockedError({ messageKey: "auth.otp.too_many_attempts" });
+    }
+    if (tried.kind === "wrong") {
       params.log?.info(
         { challenge: token.id, reason: "auth.otp.wrong_code" },
         "otp verify refused: wrong code",
       );
       // The last try burns the challenge, and says so: the right code no longer works.
-      if (after.attempts >= policy.maxAttempts) {
+      if (tried.attempts >= policy.maxAttempts) {
         throw new OtpLockedError({ messageKey: "auth.otp.too_many_attempts" });
       }
       throw new InvalidOtpError({ messageKey: "auth.otp.wrong_code" });
@@ -221,13 +230,14 @@ export async function verifyOtpFor(params: VerifyOtpParams): Promise<VerifiedOtp
     throw new InvalidOtpError();
   }
 
-  if (token.attempts >= policy.maxAttempts) {
+  // Counted under a lock on the code's row, as above (F-023).
+  const tried = await tryOtpCode(token.id, policy.maxAttempts, (hash) =>
+    verifyOtpCodeHash(params.code, pepper, hash),
+  );
+  if (tried.kind === "locked") {
     throw new OtpLockedError();
   }
-
-  const isValid = verifyOtpCodeHash(params.code, pepper, token.codeHash);
-  if (!isValid) {
-    await incrementOtpAttempts(token.id);
+  if (tried.kind === "wrong") {
     params.log?.info({ email, reason: "auth.otp_invalid_code" }, "otp verify refused: wrong code");
     throw new InvalidOtpError();
   }

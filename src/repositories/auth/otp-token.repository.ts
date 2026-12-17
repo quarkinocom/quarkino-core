@@ -77,10 +77,38 @@ export function findOtpTokenByChallenge(challengeId: string) {
   return prisma.otpToken.findFirst({ where: { challengeId, purpose: "LOGIN" } });
 }
 
-export function incrementOtpAttempts(id: string) {
-  return prisma.otpToken.update({
-    where: { id },
-    data: { attempts: { increment: 1 } },
+/** What one try at a code came to. */
+export type OtpTry = { kind: "locked" } | { kind: "right" } | { kind: "wrong"; attempts: number };
+
+/**
+ * One try at a code, counted under a lock on its row (F-023).
+ *
+ * The count used to be read, compared and THEN raised, so guesses sent in
+ * parallel all read the same count and all got compared: a burst of fifty
+ * against a limit of five compared fifty. Here the row is locked for the read,
+ * the comparison and the raise, so tries are taken one after another and each
+ * sees the count the one before it left.
+ *
+ * A right code raises nothing: the same code presented twice at once (a double
+ * submit) is not two attempts (#1018), and which presentation spends it is the
+ * consumption's question, not this one's.
+ */
+export function tryOtpCode(
+  id: string,
+  maxAttempts: number,
+  matches: (codeHash: string) => boolean,
+): Promise<OtpTry> {
+  return prisma.$transaction(async (tx) => {
+    const [row] = await tx.$queryRaw<{ attempts: number; code_hash: string }[]>`
+      SELECT "attempts", "code_hash" FROM "otp_tokens" WHERE "id" = ${id} FOR UPDATE`;
+    if (!row || row.attempts >= maxAttempts) return { kind: "locked" } as const;
+    if (matches(row.code_hash)) return { kind: "right" } as const;
+    const updated = await tx.otpToken.update({
+      where: { id },
+      data: { attempts: { increment: 1 } },
+      select: { attempts: true },
+    });
+    return { kind: "wrong", attempts: updated.attempts } as const;
   });
 }
 

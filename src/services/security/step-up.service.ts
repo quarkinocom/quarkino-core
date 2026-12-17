@@ -1,4 +1,4 @@
-import { signInNameOf } from "../auth/sign-in-name.js";
+import { proofFor } from "./proof-lockout.js";
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import {
@@ -11,7 +11,6 @@ import { hashRecoveryCode } from "../../lib/security/recovery-codes.js";
 import { verifyPassword } from "../../utils/password.js";
 import { getStepUpMaxAgeMinutes } from "../settings/security-settings.js";
 import { userRequiresSecondFactor } from "./two-factor-login.service.js";
-import { recordAttempt } from "./login-attempt.service.js";
 import { BadRequestError, UnauthorizedError } from "../../utils/app-error.js";
 
 /**
@@ -74,22 +73,16 @@ export async function performStepUp(
     throw new UnauthorizedError({ messageKey: "auth.user_gone" });
   }
 
-  const fail = (reason: "twofa_failed" | "bad_password", method: "totp" | "password") =>
-    recordAttempt(
-      {
-        email: signInNameOf(user),
-        userId: user.id,
-        success: false,
-        failureReason: reason,
-        method,
-        context: user.role === "ADMIN" ? "admin" : "customer",
-        ipAddress: meta.ipAddress,
-        userAgent: meta.userAgent,
-      },
-      logger,
-    );
-
+  // Counted AND limited as the sign-in door is (F-007). Failures were recorded
+  // and never asked, so the open session was an unthrottled oracle for the
+  // second factor the door protects.
+  const proof = proofFor(user, { ...meta, logger });
   const requiresSecond = await userRequiresSecondFactor(user);
+  await proof.assertNotLockedOut(() =>
+    requiresSecond
+      ? new BadRequestError({ messageKey: "security.code_invalid" })
+      : new BadRequestError({ messageKey: "security.password_incorrect" }),
+  );
 
   if (requiresSecond) {
     // A second factor is required — password alone is never sufficient here.
@@ -105,15 +98,21 @@ export async function performStepUp(
     if (input.code && (await consumeRecoveryCode(user.id, hashRecoveryCode(input.code)))) {
       return mintStepUpToken(fastify, userId);
     }
-    await fail("twofa_failed", "totp");
-    throw new BadRequestError({ messageKey: "security.code_invalid" });
+    throw await proof.failed(
+      "twofa_failed",
+      "totp",
+      () => new BadRequestError({ messageKey: "security.code_invalid" }),
+    );
   }
 
   // Non-2FA admin — the account password is the step-up proof.
   const ok = await verifyPassword(user.passwordHash, input.password ?? "");
   if (!ok) {
-    await fail("bad_password", "password");
-    throw new BadRequestError({ messageKey: "security.password_incorrect" });
+    throw await proof.failed(
+      "bad_password",
+      "password",
+      () => new BadRequestError({ messageKey: "security.password_incorrect" }),
+    );
   }
   return mintStepUpToken(fastify, userId);
 }

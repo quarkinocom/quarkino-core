@@ -93,6 +93,8 @@ export function makeQueueMocks() {
     scheduleDeferredErasureSweep: vi.fn(),
     scheduleMediaScan: vi.fn(),
     scheduleLinkCheck: vi.fn(),
+    scheduleStaleScanSweep: vi.fn(),
+    STALE_SCAN_SWEEP_JOB: "requeue-stale",
     scheduleRelatedEntries: vi.fn(),
     unscheduleJob: vi.fn(),
   };

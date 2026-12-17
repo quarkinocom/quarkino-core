@@ -92,13 +92,14 @@ export async function signInWithPassword(
   // the raw input is the only honest key.
   const attemptKey = match?.value ?? params.identifier.trim().toLowerCase();
 
-  const record = (success: boolean, failureReason: string | null) =>
+  const record = (success: boolean, failureReason: string | null, signals?: readonly string[]) =>
     recordAttempt(
       {
         email: attemptKey,
         userId: user?.id ?? null,
         success,
         failureReason,
+        signals,
         method: "password",
         context: params.context,
         ipAddress: params.ipAddress,
@@ -166,61 +167,76 @@ export async function signInWithPassword(
     throw invalid;
   }
 
-  // AC6. The password was right; the policy may still want a second factor, and
-  // a method that skipped it would be a way around something the account holder
-  // switched on.
-  if (await userRequiresSecondFactor(user)) {
-    if (!(await isTrustedDevice(user.id, params.trustedDeviceToken))) {
-      return {
-        kind: "twoFactor",
-        challengeToken: mintTwoFactorChallenge(fastify, user.id, params.context),
-      };
-    }
-  }
-
   // The password was right and stale (M34 T34.4c). Refused rather than
   // waved through with a warning: "you must change it" that still hands over a
   // session is a policy nobody has to obey.
   //
-  // Checked AFTER the password, never before — an expired password must not be
+  // Checked AFTER the password, never before: an expired password must not be
   // discoverable without knowing it, or expiry becomes an oracle for which
-  // accounts exist.
+  // accounts exist. And BEFORE the second step (F-017): asked after its early
+  // return, an account with a second step never met expiry at all.
   if (passwordExpired(user, await resolvePasswordPolicy())) {
     await record(false, "expired");
     throw new UnauthorizedError({ messageKey: "auth.password_has_expired" });
   }
 
-  // M64 T64.5 — does this sign-in look like this account's own past?
+  // M64 T64.5: does this sign-in look like this account's own past?
   //
-  // Placed AFTER every other refusal and after the policy's own second factor,
-  // so a suspicious sign-in is judged on a password that was right and an
-  // account that was entitled to it. Judged earlier it would be a second, worse
-  // oracle: a challenge for an address nobody has used tells an attacker their
-  // guess reached a real account.
+  // Placed after every refusal, so a suspicious sign-in is judged on a password
+  // that was right and an account that was entitled to it. Judged earlier it
+  // would be a second, worse oracle: a challenge for an address nobody has used
+  // tells an attacker their guess reached a real account. And, like expiry,
+  // before the second step (F-017), whose early return used to skip it.
   const risk = await assessSignIn({
     userId: user.id,
     context: params.context,
     success: true,
     ipAddress: params.ipAddress,
     userAgent: params.userAgent,
-    // 🔒 AC 6 — an account with no password signs in BY email code, so the
+    // 🔒 AC 6: an account with no password signs in BY email code, so the
     // "second" factor is the first factor and there is no second door. Asked of
     // the row rather than resolved twice: this function has just used the
     // password, so it knows.
     hasSecondDoor: Boolean(user.passwordHash),
   });
 
+  // AC6. The password was right; the policy may still want a second factor, and
+  // a method that skipped it would be a way around something the account holder
+  // switched on. The second factor IS the challenge a suspicious sign-in would
+  // get, so it is the one asked; the holder is still told (F-017), as a
+  // sign-in that was stopped at the second step.
+  const requiresSecond = await userRequiresSecondFactor(user);
+  if (requiresSecond && !(await isTrustedDevice(user.id, params.trustedDeviceToken))) {
+    if (risk.action !== "allow") {
+      await notifySuspiciousSignIn({
+        address: contactAddressOf(user),
+        userId: user.id,
+        signals: risk.signals,
+        ipAddress: params.ipAddress,
+        challenged: true,
+      });
+    }
+    return {
+      kind: "twoFactor",
+      challengeToken: mintTwoFactorChallenge(fastify, user.id, params.context),
+    };
+  }
+
   if (risk.action === "challenge") {
     // The code is issued BEFORE the challenge is returned, so the person is
     // never shown a prompt for something that has not been sent. An account
-    // holding a real second factor uses it instead; this is what an account
-    // with none has (AC 5).
+    // holding a real second factor (on a trusted device here) uses it instead;
+    // this is what an account with none has (AC 5).
     // The code goes to an email address. An account with none (M80 T80.16)
     // is still challenged, and signs in again where it can receive a code.
-    if (user.email && !(await userRequiresSecondFactor(user))) {
+    if (user.email && !requiresSecond) {
       await sendSuspicionCode(user.email, params);
     }
-    await record(true, null);
+    // 🔴 F-003: NOT a success. Recorded as one, it ended the run of failures
+    // the challenge was raised on, so posting the same password again found a
+    // clean history and walked in without the code. The success is recorded
+    // when the code is answered (`two-factor-login.service.ts`).
+    await record(false, "risk_challenged", risk.signals);
     await notifySuspiciousSignIn({
       address: contactAddressOf(user),
       userId: user.id,
@@ -238,7 +254,7 @@ export async function signInWithPassword(
 
   if (risk.action === "notify") {
     // The sign-in PROCEEDS. Nothing is ever blocked at this level, and a weak
-    // signal is never blocked at any level — that is what keeps the feature
+    // signal is never blocked at any level: that is what keeps the feature
     // switched on (D64.5).
     await notifySuspiciousSignIn({
       address: contactAddressOf(user),

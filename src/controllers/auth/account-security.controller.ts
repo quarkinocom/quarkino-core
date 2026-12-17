@@ -1,4 +1,5 @@
 import { listSecurityActivity } from "../../services/security/activity-feed.service.js";
+import { proofRequestOf } from "../../services/security/proof-lockout.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
@@ -79,7 +80,11 @@ export async function postRegenerateRecoveryCodes(
   reply: FastifyReply,
 ) {
   noStore(reply);
-  const result = await regenerateRecoveryCodes(request.user.userId, request.body);
+  const result = await regenerateRecoveryCodes(
+    request.user.userId,
+    request.body,
+    proofRequestOf(request),
+  );
   return reply.code(200).send(result);
 }
 
@@ -88,7 +93,7 @@ export async function postTwoFactorDisable(
   reply: FastifyReply,
 ) {
   noStore(reply);
-  await disableTwoFactor(request.user.userId, request.body);
+  await disableTwoFactor(request.user.userId, request.body, proofRequestOf(request));
   return reply.code(200).send({ message: "Two-factor authentication disabled." });
 }
 

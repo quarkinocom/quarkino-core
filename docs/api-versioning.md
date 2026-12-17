@@ -836,6 +836,17 @@ written by the service rather than the controller; there is still exactly one pe
 
 **No client exists** — see the preamble to this section.
 
+### A block on one action refuses that action, and a forged session lifts no block (#4: F-001, F-002)
+
+| Surface                                                                              | Before                           | After              |
+| ------------------------------------------------------------------------------------ | -------------------------------- | ------------------ |
+| A route that declares a blocked action (sign-in, codes, password reset, reactions)   | served; only a `*` block refused | `429 RATE_LIMITED` |
+| Any route, an address under a `*` block, with an unverifiable `Authorization` header | served as if signed in           | `429 RATE_LIMITED` |
+
+Not a change of contract: `429` was already documented on every route, and a block the operator
+set is now the refusal it claimed to be. A signed-in person whose own address is blocked keeps
+their session, and a refresh is still let through so it can end in a signed-in request.
+
 ### Two new endpoints: an administrator can recover their own password (#803)
 
 | Surface                                    | Status              | Change  |
@@ -864,6 +875,19 @@ Both routes carry a bespoke per-IP ceiling (`5` and `10` per 10 minutes) readabl
 invisible — a "too soon" refusal would answer differently for an address with an account.
 
 **No client exists** — see the preamble to this section.
+
+### Every proof of a secret counts toward one lock, and a risk challenge is not a sign-in (#4: F-003, F-005, F-007, F-012, F-017, F-018, F-020)
+
+| Surface                                                                                                                        | Before                             | After                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/security/2fa/disable`, `/2fa/recovery-codes/regenerate`, `/me/security/step-up`, the admin's current-password checks | unlimited guesses                  | wrong answers count toward the sign-in lock; while it holds, even a right answer is refused with the same error a wrong one gets |
+| `POST /auth/password` for an account with a second factor and a risky sign-in                                                  | the second step was offered        | the risk challenge comes first, as for an account without one                                                                    |
+| `POST /auth/otp/verify`                                                                                                        | a wrong code was not in the ledger | right and wrong codes are recorded (`otp`), and the code's own attempt limit holds under concurrency                             |
+
+Not a change of shape, and no new status: the refusals are the ones each route already answered.
+What changes is when they come. A client that retried a wrong second-factor code in a loop now
+reaches the lock, which is the point. The admin's sign-in activity now shows a risk challenge as a
+challenge (`risk_challenged`), not as a successful sign-in.
 
 ### A password change ends the account's other sessions (#805)
 
@@ -946,6 +970,25 @@ oracle over every address on the instance, from a session cookie alone.
 
 **Unchanged on purpose:** replacing the password still requires the current password and a step-up
 token does **not** substitute — there the current password is the thing being retired.
+
+### Ended sessions stay ended, and a support visit cannot reach the account's own identity (#4: F-010, F-011, F-013, F-016)
+
+| Surface                                                       | Before                                                         | After                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| `POST /auth/refresh` with a token its owner signed out        | `401`, and every other session of the account ended as a theft | `401`, and nothing else is touched          |
+| `POST /auth/refresh` for a disabled account                   | `200`, a new pair                                              | `401`, and the account's chains are revoked |
+| A route open to guests, with the token of an ended session    | served as the person                                           | served as a guest                           |
+| A route open to guests, during a support visit that has ended | served as a guest                                              | `401`, as on any signed-in route            |
+| `/me/identities/*`, `/me/profile/*` during a support visit    | allowed                                                        | `403`, like `/me/security/*`                |
+
+**BREAKING for a support tool that edited a customer's profile or sign-in identities while
+impersonating them.** That is the change: an operator on a support visit must not be able to move
+the address the account is recovered at, or attach a sign-in of their own. The visit still reads
+them. `/me/phones` stays open on purpose: a number is reached only through its own verification.
+
+The refresh rows narrow what a stolen token can do and widen nothing a client relied on: the
+signed-out device is told what it was always told (`401`), and the owner's other devices stay
+signed in. A refresh raced from two tabs leaves one living chain instead of two (F-014).
 
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 

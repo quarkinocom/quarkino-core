@@ -18,9 +18,15 @@ import {
   recordSuccessfulLogin,
   recordSuccessfulPhoneLogin,
 } from "../../repositories/user/user.repository.js";
-import { consumeOtpToken } from "../../repositories/auth/otp-token.repository.js";
+import {
+  consumeOtpToken,
+  findOtpTokenByChallenge,
+} from "../../repositories/auth/otp-token.repository.js";
+import { recordAttempt } from "../security/login-attempt.service.js";
+import { signInNameOf } from "./sign-in-name.js";
 import {
   InvalidOtpError,
+  OtpLockedError,
   ServiceUnavailableError,
   ValidationError,
 } from "../../utils/app-error.js";
@@ -178,13 +184,45 @@ export async function verifyOtpAndLogin(
   fastify: FastifyInstance,
   params: VerifyOtpAndLoginParams,
 ): Promise<VerifyOtpAndLoginResult | TwoFactorChallenge> {
-  const { tokenId: otpTokenId, identifier } = await verifyOtpFor({
-    ...(params.challengeId !== undefined
-      ? { challengeId: params.challengeId }
-      : { email: params.email }),
-    code: params.code,
-    log: fastify.log,
-  });
+  // F-020: both ways out are written to the sign-in ledger, as every other
+  // door's are: the history shows them, a first sign-in from a device is
+  // announced, and a wrong code counts against the address.
+  const recordOtp = (
+    who: { email: string; userId: string | null },
+    success: boolean,
+    failureReason: string | null,
+  ) =>
+    recordAttempt(
+      {
+        email: who.email,
+        userId: who.userId,
+        success,
+        failureReason,
+        method: "otp",
+        context: "customer",
+        ipAddress: params.ipAddress,
+        userAgent: params.userAgent,
+      },
+      fastify.log,
+      "auth.otp_verify",
+    );
+
+  let verified: Awaited<ReturnType<typeof verifyOtpFor>>;
+  try {
+    verified = await verifyOtpFor({
+      ...(params.challengeId !== undefined
+        ? { challengeId: params.challengeId }
+        : { email: params.email }),
+      code: params.code,
+      log: fastify.log,
+    });
+  } catch (err) {
+    if (err instanceof InvalidOtpError || err instanceof OtpLockedError) {
+      await recordOtp(await otpLedgerKey(params), false, "otp_failed");
+    }
+    throw err;
+  }
+  const { tokenId: otpTokenId, identifier } = verified;
 
   let user = await accountFor(identifier);
   const isNewUser = !user;
@@ -250,6 +288,7 @@ export async function verifyOtpAndLogin(
   // code gives — so this does not become an oracle for which accounts are
   // banned.
   if (!accountMaySignIn(user, "customer")) {
+    await recordOtp({ email: signInNameOf(user), userId: user.id }, false, "inactive");
     throw new InvalidOtpError();
   }
 
@@ -273,6 +312,8 @@ export async function verifyOtpAndLogin(
       };
     }
   }
+
+  await recordOtp({ email: signInNameOf(user), userId: user.id }, true, null);
 
   // The code proved the identifier it was sent to, and only that one.
   if (identifier.kind === "email") {
@@ -298,6 +339,23 @@ export async function verifyOtpAndLogin(
   }
 
   return { user: toAuthenticatedUser(user), tokens, isNewUser };
+}
+
+/**
+ * Whose code a refused sign-in tried, for the ledger: the account the challenge
+ * was issued for, else the address typed. Read only on a refusal.
+ */
+async function otpLedgerKey(params: {
+  challengeId?: string;
+  email?: string;
+}): Promise<{ email: string; userId: string | null }> {
+  if (params.challengeId !== undefined) {
+    const token = await findOtpTokenByChallenge(params.challengeId);
+    const value = token?.email ?? token?.phone;
+    if (value) return { email: value, userId: token?.userId ?? null };
+    return { email: "unknown", userId: null };
+  }
+  return { email: (params.email ?? "").trim().toLowerCase() || "unknown", userId: null };
 }
 
 // ---------------------------------------------------------------------

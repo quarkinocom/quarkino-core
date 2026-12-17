@@ -39,6 +39,7 @@ export default function adminAuthRoutes(fastify: FastifyInstance) {
         response: { 200: adminLoginResponseSchema, 400: errorRef, 401: errorRef, 429: errorRef },
       },
       config: {
+        abuseActions: ["auth.sign_in"],
         // Tight ceiling — password login is the one brute-forceable secret on
         // the admin surface, so it mirrors the OTP-verify limit.
         rateLimit: { max: 10, timeWindow: "10 minutes" },
@@ -63,6 +64,7 @@ export default function adminAuthRoutes(fastify: FastifyInstance) {
         response: { 200: messageResponseSchema, 400: errorRef, 429: errorRef },
       },
       config: {
+        abuseActions: ["auth.password_reset"],
         // Bespoke, and stricter than any tier: this is an unauthenticated
         // endpoint that SENDS MAIL. The number is the ceiling a client can read
         // off `x-ratelimit-limit`, and it is per IP — the per-ADDRESS floor is
@@ -97,6 +99,7 @@ export default function adminAuthRoutes(fastify: FastifyInstance) {
         },
       },
       config: {
+        abuseActions: ["auth.password_reset"],
         // Stricter still. A token is a 256-bit secret so there is nothing to
         // guess, but an unauthenticated endpoint that runs argon2 is a cheap way
         // to spend the instance's CPU.
