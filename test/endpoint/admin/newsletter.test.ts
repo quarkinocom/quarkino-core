@@ -152,6 +152,33 @@ describe("admin newsletter subscribers (T30.64)", () => {
       }
     });
 
+    it("S1b 403 🔒 — a role that may read the list may not carry the file away (F-061)", async () => {
+      await seed("reader@example.com");
+      const reader = await asAdminWithCapability(app, ["newsletter:view"] as never);
+      const manager = await asAdminWithCapability(app, ["newsletter:manage"] as never);
+
+      const list = await app.inject({
+        method: "GET",
+        url: LIST,
+        headers: { cookie: reader.cookie! },
+      });
+      const refused = await app.inject({
+        method: "GET",
+        url: EXPORT,
+        headers: { cookie: reader.cookie! },
+      });
+      const allowed = await app.inject({
+        method: "GET",
+        url: EXPORT,
+        headers: { cookie: manager.cookie! },
+      });
+
+      expect(list.statusCode, "the list is what this grant is for").toBe(200);
+      expect(refused.statusCode).toBe(403);
+      expect(refused.body).not.toContain("reader@example.com");
+      expect(allowed.statusCode, "the export is newsletter:manage's").toBe(200);
+    });
+
     it("S2 200 — the separator half of the same rule does hold", async () => {
       // Worth asserting beside S1 so the finding is not read as "the CSV writer
       // is broken". It is RFC-4180 correct; it is one class of hostile content
