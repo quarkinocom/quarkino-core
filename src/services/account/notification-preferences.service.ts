@@ -239,9 +239,14 @@ export async function updateNotificationPreferences(
 ): Promise<GroupPreferenceDTO[]> {
   if (!(await findUserById(userId))) throw new UnauthorizedError({ messageKey: "auth.user_gone" });
 
-  // A patch that sets only a cadence must not change what the switch SAYS, so
-  // the value written when `enabled` is absent is the same default the screen
-  // showed — the consent record for marketing, the declared default otherwise.
+  // 🔒 A patch MERGES over what is stored (F-062). One that sets only a cadence
+  // must not change what the switch SAYS: the value written when `enabled` is
+  // absent is the stored row's, and only where there is none the default the
+  // screen showed — the consent record for marketing, the declared default
+  // otherwise. It used to be the default always, so a muted group whose rhythm
+  // was changed came back on. The same holds the other way: a patch that sets
+  // only `enabled` keeps the stored cadence.
+  const stored = storedMap(await listPreferencesForUser(userId));
   const marketingDefault = await marketingDefaultFor(userId);
   const fields: Record<string, string> = {};
   const writes: PreferenceWrite[] = [];
@@ -274,12 +279,19 @@ export async function updateNotificationPreferences(
       fields[`${at}.cadence`] = "notification.preference_not_digestible";
       return;
     }
+    const row = stored.get(`${patch.groupKey}:${patch.channelKind}`);
     writes.push({
       groupKey: patch.groupKey,
       channelKind: patch.channelKind,
       enabled:
-        patch.enabled ?? (group.marketing ? marketingDefault : defaultEnabledFor(patch.groupKey)),
-      cadence: isCadence(patch.cadence) ? patch.cadence : "realtime",
+        patch.enabled ??
+        row?.enabled ??
+        (group.marketing ? marketingDefault : defaultEnabledFor(patch.groupKey)),
+      cadence: isCadence(patch.cadence)
+        ? patch.cadence
+        : isCadence(row?.cadence)
+          ? row.cadence
+          : "realtime",
     });
   });
 
