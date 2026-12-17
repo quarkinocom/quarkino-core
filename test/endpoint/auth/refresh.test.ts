@@ -183,6 +183,73 @@ describe("POST /auth/refresh", () => {
     ).toBe(1);
   });
 
+  it("S9 🔴 401 — F-013: a device signed out by its owner that refreshes signs out nothing else", async () => {
+    // Two devices. The owner signs the laptop out; later the laptop wakes up and
+    // tries to refresh. That is an ended token, not a stolen one.
+    const laptop = await session("two-devices@b.com");
+    const phone = await session("two-devices@b.com");
+    await app.inject({
+      method: "POST",
+      url: "/auth/logout",
+      headers: { cookie: `access_token=${laptop.access}; refresh_token=${laptop.refresh}` },
+    });
+
+    expectError(
+      await app.inject({
+        method: "POST",
+        url: "/auth/refresh",
+        headers: { cookie: `refresh_token=${laptop.refresh}` },
+      }),
+      401,
+    );
+    const stillIn = await app.inject({
+      method: "POST",
+      url: "/auth/refresh",
+      headers: { cookie: `refresh_token=${phone.refresh}` },
+    });
+    expect(stillIn.statusCode, "the phone must not be signed out by the laptop").toBe(200);
+  });
+
+  it("S10 🔴 F-014: refreshes at one moment leave one living chain", async () => {
+    const { refresh } = await session("racing-tabs@b.com");
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        app.inject({
+          method: "POST",
+          url: "/auth/refresh",
+          headers: { cookie: `refresh_token=${refresh}` },
+        }),
+      ),
+    );
+
+    expect(results.filter((res) => res.statusCode === 200)).toHaveLength(1);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: "racing-tabs@b.com" } });
+    expect(
+      await prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } }),
+      "exactly one live token: the winner's",
+    ).toBe(1);
+  });
+
+  it("S11 🔴 401 — F-016: a disabled account's chain does not renew", async () => {
+    const { refresh } = await session("disabled-chain@b.com");
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: "disabled-chain@b.com" } });
+    // Set directly, as an import or a direct update would: nothing ended the
+    // sessions on the way.
+    await prisma.user.update({ where: { id: user.id }, data: { status: "DISABLED" } });
+
+    expectError(
+      await app.inject({
+        method: "POST",
+        url: "/auth/refresh",
+        headers: { cookie: `refresh_token=${refresh}` },
+      }),
+      401,
+    );
+    expect(await prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } })).toBe(
+      0,
+    );
+  });
+
   it("S7 🔴 401 — one account's refresh token cannot rotate into another account's session", async () => {
     const alice = await session("alice-refresh@b.com");
     await session("bob-refresh@b.com");

@@ -945,6 +945,25 @@ oracle over every address on the instance, from a session cookie alone.
 **Unchanged on purpose:** replacing the password still requires the current password and a step-up
 token does **not** substitute — there the current password is the thing being retired.
 
+### Ended sessions stay ended, and a support visit cannot reach the account's own identity (#4: F-010, F-011, F-013, F-016)
+
+| Surface                                                       | Before                                                         | After                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| `POST /auth/refresh` with a token its owner signed out        | `401`, and every other session of the account ended as a theft | `401`, and nothing else is touched          |
+| `POST /auth/refresh` for a disabled account                   | `200`, a new pair                                              | `401`, and the account's chains are revoked |
+| A route open to guests, with the token of an ended session    | served as the person                                           | served as a guest                           |
+| A route open to guests, during a support visit that has ended | served as a guest                                              | `401`, as on any signed-in route            |
+| `/me/identities/*`, `/me/profile/*` during a support visit    | allowed                                                        | `403`, like `/me/security/*`                |
+
+**BREAKING for a support tool that edited a customer's profile or sign-in identities while
+impersonating them.** That is the change: an operator on a support visit must not be able to move
+the address the account is recovered at, or attach a sign-in of their own. The visit still reads
+them. `/me/phones` stays open on purpose: a number is reached only through its own verification.
+
+The refresh rows narrow what a stolen token can do and widen nothing a client relied on: the
+signed-out device is told what it was always told (`401`), and the owner's other devices stay
+signed in. A refresh raced from two tabs leaves one living chain instead of two (F-014).
+
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 
 | Surface                            | Status                                     | Rule                    |
