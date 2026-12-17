@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { Prisma } from "../../generated/prisma/client.js";
 
 /**
  * A user's saved articles (M22 T22.5), served from `user_relations` since
@@ -37,39 +38,74 @@ export function removeSavedArticle(userId: string, entryId: string) {
 export interface SavedArticleRow {
   entryId: string;
   createdAt: Date;
-  entry: { id: string; title: string; slug: string; contentType: { key: string } };
+  entry: {
+    id: string;
+    title: string;
+    slug: string;
+    data: unknown;
+    publishedAt: Date | null;
+    contentType: { key: string };
+  };
+}
+
+/** The entitlement column as the saved-list query names it (`entitlementSql`'s second argument). */
+export const SAVED_ENTRY_ENTITLEMENT_COLUMN = Prisma.raw(`e."requires_entitlement"`);
+
+/**
+ * What a saved article must still be to be listed: the public reader's own
+ * predicate (F-055). Raw SQL over `entries`, joined, so the page and its total
+ * count the same rows.
+ */
+function readableSavedSql(userId: string, entitlement: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`
+    ur.user_id = ${userId}
+    AND ur.target_type = ${FAVOURITE.targetType}
+    AND ur.type = ${FAVOURITE.type}
+    AND e.deleted_at IS NULL
+    AND e.status = 'PUBLISHED'
+    AND cardinality(e.visible_to_role_ids) = 0
+    AND e.is_template = false
+    AND ${entitlement}`;
 }
 
 /**
  * The saved list, newest first, with each entry resolved.
  *
- * Two queries rather than a join, because the edge is polymorphic and Prisma
- * has no relation to follow. The second is a primary-key lookup over one page's
- * worth of ids, which is the cheapest shape a batch can take — and a deleted
- * entry simply drops out rather than appearing as a row with no title.
+ * 🔒 Only what the person may still read (F-055). A save is kept when the
+ * entry is unpublished, restricted to a role or put behind a membership, and
+ * the list used to answer its CURRENT title and slug regardless: an editor's
+ * rename of a withdrawn article reached everybody who had saved it. The edge is
+ * kept — publishing it again brings the row back — and the list filters by the
+ * same predicate the public list applies: published, not restricted to a role,
+ * not a template, and the reader's entitlement (`entitlement`, the caller's
+ * `entitlementSql`; the date rules are the caller's, on the rows returned).
  */
 export async function listSavedArticles(
   userId: string,
+  entitlement: Prisma.Sql,
   opts: { skip?: number; take?: number } = {},
 ): Promise<SavedArticleRow[]> {
-  const relations = await prisma.userRelation.findMany({
-    where: { userId, ...FAVOURITE },
-    // `id` after `createdAt` because this read became PAGED (#531 AC9, via
-    // #922) and `createdAt` alone is not a total order: two saves in the same
-    // millisecond leave Postgres free to order them either way, and a page
-    // boundary falling between them shows one article twice and the other
-    // never. Nothing is destroyed here — the cost is a silently wrong page,
-    // which is #697's shape without its severity.
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    skip: opts.skip ?? 0,
-    take: opts.take ?? 20,
-    select: { targetId: true, createdAt: true },
-  });
+  // `ur.id` after `created_at` because this read is PAGED (#531 AC9, via #922)
+  // and `created_at` alone is not a total order.
+  const relations = await prisma.$queryRaw<{ targetId: string; createdAt: Date }[]>(Prisma.sql`
+    SELECT ur.target_id AS "targetId", ur.created_at AS "createdAt"
+    FROM user_relations ur JOIN entries e ON e.id = ur.target_id
+    WHERE ${readableSavedSql(userId, entitlement)}
+    ORDER BY ur.created_at DESC, ur.id DESC
+    LIMIT ${opts.take ?? 20} OFFSET ${opts.skip ?? 0}
+  `);
   if (relations.length === 0) return [];
 
   const entries = await prisma.entry.findMany({
     where: { id: { in: relations.map((r) => r.targetId) }, deletedAt: null },
-    select: { id: true, title: true, slug: true, contentType: { select: { key: true } } },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      data: true,
+      publishedAt: true,
+      contentType: { select: { key: true } },
+    },
   });
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
 
@@ -80,6 +116,12 @@ export async function listSavedArticles(
   });
 }
 
-export function countSavedArticles(userId: string): Promise<number> {
-  return prisma.userRelation.count({ where: { userId, ...FAVOURITE } });
+/** How many saved articles the person may still read (F-055): the list's own predicate. */
+export async function countSavedArticles(userId: string, entitlement: Prisma.Sql): Promise<number> {
+  const [row] = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`
+    SELECT COUNT(*)::int AS count
+    FROM user_relations ur JOIN entries e ON e.id = ur.target_id
+    WHERE ${readableSavedSql(userId, entitlement)}
+  `);
+  return row?.count ?? 0;
 }

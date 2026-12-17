@@ -9,9 +9,16 @@ import {
   countSavedArticles,
   listSavedArticles,
   removeSavedArticle,
+  SAVED_ENTRY_ENTITLEMENT_COLUMN,
   saveArticle,
 } from "../../repositories/case/saved-article.repository.js";
 import { BadRequestError } from "../../utils/app-error.js";
+import { PUBLIC_VIEWER, whereFor } from "../authz/visibility.js";
+import {
+  resolveEntitlements,
+  type ResolvedEntitlements,
+} from "../membership/entitlement.service.js";
+import { entitlementSql, isVisible } from "../membership/content-gate.js";
 import { listPublishedEntries } from "../content/content-read.service.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { publishNotificationsRead } from "../notifications/inbox-kind.js";
@@ -80,27 +87,47 @@ export async function listSavedArticlesForUser(
     opts.pageSize && opts.pageSize > 0 ? Math.floor(opts.pageSize) : 20,
     50,
   );
+  const entitlements = await resolveEntitlements(userId);
   const [rows, total] = await Promise.all([
-    listSavedArticles(userId, { skip: (page - 1) * pageSize, take: pageSize }),
-    countSavedArticles(userId),
+    listSavedArticles(userId, entitlementSql(entitlements, SAVED_ENTRY_ENTITLEMENT_COLUMN), {
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    countReadableSaved(userId, entitlements),
   ]);
-  const articles = rows.map((r) => ({
-    entryId: r.entryId,
-    title: r.entry.title,
-    slug: r.entry.slug,
-    type: r.entry.contentType.key,
-    savedAt: r.createdAt.toISOString(),
-  }));
+  // The date rules (early access, a lapsed membership's grace) on the rows in
+  // hand, as the public list applies them: they can only remove a row.
+  const articles = rows
+    .filter((r) => isVisible(r.entry, entitlements))
+    .map((r) => ({
+      entryId: r.entryId,
+      title: r.entry.title,
+      slug: r.entry.slug,
+      type: r.entry.contentType.key,
+      savedAt: r.createdAt.toISOString(),
+    }));
   return { articles, total, page, pageSize };
 }
 
 export async function saveArticleForUser(userId: string, entryId: string): Promise<void> {
+  // 🔒 Only an article the person may read (F-055): published, not restricted
+  // to a role, not a template, and not behind an entitlement they lack. One
+  // refusal for all of them, so a save cannot test whether a gated id exists.
   const entry = await prisma.entry.findFirst({
-    where: { id: entryId, deletedAt: null, status: "PUBLISHED" },
-    select: { id: true },
+    where: { id: entryId, deletedAt: null, status: "PUBLISHED", ...whereFor(PUBLIC_VIEWER) },
+    select: { id: true, organizationId: true, data: true, publishedAt: true },
   });
-  if (!entry) throw new BadRequestError({ messageKey: "case.only_a_published_article_can_be" });
+  const readable =
+    entry &&
+    isVisible(entry, await resolveEntitlements(userId, { organizationId: entry.organizationId }));
+  if (!readable) throw new BadRequestError({ messageKey: "case.only_a_published_article_can_be" });
   await saveArticle(userId, entryId);
+}
+
+/** The saved list's own count: only what the person may still read (F-055). */
+async function countReadableSaved(userId: string, held?: ResolvedEntitlements): Promise<number> {
+  const entitlements = held ?? (await resolveEntitlements(userId));
+  return countSavedArticles(userId, entitlementSql(entitlements, SAVED_ENTRY_ENTITLEMENT_COLUMN));
 }
 
 export async function removeSavedArticleForUser(userId: string, entryId: string): Promise<void> {
@@ -176,7 +203,7 @@ export async function getMeDashboard(userId: string, ctx: DashboardReadContext) 
   const [cases, feed, savedCount, completion, announcements, faq] = await Promise.all([
     listCasesForUser(userId),
     getNotificationFeed(userId, { pageSize: 5 }),
-    countSavedArticles(userId),
+    countReadableSaved(userId),
     getProfileCompletion(userId),
     publishedEntriesOfType(userId, ANNOUNCEMENT_TYPE, 5, ctx),
     publishedEntriesOfType(userId, FAQ_TYPE, 6, ctx),

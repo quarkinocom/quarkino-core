@@ -316,6 +316,38 @@ describe("GET /me/saved-articles — what I kept", () => {
     expect((await get("/me/saved-articles", user.cookie)).json().articles).toEqual([]);
   });
 
+  it.each([
+    ["unpublished", { status: "DRAFT" }],
+    ["restricted to a role", { visibleToRoleIds: ["role_that_nobody_holds"] }],
+    ["put behind a membership", { data: { requires_entitlement: "content.read" } }],
+  ] as const)(
+    "S2b 200 🔒 — an article %s later drops out, with its current title (F-055)",
+    async (_what, change) => {
+      const user = await asUser(app);
+      const entry = await article();
+      expect((await save(user.cookie, { entryId: entry.id })).statusCode).toBe(204);
+      // An editor withdraws it and renames it: the new title is nobody's business.
+      await prisma.entry.update({
+        where: { id: entry.id },
+        data: { ...change, title: "WITHDRAWN-NEW-TITLE" },
+      });
+
+      const res = await get("/me/saved-articles", user.cookie);
+      expect(res.json()).toMatchObject({ articles: [], total: 0 });
+      expect(res.body).not.toContain("WITHDRAWN-NEW-TITLE");
+      expect((await get("/me/dashboard", user.cookie)).json().savedCount).toBe(0);
+    },
+  );
+
+  it("S2c 200 — published and open again, the saved row comes back (F-055)", async () => {
+    const user = await asUser(app);
+    const entry = await article();
+    await save(user.cookie, { entryId: entry.id });
+    await prisma.entry.update({ where: { id: entry.id }, data: { status: "DRAFT" } });
+    await prisma.entry.update({ where: { id: entry.id }, data: { status: "PUBLISHED" } });
+    expect((await get("/me/saved-articles", user.cookie)).json().total).toBe(1);
+  });
+
   it("S3 200 — a DIFFERENT input: nothing saved", async () => {
     const user = await asUser(app);
     expect((await get("/me/saved-articles", user.cookie)).json()).toEqual({
@@ -391,6 +423,16 @@ describe("POST /me/saved-articles — keep one", () => {
 
     expectError(await save(user.cookie, { entryId: "not-a-real-id" }), 400);
     expectError(await save(user.cookie, { entryId: gone.id }), 400);
+  });
+
+  it("S4b 400 🔒 — a members-only or role-restricted article cannot be saved (F-055)", async () => {
+    const user = await asUser(app);
+    const gated = await article({ data: { requires_entitlement: "content.read" } });
+    const staff = await article({ visibleToRoleIds: ["role_that_nobody_holds"] });
+    for (const entry of [gated, staff]) {
+      expectError(await save(user.cookie, { entryId: entry.id }), 400);
+    }
+    await expectRowCount("userRelation", { userId: user.id }, 0);
   });
 
   it("S5 400 — the body is required and closed", async () => {
