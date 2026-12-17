@@ -361,26 +361,38 @@ export async function acceptInvitation(
     throw new GoneError({ messageKey: "organization.invitation_organization_inactive" });
   }
 
-  // Single-use, atomically: only the call that flips a still-null `acceptedAt`
-  // proceeds. Two concurrent redemptions of one token therefore produce one
-  // membership and one 410, never two memberships.
-  const claimed = await prisma.organizationInvitation.updateMany({
-    where: { id: row.id, acceptedAt: null, revokedAt: null },
-    data: { acceptedAt: new Date(), acceptedByUserId: user.id },
-  });
-  if (claimed.count !== 1) {
-    throw new GoneError({ messageKey: "organization.invitation_already_accepted" });
-  }
+  // One transaction (F-030): the claim and the membership stand or fall
+  // together, so a refusal below leaves the invitation unspent.
+  await prisma.$transaction(async (tx) => {
+    // Single-use, atomically: only the call that flips a still-null
+    // `acceptedAt` proceeds. Two concurrent redemptions of one token therefore
+    // produce one membership and one 410, never two memberships.
+    const claimed = await tx.organizationInvitation.updateMany({
+      where: { id: row.id, acceptedAt: null, revokedAt: null },
+      data: { acceptedAt: new Date(), acceptedByUserId: user.id },
+    });
+    if (claimed.count !== 1) {
+      throw new GoneError({ messageKey: "organization.invitation_already_accepted" });
+    }
 
-  await prisma.membership.upsert({
-    where: { userId_organizationId: { userId: user.id, organizationId: row.organizationId } },
-    update: { status: "ACTIVE", roleId: row.roleId },
-    create: {
-      userId: user.id,
-      organizationId: row.organizationId,
-      roleId: row.roleId,
-      status: "ACTIVE",
-    },
+    const key = { userId_organizationId: { userId: user.id, organizationId: row.organizationId } };
+    const existing = await tx.membership.findUnique({ where: key, select: { status: true } });
+    // F-030: an invitation sent before a suspension does not undo it. The
+    // suspension is the later decision, and an administrator lifts it; accepting
+    // an old link must neither reactivate the member nor change their role.
+    if (existing?.status === "SUSPENDED") {
+      throw new GoneError({ messageKey: "organization.invitation_membership_suspended" });
+    }
+    await tx.membership.upsert({
+      where: key,
+      update: { status: "ACTIVE", roleId: row.roleId },
+      create: {
+        userId: user.id,
+        organizationId: row.organizationId,
+        roleId: row.roleId,
+        status: "ACTIVE",
+      },
+    });
   });
   await invalidateUser(user.id);
 

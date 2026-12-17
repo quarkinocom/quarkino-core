@@ -486,6 +486,10 @@ export async function changeUserRoleForAdmin(
     if (!body.password) {
       throw new BadRequestError({ messageKey: "user.password_required_promote" });
     }
+    // F-025: a promotion gives back every grant the account kept (see above),
+    // and with it a password the actor chose. So it outranks as a demotion
+    // does: an operator may not revive an account that holds more than they do.
+    await assertOutranksEveryRoleOf(id, actorId);
     // The same policy an admin's own change goes through. A password set FOR
     // somebody is not a lesser password.
     await promoteUserToAdmin(id, await acceptPassword(body.password, id));

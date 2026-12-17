@@ -437,9 +437,10 @@ export async function deleteRoleForAdmin(
 
   const affected = await prisma.roleAssignment.findMany({
     where: { roleId: id },
-    select: { userId: true },
+    select: { userId: true, expiresAt: true },
   });
 
+  let moveTo: string | null = null;
   if (holders > 0 && reassignTo) {
     const target = await prisma.role.findUnique({
       where: { id: reassignTo },
@@ -448,7 +449,12 @@ export async function deleteRoleForAdmin(
       // authorisation could be decided from, which is exactly how the
       // reassignment became an escalation: the role being DELETED was checked
       // against the actor's rank and the role people were moved ONTO was not.
-      select: { id: true, key: true, level: true },
+      select: {
+        id: true,
+        key: true,
+        level: true,
+        capabilities: { select: { capability: true } },
+      },
     });
     if (!target) throw new NotFoundError({ messageKey: "role.reassignment_target_not_found" });
     if (target.id === id) {
@@ -462,22 +468,12 @@ export async function deleteRoleForAdmin(
     // since T33.1d; reaching the same write through a deletion's query string
     // reached it without one.
     assertOutranks(actor, target.level, target.key);
-    await prisma.roleAssignment.createMany({
-      data: affected.map((a) => ({ userId: a.userId, roleId: target.id })),
-      skipDuplicates: true,
-    });
-    // Reassignment moves the people, so it has to move the entry restrictions
-    // too (M33 T33.3b) — otherwise the very operators who were just reassigned
-    // lose the entries the old role could see, which is the opposite of what
-    // reassigning meant. `DISTINCT` handles a row that already listed both.
-    await prisma.$executeRaw`
-      UPDATE entries
-         SET visible_to_role_ids = (
-           SELECT array_agg(DISTINCT role_id)
-             FROM unnest(array_replace(visible_to_role_ids, ${id}, ${target.id})) AS role_id
-         )
-       WHERE ${id} = ANY(visible_to_role_ids)
-    `;
+    // F-026: and the actor must hold what the target role carries.
+    assertMayGrant(
+      actor,
+      target.capabilities.map((c) => c.capability),
+    );
+    moveTo = target.id;
   }
 
   // Bust BEFORE the row goes: afterwards no assignment remains to say whose
@@ -492,6 +488,31 @@ export async function deleteRoleForAdmin(
     // standing and both committed.
     await lockAdministratorFloor(tx);
     const holdersBefore = await countFloorHolders(tx);
+    if (moveTo) {
+      // F-033: the move is in the floor's transaction, so it and the deletion
+      // stand or fall together and the floor is counted after both. A grant
+      // keeps its end date: a contractor's week-long grant must not come out of
+      // a reassignment permanent, and a lapsed one is not moved at all, because
+      // it was not access anybody had.
+      const now = new Date();
+      const live = affected.filter((g) => g.expiresAt === null || g.expiresAt > now);
+      await tx.roleAssignment.createMany({
+        data: live.map((a) => ({ userId: a.userId, roleId: moveTo, expiresAt: a.expiresAt })),
+        skipDuplicates: true,
+      });
+      // Reassignment moves the people, so it has to move the entry restrictions
+      // too (M33 T33.3b) — otherwise the very operators who were just reassigned
+      // lose the entries the old role could see, which is the opposite of what
+      // reassigning meant. `DISTINCT` handles a row that already listed both.
+      await tx.$executeRaw`
+        UPDATE entries
+           SET visible_to_role_ids = (
+             SELECT array_agg(DISTINCT role_id)
+               FROM unnest(array_replace(visible_to_role_ids, ${id}, ${moveTo})) AS role_id
+           )
+         WHERE ${id} = ANY(visible_to_role_ids)
+      `;
+    }
     await tx.role.delete({ where: { id } });
     await assertFloorSurvives(tx, holdersBefore);
   });
@@ -532,15 +553,24 @@ export async function setUserRoles(userId: string, roleIds: readonly string[], a
       lastName: true,
       email: true,
       deletedAt: true,
-      roleAssignments: { select: { role: { select: { key: true, level: true } } } },
+      roleAssignments: {
+        select: { roleId: true, role: { select: { key: true, level: true } } },
+      },
     },
   });
-  if (!user) throw new NotFoundError({ messageKey: "user.not_found" });
+  // F-027: an erased account is given no roles, and is told of as one that never was.
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
 
   const wanted = [...new Set(roleIds)];
   const found = await prisma.role.findMany({
     where: { id: { in: wanted } },
-    select: { id: true, key: true, name: true, level: true },
+    select: {
+      id: true,
+      key: true,
+      name: true,
+      level: true,
+      capabilities: { select: { capability: true } },
+    },
   });
   if (found.length !== wanted.length) {
     const missing = wanted.filter((id) => !found.some((r) => r.id === id)).join(", ");
@@ -556,6 +586,18 @@ export async function setUserRoles(userId: string, roleIds: readonly string[], a
   // able to remove a super-admin's role and then be the most powerful account
   // left standing.
   for (const role of found) assertOutranks(actor, role.level, role.key);
+  // F-026: rank is not reach. A role ranked below the actor may still carry a
+  // capability the actor lacks, and handing it out is granting it. Only the
+  // roles newly given are asked: keeping a grant somebody already has gives
+  // nothing.
+  const alreadyHeld = new Set(user.roleAssignments.map((a) => a.roleId));
+  for (const role of found) {
+    if (alreadyHeld.has(role.id)) continue;
+    assertMayGrant(
+      actor,
+      role.capabilities.map((c) => c.capability),
+    );
+  }
   const removed = user.roleAssignments
     .map((a) => a.role)
     .filter((role) => !wanted.some((id) => found.some((f) => f.id === id && f.key === role.key)));
@@ -695,6 +737,7 @@ export async function getUserRoles(userId: string) {
     where: { id: userId },
     select: { id: true, firstName: true, lastName: true, email: true, deletedAt: true },
   });
-  if (!user) throw new NotFoundError({ messageKey: "user.not_found" });
+  // F-027: an erased account has no roles to read; it answers as one that never was.
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
   return { ...(await readUserRoles(userId)), user: actorFromUser(user) };
 }

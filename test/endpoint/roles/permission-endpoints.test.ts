@@ -285,7 +285,9 @@ describe("PUT /admin/users/{id}/roles — replacing what they hold", () => {
     // AC 5's third clause. The roles array is the easy half; `capabilities` is
     // the resolved answer, and a replace that wrote the rows and returned a
     // pre-write resolution would satisfy any assertion about `roles` alone.
-    const a = await actor();
+    // The actor holds `media:manage`: handing out a role grants what it
+    // carries (F-026).
+    const a = await asAdmin(app, ["users:manage", "media:manage"]);
     const before = await roleWith(["orders:manage"]);
     const after = await roleWith(["media:manage"]);
     const subject = await subjectHolding(before);

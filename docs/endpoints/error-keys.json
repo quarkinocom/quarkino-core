@@ -5515,6 +5515,12 @@
       "codes": ["GONE"]
     },
     {
+      "key": "organization.invitation_membership_suspended",
+      "unit": "kernel",
+      "statuses": [410],
+      "codes": ["GONE"]
+    },
+    {
       "key": "organization.invitation_not_found",
       "unit": "kernel",
       "statuses": [404],

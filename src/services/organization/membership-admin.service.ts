@@ -1,5 +1,5 @@
 import { contactAddressOf } from "../notifications/contact-address.js";
-import { isExpired } from "../authz/grant-expiry.js";
+import { isExpired, liveGrantFilter } from "../authz/grant-expiry.js";
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../authz/scope.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
@@ -11,7 +11,12 @@ import { effectiveStatus } from "./membership.service.js";
 import { membershipListContract } from "../../models/admin/organization.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { actorFromUser, type ActorRef } from "../actor/actor.js";
-import { assertOutranks, resolveActorAuthorityIn } from "../authz/guards.js";
+import {
+  assertOutranks,
+  assertOutranksEveryRoleOf,
+  resolveActorAuthorityIn,
+} from "../authz/guards.js";
+import { ROOT_ORGANIZATION_ID } from "./constants.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 /**
@@ -149,6 +154,9 @@ export async function countOrganizationAdmins(
     where: {
       ...whereForOrg("own_org", organizationId),
       status: "ACTIVE",
+      // F-029: a membership past its end date administers nothing, whatever
+      // its status column says.
+      AND: [liveGrantFilter()],
       ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
       user: { role: "ADMIN", status: "ACTIVE", deletedAt: null },
       role: { capabilities: { some: { capability: ORGANIZATION_ADMIN_CAPABILITY } } },
@@ -183,10 +191,33 @@ async function administersOrganization(organizationId: string, userId: string): 
         ...whereForOrg("own_org", organizationId),
         userId,
         status: "ACTIVE",
+        AND: [liveGrantFilter()],
         role: { capabilities: { some: { capability: ORGANIZATION_ADMIN_CAPABILITY } } },
       },
     })) > 0
   );
+}
+
+/**
+ * F-028: suspending, dating or removing a member is acting on them, and asks
+ * the rank `changeMemberRole` asks: the actor outranks the role the member
+ * holds here, and in the root organisation every role they hold, because
+ * there the membership is the person's way into the instance. Without it,
+ * `memberships:manage` could suspend the developer out of root. A member
+ * acting on their own membership is asked nothing more than the last-admin
+ * rule.
+ */
+async function assertMayActOnMember(
+  organizationId: string,
+  member: { userId: string; role: { key: string; level: number } | null },
+  actorId: string,
+): Promise<void> {
+  if (member.userId === actorId) return;
+  const actor = await resolveActorAuthorityIn(actorId, organizationId);
+  if (member.role) assertOutranks(actor, member.role.level, member.role.key);
+  if (organizationId === ROOT_ORGANIZATION_ID) {
+    await assertOutranksEveryRoleOf(member.userId, actorId);
+  }
 }
 
 /**
@@ -277,8 +308,10 @@ export async function setMemberStatus(
   organizationId: string,
   userId: string,
   status: MembershipStatus,
+  actorId: string,
 ): Promise<{ member: MemberView }> {
   const existing = await memberOrThrow(organizationId, userId);
+  await assertMayActOnMember(organizationId, { userId, role: existing.role }, actorId);
   if (status !== "ACTIVE" && (await administersOrganization(organizationId, userId))) {
     await assertOrganizationKeepsAnAdmin(organizationId, userId);
   }
@@ -315,8 +348,10 @@ export async function setMemberStatus(
 export async function removeMember(
   organizationId: string,
   userId: string,
+  actorId: string,
 ): Promise<{ removed: true }> {
   const existing = await memberOrThrow(organizationId, userId);
+  await assertMayActOnMember(organizationId, { userId, role: existing.role }, actorId);
   const organization = await prisma.organization.findUniqueOrThrow({
     where: { id: organizationId },
     select: { name: true, isRoot: true },
@@ -368,8 +403,10 @@ export async function setMemberExpiry(
   organizationId: string,
   userId: string,
   expiresAt: Date | null,
+  actorId: string,
 ): Promise<{ member: MemberView }> {
-  await memberOrThrow(organizationId, userId);
+  const existing = await memberOrThrow(organizationId, userId);
+  await assertMayActOnMember(organizationId, { userId, role: existing.role }, actorId);
   if (expiresAt !== null && (await administersOrganization(organizationId, userId))) {
     await assertOrganizationKeepsAnAdmin(organizationId, userId);
   }

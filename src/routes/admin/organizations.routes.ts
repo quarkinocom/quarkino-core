@@ -224,7 +224,9 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
         operationId: "updateOrganization",
         description:
           "The root organization is editable, except for its `key` and `status`: the key is an " +
-          "address the code uses, and suspending root would suspend every account at once.",
+          "address the code uses, and suspending root would suspend every account at once. " +
+          "Only a platform administrator changes any organization's `key` or `status` (403 " +
+          "otherwise); an organization's own administrator edits its name and details.",
         security: sec,
         params: organizationIdParamsSchema,
         body: updateOrganizationBodySchema,
@@ -233,6 +235,13 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
+      // F-032: the key is the address every client of the tenant sends, and the
+      // status suspends every member at once. Those are the platform's to
+      // change, not the tenant's own administrator's; the name and the contact
+      // details stay theirs.
+      if (request.body.key !== undefined || request.body.status !== undefined) {
+        assertPlatformAdmin(request.adminUser!, "organizations.edit");
+      }
       return reply.code(200).send(await updateOrganization(request.params.id, request.body));
     },
   );
@@ -301,7 +310,7 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
       const { id, userId } = request.params;
       if (request.body.status !== undefined) {
-        await setMemberStatus(id, userId, request.body.status);
+        await setMemberStatus(id, userId, request.body.status, request.user.userId);
       }
       // `expiresAt` may legitimately be null — removing the end date — so
       // presence decides, exactly as it does for `roleId`.
@@ -310,6 +319,7 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
           id,
           userId,
           request.body.expiresAt === null ? null : new Date(request.body.expiresAt),
+          request.user.userId,
         );
         await recordAudit(
           {
@@ -351,7 +361,9 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
-      return reply.code(200).send(await removeMember(request.params.id, request.params.userId));
+      return reply
+        .code(200)
+        .send(await removeMember(request.params.id, request.params.userId, request.user.userId));
     },
   );
 
