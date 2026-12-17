@@ -137,6 +137,33 @@ describe("PUT /admin/users/{id}/roles — 🔴 F-026: handing out a role hands o
   });
 });
 
+describe("PATCH /admin/users/{id}/roles/{roleId} — 🔴 F-026: a later end date hands out more of the role", () => {
+  it("extending a grant carrying a capability the actor lacks is refused; bringing it nearer is not", async () => {
+    const actor = await operator();
+    const target = await asBareAdmin(app);
+    const carrying = await role(actor.level - 10, ["instance:manage"]);
+    const friday = new Date(Date.now() + 3 * 86_400_000);
+    await grant(target.id, carrying, friday);
+
+    for (const expiresAt of ["2099-01-01T00:00:00.000Z", null]) {
+      const res = await app.inject({
+        method: "PATCH",
+        url: `/admin/users/${target.id}/roles/${carrying}`,
+        headers: { cookie: actor.cookie },
+        payload: { expiresAt },
+      });
+      expect(res.statusCode, String(expiresAt)).toBe(403);
+    }
+    const nearer = await app.inject({
+      method: "PATCH",
+      url: `/admin/users/${target.id}/roles/${carrying}`,
+      headers: { cookie: actor.cookie },
+      payload: { expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
+    });
+    expect(nearer.statusCode).toBe(200);
+  });
+});
+
 describe("GET /admin/users/{id}/roles — 🔴 F-027: an erased account has no roles to read or replace", () => {
   it("answers 404 for both", async () => {
     const actor = await operator();

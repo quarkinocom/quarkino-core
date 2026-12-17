@@ -1020,6 +1020,29 @@ describe("🔴 #5: ranks on members, live administrators, old invitations, keys 
     expect(row).toMatchObject({ status: "ACTIVE", expiresAt: null });
   });
 
+  it("F-028: a time-boxed member cannot push out their own end date", async () => {
+    const acme = await organization("acme");
+    const actor = await orgAdmin(acme.id);
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    await prisma.membership.updateMany({
+      where: { userId: actor.id, organizationId: acme.id },
+      data: { expiresAt: tomorrow },
+    });
+
+    const res = await call({
+      method: "PATCH",
+      url: member(acme.id, actor.id),
+      cookie: actor.cookie,
+      org: "acme",
+      body: { expiresAt: "2099-01-01T00:00:00.000Z" },
+    });
+    expect(res.statusCode).toBe(403);
+    const row = await prisma.membership.findFirstOrThrow({
+      where: { userId: actor.id, organizationId: acme.id },
+    });
+    expect(row.expiresAt).toEqual(tomorrow);
+  });
+
   it("F-028: in root, a member's instance roles count, so the developer is not suspended out of it", async () => {
     const actor = await admin(PLATFORM); // level OPERATOR_LEVEL, acting in root
     const developer = await admin([]);

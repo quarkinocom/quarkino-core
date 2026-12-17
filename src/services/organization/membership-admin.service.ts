@@ -204,15 +204,19 @@ async function administersOrganization(organizationId: string, userId: string): 
  * holds here, and in the root organisation every role they hold, because
  * there the membership is the person's way into the instance. Without it,
  * `memberships:manage` could suspend the developer out of root. A member
- * acting on their own membership is asked nothing more than the last-admin
- * rule.
+ * acting on their own status or membership (leaving) is asked nothing more
+ * than the last-admin rule. Their own END DATE is not theirs to move: a
+ * time-boxed member who could push it out would keep the access the date was
+ * there to end, so `selfMay: false` asks them the rank like anybody else, and
+ * nobody outranks themselves.
  */
 async function assertMayActOnMember(
   organizationId: string,
   member: { userId: string; role: { key: string; level: number } | null },
   actorId: string,
+  selfMay = true,
 ): Promise<void> {
-  if (member.userId === actorId) return;
+  if (selfMay && member.userId === actorId) return;
   const actor = await resolveActorAuthorityIn(actorId, organizationId);
   if (member.role) assertOutranks(actor, member.role.level, member.role.key);
   if (organizationId === ROOT_ORGANIZATION_ID) {
@@ -406,7 +410,7 @@ export async function setMemberExpiry(
   actorId: string,
 ): Promise<{ member: MemberView }> {
   const existing = await memberOrThrow(organizationId, userId);
-  await assertMayActOnMember(organizationId, { userId, role: existing.role }, actorId);
+  await assertMayActOnMember(organizationId, { userId, role: existing.role }, actorId, false);
   if (expiresAt !== null && (await administersOrganization(organizationId, userId))) {
     await assertOrganizationKeepsAnAdmin(organizationId, userId);
   }

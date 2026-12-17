@@ -672,12 +672,29 @@ export async function setRoleAssignmentExpiry(
 ) {
   const assignment = await prisma.roleAssignment.findUnique({
     where: { userId_roleId: { userId, roleId } },
-    select: { expiresAt: true, role: { select: { key: true, level: true } } },
+    select: {
+      expiresAt: true,
+      role: {
+        select: { key: true, level: true, capabilities: { select: { capability: true } } },
+      },
+    },
   });
   if (!assignment) throw new NotFoundError({ messageKey: "role.assignment_not_found" });
 
   const actor = await resolveActorAuthority(actorId);
   assertOutranks(actor, assignment.role.level, assignment.role.key);
+  // Moving the end date later, or off, hands out more time of what the role
+  // carries, which is handing it out (F-026): the actor needs it, as
+  // `setUserRoles` asks. Bringing the date nearer gives nothing and asks
+  // nothing more.
+  const extends_ =
+    assignment.expiresAt !== null && (expiresAt === null || expiresAt > assignment.expiresAt);
+  if (extends_) {
+    assertMayGrant(
+      actor,
+      bareCapabilities(assignment.role.capabilities.map((row) => row.capability)),
+    );
+  }
 
   await administratorFloorTransaction(async (tx) => {
     // #1078. The lock first, then the before-count INSIDE the transaction it
