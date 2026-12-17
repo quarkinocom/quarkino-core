@@ -32,6 +32,8 @@ export interface CreateUgcPostInput {
   authorCountry?: string | null;
   attachmentAssetId?: string | null;
   isPrivate?: boolean;
+  /** The author's own choice (F-074); set with `isPrivate` when the author makes it. */
+  authorPrivate?: boolean;
   isOfficial?: boolean;
   status?: UgcStatus;
   ip?: string | null;
@@ -75,6 +77,7 @@ export function createUgcPost(input: CreateUgcPostInput) {
       authorCountry: input.authorCountry ?? null,
       attachmentAssetId: input.attachmentAssetId ?? null,
       ...(input.isPrivate !== undefined ? { isPrivate: input.isPrivate } : {}),
+      ...(input.authorPrivate !== undefined ? { authorPrivate: input.authorPrivate } : {}),
       ...(input.isOfficial !== undefined ? { isOfficial: input.isOfficial } : {}),
       ...(input.status ? { status: input.status } : {}),
       ip: input.ip ?? null,

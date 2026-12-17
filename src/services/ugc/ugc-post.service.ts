@@ -379,6 +379,8 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
     authorCountry: columns.authorCountry ?? null,
     attachmentAssetId,
     isPrivate,
+    // The author decided it, so no moderator may lift it (F-074).
+    authorPrivate: isPrivate,
     status,
     ip: actor.ip ?? null,
     userAgent: actor.userAgent ?? null,
