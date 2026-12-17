@@ -12,6 +12,8 @@ import {
   saveArticle,
 } from "../../repositories/case/saved-article.repository.js";
 import { BadRequestError } from "../../utils/app-error.js";
+import { listPublishedEntries } from "../content/content-read.service.js";
+import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { publishNotificationsRead } from "../notifications/inbox-kind.js";
 import { computeProfileCompletion } from "../user/profile-fields/completion.js";
 
@@ -122,30 +124,62 @@ export async function getProfileCompletion(userId: string): Promise<{ percent: n
 
 // --- Dashboard composite ----------------------------------------------------
 
-async function publishedEntriesOfType(typeKey: string, take: number) {
+/** Where the home page's announcements are read for, and in which language. */
+export interface DashboardReadContext {
+  /** The reader's language (`resolveRequestLocale`): only entries written in it are shown. */
+  locale: string;
+  /** For the media urls the public view builds. */
+  baseUrl?: string;
+  webUrl?: string;
+}
+
+/**
+ * The announcements or questions of the home page, through THE public list read
+ * (F-053).
+ *
+ * It read the rows directly, filtering type and status only, so an entry
+ * restricted to a role or a membership, another organisation's entry and every
+ * language at once reached the page, each with its whole `data`. The public
+ * read is the one answer to "may this reader see this entry, and which of its
+ * fields": the role restriction, the entitlement, and the public field view.
+ *
+ * The organisation is the instance's own (root). `/me` consults no storefront
+ * (the account is a person's across every shop), so an organisation's own
+ * announcement — written for its storefront — is not the account's to read here.
+ */
+async function publishedEntriesOfType(
+  userId: string,
+  typeKey: string,
+  take: number,
+  ctx: DashboardReadContext,
+) {
+  // A type this instance does not have is an empty section, as before.
   const type = await prisma.contentType.findUnique({
     where: { key: typeKey },
     select: { id: true },
   });
   if (!type) return [];
-  const rows = await prisma.entry.findMany({
-    where: { contentTypeId: type.id, status: "PUBLISHED", deletedAt: null },
-    orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
-    take,
-    select: { title: true, slug: true, data: true },
-  });
-  return rows.map((r) => ({ title: r.title, slug: r.slug, data: r.data }));
+  const { entries } = await listPublishedEntries(
+    typeKey,
+    { pageSize: take, onlyLocale: ctx.locale, viewerId: userId },
+    ctx.baseUrl ?? "",
+    ctx.webUrl ?? "",
+    userId,
+    ROOT_ORGANIZATION_ID,
+  );
+  // `data` keeps its name on the wire; it is now the PUBLIC view of the fields.
+  return entries.map((e) => ({ title: e.title, slug: e.slug, data: e.fields }));
 }
 
 /** One-call dashboard bootstrap (M22 T22.5) — everything the `/dashboard` page needs. */
-export async function getMeDashboard(userId: string) {
+export async function getMeDashboard(userId: string, ctx: DashboardReadContext) {
   const [cases, feed, savedCount, completion, announcements, faq] = await Promise.all([
     listCasesForUser(userId),
     getNotificationFeed(userId, { pageSize: 5 }),
     countSavedArticles(userId),
     getProfileCompletion(userId),
-    publishedEntriesOfType(ANNOUNCEMENT_TYPE, 5),
-    publishedEntriesOfType(FAQ_TYPE, 6),
+    publishedEntriesOfType(userId, ANNOUNCEMENT_TYPE, 5, ctx),
+    publishedEntriesOfType(userId, FAQ_TYPE, 6, ctx),
   ]);
   const latest = cases[0];
   return {

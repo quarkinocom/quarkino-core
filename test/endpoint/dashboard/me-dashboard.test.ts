@@ -34,6 +34,10 @@ const { asUser } = await import("../../helpers/actors.js");
 const { expectPersisted, expectGone, expectRowCount } = await import("../../helpers/round-trip.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
+const { createContentType, attachField } =
+  await import("../../../src/repositories/content/content-type.repository.js");
+const { createContentField } =
+  await import("../../../src/repositories/content/content-field.repository.js");
 
 let app: FastifyInstance;
 
@@ -590,6 +594,71 @@ describe("GET /me/dashboard — one call for the whole page", () => {
       }),
       401,
     );
+  });
+
+  it("S7 200 🔒 — announcements come through the public read (F-053)", async () => {
+    // It read rows by type and status only: a members-only entry, another
+    // organisation's, every language at once, each with its whole `data`.
+    const user = await asUser(app);
+    const type = await createContentType({
+      key: "dashboard_announcement",
+      name: "Announcement",
+      kind: "COLLECTION",
+    });
+    for (const [index, key] of ["body", "internal"].entries()) {
+      const field = await createContentField({
+        key,
+        label: key,
+        type: "TEXT",
+        // A members-only field: the public view withholds it from a non-member.
+        ...(key === "internal" ? { config: { requiresEntitlement: "content.read" } } : {}),
+      });
+      await attachField(type.id, {
+        fieldId: field.id,
+        sortOrder: index,
+        required: false,
+        labelOverride: null,
+        group: null,
+      });
+    }
+    const other = await prisma.organization.create({
+      data: { key: `branch-${unique()}`, name: "Branch" },
+    });
+    const announce = (title: string, over: Record<string, unknown> = {}) =>
+      prisma.entry.create({
+        data: {
+          contentTypeId: type.id,
+          title,
+          slug: `a-${unique()}`,
+          status: "PUBLISHED",
+          publishedAt: new Date(),
+          locale: "en",
+          data: { body: "Open to all", internal: "MEMBERS-FIELD" },
+          ...over,
+        },
+      });
+    await announce("PUBLIC-NOTICE");
+    await announce("MEMBERS-NOTICE", {
+      data: { body: "x", requires_entitlement: "content.read" },
+    });
+    await announce("STAFF-NOTICE", { visibleToRoleIds: ["role_that_nobody_holds"] });
+    await announce("BRANCH-NOTICE", { organizationId: other.id });
+    await announce("PERSIAN-NOTICE", { locale: "fa" });
+
+    const res = await get("/me/dashboard", user.cookie);
+    expect(res.statusCode).toBe(200);
+    const announcements = res.json().announcements as { title: string; data: unknown }[];
+    expect(announcements.map((a) => a.title)).toEqual(["PUBLIC-NOTICE"]);
+    expect(announcements[0]!.data).toEqual({ body: "Open to all" });
+    for (const secret of [
+      "MEMBERS-NOTICE",
+      "STAFF-NOTICE",
+      "BRANCH-NOTICE",
+      "PERSIAN-NOTICE",
+      "MEMBERS-FIELD",
+    ]) {
+      expect(res.body, `${secret} reached the home page`).not.toContain(secret);
+    }
   });
 
   it("S6 200 — the dashboard is never cached", async () => {

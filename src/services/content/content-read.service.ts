@@ -887,6 +887,13 @@ export async function listPublishedEntries(
     viewerId?: string | null;
     /** Whether the caller is the panel, which may use non-public filters (T44.6d). */
     admin?: boolean;
+    /**
+     * Only the rows written in this language (F-053). Not a wire parameter:
+     * `locale` above scopes the search and nothing else, and the public list
+     * keeps that meaning. An internal reader that shows one language — the
+     * account's home page — narrows here, in the query, so `total` agrees.
+     */
+    onlyLocale?: string;
   } = {},
   baseUrl = "",
   webUrl = "",
@@ -921,7 +928,8 @@ export async function listPublishedEntries(
   // No score is ABSENT from the ranking, never a zero at the bottom (AC6). In
   // the `where`, so `total` counts the same rows the page shows.
   const ranked = trending ? { ...contractWhere, trendingScore: { not: null } } : contractWhere;
-  const where = storefront ? { ...ranked, organizationId: storefront } : ranked;
+  const inLocale = opts.onlyLocale ? { ...ranked, locale: { in: [opts.onlyLocale] } } : ranked;
+  const where = storefront ? { ...inLocale, organizationId: storefront } : inLocale;
   const getType = typeLoader(type);
 
   // Through the registry (M44 T44.6b), which is what refuses a filter this
@@ -1039,7 +1047,10 @@ export async function listPublishedEntries(
       // apply. Both, always: a sort that stopped applying the moment somebody
       // added a term filter is the defect the entitlement pair next door exists
       // to make impossible, one axis over.
-      contractWhere: where,
+      // Without the storefront, which this branch applies as its own clause:
+      // the contract's clauses know only the `in`/`notIn`/`not` shapes, and a
+      // bare organisation id among them would throw.
+      contractWhere: inLocale,
       ...(opts.sort ? { orderBy } : {}),
       skip,
       take: pageSize,

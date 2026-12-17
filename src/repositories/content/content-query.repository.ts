@@ -37,6 +37,8 @@ import { pinnedOrderSql } from "../../services/content/entry-pin.service.js";
  */
 const PUBLIC_ENTRY_COLUMNS: Readonly<Record<string, string>> = {
   id: "id",
+  // An internal reader's one-language narrowing (F-053); never a caller's sort.
+  locale: "locale",
   sortOrder: "sort_order",
   createdAt: "created_at",
   publishedAt: "published_at",
