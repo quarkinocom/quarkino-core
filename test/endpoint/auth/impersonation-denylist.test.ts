@@ -178,6 +178,15 @@ const UNDER_PREFIX: readonly DeniedAction[] = [
     url: "/me/security/sessions/revoke-others",
   },
   { name: "revoke a trusted device", method: "DELETE", url: "/me/security/trusted-devices/td_1" },
+  // F-010: the identity the account signs in and recovers with, beyond /me/security.
+  { name: "remove a sign-in identity", method: "DELETE", url: "/me/identities/google" },
+  {
+    name: "confirm a phone change",
+    method: "POST",
+    url: "/me/profile/phone/confirm",
+    payload: { code: "000000" },
+  },
+  { name: "cancel a phone change", method: "DELETE", url: "/me/profile/phone" },
 ];
 
 const DENIED: readonly DeniedAction[] = [...UNDER_PREFIX, ...NAMED];
@@ -227,6 +236,21 @@ describe("a support session cannot touch a credential (M34 T34.1c)", () => {
       expect(res.body).toContain("support session");
     });
   }
+
+  it("🔴 F-011: refuses a visit that sends its token as Bearer, as it refuses the cookie", async () => {
+    const { supportCookie } = await visit();
+    const token = /access_token=([^;]+)/.exec(supportCookie)![1]!;
+    for (const action of [UNDER_PREFIX[2]!, UNDER_PREFIX[UNDER_PREFIX.length - 3]!]) {
+      const res = await app.inject({
+        method: action.method,
+        url: action.url,
+        headers: { authorization: `Bearer ${token}` },
+        ...(action.payload ? { payload: action.payload } : {}),
+      });
+      expect(res.statusCode, `${action.method} ${action.url}`).toBe(403);
+      expect(res.body).toContain("support session");
+    }
+  });
 
   it("refuses BEFORE the body is validated — the refusal is not a hint", async () => {
     const { supportCookie } = await visit();

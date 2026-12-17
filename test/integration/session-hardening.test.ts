@@ -17,6 +17,11 @@ describe("session hardening (T4.12)", () => {
 
   beforeAll(async () => {
     app = await buildApp();
+    // A probe that reports what the optional guard decided, and nothing else.
+    app.get("/__probe/optional", { onRequest: app.authenticateOptional }, async (request) => ({
+      userId: request.authUserId ?? null,
+      impersonatorId: request.impersonatorId ?? null,
+    }));
     await app.ready();
   });
   afterAll(async () => {
@@ -103,5 +108,55 @@ describe("session hardening (T4.12)", () => {
     expect(res.statusCode).toBe(201);
     const submission = (await prisma.formSubmission.findMany())[0];
     expect(submission?.userId).toBeNull();
+  });
+
+  describe("🔴 F-015: the optional guard asks what the required one asks", () => {
+    const probe = (cookie: string) =>
+      app.inject({ method: "GET", url: "/__probe/optional", headers: { cookie } });
+
+    it("a token of an ENDED session is a guest, not the person", async () => {
+      const user = await prisma.user.create({ data: { email: "ended@x.com" } });
+      const session = await prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: "hash-of-an-ended-session",
+          expiresAt: new Date(Date.now() + 86_400_000),
+          revokedAt: new Date(),
+        },
+      });
+      const cookie = `access_token=${app.jwt.sign({ userId: user.id, sid: session.id })}`;
+
+      const res = await probe(cookie);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ userId: null, impersonatorId: null });
+    });
+
+    it("a token of a LIVE session is the person", async () => {
+      const user = await prisma.user.create({ data: { email: "live@x.com" } });
+      const session = await prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: "hash-of-a-live-session",
+          expiresAt: new Date(Date.now() + 86_400_000),
+        },
+      });
+      const cookie = `access_token=${app.jwt.sign({ userId: user.id, sid: session.id })}`;
+      expect((await probe(cookie)).json()).toEqual({ userId: user.id, impersonatorId: null });
+    });
+
+    it("a support visit that has ended is refused, not quietly made a guest", async () => {
+      const customer = await prisma.user.create({ data: { email: "visited@x.com" } });
+      // An operator who no longer holds the right the visit depends on: the
+      // visit is over, the token still verifies.
+      const operator = await prisma.user.create({ data: { email: "op@x.com", role: "ADMIN" } });
+      const cookie = `access_token=${app.jwt.sign({
+        userId: customer.id,
+        impersonatorId: operator.id,
+      })}`;
+
+      const res = await probe(cookie);
+      expect(res.statusCode).toBe(401);
+      expect(res.json().error.code).not.toBe(undefined);
+    });
   });
 });

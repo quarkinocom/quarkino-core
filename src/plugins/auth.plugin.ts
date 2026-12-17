@@ -740,47 +740,58 @@ export default fp(async function authPlugin(fastify: FastifyInstance, options: A
       // Before the `try`: two credentials on one request is the client's
       // mistake on any route, and a guest route is not where it is forgiven.
       assertOneTransport(request);
+      // Only the token's verification is forgiven (F-015). The checks after it
+      // used to sit inside the same `try`, so the refusal of an ended support
+      // visit was caught and turned into a guest, after the request had already
+      // been marked as that visit.
       try {
         await request.jwtVerify();
-        // A 2FA challenge token doesn't identify a session — treat as a guest.
-        if (request.user.purpose) {
-          request.authUserId = undefined;
-          return;
-        }
-        // Only link the request to a live, active account. A deactivated or
-        // deleted user is downgraded to a guest rather than acting as
-        // themselves (e.g. a form submission stays unlinked).
-        const user = await findUserById(request.user.userId);
-        const active = user && !user.deletedAt && user.status === "ACTIVE";
-        request.authUserId = active ? request.user.userId : undefined;
-        if (active) {
-          request.userLocale = user.locale;
-          request.impersonatorId = request.user.impersonatorId;
-          request.impersonationReadOnly = request.user.readOnly === true;
-          setRequestImpersonator(request.impersonatorId);
-          setRequestImpersonationVisit(request.user.visitId);
-          if (request.user.visitId) {
-            beginVisitReads({
-              visitId: request.user.visitId,
-              subjectUserId: request.user.userId,
-              route: request.routeOptions?.url ?? request.url,
-              total: 0,
-              models: new Set(),
-              personal: [],
-            });
-          }
-          setRequestActor({
-            id: request.user.userId,
-            kind: request.impersonatorId ? "IMPERSONATED" : "CUSTOMER",
-          });
-          // A stopped impersonation is not a guest — it is a refusal. Downgrading
-          // it would let an ended session keep acting, quietly, on every route
-          // that tolerates anonymity.
-          await assertImpersonationStillLive(request);
-        }
       } catch {
         request.authUserId = undefined;
+        return;
       }
+      // A 2FA challenge token doesn't identify a session — treat as a guest.
+      if (request.user.purpose) {
+        request.authUserId = undefined;
+        return;
+      }
+      // Only link the request to a live, active account in a live session. A
+      // deactivated or deleted user, or a session that was ended (F-015: the
+      // required guard asks `sessionIsLive`, this one did not), is a guest
+      // rather than acting as themselves (e.g. a form submission stays unlinked).
+      const user = await findUserById(request.user.userId);
+      const active = user && !user.deletedAt && user.status === "ACTIVE";
+      const live = active && (!request.user.sid || (await sessionIsLive(request.user.sid)));
+      if (!live) {
+        request.authUserId = undefined;
+        return;
+      }
+      // A stopped impersonation is not a guest — it is a refusal. Downgrading
+      // it would let an ended session keep acting, quietly, on every route
+      // that tolerates anonymity. Asked BEFORE the request is marked as the
+      // person, and outside any catch.
+      await assertImpersonationStillLive(request);
+
+      request.authUserId = request.user.userId;
+      request.userLocale = user.locale;
+      request.impersonatorId = request.user.impersonatorId;
+      request.impersonationReadOnly = request.user.readOnly === true;
+      setRequestImpersonator(request.impersonatorId);
+      setRequestImpersonationVisit(request.user.visitId);
+      if (request.user.visitId) {
+        beginVisitReads({
+          visitId: request.user.visitId,
+          subjectUserId: request.user.userId,
+          route: request.routeOptions?.url ?? request.url,
+          total: 0,
+          models: new Set(),
+          personal: [],
+        });
+      }
+      setRequestActor({
+        id: request.user.userId,
+        kind: request.impersonatorId ? "IMPERSONATED" : "CUSTOMER",
+      });
     },
   );
 });
