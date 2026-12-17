@@ -309,7 +309,7 @@ describe("POST /admin/upload-policies/{id}/regenerate — rebuilding what the po
     const ids = (
       mediaRegenerationQueue.add as unknown as { mock: { calls: unknown[][] } }
     ).mock.calls.map((call) => (call[2] as { jobId?: string } | undefined)?.jobId);
-    expect(ids).toEqual([`regenerate:${row.id}`, `regenerate:${row.id}`]);
+    expect(ids).toEqual([`regenerate-${row.id}`, `regenerate-${row.id}`]);
   });
 
   it("S3 404 — an id that is not a policy, and nothing is queued", async () => {
