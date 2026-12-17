@@ -273,7 +273,11 @@ describe("recording who received the goods (#280)", () => {
     const { user, order } = await deliveredOrder();
     await recordOrderHandover(order.id, { handedOverTo: "Marco Bianchi" }, ACTOR, rootReach());
 
-    const sections = await buildRecordSections({ id: user.id, email: user.email });
+    const sections = await buildRecordSections({
+      id: user.id,
+      email: user.email,
+      emailVerifiedAt: user.emailVerifiedAt,
+    });
     const exported = JSON.stringify(sections.orders);
 
     expect(exported).not.toContain("Marco Bianchi");
