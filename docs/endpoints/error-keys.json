@@ -2407,6 +2407,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "content.sale_rules_have_their_own_endpoint",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "content.sort_with_search",
       "unit": "content",
       "statuses": [400],
@@ -7427,6 +7433,12 @@
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "translation.rows_are_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "translation.value_too_long",
