@@ -752,6 +752,68 @@ describe("POST /admin/reservations/{id}/convert — moving a held piece onto a d
   });
 });
 
+describe("POST /admin/reservations/{id}/convert — a piece no longer published (F-084)", () => {
+  /** A draft to convert onto, and a hold on a piece that has since been unpublished. */
+  const setup = async () => {
+    const draftPiece = await makePiece(`REF-F084-D-${nextSlug}`);
+    const customer = await makeCustomer(`f084-${nextSlug}@example.test`);
+    const opened = await app.inject({
+      method: "POST",
+      url: "/admin/orders/drafts",
+      headers: H(),
+      payload: { userId: customer.id, lines: [{ productEntryId: draftPiece }] },
+    });
+    expect([opened.statusCode, opened.body]).toEqual([201, opened.body]);
+    const orderId = opened.json().order.id as string;
+    const { piece, hold } = await heldPiece(`REF-F084-H-${nextSlug}`);
+    await prisma.entry.update({ where: { id: piece }, data: { status: "DRAFT" } });
+    const version = String(
+      (await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).version,
+    );
+    return { orderId, piece, hold, version };
+  };
+
+  it("🔴 F-084 — refuses to move the hold of an unpublished piece onto a draft, and moves nothing", async () => {
+    const { orderId, piece, hold, version } = await setup();
+    const operator = await asAdminWithCapability(app, ["order_desk:manage"]);
+    const lines = await prisma.orderLine.count({ where: { orderId } });
+
+    const res = await post(
+      `/admin/reservations/${hold.id}/convert`,
+      { orderId },
+      { cookie: operator.cookie, "if-match": version },
+    );
+    expectError(res, 422, "VALIDATION_FAILED");
+    expect(res.json().error.details.fields).toHaveProperty("productEntryId");
+
+    const after = await prisma.reservation.findUniqueOrThrow({ where: { id: hold.id } });
+    expect(after.orderId, "the hold stayed where it was").toBeNull();
+    expect(after.status).toBe("ACTIVE");
+    expect(await prisma.orderLine.count({ where: { orderId } })).toBe(lines);
+    expect(await prisma.orderLine.count({ where: { productEntryId: piece } })).toBe(0);
+  });
+
+  it("F-084 — moves it for an operator holding order_desk.unpublished.create", async () => {
+    const { orderId, piece, hold, version } = await setup();
+    const operator = await asAdminWithCapability(app, [
+      "order_desk:manage",
+      "order_unpublished:manage",
+    ]);
+
+    const res = await post(
+      `/admin/reservations/${hold.id}/convert`,
+      { orderId },
+      { cookie: operator.cookie, "if-match": version },
+    );
+    expect([res.statusCode, res.body]).toEqual([200, res.body]);
+
+    const after = await prisma.reservation.findUniqueOrThrow({ where: { id: hold.id } });
+    expect(after.orderId).toBe(orderId);
+    expect(after.status).toBe("ACTIVE");
+    expect(await prisma.orderLine.count({ where: { orderId, productEntryId: piece } })).toBe(1);
+  });
+});
+
 // --- the reservations surface's declared statuses ----------------------------
 
 describe("GET /admin/reservations/ — the hold desk's declared statuses", () => {

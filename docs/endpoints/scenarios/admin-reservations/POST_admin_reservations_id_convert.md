@@ -55,3 +55,9 @@ the hold one.
 | S7  | no cookie; a garbage token; `orders:manage` | 401, 401, 403                                           | unauth + forbidden |
 
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.
+
+## A held piece that is no longer published (F-084)
+
+Converting a hold onto a draft goes through the same check as adding the line: if the held product is not
+`PUBLISHED` the answer is 422 `order_desk.piece_not_sellable` and the hold stays where it was, unless the operator
+holds `order_desk.unpublished.create`. Held in `test/endpoint/admin/order-desk-lookups.test.ts`.

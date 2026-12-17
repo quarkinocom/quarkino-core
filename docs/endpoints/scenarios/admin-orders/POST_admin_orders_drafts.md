@@ -76,3 +76,9 @@ path still resolving the product to one unit cannot pass.
 | V2  | both sizes as two lines                           | 201; two lines, each its own unit, price and code; both held                 | happy      |
 | V3  | another product's unit; a retired one             | 422 `order_desk.piece_not_sellable` on `productUnitId`; no order             | validation |
 | V4  | a product without variants, as before             | 201; the line carries the product's own unit                                 | happy      |
+
+## A product that is not published (F-084)
+
+A line naming a product entry whose status is not `PUBLISHED` is refused as an unknown id is: 422
+`order_desk.piece_not_sellable` on `productEntryId`, with no order, line or hold written (a mixed request is refused
+whole), unless the operator holds `order_desk.unpublished.create`. Held in `test/endpoint/admin/order-desk.test.ts`.
