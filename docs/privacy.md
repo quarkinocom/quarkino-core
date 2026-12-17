@@ -283,6 +283,12 @@ the state an account takeover leaves behind, and this notice is one of the thing
 it. The event is `account.data_export_ready`, and no preference can silence it: the `account.` rule in
 `silenceable.ts` refuses any that tries, because it answers a legal request the person made.
 
+**The link opens a page of the site**, `{storefront_url}/account/data-export/{token}`, not the API
+route behind it (F-259). The route answers only to an access token, which lives fifteen minutes and
+which a mail client opening a link does not carry; the page signs the person in, or refreshes their
+session, and then collects the copy through `GET /me/data-export/{token}/download`. A front end owes
+that page.
+
 **The link requires the session too.** Possession of a URL that arrived by email is not proof of
 anything, and a link that worked without a session would work for whoever the mail was forwarded to
 — the failure the research names explicitly. A token belonging to somebody else answers exactly as
@@ -293,6 +299,15 @@ to reissue; a link left spendable while they read the email is one somebody else
 re-presentation is recorded — a spent link tried twice is either a double-click or an attacker with
 the mail, and an investigator should be able to tell them apart afterwards. Collection is audited
 with the address it came from, and appears in the person's own security feed.
+
+### A failure leaves no file, and a lost job does not block the next request
+
+A build that fails after its file was stored removes the file, and the row stops pointing at it
+(F-071); where the removal fails too, the key stays on the FAILED row and the sweep removes it later.
+A request still `PENDING` or `BUILDING` an hour after it was made is failed by the same sweep
+(F-258): one unfinished request refuses the next, so a job the queue lost used to stop the person
+asking for their own data at all. A build that finishes after the sweep gave up on it does not
+bring the row back; it removes its file instead.
 
 ### The window closes on the FILE
 

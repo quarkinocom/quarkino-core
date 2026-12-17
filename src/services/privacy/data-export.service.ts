@@ -10,6 +10,7 @@ import { isExpired } from "../authz/grant-expiry.js";
 import { buildExportBundle } from "./export-bundle.js";
 import { DATA_EXPORT_DAILY_LIMIT } from "../../config/constants.js";
 import { getDataExportTtlHours } from "../settings/security-settings.js";
+import { getStorefrontUrl } from "../settings/storefront-url.js";
 import { notify } from "../notifications/notify.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { GoneError, NotFoundError } from "../../utils/app-error.js";
@@ -195,7 +196,8 @@ export async function runDataExport(
   requestId: string,
   storage: MediaStorage = getMediaStorage(),
   logger?: FastifyBaseLogger,
-  baseUrl = "",
+  /** The site the link opens on; the storefront's address when not given (F-259). */
+  siteUrl?: string,
 ): Promise<void> {
   // 🔴 The build is CLAIMED, not checked (#1081). `status !== "PENDING"` was a
   // read, so two workers handed the same job both passed it and both built the
@@ -260,7 +262,12 @@ export async function runDataExport(
       "account.data_export_ready",
       {
         firstName: subject.firstName ?? "there",
-        downloadUrl: `${baseUrl}/me/data-export/${rawToken}/download`,
+        // 🔒 A page of the SITE, not the API route behind it (F-259). The API
+        // answers only to a bearer of a fifteen-minute access token, which a
+        // mail client opening the link does not carry: the person met a 401.
+        // The page signs them in (or refreshes their session) and collects the
+        // copy through `GET /me/data-export/:token/download` itself.
+        downloadUrl: `${siteUrl ?? (await getStorefrontUrl())}/account/data-export/${rawToken}`,
         expiresAt: expiresAt.toISOString(),
       },
       { user: contactAddressOf(subject), dedupeKey: `data-export-${request.id}` },

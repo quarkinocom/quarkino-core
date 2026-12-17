@@ -36,7 +36,8 @@ export async function processDataExport(job: Job<DataExportJobData>): Promise<vo
     }
     return;
   }
-  await runDataExport(job.data.requestId, undefined, logger, process.env.PUBLIC_APP_URL ?? "");
+  // The link opens on the storefront, which the service resolves (F-259).
+  await runDataExport(job.data.requestId, undefined, logger);
 }
 
 export function startDataExportWorker(): Worker {

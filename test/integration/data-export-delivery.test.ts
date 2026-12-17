@@ -35,6 +35,7 @@ const {
   requestDataExport,
   DATA_EXPORT_STALE_MS,
 } = await import("../../src/services/privacy/data-export.service.js");
+const { getStorefrontUrl } = await import("../../src/services/settings/storefront-url.js");
 const { silencingPreference } = await import("../../src/services/account/preferences/registry.js");
 const { protectionFor } = await import("../../src/services/account/preferences/silenceable.js");
 
@@ -97,10 +98,10 @@ const jobs = () => mockQueues.notificationDeliveryQueue.add.mock.calls.map((c) =
 /** Run one export to completion and hand back its raw collection token. */
 async function preparedExport(user: { id: string }, storage = fakeStorage()) {
   const request = await prisma.dataExportRequest.create({ data: { userId: user.id } });
-  await runDataExport(request.id, storage, undefined, "https://api.test");
+  await runDataExport(request.id, storage);
   // The rendered message moved under `rendered.<contract>` (M41 T41.1c).
   const sent = jobs().at(-1)?.rendered?.email as { html: string } | undefined;
-  const token = String(sent?.html.match(/data-export\/([^/]+)\/download/)?.[1]);
+  const token = String(sent?.html.match(/\/account\/data-export\/([A-Za-z0-9_-]+)/)?.[1]);
   return { request, storage, token };
 }
 
@@ -140,6 +141,12 @@ describe("the notice goes to the address the account uses NOW (AC1)", () => {
     const { token } = await preparedExport(user);
 
     expect(token).toBeTruthy();
+    // 🔒 The link opens a page of the site, which can sign the person in; the
+    // API route behind it answers a mail client with a 401 (F-259).
+    const html = String((jobs().at(-1)?.rendered?.email as { html: string }).html);
+    const site = await getStorefrontUrl();
+    expect(html).toContain(`${site}/account/data-export/${token}`);
+    expect(html).not.toContain("/me/data-export/");
     // The email says where the file is, never what is in it.
     expect(JSON.stringify(jobs())).not.toContain("SECRET-STREET");
   });
