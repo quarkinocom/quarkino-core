@@ -945,6 +945,23 @@ registration is closed.
 `.add`) and told to the owner (`auth.passkey_removed`, `_added`, mandatory notices). Turning off the
 authenticator keeps the recovery codes while a passkey remains (F-008), where it used to delete them.
 
+### The admin's own login email moves in two phases (#4: F-004)
+
+| Surface                                      | Before                                  | After                                                                                       |
+| -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `PATCH /admin/auth/me` `{ email }`, proven   | `200`, `admin.email` is the new address | `200`, `admin.email` unchanged, `admin.pendingEmail` the new one until its link is followed |
+| `GET /admin/auth/me`, `PATCH /admin/auth/me` | —                                       | `pendingEmail`, `pendingEmailExpiresAt` (additive)                                          |
+
+**A change of meaning that `spec:diff` cannot see:** the `200` used to say the address had moved
+and now says a move was asked for. A panel that showed "your email is now X" from the response
+shows `pendingEmail` instead and says the link was sent. It cannot be made additive: writing the
+address at once is the defect, since a typo or a stolen session takes the login with it, and the
+old address is never told. An address another account holds is still `409`, after the proof, as #804 settled it, and now before any mail goes out.
+
+The admin's change is now the customer's, through the same service: the old address is told, the
+admin calls it off with `DELETE /me/profile/email`, and the move is audited (`user.email_change`)
+when its link is followed, for customers too.
+
 ### Moving the admin's own login email needs the password or a step-up (#804)
 
 | Surface                | Before                    | After                                      |

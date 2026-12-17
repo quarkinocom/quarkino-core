@@ -154,7 +154,7 @@ describe("admin auth", () => {
   });
 
   describe("PATCH /admin/auth/me", () => {
-    it("changes the admin email", async () => {
+    it("asks for the admin email change, which the new address confirms (F-004)", async () => {
       const admin = await createAdmin();
       const res = await app.inject({
         method: "PATCH",
@@ -165,7 +165,12 @@ describe("admin auth", () => {
         payload: { email: "new-admin@example.com", currentPassword: ADMIN_PASSWORD },
       });
       expect(res.statusCode).toBe(200);
-      expect(res.json().admin.email).toBe("new-admin@example.com");
+      // Two phases: the login stays where it is until the new address follows
+      // the link it is sent.
+      expect(res.json().admin).toMatchObject({
+        email: admin.email,
+        pendingEmail: "new-admin@example.com",
+      });
     });
 
     it("rejects an email already used by another account", async () => {

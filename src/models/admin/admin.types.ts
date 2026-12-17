@@ -32,6 +32,9 @@ export interface AdminProfileDTO {
    * `PASSWORD_CHANGE_REQUIRED` (IDEA-71.1).
    */
   passwordChangeRequired: boolean;
+  /** A requested move of the login address, until its link is followed (F-004). */
+  pendingEmail: string | null;
+  pendingEmailExpiresAt: string | null;
 }
 
 export interface AdminLoginBody {

@@ -3587,6 +3587,22 @@
                           "example": false,
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "A login address asked for with `PATCH /admin/auth/me` and not yet confirmed. `email` stays the address until the link sent to this one is followed. Null when there is none, including when the request has lapsed.",
+                          "example": null,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "pendingEmailExpiresAt": {
+                          "example": null,
+                          "format": "date-time",
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
                         "preferredLocale": {
                           "example": "en",
                           "type": "string"
@@ -3882,6 +3898,22 @@
                           "example": false,
                           "type": "boolean"
                         },
+                        "pendingEmail": {
+                          "description": "A login address asked for with `PATCH /admin/auth/me` and not yet confirmed. `email` stays the address until the link sent to this one is followed. Null when there is none, including when the request has lapsed.",
+                          "example": null,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "pendingEmailExpiresAt": {
+                          "example": null,
+                          "format": "date-time",
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
                         "preferredLocale": {
                           "example": "en",
                           "type": "string"
@@ -4149,6 +4181,22 @@
                           "description": "The password was set by somebody else (generated at install, or given by the administrator who promoted this account). Until it is changed with `PATCH /admin/auth/me`, every other admin route answers 403 `PASSWORD_CHANGE_REQUIRED`.",
                           "example": false,
                           "type": "boolean"
+                        },
+                        "pendingEmail": {
+                          "description": "A login address asked for with `PATCH /admin/auth/me` and not yet confirmed. `email` stays the address until the link sent to this one is followed. Null when there is none, including when the request has lapsed.",
+                          "example": null,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "pendingEmailExpiresAt": {
+                          "example": null,
+                          "format": "date-time",
+                          "type": [
+                            "null",
+                            "string"
+                          ]
                         },
                         "preferredLocale": {
                           "example": "en",
