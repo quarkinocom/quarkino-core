@@ -1,5 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import { Prisma } from "../../generated/prisma/client.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { HistoryTargetType } from "../history/constants.js";
 import { captureChanges } from "../history/capture.js";
 import { findEntryInOrganization } from "../../repositories/content/entry.repository.js";
