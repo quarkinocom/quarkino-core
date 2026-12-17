@@ -6,6 +6,7 @@ import {
   findNewsletterSubscriberById,
   findNewsletterSubscriberByToken,
   findNewsletterSubscriberByUnsubscribeToken,
+  armResubscribeConfirmation,
   markNewsletterSubscriberConfirmed,
   markNewsletterSubscriberUnsubscribed,
   upsertPendingSubscriber,
@@ -16,7 +17,7 @@ import {
   setMarketingConsent,
 } from "../../../../repositories/user/user.repository.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../../../../utils/crypto.js";
-import { readUnsubscribeToken } from "./consent-record.js";
+import { buildUnsubscribeToken, readUnsubscribeToken } from "./consent-record.js";
 
 /** Builds the public one-click unsubscribe link for an email footer. */
 function unsubscribeUrl(baseUrl: string, rawToken: string): string {
@@ -110,6 +111,25 @@ export async function subscribe(params: SubscribeParams): Promise<{ status: Subs
 
   const rawToken = generateOpaqueToken();
   const expiresAt = new Date(Date.now() + NEWSLETTER_CONFIRM_TTL_HOURS * 60 * 60 * 1000);
+  if (existing?.consentStatus === "UNSUBSCRIBED") {
+    // The address objected. A stranger can type it, so the objection and its
+    // time stand (F-060); the owner gets a link, and only following it puts the
+    // address back on the list. The stored unsubscribe token is kept, so the
+    // mail's link is the signed one rather than a new raw token.
+    await armResubscribeConfirmation(existing.id, {
+      confirmationTokenHash: hashOpaqueToken(rawToken),
+      expiresAt,
+    });
+    await notify(
+      "newsletter.confirm",
+      {
+        confirmUrl: `${params.confirmBaseUrl}/newsletter/confirm/${rawToken}`,
+        unsubscribeUrl: unsubscribeUrl(params.confirmBaseUrl, buildUnsubscribeToken(existing.id)),
+      },
+      { user: email, dedupeKey: `newsletter-confirm-${email}` },
+    );
+    return { status: "pending" };
+  }
   await upsertPendingSubscriber({
     email,
     source,
