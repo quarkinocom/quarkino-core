@@ -876,6 +876,19 @@ invisible — a "too soon" refusal would answer differently for an address with 
 
 **No client exists** — see the preamble to this section.
 
+### Every proof of a secret counts toward one lock, and a risk challenge is not a sign-in (#4: F-003, F-005, F-007, F-012, F-017, F-018, F-020)
+
+| Surface                                                                                                                        | Before                             | After                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/security/2fa/disable`, `/2fa/recovery-codes/regenerate`, `/me/security/step-up`, the admin's current-password checks | unlimited guesses                  | wrong answers count toward the sign-in lock; while it holds, even a right answer is refused with the same error a wrong one gets |
+| `POST /auth/password` for an account with a second factor and a risky sign-in                                                  | the second step was offered        | the risk challenge comes first, as for an account without one                                                                    |
+| `POST /auth/otp/verify`                                                                                                        | a wrong code was not in the ledger | right and wrong codes are recorded (`otp`), and the code's own attempt limit holds under concurrency                             |
+
+Not a change of shape, and no new status: the refusals are the ones each route already answered.
+What changes is when they come. A client that retried a wrong second-factor code in a loop now
+reaches the lock, which is the point. The admin's sign-in activity now shows a risk challenge as a
+challenge (`risk_challenged`), not as a successful sign-in.
+
 ### A password change ends the account's other sessions (#805)
 
 | Surface                                 | Status | Rule                    |
@@ -905,6 +918,32 @@ panel access; the check is now in both guards. #864's own scenarios are customer
 it passed. Found by this task's test.
 
 **No client exists** — see the preamble to this section.
+
+### Changing an account's second factors needs a step-up; Google obeys the sign-up and method switches (#4: F-006, F-009, F-019, F-021)
+
+| Surface                                        | Before                                   | After                                                                   |
+| ---------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `POST /me/security/2fa/setup`, `/2fa/enable`   | `200` from the session alone             | `403 STEP_UP_REQUIRED` when the account already has a second factor     |
+| `POST /me/security/webauthn/register/options`  | `200` from the session alone             | `403 STEP_UP_REQUIRED` when the account already has a second factor     |
+| `DELETE /me/security/webauthn/{id}`            | `200` from the session alone             | `403 STEP_UP_REQUIRED` without a step-up                                |
+| `POST /auth/google`, a subject with no account | `200`, an account made                   | `401`, as the other doors refuse, while `auth_registration_open` is off |
+| `POST /auth/google`                            | `200` while `auth_google_enabled` is off | `403`, the refusal of a switched-off method                             |
+
+**BREAKING for a caller that sent these requests from a session alone.** The 403 is the point: a
+stolen session must not be able to replace an authenticator, its recovery codes, or a passkey. A
+client already handles `STEP_UP_REQUIRED` (the admin credential change answers it), and the proof
+is the cookie or `X-Step-Up-Token` from `POST /me/security/step-up` or from any finished sign-in.
+An account with no second factor adds its first one without a step-up: it has nothing to step up
+with. A passkey-only account steps up by signing in again (every finished sign-in issues the proof)
+or with a recovery code; a passkey assertion at `POST /me/security/step-up` is not offered yet.
+
+The Google rows make the route do what the settings already said: the descriptor hid the button
+and the registration switch closed the other doors. An existing account still signs in while
+registration is closed.
+
+**Additive beside them:** removing a passkey and adding one are audited (`account.passkey.remove`,
+`.add`) and told to the owner (`auth.passkey_removed`, `_added`, mandatory notices). Turning off the
+authenticator keeps the recovery codes while a passkey remains (F-008), where it used to delete them.
 
 ### Ranks and reach on grants, members and organisations (#5: F-025–F-033)
 
@@ -949,6 +988,25 @@ oracle over every address on the instance, from a session cookie alone.
 
 **Unchanged on purpose:** replacing the password still requires the current password and a step-up
 token does **not** substitute — there the current password is the thing being retired.
+
+### Ended sessions stay ended, and a support visit cannot reach the account's own identity (#4: F-010, F-011, F-013, F-016)
+
+| Surface                                                       | Before                                                         | After                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| `POST /auth/refresh` with a token its owner signed out        | `401`, and every other session of the account ended as a theft | `401`, and nothing else is touched          |
+| `POST /auth/refresh` for a disabled account                   | `200`, a new pair                                              | `401`, and the account's chains are revoked |
+| A route open to guests, with the token of an ended session    | served as the person                                           | served as a guest                           |
+| A route open to guests, during a support visit that has ended | served as a guest                                              | `401`, as on any signed-in route            |
+| `/me/identities/*`, `/me/profile/*` during a support visit    | allowed                                                        | `403`, like `/me/security/*`                |
+
+**BREAKING for a support tool that edited a customer's profile or sign-in identities while
+impersonating them.** That is the change: an operator on a support visit must not be able to move
+the address the account is recovered at, or attach a sign-in of their own. The visit still reads
+them. `/me/phones` stays open on purpose: a number is reached only through its own verification.
+
+The refresh rows narrow what a stolen token can do and widen nothing a client relied on: the
+signed-out device is told what it was always told (`401`), and the owner's other devices stay
+signed in. A refresh raced from two tabs leaves one living chain instead of two (F-014).
 
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 

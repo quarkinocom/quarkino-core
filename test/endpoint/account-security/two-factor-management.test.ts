@@ -103,6 +103,27 @@ describe("POST /me/security/2fa/disable — turn the second factor off", () => {
     ).toBe(0);
   });
 
+  it("🔴 S1b 200 — F-008: with a passkey still on, the recovery codes stay", async () => {
+    // A passkey still demands a second step after the authenticator is gone, and
+    // the recovery codes are the way back if that passkey is lost (#856).
+    const { user, secret, recoveryCodes } = await enrolled();
+    await prisma.webAuthnCredential.create({
+      data: {
+        userId: user.id,
+        credentialId: "cred-still-here",
+        publicKey: Buffer.from([9]).toString("base64"),
+        transports: "internal",
+      },
+    });
+
+    expect((await disable(user.cookie, { code: generateTotp(secret) })).statusCode).toBe(200);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(row.twoFactorSecret).toBeNull();
+    expect(await prisma.recoveryCode.count({ where: { userId: user.id } })).toBe(
+      recoveryCodes.length,
+    );
+  });
+
   it("S2 200 — a DIFFERENT input: an unused recovery code is accepted as the proof", async () => {
     const { user, recoveryCodes } = await enrolled();
     const res = await disable(user.cookie, { code: recoveryCodes[0]! });

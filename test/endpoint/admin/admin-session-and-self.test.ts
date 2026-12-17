@@ -325,6 +325,50 @@ describe("PATCH /admin/auth/me — the admin's own email, password and panel lan
     );
   });
 
+  it("🔴 S3f 200 — F-012: a step-up presented as the header is proof too", async () => {
+    // A panel that keeps its own tokens is handed the step-up as a token and
+    // presents it as `X-Step-Up-Token`. Read from the cookie only, it was asked
+    // for a proof it had just given, for ever.
+    const admin = await asAdmin(app, ["settings:manage"]);
+    const stepUp = await mintStepUpToken(app, admin.id);
+
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/admin/auth/me",
+      headers: { cookie: admin.cookie, "x-step-up-token": stepUp.token },
+      payload: { email: "stepped-up-by-header@example.test" },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect((await prisma.user.findUnique({ where: { id: admin.id } }))?.email).toBe(
+      "stepped-up-by-header@example.test",
+    );
+  });
+
+  it("🔴 S2c 400 — F-005: wrong current passwords are counted, and the lockout holds", async () => {
+    const admin = await asAdmin(app, ["settings:manage"]);
+    await withPassword(admin.id);
+    const tryPassword = (currentPassword: string) =>
+      patch(admin.cookie, { newPassword: "a-perfectly-fine-new-password-1!", currentPassword });
+
+    for (let i = 0; i < 5; i += 1) {
+      expect((await tryPassword("not-the-current-one")).statusCode).toBe(400);
+    }
+    // Each wrong one is a failed attempt in the ledger, as at the door.
+    const failures = await prisma.loginAttempt.count({
+      where: { userId: admin.id, success: false, failureReason: "bad_password" },
+    });
+    expect(failures).toBe(5);
+
+    // Now the right one is refused too, in the same words: the allowance is spent.
+    const right = await tryPassword(FIXTURE_PASSWORD);
+    expect(right.statusCode).toBe(400);
+    expect(right.json().error.code).toBe((await tryPassword("x")).json().error.code);
+    expect(
+      await prisma.loginAttempt.count({ where: { userId: admin.id, failureReason: "locked" } }),
+    ).toBeGreaterThan(0);
+  });
+
   it("S3e 403 — ANOTHER admin's step-up token is not proof for this account", async () => {
     // The token carries a subject. A guard that only checked `purpose` would
     // pass every test above.

@@ -245,6 +245,41 @@ describe("POST /auth/google — sign in with a Google credential", () => {
     expect(ok.statusCode).toBe(200);
   });
 
+  async function setSetting(key: string, value: boolean) {
+    await prisma.setting.upsert({
+      where: { key },
+      create: { key, group: "auth", label: key, type: "BOOLEAN", value },
+      update: { value },
+    });
+  }
+
+  it("🔴 S9 401 — F-019: a closed registration makes no account through Google either", async () => {
+    await setSetting("auth_registration_open", false);
+    mockGoogle.verifyGoogleIdToken.mockResolvedValue({ sub: "g-s9", email: "new@example.com" });
+
+    const res = await signIn();
+    expectError(res, 401);
+    expect(await prisma.user.count({ where: { email: "new@example.com" } })).toBe(0);
+  });
+
+  it("S9b 200 — a closed registration still lets an EXISTING account in", async () => {
+    await setSetting("auth_registration_open", false);
+    await prisma.user.create({ data: { email: "known@example.com", emailVerifiedAt: new Date() } });
+    mockGoogle.verifyGoogleIdToken.mockResolvedValue({ sub: "g-s9b", email: "known@example.com" });
+
+    expect((await signIn()).statusCode).toBe(200);
+  });
+
+  it("🔴 S10 403 — F-021: switched off, the route refuses as the hidden button says", async () => {
+    await setSetting("auth_google_enabled", false);
+    mockGoogle.verifyGoogleIdToken.mockResolvedValue({ sub: "g-s10", email: "g10@example.com" });
+
+    const res = await signIn();
+    expectError(res, 403);
+    expect(mockGoogle.verifyGoogleIdToken).not.toHaveBeenCalled();
+    expect(await prisma.user.count({ where: { email: "g10@example.com" } })).toBe(0);
+  });
+
   it("S-T 200 — token transport: the session is in the body and no cookie is set; without the header, the reverse (M80 T80.11)", async () => {
     mockGoogle.verifyGoogleIdToken.mockResolvedValue({
       sub: "g-token",

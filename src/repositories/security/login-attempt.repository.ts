@@ -84,7 +84,28 @@ export async function listLoginAttempts(
  * A challenge is not a rate limiter, and this constant is where the two stop
  * being confused with each other.
  */
-export const NOT_COUNTED_BY_LOCKOUT: readonly string[] = ["risk_challenge_failed"];
+export const NOT_COUNTED_BY_LOCKOUT: readonly string[] = [
+  "risk_challenge_failed",
+  // F-018: a try refused BECAUSE of the lockout. Counted, it kept the lock
+  // closed for as long as somebody kept trying, the owner included: the window
+  // never emptied. The lockout ends when the failures that closed it age out.
+  "locked",
+  // F-022, F-003: the first half of a sign-in whose password (or Google
+  // assertion) was right, waiting for a second step or a suspicion code. Not a
+  // wrong answer, and counted it locked out the person signing in correctly.
+  "twofa_required",
+  "risk_challenged",
+  // F-020: a wrong or spent sign-in code. Each code has its own limit of tries
+  // (`otp.service.ts`), and the address its own counter; counted here as well,
+  // a mistyped code would also lock the person's password.
+  "otp_failed",
+];
+
+/**
+ * The reasons that are not a wrong answer at all, so they feed neither the
+ * lockout nor the address's abuse counters: the secret presented was right.
+ */
+export const NOT_A_WRONG_ANSWER: readonly string[] = ["twofa_required", "risk_challenged"];
 
 export function countRecentFailures(
   email: string,

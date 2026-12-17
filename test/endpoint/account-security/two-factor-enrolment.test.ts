@@ -46,19 +46,27 @@ beforeEach(async () => {
   vi.clearAllMocks();
 });
 
-const setup = (cookie?: string) =>
+const { asCookieUser } = await import("../../helpers/step-up.js");
+
+// Both step up as the cookie's own user unless told not to: once the account
+// has a second factor, enrolling another needs it (F-006).
+const setup = async (cookie?: string, opts = { stepUp: true }) =>
   app.inject({
     method: "POST",
     url: "/me/security/2fa/setup",
-    ...(cookie ? { headers: { cookie } } : {}),
+    headers: await asCookieUser(app, cookie, opts),
   });
 
-const enable = (cookie: string | undefined, payload: Record<string, unknown>) =>
+const enable = async (
+  cookie: string | undefined,
+  payload: Record<string, unknown>,
+  opts = { stepUp: true },
+) =>
   app.inject({
     method: "POST",
     url: "/me/security/2fa/enable",
     payload,
-    ...(cookie ? { headers: { cookie } } : {}),
+    headers: await asCookieUser(app, cookie, opts),
   });
 
 describe("POST /me/security/2fa/setup — begin TOTP enrolment", () => {
@@ -284,5 +292,34 @@ describe("POST /me/security/2fa/enable — finish enrolment with a live code", (
     for (const old of firstCodes) {
       expect(hashes.has(hashRecoveryCode(old)), "an old code survived re-enrolment").toBe(false);
     }
+  });
+
+  describe("🔴 F-006: with a second factor on, re-enrolment needs proof of it", () => {
+    it("setup and enable refuse without a step-up, and replace nothing", async () => {
+      const user = await asUser(app);
+      const first = (await setup(user.cookie, { stepUp: false })).json() as { secret: string };
+      const enabled = await enable(
+        user.cookie,
+        { code: generateTotp(first.secret) },
+        { stepUp: false },
+      );
+      expect(enabled.statusCode, "the FIRST factor needs no step-up").toBe(200);
+      const before = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+      const codesBefore = await prisma.recoveryCode.count({ where: { userId: user.id } });
+
+      const setupRefused = await setup(user.cookie, { stepUp: false });
+      expectError(setupRefused, 403);
+      expect(setupRefused.json().error.code).toBe("STEP_UP_REQUIRED");
+      const enableRefused = await enable(user.cookie, { code: "000000" }, { stepUp: false });
+      expectError(enableRefused, 403);
+
+      const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+      expect(after.twoFactorSecret).toBe(before.twoFactorSecret);
+      expect(after.twoFactorPendingSecret).toBe(before.twoFactorPendingSecret);
+      expect(await prisma.recoveryCode.count({ where: { userId: user.id } })).toBe(codesBefore);
+
+      // With the step-up, re-enrolment goes through.
+      expect((await setup(user.cookie)).statusCode).toBe(200);
+    });
   });
 });

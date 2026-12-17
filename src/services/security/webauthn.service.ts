@@ -1,4 +1,8 @@
 import { signInNameOf } from "../auth/sign-in-name.js";
+import { assertFactorChangeProven } from "./factor-change.js";
+import { AuditAction, recordAudit } from "../audit/audit.service.js";
+import { notify } from "../notifications/notify.js";
+import { contactAddressOf } from "../notifications/contact-address.js";
 import type { FastifyInstance } from "fastify";
 import {
   generateAuthenticationOptions,
@@ -99,11 +103,16 @@ export interface RegistrationOptionsResult {
 export async function beginWebAuthnRegistration(
   fastify: FastifyInstance,
   userId: string,
+  stepUpVerified = false,
 ): Promise<RegistrationOptionsResult> {
   const user = await findUserById(userId);
   if (!user) {
     throw new UnauthorizedError({ messageKey: "auth.user_gone" });
   }
+  // F-009: a passkey added to an account that already has a second factor is a
+  // new way past it. The challenge minted here is what the finish step checks,
+  // so asking here closes both.
+  await assertFactorChangeProven(user, stepUpVerified);
   const config = await getWebauthnConfig();
   const existing = await listWebAuthnCredentialsForUser(userId);
 
@@ -169,6 +178,7 @@ export async function finishWebAuthnRegistration(
   });
 
   const recoveryCodes = await issueRecoveryCodesIfUnrecoverable(userId);
+  await announcePasskeyChange(userId, "added", stored.id);
   return {
     id: stored.id,
     label: stored.label,
@@ -219,11 +229,50 @@ export async function issueRecoveryCodesIfUnrecoverable(
   return plain;
 }
 
-/** Delete one of the user's own passkeys; 404 if the id isn't theirs. */
-export async function deleteWebAuthnCredential(userId: string, id: string): Promise<void> {
+/**
+ * Delete one of the user's own passkeys; 404 if the id isn't theirs.
+ *
+ * F-009: a passkey is a second factor, so removing one is proven by a step-up
+ * (an account with a passkey always has a second factor), written to the audit
+ * log and told to the owner, as turning off the authenticator is.
+ */
+export async function deleteWebAuthnCredential(
+  userId: string,
+  id: string,
+  stepUpVerified = false,
+): Promise<void> {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new UnauthorizedError({ messageKey: "auth.user_gone" });
+  }
+  await assertFactorChangeProven(user, stepUpVerified);
   const { count } = await deleteWebAuthnCredentialForUser(id, userId);
   if (count === 0) {
     throw new NotFoundError({ messageKey: "security.webauthn_credential_not_found" });
+  }
+  await announcePasskeyChange(userId, "removed", id);
+}
+
+/** The audit row and the owner's notice for a passkey added or removed (F-009). */
+async function announcePasskeyChange(
+  userId: string,
+  change: "added" | "removed",
+  credentialId: string,
+): Promise<void> {
+  const user = await findUserById(userId);
+  await recordAudit({
+    actorId: userId,
+    action: change === "added" ? AuditAction.AccountPasskeyAdd : AuditAction.AccountPasskeyRemove,
+    targetType: "user",
+    targetId: userId,
+    metadata: { credentialId },
+  });
+  if (user) {
+    await notify(
+      change === "added" ? "auth.passkey_added" : "auth.passkey_removed",
+      { at: new Date().toISOString() },
+      { user: contactAddressOf(user) },
+    );
   }
 }
 
