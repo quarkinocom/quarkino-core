@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import type { Prisma } from "../../../src/generated/prisma/client.js";
 
 /**
  * Endpoint QA — the signed-in member's home (M30 T30.25).
@@ -596,70 +597,89 @@ describe("GET /me/dashboard — one call for the whole page", () => {
     );
   });
 
-  it("S7 200 🔒 — announcements come through the public read (F-053)", async () => {
-    // It read rows by type and status only: a members-only entry, another
-    // organisation's, every language at once, each with its whole `data`.
-    const user = await asUser(app);
-    const type = await createContentType({
-      key: "dashboard_announcement",
-      name: "Announcement",
-      kind: "COLLECTION",
-    });
-    for (const [index, key] of ["body", "internal"].entries()) {
-      const field = await createContentField({
-        key,
-        label: key,
-        type: "TEXT",
-        // A members-only field: the public view withholds it from a non-member.
-        ...(key === "internal" ? { config: { requiresEntitlement: "content.read" } } : {}),
+  // Both branches of the public list: the plain one, and the SQL one a pinning
+  // type takes, which applies the language and the organisation on its own.
+  it.each([
+    ["the plain list", {}],
+    ["a pinning type's list", { engagement: { pinning: true } }],
+  ] as const)(
+    "S7 200 🔒 — announcements come through the public read, %s (F-053)",
+    async (_branch, config) => {
+      // It read rows by type and status only: a members-only entry, another
+      // organisation's, every language at once, each with its whole `data`.
+      const user = await asUser(app);
+      const type = await createContentType({
+        key: "dashboard_announcement",
+        name: "Announcement",
+        kind: "COLLECTION",
       });
-      await attachField(type.id, {
-        fieldId: field.id,
-        sortOrder: index,
-        required: false,
-        labelOverride: null,
-        group: null,
+      await prisma.contentType.update({
+        where: { id: type.id },
+        data: { config: config as Prisma.InputJsonObject },
       });
-    }
-    const other = await prisma.organization.create({
-      data: { key: `branch-${unique()}`, name: "Branch" },
-    });
-    const announce = (title: string, over: Record<string, unknown> = {}) =>
-      prisma.entry.create({
-        data: {
-          contentTypeId: type.id,
-          title,
-          slug: `a-${unique()}`,
-          status: "PUBLISHED",
-          publishedAt: new Date(),
-          locale: "en",
-          data: { body: "Open to all", internal: "MEMBERS-FIELD" },
-          ...over,
-        },
+      for (const [index, key] of ["body", "members_note", "staff_note"].entries()) {
+        const field = await createContentField({
+          key,
+          label: key,
+          type: "TEXT",
+          // A members-only field: the public view withholds it from a non-member.
+          ...(key === "members_note" ? { config: { requiresEntitlement: "content.read" } } : {}),
+        });
+        await attachField(type.id, {
+          fieldId: field.id,
+          sortOrder: index,
+          required: false,
+          labelOverride: null,
+          group: null,
+        });
+      }
+      // An operators' field: it names a read permission, which no reader of the
+      // home page holds as such.
+      await prisma.contentTypeField.updateMany({
+        where: { contentTypeId: type.id, field: { key: "staff_note" } },
+        data: { readPermission: "content.edit" },
       });
-    await announce("PUBLIC-NOTICE");
-    await announce("MEMBERS-NOTICE", {
-      data: { body: "x", requires_entitlement: "content.read" },
-    });
-    await announce("STAFF-NOTICE", { visibleToRoleIds: ["role_that_nobody_holds"] });
-    await announce("BRANCH-NOTICE", { organizationId: other.id });
-    await announce("PERSIAN-NOTICE", { locale: "fa" });
+      const other = await prisma.organization.create({
+        data: { key: `branch-${unique()}`, name: "Branch" },
+      });
+      const announce = (title: string, over: Record<string, unknown> = {}) =>
+        prisma.entry.create({
+          data: {
+            contentTypeId: type.id,
+            title,
+            slug: `a-${unique()}`,
+            status: "PUBLISHED",
+            publishedAt: new Date(),
+            locale: "en",
+            data: { body: "Open to all", members_note: "MEMBERS-FIELD", staff_note: "STAFF-FIELD" },
+            ...over,
+          },
+        });
+      await announce("PUBLIC-NOTICE");
+      await announce("MEMBERS-NOTICE", {
+        data: { body: "x", requires_entitlement: "content.read" },
+      });
+      await announce("STAFF-NOTICE", { visibleToRoleIds: ["role_that_nobody_holds"] });
+      await announce("BRANCH-NOTICE", { organizationId: other.id });
+      await announce("PERSIAN-NOTICE", { locale: "fa" });
 
-    const res = await get("/me/dashboard", user.cookie);
-    expect(res.statusCode).toBe(200);
-    const announcements = res.json().announcements as { title: string; data: unknown }[];
-    expect(announcements.map((a) => a.title)).toEqual(["PUBLIC-NOTICE"]);
-    expect(announcements[0]!.data).toEqual({ body: "Open to all" });
-    for (const secret of [
-      "MEMBERS-NOTICE",
-      "STAFF-NOTICE",
-      "BRANCH-NOTICE",
-      "PERSIAN-NOTICE",
-      "MEMBERS-FIELD",
-    ]) {
-      expect(res.body, `${secret} reached the home page`).not.toContain(secret);
-    }
-  });
+      const res = await get("/me/dashboard", user.cookie);
+      expect(res.statusCode).toBe(200);
+      const announcements = res.json().announcements as { title: string; data: unknown }[];
+      expect(announcements.map((a) => a.title)).toEqual(["PUBLIC-NOTICE"]);
+      expect(announcements[0]!.data).toEqual({ body: "Open to all" });
+      for (const secret of [
+        "MEMBERS-NOTICE",
+        "STAFF-NOTICE",
+        "BRANCH-NOTICE",
+        "PERSIAN-NOTICE",
+        "MEMBERS-FIELD",
+        "STAFF-FIELD",
+      ]) {
+        expect(res.body, `${secret} reached the home page`).not.toContain(secret);
+      }
+    },
+  );
 
   it("S6 200 — the dashboard is never cached", async () => {
     const user = await asUser(app);

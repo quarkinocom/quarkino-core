@@ -1,3 +1,4 @@
+import { PUBLIC_FIELD_ACCESS, unreadableKeys } from "../fields/permission.js";
 import { PUBLIC_VIEWER } from "../authz/visibility.js";
 import {
   findContentTypeById,
@@ -83,6 +84,15 @@ import { engagementConfigFor } from "./entry-reaction.service.js";
 
 /** Content's own part of `content.entry.readVariants`: it sells nothing in variants. */
 const knowsNoVariants: ReadEntryVariants = () => Promise.resolve(null);
+
+/** A resolved payload without the fields that name a read permission (F-053). */
+function publicFieldsOnly(
+  resolved: Record<string, unknown>,
+  specs: ReturnType<typeof resolveFields>,
+): Record<string, unknown> {
+  for (const key of unreadableKeys(specs, PUBLIC_FIELD_ACCESS)) delete resolved[key];
+  return resolved;
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -294,6 +304,14 @@ async function buildPublicEntry(
   // the SEO payload either — a members-only gallery whose first image became
   // the page's og:image would be the gate undone in the one place nobody looks.
   for (const key of gatedKeys) delete fields[key];
+  // 🔒 …and a field that names a READ PERMISSION (M58 T58.3) is an operators'
+  // field: the public reader holds no permission, so it never reaches here
+  // (F-053). The panel's serialiser withheld it; the public one did not.
+  if (entryType) {
+    for (const key of unreadableKeys(resolveFields(entryType), PUBLIC_FIELD_ACCESS)) {
+      delete fields[key];
+    }
+  }
 
   // 🔒 Block-level gating and scheduling (M63 T63.3, #475).
   //
@@ -337,7 +355,10 @@ async function buildPublicEntry(
       id: block.id,
       type: blockType?.key ?? "unknown",
       fields: blockType
-        ? resolveData(resolveFields(blockType), asRecord(block.data), summaries, assets)
+        ? publicFieldsOnly(
+            resolveData(resolveFields(blockType), asRecord(block.data), summaries, assets),
+            resolveFields(blockType),
+          )
         : asRecord(block.data),
     });
   }

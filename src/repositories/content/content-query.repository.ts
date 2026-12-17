@@ -157,6 +157,11 @@ export async function findFilteredPublishedEntryIds(params: {
 }): Promise<{ ids: string[]; total: number }> {
   const clauses: Prisma.Sql[] = [
     Prisma.sql`content_type_id = ${params.contentTypeId} AND status = 'PUBLISHED' AND deleted_at IS NULL`,
+    // 🔒 The public viewer's restriction, as `whereFor(PUBLIC_VIEWER)` states it
+    // for the other branch: no entry restricted to a role, and no template. This
+    // branch had neither, so a filter, a term, a search or a pinning type showed
+    // a staff-only entry to anybody (F-053).
+    Prisma.sql`cardinality(visible_to_role_ids) = 0 AND is_template = false`,
   ];
   if (params.filterSql) clauses.push(Prisma.sql`(${params.filterSql})`);
   for (const group of params.termGroups ?? []) {
