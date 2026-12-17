@@ -1,5 +1,5 @@
 import { StepUpRequiredError } from "../../utils/app-error.js";
-import { userRequiresSecondFactor } from "./two-factor-login.service.js";
+import { countWebAuthnCredentialsForUser } from "../../repositories/security/webauthn.repository.js";
 
 /**
  * A change to the factors of an account that already has one needs a fresh
@@ -17,9 +17,14 @@ import { userRequiresSecondFactor } from "./two-factor-login.service.js";
  * `X-Step-Up-Token`); the service is handed a boolean, never a token.
  */
 export async function assertFactorChangeProven(
-  user: Parameters<typeof userRequiresSecondFactor>[0],
+  user: { id: string; twoFactorEnabledAt: Date | null; twoFactorSecret: string | null },
   stepUpVerified: boolean,
 ): Promise<void> {
   if (stepUpVerified) return;
-  if (await userRequiresSecondFactor(user)) throw new StepUpRequiredError();
+  // `userRequiresSecondFactor`'s rule, read from the repositories: this file is
+  // imported by both factor services and must not import either back.
+  const hasAuthenticator = Boolean(user.twoFactorEnabledAt && user.twoFactorSecret);
+  if (hasAuthenticator || (await countWebAuthnCredentialsForUser(user.id)) > 0) {
+    throw new StepUpRequiredError();
+  }
 }
