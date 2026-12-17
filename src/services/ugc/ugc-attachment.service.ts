@@ -1,5 +1,5 @@
 import { isFeatureEnabled } from "../features/feature-state.js";
-import { findReadableEntry } from "../content/readable-entry.js";
+import { findReadableEntry } from "../../modules/content/public/readers.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
 import { acceptUpload } from "../media/media.service.js";
 import { POLICY_KEY } from "../media/policy-defaults.js";

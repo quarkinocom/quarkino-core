@@ -2,7 +2,7 @@ import {
   ANONYMOUS_READER,
   findReadableEntry,
   type EntryReader,
-} from "../content/readable-entry.js";
+} from "../../modules/content/public/readers.js";
 import {
   readContentTypeConfig,
   type CaseTypeConfig,

@@ -2,7 +2,7 @@ import {
   ANONYMOUS_READER,
   findReadableEntry,
   type EntryReader,
-} from "../content/readable-entry.js";
+} from "../content/content-read.service.js";
 import type { SpecForm, SpecKeyType } from "../../generated/prisma/client.js";
 import {
   findContentTypeByKey,

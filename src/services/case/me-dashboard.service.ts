@@ -15,11 +15,10 @@ import {
 import { BadRequestError } from "../../utils/app-error.js";
 import { PUBLIC_VIEWER, whereFor } from "../authz/visibility.js";
 import {
-  resolveEntitlements,
-  type ResolvedEntitlements,
-} from "../membership/entitlement.service.js";
-import { entitlementSql, isVisible } from "../membership/content-gate.js";
-import { listPublishedEntries } from "../content/content-read.service.js";
+  entryReaderGate,
+  listPublishedEntries,
+  type EntryReaderGate,
+} from "../../modules/content/public/readers.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { publishNotificationsRead } from "../notifications/inbox-kind.js";
 import { computeProfileCompletion } from "../user/profile-fields/completion.js";
@@ -87,18 +86,18 @@ export async function listSavedArticlesForUser(
     opts.pageSize && opts.pageSize > 0 ? Math.floor(opts.pageSize) : 20,
     50,
   );
-  const entitlements = await resolveEntitlements(userId);
+  const gate = await entryReaderGate(userId);
   const [rows, total] = await Promise.all([
-    listSavedArticles(userId, entitlementSql(entitlements, SAVED_ENTRY_ENTITLEMENT_COLUMN), {
+    listSavedArticles(userId, gate.sql(SAVED_ENTRY_ENTITLEMENT_COLUMN), {
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    countReadableSaved(userId, entitlements),
+    countReadableSaved(userId, gate),
   ]);
   // The date rules (early access, a lapsed membership's grace) on the rows in
   // hand, as the public list applies them: they can only remove a row.
   const articles = rows
-    .filter((r) => isVisible(r.entry, entitlements))
+    .filter((r) => gate.allows(r.entry))
     .map((r) => ({
       entryId: r.entryId,
       title: r.entry.title,
@@ -117,17 +116,15 @@ export async function saveArticleForUser(userId: string, entryId: string): Promi
     where: { id: entryId, deletedAt: null, status: "PUBLISHED", ...whereFor(PUBLIC_VIEWER) },
     select: { id: true, organizationId: true, data: true, publishedAt: true },
   });
-  const readable =
-    entry &&
-    isVisible(entry, await resolveEntitlements(userId, { organizationId: entry.organizationId }));
+  const readable = entry && (await entryReaderGate(userId, entry.organizationId)).allows(entry);
   if (!readable) throw new BadRequestError({ messageKey: "case.only_a_published_article_can_be" });
   await saveArticle(userId, entryId);
 }
 
 /** The saved list's own count: only what the person may still read (F-055). */
-async function countReadableSaved(userId: string, held?: ResolvedEntitlements): Promise<number> {
-  const entitlements = held ?? (await resolveEntitlements(userId));
-  return countSavedArticles(userId, entitlementSql(entitlements, SAVED_ENTRY_ENTITLEMENT_COLUMN));
+async function countReadableSaved(userId: string, held?: EntryReaderGate): Promise<number> {
+  const gate = held ?? (await entryReaderGate(userId));
+  return countSavedArticles(userId, gate.sql(SAVED_ENTRY_ENTITLEMENT_COLUMN));
 }
 
 export async function removeSavedArticleForUser(userId: string, entryId: string): Promise<void> {

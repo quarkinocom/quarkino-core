@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { PUBLIC_FIELD_ACCESS, unreadableKeys } from "../fields/permission.js";
 import { PUBLIC_VIEWER } from "../authz/visibility.js";
 import {
@@ -25,7 +26,6 @@ import {
 import { compileFilters } from "./filters/registry.js";
 import { allowedFilterFieldKeys } from "./filters/allowed-fields.js";
 import { resolveFields } from "./entry-mappers.js";
-import { findReadableEntry } from "./readable-entry.js";
 import { resolveSeo } from "./seo/seo-resolve.js";
 import { validateSeo } from "./seo/seo-validation.js";
 import { buildEntryJsonLd } from "./seo/entry-jsonld.js";
@@ -81,7 +81,7 @@ import { getVisitConfig } from "../settings/engagement-settings.js";
 import { saleWindowForEntry } from "../inventory/sale-window.js";
 import { CONTENT_ENGAGEMENT_INTERVAL_MS } from "../../config/constants.js";
 import { resolveEngagement, type PublicEngagement } from "./engagement-read.service.js";
-import { engagementConfigFor } from "./entry-reaction.service.js";
+import { engagementConfigFor } from "../../models/content/content-relations.config.js";
 
 /** Content's own part of `content.entry.readVariants`: it sells nothing in variants. */
 const knowsNoVariants: ReadEntryVariants = () => Promise.resolve(null);
@@ -1194,4 +1194,69 @@ async function buildTeaser(
      */
     gated: { requires: requiredEntitlement(entry) },
   } as PublicEntry;
+}
+
+/** Who is reading a public entry, and through which storefront (#1106). */
+export interface EntryReader {
+  /** The signed-in caller, or null for a guest. */
+  userId: string | null;
+  /** The storefront's organisation, or null for the whole instance. */
+  storefront: string | null;
+}
+
+/** A reader with no account and no storefront: the narrowest public reader. */
+export const ANONYMOUS_READER: EntryReader = { userId: null, storefront: null };
+
+/**
+ * The published entry a public reader may read, or null (F-054).
+ *
+ * THE answer to "may this caller read this entry", for every public route that
+ * names an entry by type and slug: published, not restricted to a role
+ * (`findEntryBySlug`'s public visibility), in the storefront's organisation, and
+ * not gated by an entitlement the reader lacks (`isVisible`). The detail read
+ * made all four checks; the album, the comments, the reactions, the spec sheet,
+ * the comparison and the trail made the first two only, so a members-only
+ * entry's slug opened all of them, on any storefront.
+ *
+ * Null for every refusal alike: the caller answers its own 404, and "it exists
+ * but is not yours" is not something it may tell.
+ */
+export async function findReadableEntry(
+  contentTypeId: string,
+  slug: string,
+  locale: string,
+  reader: EntryReader,
+) {
+  const entry = await findEntryBySlug(contentTypeId, slug, locale, { publishedOnly: true });
+  if (!entry) return null;
+  if (reader.storefront && entry.organizationId !== reader.storefront) return null;
+  const entitlements = await resolveEntitlements(reader.userId, {
+    organizationId: entry.organizationId,
+  });
+  return isVisible(entry, entitlements) ? entry : null;
+}
+
+/**
+ * What one reader may see of the entries a module keeps edges to (F-055): the
+ * entitlement filter as SQL over the module's own join, and the same answer for
+ * one row. Content's gate, lent to a module that lists entries it does not own
+ * (the saved list, the dashboard) so that it asks content rather than the
+ * membership rules underneath.
+ */
+export interface EntryReaderGate {
+  /** The entitlement predicate over `column`, the entries' `requires_entitlement` as the query names it. */
+  sql(column: Prisma.Sql): Prisma.Sql;
+  /** Whether this reader may see the entry: its entitlement and its schedule. */
+  allows(entry: Parameters<typeof isVisible>[0]): boolean;
+}
+
+export async function entryReaderGate(
+  userId: string | null,
+  organizationId?: string,
+): Promise<EntryReaderGate> {
+  const entitlements = await resolveEntitlements(userId, organizationId ? { organizationId } : {});
+  return {
+    sql: (column) => entitlementSql(entitlements, column),
+    allows: (entry) => isVisible(entry, entitlements),
+  };
 }

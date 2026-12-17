@@ -344,8 +344,8 @@ export const GATED_READ_PATHS = [
   // one that reaches for `findEntryBySlug` alone fails this list.
   {
     key: "content.one-entry",
-    file: "src/services/content/readable-entry.ts",
-    applies: ["isVisible("],
+    file: "src/services/content/content-read.service.ts",
+    applies: ["return isVisible(entry, entitlements) ? entry : null;"],
   },
   ...[
     ["content.reaction", "src/services/content/entry-reaction.service.ts"],

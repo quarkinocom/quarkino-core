@@ -1,15 +1,11 @@
-import { findReadableEntry } from "./readable-entry.js";
+import { findReadableEntry } from "./content-read.service.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
 import {
   clearEntryReaction,
   setEntryReaction,
   type EntryReactionTotals,
 } from "../../repositories/ugc/ugc-reaction.repository.js";
-import {
-  defaultEngagementConfig,
-  readContentTypeConfig,
-  type EngagementTypeConfig,
-} from "../../models/content/content-relations.config.js";
+import { engagementConfigFor } from "../../models/content/content-relations.config.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 
 /**
@@ -37,11 +33,6 @@ export type ReactionValue = 1 | -1 | 0;
 export interface EntryReactionResult extends EntryReactionTotals {
   /** The caller's reaction after the write: `1`, `-1` or `0`. */
   myReaction: number;
-}
-
-/** The engagement switches for a content type, defaulting to everything off. */
-export function engagementConfigFor(config: unknown): EngagementTypeConfig {
-  return readContentTypeConfig(config).engagement ?? defaultEngagementConfig();
 }
 
 /**

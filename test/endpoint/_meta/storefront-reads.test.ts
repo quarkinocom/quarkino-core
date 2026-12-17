@@ -143,8 +143,6 @@ const NOT_NARROWED: Record<string, Row> = {
     reason: "one post, by id, reported to its own organisation's moderators.",
   },
 
-
-
   "GET /media/:assetId": {
     control: "one-named-row",
     reason: "one asset by its id, which a published page embeds; it lists nothing.",

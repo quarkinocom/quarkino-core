@@ -1,4 +1,4 @@
-import { findReadableEntry } from "./readable-entry.js";
+import { findReadableEntry } from "./content-read.service.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
 import { type PublicEntrySummary } from "../../repositories/content/entry.repository.js";
 import { listPublishedReferrers } from "../../repositories/content/entry-reference.repository.js";

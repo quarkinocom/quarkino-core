@@ -20,7 +20,6 @@ import { decorated } from "../decoration/registry.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { logger } from "../../lib/logger.js";
 
-
 /**
  * The excerpt as safe HTML (F-058): the author's text escaped, and the only
  * markup the one the search adds, `<mark>` around each match. The text is raw —

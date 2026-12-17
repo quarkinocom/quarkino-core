@@ -7,20 +7,19 @@ reads of another module's tables without an import (#1310). `npm run deps:check`
 any of it grows, and when this page or the ratchet holds more than the tree does.
 Ownership is D70.1's table plus what each manifest imports (`scripts/deps/owners.ts`).
 
-## Runtime cycles (10, 39 files)
+## Runtime cycles (9, 35 files)
 
 Cycles of value imports only: one closed by an `import type` is erased by the compiler.
 
 1. 9 files: `src/lib/queue/workers/commerce-ops-alert.worker.ts`, `src/lib/queue/workers/notification-reminder.worker.ts`, `src/lib/queue/workers/order-auto-transition.worker.ts`, `src/lib/queue/workers/order-close-sweep.worker.ts`, `src/lib/queue/workers/reservation-release.worker.ts`, `src/modules/commerce/module.ts`, `src/modules/index.ts`, `src/modules/kernel/module.ts`, `src/services/features/scheduled-runs.ts`
 2. 6 files: `src/services/fields/capabilities/repeatable.ts`, `src/services/fields/registry.ts`, `src/services/fields/types/index.ts`, `src/services/fields/types/media.types.ts`, `src/services/fields/types/structured.types.ts`, `src/services/fields/validate.ts`
 3. 4 files: `src/models/content/content-entry.schemas.ts`, `src/services/content/entry-admin.service.ts`, `src/services/content/entry-duplicate.service.ts`, `src/services/content/entry-version.service.ts`
-4. 4 files: `src/repositories/content/content-query.repository.ts`, `src/services/content/content-page.service.ts`, `src/services/content/content-read.service.ts`, `src/services/content/entry-pin.service.ts`
-5. 4 files: `src/repositories/user/user.repository.ts`, `src/services/account/notification-preferences.service.ts`, `src/services/account/preferences.service.ts`, `src/services/notifications/notify.ts`
-6. 4 files: `src/services/payments/payment-method.service.ts`, `src/services/payments/providers/index.ts`, `src/services/payments/providers/registry.ts`, `src/services/payments/providers/zarinpal.provider.ts`
-7. 2 files: `src/database/prisma.ts`, `src/services/security/support-visit-recording.ts`
-8. 2 files: `src/services/export/export.service.ts`, `src/services/export/presets.ts`
-9. 2 files: `src/services/membership/grant.service.ts`, `src/services/membership/subscription.service.ts`
-10. 2 files: `src/services/remarks/mentions.ts`, `src/services/remarks/remark.service.ts`
+4. 4 files: `src/repositories/user/user.repository.ts`, `src/services/account/notification-preferences.service.ts`, `src/services/account/preferences.service.ts`, `src/services/notifications/notify.ts`
+5. 4 files: `src/services/payments/payment-method.service.ts`, `src/services/payments/providers/index.ts`, `src/services/payments/providers/registry.ts`, `src/services/payments/providers/zarinpal.provider.ts`
+6. 2 files: `src/database/prisma.ts`, `src/services/security/support-visit-recording.ts`
+7. 2 files: `src/services/export/export.service.ts`, `src/services/export/presets.ts`
+8. 2 files: `src/services/membership/grant.service.ts`, `src/services/membership/subscription.service.ts`
+9. 2 files: `src/services/remarks/mentions.ts`, `src/services/remarks/remark.service.ts`
 
 ## The kernel importing a module
 
@@ -28,7 +27,7 @@ None, and none is allowed (M76 T76.8). The rule is hard: `deps:check` fails on t
 import, and the ratchet has no list to write one into. The kernel reaches a module's behaviour
 through a slot the module fills ([`docs/extension-points.md`](extension-points.md)).
 
-## A module importing another's internals (86)
+## A module importing another's internals (81)
 
 ### `controllers/content` (2)
 
@@ -73,18 +72,16 @@ through a slot the module fills ([`docs/extension-points.md`](extension-points.m
 
 - `src/routes/ugc/ugc-content.routes.ts` → `src/models/content/content-public.schemas.ts`
 
-### `services/case` (10)
+### `services/case` (8)
 
 - `src/services/case/case-admin.service.ts` → `src/models/content/content-relations.config.ts`
 - `src/services/case/case-admin.service.ts` → `src/repositories/content/content-type.repository.ts`
 - `src/services/case/case-admin.service.ts` → `src/repositories/content/entry.repository.ts`
 - `src/services/case/case-config.service.ts` → `src/models/content/content-relations.config.ts`
 - `src/services/case/case-config.service.ts` → `src/repositories/content/content-type.repository.ts`
-- `src/services/case/case-config.service.ts` → `src/repositories/content/entry.repository.ts`
 - `src/services/case/case-document.service.ts` → `src/repositories/content/content-type.repository.ts`
 - `src/services/case/case.service.ts` → `src/models/content/content-relations.config.ts`
 - `src/services/case/case.service.ts` → `src/repositories/content/content-type.repository.ts`
-- `src/services/case/case.service.ts` → `src/repositories/content/entry.repository.ts`
 
 ### `services/catalog` (9)
 
@@ -165,22 +162,19 @@ through a slot the module fills ([`docs/extension-points.md`](extension-points.m
 - `src/services/shipping/delivery-window.service.ts` → `src/services/form/mappers.ts`
 - `src/services/shipping/delivery-window.service.ts` → `src/services/form/validation.ts`
 
-### `services/ugc` (14)
+### `services/ugc` (11)
 
 - `src/services/ugc/thread-depth.ts` → `src/repositories/content/content-type.repository.ts`
 - `src/services/ugc/thread-depth.ts` → `src/repositories/content/entry.repository.ts`
 - `src/services/ugc/ugc-admin.service.ts` → `src/repositories/content/entry.repository.ts`
 - `src/services/ugc/ugc-admin.service.ts` → `src/services/content/content-page.service.ts`
 - `src/services/ugc/ugc-attachment.service.ts` → `src/repositories/content/content-type.repository.ts`
-- `src/services/ugc/ugc-attachment.service.ts` → `src/repositories/content/entry.repository.ts`
 - `src/services/ugc/ugc-config.service.ts` → `src/models/content/content-relations.config.ts`
 - `src/services/ugc/ugc-config.service.ts` → `src/repositories/content/content-type.repository.ts`
-- `src/services/ugc/ugc-config.service.ts` → `src/repositories/content/entry.repository.ts`
 - `src/services/ugc/ugc-post.service.ts` → `src/models/content/content-relations.config.ts`
 - `src/services/ugc/ugc-post.service.ts` → `src/repositories/content/content-type.repository.ts`
 - `src/services/ugc/ugc-post.service.ts` → `src/repositories/content/entry.repository.ts`
 - `src/services/ugc/ugc-read.service.ts` → `src/repositories/content/content-type.repository.ts`
-- `src/services/ugc/ugc-read.service.ts` → `src/repositories/content/entry.repository.ts`
 
 ## A module importing the public entry of a module it does not depend on (0)
 

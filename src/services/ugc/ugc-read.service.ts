@@ -1,4 +1,4 @@
-import { findReadableEntry, type EntryReader } from "../content/readable-entry.js";
+import { findReadableEntry, type EntryReader } from "../../modules/content/public/readers.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
 import {
   countApprovedReviews,

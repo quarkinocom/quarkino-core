@@ -1,4 +1,4 @@
-import { findReadableEntry } from "../content/readable-entry.js";
+import { findReadableEntry } from "../../modules/content/public/readers.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import {

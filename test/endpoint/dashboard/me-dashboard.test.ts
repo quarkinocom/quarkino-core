@@ -317,10 +317,10 @@ describe("GET /me/saved-articles — what I kept", () => {
   });
 
   it.each([
-    ["unpublished", { status: "DRAFT" }],
+    ["unpublished", { status: "DRAFT" as const }],
     ["restricted to a role", { visibleToRoleIds: ["role_that_nobody_holds"] }],
     ["put behind a membership", { data: { requires_entitlement: "content.read" } }],
-  ] as const)(
+  ])(
     "S2b 200 🔒 — an article %s later drops out, with its current title (F-055)",
     async (_what, change) => {
       const user = await asUser(app);

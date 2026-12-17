@@ -1,4 +1,4 @@
-import { findReadableEntry, type EntryReader } from "./readable-entry.js";
+import { findReadableEntry, type EntryReader } from "./content-read.service.js";
 import {
   findContentTypeById,
   findContentTypeByKey,

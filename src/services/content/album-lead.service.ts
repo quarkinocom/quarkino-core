@@ -1,4 +1,4 @@
-import { findReadableEntry } from "./readable-entry.js";
+import { findReadableEntry } from "./content-read.service.js";
 import { createHash, randomBytes } from "node:crypto";
 import type { DownloadGrant, Prisma } from "../../generated/prisma/client.js";
 import type { AlbumAccess } from "../../models/content/field.types.js";

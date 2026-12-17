@@ -5,7 +5,7 @@ import { captureChanges } from "../history/capture.js";
 import { findEntryInOrganization } from "../../repositories/content/entry.repository.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
-import { engagementConfigFor } from "./entry-reaction.service.js";
+import { engagementConfigFor } from "../../models/content/content-relations.config.js";
 import { bustContentPagesForEntry } from "./content-page.service.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 
@@ -26,7 +26,7 @@ import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
  * ## A lapsed pin is unpinned before the sweep runs
  *
  * The lapse runs on the content-schedule sweep, beside the scheduled publish
- * and unpublish it is a sibling of. See `pinnedOrderSql` for why it is not
+ * and unpublish it is a sibling of. See `pinnedOrderSql` (`content-query.repository.ts`) for why it is not
  * enforced in the ordering expression instead.
  */
 
@@ -47,29 +47,6 @@ export interface PinResult {
   pinnedOrder: number | null;
   pinnedUntil: Date | null;
 }
-
-/**
- * The ORDER BY fragment that puts pins first.
- *
- * `pinned_order ASC NULLS LAST` — an unpinned row has a null order and sorts
- * after every pinned one. It is a plain column expression on purpose, so the
- * `(content_type_id, status, pinned_order, sort_order)` index serves it and so
- * the PANEL can express the identical rule through Prisma's `orderBy`. One rule
- * on both surfaces, agreeing by construction rather than by two
- * implementations happening to match (T44.4b AC2).
- *
- * ## Why the expiry is not in this expression
- *
- * It was, and it was wrong. A `CASE ... pinned_until > NOW()` is exact to the
- * millisecond in SQL and inexpressible in Prisma's `orderBy`, so it would have
- * given the storefront one ordering rule and the panel another — which is the
- * failure AC2 names. The expiry is enforced the way this codebase already
- * enforces "at time T this changes": a sweep on the content-schedule cadence,
- * exactly as `scheduledPublishAt` and `scheduledUnpublishAt` are. A pin can
- * therefore outlive its expiry by up to one sweep, identically on every
- * surface, which is the same guarantee a scheduled unpublish already gives.
- */
-export const pinnedOrderSql = Prisma.sql`pinned_order ASC NULLS LAST`;
 
 /** Whether a content type offers pinning at all. */
 export async function pinningEnabledFor(contentTypeId: string): Promise<boolean> {
