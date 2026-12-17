@@ -1,8 +1,8 @@
+import { findReadableEntry } from "./readable-entry.js";
 import { createHash, randomBytes } from "node:crypto";
 import type { DownloadGrant, Prisma } from "../../generated/prisma/client.js";
 import type { AlbumAccess } from "../../models/content/field.types.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import {
   consumeGrant,
   createDownloadGrant,
@@ -43,6 +43,10 @@ export interface RequestLeadDownloadParams {
   formData?: Record<string, unknown>;
   ip: string;
   baseUrl: string;
+  /** The signed-in caller, if any, whose entitlements open a members-only entry. */
+  userId?: string | null;
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront?: string | null;
 }
 
 /** Resolve a published `lead`-access album item and record a lead + grant. */
@@ -60,7 +64,12 @@ export async function requestLeadDownload(
   const access: AlbumAccess = field.config?.access ?? "public";
   if (access !== "lead") throw new BadRequestError({ messageKey: "album.not_lead_gated" });
 
-  const entry = await findEntryBySlug(type.id, params.slug, "en", { publishedOnly: true });
+  // 🔒 Through the reader's gate (F-054): a lead for a members-only entry, or
+  // another shop's, would otherwise mint a link to a file its page refuses.
+  const entry = await findReadableEntry(type.id, params.slug, "en", {
+    userId: params.userId ?? null,
+    storefront: params.storefront ?? null,
+  });
   if (!entry) throw new NotFoundError({ messageKey: "album.not_found" });
 
   const index = params.itemIndex ?? 0;

@@ -100,14 +100,6 @@ const MODEL_EXEMPT: Record<string, string> = {
     "guessing it route by route.",
 };
 
-const ENTRY_ROW =
-  "the entry is named by its type and slug, unique across the instance, and 404s when it is " +
-  "not published. The detail read (`GET /content/:typeKey/:slug`) is what narrows; this " +
-  "answers about the same one entry.";
-const UGC_ROW =
-  "the thread of the ONE entry the URL names, whose own organisation it is written in; it " +
-  "lists no other entry's posts.";
-
 /**
  * Public routes that reach an organisation's rows and do not narrow to the
  * storefront, each with the reason that is correct. Keyed `VERB <full url>`.
@@ -142,30 +134,6 @@ const NOT_NARROWED: Record<string, Row> = {
     control: "addressed-by-secret",
     reason: "a preview token minted for one draft by its own editors.",
   },
-  "GET /content/:typeKey/:slug/breadcrumb": { control: "one-named-row", reason: ENTRY_ROW },
-  "GET /content/:typeKey/:slug/specs": { control: "one-named-row", reason: ENTRY_ROW },
-  "GET /content/:typeKey/:slug/case-form": { control: "one-named-row", reason: ENTRY_ROW },
-  "GET /content/:typeKey/:slug/ugc-form": { control: "one-named-row", reason: ENTRY_ROW },
-  "POST /content/:typeKey/:slug/react": { control: "one-named-row", reason: ENTRY_ROW },
-  "GET /content/:typeKey/specs/compare": {
-    control: "one-named-row",
-    reason:
-      "the entries are the ones the caller names in `slugs`, each unique across the instance; " +
-      "it compares what it was asked to and lists nothing else.",
-  },
-  "GET /content/:typeKey/:slug/albums/:fieldKey/:index/download": {
-    control: "one-named-row",
-    reason: "one file of the named entry's album, released by a grant or an entitlement.",
-  },
-  "POST /content/:typeKey/:slug/albums/:fieldKey/lead": {
-    control: "one-named-row",
-    reason: "a lead for the named entry's album, recorded in that entry's organisation.",
-  },
-  "GET /content/:typeKey/:slug/comments": { control: "one-named-row", reason: UGC_ROW },
-  "GET /content/:typeKey/:slug/reviews": { control: "one-named-row", reason: UGC_ROW },
-  "POST /content/:typeKey/:slug/comments": { control: "one-named-row", reason: UGC_ROW },
-  "POST /content/:typeKey/:slug/reviews": { control: "one-named-row", reason: UGC_ROW },
-  "POST /content/:typeKey/:slug/ugc-attachment": { control: "one-named-row", reason: UGC_ROW },
   "POST /ugc/:id/react": {
     control: "one-named-row",
     reason: "one post, by id, reacted to in its own organisation.",

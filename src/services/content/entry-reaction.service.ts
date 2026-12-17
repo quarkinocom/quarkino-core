@@ -1,5 +1,5 @@
+import { findReadableEntry } from "./readable-entry.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import {
   clearEntryReaction,
   setEntryReaction,
@@ -51,14 +51,22 @@ export function engagementConfigFor(config: unknown): EngagementTypeConfig {
  * restricted from this caller are all the same 404 — the answers a caller is
  * entitled to distinguish are the ones that tell them nothing new.
  */
-async function reactableEntry(typeKey: string, slug: string, locale: string) {
+async function reactableEntry(
+  typeKey: string,
+  slug: string,
+  locale: string,
+  storefront: string | null,
+  userId: string,
+) {
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
 
   const engagement = engagementConfigFor(type.config);
   if (!engagement.reactions) throw new NotFoundError({ messageKey: "content.not_found" });
 
-  const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
+  // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
+  // is the same 404 as one that does not exist.
+  const entry = await findReadableEntry(type.id, slug, locale, { userId, storefront });
   if (!entry) throw new NotFoundError({ messageKey: "content.not_found" });
   return { entry, engagement };
 }
@@ -77,8 +85,16 @@ export async function reactToEntry(input: {
   slug: string;
   locale: string;
   value: ReactionValue;
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront: string | null;
 }): Promise<EntryReactionResult> {
-  const { entry, engagement } = await reactableEntry(input.typeKey, input.slug, input.locale);
+  const { entry, engagement } = await reactableEntry(
+    input.typeKey,
+    input.slug,
+    input.locale,
+    input.storefront,
+    input.userId,
+  );
 
   if (input.value < 0 && !engagement.negativeReactions) {
     throw new BadRequestError({ messageKey: "content.negative_reaction_not_offered" });

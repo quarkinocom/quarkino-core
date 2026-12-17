@@ -1,5 +1,5 @@
+import { findReadableEntry, type EntryReader } from "../content/readable-entry.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import {
   countApprovedReviews,
   countApprovedRootComments,
@@ -87,13 +87,19 @@ function toPublicItem(post: RawPost, myReactions: Record<string, number>): Publi
 }
 
 /** Resolve a UGC-enabled, publicly-displayed entry, or 404. Returns null-ish when display is off. */
-async function resolveEntry(typeKey: string, slug: string, locale: string) {
+async function resolveEntry(typeKey: string, slug: string, locale: string, reader: EntryReader) {
   const type = await findContentTypeByKey(typeKey);
   if (!type || !type.isActive) throw new NotFoundError({ messageKey: "content.type_not_found" });
   const config = assertUgcEnabled(type.config);
-  const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
+  // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
+  // is the same 404 as one that does not exist.
+  const entry = await findReadableEntry(type.id, slug, locale, reader);
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
   return { entry, config };
+}
+
+function readerOf(opts: ReadOptions): EntryReader {
+  return { userId: opts.viewerId ?? null, storefront: opts.storefront ?? null };
 }
 
 const PAGE_MAX = 100;
@@ -107,6 +113,8 @@ export interface ReadOptions {
   pageSize?: number;
   viewerId?: string | null;
   locale?: string;
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront?: string | null;
 }
 
 export interface PublicUgcPage {
@@ -121,7 +129,7 @@ export async function getPublicComments(
   slug: string,
   opts: ReadOptions & { sort?: CommentSort } = {},
 ): Promise<PublicUgcPage> {
-  const { entry, config } = await resolveEntry(typeKey, slug, opts.locale ?? "en");
+  const { entry, config } = await resolveEntry(typeKey, slug, opts.locale ?? "en", readerOf(opts));
   const { take, skip, page, pageSize } = paginate(opts.page, opts.pageSize);
 
   return ifDisplayed(config, { items: [], total: 0, page, pageSize }, async () => {
@@ -194,7 +202,7 @@ export async function getPublicReviews(
   slug: string,
   opts: ReadOptions & { sort?: ReviewSort } = {},
 ): Promise<PublicReviewsPage> {
-  const { entry, config } = await resolveEntry(typeKey, slug, opts.locale ?? "en");
+  const { entry, config } = await resolveEntry(typeKey, slug, opts.locale ?? "en", readerOf(opts));
   const { take, skip, page, pageSize } = paginate(opts.page, opts.pageSize);
 
   // 🔴 #899. The aggregate used to be computed HERE, above the switch, and

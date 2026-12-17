@@ -96,6 +96,9 @@ export default function albumRoutes(fastify: FastifyInstance) {
   }>(
     "/:typeKey/:slug/albums/:fieldKey/lead",
     {
+      // A member may ask for a members-only entry's file (F-054); a guest asks
+      // as before, and is refused that entry like its page refuses them.
+      onRequest: fastify.authenticateOptional,
       config: { rateLimit: { max: 10, timeWindow: "10 minutes" } },
       schema: {
         tags: ["content"],

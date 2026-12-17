@@ -1074,9 +1074,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "me-dashboard.service.ts → saveArticleForUser":
     "checks that the article a signed-in customer saves is PUBLISHED — the storefront content " +
     "surface with a login attached, not an organisation's back office.",
-  "me-dashboard.service.ts → publishedEntriesOfType":
-    "the announcements and FAQ on the customer dashboard: published content, read the same way " +
-    "the public site reads it.",
   "entry.repository.ts → findEntryByUrlEncode": "a public storefront read.",
   "entry.repository.ts → findEntryBySlug": "a public storefront read.",
   "entry.repository.ts → findPublishedGroupIdBySlug": "a public storefront read.",
@@ -1719,21 +1716,16 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-translation.service.ts",
   ],
+  // F-054: every public reader of one entry by slug now goes through
+  // `findReadableEntry`, which applies the storefront and the entitlement; the
+  // three left call it where the entry is already authorised (the detail read,
+  // the composed page's trail) or is the album, whose purchase grant must be
+  // able to open a members-only entry's file.
   "entry.repository.ts → findEntryBySlug": [
-    "src/services/case/case-config.service.ts",
-    "src/services/case/case.service.ts",
     "src/services/content/album-download.service.ts",
-    "src/services/content/album-lead.service.ts",
     "src/services/content/content-breadcrumb.service.ts",
     "src/services/content/content-read.service.ts",
-    "src/services/content/content-reverse.service.ts",
-    "src/services/content/entry-reaction.service.ts",
-    "src/services/spec/spec-compare.service.ts",
-    "src/services/spec/spec-read.service.ts",
-    "src/services/ugc/ugc-attachment.service.ts",
-    "src/services/ugc/ugc-config.service.ts",
-    "src/services/ugc/ugc-post.service.ts",
-    "src/services/ugc/ugc-read.service.ts",
+    "src/services/content/readable-entry.ts",
   ],
   "entry.repository.ts → findPublishedEntrySummaries": [
     "src/services/catalog/catalog-read.service.ts",

@@ -338,6 +338,29 @@ export const GATED_READ_PATHS = [
     // A download is a single record already in hand by the time it is checked.
     applies: ["isVisible("],
   },
+  // F-054 — one entry, named by type and slug, on a surface beside its page.
+  // `findReadableEntry` is the one resolver (published, role, storefront,
+  // entitlement); each surface below must read its entry through it, so a new
+  // one that reaches for `findEntryBySlug` alone fails this list.
+  {
+    key: "content.one-entry",
+    file: "src/services/content/readable-entry.ts",
+    applies: ["isVisible("],
+  },
+  ...[
+    ["content.reaction", "src/services/content/entry-reaction.service.ts"],
+    ["content.breadcrumb", "src/services/content/content-breadcrumb.service.ts"],
+    ["content.reverse", "src/services/content/content-reverse.service.ts"],
+    ["content.album-lead", "src/services/content/album-lead.service.ts"],
+    ["spec.sheet", "src/services/spec/spec-read.service.ts"],
+    ["spec.compare", "src/services/spec/spec-compare.service.ts"],
+    ["ugc.thread", "src/services/ugc/ugc-read.service.ts"],
+    ["ugc.form", "src/services/ugc/ugc-config.service.ts"],
+    ["ugc.post", "src/services/ugc/ugc-post.service.ts"],
+    ["ugc.attachment", "src/services/ugc/ugc-attachment.service.ts"],
+    ["case.form", "src/services/case/case-config.service.ts"],
+    ["case.open", "src/services/case/case.service.ts"],
+  ].map(([key, file]) => ({ key: key!, file: file!, applies: ["findReadableEntry("] })),
   {
     key: "catalog.product",
     file: "src/services/catalog/product-query.service.ts",

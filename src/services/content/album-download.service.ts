@@ -36,6 +36,8 @@ export interface AlbumDownloadRequest {
   authUserId?: string;
   token?: string;
   ip: string;
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront?: string | null;
 }
 
 export interface AlbumDownloadResolution {
@@ -65,7 +67,10 @@ export async function resolveAlbumDownload(
   const access: AlbumAccess = field.config?.access ?? "public";
 
   const entry = await findEntryBySlug(type.id, req.slug, req.locale, { publishedOnly: true });
-  if (!entry) throw new NotFoundError({ messageKey: "album.not_found" });
+  // On a storefront, another shop's entry is not there (#1106, F-054).
+  if (!entry || (req.storefront && entry.organizationId !== req.storefront)) {
+    throw new NotFoundError({ messageKey: "album.not_found" });
+  }
 
   const items =
     entry.data && typeof entry.data === "object"
@@ -109,6 +114,12 @@ export async function resolveAlbumDownload(
   if (purchased) {
     // Nothing further to check.
     spend = purchased;
+    // 🔒 F-054 — without a purchase, the ENTRY's own gate before the album's.
+    // A members-only entry's album was open to anybody holding its slug: the
+    // album's tier is `public` or `lead` as often as not, and that tier was
+    // the only thing asked. The detail read refuses the entry; so does this.
+  } else if (!(await entryReadableBy(entry, req.authUserId ?? null))) {
+    throw new NotFoundError({ messageKey: "album.not_found" });
   } else if (access === "members") {
     // 🔒 M48 T48.2b. Being SIGNED IN is not being a MEMBER, and until M48 this
     // branch could not tell the difference — the `members` tier existed and
@@ -144,6 +155,15 @@ export async function resolveAlbumDownload(
   const asset = await findAssetById(assetId);
   if (!asset) throw new NotFoundError({ messageKey: "album.not_found" });
   return { asset, spend };
+}
+
+/** Whether the entry's own gate (`requires_entitlement`, early access) lets this reader in. */
+async function entryReadableBy(
+  entry: { organizationId: string; data: unknown; publishedAt: Date | null },
+  userId: string | null,
+): Promise<boolean> {
+  const entitlements = await resolveEntitlements(userId, { organizationId: entry.organizationId });
+  return isVisible(entry, entitlements);
 }
 
 /** Extract the asset id from an album item (`{ assetId }` or a bare id string). */

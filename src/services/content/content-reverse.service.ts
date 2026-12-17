@@ -1,8 +1,6 @@
+import { findReadableEntry } from "./readable-entry.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import {
-  findEntryBySlug,
-  type PublicEntrySummary,
-} from "../../repositories/content/entry.repository.js";
+import { type PublicEntrySummary } from "../../repositories/content/entry.repository.js";
 import { listPublishedReferrers } from "../../repositories/content/entry-reference.repository.js";
 import { readContentTypeConfig } from "../../models/content/content-relations.config.js";
 import { NotFoundError } from "../../utils/app-error.js";
@@ -40,6 +38,8 @@ export async function getReverseRelation(
    * Another shop's target is the same 404 as one that does not exist.
    */
   storefront: string | null = null,
+  /** The signed-in reader, whose entitlements open a members-only target (F-054). */
+  userId: string | null = null,
 ): Promise<ReverseListResult> {
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
@@ -51,12 +51,13 @@ export async function getReverseRelation(
 
   // The target must itself be a published, non-deleted entry — never expose the
   // reverse view of a draft.
-  const target = await findEntryBySlug(type.id, slug, opts.locale ?? "en", {
-    publishedOnly: true,
+  // …and one this reader may read (F-054): a members-only target's referrers are
+  // the same 404 as its own page.
+  const target = await findReadableEntry(type.id, slug, opts.locale ?? "en", {
+    userId,
+    storefront,
   });
-  if (!target || (storefront && target.organizationId !== storefront)) {
-    throw new NotFoundError({ messageKey: "content.not_found" });
-  }
+  if (!target) throw new NotFoundError({ messageKey: "content.not_found" });
 
   const page = Math.max(opts.page ?? 1, 1);
   const pageSize = Math.min(Math.max(opts.pageSize ?? 20, 1), 100);

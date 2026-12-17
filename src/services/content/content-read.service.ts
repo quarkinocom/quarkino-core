@@ -25,6 +25,7 @@ import {
 import { compileFilters } from "./filters/registry.js";
 import { allowedFilterFieldKeys } from "./filters/allowed-fields.js";
 import { resolveFields } from "./entry-mappers.js";
+import { findReadableEntry } from "./readable-entry.js";
 import { resolveSeo } from "./seo/seo-resolve.js";
 import { validateSeo } from "./seo/seo-validation.js";
 import { buildEntryJsonLd } from "./seo/entry-jsonld.js";
@@ -614,16 +615,8 @@ export async function assertReadableEntry(
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
 
-  const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
+  const entry = await findReadableEntry(type.id, slug, locale, { userId, storefront });
   if (!entry) throw new NotFoundError({ messageKey: "content.not_found" });
-  assertInStorefront(entry, storefront);
-
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: entry.organizationId,
-  });
-  if (!isVisible(entry, entitlements)) {
-    throw new NotFoundError({ messageKey: "content.not_found" });
-  }
   return { id: entry.id, locale: entry.locale };
 }
 
