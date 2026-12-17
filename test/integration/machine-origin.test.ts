@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { composeFirstParty } from "../helpers/composition.js";
+import { SYSTEM_VIEWER } from "../../src/services/authz/visibility.js";
 
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -172,7 +173,10 @@ describe("machine-written fields and the human-publish rule", () => {
     ).rejects.toMatchObject({
       messageKey: "entry.needs_review",
     });
-    await approveTranslation(sister.id, authorId, { organizationId: ROOT_ORGANIZATION_ID });
+    await approveTranslation(sister.id, authorId, {
+      organizationId: ROOT_ORGANIZATION_ID,
+      viewer: SYSTEM_VIEWER,
+    });
     const published = await admin.publishEntryForAdmin(sister.id, rootAccess(), authorId);
     expect(published.status).toBe("PUBLISHED");
   });

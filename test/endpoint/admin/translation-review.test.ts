@@ -456,3 +456,40 @@ describe("POST /admin/i18n/review/{id}/reject — looked at and refused", () => 
     expect(JSON.stringify(audit.metadata)).toContain("fa");
   });
 });
+
+describe("GET /admin/i18n/review/ and GET /admin/i18n/review/{id} — an entry restricted to other roles (F-046)", () => {
+  // Both narrowed by organisation alone, so an operator with `content.*.view`
+  // read the title and machine text of a draft restricted to a role they lack.
+  async function restricted(): Promise<string> {
+    const id = await makeReviewable();
+    const pinned = await prisma.role.create({
+      data: { key: `vis_${Math.random().toString(36).slice(2, 8)}`, name: "Editors", level: 40 },
+    });
+    await prisma.entry.update({ where: { id }, data: { visibleToRoleIds: [pinned.id] } });
+    return id;
+  }
+
+  it("🔴 leaves it out of the queue and 404s its sheet for an operator without the role", async () => {
+    const id = await restricted();
+    const outsider = await asAdminWithCapability(app, ["content:manage"]);
+    const headers = { cookie: outsider.cookie };
+
+    const queue = await app.inject({ method: "GET", url: "/admin/i18n/review/", headers });
+    expect(queue.statusCode).toBe(200);
+    expect(queue.json()).toMatchObject({ entries: [], total: 0 });
+
+    const sheet = await app.inject({ method: "GET", url: `/admin/i18n/review/${id}`, headers });
+    expectError(sheet, 404, "NOT_FOUND");
+  });
+
+  it("the instance's own tier still sees it", async () => {
+    const id = await restricted();
+    const admin = await asAdminWithCapability(app, ["content:manage", "instance:manage"]);
+    const queue = await app.inject({
+      method: "GET",
+      url: "/admin/i18n/review/",
+      headers: { cookie: admin.cookie },
+    });
+    expect(queue.json().entries.map((row: { id: string }) => row.id)).toEqual([id]);
+  });
+});

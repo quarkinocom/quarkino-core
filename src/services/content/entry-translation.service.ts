@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AdminAccess } from "../authz/admin-access.js";
+import { maySeeSister } from "./sister-reach.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
@@ -303,10 +304,12 @@ export async function getTranslationGroup(
     findSisters(entry.translationGroupId),
     getEnabledLocales(),
   ]);
+  // A locale another sister holds is not missing, even when that sister is out
+  // of the caller's sight: offering it would end in a conflict.
   const present = new Set(sisters.map((s) => s.locale));
   return {
     groupId: entry.translationGroupId,
-    entries: sisters.map(toGroupEntry),
+    entries: sisters.filter((sister) => maySeeSister(access, sister)).map(toGroupEntry),
     missingLocales: enabled.filter((l) => !present.has(l)),
   };
 }

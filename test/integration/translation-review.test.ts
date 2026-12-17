@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { composeFirstParty } from "../helpers/composition.js";
+import { SYSTEM_VIEWER } from "../../src/services/authz/visibility.js";
 
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -41,7 +42,7 @@ describe("translation review", () => {
   let actorId: string;
   let reviewerId: string;
   let typeId: string;
-  const access = { organizationId: ROOT_ORGANIZATION_ID };
+  const access = { organizationId: ROOT_ORGANIZATION_ID, viewer: SYSTEM_VIEWER };
   const fake = { calls: 0 };
 
   beforeEach(async () => {
@@ -144,13 +145,13 @@ describe("translation review", () => {
     const sister = await prisma.entry.findUniqueOrThrow({ where: { id: sisterId } });
     expect(sister.status).toBe("DRAFT");
 
-    const queue = await review.reviewQueue({ organizationId: ROOT_ORGANIZATION_ID });
+    const queue = await review.reviewQueue(access);
     expect(queue.total).toBe(1);
     expect(queue.entries[0]).toMatchObject({ id: sisterId, locale: "fa", machineFields: 1 });
 
     await review.approveTranslation(sisterId, reviewerId, access);
     // Approval empties the queue by clearing the rows it derives from.
-    expect((await review.reviewQueue({ organizationId: ROOT_ORGANIZATION_ID })).total).toBe(0);
+    expect((await review.reviewQueue(access)).total).toBe(0);
   });
 
   /** AC 2 — approve derives the verdict on the paying call; nothing extra asked. */
