@@ -482,6 +482,26 @@ describe("GET /admin/i18n/review/ and GET /admin/i18n/review/{id} — an entry r
     expectError(sheet, 404, "NOT_FOUND");
   });
 
+  it.each(["approve", "reject"])(
+    "🔴 POST /admin/i18n/review/{id}/%s — 404 for a reviewer without the role, and the machine marks stay",
+    async (verb) => {
+      const id = await restricted();
+      const reviewer = await asAdminWithCapability(app, [
+        "content:manage",
+        "translation_review:manage",
+      ]);
+
+      const res = await app.inject({
+        method: "POST",
+        url: `/admin/i18n/review/${id}/${verb}`,
+        headers: { cookie: reviewer.cookie },
+      });
+
+      expectError(res, 404, "NOT_FOUND");
+      await expectRowCount("entryFieldOrigin", { entryId: id }, 1);
+    },
+  );
+
   it("the instance's own tier still sees it", async () => {
     const id = await restricted();
     const admin = await asAdminWithCapability(app, ["content:manage", "instance:manage"]);
