@@ -1069,7 +1069,7 @@ are new: `history.value_no_longer_valid`, `history.restore_belongs_to_the_instan
 `history.value_truncated` and `history.creation_not_restorable`. A restore is recorded with
 `operation: RESTORE`, as before.
 
-### People, consent and personal data: what each request may now do with them (#6: F-059 to F-072, F-074, F-086, F-089, F-172, F-258, F-259)
+### People, consent and personal data: what each request may now do with them (#6: F-059, F-060, F-062 to F-064, F-067 to F-072, F-074, F-086, F-089, F-172, F-258, F-259)
 
 | Surface                                                                                                                      | Before                                                                                     | After                                                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
