@@ -274,7 +274,20 @@ function main(): void {
 
   // Everything after `--` goes to vitest as it is: CI passes `--shard=i/n`.
   const passThrough = process.argv.indexOf("--");
-  const extra = passThrough === -1 ? [] : process.argv.slice(passThrough + 1);
+  let extra = passThrough === -1 ? [] : process.argv.slice(passThrough + 1);
+  // Vitest refuses a shard count larger than the number of files. With fewer
+  // files than shards, the first shard runs them all and the others have none.
+  const shardArg = extra.find((a) => a.startsWith("--shard="));
+  const shard = shardArg?.match(/^--shard=(\d+)\/(\d+)$/);
+  if (shard && selection.files.length > 0 && selection.files.length < Number(shard[2])) {
+    if (shard[1] !== "1") {
+      console.error(
+        `Shard ${shard[1]}/${shard[2]}: ${selection.files.length} files, all run by shard 1.`,
+      );
+      return;
+    }
+    extra = extra.filter((a) => a !== shardArg);
+  }
   const args = ["vitest", "run", ...selection.files, ...extra];
   execFileSync("npx", args, { cwd: REPO, stdio: "inherit" });
 }
