@@ -122,8 +122,13 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
       // address, and 30/hour behind carrier-grade NAT refuses real customers at
       // the checkout. 20/minute is far above anything a person does and far
       // below the 6,000 attempts an hour the ceiling allows. Card testing is the
-      // provider's fraud controls and the abuse gate, not this.
-      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      // provider's fraud controls and the abuse gate, not this. The gate's
+      // `commerce.payment_attempt` is counted where a redirect gateway's answer
+      // comes back failed (F-260), and refuses a new attempt here once tripped.
+      config: {
+        rateLimit: { max: 20, timeWindow: "1 minute" },
+        abuseActions: ["commerce.payment_attempt"],
+      },
       schema: {
         tags: ["checkout"],
         summary: "Start (or resume) Stripe payment for an order",
