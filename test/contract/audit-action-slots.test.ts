@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 278 they were, in their order", () => {
+  it("no existing key changes: the registry's values are the 280 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -141,9 +141,12 @@ describe("the kernel's registry, through the slot", () => {
     // D3, D1 and D7 of #1470: + `media.metadata_update`,
     // `fiscal_document.render_requested` and `tax_zone.delete`, appended. The 275
     // before them are held to the digest D6 pinned.
+    //
+    // F-009 of #4: + `account.passkey.add` and `.remove`, appended. The 278
+    // before them are held to the digest D3, D1 and D7 pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(278);
-    expect(new Set(values).size).toBe(278);
+    expect(values).toHaveLength(280);
+    expect(new Set(values).size).toBe(280);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -177,8 +180,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 275).join("\n")).digest("hex")).toBe(
       "2ac73d95e31cbcd83acc58634dc7fcaf1d37978536ded3699b754715aa03a4d3",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 278).join("\n")).digest("hex")).toBe(
       "9168b350695b2dd7a26e6f25ea82219a4898dbb7fa5f46643d7b02ff17c1e595",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "971786cba79f7fad93154fd8bc2bc676d9441545de658d20db2fbdc280477947",
     );
   });
 

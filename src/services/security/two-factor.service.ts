@@ -1,4 +1,5 @@
 import { signInNameOf } from "../auth/sign-in-name.js";
+import { assertFactorChangeProven } from "./factor-change.js";
 import { proofFor, type ProofRequest } from "./proof-lockout.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
@@ -49,8 +50,12 @@ export interface TwoFactorSetupResult {
  * secret — not yet active — and hand back the base32 + provisioning URI for the
  * user's authenticator app.
  */
-export async function beginTwoFactorSetup(userId: string): Promise<TwoFactorSetupResult> {
+export async function beginTwoFactorSetup(
+  userId: string,
+  stepUpVerified = false,
+): Promise<TwoFactorSetupResult> {
   const user = await loadUser(userId);
+  await assertFactorChangeProven(user, stepUpVerified);
   const secret = generateTotpSecret();
   await setPendingSecret(userId, encryptSecret(secret));
   const issuer = await getTwoFactorIssuer();
@@ -70,8 +75,12 @@ export interface TwoFactorEnableResult {
 export async function enableTwoFactor(
   userId: string,
   code: string,
+  stepUpVerified = false,
 ): Promise<TwoFactorEnableResult> {
   const user = await loadUser(userId);
+  // Enabling replaces the secret and every recovery code: asked here too, not
+  // only at setup, because this is the write (F-006).
+  await assertFactorChangeProven(user, stepUpVerified);
   if (!user.twoFactorPendingSecret) {
     throw new BadRequestError({ messageKey: "security.2fa_setup_first" });
   }
@@ -256,7 +265,12 @@ export async function disableTwoFactor(
   const user = await loadUser(userId);
   await assertSecondFactor(user, input, request);
 
-  await clearTwoFactor(userId);
+  // F-008: the recovery codes stay while a passkey still demands a second
+  // step. They are a passkey-only account's only way back (#856), and deleting
+  // them with the authenticator left an account one lost phone from gone.
+  await clearTwoFactor(userId, {
+    keepRecoveryCodes: (await countWebAuthnCredentialsForUser(userId)) > 0,
+  });
   await notify(
     "auth.2fa_disabled",
     { at: new Date().toISOString() },

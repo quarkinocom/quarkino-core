@@ -32,6 +32,8 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.activity.sign_in_failed.otp_failed": "Failed sign-in — wrong or expired code",
   "security.activity.two_factor_enabled": "Two-factor authentication turned on",
   "security.activity.two_factor_disabled": "Two-factor authentication turned off",
+  "security.activity.passkey_added": "A passkey was added",
+  "security.activity.passkey_removed": "A passkey was removed",
   "security.activity.recovery_codes_regenerated": "Recovery codes replaced",
   "security.activity.password_reset_requested": "A password reset was requested",
   "security.activity.password_reset_completed": "Password reset completed",
