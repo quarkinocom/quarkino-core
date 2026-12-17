@@ -7,14 +7,14 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
-| `kernel`     | —                               | 17       | 79           | 16      | 10        |
+| `kernel`     | —                               | 17       | 79           | 16      | 11        |
 | `content`    | —                               | 6        | 29           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 0         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 17           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 173          | 28      | 26        |
+| **all**      |                                 | 37       | 173          | 28      | 27        |
 
 ### `kernel` — The kernel
 
@@ -126,10 +126,11 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 - `domain-events` (`startDomainEventWorker`)
 - `webhooks` (`startWebhookWorker`)
 
-**Schedules (10)**
+**Schedules (11)**
 
 - `security-retention` on the `security-retention` queue
 - `upload-grant-sweep` on the `upload-grant-sweep` queue
+- `media-scan-requeue` on the `media-scan` queue
 - `deferred-erasure` on the `deferred-erasure` queue
 - `grant-expiry` on the `grant-expiry` queue
 - `data-export-sweep` on the `data-export` queue
