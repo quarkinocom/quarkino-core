@@ -283,6 +283,9 @@ async function specFor(row: RowWithColumns, organizationId: string): Promise<Row
       blocks.push({
         blockTypeId: block.blockTypeId,
         data,
+        requiresEntitlement: block.requiresEntitlement,
+        visibleFrom: block.visibleFrom,
+        visibleUntil: block.visibleUntil,
         nested: await Promise.all(nested.map((r) => specFor(r, organizationId))),
       });
     }
