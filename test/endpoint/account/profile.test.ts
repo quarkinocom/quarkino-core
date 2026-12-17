@@ -31,6 +31,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { asUser } = await import("../../helpers/actors.js");
+const { asCookieUser } = await import("../../helpers/step-up.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
@@ -77,12 +78,12 @@ const read = (cookie?: string, query = "") =>
     ...(cookie ? { headers: { cookie } } : {}),
   });
 
-const patch = (cookie: string | undefined, body: Record<string, unknown>) =>
+const patch = async (cookie: string | undefined, body: Record<string, unknown>) =>
   app.inject({
     method: "PATCH",
     url: "/me/profile",
     payload: body,
-    ...(cookie ? { headers: { cookie } } : {}),
+    ...(cookie ? { headers: await asCookieUser(app, cookie) } : {}),
   });
 
 /** A field this instance declares and asks of everybody on the profile screen. */

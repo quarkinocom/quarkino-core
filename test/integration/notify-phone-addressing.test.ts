@@ -27,6 +27,7 @@ const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { setFeature } = await import("../helpers/features.js");
 const { asUser } = await import("../helpers/actors.js");
+const { asCookieUser } = await import("../helpers/step-up.js");
 const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
 const { notify } = await import("../../src/services/notifications/notify.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
@@ -134,7 +135,7 @@ describe("the phone change sends its code, end to end (#1086)", () => {
     const res = await app.inject({
       method: "PATCH",
       url: "/me/profile",
-      headers: { cookie: user.cookie },
+      headers: await asCookieUser(app, user.cookie),
       payload: { phone: PHONE },
     });
     expect(res.statusCode).toBe(200);

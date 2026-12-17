@@ -4,7 +4,12 @@ import {
 } from "../auth/required-identifiers.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { findUserById, updateUserProfile } from "../../repositories/user/user.repository.js";
-import { RateLimitedError, UnauthorizedError, ValidationError } from "../../utils/app-error.js";
+import {
+  RateLimitedError,
+  StepUpRequiredError,
+  UnauthorizedError,
+  ValidationError,
+} from "../../utils/app-error.js";
 import { resolveTwoFactorStatus } from "../security/two-factor-policy.js";
 import { pendingEmailChangeOf } from "../auth/email-change.service.js";
 import {
@@ -110,6 +115,8 @@ export async function updateProfile(
   userId: string,
   body: UpdateProfileBody,
   effectiveLocale: string,
+  /** Whether the request carries a fresh step-up for this user (F-070). */
+  opts: { steppedUp?: boolean } = {},
 ): Promise<ProfileDTO> {
   const user = await findUserById(userId);
   if (!user) {
@@ -157,6 +164,14 @@ export async function updateProfile(
   // nothing, and charging it would make a client that PATCHes its whole form
   // trip a limit it never exercised.
   const phoneMoves = asked !== undefined && asked !== user.phone;
+  // 🔒 Moving or removing the number asks a fresh step-up (F-070), as the
+  // email change does. The phone is a sign-in identifier, and where sign-in by
+  // phone code is on, a stolen session that points it at the attacker's own
+  // number owns the account: the code to the new number proves the attacker
+  // holds THAT number, not that the owner asked. Every other edit on this
+  // endpoint stays as it was, and a body that repeats the stored number moves
+  // nothing and asks nothing.
+  if (phoneMoves && !opts.steppedUp) throw new StepUpRequiredError();
   if (phoneMoves) {
     const budget = await countAndCheck(`profile:phone-change:${userId}`, {
       limit: PHONE_CHANGES_PER_WINDOW,
