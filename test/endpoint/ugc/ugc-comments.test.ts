@@ -639,3 +639,17 @@ describe("GET /content/{typeKey}/{slug}/comments — approved, public, threaded,
     }
   });
 });
+
+describe("a signed-in reader's thread is never cached for the next one (F-057)", () => {
+  it("🔒 a guest's thread is public; a signed-in one, which carries their reactions, is not stored", async () => {
+    const { typeKey, slug, entry } = await ugcEntry(AUTO_GUEST);
+    await seedComment(entry.id);
+    const user = await asUser(app);
+
+    const guest = await read(typeKey, slug);
+    const signedIn = await read(typeKey, slug, "", user.cookie);
+    expect(guest.headers["cache-control"]).toBe("public, max-age=30");
+    expect(signedIn.headers["cache-control"]).toBe("private, max-age=0, no-store");
+    expect(String(guest.headers.vary)).toMatch(/Cookie/);
+  });
+});

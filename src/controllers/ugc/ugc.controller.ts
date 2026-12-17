@@ -1,3 +1,4 @@
+import { setReaderCacheControl } from "../../utils/vary.js";
 import { storefrontReadScope } from "../../services/organization/storefront-key.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
@@ -115,7 +116,9 @@ function etagOf(body: unknown): string {
 /** Send a public read with an ETag + short cache; 304 on a matching If-None-Match. */
 function sendCached(request: FastifyRequest, reply: FastifyReply, body: unknown) {
   const etag = etagOf(body);
-  reply.header("etag", etag).header("cache-control", "public, max-age=30");
+  reply.header("etag", etag);
+  // A signed-in reader's thread carries their own reactions (F-057).
+  setReaderCacheControl(reply, Boolean(request.authUserId), "public, max-age=30");
   if (request.headers["if-none-match"] === etag) return reply.code(304).send();
   return reply.code(200).send(body);
 }

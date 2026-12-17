@@ -30,3 +30,24 @@ export function appendVary(reply: FastifyReply, ...tokens: string[]): void {
   }
   reply.header("vary", parts.join(", "));
 }
+
+/** The directive a personalised public answer carries: never stored anywhere shared. */
+export const PERSONAL_CACHE_CONTROL = "private, max-age=0, no-store";
+
+/**
+ * `Cache-Control` for a public read whose answer may depend on who asks
+ * (F-057): `publicDirective` for a guest, never-stored for a recognised caller,
+ * and `Vary` on the credential either way (#928 — the guest copy is the one a
+ * shared cache stores, so the hint must be on it too).
+ *
+ * A member's price, a members-only product, a person's own reaction: each was
+ * sent `public, max-age` and could be the cached copy the next visitor got.
+ */
+export function setReaderCacheControl(
+  reply: FastifyReply,
+  signedIn: boolean,
+  publicDirective: string,
+): void {
+  reply.header("Cache-Control", signedIn ? PERSONAL_CACHE_CONTROL : publicDirective);
+  appendVary(reply, "Cookie", "Authorization");
+}

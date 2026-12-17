@@ -673,3 +673,22 @@ describe("GET /catalog/collections/{slug} — one edit and its pieces", () => {
     expect((res.json() as { error: { code: string } }).error.code).toBe("NOT_FOUND");
   });
 });
+
+describe("a signed-in buyer's catalogue answer is never cached for the next one (F-057)", () => {
+  it("🔒 a guest's answer is public; a member's is private, no-store; both vary on the credential", async () => {
+    await publishedProduct(ids, { slug: "birch-30", title: "Birch 30", priceCents: 1_500_000 });
+    const me = await asUser(app);
+    for (const url of ["/catalog/products", "/catalog/products/birch-30", "/catalog/facets"]) {
+      const guest = await get(url);
+      const member = await get(url, me.cookie);
+      expect(guest.statusCode, url).toBe(200);
+      expect(member.statusCode, url).toBe(200);
+      expect(guest.headers["cache-control"], url).toBe("public, max-age=60");
+      expect(member.headers["cache-control"], url).toBe("private, max-age=0, no-store");
+      for (const res of [guest, member]) {
+        expect(String(res.headers.vary), url).toMatch(/Cookie/);
+        expect(String(res.headers.vary), url).toMatch(/Authorization/);
+      }
+    }
+  });
+});
