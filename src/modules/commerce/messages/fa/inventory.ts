@@ -63,6 +63,8 @@ export const faInventory: Readonly<Record<string, string>> = {
   "inventory.no_default_location": "این سازمان مکان انبار پیش‌فرض ندارد.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------
   "inventory.item_not_found": "چنین قلمی وجود ندارد.",
+  "inventory.serial_in_several_organizations":
+    "قطعه‌ای با این سریال در چند سازمان وجود دارد. به‌عنوان همان سازمانی که منظورتان است وارد شوید و دوباره بپرسید.",
   "inventory.serial_taken": "قلم دیگری در این فروشگاه همین شمارهٔ سریال را دارد.",
   "inventory.item_state_unchanged": "این قلم هم‌اکنون در همان وضعیت است.",
   "inventory.item_not_holdable": "این قلم از وضعیت فعلی‌اش قابل رزرو نیست.",

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import type { GrantableCapability } from "../../helpers/actors.js";
 
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -9,7 +10,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdminWithCapability, asAdminWithout, asGuest, asUser } =
+const { asAdminWithCapability, asAdminWithout, asGuest, asOperatorIn, asUser } =
   await import("../../helpers/actors.js");
 const { expectError, expectNoPii, expectValidationError } =
   await import("../../helpers/contract.js");
@@ -48,7 +49,7 @@ beforeEach(async () => {
 });
 
 /** An operator holding exactly the capability the inventory permissions expand from. */
-const operator = () => asAdminWithCapability(app, ["settings:manage"]);
+const operator = () => asAdminWithCapability(app, ["settings:manage", "inventory_cost:manage"]);
 
 const req = (
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
@@ -873,7 +874,9 @@ describe("GET /admin/inventory/items/{serial} — everything about one piece", (
         key: `inv_${uid()}`,
         name: "Inventory in Acme",
         level: 40,
-        capabilities: { create: [{ capability: "settings:manage" }] },
+        capabilities: {
+          create: [{ capability: "settings:manage" }, { capability: "inventory_cost:manage" }],
+        },
       },
     });
     await prisma.membership.create({
@@ -922,5 +925,97 @@ describe("GET /admin/inventory/items/{serial} — everything about one piece", (
     const res = await get("/admin/inventory/items/SN-CLEAN-ADMIN", admin.cookie);
     expectNoPii(res.json());
     expect(res.body).not.toContain(admin.email);
+  });
+});
+
+describe("GET /admin/inventory/items/{serial} — what a piece cost, and whose piece (F-073)", () => {
+  // `orders:manage` expands to a READ of `inventory` and nothing about cost.
+  const viewer = (extra: GrantableCapability[] = []) =>
+    asAdminWithCapability(app, ["orders:manage", ...extra]);
+
+  it("🔴 F-073 — leaves the acquisition cost out for a caller holding only inventory.view", async () => {
+    const admin = await viewer();
+    await piece({ serial: "SN-NOCOST", cost: 777_001 });
+    const res = await get("/admin/inventory/items/SN-NOCOST", admin.cookie);
+    expect(res.statusCode).toBe(200);
+    const item = res.json().item as Record<string, unknown>;
+    // Absent, not null: a null would say "it cost nothing" or "unknown".
+    expect(item).not.toHaveProperty("acquisitionCostMinor");
+    expect(res.body).not.toContain("777001");
+    // The rest of the answer is whole.
+    expect(item.serial).toBe("SN-NOCOST");
+    expect(item.condition).toBe("unworn");
+    expect(item.note).toBe("bought at auction");
+    expect(item).toHaveProperty("orderLines");
+  });
+
+  it("F-073 — gives the cost to a caller who also holds inventory_cost.view", async () => {
+    const admin = await viewer(["inventory_cost:manage"]);
+    await piece({ serial: "SN-COST", cost: 777_002 });
+    const res = await get("/admin/inventory/items/SN-COST", admin.cookie);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().item.acquisitionCostMinor).toBe(777_002);
+    expect(res.json().item.note).toBe("bought at auction");
+  });
+
+  it("🔴 F-073 — an all-organisations caller is shown the acting organisation's piece of a shared serial", async () => {
+    const org = await prisma.organization.create({ data: { key: `acme-${uid()}`, name: "Acme" } });
+    await syncReference(stockLocations);
+    await piece({ serial: "SN-SHARED", cost: 1_111 });
+    await piece({ serial: "SN-SHARED", organizationId: org.id, cost: 2_222 });
+    const admin = await asAdminWithCapability(app, [
+      "orders:manage@all_orgs",
+      "inventory_cost:manage@all_orgs",
+    ]);
+
+    // Acting at the root: the root's piece, however many rows the reach covers.
+    const root = await get("/admin/inventory/items/SN-SHARED", admin.cookie);
+    expect(root.statusCode).toBe(200);
+    expect(root.json().item.acquisitionCostMinor).toBe(1_111);
+
+    // Acting in the other organisation: its piece, not the first one found.
+    const inside = await asOperatorIn(app, org, [
+      "orders:manage@all_orgs",
+      "inventory_cost:manage@all_orgs",
+    ]);
+    const inOrg = await req("GET", "/admin/inventory/items/SN-SHARED", inside.cookie, undefined, {
+      "x-organization": org.key,
+    });
+    expect(inOrg.statusCode).toBe(200);
+    expect(inOrg.json().item.acquisitionCostMinor).toBe(2_222);
+  });
+
+  it("🔴 F-073 — asks which organisation is meant when several hold the serial and none is the acting one", async () => {
+    const [a, b, c] = await Promise.all(
+      ["a", "b", "c"].map((k) =>
+        prisma.organization.create({ data: { key: `org-${k}-${uid()}`, name: k } }),
+      ),
+    );
+    await syncReference(stockLocations);
+    await piece({ serial: "SN-AMBIG", organizationId: a!.id, cost: 10 });
+    await piece({ serial: "SN-AMBIG", organizationId: b!.id, cost: 20 });
+    const actingInC = await asOperatorIn(app, c!, [
+      "orders:manage@all_orgs",
+      "inventory_cost:manage@all_orgs",
+    ]);
+
+    const res = await req("GET", "/admin/inventory/items/SN-AMBIG", actingInC.cookie, undefined, {
+      "x-organization": c!.key,
+    });
+    expectError(res, 409, "CONFLICT");
+    expect(res.json().error.message).toMatch(/organisation/i);
+    // Nothing of either piece is in the refusal.
+    expect(res.body).not.toContain("bought at auction");
+    expect(res.body).not.toMatch(/"acquisitionCostMinor"/);
+
+    // One holder only: not ambiguous, answered as before.
+    const lone = await piece({ serial: "SN-LONE", organizationId: a!.id, cost: 30 });
+    const ok = await req("GET", "/admin/inventory/items/SN-LONE", actingInC.cookie, undefined, {
+      "x-organization": c!.key,
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().item.id).toBe(lone.id);
+    // The lookup read; it wrote nothing.
+    expect(await prisma.inventoryItem.count({ where: { serial: "SN-AMBIG" } })).toBe(2);
   });
 });

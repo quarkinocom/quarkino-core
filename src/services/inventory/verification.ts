@@ -1,7 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../authz/scope.js";
 import type { OrgReach } from "../authz/org-reach.js";
-import { NotFoundError } from "../../utils/app-error.js";
+import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 
 /**
@@ -146,7 +146,11 @@ export async function verifySerial(
  * with a `full` parameter is one wrong argument away from publishing what a shop
  * paid for a handbag.
  */
-export async function lookupSerialForAdmin(serial: string, reach: OrgReach) {
+export async function lookupSerialForAdmin(
+  serial: string,
+  reach: OrgReach,
+  options: { mayReadCost: boolean },
+) {
   // `InventoryItem`'s own key is `@@unique([organizationId, serial])`, so two
   // organisations may hold the SAME serial by design — and this query had no
   // organisation in it (#1032). An operator asking about their own serial was
@@ -159,10 +163,16 @@ export async function lookupSerialForAdmin(serial: string, reach: OrgReach) {
   // shop paid for a handbag". It is excluded from `DISCLOSABLE_FIELDS` and
   // cannot be added by configuration, so the public endpoint cannot leak it by
   // any setting. The operator endpoint handed it to any tenant that asked.
-  const item = await prisma.inventoryItem.findFirst({
+  //
+  // F-073: a reach over every organisation still matched several rows and took
+  // whichever came first. Several matches now resolve to the acting
+  // organisation's own piece, and without one the operator is asked to say
+  // which organisation they mean rather than shown somebody's at random.
+  const items = await prisma.inventoryItem.findMany({
     where: { serial, ...whereForOrg(reach.orgScope, reach.organizationId) },
     select: {
       id: true,
+      organizationId: true,
       serial: true,
       state: true,
       condition: true,
@@ -180,6 +190,16 @@ export async function lookupSerialForAdmin(serial: string, reach: OrgReach) {
       },
     },
   });
+  const item =
+    items.length > 1
+      ? items.find((candidate) => candidate.organizationId === reach.organizationId)
+      : items[0];
+  if (items.length > 1 && !item) {
+    throw new ConflictError({ messageKey: "inventory.serial_in_several_organizations" });
+  }
   if (!item) throw new NotFoundError({ messageKey: "inventory.item_not_found" });
-  return item;
+  // F-073: what a piece cost is `inventory_cost.view`'s, a right of its own, and
+  // is left out for an operator who holds only `inventory.view`.
+  const { organizationId: _organizationId, acquisitionCostMinor, ...rest } = item;
+  return options.mayReadCost ? { ...rest, acquisitionCostMinor } : rest;
 }

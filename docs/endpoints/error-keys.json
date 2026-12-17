@@ -3841,6 +3841,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.serial_in_several_organizations",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "inventory.serial_not_verified",
       "unit": "commerce",
       "statuses": [404],
