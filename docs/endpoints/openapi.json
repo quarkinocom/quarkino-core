@@ -738,12 +738,6 @@
               "string"
             ]
           },
-          "closedByAdminId": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "consentMethod": {
             "type": [
               "null",
@@ -759,12 +753,6 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
-          },
-          "createdByAdminId": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "currency": {
             "type": "string"
@@ -822,7 +810,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/OrderLine"
+              "$ref": "#/components/schemas/CustomerOrderLine"
             },
             "type": "array"
           },
@@ -834,12 +822,6 @@
           },
           "manualDiscountCents": {
             "type": "integer"
-          },
-          "manualDiscountReason": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "netCents": {
             "type": "integer"
@@ -864,18 +846,6 @@
           },
           "priceLocked": {
             "type": "boolean"
-          },
-          "priceLockedBy": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "referrerUserId": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "shipTo": {
             "$ref": "#/components/schemas/OrderAddress"
@@ -903,12 +873,6 @@
           },
           "subtotalCents": {
             "type": "integer"
-          },
-          "suppressionReason": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "totalCents": {
             "type": "integer"
@@ -939,6 +903,73 @@
           "paymentStatus",
           "totalCents",
           "lines"
+        ],
+        "type": "object"
+      },
+      "CustomerOrderLine": {
+        "properties": {
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "kindAvailable": {
+            "type": "boolean"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "overriddenUnitPriceCents": {
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "productEntryId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxClassKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "unavailableAt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unitPriceCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "unitPriceCents"
         ],
         "type": "object"
       },
@@ -3510,6 +3541,7 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
+                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -3821,6 +3853,7 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
+                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -4105,6 +4138,7 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
+                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -68217,7 +68251,7 @@
           "admin-newsletter"
         ],
         "x-authorization": "permission",
-        "x-permission": "newsletter.list",
+        "x-permission": "newsletter.export",
         "x-rate-limit-tier": "metered"
       }
     },
@@ -96470,6 +96504,7 @@
                         "history:search",
                         "users:read",
                         "wallet_deposits:view",
+                        "newsletter:view",
                         "service_clients:manage",
                         "realtime:view",
                         "broadcasts:manage",
@@ -96534,6 +96569,7 @@
                         "history:search@own",
                         "users:read@own",
                         "wallet_deposits:view@own",
+                        "newsletter:view@own",
                         "service_clients:manage@own",
                         "realtime:view@own",
                         "broadcasts:manage@own",
@@ -96598,6 +96634,7 @@
                         "history:search@all_orgs",
                         "users:read@all_orgs",
                         "wallet_deposits:view@all_orgs",
+                        "newsletter:view@all_orgs",
                         "service_clients:manage@all_orgs",
                         "realtime:view@all_orgs",
                         "broadcasts:manage@all_orgs",
@@ -96620,7 +96657,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 64,
+                    "maxItems": 65,
                     "type": "array"
                   },
                   "description": {
@@ -97450,6 +97487,7 @@
                         "history:search",
                         "users:read",
                         "wallet_deposits:view",
+                        "newsletter:view",
                         "service_clients:manage",
                         "realtime:view",
                         "broadcasts:manage",
@@ -97514,6 +97552,7 @@
                         "history:search@own",
                         "users:read@own",
                         "wallet_deposits:view@own",
+                        "newsletter:view@own",
                         "service_clients:manage@own",
                         "realtime:view@own",
                         "broadcasts:manage@own",
@@ -97578,6 +97617,7 @@
                         "history:search@all_orgs",
                         "users:read@all_orgs",
                         "wallet_deposits:view@all_orgs",
+                        "newsletter:view@all_orgs",
                         "service_clients:manage@all_orgs",
                         "realtime:view@all_orgs",
                         "broadcasts:manage@all_orgs",
@@ -97600,7 +97640,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 64,
+                    "maxItems": 65,
                     "type": "array"
                   }
                 },

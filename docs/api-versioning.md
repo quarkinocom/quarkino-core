@@ -1069,6 +1069,24 @@ are new: `history.value_no_longer_valid`, `history.restore_belongs_to_the_instan
 `history.value_truncated` and `history.creation_not_restorable`. A restore is recorded with
 `operation: RESTORE`, as before.
 
+### The customer's order and the subscriber file: two narrowings spec:diff calls breaking (#6: F-061, F-065)
+
+| Surface                                                                                                                         | Before                                                     | Now                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /orders/lookup`, `GET /me/orders/`, `GET /me/orders/{id}`, `POST /me/orders/{id}/cancel`, `POST /me/orders/{id}/withdraw` | the order row as stored, operator ids and reasons included | an allow-list: no `closedByAdminId`, `createdByAdminId`, `priceLockedBy`, `referrerUserId`, `manualDiscountReason`, `suppressionReason`; a line has no `reason` or `overrideReason` |
+| `GET /admin/newsletter/subscribers/export`                                                                                      | asked `newsletter.list`                                    | asks `newsletter.export`; the new capability `newsletter:view` reads the list without it                                                                                            |
+
+**Changes of shape.** The customer's order loses eight fields it should never have carried; a client
+that displayed one of them was displaying an operator's note to its subject. The admin's
+`capabilities[]` may now hold `newsletter:view`, which spec:diff counts as a new value in a response
+enum. Both are reported as breaking (43 removed response properties, 3 enum values added), and the
+gate passes them only with the `breaking-change` label: that is the owner's decision, and this change
+waits for it.
+
+**For the maintainer.** The customer's allow-list is in `src/models/order/customer-order.fields.ts`;
+a field a client needs back is one line there. `newsletter:view` is unassigned by default: no system
+role holds it, so nothing changes for an existing role.
+
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 
 | Surface                            | Status                                     | Rule                    |
