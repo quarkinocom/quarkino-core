@@ -72,6 +72,35 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 - One branch and one pull request per category, or per part of a large one; tick the items on the
   issue as they merge, close the issue when its list is done.
 
+**Progress (2026-12-17).**
+
+- Merged: queue job ids (#24, F-196 to F-198); abuse blocks (#25, F-001, F-002); the sign-in lock
+  and ledger (#26); session chains (#27); second factors and Google (#28); the admin's own email in
+  two phases (#30, F-004); abuse thresholds that can trip (#31, F-260); ranks on grants, members
+  and organisations (#29, F-025 to F-033); change history restore and reach (#33, F-035 to F-038);
+  a pull request runs its impacted tests (#34).
+- #4 (sign-in and accounts): every S1 to S3 item is merged; its S4 and S5 items wait for round 2.
+- Two lanes work at once. One takes #5 and then #7 onward; the other takes #6 (personal data,
+  #35 onward) in its own worktree, with its own database and Redis ports.
+- Next in #5: the org-level capability check (`resolveActorAuthorityIn` answers global
+  capabilities only, so the org-level doors of #29 stay rank-only), audit gaps (F-039),
+  instance-wide records and settings (F-041 to F-046), withheld fields in entry reads (F-047 to
+  F-051), mentions (F-034).
+- How a pull request lands: `checks` green, then enqueue (`gh api graphql` with
+  `enqueuePullRequest`, the id from `gh pr view N --json id`). The queue runs the whole gate in six
+  shards (about 18 minutes) and batches up to five pull requests. Before enqueueing, merge `main`
+  into the branch (never rebase a pushed branch), regenerate the generated documents
+  (`gen:inventory`, `gen:bundles`, `gen:collection`, `gen:extension-points`, `gen:modules`,
+  `gen:error-keys`) and run `npx tsx scripts/gate/run.ts --group generators`: a stale generated
+  file fails the queue after 18 minutes, not the pull request's own check.
+- Each pull request's `tests` job (not required) runs the tests its change reaches, in three
+  shards, so locally only the new tests and the `static` and `generators` groups need to run.
+- Two sections added at the same place in `docs/api-versioning.md` by two pull requests make the
+  second one conflict in the queue: add a new section where no other open pull request adds one.
+- Behaviour changes are recorded in `docs/api-versioning.md`. By the maintainer's decision the
+  `breaking-change` label and marker are not used before 1.0.0: the next release stays on the
+  1.0.0 line.
+
 The four the admin panel will meet first: an operator cannot cancel an order (F-199); a panel
 export can never be collected; file scans and link checks are never queued (F-196 to F-198); a
 counted unit is sold as one (F-092).
