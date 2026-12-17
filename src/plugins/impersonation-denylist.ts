@@ -20,7 +20,8 @@ import { AuditAction, AuditTargetType, recordAudit } from "../services/audit/aud
  * operator re-authenticate AS the customer. A route added there next year is
  * covered before it is written.
  *
- * The named routes below are the ones outside that prefix, each with its reason.
+ * The named routes below are each denied with their reason. Most sit outside
+ * the prefixes; those under `/me/profile` predate it and keep their reasons.
  *
  * ## Logging out is denied, and that one is not obvious
  *
@@ -60,8 +61,17 @@ export interface DeniedRoute {
   reason: string;
 }
 
-/** Every mutation beneath these is denied, whatever it is called. */
-export const DENIED_PREFIXES: readonly string[] = ["/me/security"];
+/**
+ * Every mutation beneath these is denied, whatever it is called.
+ *
+ * `/me/identities` and `/me/profile` joined `/me/security` after a visit was
+ * found able to remove a customer's sign-in identity and to confirm or cancel
+ * their phone change (F-010): three routes nobody had named, which is the
+ * failure the prefix rule exists to make impossible. Both surfaces are the
+ * identity the account signs in and recovers with. The contact numbers under
+ * `/me/phones` are not (`user-phone.service.ts` never touches `User.phone`).
+ */
+export const DENIED_PREFIXES: readonly string[] = ["/me/security", "/me/identities", "/me/profile"];
 
 const MUTATING = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 
@@ -180,7 +190,7 @@ export function isDeniedForImpersonation(method: string, url: string): boolean {
  * find later, and a refusal that left no trace would be the quietest possible
  * record of it.
  */
-export function buildImpersonationDenylist(fastify: FastifyInstance) {
+export function buildImpersonationDenylist(_fastify: FastifyInstance) {
   return async function impersonationDenylist(
     request: FastifyRequest,
     _reply: FastifyReply,
@@ -193,9 +203,10 @@ export function buildImpersonationDenylist(fastify: FastifyInstance) {
     const deniedForReadOnly = isDeniedForReadOnlyImpersonation(request.method, url);
     if (!deniedForAny && !deniedForReadOnly) return;
 
-    const raw = request.cookies?.access_token;
-    if (!raw) return; // no session at all — the route's own guard answers
-
+    // The token is read the way the guards read it (F-011): the Authorization
+    // header or the cookie. Read from the cookie only, a visit that sent its
+    // token as `Bearer` walked past this list and the read-only rule, while the
+    // guards accepted the same token from the header.
     let payload: {
       userId?: string;
       impersonatorId?: string;
@@ -203,9 +214,9 @@ export function buildImpersonationDenylist(fastify: FastifyInstance) {
       visitId?: string;
     };
     try {
-      payload = fastify.jwt.verify(raw);
+      payload = await request.jwtVerify();
     } catch {
-      return; // invalid or expired — let the route's guard produce the 401
+      return; // none, invalid or expired — let the route's guard answer
     }
     if (!payload.impersonatorId) return;
     const readOnly = payload.readOnly === true;

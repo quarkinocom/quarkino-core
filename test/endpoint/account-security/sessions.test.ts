@@ -381,11 +381,12 @@ describe("POST /me/security/sessions/revoke-others — keep this one, end the re
     }
   });
 
-  it("S1b 401 🔴 — a revoked session presented afterwards is refused, and takes the chain with it", async () => {
-    // The behavioural half of S1, isolated so it cannot contaminate it. This is
-    // theft detection doing its job: whoever holds a revoked token is either an
-    // attacker or a client that missed the revocation, and either way every
-    // token for the account goes.
+  it("S1b 401 🔴 — a session ended here and presented afterwards is refused, and ends nothing else", async () => {
+    // The behavioural half of S1, isolated so it cannot contaminate it. A
+    // session ENDED (not rotated) that refreshes is a device waking up after
+    // being signed out, not a replay of a stolen token (F-013). It is refused;
+    // the session that ended it must not be signed out by it. A replay of a
+    // ROTATED token still takes the chain: refresh.test.ts S3.
     const user = await asUser(app);
     const mine = await session(user.id);
     const other = await session(user.id);
@@ -397,10 +398,8 @@ describe("POST /me/security/sessions/revoke-others — keep this one, end the re
       headers: { cookie: `refresh_token=${other.refresh}` },
     });
     expect(replay.statusCode).toBe(401);
-    expect(
-      await prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } }),
-      "presenting a revoked token revokes the whole account",
-    ).toBe(0);
+    const mineRow = await prisma.refreshToken.findUniqueOrThrow({ where: { id: mine.id } });
+    expect(mineRow.revokedAt, "the session that ended the other one is still live").toBeNull();
   });
 
   it("S2 200 — a DIFFERENT input: the only session, so nothing to revoke", async () => {

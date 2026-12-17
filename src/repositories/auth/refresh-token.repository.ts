@@ -27,6 +27,23 @@ export function findRefreshTokenByHash(tokenHash: string) {
  * it's what lets us tell "this was cleanly rotated" apart from "this was
  * revoked directly" (logout), which matters for the theft-detection logic.
  */
+/**
+ * Take a live token for rotation, once (F-014). True for the one caller whose
+ * write found it unrevoked; false for every other.
+ */
+export async function claimRefreshToken(id: string): Promise<boolean> {
+  const { count } = await prisma.refreshToken.updateMany({
+    where: { id, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  return count === 1;
+}
+
+/** Name the token that replaced a claimed one: a replay of it is then theft. */
+export function linkReplacement(id: string, replacedByTokenId: string) {
+  return prisma.refreshToken.update({ where: { id }, data: { replacedByTokenId } });
+}
+
 export function revokeRefreshToken(id: string, replacedByTokenId?: string) {
   return prisma.refreshToken.update({
     where: { id },
