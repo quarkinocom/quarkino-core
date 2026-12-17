@@ -130,7 +130,7 @@ describe("guard 1 — nobody grants what they do not hold (T33.1d)", () => {
   });
 });
 
-describe("POST /admin/roles — a capability no role holds by default (#5: F-232)", () => {
+describe("guard 1, the install tier — a capability no role holds by default (#5: F-232)", () => {
   // `UNASSIGNED_BY_DEFAULT` is held by no seeded role, developer included, so
   // "grant only what you hold" made every one of them a gate nobody could
   // open. The install tier, which holds `instance:manage`, decides to hand one
