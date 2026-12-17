@@ -60,6 +60,24 @@ object behind it is a 404 instead: there is nothing this route could ever hand o
 indistinguishable from a link nobody issued, and that is the right answer rather than a distinction
 worth leaking.
 
+## The link is a page of the site — F-259
+
+The mail used to carry a link to this API route, which a mail client following it answers with a 401,
+because it holds no session. It now links to `{storefront_url}/account/data-export/{token}`, a page of
+the site that signs the person in and then calls `GET /me/data-export/{token}/download` with the session.
+The two proofs are unchanged. `test/integration/data-export-delivery.test.ts`, "carries a link and an
+expiry, and no bundle".
+
+## The copy holds only what the account has proved — F-089
+
+The bundle includes guest orders, submissions and download grants matched by the account's address only
+when that address is verified (`test/integration/export-bundle-commerce.test.ts`).
+
+## A file left behind by a failure — F-071
+
+A build that fails after storing the file removes it; if removal fails, the key stays on the `FAILED`
+row and the sweep removes the file later. A `FAILED` request has nothing to hand over, which is S8.
+
 ## The ceiling counts attempts, not successes
 
 Twenty an hour. The token is the only secret in the URL, so guessing is the threat, and a limiter

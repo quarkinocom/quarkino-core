@@ -40,13 +40,22 @@ endpoint whose entire subject is what the instance knows about them.
 The status must also never be a spinner forever: a failed job leaves `FAILED`, which is what makes
 this endpoint answerable at all.
 
-| #   | Given / When                                    | Then                                               | Class  |
-| --- | ----------------------------------------------- | -------------------------------------------------- | ------ |
-| S1  | an account that has never asked                 | 200 `{ request: null }` — not a 404                | happy  |
-| S2  | a **different** input: a prepared request       | 200; the exact key set; `READY` with its size      | happy  |
-| S3  | 🔴 a FAILED request (AC 4)                      | the short reason, and no database vocabulary in it | happy  |
-| S4  | no credentials, then a garbage token            | 401 both                                           | unauth |
-| S5  | 🔴 a row holding a token hash and an object key | neither reaches the caller; the key set is exact   | pii    |
+## A request that cannot finish reads `FAILED` — F-258, F-071
+
+A request still `PENDING` or `BUILDING` an hour after it was made is marked `FAILED` by the sweep
+(`sweepAbandonedExports`), and the read then says so with the short reason instead of showing a spinner
+that never ends. A build that failed after storing its file has removed the file (F-071); if removal
+failed, the key stays on the `FAILED` row until the sweep clears it, and the key is still never in the
+response. Tests in `test/integration/data-export-delivery.test.ts`.
+
+| #   | Given / When                                                        | Then                                                         | Class  |
+| --- | ------------------------------------------------------------------- | ------------------------------------------------------------ | ------ |
+| S1  | an account that has never asked                                     | 200 `{ request: null }` — not a 404                          | happy  |
+| S2  | a **different** input: a prepared request                           | 200; the exact key set; `READY` with its size                | happy  |
+| S3  | 🔴 a FAILED request (AC 4)                                          | the short reason, and no database vocabulary in it           | happy  |
+| S3b | a request left `PENDING` or `BUILDING` for over an hour (**F-258**) | 200; after the sweep it reads `FAILED` with the short reason | happy  |
+| S4  | no credentials, then a garbage token                                | 401 both                                                     | unauth |
+| S5  | 🔴 a row holding a token hash and an object key                     | neither reaches the caller; the key set is exact             | pii    |
 
 **Also covered, in the criterion-shaped blocks above it:** that the read is not walled, that it
 reports the caller's own request and nobody else's, and that a lapsed request reads as `EXPIRED`

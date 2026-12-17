@@ -58,6 +58,8 @@ than on a narrow read: one id yields a tenant's conversation and the email addre
 deliberate: deciding whether a report is retaliatory means knowing whether the same account filed
 the last four.
 
+The post in the response carries `authorPrivate`, true when its author made it private; a moderator cannot make such a post public (F-074, `PATCH /admin/ugc/{id}/private`).
+
 ## Scenarios
 
 | #   | Given / When                                                         | Then                                                                                           | Class       |

@@ -34,7 +34,7 @@ them it is one. A guest order now records the SHA-256 of the `cart_token` it was
 credential the guest already holds, so nothing new is delivered or lost — and the rule lives in ONE
 place, `order-access.ts`, which both payment services call.
 
-Four scenarios, because the inversion alone is weak:
+Five scenarios, because the inversion alone is weak:
 
 - **S4** a stranger with no cookie → 404, and nothing written.
 - **S4b** a stranger holding SOMEBODY ELSE's valid cart token → 404. A guard that checked for the
@@ -44,6 +44,12 @@ Four scenarios, because the inversion alone is weak:
 - **S4d** a signed-in customer may pay the guest order placed with their address. Signing in merges
   and clears the guest cart cookie, so without this path a guest who then created an account would
   lose their own order. The address is read off the session, never supplied by the caller.
+
+- **S4e** a signed-in customer whose address is **not verified** is refused with 404, like a stranger
+  (F-089). The address on a guest order is whatever the buyer typed, so matching it against an
+  unproved address would let anyone register that address and take the order. Only a verified address
+  claims a guest order. Test: "S4e 404 🔒 — an account whose address was never proved may not pay a guest
+  order placed with it (F-089)".
 
 The card path is the **milder** half of #862 — it disclosed a client secret and let a stranger settle
 somebody's debt. The serious half is the receipt endpoint, two documents over.
@@ -79,20 +85,21 @@ The Stripe double must implement `retrievePaymentIntent`. `stripe.provider.ts`'s
 dereference throws, and the **second** pay call 500s — which reads exactly like "resuming a payment
 is broken". It is the double talking to itself.
 
-| #   | Given / When                                                | Then                                                                          | Class              |
-| --- | ----------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
-| S1  | an unpaid guest order, by its owner                         | 200 with a client secret; a `PaymentTransaction` row exists                   | happy + round-trip |
-| S2  | a second input — a signed-in customer's order               | 200; the attempt is recorded the same way                                     | happy + round-trip |
-| S3  | 🔴 paying the same order twice                              | 200 twice, and **one** transaction — the count is the only proof of a resume  | conflict           |
-| S4  | a stranger with **no cookie**, on a guest order             | 404; no transaction row                                                       | ownership          |
-| S4b | a stranger holding somebody ELSE's cart token               | 404; no transaction row                                                       | ownership          |
-| S4c | a guest order with no credential recorded                   | 404 even for its own guest — settled by an operator's payment link            | ownership          |
-| S4d | a signed-in customer, on the guest order with their address | 200                                                                           | ownership          |
-| S5  | 🔴 the control — the same stranger on a signed-in order     | 404; and 404 for a different signed-in customer                               | ownership          |
-| S6  | an unknown order id versus a foreign one                    | 404 both, with **identical bodies**                                           | notfound           |
-| S7  | an order already settled                                    | 409, and no transaction opened                                                | conflict           |
-| S8  | any successful start                                        | `cache-control: private, no-store` — it carries a client secret               | pii                |
-| S9  | a successful start                                          | `x-ratelimit-limit: 20` — the bespoke checkout number, not the deployment one | ratelimit          |
+| #   | Given / When                                                                                       | Then                                                                          | Class              |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
+| S1  | an unpaid guest order, by its owner                                                                | 200 with a client secret; a `PaymentTransaction` row exists                   | happy + round-trip |
+| S2  | a second input — a signed-in customer's order                                                      | 200; the attempt is recorded the same way                                     | happy + round-trip |
+| S3  | 🔴 paying the same order twice                                                                     | 200 twice, and **one** transaction — the count is the only proof of a resume  | conflict           |
+| S4  | a stranger with **no cookie**, on a guest order                                                    | 404; no transaction row                                                       | ownership          |
+| S4b | a stranger holding somebody ELSE's cart token                                                      | 404; no transaction row                                                       | ownership          |
+| S4c | a guest order with no credential recorded                                                          | 404 even for its own guest — settled by an operator's payment link            | ownership          |
+| S4d | a signed-in customer, on the guest order with their address                                        | 200                                                                           | ownership          |
+| S4e | 🔴 a signed-in customer whose address is unverified, on the guest order placed with it (**F-089**) | 404; no transaction row                                                       | ownership          |
+| S5  | 🔴 the control — the same stranger on a signed-in order                                            | 404; and 404 for a different signed-in customer                               | ownership          |
+| S6  | an unknown order id versus a foreign one                                                           | 404 both, with **identical bodies**                                           | notfound           |
+| S7  | an order already settled                                                                           | 409, and no transaction opened                                                | conflict           |
+| S8  | any successful start                                                                               | `cache-control: private, no-store` — it carries a client secret               | pii                |
+| S9  | a successful start                                                                                 | `x-ratelimit-limit: 20` — the bespoke checkout number, not the deployment one | ratelimit          |
 
 **Not applicable:** `validation` (no body; the only input is a path id), `unauth` (public by design —
 a guest must be able to pay), `forbidden` in the capability sense, `list`, `locale`, `feature-gate`

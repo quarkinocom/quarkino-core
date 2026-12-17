@@ -55,6 +55,17 @@ The scenario sends a _different_ address in the payload from a signed-in account
 carries the account's. Without it, the two are equal in every ordinary fixture and the rule is
 invisible.
 
+## 🔴 Only a proved address is thanked — F-059
+
+The EMAIL field of a form is whatever the sender typed, and the acknowledgement used to be mailed to it,
+so a public form let anyone have the instance mail any address with a name of their choosing. The
+thank-you mail now goes only to a signed-in account's **verified** address. A guest gets the thank-you on
+the page and no mail; an account whose address is not verified gets none either. The form's own
+recipients (`notifyEmails`) are still told, and the submission is stored as before. Asserted by S10b in
+`test/endpoint/forms/public-forms.test.ts` ("S10b 201 🔒 — a guest is thanked on the page, and no mail
+goes to the address they typed (F-059)"); S10 now counts the single acknowledgement for a verified
+signed-in submitter.
+
 ## 🔴 The honeypot answers 201 and stores nothing
 
 A filled trap returns `{ id: null, message }` — the same message a real submission gets. Asserting
@@ -104,30 +115,31 @@ exactly one thing from S14's happy path, and the four reasons are asserted direc
 
 ## Scenarios
 
-| #   | Given / When                                                                 | Then                                                                                           | Class      |
-| --- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------- |
-| S1  | A guest submits a valid answer to every field type                           | 201 `{ id, message }`; the row's `valuesJson` is the ordered cleaned snapshot                  | happy      |
-| S2  | A **different input**: a signed-in submitter, minimal answers                | 201, the row linked to the account, `contactName` from the account when the form asks for none | happy      |
-| S3  | 🔴 One request, one bad value per type (AC1)                                 | 422 `VALIDATION_FAILED` whose `details.fields` names **every** offending key, not the first    | validation |
-| S4  | 🔴 A signed-in submitter whose payload carries a different address           | the row's `contactEmail` is the account's — the payload cannot speak for the session           | round-trip |
-| S5  | 🔴 The honeypot field is filled                                              | 201 with `id: null`, **no** row, and **no** notification                                       | happy      |
-| S6  | A FILE field referencing an asset id nobody has                              | 422 naming that field, and no row                                                              | validation |
-| S7  | 🔴 A FILE field referencing an asset uploaded for ANOTHER form, same visitor | 422 naming the field, no row, and the asset's intent is **not** spent                          | ownership  |
-| S7b | 🔴 …or for another FIELD of the same form                                    | 422 — which is what makes the per-field upload policy (#821) worth anything                    | ownership  |
-| S7c | 🔴 A guest submitting a MEMBER's upload, form and field agreeing             | 422 — only the actor differs, so only the actor rule can refuse it                             | ownership  |
-| S7d | 🔴 A member claiming a GUEST's upload                                        | 422 — the other unowned side, the one #898 names on the UGC door                               | ownership  |
-| S8  | A DRAFT form, a DISABLED form, an unknown slug                               | 404 three times                                                                                | notfound   |
-| S9  | A form with no EMAIL field, submitted by a guest                             | 400 — an acknowledgement needs somewhere to go                                                 | validation |
-| S10 | 🔴 A valid submission (AC2)                                                  | exactly one `form.submission_ack`, carrying the submission's dedupe key                        | round-trip |
-| S11 | A form naming ops recipients, then one naming none                           | the lead notification fires for the first and is skipped for the second                        | round-trip |
-| S12 | Keys the form does not define, and an answer to a hidden field               | the extras are ignored and never stored; the hidden answer is refused                          | validation |
-| S13 | Eleven submissions inside the window                                         | 429 in the standard envelope                                                                   | ratelimit  |
-| S14 | 🔴 A guest's own upload, then a member's own (AC2/AC5)                       | 201 both times, and the accepted reference spends the intent                                   | happy      |
-| S15 | 🔴 The same upload referenced by a second submission (AC3)                   | 422, and the first submission stands                                                           | ownership  |
-| S16 | 🔴 A media-library asset id in a FILE field                                  | 422 — an upload that declares no intent matches no reference                                   | ownership  |
-| S17 | 🔴 The SAME bytes uploaded for two fields of one form                        | two assets, both accepted — the intent is part of the dedupe key                               | round-trip |
+| #    | Given / When                                                                                     | Then                                                                                                                                               | Class      |
+| ---- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1   | A guest submits a valid answer to every field type                                               | 201 `{ id, message }`; the row's `valuesJson` is the ordered cleaned snapshot                                                                      | happy      |
+| S2   | A **different input**: a signed-in submitter, minimal answers                                    | 201, the row linked to the account, `contactName` from the account when the form asks for none                                                     | happy      |
+| S3   | 🔴 One request, one bad value per type (AC1)                                                     | 422 `VALIDATION_FAILED` whose `details.fields` names **every** offending key, not the first                                                        | validation |
+| S4   | 🔴 A signed-in submitter whose payload carries a different address                               | the row's `contactEmail` is the account's — the payload cannot speak for the session                                                               | round-trip |
+| S5   | 🔴 The honeypot field is filled                                                                  | 201 with `id: null`, **no** row, and **no** notification                                                                                           | happy      |
+| S6   | A FILE field referencing an asset id nobody has                                                  | 422 naming that field, and no row                                                                                                                  | validation |
+| S7   | 🔴 A FILE field referencing an asset uploaded for ANOTHER form, same visitor                     | 422 naming the field, no row, and the asset's intent is **not** spent                                                                              | ownership  |
+| S7b  | 🔴 …or for another FIELD of the same form                                                        | 422 — which is what makes the per-field upload policy (#821) worth anything                                                                        | ownership  |
+| S7c  | 🔴 A guest submitting a MEMBER's upload, form and field agreeing                                 | 422 — only the actor differs, so only the actor rule can refuse it                                                                                 | ownership  |
+| S7d  | 🔴 A member claiming a GUEST's upload                                                            | 422 — the other unowned side, the one #898 names on the UGC door                                                                                   | ownership  |
+| S8   | A DRAFT form, a DISABLED form, an unknown slug                                                   | 404 three times                                                                                                                                    | notfound   |
+| S9   | A form with no EMAIL field, submitted by a guest                                                 | 400 — an acknowledgement needs somewhere to go                                                                                                     | validation |
+| S10  | 🔴 A valid submission by a signed-in, verified account (AC2)                                     | exactly one `form.submission_ack`, carrying the submission's dedupe key                                                                            | round-trip |
+| S10b | 🔴 A guest submits with a typed address; then an account whose address is unverified (**F-059**) | 201 with the thank-you message; **no** acknowledgement is sent, the lead notification to the form's own recipients still is, and the row is stored | pii        |
+| S11  | A form naming ops recipients, then one naming none                                               | the lead notification fires for the first and is skipped for the second                                                                            | round-trip |
+| S12  | Keys the form does not define, and an answer to a hidden field                                   | the extras are ignored and never stored; the hidden answer is refused                                                                              | validation |
+| S13  | Eleven submissions inside the window                                                             | 429 in the standard envelope                                                                                                                       | ratelimit  |
+| S14  | 🔴 A guest's own upload, then a member's own (AC2/AC5)                                           | 201 both times, and the accepted reference spends the intent                                                                                       | happy      |
+| S15  | 🔴 The same upload referenced by a second submission (AC3)                                       | 422, and the first submission stands                                                                                                               | ownership  |
+| S16  | 🔴 A media-library asset id in a FILE field                                                      | 422 — an upload that declares no intent matches no reference                                                                                       | ownership  |
+| S17  | 🔴 The SAME bytes uploaded for two fields of one form                                            | two assets, both accepted — the intent is part of the dedupe key                                                                                   | round-trip |
 
 **Not applicable:** `unauth`/`forbidden` — the endpoint is public and a session only adds. `conflict`
 — a resubmission is a second lead, not a duplicate; deduplication is the operator's job downstream.
-`list`, `feature-gate`. `pii` is folded into S4 and the descriptor's own scenario: the 201 body is an
+`list`, `feature-gate`. `pii` is S10b, and is folded into S4 and the descriptor's own scenario: the 201 body is an
 id and a fixed sentence.

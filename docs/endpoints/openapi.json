@@ -738,12 +738,6 @@
               "string"
             ]
           },
-          "closedByAdminId": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "consentMethod": {
             "type": [
               "null",
@@ -759,12 +753,6 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
-          },
-          "createdByAdminId": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "currency": {
             "type": "string"
@@ -822,7 +810,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/OrderLine"
+              "$ref": "#/components/schemas/CustomerOrderLine"
             },
             "type": "array"
           },
@@ -834,12 +822,6 @@
           },
           "manualDiscountCents": {
             "type": "integer"
-          },
-          "manualDiscountReason": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "netCents": {
             "type": "integer"
@@ -864,18 +846,6 @@
           },
           "priceLocked": {
             "type": "boolean"
-          },
-          "priceLockedBy": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "referrerUserId": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "shipTo": {
             "$ref": "#/components/schemas/OrderAddress"
@@ -903,12 +873,6 @@
           },
           "subtotalCents": {
             "type": "integer"
-          },
-          "suppressionReason": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "totalCents": {
             "type": "integer"
@@ -939,6 +903,73 @@
           "paymentStatus",
           "totalCents",
           "lines"
+        ],
+        "type": "object"
+      },
+      "CustomerOrderLine": {
+        "properties": {
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "kindAvailable": {
+            "type": "boolean"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "overriddenUnitPriceCents": {
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "productEntryId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxClassKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "unavailableAt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unitPriceCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "unitPriceCents"
         ],
         "type": "object"
       },
@@ -3510,6 +3541,7 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
+                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -3821,6 +3853,7 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
+                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -4105,6 +4138,7 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
+                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -68217,7 +68251,7 @@
           "admin-newsletter"
         ],
         "x-authorization": "permission",
-        "x-permission": "newsletter.list",
+        "x-permission": "newsletter.export",
         "x-rate-limit-tier": "metered"
       }
     },
@@ -96470,6 +96504,7 @@
                         "history:search",
                         "users:read",
                         "wallet_deposits:view",
+                        "newsletter:view",
                         "service_clients:manage",
                         "realtime:view",
                         "broadcasts:manage",
@@ -96534,6 +96569,7 @@
                         "history:search@own",
                         "users:read@own",
                         "wallet_deposits:view@own",
+                        "newsletter:view@own",
                         "service_clients:manage@own",
                         "realtime:view@own",
                         "broadcasts:manage@own",
@@ -96598,6 +96634,7 @@
                         "history:search@all_orgs",
                         "users:read@all_orgs",
                         "wallet_deposits:view@all_orgs",
+                        "newsletter:view@all_orgs",
                         "service_clients:manage@all_orgs",
                         "realtime:view@all_orgs",
                         "broadcasts:manage@all_orgs",
@@ -96620,7 +96657,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 64,
+                    "maxItems": 65,
                     "type": "array"
                   },
                   "description": {
@@ -97450,6 +97487,7 @@
                         "history:search",
                         "users:read",
                         "wallet_deposits:view",
+                        "newsletter:view",
                         "service_clients:manage",
                         "realtime:view",
                         "broadcasts:manage",
@@ -97514,6 +97552,7 @@
                         "history:search@own",
                         "users:read@own",
                         "wallet_deposits:view@own",
+                        "newsletter:view@own",
                         "service_clients:manage@own",
                         "realtime:view@own",
                         "broadcasts:manage@own",
@@ -97578,6 +97617,7 @@
                         "history:search@all_orgs",
                         "users:read@all_orgs",
                         "wallet_deposits:view@all_orgs",
+                        "newsletter:view@all_orgs",
                         "service_clients:manage@all_orgs",
                         "realtime:view@all_orgs",
                         "broadcasts:manage@all_orgs",
@@ -97600,7 +97640,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 64,
+                    "maxItems": 65,
                     "type": "array"
                   }
                 },
@@ -117819,6 +117859,9 @@
                               "string"
                             ]
                           },
+                          "authorPrivate": {
+                            "type": "boolean"
+                          },
                           "bodyHtml": {
                             "type": [
                               "null",
@@ -118320,6 +118363,9 @@
                         "string"
                       ]
                     },
+                    "authorPrivate": {
+                      "type": "boolean"
+                    },
                     "bodyHtml": {
                       "type": [
                         "null",
@@ -118435,6 +118481,9 @@
                               "null",
                               "string"
                             ]
+                          },
+                          "authorPrivate": {
+                            "type": "boolean"
                           },
                           "bodyHtml": {
                             "type": [
@@ -118648,6 +118697,9 @@
                         "string"
                       ]
                     },
+                    "authorPrivate": {
+                      "type": "boolean"
+                    },
                     "bodyHtml": {
                       "type": [
                         "null",
@@ -118844,6 +118896,9 @@
                         "string"
                       ]
                     },
+                    "authorPrivate": {
+                      "type": "boolean"
+                    },
                     "bodyHtml": {
                       "type": [
                         "null",
@@ -118962,6 +119017,16 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -119049,6 +119114,9 @@
                         "null",
                         "string"
                       ]
+                    },
+                    "authorPrivate": {
+                      "type": "boolean"
                     },
                     "bodyHtml": {
                       "type": [
@@ -121767,7 +121835,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "Updates editable profile fields. `email` and any unknown field are rejected (400). A phone already used by another account → 409. Changing the phone of an account that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) unless the caller outranks every role it holds, or the account is the caller's own; the other fields compare no rank.",
+        "description": "Updates editable profile fields. `email` and any unknown field are rejected (400). A phone already used by another account → 409. Changing the phone of an account that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) unless the caller outranks every role it holds, or the account is the caller's own; the other fields compare no rank. A phone that moves loses its verified mark, the person is told by email (`account.phone_changed_by_support`), the audit row `user.phone_change` carries `{ from, to }`, and one account's number moves at most six times an hour (429).",
         "operationId": "updateUser",
         "parameters": [
           {
@@ -122119,6 +122187,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -151767,7 +151845,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "`phone` is `@unique`, so a number another account holds is refused with 400 `account.phone_in_use`. Changing the number is METERED per account (#870): the status of that refusal is a lookup for whether a given number has an account here, and the ceiling makes the probe cost something. It narrows the signal rather than closing it — closing it needs the two-phase shape the email change uses, which for a phone number needs a verification flow this product does not have yet.",
+        "description": "A new `phone` is not written: it opens a pending change, confirmed by the code sent to the new number (`POST /me/profile/phone/confirm`). Moving or removing the number requires a recent re-authentication (step-up) and is otherwise 403 `STEP_UP_REQUIRED`; every other edit, and a body that repeats the stored number, needs none. Changing the number is METERED per account (#870).",
         "operationId": "updateMyProfile",
         "requestBody": {
           "content": {
@@ -151957,6 +152035,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -166223,6 +166311,7 @@
     "ugc.a_reply_body_is_required",
     "ugc.attachment_type_not_allowed",
     "ugc.attachments_aren_t_accepted_here",
+    "ugc.author_kept_private",
     "ugc.avatar_must_be_your_own_or_a_public_image",
     "ugc.handle_must_be_3_30_lowercase",
     "ugc.invalid_attachment",

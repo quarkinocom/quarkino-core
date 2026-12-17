@@ -40,6 +40,12 @@ still authenticates. The window is bounded by the ~15-minute access-token TTL an
 immediately regardless. Worth knowing before reading "logged out of all devices" as "every credential
 is dead this instant" — it means every _refresh_ credential is.
 
+## It removes every push registration of the person — F-064
+
+A push registration records the session that made it, and ending every session ends every registration:
+all of the person's devices stop being sent notifications, the browser they used included. Another
+account may then register those browsers. `test/integration/push-session.test.ts` asserts the sign-out of one session; this endpoint's sweep of all of a person's registrations has no scenario of its own yet.
+
 ## The lenses
 
 - **customer** — the message says "all devices", and S1 is what entitles it to.
