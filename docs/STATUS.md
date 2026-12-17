@@ -72,6 +72,27 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 - One branch and one pull request per category, or per part of a large one; tick the items on the
   issue as they merge, close the issue when its list is done.
 
+**Progress (2026-12-17).**
+
+- Merged: queue job ids (#24, F-196 to F-198); abuse blocks (#25, F-001, F-002); the sign-in lock
+  and ledger (#26, ten findings of #4).
+- Open, in merge-queue order: #27 session chains (F-010, F-011, F-013 to F-016), #28 second
+  factors and Google (F-006, F-008, F-009, F-019, F-021), #30 the admin's own email in two phases
+  (F-004), #31 abuse thresholds that can trip (F-260), #29 ranks on grants, members and
+  organisations (#5, F-025 to F-033).
+- Next in #5: change history (F-035 to F-038), instance-wide records and settings (F-041 to F-046),
+  withheld fields in entry reads (F-047 to F-051), mentions (F-034). Then #6 onward.
+- How a pull request lands: `checks` green, then enqueue (`gh api graphql` with
+  `enqueuePullRequest`, the id from `gh pr view N --json id`). The queue runs the whole gate in six
+  shards (about 18 minutes). One pull request in the queue at a time. Before enqueueing, merge
+  `main` into the branch, regenerate the generated documents (`gen:inventory`, `gen:bundles`,
+  `gen:collection`, `gen:extension-points`, `gen:modules`) and run
+  `npx tsx scripts/gate/run.ts --group generators`: a stale generated file fails the queue
+  after 18 minutes, not the pull request's own check.
+- Behaviour changes are recorded in `docs/api-versioning.md`. By the maintainer's decision the
+  `breaking-change` label and marker are not used before 1.0.0: the next release stays on the
+  1.0.0 line.
+
 The four the admin panel will meet first: an operator cannot cancel an order (F-199); a panel
 export can never be collected; file scans and link checks are never queued (F-196 to F-198); a
 counted unit is sold as one (F-092).
