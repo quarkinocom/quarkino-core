@@ -19,14 +19,15 @@ inside before one exists.
 
 ## Scenarios
 
-| #   | class              | actor          | expectation                                                  |
-| --- | ------------------ | -------------- | ------------------------------------------------------------ |
-| S1  | happy · round-trip | platform admin | 201; read back, and `isRoot` is **false**                    |
-| S2  | conflict           | platform admin | 409 on a key another organisation holds                      |
-| S2b | validation         | platform admin | 400 on an upper-case, padded or otherwise non-conforming key |
-| S3  | validation         | platform admin | 400 with no name, **and nothing is written**                 |
-| S4  | forbidden          | bare admin     | 403, **and nothing is written**                              |
-| S5  | unauth             | guest          | 401, **and nothing is written**                              |
+| #   | class              | actor          | expectation                                                                               |
+| --- | ------------------ | -------------- | ----------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip | platform admin | 201; read back, and `isRoot` is **false**                                                 |
+| S2  | conflict           | platform admin | 409 on a key another organisation holds                                                   |
+| S2b | validation         | platform admin | 400 on an upper-case, padded or otherwise non-conforming key                              |
+| S3  | validation         | platform admin | 400 with no name, **and nothing is written**                                              |
+| S4  | forbidden          | bare admin     | 403, **and nothing is written**                                                           |
+| S5  | unauth             | guest          | 401, **and nothing is written**                                                           |
+| S6  | 🔴 conflict        | platform admin | 409 on a key another organisation **retired**, **and no organisation is created** (F-031) |
 
 ## 🔴 S2b exists because reading the service alone gives the wrong answer
 
@@ -40,6 +41,13 @@ non-HTTP callers — the seed and the tests.
 This was measured the expensive way: the first draft of S1 and S2 asserted the collision and both
 came back 400. A scenario written from the service's code and never run would have asserted a 409
 that the API never produces.
+
+## S6 — a refused key leaves nothing behind (F-031)
+
+The create and the claim of the key now run in one transaction. Before, the organisation was
+committed first and the claim's 409 came after, so a retired key answered 409 and still left an
+organisation behind. S6 counts the rows after the 409. Test:
+`test/endpoint/admin/organizations.test.ts`.
 
 ## `isRoot` is never settable
 

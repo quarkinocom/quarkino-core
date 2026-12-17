@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { completeGatewayReturn } from "../../modules/payments/public/index.js";
+import { noteAbuseFailure } from "../../services/security/ip-block.service.js";
 
 /**
  * The redirect-gateway return, as the shop's client is answered (M62b T62.4).
@@ -30,5 +31,8 @@ export async function getPaymentReturn(
   // bespoke body: a hand-rolled `{ error }` here would not match the route's
   // declared `errorRef` and Fastify would serialise it into a 500.
   const { status } = await completeGatewayReturn(request.params.providerKey, request.query);
+  // Counted, never refused: this route records a payment already made (F-260).
+  if (status === "failed")
+    await noteAbuseFailure(request.ip, "commerce.payment_attempt", request.log);
   return reply.header("cache-control", "no-store").code(200).send({ status });
 }

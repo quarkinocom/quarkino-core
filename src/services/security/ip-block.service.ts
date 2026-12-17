@@ -1,3 +1,4 @@
+import type { FastifyBaseLogger } from "fastify";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
@@ -77,6 +78,22 @@ function windowStartOf(when: Date): Date {
 
 function minutesAgo(minutes: number): Date {
   return new Date(Date.now() - minutes * 60_000);
+}
+
+/**
+ * Record a failure where the caller has an answer to give and must not wait
+ * on, or fail with, the counter (F-260). Never throws.
+ */
+export async function noteAbuseFailure(
+  address: string,
+  action: string,
+  log?: Pick<FastifyBaseLogger, "warn">,
+): Promise<void> {
+  try {
+    await recordAbuseFailure({ address, action });
+  } catch (err) {
+    (log ?? logger).warn({ err, action }, "abuse failure could not be counted");
+  }
 }
 
 /**

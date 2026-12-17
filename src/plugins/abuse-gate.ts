@@ -4,6 +4,7 @@ import { RateLimitedError } from "../utils/app-error.js";
 import {
   activeBlocks,
   isBlocked,
+  noteAbuseFailure,
   type ActiveBlock,
 } from "../services/security/ip-block.service.js";
 import { addressHashKey } from "../services/security/address-key.js";
@@ -140,6 +141,14 @@ declare module "fastify" {
      * verify: its presence keeps the authenticated exception (F-002).
      */
     abuseSessionRenewal?: boolean;
+    /**
+     * The statuses that count as a FAILURE of this route's `abuseActions`
+     * (F-260): a refusal an attacker earns, such as a code request for an
+     * identifier that is not one, or a reset with a token that is not one. A
+     * route whose failures are counted by its own service (sign-in, the code
+     * check) names none, or they would be counted twice.
+     */
+    abuseFailureStatuses?: readonly number[];
   }
 }
 
@@ -186,13 +195,45 @@ function presentsUncheckableCredential(request: FastifyRequest): boolean {
 /** Refuse at boot a route that names an action nobody declared. */
 export function assertAbuseActionsDeclared(
   url: string,
-  config: { abuseActions?: readonly string[] } | undefined,
+  config:
+    { abuseActions?: readonly string[]; abuseFailureStatuses?: readonly number[] } | undefined,
 ): void {
   for (const action of config?.abuseActions ?? []) {
     if (!sensitiveActionPolicy(action)) {
       throw new Error(`Route ${url} names an undeclared sensitive action "${action}".`);
     }
   }
+  if (config?.abuseFailureStatuses?.length && !config.abuseActions?.length) {
+    throw new Error(`Route ${url} counts failures of no sensitive action.`);
+  }
+}
+
+/** Requests the gate itself refused: a refusal of a block is not a new failure. */
+const refusedAtGate = new WeakSet<FastifyRequest>();
+
+/**
+ * Count a route's refusals against its sensitive actions (F-260).
+ *
+ * The threshold of an action trips only if something counts its failures, and
+ * until this ran only the sign-in record and the reaction controller did: six
+ * of the eight actions showed an operator a threshold that could not be
+ * reached. A route says which of its statuses are failures
+ * (`abuseFailureStatuses`); this records each one after the answer has gone,
+ * so it adds nothing to the response time and cannot turn it into a 500.
+ */
+export function buildAbuseFailureCounter() {
+  return async function countAbuseFailure(
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> {
+    const config = request.routeOptions.config;
+    const statuses = config?.abuseFailureStatuses;
+    if (!statuses?.includes(reply.statusCode)) return;
+    if (refusedAtGate.has(request) || !request.ip) return;
+    for (const action of config?.abuseActions ?? []) {
+      await noteAbuseFailure(request.ip, action, request.log);
+    }
+  };
 }
 
 /**
@@ -260,6 +301,7 @@ export function buildAbuseGate() {
     // `test/integration/rate-limit-indistinguishability.test.ts` compares the
     // two responses field by field.
     reply.header("retry-after", String(RETRY_AFTER_SECONDS));
+    refusedAtGate.add(request);
     throw new RateLimitedError();
   };
 }

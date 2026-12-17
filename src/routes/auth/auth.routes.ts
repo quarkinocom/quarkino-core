@@ -108,6 +108,9 @@ export default function authRoutes(fastify: FastifyInstance) {
       },
       config: {
         abuseActions: ["auth.otp_request"],
+        // An identifier that is not one, one this door does not take, or one
+        // asked for past its own limit (F-260). A sent code is not a failure.
+        abuseFailureStatuses: [400, 422, 429],
         // IP-side of the two-layer throttle described in otp-token.repository.ts —
         // the email-side limit is enforced independently inside the service.
         rateLimit: {

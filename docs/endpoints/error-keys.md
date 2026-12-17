@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1377 keys.
+1382 keys.
 
-## kernel (624)
+## kernel (629)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -240,12 +240,16 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `glossary.term_exists`                               | 409      | `CONFLICT`                                |
 | `glossary.term_invalid`                              | 400      | `BAD_REQUEST`                             |
 | `history.batch_not_found`                            | 404      | `NOT_FOUND`                               |
+| `history.creation_not_restorable`                    | 409      | `CONFLICT`                                |
 | `history.field_not_in_batch`                         | 409      | `CONFLICT`                                |
 | `history.field_values_not_recorded`                  | 400      | `BAD_REQUEST`                             |
 | `history.not_restorable`                             | 409      | `CONFLICT`                                |
 | `history.nothing_to_restore`                         | 409      | `CONFLICT`                                |
+| `history.restore_belongs_to_the_instance`            | 403      | `FORBIDDEN`                               |
 | `history.target_not_found`                           | 404      | `NOT_FOUND`                               |
 | `history.target_not_tracked`                         | 404      | `NOT_FOUND`                               |
+| `history.value_no_longer_valid`                      | 409      | `CONFLICT`                                |
+| `history.value_truncated`                            | 409      | `CONFLICT`                                |
 | `history.values_not_recorded`                        | 409      | `CONFLICT`                                |
 | `idempotency.in_progress`                            | 409      | `CONFLICT`                                |
 | `idempotency.key_invalid`                            | 400      | `BAD_REQUEST`                             |
@@ -374,6 +378,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `organization.invitation_already_pending`            | 409      | `CONFLICT`                                |
 | `organization.invitation_email_required`             | 400      | `BAD_REQUEST`                             |
 | `organization.invitation_expired`                    | 410      | `GONE`                                    |
+| `organization.invitation_membership_suspended`       | 410      | `GONE`                                    |
 | `organization.invitation_not_found`                  | 404      | `NOT_FOUND`                               |
 | `organization.invitation_organization_inactive`      | 410      | `GONE`                                    |
 | `organization.invitation_revoked`                    | 410      | `GONE`                                    |

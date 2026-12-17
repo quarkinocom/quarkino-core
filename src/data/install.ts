@@ -5,6 +5,7 @@ import { loadFirstPartyRecipe } from "../recipes/first-party.js";
 import type { Recipe } from "../recipes/types.js";
 import { liveGrantFilter } from "../services/authz/grant-expiry.js";
 import { provisionInstanceSecrets } from "../services/settings/ensure-secret.js";
+import { scrubSecretSettingHistory } from "../services/history/scrub-secrets.js";
 import { DEFAULT_REFERENCE_CONTEXT, type ReferenceContext } from "./reference/define.js";
 import { assertSynced, syncReferenceData, type SyncReport } from "./reference/sync.js";
 import { bootstrapInstance, type BootstrapResult } from "./bootstrap/bootstrap.js";
@@ -224,6 +225,8 @@ export interface UpgradeReport {
   sync: SyncReport;
   /** The keys of the secrets this run generated; never their values. */
   secretsGenerated: string[];
+  /** History fields of secret settings whose recorded values were removed (F-038). */
+  secretHistoryScrubbed: number;
 }
 
 /** Upgrade: the schema check, adoption if it is owed, the reference data, the secrets. */
@@ -239,5 +242,9 @@ export async function upgradeInstance(
   const synced = await phase("sync", done, () => sync(client, { ...options, version }));
   done.sync = synced;
   const { generated } = await phase("secrets", done, () => provisionInstanceSecrets());
-  return { adopted, sync: synced, secretsGenerated: generated };
+  done.secretsGenerated = generated;
+  const secretHistoryScrubbed = await phase("secrets", done, () =>
+    scrubSecretSettingHistory(client),
+  );
+  return { adopted, sync: synced, secretsGenerated: generated, secretHistoryScrubbed };
 }

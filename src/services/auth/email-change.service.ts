@@ -15,6 +15,7 @@ import { normalise } from "./identifiers.js";
 import { UnauthorizedError, ValidationError } from "../../utils/app-error.js";
 import type { User } from "../../generated/prisma/client.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 
 /**
  * Changing the address an account is reached at, in two phases (M34 T34.6b).
@@ -193,5 +194,15 @@ export async function confirmEmailChange(tokenHash: string): Promise<EmailChange
     }
     throw error;
   }
+  // F-004: the move of a login address is in the audit log, by the account
+  // that made it and with both addresses: the old one is the one the real
+  // owner would come back with.
+  await recordAudit({
+    actorId: user.id,
+    action: AuditAction.UserEmailChange,
+    targetType: AuditTargetType.User,
+    targetId: user.id,
+    metadata: { from: user.email, to: email, confirmedByLink: true },
+  });
   return "changed";
 }

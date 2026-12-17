@@ -319,7 +319,9 @@ describe("PUT /admin/roles/{id}/capabilities — what is this resource's own (M3
   });
 
   it("replaces a user's roles wholesale, dropping the ones left out", async () => {
-    const actor = await admin();
+    // A super-admin: since F-026 handing out `editor` and `support` asks for
+    // what they carry, and this describe's operator holds three capabilities.
+    const actor = await asAdmin(app);
     await syncReference(systemRoles);
     const editor = await prisma.role.findUniqueOrThrow({ where: { key: "editor" } });
     const support = await prisma.role.findUniqueOrThrow({ where: { key: "support" } });

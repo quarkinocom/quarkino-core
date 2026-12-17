@@ -100,6 +100,8 @@ export default function adminAuthRoutes(fastify: FastifyInstance) {
       },
       config: {
         abuseActions: ["auth.password_reset"],
+        // A token that is not one (F-260). A password the policy refuses is not.
+        abuseFailureStatuses: [400],
         // Stricter still. A token is a 256-bit secret so there is nothing to
         // guess, but an unauthenticated endpoint that runs argon2 is a cheap way
         // to spend the instance's CPU.

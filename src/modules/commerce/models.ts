@@ -1,6 +1,8 @@
 import { NO, global_, purgeable, retained, scoped } from "../../data/models/classify.js";
 import { defineModel, type ModelDeclaration } from "../../data/models/define.js";
 import { HistoryTargetType } from "../../services/history/constants.js";
+import { claimItemsVisibleAmong, ordersVisibleAmong } from "../../services/order/history-reach.js";
+import { subscriptionsVisibleAmong } from "../../services/membership/history-reach.js";
 
 /**
  * Why a column does not move when two accounts are merged (M81 T81.12), where
@@ -271,6 +273,8 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     exportSection: "memberships",
     history: {
       type: HistoryTargetType.Subscription,
+      // Who sees this record's history, answered by the module that owns it (F-037).
+      visibleAmong: subscriptionsVisibleAmong,
       model: "Subscription",
       // `orders:manage`, on the `ClaimItem` precedent in this file. A
       // membership is a purchase, and reading the history of one is the same
@@ -470,6 +474,8 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     exportSection: "orders",
     history: {
       type: HistoryTargetType.Order,
+      // Who sees this record's history, answered by the module that owns it (F-037).
+      visibleAmong: ordersVisibleAmong,
       model: "Order",
       capability: "orders:manage",
       reason:
@@ -1316,6 +1322,8 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     exportSection: "orders",
     history: {
       type: HistoryTargetType.ClaimItem,
+      // Who sees this record's history, answered by the module that owns it (F-037).
+      visibleAmong: claimItemsVisibleAmong,
       model: "ClaimItem",
       // `orders:manage`, not a claims capability of its own. Reading the HISTORY
       // of a return decision is the same right as reading the history of the
