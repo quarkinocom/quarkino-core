@@ -177,6 +177,27 @@ describe("GET /profiles/{handle} — the public directory read", () => {
     expectError(await publicRead("rejectedone"), 404);
   });
 
+  it("S6b 404 🔒 — a deactivated account's page, and a deleted one's, go with the account (F-067)", async () => {
+    const disabled = await member();
+    await published(disabled.id, "disabledone");
+    const deleted = await member();
+    await published(deleted.id, "deletedone");
+    const live = await member();
+    await published(live.id, "liveone");
+
+    expect((await publicRead("disabledone")).statusCode, "control: it was public").toBe(200);
+    await prisma.user.update({ where: { id: disabled.id }, data: { status: "DISABLED" } });
+    await prisma.user.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } });
+
+    const unknown = await publicRead("never-existed");
+    for (const handle of ["disabledone", "deletedone"]) {
+      const res = await publicRead(handle);
+      expectError(res, 404);
+      expect(res.body, `${handle} reads as an unknown handle`).toBe(unknown.body);
+    }
+    expect((await publicRead("liveone")).statusCode).toBe(200);
+  });
+
   it("S7 404 🔴 — hidden and unknown are indistinguishable", async () => {
     // Otherwise the directory is an oracle for which handles exist but are
     // private, which is the one thing a hidden profile is hiding.
