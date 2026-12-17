@@ -8,10 +8,14 @@ import {
 } from "../../recipes/define.js";
 import { without } from "../../recipes/records.js";
 import { RecipeStepError } from "../../recipes/refs.js";
+import { systemAccessFor } from "../authz/admin-access.js";
 import { whereForOrg } from "../authz/scope.js";
 import type { FieldCondition } from "../fields/types.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { createField, createNewForm, removeField, removeForm } from "./form-admin.service.js";
+
+/** A recipe acts for the instance's own team: form questions are the instance's. */
+const access = () => systemAccessFor(ROOT_ORGANIZATION_ID);
 
 /**
  * Engagement's form kinds (M71 T71.8; M76 D76.9): a field in the form pool
@@ -179,19 +183,24 @@ export const formFieldKind = defineStepKind<FormFieldData>({
     return row ? { model: "FormFieldDefinition", id: row.id } : null;
   },
   async apply(data, context) {
-    const field = await createField({
-      key: data.key,
-      label: data.label,
-      type: data.type,
-      placeholder: data.placeholder,
-      helpText: data.helpText,
-      options: data.options,
-      // The recipe names the policy by key, as everything else is named.
-      config: data.config?.uploadPolicy ? { uploadPolicyKey: data.config.uploadPolicy } : undefined,
-      requiredByDefault: data.requiredByDefault,
-      minLength: data.minLength,
-      maxLength: data.maxLength,
-    });
+    const field = await createField(
+      {
+        key: data.key,
+        label: data.label,
+        type: data.type,
+        placeholder: data.placeholder,
+        helpText: data.helpText,
+        options: data.options,
+        // The recipe names the policy by key, as everything else is named.
+        config: data.config?.uploadPolicy
+          ? { uploadPolicyKey: data.config.uploadPolicy }
+          : undefined,
+        requiredByDefault: data.requiredByDefault,
+        minLength: data.minLength,
+        maxLength: data.maxLength,
+      },
+      access(),
+    );
     context.created("FormFieldDefinition", field.id);
   },
 });
@@ -303,7 +312,7 @@ export const FORM_RECIPE_RECORDS: readonly RecordSpec[] = [
   defineRecordSpec({
     model: "FormFieldDefinition",
     snapshot: async (id) => without(await prisma.formFieldDefinition.findUnique({ where: { id } })),
-    remove: (id) => removeField(id),
+    remove: (id) => removeField(id, access()),
   }),
   defineRecordSpec({
     model: "Form",

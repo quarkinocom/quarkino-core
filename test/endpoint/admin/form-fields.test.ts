@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import sharp from "sharp";
 import { Readable } from "node:stream";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
@@ -1396,5 +1396,79 @@ describe("POST /admin/form-fields/ — a FILE field's upload policy, end to end"
     });
     expectError(res, 400, "BAD_REQUEST");
     await expectRowCount("asset", {}, 0);
+  });
+});
+
+describe("POST /admin/form-fields/ — a form question is the instance's to create, change and delete (F-041)", () => {
+  // A form question has no organisation: one row serves every organisation of
+  // the instance (a form itself is per organisation, the questions it asks are
+  // not). Acting in the root organisation, or holding the permission with
+  // `:all_orgs`.
+  const unique = () => Math.random().toString(36).slice(2, 10);
+  async function tenant(scope: "" | "@all_orgs" = "") {
+    const { asOperatorIn } = await import("../../helpers/actors.js");
+    const organization = await prisma.organization.create({
+      data: { key: `org${unique()}`, name: "Tenant" },
+    });
+    return asOperatorIn(app, organization, [`forms:manage${scope}` as "forms:manage"]);
+  }
+
+  type Call = (headers: Record<string, string>, id: string) => Promise<LightMyRequestResponse>;
+  const ROUTES: ReadonlyArray<readonly [string, Call]> = [
+    [
+      "POST /admin/form-fields",
+      (headers) =>
+        app.inject({
+          method: "POST",
+          url: BASE,
+          headers,
+          payload: { key: `theirs_${unique()}`, label: "Theirs", type: "TEXT" },
+        }),
+    ],
+    [
+      "PATCH /admin/form-fields/{id}",
+      (headers, id) =>
+        app.inject({
+          method: "PATCH",
+          url: `${BASE}${id}`,
+          headers,
+          payload: { label: "Renamed" },
+        }),
+    ],
+    [
+      "DELETE /admin/form-fields/{id}",
+      (headers, id) => app.inject({ method: "DELETE", url: `${BASE}${id}`, headers }),
+    ],
+  ];
+  const rows = () => prisma.formFieldDefinition.findMany({ orderBy: { key: "asc" } });
+
+  it.each(ROUTES)(
+    "refuses a tenant's operator on %s with 403, and changes nothing",
+    async (_route, call) => {
+      const field = await seedField();
+      const before = await rows();
+      const operator = await tenant();
+      const res = await call(operator.headers, field.id);
+      expect(expectError(res, 403, "FORBIDDEN").key).toBe("form.questions_are_the_instances");
+      expect(await rows()).toEqual(before);
+    },
+  );
+
+  it.each(ROUTES)(
+    "lets the instance's operator on %s: acting in the root",
+    async (_route, call) => {
+      const admin = await editor();
+      const field = await seedField();
+      const res = await call({ cookie: admin.cookie }, field.id);
+      expect(res.statusCode, res.body.slice(0, 240)).toBeLessThan(300);
+    },
+  );
+
+  it("lets a tenant's operator holding the permission `:all_orgs` rename one", async () => {
+    const field = await seedField();
+    const supervisor = await tenant("@all_orgs");
+    const res = await ROUTES[1]![1](supervisor.headers, field.id);
+    expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
+    await expectPersisted("formFieldDefinition", { id: field.id }, { label: "Renamed" });
   });
 });

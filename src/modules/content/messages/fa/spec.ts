@@ -1,5 +1,7 @@
 /** Persian catalog — specs (M27 T27.9 batch D). */
 export const faSpec: Readonly<Record<string, string>> = {
+  "spec.forms_are_the_instances":
+    "فرم‌های مشخصات، با گروه‌ها و کلیدهایشان، میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه (سازمان ریشه) یا دارندهٔ این مجوز با «:all_orgs» می‌تواند آن‌ها را بسازد، تغییر دهد، ترتیبشان را عوض کند، ترجمه کند یا حذف کند.",
   "spec.no_spec_form_applies_to_this": "هیچ فرم مشخصاتی برای این ورودی اعمال نمی‌شود.",
   "spec.provide_at_least_one_slug_to": "برای مقایسه حداقل یک اسلاگ بدهید.",
   "spec.no_comparable_published_entries_found": "هیچ ورودی منتشرشدهٔ قابل مقایسه‌ای یافت نشد.",

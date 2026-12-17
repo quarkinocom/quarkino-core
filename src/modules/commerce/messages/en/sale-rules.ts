@@ -1,5 +1,7 @@
 /** English catalog — sale rules (M29 T29.2). */
 export const enSaleRules: Readonly<Record<string, string>> = {
+  "sale_rules.rules_are_the_instances":
+    "Sale rules are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can change them.",
   // Panel-level availability.
   "sale_rules.not_enabled": "“{type}” is not a shop content type.",
   "sale_rules.stale_write": "These rules changed since you loaded them — reload and try again.",

@@ -21,6 +21,14 @@ import { taxonomyListContract } from "../../models/taxonomy/taxonomy.schemas.js"
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
+
+/**
+ * A vocabulary, and each term in it, has no organisation: one row serves every organisation of the
+ * instance, so only the instance changes it (#1448, #1449, F-041). That is
+ * acting in the root organisation, or holding the permission with `:all_orgs`.
+ */
+const VOCABULARIES_ARE_THE_INSTANCES = "taxonomy.vocabularies_are_the_instances";
 
 async function loadTaxonomy(id: string) {
   const taxonomy = await findTaxonomyById(id);
@@ -62,7 +70,9 @@ export async function getTaxonomyDetailForAdmin(id: string): Promise<TaxonomyDet
 
 export async function createTaxonomyForAdmin(
   data: TaxonomyScalarData & { key: string; name: string },
+  reach: OrgReach,
 ): Promise<TaxonomySummary> {
+  assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   await assertContentTypeKeys(data.contentTypeKeys);
   try {
     const taxonomy = await createTaxonomy(data);
@@ -77,7 +87,9 @@ export async function createTaxonomyForAdmin(
 export async function updateTaxonomyForAdmin(
   id: string,
   data: TaxonomyScalarData,
+  reach: OrgReach,
 ): Promise<TaxonomySummary> {
+  assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   await loadTaxonomy(id);
   await assertContentTypeKeys(data.contentTypeKeys);
   const taxonomy = await updateTaxonomy(id, data);
@@ -85,7 +97,8 @@ export async function updateTaxonomyForAdmin(
   return toTaxonomySummary(taxonomy);
 }
 
-export async function deleteTaxonomyForAdmin(id: string): Promise<void> {
+export async function deleteTaxonomyForAdmin(id: string, reach: OrgReach): Promise<void> {
+  assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   const taxonomy = await loadTaxonomy(id);
   await deleteTaxonomy(id);
   await bustTaxonomy(taxonomy.key);

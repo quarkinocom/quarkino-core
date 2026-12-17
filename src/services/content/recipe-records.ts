@@ -150,7 +150,7 @@ export const CONTENT_RECIPE_RECORDS: readonly RecordSpec[] = [
       );
       return added > 0 ? `holds ${added} terms the recipe is not removing` : null;
     },
-    remove: (id) => deleteTaxonomyForAdmin(id),
+    remove: (id) => deleteTaxonomyForAdmin(id, access()),
   }),
   defineRecordSpec({
     model: "Term",
@@ -169,7 +169,7 @@ export const CONTENT_RECIPE_RECORDS: readonly RecordSpec[] = [
       return tagged > 0 ? `tags ${tagged} entries` : null;
     },
     remove: async (id, row) => {
-      await deleteTermForAdmin(String(row.taxonomyId), id);
+      await deleteTermForAdmin(String(row.taxonomyId), id, access());
     },
   }),
   defineRecordSpec({
@@ -201,6 +201,6 @@ export const CONTENT_RECIPE_RECORDS: readonly RecordSpec[] = [
       const filled = await prisma.entrySpec.count({ where: { specFormId: id } });
       return filled > 0 ? `${filled} entries fill it in` : null;
     },
-    remove: (id) => deleteSpecFormForAdmin(id),
+    remove: (id) => deleteSpecFormForAdmin(id, access()),
   }),
 ];

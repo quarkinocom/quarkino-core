@@ -1,5 +1,7 @@
 /** Persian catalog — form builder (M27 T27.9 batch D). */
 export const faForm: Readonly<Record<string, string>> = {
+  "form.questions_are_the_instances":
+    "پرسش‌های فرم میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه (سازمان ریشه) یا دارندهٔ این مجوز با «:all_orgs» می‌تواند آن‌ها را بسازد، تغییر دهد یا حذف کند.",
   "form.form_not_found": "فرم یافت نشد.",
   "form.this_form_has_no_such_file": "این فرم چنین فیلد فایلی ندارد.",
   "form.an_email_address_is_required_to": "برای ارسال این فرم یک آدرس ایمیل الزامی است.",
