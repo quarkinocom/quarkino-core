@@ -1,5 +1,4 @@
 import type { Prisma } from "../../generated/prisma/client.js";
-import { PUBLIC_FIELD_ACCESS, unreadableKeys } from "../fields/permission.js";
 import { PUBLIC_VIEWER } from "../authz/visibility.js";
 import {
   findContentTypeById,
@@ -82,6 +81,7 @@ import { saleWindowForEntry } from "../inventory/sale-window.js";
 import { CONTENT_ENGAGEMENT_INTERVAL_MS } from "../../config/constants.js";
 import { resolveEngagement, type PublicEngagement } from "./engagement-read.service.js";
 import { engagementConfigFor } from "../../models/content/content-relations.config.js";
+import { withheldFromPublic } from "./entry-field-access.js";
 
 /** Content's own part of `content.entry.readVariants`: it sells nothing in variants. */
 const knowsNoVariants: ReadEntryVariants = () => Promise.resolve(null);
@@ -91,7 +91,7 @@ function publicFieldsOnly(
   resolved: Record<string, unknown>,
   specs: ReturnType<typeof resolveFields>,
 ): Record<string, unknown> {
-  for (const key of unreadableKeys(specs, PUBLIC_FIELD_ACCESS)) delete resolved[key];
+  for (const key of withheldFromPublic(specs)) delete resolved[key];
   return resolved;
 }
 
@@ -309,7 +309,7 @@ async function buildPublicEntry(
   // field: the public reader holds no permission, so it never reaches here
   // (F-053). The panel's serialiser withheld it; the public one did not.
   if (entryType) {
-    for (const key of unreadableKeys(resolveFields(entryType), PUBLIC_FIELD_ACCESS)) {
+    for (const key of withheldFromPublic(resolveFields(entryType))) {
       delete fields[key];
     }
   }

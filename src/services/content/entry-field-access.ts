@@ -1,8 +1,13 @@
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { fieldAccessForActor, fieldAccessForViewer } from "../authz/field-access.js";
-import { FULL_FIELD_ACCESS, unreadableKeys, unwritableKeys } from "../fields/permission.js";
+import {
+  FULL_FIELD_ACCESS,
+  PUBLIC_FIELD_ACCESS,
+  unreadableKeys,
+  unwritableKeys,
+} from "../fields/permission.js";
 import { NOTHING_WITHHELD, resolveFields } from "./entry-mappers.js";
-import type { FieldAccess } from "../fields/permission.js";
+import type { FieldAccess, PermissionedField } from "../fields/permission.js";
 import type { Viewer } from "../authz/visibility.js";
 
 /**
@@ -32,6 +37,17 @@ export async function withheldFields(
     for (const key of unreadableKeys(resolveFields(type), access)) withheld.add(key);
   }
   return withheld;
+}
+
+/**
+ * Which fields the PUBLIC reader may not see, for a type already in hand (F-053).
+ *
+ * The public read resolves its own fields and holds no permission, so it asks
+ * the same question with the public access rather than going to the database
+ * a second time for a type it has already loaded.
+ */
+export function withheldFromPublic(specs: readonly PermissionedField[]): ReadonlySet<string> {
+  return unreadableKeys(specs, PUBLIC_FIELD_ACCESS);
 }
 
 /** The same, for a reader identified by a `Viewer`. */
