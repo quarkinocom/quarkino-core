@@ -175,6 +175,20 @@ export const ORDER_CLOSE_SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPLOAD_GRANT_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
+ * How often the scans of assets still `PENDING` are queued again, and how old
+ * such an asset must be first (F-198).
+ *
+ * Hourly, like the grant sweep: an asset is only withheld while it waits, so an
+ * hour is the longest an upload whose scan was lost stays unservable. Fifteen
+ * minutes of age leaves a scan that is merely queued behind others alone; a
+ * re-add of one still waiting is a no-op anyway, the job id being the asset's.
+ */
+export const STALE_SCAN_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+export const STALE_SCAN_MIN_AGE_MS = 15 * 60 * 1000;
+/** At most this many scans are queued again in one pass. */
+export const STALE_SCAN_SWEEP_BATCH = 500;
+
+/**
  * How often the erasures a retention obligation postponed are carried out (B8).
  *
  * Every six hours. An obligation comes due on a date and the person was told

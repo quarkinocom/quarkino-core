@@ -1,4 +1,5 @@
 import { contactAddressOf } from "../notifications/contact-address.js";
+import { proofFor, type ProofRequest } from "../security/proof-lockout.js";
 import { acceptPassword } from "./password-policy.js";
 import { signInWithPassword } from "./password-login.js";
 import type { FastifyInstance } from "fastify";
@@ -182,6 +183,7 @@ async function assertRecentlyAuthenticated(
   user: UserRecord,
   currentPassword: string | undefined,
   stepUpVerified: boolean,
+  request: ProofRequest,
 ): Promise<void> {
   if (stepUpVerified) {
     return;
@@ -189,8 +191,23 @@ async function assertRecentlyAuthenticated(
   if (currentPassword === undefined) {
     throw new StepUpRequiredError();
   }
+  await assertCurrentPassword(user, currentPassword, request);
+}
+
+/**
+ * The current password, counted and limited as the sign-in door counts it
+ * (F-005): a wrong one is a failed attempt in the ledger and the lockout holds.
+ */
+async function assertCurrentPassword(
+  user: UserRecord,
+  currentPassword: string,
+  request: ProofRequest,
+): Promise<void> {
+  const proof = proofFor(user, request);
+  const refusal = () => new BadRequestError({ messageKey: "auth.current_password_incorrect" });
+  await proof.assertNotLockedOut(refusal);
   if (!(await verifyPassword(user.passwordHash, currentPassword))) {
-    throw new BadRequestError({ messageKey: "auth.current_password_incorrect" });
+    throw await proof.failed("bad_password", "password", refusal);
   }
 }
 
@@ -225,6 +242,8 @@ export async function changeAdminCredentials(
      * change can end every OTHER session and not this one (#805). Absent means
      * no session is kept — see {@link revokeOtherSessions}. */
     currentSessionId?: string;
+    /** Where the proof came from, for the sign-in ledger and its lockout. */
+    request?: ProofRequest;
   },
 ): Promise<AdminProfileDTO> {
   const user = await findUserById(userId);
@@ -235,15 +254,17 @@ export async function changeAdminCredentials(
   const update: { email?: string; passwordHash?: string; panelLocale?: string | null } = {};
 
   if (params.email !== undefined) {
-    await assertRecentlyAuthenticated(user, params.currentPassword, context.stepUpVerified);
+    await assertRecentlyAuthenticated(
+      user,
+      params.currentPassword,
+      context.stepUpVerified,
+      context.request ?? {},
+    );
     update.email = params.email.trim().toLowerCase();
   }
 
   if (params.newPassword !== undefined) {
-    const ok = await verifyPassword(user.passwordHash, params.currentPassword ?? "");
-    if (!ok) {
-      throw new BadRequestError({ messageKey: "auth.current_password_incorrect" });
-    }
+    await assertCurrentPassword(user, params.currentPassword ?? "", context.request ?? {});
     // Through the policy, not around it (M34 T34.4c): the length rule in the
     // request schema is a hint for the client, and this is the enforcement.
     update.passwordHash = await acceptPassword(params.newPassword, userId);

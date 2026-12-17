@@ -48,6 +48,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "it reads the memberships of the two accounts being merged, by their ids, in order to refuse " +
     "a merge across organisations. The question is which organisations each belongs to, so a " +
     "read narrowed to the acting one could only ever answer 'the same'.",
+  // --- F-198: the system's own pass over every organisation's uploads ----------
+  "src/repositories/media/asset.repository.ts → findStalePendingScanAssetIds":
+    "the scheduled pass that re-queues scans whose enqueue was lost. It runs in the worker, for " +
+    "the instance, with no request to narrow by; a read narrowed to one organisation would leave " +
+    "every other organisation's uploads withheld for ever, which is the bug it exists to end.",
   // --- M71 (T71.4): reference data the install writes for EVERY organisation --
   "src/services/inventory/reference-data.ts → stockLocations.read":
     "the sync gives each organisation its default stock location (D38.3), so it reads every " +

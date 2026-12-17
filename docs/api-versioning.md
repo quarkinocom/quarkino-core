@@ -836,6 +836,17 @@ written by the service rather than the controller; there is still exactly one pe
 
 **No client exists** — see the preamble to this section.
 
+### A block on one action refuses that action, and a forged session lifts no block (#4: F-001, F-002)
+
+| Surface                                                                              | Before                           | After              |
+| ------------------------------------------------------------------------------------ | -------------------------------- | ------------------ |
+| A route that declares a blocked action (sign-in, codes, password reset, reactions)   | served; only a `*` block refused | `429 RATE_LIMITED` |
+| Any route, an address under a `*` block, with an unverifiable `Authorization` header | served as if signed in           | `429 RATE_LIMITED` |
+
+Not a change of contract: `429` was already documented on every route, and a block the operator
+set is now the refusal it claimed to be. A signed-in person whose own address is blocked keeps
+their session, and a refresh is still let through so it can end in a signed-in request.
+
 ### Two new endpoints: an administrator can recover their own password (#803)
 
 | Surface                                    | Status              | Change  |
@@ -864,6 +875,19 @@ Both routes carry a bespoke per-IP ceiling (`5` and `10` per 10 minutes) readabl
 invisible — a "too soon" refusal would answer differently for an address with an account.
 
 **No client exists** — see the preamble to this section.
+
+### Every proof of a secret counts toward one lock, and a risk challenge is not a sign-in (#4: F-003, F-005, F-007, F-012, F-017, F-018, F-020)
+
+| Surface                                                                                                                        | Before                             | After                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/security/2fa/disable`, `/2fa/recovery-codes/regenerate`, `/me/security/step-up`, the admin's current-password checks | unlimited guesses                  | wrong answers count toward the sign-in lock; while it holds, even a right answer is refused with the same error a wrong one gets |
+| `POST /auth/password` for an account with a second factor and a risky sign-in                                                  | the second step was offered        | the risk challenge comes first, as for an account without one                                                                    |
+| `POST /auth/otp/verify`                                                                                                        | a wrong code was not in the ledger | right and wrong codes are recorded (`otp`), and the code's own attempt limit holds under concurrency                             |
+
+Not a change of shape, and no new status: the refusals are the ones each route already answered.
+What changes is when they come. A client that retried a wrong second-factor code in a loop now
+reaches the lock, which is the point. The admin's sign-in activity now shows a risk challenge as a
+challenge (`risk_challenged`), not as a successful sign-in.
 
 ### A password change ends the account's other sessions (#805)
 

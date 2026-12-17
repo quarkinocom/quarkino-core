@@ -22,6 +22,14 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.activity.sign_in_failed.twofa_failed": "Failed sign-in — second factor not accepted",
   "security.activity.sign_in_failed.locked": "Failed sign-in — account temporarily locked",
   "security.activity.sign_in_failed.rate_limited": "Failed sign-in — too many attempts",
+  "security.activity.sign_in_failed.expired": "Sign-in refused — the password has expired",
+  "security.activity.sign_in_failed.twofa_required": "Sign-in waiting for the second step",
+  "security.activity.sign_in_failed.risk_challenged": "Sign-in held for a confirmation code",
+  "security.activity.sign_in_failed.risk_challenge_failed":
+    "Failed sign-in — confirmation code not accepted",
+  "security.activity.sign_in_failed.challenge_reused":
+    "Failed sign-in — a sign-in step was used twice",
+  "security.activity.sign_in_failed.otp_failed": "Failed sign-in — wrong or expired code",
   "security.activity.two_factor_enabled": "Two-factor authentication turned on",
   "security.activity.two_factor_disabled": "Two-factor authentication turned off",
   "security.activity.recovery_codes_regenerated": "Recovery codes replaced",
