@@ -354,6 +354,37 @@ describe("GET /newsletter/confirm/{token} — single-use, expiring, and every an
     expect(row.confirmedAt).not.toBeNull();
   });
 
+  it("S1b 302 🔒 — confirming reaches the account that holds the address (F-086)", async () => {
+    // Unsubscribing has always cleared the account's consent; confirming used
+    // to leave it false, so the two records said opposite things.
+    const user = await asUser(app);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).marketingConsent).toBe(
+      false,
+    );
+    const { token } = await pending(user.email);
+    expect(outcomeOf(await confirm(token))).toBe("subscribed");
+
+    const account = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(account.marketingConsent, "the account says what the newsletter says").toBe(true);
+    expect(account.marketingConsentUpdatedAt).not.toBeNull();
+    const row = await prisma.newsletterSubscriber.findUniqueOrThrow({
+      where: { email: user.email },
+    });
+    expect(row.userId, "and the row is linked to it").toBe(user.id);
+  });
+
+  it("S1c 302 — confirming an address with no account touches no account", async () => {
+    const other = await asUser(app);
+    const { email, token } = await pending();
+    expect(outcomeOf(await confirm(token))).toBe("subscribed");
+    expect(
+      (await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } })).userId,
+    ).toBeNull();
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: other.id } })).marketingConsent,
+    ).toBe(false);
+  });
+
   it("S2 302 🔴 — the link is spent, not merely used", async () => {
     const { email, token } = await pending();
     await confirm(token);

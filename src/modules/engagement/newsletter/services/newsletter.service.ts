@@ -169,7 +169,14 @@ export async function confirm(rawToken: string): Promise<{ status: ConfirmOutcom
     return { status: "expired" };
   }
 
-  await markNewsletterSubscriberConfirmed(subscriber.id);
+  // Following the link proves the address, so the account that holds it gets
+  // the consent too (F-086); unsubscribing has always reached the account, and
+  // a confirmation that did not left the two records saying opposite things.
+  // Looked up by the address, not by a stored `userId`: an account that has
+  // since moved to another address did not just prove this one.
+  const userId = (await findUserByEmail(subscriber.email))?.id ?? null;
+  await markNewsletterSubscriberConfirmed(subscriber.id, userId);
+  if (userId) await setMarketingConsent(userId, true);
 
   return { status: "subscribed" };
 }

@@ -143,11 +143,25 @@ export function armResubscribeConfirmation(
   });
 }
 
-/** Confirms a subscriber and clears the single-use token so the link can't be replayed. */
-export function markNewsletterSubscriberConfirmed(id: string) {
+/**
+ * Confirms a subscriber and clears the single-use token so the link can't be
+ * replayed. `linkUserId` backfills the account the address belongs to (F-086);
+ * it is ignored when another row already names that account, since a user owns
+ * at most one subscriber row.
+ */
+export async function markNewsletterSubscriberConfirmed(id: string, linkUserId?: string | null) {
+  const link =
+    linkUserId &&
+    !(await prisma.newsletterSubscriber.findFirst({
+      where: { userId: linkUserId, id: { not: id } },
+      select: { id: true },
+    }))
+      ? { userId: linkUserId }
+      : {};
   return prisma.newsletterSubscriber.update({
     where: { id },
     data: {
+      ...link,
       consentStatus: "SUBSCRIBED",
       confirmedAt: new Date(),
       unsubscribedAt: null,
