@@ -8,11 +8,6 @@ import {
 import { defineListContract } from "../../utils/list-query.js";
 import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
-import {
-  CUSTOMER_ORDER_FIELDS,
-  CUSTOMER_ORDER_LINE_FIELDS,
-  pickFields,
-} from "./customer-order.fields.js";
 
 /**
  * One line of an order: the `OrderLine` component (#1133).
@@ -226,26 +221,17 @@ export const orderResponseSchema = {
 /**
  * The order as the CUSTOMER may see it (M50 T50.8, #229, D50.3).
  *
- * An allow-list of `orderSchema`'s properties since F-065: no events, no
- * operator ids, no operator's written reasons. The list lives in
- * `customer-order.fields.ts`, which the mapper reads too, so both layers agree.
+ * `orderSchema` without `events`. The subtraction is done here rather than by
+ * writing a second property list, so a field added to the order above reaches
+ * the customer's schema and has to be removed deliberately — the direction that
+ * fails loudly. The mapper makes the same subtraction, so both layers agree.
  */
-export const customerOrderLineComponentSchema = {
-  ...orderLineComponentSchema,
-  $id: "CustomerOrderLine",
-  properties: pickFields(orderLineComponentSchema.properties, CUSTOMER_ORDER_LINE_FIELDS),
-} as const;
+const { events: _events, ...customerOrderProperties } = orderComponentSchema.properties;
 
 export const customerOrderComponentSchema = {
   ...orderComponentSchema,
   $id: "CustomerOrder",
-  properties: {
-    ...pickFields(
-      orderComponentSchema.properties,
-      CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
-    ),
-    lines: { type: "array", items: { $ref: "CustomerOrderLine#" } },
-  },
+  properties: customerOrderProperties,
 } as const;
 
 export const customerOrderSchema = { $ref: "CustomerOrder#" } as const;

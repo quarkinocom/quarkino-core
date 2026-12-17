@@ -1011,7 +1011,6 @@ No entries yet.
 | `Order`               | commerce |
 | `AdminOrder`          | commerce |
 | `CustomerOrder`       | commerce |
-| `CustomerOrderLine`   | commerce |
 | `OrderLine`           | commerce |
 | `OrderEvent`          | commerce |
 | `OrderAddress`        | commerce |

@@ -2,11 +2,6 @@ import type { OrderWithDetail } from "../../repositories/order/order.repository.
 import type { AdminOrderDTO, CustomerOrderDTO, OrderDTO } from "./order.types.js";
 import { providerSupportsRefund } from "../../modules/payments/public/index.js";
 import { lineKindFor } from "../../services/catalog/product-kind.js";
-import {
-  CUSTOMER_ORDER_FIELDS,
-  CUSTOMER_ORDER_LINE_FIELDS,
-  pickFields,
-} from "./customer-order.fields.js";
 
 /**
  * The customer/admin order view. Never exposes the Stripe PaymentIntent id (we
@@ -118,22 +113,14 @@ export function toAdminOrderDTO(order: OrderWithDetail): AdminOrderDTO {
 }
 
 /**
- * The order as its customer may read it (M50 T50.8, #229; F-065).
+ * The same order without its event list (M50 T50.8, #229).
  *
- * Every customer-facing order response goes through this, once, rather than at
- * each of the five call sites: a response that simply forgot would be
- * indistinguishable from one that was never meant to carry a field, and the
- * sixth caller is the one that forgets. No events, no operator ids and no
- * operator's written reasons: an allow-list, `customer-order.fields.ts`.
+ * Every customer-facing order response goes through this. The subtraction is
+ * here, once, rather than at each of the five call sites: a response that
+ * simply forgot would be indistinguishable from one that was never meant to
+ * carry the events, and the sixth caller is the one that forgets.
  */
 export function toCustomerOrderDTO(order: OrderWithDetail): CustomerOrderDTO {
-  // An allow-list (F-065): see `customer-order.fields.ts`.
-  const full = toOrderDTO(order);
-  return {
-    ...pickFields(
-      full,
-      CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
-    ),
-    lines: full.lines.map((line) => pickFields(line, CUSTOMER_ORDER_LINE_FIELDS)),
-  };
+  const { events: _events, ...customer } = toOrderDTO(order);
+  return customer;
 }

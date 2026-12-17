@@ -738,6 +738,12 @@
               "string"
             ]
           },
+          "closedByAdminId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "consentMethod": {
             "type": [
               "null",
@@ -753,6 +759,12 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "createdByAdminId": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "currency": {
             "type": "string"
@@ -810,7 +822,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/CustomerOrderLine"
+              "$ref": "#/components/schemas/OrderLine"
             },
             "type": "array"
           },
@@ -822,6 +834,12 @@
           },
           "manualDiscountCents": {
             "type": "integer"
+          },
+          "manualDiscountReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "netCents": {
             "type": "integer"
@@ -846,6 +864,18 @@
           },
           "priceLocked": {
             "type": "boolean"
+          },
+          "priceLockedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "referrerUserId": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "shipTo": {
             "$ref": "#/components/schemas/OrderAddress"
@@ -873,6 +903,12 @@
           },
           "subtotalCents": {
             "type": "integer"
+          },
+          "suppressionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "totalCents": {
             "type": "integer"
@@ -903,73 +939,6 @@
           "paymentStatus",
           "totalCents",
           "lines"
-        ],
-        "type": "object"
-      },
-      "CustomerOrderLine": {
-        "properties": {
-          "description": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "kindAvailable": {
-            "type": "boolean"
-          },
-          "origin": {
-            "type": "string"
-          },
-          "overriddenUnitPriceCents": {
-            "type": [
-              "null",
-              "integer"
-            ]
-          },
-          "productEntryId": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "quantity": {
-            "type": "integer"
-          },
-          "reference": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "taxClassKey": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "title": {
-            "type": "string"
-          },
-          "unavailableAt": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "unitPriceCents": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "unitPriceCents"
         ],
         "type": "object"
       },

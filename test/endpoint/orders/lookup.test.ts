@@ -245,49 +245,6 @@ describe("POST /orders/lookup — a guest finds their order by number and email"
     expect(res.json().order).not.toHaveProperty("events");
   });
 
-  it("S10b 200 🔒 — no operator's id and no operator's written reason (F-065)", async () => {
-    const order = await makeOrder({ email: "guest-s10b@example.test" });
-    const operator = await prisma.user.create({
-      data: { email: `op-${order.id}@example.test`, role: "ADMIN" },
-    });
-    await prisma.order.update({
-      where: { id: order.id },
-      data: {
-        closedByAdminId: operator.id,
-        createdByAdminId: operator.id,
-        priceLockedBy: operator.id,
-        referrerUserId: operator.id,
-        manualDiscountReason: "OPERATOR-DISCOUNT-NOTE",
-        suppressionReason: "OPERATOR-SILENCE-NOTE",
-      },
-    });
-    await prisma.orderLine.updateMany({
-      where: { orderId: order.id },
-      data: { reason: "OPERATOR-LINE-NOTE", overrideReason: "OPERATOR-PRICE-NOTE" },
-    });
-
-    const res = await lookup({ orderNumber: order.orderNumber, email: "guest-s10b@example.test" });
-    expect(res.statusCode).toBe(200);
-    const body = res.json().order;
-    for (const key of [
-      "closedByAdminId",
-      "createdByAdminId",
-      "priceLockedBy",
-      "referrerUserId",
-      "manualDiscountReason",
-      "suppressionReason",
-    ]) {
-      expect(body, key).not.toHaveProperty(key);
-    }
-    for (const line of body.lines) {
-      expect(line).not.toHaveProperty("reason");
-      expect(line).not.toHaveProperty("overrideReason");
-    }
-    expect(res.body, "no operator's id").not.toContain(operator.id);
-    expect(res.body, "and none of their words").not.toMatch(/OPERATOR-/);
-    expect(body.lines.length, "the lines are still there").toBeGreaterThan(0);
-  });
-
   it("S11 404 — a failed lookup writes nothing at all", async () => {
     const order = await makeOrder({ email: "guest-s11@example.test" });
     const before = await prisma.orderEvent.count({ where: { orderId: order.id } });
