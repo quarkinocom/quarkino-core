@@ -176,6 +176,8 @@ describe("Q5 F-198: the pass runs on its own", () => {
 
     const schedulers = await mediaScanQueue.getJobSchedulers();
     expect(schedulers.map((scheduler) => scheduler.key)).toEqual(["media-scan-requeue"]);
+    // The job it enqueues is the one the scan worker runs as the sweep.
+    expect(schedulers.map((scheduler) => scheduler.name)).toEqual([STALE_SCAN_SWEEP_JOB]);
   });
 
   it("is run by the scan worker by its name, not scanned as an asset", async () => {

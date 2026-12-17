@@ -570,12 +570,16 @@ export async function scheduleMediaScan(assetId: string): Promise<void> {
  * scan whose enqueue failed (the queue was unreachable at confirm, or an
  * enqueue was refused) otherwise leaves its asset withheld for ever, because
  * nothing else ever asks for that scan again.
+ *
+ * The job name is spelled out, as every scheduler here spells it: the manifest
+ * guard reads it from the call. It is STALE_SCAN_SWEEP_JOB, and the queue test
+ * holds the two equal.
  */
 export async function scheduleStaleScanSweep(everyMs: number): Promise<void> {
   await mediaScanQueue.upsertJobScheduler(
     "media-scan-requeue",
     { every: everyMs },
-    { name: STALE_SCAN_SWEEP_JOB },
+    { name: "requeue-stale" },
   );
 }
 
