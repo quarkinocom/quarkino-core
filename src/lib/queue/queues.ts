@@ -557,11 +557,34 @@ export async function scheduleMediaScan(assetId: string): Promise<void> {
       removeOnComplete: true,
       removeOnFail: 500,
       // One job per asset, so a confirm retried by a client does not queue the
-      // same scan twice.
-      jobId: `scan:${assetId}`,
+      // same scan twice. A dash, never a colon: BullMQ refuses a custom id with
+      // `:` and the add throws (test/unit/queue-job-ids.test.ts).
+      jobId: `scan-${assetId}`,
     },
   );
 }
+
+/**
+ * Install the recurring pass that queues again the scans of assets still
+ * `PENDING` (idempotent). It rides the scan queue under its own job name: a
+ * scan whose enqueue failed (the queue was unreachable at confirm, or an
+ * enqueue was refused) otherwise leaves its asset withheld for ever, because
+ * nothing else ever asks for that scan again.
+ *
+ * The job name is spelled out, as every scheduler here spells it: the manifest
+ * guard reads it from the call. It is STALE_SCAN_SWEEP_JOB, and the queue test
+ * holds the two equal.
+ */
+export async function scheduleStaleScanSweep(everyMs: number): Promise<void> {
+  await mediaScanQueue.upsertJobScheduler(
+    "media-scan-requeue",
+    { every: everyMs },
+    { name: "requeue-stale" },
+  );
+}
+
+/** The job name of the pass above, told apart from a scan by the scan worker. */
+export const STALE_SCAN_SWEEP_JOB = "requeue-stale";
 
 // --- M65 T65.5 (#503): the outbound link check ------------------------------
 //
@@ -587,7 +610,7 @@ export async function scheduleLinkCheck(runId: string): Promise<void> {
       removeOnComplete: true,
       removeOnFail: 100,
       // One job per run, so a double-submitted trigger is one check.
-      jobId: `link-check:${runId}`,
+      jobId: `link-check-${runId}`,
     },
   );
 }

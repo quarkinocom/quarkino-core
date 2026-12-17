@@ -5,6 +5,9 @@ import type { MediaStorage } from "../../../lib/storage/media-storage.js";
 import { notify } from "../../notifications/notify.js";
 import { logger } from "../../../lib/logger.js";
 import { clamdScanner, noopScanner, type MediaScanner, type ScanVerdict } from "./scanner.js";
+import { scheduleMediaScan } from "../../../lib/queue/queues.js";
+import { findStalePendingScanAssetIds } from "../../../repositories/media/asset.repository.js";
+import { STALE_SCAN_MIN_AGE_MS, STALE_SCAN_SWEEP_BATCH } from "../../../config/constants.js";
 
 /**
  * Asking a scanner about an asset, and recording what it said (M60 T60.6).
@@ -188,4 +191,32 @@ export async function scanAsset(
 
   await recordVerdict(assetId, verdict);
   return verdict;
+}
+
+/**
+ * Queue again the scan of every asset that has waited too long for a verdict
+ * (F-198).
+ *
+ * An upload is confirmed, stored as `PENDING` and its scan queued best-effort:
+ * when that enqueue fails, the asset is withheld and nothing ever asks for its
+ * scan again. This pass is that second ask. It does nothing while scanning is
+ * off, so an instance that turned scanning off keeps withholding what it never
+ * scanned rather than publishing it unexamined. Queuing an asset whose scan is
+ * still waiting is harmless: the job id is the asset's, so BullMQ keeps one.
+ */
+export async function requeueStalePendingScans(now: Date = new Date()): Promise<number> {
+  if (!(await isScanningEnabled())) return 0;
+  const before = new Date(now.getTime() - STALE_SCAN_MIN_AGE_MS);
+  const ids = await findStalePendingScanAssetIds(before, STALE_SCAN_SWEEP_BATCH);
+  let queued = 0;
+  for (const assetId of ids) {
+    try {
+      await scheduleMediaScan(assetId);
+      queued += 1;
+    } catch (error) {
+      logger.error({ assetId, err: error }, "media scan could not be queued again");
+    }
+  }
+  if (queued > 0) logger.info({ queued }, "media scan: queued again the scans of waiting assets");
+  return queued;
 }

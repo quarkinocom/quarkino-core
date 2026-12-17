@@ -76,6 +76,20 @@ export function createAsset(input: CreateAssetInput) {
   return prisma.asset.create({ data: { ...rest, variants: variants ?? {} } });
 }
 
+/**
+ * Assets still waiting for a scan verdict that were created before `before`,
+ * oldest first: the ones whose scan job never ran (the stale-scan sweep).
+ */
+export async function findStalePendingScanAssetIds(before: Date, take: number): Promise<string[]> {
+  const rows = await prisma.asset.findMany({
+    where: { scanStatus: "PENDING", createdAt: { lt: before } },
+    orderBy: { createdAt: "asc" },
+    take,
+    select: { id: true },
+  });
+  return rows.map((row) => row.id);
+}
+
 export function findAssetById(id: string) {
   return prisma.asset.findUnique({ where: { id } });
 }

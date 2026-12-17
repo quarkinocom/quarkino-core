@@ -9,6 +9,7 @@ import {
   SECURITY_RETENTION_INTERVAL_MS,
   TRANSFER_FILE_SWEEP_INTERVAL_MS,
   UPLOAD_GRANT_SWEEP_INTERVAL_MS,
+  STALE_SCAN_SWEEP_INTERVAL_MS,
   DEFERRED_ERASURE_INTERVAL_MS,
 } from "../../config/constants.js";
 import {
@@ -21,6 +22,7 @@ import {
   scheduleSecurityRetention,
   scheduleTransferFileSweep,
   scheduleUploadGrantSweep,
+  scheduleStaleScanSweep,
   scheduleDeferredErasureSweep,
 } from "../../lib/queue/queues.js";
 import { startNotificationDeliveryWorker } from "../../lib/queue/workers/notification-delivery.worker.js";
@@ -336,6 +338,15 @@ export const KERNEL = defineKernel({
       install: () => scheduleUploadGrantSweep(UPLOAD_GRANT_SWEEP_INTERVAL_MS),
       alwaysRuns:
         "it removes expired upload grants and the objects nobody claimed, which are billed.",
+    },
+    // F-198 — hourly. A scan whose enqueue failed leaves its asset withheld
+    // until something asks for that scan again; this is the something.
+    {
+      key: "media-scan-requeue",
+      queue: QueueName.MediaScan,
+      install: () => scheduleStaleScanSweep(STALE_SCAN_SWEEP_INTERVAL_MS),
+      alwaysRuns:
+        "it queues again the scans that never ran; it does nothing while scanning is off, and an upload whose scan was lost would otherwise stay withheld for ever.",
     },
     {
       key: "deferred-erasure",
