@@ -12,6 +12,8 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { hashAddress } = await import("../../../src/services/security/ip-address.js");
+const { addressHashKey } = await import("../../../src/services/security/address-key.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectError, expectNoPii, expectValidationError } =
   await import("../../helpers/contract.js");
@@ -320,8 +322,16 @@ describe("public content engagement", () => {
       // The refusal is COUNTED — `engagement.reaction`, threshold 50/hour. A
       // client hammering a surface that keeps saying no is what the counter is
       // for, and a refusal swallowed silently is the failure.
+      // This test's own address only. The counting is fire-and-forget, so an
+      // earlier test's count can land after this test's reset, under that
+      // test's address; reading every row made this flaky in CI.
+      const mine = hashAddress(testAddress, await addressHashKey());
       const counters = await eventually(
-        () => prisma.abuseCounter.findMany({ select: { action: true, count: true } }),
+        () =>
+          prisma.abuseCounter.findMany({
+            where: { addressHash: mine },
+            select: { action: true, count: true },
+          }),
         (rows) => rows.length > 0,
       );
       expect(counters).toEqual([{ action: "engagement.reaction", count: 1 }]);
