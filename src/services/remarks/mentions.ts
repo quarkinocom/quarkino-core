@@ -7,7 +7,7 @@ import {
   pickActingOrganization,
 } from "../organization/acting-organization.js";
 import { resolveMemberships } from "../organization/membership.service.js";
-import { assertTargetReadable } from "./remark.service.js";
+import { assertTargetReadable, organizationOfTarget } from "./remark.service.js";
 
 /**
  * Who a remark mentions, and whether they may be told (M51 T51.7a, #228).
@@ -93,7 +93,15 @@ export async function resolveMentions(
   if (handles.length === 0) return { delivered: [], undelivered: [] };
 
   const users = await prisma.user.findMany({
-    where: { username: { in: [...handles], mode: "insensitive" } },
+    // Live operators only (F-034): a disabled, erased or demoted account is no
+    // longer somebody a record is shown to, so it is treated as no operator at
+    // all, left as plain text and not reported, whatever its permissions say.
+    where: {
+      username: { in: [...handles], mode: "insensitive" },
+      role: "ADMIN",
+      status: "ACTIVE",
+      deletedAt: null,
+    },
     select: { id: true, email: true, phone: true, username: true },
   });
 
@@ -135,7 +143,21 @@ async function canRead(userId: string, target: MentionTarget): Promise<boolean> 
       resolveCapabilities(userId),
       resolveMemberships(userId),
     ]);
-    const organization = pickActingOrganization(undefined, memberships);
+    // In the RECORD's organisation (F-034), not whichever one this person
+    // would land in by default: a record of an organisation they are not an
+    // active member of is not one they could open, and their rights are the
+    // ones they hold there.
+    const recordOrganizationId = await organizationOfTarget(target);
+    let requestedKey: string | undefined;
+    if (recordOrganizationId !== null) {
+      const membership = memberships.find(
+        (candidate) =>
+          candidate.organizationId === recordOrganizationId && candidate.effective === "ACTIVE",
+      );
+      if (!membership) return false;
+      requestedKey = membership.organizationKey;
+    }
+    const organization = pickActingOrganization(requestedKey, memberships);
     const capabilities = await capabilitiesForContext(new Set(globalCapabilities), organization);
 
     await assertTargetReadable(target.targetType, target.targetId, {
