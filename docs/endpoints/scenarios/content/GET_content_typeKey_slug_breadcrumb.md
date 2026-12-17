@@ -40,10 +40,21 @@ A draft is a 404, not a trail ending at its parent. The breadcrumb walks publish
 draft in the middle of a chain shortens the trail rather than exposing itself — the same rule the
 detail route applies, reached from a different query.
 
-| #   | Given / When                     | Then                                          | Class    |
-| --- | -------------------------------- | --------------------------------------------- | -------- |
-| S16 | a published entry with no parent | 200; a one-step trail naming the entry itself | happy    |
-| S17 | a draft, and an unknown slug     | 404 for both                                  | notfound |
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+The breadcrumb reads the entry through the same gate the entry's own page uses
+(`readable-entry.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. A trail would otherwise print the title of an entry the visitor cannot open. A member whose entitlements open the page reads this surface
+too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest, signed-in non-member, member, other storefront).
+
+| #   | Given / When                                                                               | Then                                              | Class        |
+| --- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------ |
+| S16 | a published entry with no parent                                                           | 200; a one-step trail naming the entry itself     | happy        |
+| S17 | a draft, and an unknown slug                                                               | 404 for both                                      | notfound     |
+| S18 | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                    | notfound     |
+| S19 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront | feature-gate |
 
 **Not applicable:** `validation` (`?via` is validated by its own schema and asserted where its
 grammar lives; an unmatched slug is S17's 404), `round-trip` (read-only), `unauth` and `forbidden`

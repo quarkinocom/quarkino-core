@@ -49,22 +49,33 @@ response cannot be used to detect a canonical form of a slug. Recorded so nobody
 and `validateCaseData` stores nothing. S2 covers it as a second happy case rather than an edge,
 because it is the shape of the simplest working configuration.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+The case form reads the entry through the same gate the entry's own page uses
+(`readable-entry.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. A member whose entitlements open the page reads this surface
+too. Same gate as its siblings, which `test/endpoint/public/members-only-entry-surfaces.test.ts` proves; this surface has no case of its own there yet.
+
 ## Not applicable
 
 `round-trip` (a read), `conflict`, `unauth`/`forbidden`/`ownership` (public — this is the descriptor,
 not a case), `list`, `feature-gate` (the case type's own `enabled` flag is config, not a feature
 flag; it produces the 404 in S4), `ratelimit` (the public tier's).
 
-| #   | Given / When                                                         | Then                                                                                      | Class      |
-| --- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------- |
-| S1  | a fully configured case type, and a second entry of it               | 200 with label, statuses, initial status, guest tracking, doc checklist and the field set | happy      |
-| S2  | a case type with no `formSlug`                                       | 200 with `fields: []`, `label: null`, `guestTracking: false`                              | happy      |
-| S3  | 🔴 the attached form set to DRAFT, read here and via `/forms/{slug}` | 200 with the whole field set here; 404 there — #926                                       | happy      |
-| S4  | a non-case type; a draft entry; an unknown slug; an unknown type     | 404 in the standard envelope, all four                                                    | notfound   |
-| S5  | an unknown query field, and `locale=z`                               | 400 `REQUEST_VALIDATION` naming each                                                      | validation |
-| S6  | `locale=zz`                                                          | 404, never a 500                                                                          | locale     |
-| S7  | the current ETag                                                     | 304 on revalidation; `public, max-age=60`                                                 | happy      |
-| S8  | 🔴 the whole body, against the fixture's ids                         | no form id, no field-definition id, no content-type id; no credential material            | pii        |
+| #   | Given / When                                                                               | Then                                                                                      | Class        |
+| --- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------ |
+| S1  | a fully configured case type, and a second entry of it                                     | 200 with label, statuses, initial status, guest tracking, doc checklist and the field set | happy        |
+| S2  | a case type with no `formSlug`                                                             | 200 with `fields: []`, `label: null`, `guestTracking: false`                              | happy        |
+| S3  | 🔴 the attached form set to DRAFT, read here and via `/forms/{slug}`                       | 200 with the whole field set here; 404 there — #926                                       | happy        |
+| S4  | a non-case type; a draft entry; an unknown slug; an unknown type                           | 404 in the standard envelope, all four                                                    | notfound     |
+| S5  | an unknown query field, and `locale=z`                                                     | 400 `REQUEST_VALIDATION` naming each                                                      | validation   |
+| S6  | `locale=zz`                                                                                | 404, never a 500                                                                          | locale       |
+| S7  | the current ETag                                                                           | 304 on revalidation; `public, max-age=60`                                                 | happy        |
+| S8  | 🔴 the whole body, against the fixture's ids                                               | no form id, no field-definition id, no content-type id; no credential material            | pii          |
+| S9  | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                            | notfound     |
+| S10 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                         | feature-gate |
 
 ## Sabotage
 

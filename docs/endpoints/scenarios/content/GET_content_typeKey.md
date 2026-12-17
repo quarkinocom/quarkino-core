@@ -39,11 +39,21 @@ The scenario asserts `total` as well as the array. A list that hides a draft fro
 count still includes it tells a client there is another page to fetch, and the client fetches it and
 gets nothing — the half of a leak that survives a naive fix.
 
-| #   | Given / When                        | Then                                        | Class    |
-| --- | ----------------------------------- | ------------------------------------------- | -------- |
-| S1  | two published entries and one draft | 200; only the published two, and `total: 2` | list     |
-| S2  | an unknown type key                 | 404 in the standard envelope                | notfound |
-| S3  | a real type with nothing published  | 200 with an empty list — not a 404          | list     |
+## 🔒 Withheld fields and role-restricted entries, on every branch (F-053)
+
+A field that names a `readPermission` is withheld from the public payload, as the panel withholds it
+from an operator without the permission. The branch of the list that is filtered, searched, termed or
+pinned used to skip the role rules: a role-restricted entry and a template were listed there, and
+with a storefront key it answered 500. All branches now leave both out and let the storefront
+narrow. Proved in `test/endpoint/public/content-read.test.ts`.
+
+| #   | Given / When                                                                                                                  | Then                                                 | Class    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------- |
+| S1  | two published entries and one draft                                                                                           | 200; only the published two, and `total: 2`          | list     |
+| S2  | an unknown type key                                                                                                           | 404 in the standard envelope                         | notfound |
+| S3  | a real type with nothing published                                                                                            | 200 with an empty list — not a 404                   | list     |
+| S4  | 🔒 a role-restricted entry and a template, read with a filter, a term and a search, with and without a storefront key (F-053) | 200 on every branch; neither entry is listed; no 500 | list     |
+| S5  | 🔒 an entry carrying a field with a `readPermission` (F-053)                                                                  | 200; the field is absent from `data`                 | pii      |
 
 **Not applicable:** `validation` (paging bounds are the shared list contract's, asserted in
 `_meta/list-pagination-contract`), `round-trip` (read-only), `unauth` and `forbidden` (public),

@@ -40,6 +40,14 @@ Read the note in `GET /catalog/products`'s document, or the comment on `schedule
 and it is correctly invisible. The obvious fixture — `PUBLISHED` with a future `publishedAt` — is
 served in full, and is a state no code path in the product can produce.
 
+## 🔒 A signed-in caller's answer is never publicly cached (F-057)
+
+A guest keeps the public directive and its validator. A caller who sends a credential gets
+`Cache-Control: private, max-age=0, no-store`, because the entitlement filter makes the answer theirs
+(members-only entries appear for a member), and a shared cache that stored it would serve it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
+`test/endpoint/public/catalog.test.ts`.
+
 | #   | Given / When                                                | Then                                                                                                                                                           | Class    |
 | --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | S16 | a published product                                         | 200 with the full detail and its resolved price                                                                                                                | happy    |
@@ -55,6 +63,7 @@ served in full, and is a state no code path in the product can produce.
 | V8  | two images set on size L (#1347)                            | L's value carries them under `images`, in the operator's order, the other values `[]`; the content read agrees; the L variant's JSON-LD `image` is their URLs  | `happy`  |
 | V9  | one of them deleted from the library                        | the value carries the one that remains, never an id that resolves to nothing                                                                                   | `happy`  |
 | V10 | images on one value, then on every value                    | the page costs the same reads either way: no read per variant or per value                                                                                     | `happy`  |
+| V11 | 🔒 the same URL as a guest, then signed in (F-057)          | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both                                                  | `happy`  |
 
 **Not applicable:** `round-trip` (read-only), `unauth` and `forbidden` (public — a session changes the
 price, never the visibility), `validation` (the only input is a slug, and an unmatched one is S17's

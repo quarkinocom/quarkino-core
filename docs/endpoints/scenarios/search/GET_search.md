@@ -6,7 +6,7 @@ test: test/endpoint/public/search.test.ts
 dependsOn: []
 settings: []
 i18n: per-locale
-notes: "`snippet` is HTML by contract and unescaped in fact (#937) — and an empty query is a refusal, never a match-everything scan."
+notes: "`snippet` is HTML by contract, so the author's text arrives escaped and only `<mark>` is markup (F-058, #937) — and an empty query is a refusal, never a match-everything scan."
 ---
 
 # GET /search/ — scenarios
@@ -22,28 +22,28 @@ entitlement scope — already has a subject-matter file in `test/integration/sea
 and two tests of one rule disagree the day the rule changes. It is referenced, not repeated. What is
 here is the endpoint's own contract.
 
-## 🔴 The snippet is HTML by contract and unescaped in fact — #937
+## 🔒 The snippet is HTML by contract, so the author's text arrives escaped (F-058, #937)
 
 The OpenAPI schema describes `snippet` as "A highlighted excerpt (`<mark>…</mark>`)". A client can
 only render the highlight by inserting the string as HTML. It is built by `ts_headline` over the
-stored document — title, the string values of `data`, the SEO description — with no escaping, so an
-author's markup arrives live:
+stored document — title, the string values of `data`, the SEO description — and the stored text is
+raw, so it used to arrive live:
 
 ```json
 { "snippet": "Another a b c <img src=x onerror=alert(1)> <mark>sapphire</mark>" }
 ```
 
-**The partial filtering is what makes it dangerous rather than obvious.** The same position filled
-with `<script>alert(1)</script>` comes back as `one two three  alert(1)  <mark>sapphire</mark>`:
+**The partial filtering made it dangerous rather than obvious.** The same position filled with
+`<script>alert(1)</script>` came back as `one two three  alert(1)  <mark>sapphire</mark>`:
 Postgres's text-search parser classifies `<script>` as a single `tag` token and drops it, while
-`<img src=x onerror=…>` contains spaces, is not one token, and is re-emitted verbatim. Anyone who
-probes this by pasting a `<script>` tag concludes the endpoint is safe.
+`<img src=x onerror=…>` contains spaces, is not one token, and was re-emitted verbatim. Anyone who
+probed this by pasting a `<script>` tag concluded the endpoint was safe.
 
-S10 asserts both halves, as the code behaves, and names the line that inverts when #937 is fixed.
-
-This codebase already holds the rule and applies it twice — `ugc-render.ts` puts every submitted body
-through a `sanitize-html` allow-list, and the notification templates do the same. The search snippet
-is the third place that emits stored text as markup and the only one that never got it.
+Now the excerpt is escaped first (`markedExcerpt`), and the match markers the repository put around
+each hit become `<mark>` / `</mark>` only afterwards, never the other way round. The author's
+`<img …>` arrives as `&lt;img src=x onerror=alert(1)&gt;`; the only markup in a snippet is the
+search's own `<mark>`. S10 asserts both payloads and that, once `<mark>` is removed, no `<` or `>`
+is left.
 
 ## An unusable query is refused in two different layers, and the distinction matters
 
@@ -79,18 +79,18 @@ the kind of thing nobody notices until a category stops appearing in the picker.
 safe direction and means a member cannot find their own gated content here), `feature-gate`,
 `ratelimit` (the `public-unauthenticated` tier's).
 
-| #   | Given / When                                                               | Then                                                                                        | Class      |
-| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- |
-| S1  | 🔴 a body match written FIRST, then a title match                          | the title match ranks first, and its score is strictly higher                               | happy      |
-| S2  | the same pair                                                              | both snippets mark the term; the body match's excerpt is drawn from the body                | happy      |
-| S3  | an entry and a taxonomy term matching one word                             | both kinds come back; a term's `type` is its taxonomy key                                   | happy      |
-| S4  | 🔴 no `q`, empty `q`, whitespace `q`, punctuation `q`; then a no-match `q` | 400 ×4 across two layers, then 200 with `total: 0` — refused is not "found nothing"         | validation |
-| S5  | three matches at `pageSize=2`                                              | the two pages partition the set and the total describes the set, not the page               | list       |
-| S6  | `pageSize=51`, `page=0`, an unknown field, `locale=e`                      | 400 `REQUEST_VALIDATION` naming each                                                        | validation |
-| S7  | `types=` one of two searchable types, with a term also matching            | the other type's entry is gone; the term is still there                                     | happy      |
-| S8  | the current ETag, then a different page                                    | 304; `public, max-age=60`; no `Set-Cookie`; a different page is a different validator       | happy      |
-| S9  | 🔴 every result, by key set                                                | exactly seven fields, and the entry's row id appears nowhere                                | pii        |
-| S10 | 🔴 stored `<img … onerror>` and stored `<script>`                          | the img tag comes back live in `snippet`; the script tag is dropped by the tokenizer (#937) | pii        |
+| #   | Given / When                                                               | Then                                                                                                                     | Class      |
+| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| S1  | 🔴 a body match written FIRST, then a title match                          | the title match ranks first, and its score is strictly higher                                                            | happy      |
+| S2  | the same pair                                                              | both snippets mark the term; the body match's excerpt is drawn from the body                                             | happy      |
+| S3  | an entry and a taxonomy term matching one word                             | both kinds come back; a term's `type` is its taxonomy key                                                                | happy      |
+| S4  | 🔴 no `q`, empty `q`, whitespace `q`, punctuation `q`; then a no-match `q` | 400 ×4 across two layers, then 200 with `total: 0` — refused is not "found nothing"                                      | validation |
+| S5  | three matches at `pageSize=2`                                              | the two pages partition the set and the total describes the set, not the page                                            | list       |
+| S6  | `pageSize=51`, `page=0`, an unknown field, `locale=e`                      | 400 `REQUEST_VALIDATION` naming each                                                                                     | validation |
+| S7  | `types=` one of two searchable types, with a term also matching            | the other type's entry is gone; the term is still there                                                                  | happy      |
+| S8  | the current ETag, then a different page                                    | 304; `public, max-age=60`; no `Set-Cookie`; a different page is a different validator                                    | happy      |
+| S9  | 🔴 every result, by key set                                                | exactly seven fields, and the entry's row id appears nowhere                                                             | pii        |
+| S10 | 🔒 stored `<img … onerror>` and stored `<script>` (F-058)                  | both snippets still `<mark>` the match; the img tag arrives as `&lt;img …&gt;` and nothing but `<mark>` is markup (#937) | pii        |
 
 ## Sabotage
 

@@ -44,21 +44,41 @@ drops are exactly the ones a UGC row is dangerous for: `authorEmail`, `authorMob
 `ip`, `userAgent`, `userId` and the moderation `status`. The PII scenario therefore asserts against
 the **raw body text**, with real values seeded, rather than checking keys on the parsed object.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+The comment thread reads the entry through the same gate the entry's own page uses
+(`readable-entry.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. A member whose entitlements open the page reads this surface
+too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest, signed-in non-member, member, other storefront).
+
+## 🔒 A signed-in reader's thread is never publicly cached (F-057)
+
+A guest's answer keeps the public directive (`public, max-age=30` with its ETag). A caller who sends a
+credential gets `Cache-Control: private, max-age=0, no-store`, because the answer can carry what only
+that reader may see (their own pending post), and a shared cache that stored it would hand it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`, so a cache that does store the guest copy
+keys it apart from a signed-in one. Proved in `test/endpoint/ugc/ugc-comments.test.ts`.
+
 ## Scenarios
 
-| #   | Given / When                                                                     | Then                                                                                    | Class        |
-| --- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------ |
-| S1  | An entry with an approved root comment and an approved reply                     | 200, the reply nested under its root, `total` counting roots only                       | happy        |
-| S2  | A **different input**: `sort=oldest`, and a second page via `page`/`pageSize`    | the order flips and the page carries the expected item                                  | happy        |
-| S3  | 🔴 A pending, a rejected, a spam, a soft-deleted and a private comment (AC1)     | none appears; the author sees all of them on `GET /me/ugc/`                             | happy        |
-| S4  | `pageSize=0`, `pageSize=101`, `page=0`, `sort=sideways`                          | 400 `REQUEST_VALIDATION` naming the field, four times                                   | validation   |
-| S5  | An entry with no comments                                                        | 200 `{ items: [], total: 0 }` — an empty page, not a 404                                | list         |
-| S6  | `displayActive: false` on a type that has approved comments                      | 200, empty, and the comments are still there in the database                            | list         |
-| S7  | Unknown type key, unknown slug, a non-UGC type, a draft entry                    | 404 in the standard envelope                                                            | notfound     |
-| S8  | 🔴 A comment whose author supplied an email, mobile and website, read as a guest | the raw body contains the name and the website and **neither** the email nor the mobile | pii          |
-| S9  | The same read twice, the second with `If-None-Match`                             | 304 with an empty body                                                                  | happy        |
-| S10 | `?locale=fa` against an entry translated to fa, then `?locale=zz`                | the fa entry's comments, then 404 — never a 500                                         | locale       |
-| S11 | The `comments` feature is turned off                                             | 404 while `GET …/reviews` still answers                                                 | feature-gate |
+| #   | Given / When                                                                               | Then                                                                                                      | Class        |
+| --- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------ |
+| S1  | An entry with an approved root comment and an approved reply                               | 200, the reply nested under its root, `total` counting roots only                                         | happy        |
+| S2  | A **different input**: `sort=oldest`, and a second page via `page`/`pageSize`              | the order flips and the page carries the expected item                                                    | happy        |
+| S3  | 🔴 A pending, a rejected, a spam, a soft-deleted and a private comment (AC1)               | none appears; the author sees all of them on `GET /me/ugc/`                                               | happy        |
+| S4  | `pageSize=0`, `pageSize=101`, `page=0`, `sort=sideways`                                    | 400 `REQUEST_VALIDATION` naming the field, four times                                                     | validation   |
+| S5  | An entry with no comments                                                                  | 200 `{ items: [], total: 0 }` — an empty page, not a 404                                                  | list         |
+| S6  | `displayActive: false` on a type that has approved comments                                | 200, empty, and the comments are still there in the database                                              | list         |
+| S7  | Unknown type key, unknown slug, a non-UGC type, a draft entry                              | 404 in the standard envelope                                                                              | notfound     |
+| S8  | 🔴 A comment whose author supplied an email, mobile and website, read as a guest           | the raw body contains the name and the website and **neither** the email nor the mobile                   | pii          |
+| S9  | The same read twice, the second with `If-None-Match`                                       | 304 with an empty body                                                                                    | happy        |
+| S10 | `?locale=fa` against an entry translated to fa, then `?locale=zz`                          | the fa entry's comments, then 404 — never a 500                                                           | locale       |
+| S11 | The `comments` feature is turned off                                                       | 404 while `GET …/reviews` still answers                                                                   | feature-gate |
+| S12 | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                                            | notfound     |
+| S13 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                                         | feature-gate |
+| S14 | 🔒 the same URL as a guest, then signed in (F-057)                                         | guest: public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy        |
 
 **Not applicable:** `unauth`/`forbidden` — the endpoint is public by design; a signed-in viewer gets
 strictly more (their own reaction), never less. `round-trip` — nothing is written. `conflict`,

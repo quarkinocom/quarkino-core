@@ -68,6 +68,15 @@ claims and only the second lets a frontend say anything useful.
 S4 asks the same URL as two different people. A single actor cannot see a memoised or cross-contaminated
 plan; two can, and their ETags must differ for the same reason their bodies do.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+The post form reads the entry through the same gate the entry's own page uses
+(`readable-entry.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. A member whose entitlements open the page reads this surface
+too. Same gate as its siblings, which `test/endpoint/public/members-only-entry-surfaces.test.ts` proves; this surface has no case of its own there yet.
+
 ## Not applicable
 
 `round-trip` (a read), `conflict`, `forbidden` (there is no capability to lack — a viewer who may not
@@ -76,16 +85,18 @@ config; it produces the 404 in S6), `ratelimit` (the public tier's). `unauth` do
 usual form: a tokenless request is the ordinary case, not a refusal — what stands in for it is S1's
 guest body and S5's `login_required`.
 
-| #   | Given / When                                                          | Then                                                                                                                       | Class      |
-| --- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | a guest, on two different entries                                     | 200 with the resolved matrix in declaration order, every field `prefilled: false`                                          | happy      |
-| S2  | a signed-in viewer with a name, email and phone                       | 200 with exactly those three marked `prefilled` and carrying their values                                                  | happy      |
-| S3  | 🔴 the same URL as a guest and as that viewer                         | guest: no value anywhere, `public, max-age=60`, **`Vary` names the credential**; viewer: values, `private…no-store` (#928) | pii        |
-| S4  | 🔴 two different signed-in viewers                                    | each body carries its own address and not the other's; the two ETags differ                                                | ownership  |
-| S5  | `requireLogin` on, as a guest and then signed in                      | `canPost: false` with `denyReason: "login_required"`, then `canPost: true` with no reason                                  | happy      |
-| S6  | a type that accepts no UGC; a draft entry; unknown slug; unknown type | 404 in the standard envelope, all four                                                                                     | notfound   |
-| S7  | an unknown query field; `locale=z`; `locale=zz`                       | 400 naming each of the first two; 404 for the third, never a 500                                                           | validation |
-| S8  | both bodies, scanned whole                                            | no credential material in either                                                                                           | pii        |
+| #   | Given / When                                                                               | Then                                                                                                                       | Class        |
+| --- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S1  | a guest, on two different entries                                                          | 200 with the resolved matrix in declaration order, every field `prefilled: false`                                          | happy        |
+| S2  | a signed-in viewer with a name, email and phone                                            | 200 with exactly those three marked `prefilled` and carrying their values                                                  | happy        |
+| S3  | 🔴 the same URL as a guest and as that viewer                                              | guest: no value anywhere, `public, max-age=60`, **`Vary` names the credential**; viewer: values, `private…no-store` (#928) | pii          |
+| S4  | 🔴 two different signed-in viewers                                                         | each body carries its own address and not the other's; the two ETags differ                                                | ownership    |
+| S5  | `requireLogin` on, as a guest and then signed in                                           | `canPost: false` with `denyReason: "login_required"`, then `canPost: true` with no reason                                  | happy        |
+| S6  | a type that accepts no UGC; a draft entry; unknown slug; unknown type                      | 404 in the standard envelope, all four                                                                                     | notfound     |
+| S7  | an unknown query field; `locale=z`; `locale=zz`                                            | 400 naming each of the first two; 404 for the third, never a 500                                                           | validation   |
+| S8  | both bodies, scanned whole                                                                 | no credential material in either                                                                                           | pii          |
+| S9  | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                                                             | notfound     |
+| S10 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                                                          | feature-gate |
 
 ## Sabotage
 
