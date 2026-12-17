@@ -23,10 +23,12 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability, asUser } = await import("../../helpers/actors.js");
+const { asAdmin, asAdminWithCapability, asOperatorIn, asUser } =
+  await import("../../helpers/actors.js");
 const { expectError, expectValidationError, expectFieldValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
+const { invalidateUser } = await import("../../../src/services/authz/capability-resolver.js");
 const { runDueContentSchedules } =
   await import("../../../src/services/content/content-schedule.service.js");
 
@@ -164,6 +166,66 @@ async function makeEntry(
   });
   expect(res.statusCode, `entry create failed: ${res.body.slice(0, 240)}`).toBe(201);
   return { id: res.json().entry.id as string, slug };
+}
+
+/** An entry written straight to the table, so a scope under test is not the one that built it. */
+async function rawEntry(
+  contentTypeId: string,
+  over: {
+    title: string;
+    organizationId?: string;
+    visibleToRoleIds?: string[];
+    data?: Record<string, unknown>;
+  },
+) {
+  return prisma.entry.create({
+    data: {
+      contentTypeId,
+      title: over.title,
+      slug: `r-${unique()}`,
+      urlEncode: `u-${unique()}`,
+      data: (over.data ?? {}) as object,
+      ...(over.organizationId ? { organizationId: over.organizationId } : {}),
+      ...(over.visibleToRoleIds ? { visibleToRoleIds: over.visibleToRoleIds } : {}),
+    },
+  });
+}
+
+/**
+ * A type that inherits through `parent_ref`, with one open field and two the
+ * editor role may not read: `margin` and `cost` are restricted to `orders.view`,
+ * a permission `content:manage` does not carry.
+ */
+async function inheritingWorld(): Promise<{ typeId: string }> {
+  const key = `inh-${unique()}`;
+  const type = await prisma.contentType.create({
+    data: {
+      key,
+      name: "Inheriting",
+      kind: "COLLECTION",
+      config: { inheritsFrom: { fieldKey: "parent_ref" } },
+    },
+  });
+  const fields: [string, "TEXT" | "NUMBER" | "REFERENCE", string | null][] = [
+    ["note", "TEXT", null],
+    ["margin", "NUMBER", "orders.view"],
+    ["cost", "NUMBER", "orders.view"],
+    ["parent_ref", "REFERENCE", null],
+  ];
+  for (const [index, [fieldKey, fieldType, readPermission]] of fields.entries()) {
+    const def = await prisma.contentFieldDefinition.create({
+      data: {
+        key: fieldKey,
+        label: fieldKey,
+        type: fieldType,
+        ...(fieldType === "REFERENCE" ? { config: { refContentTypeKey: key } } : {}),
+      },
+    });
+    await prisma.contentTypeField.create({
+      data: { contentTypeId: type.id, fieldId: def.id, sortOrder: index, readPermission },
+    });
+  }
+  return { typeId: type.id };
 }
 
 // ---------------------------------------------------------------------------
@@ -459,6 +521,108 @@ describe("POST /admin/entries/ — two kinds of invalid, two status codes", () =
     const template = await makeEntry(s, { isTemplate: true });
     expectError(await publish(s.H, template.id), 400);
     await expectPersisted("entry", { id: template.id }, { status: "DRAFT", isTemplate: true });
+  });
+
+  it("🔴 F-050 — `translationOf` naming another organisation's entry is a 404 and creates nothing", async () => {
+    const { cookie } = await asAdmin(app);
+    const s = await scaffold(cookie);
+    const orgA = await prisma.organization.create({ data: { key: `a${unique()}`, name: "A" } });
+    const orgB = await prisma.organization.create({ data: { key: `b${unique()}`, name: "B" } });
+    const inA = await asOperatorIn(app, orgA, ["content:manage"]);
+    const theirs = await rawEntry(s.typeId, { title: "Theirs", organizationId: orgB.id });
+    const mine = await rawEntry(s.typeId, { title: "Mine", organizationId: orgA.id });
+    const before = await prisma.entry.count();
+
+    const refused = await createEntry(inA.headers, {
+      contentTypeId: s.typeId,
+      title: "Sister",
+      slug: `sis-${unique()}`,
+      locale: "fa",
+      translationOf: theirs.id,
+      data: {},
+    });
+    expectError(refused, 404, "NOT_FOUND");
+    expect(await prisma.entry.count()).toBe(before);
+    // Nothing joined the other organisation's translation group either.
+    expect(
+      await prisma.entry.count({ where: { translationGroupId: theirs.translationGroupId } }),
+    ).toBe(1);
+
+    // An entry of the caller's own organisation is still a valid source.
+    const ok = await createEntry(inA.headers, {
+      contentTypeId: s.typeId,
+      title: "Sister",
+      slug: `sis-${unique()}`,
+      locale: "fa",
+      translationOf: mine.id,
+      data: {},
+    });
+    expect(ok.statusCode, ok.body.slice(0, 300)).toBe(201);
+    await expectPersisted(
+      "entry",
+      { id: ok.json().entry.id as string },
+      { translationGroupId: mine.translationGroupId, organizationId: orgA.id },
+    );
+  });
+
+  it("🔴 F-050 — `translationOf` naming an entry restricted to roles the caller lacks is a 404", async () => {
+    const { cookie } = await asAdmin(app);
+    const s = await scaffold(cookie);
+    const editor = await asAdminWithCapability(app, ["content:manage"]);
+    const pinned = await prisma.role.create({
+      data: { key: `sec${unique()}`, name: "Secret", level: 90 },
+    });
+    const hidden = await rawEntry(s.typeId, { title: "Hidden", visibleToRoleIds: [pinned.id] });
+    const open = await rawEntry(s.typeId, { title: "Open" });
+    const before = await prisma.entry.count();
+
+    const refused = await createEntry(
+      { cookie: editor.cookie },
+      {
+        contentTypeId: s.typeId,
+        title: "Sister",
+        slug: `sis-${unique()}`,
+        locale: "fa",
+        translationOf: hidden.id,
+        data: {},
+      },
+    );
+    // The same answer a missing id gets: the source's existence is not confirmed.
+    expectError(refused, 404, "NOT_FOUND");
+    expect(await prisma.entry.count()).toBe(before);
+    const missing = await createEntry(
+      { cookie: editor.cookie },
+      {
+        contentTypeId: s.typeId,
+        title: "Sister",
+        slug: `sis-${unique()}`,
+        locale: "fa",
+        translationOf: MISSING,
+        data: {},
+      },
+    );
+    expect(missing.statusCode).toBe(refused.statusCode);
+    expect(missing.json().error?.messageKey ?? missing.json().message).toBe(
+      refused.json().error?.messageKey ?? refused.json().message,
+    );
+
+    const ok = await createEntry(
+      { cookie: editor.cookie },
+      {
+        contentTypeId: s.typeId,
+        title: "Sister",
+        slug: `sis-${unique()}`,
+        locale: "fa",
+        translationOf: open.id,
+        data: {},
+      },
+    );
+    expect(ok.statusCode, ok.body.slice(0, 300)).toBe(201);
+    await expectPersisted(
+      "entry",
+      { id: ok.json().entry.id as string },
+      { translationGroupId: open.translationGroupId },
+    );
   });
 });
 
@@ -1600,6 +1764,100 @@ describe("GET /admin/entries/{id}/effective — three objects, not one", () => {
     expectError(await effective({}, live.id), 401);
     expectError(await effective(GARBAGE, live.id), 401);
     expectError(await effective(await otherCapabilityAdmin(), live.id), 403);
+  });
+
+  it("🔴 F-047 — a field the caller may not read is withheld from own, inherited and effective", async () => {
+    const root = await asAdmin(app);
+    const editor = await asAdminWithCapability(app, ["content:manage"]);
+    const w = await inheritingWorld();
+    const parent = await rawEntry(w.typeId, {
+      title: "Parent",
+      data: { note: "from the parent", margin: 4200 },
+    });
+    const child = await rawEntry(w.typeId, {
+      title: "Child",
+      data: { parent_ref: parent.id, cost: 17 },
+    });
+
+    const res = await effective({ cookie: editor.cookie }, child.id);
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    const body = res.json() as Record<"own" | "inherited" | "effective", Record<string, unknown>>;
+    // Absent in all three views, whichever entry of the chain the value came
+    // from: `margin` is the parent's (inherited), `cost` is the child's own.
+    for (const view of [body.own, body.inherited, body.effective]) {
+      expect("margin" in view).toBe(false);
+      expect("cost" in view).toBe(false);
+    }
+    // The rule is not "nothing is shown": the open inherited field still is.
+    expect(body.inherited.note).toBe("from the parent");
+    expect(body.effective.note).toBe("from the parent");
+
+    // Whoever holds the permission still reads every value.
+    const full = (await effective({ cookie: root.cookie }, child.id)).json() as typeof body;
+    expect(full.inherited.margin).toBe(4200);
+    expect(full.own.cost).toBe(17);
+    expect(full.effective.margin).toBe(4200);
+    expect(full.effective.cost).toBe(17);
+  });
+
+  it("🔴 F-047 — a parent restricted to roles the caller lacks is not walked", async () => {
+    const editor = await asAdminWithCapability(app, ["content:manage"]);
+    const w = await inheritingWorld();
+    const pinned = await prisma.role.create({
+      data: { key: `sec${unique()}`, name: "Secret", level: 90 },
+    });
+    // The role the parent is pinned to, held by an operator who can reach content.
+    await prisma.roleCapability.create({
+      data: { roleId: pinned.id, capability: "content:manage" },
+    });
+    const insider = await prisma.user.create({
+      data: { email: `in-${unique()}@x.test`, role: "ADMIN" },
+    });
+    await prisma.roleAssignment.create({ data: { userId: insider.id, roleId: pinned.id } });
+    await invalidateUser(insider.id);
+    const parent = await rawEntry(w.typeId, {
+      title: "Parent",
+      data: { note: "restricted parent text" },
+      visibleToRoleIds: [pinned.id],
+    });
+    const child = await rawEntry(w.typeId, { title: "Child", data: { parent_ref: parent.id } });
+
+    // The parent itself is a 404 to this caller, and so is what it carries.
+    expectError(await readEntry({ cookie: editor.cookie }, parent.id), 404);
+    const res = await effective({ cookie: editor.cookie }, child.id);
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as Record<"own" | "inherited" | "effective", Record<string, unknown>>;
+    expect(body.inherited).toEqual({});
+    expect(body.effective.note ?? undefined).toBeUndefined();
+    expect(res.body).not.toContain("restricted parent text");
+
+    // Someone who may open the parent still sees what it passes down.
+    const full = (
+      await effective({ cookie: `access_token=${app.jwt.sign({ userId: insider.id })}` }, child.id)
+    ).json() as typeof body;
+    expect(full.inherited.note).toBe("restricted parent text");
+  });
+
+  it("🔴 F-047 — a parent in another organisation is not walked", async () => {
+    const orgA = await prisma.organization.create({ data: { key: `a${unique()}`, name: "A" } });
+    const orgB = await prisma.organization.create({ data: { key: `b${unique()}`, name: "B" } });
+    const inA = await asOperatorIn(app, orgA, ["content:manage"]);
+    const w = await inheritingWorld();
+    const parent = await rawEntry(w.typeId, {
+      title: "Parent",
+      organizationId: orgB.id,
+      data: { note: "belongs to B" },
+    });
+    const child = await rawEntry(w.typeId, {
+      title: "Child",
+      organizationId: orgA.id,
+      data: { parent_ref: parent.id },
+    });
+
+    const res = await effective(inA.headers, child.id);
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    expect((res.json() as { inherited: unknown }).inherited).toEqual({});
+    expect(res.body).not.toContain("belongs to B");
   });
 });
 

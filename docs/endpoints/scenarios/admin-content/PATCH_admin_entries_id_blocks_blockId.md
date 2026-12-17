@@ -57,3 +57,7 @@ half of the path.
 
 **Not applicable:** `conflict`, `list`, `ownership` (org-scoped, covered by `entry-scope.test.ts`),
 `feature-gate` (unflagged), `locale`, `pii`, `ratelimit` (admin default only).
+
+## Files are checked in the entry's organisation (F-051)
+
+An edit of a block's data validates its files against the entry's organisation, as adding one does. Another asset of that organisation is accepted; an asset only the root holds is a 422 and the stored data is unchanged.

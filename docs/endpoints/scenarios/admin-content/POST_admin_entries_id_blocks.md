@@ -76,3 +76,7 @@ level and it is not restated here.
 **Not applicable:** `conflict` (no unique key on the composition), `list`, `ownership` (org-scoped,
 covered by `entry-scope.test.ts`), `feature-gate` (unflagged), `locale`, `pii`, `ratelimit`
 (admin default only).
+
+## Files are checked in the entry's organisation (F-051)
+
+A file (media asset) a block names must belong to the organisation of the entry, not the root. An entry of organisation B can use B's own asset, and cannot use one that belongs only to the root organisation (422, no block written).

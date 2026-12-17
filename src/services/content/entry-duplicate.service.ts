@@ -195,6 +195,7 @@ async function planSubtree(
   depth: number,
   seen: Set<string>,
   getType: (id: string) => Promise<ContentTypeWithFields | null>,
+  access: DuplicateAccess,
 ): Promise<CopyPlanNode> {
   if (depth > MAX_COPY_DEPTH) {
     throw new BadRequestError({
@@ -211,7 +212,11 @@ async function planSubtree(
 
   for (const childId of await findInheritedChildIds(entryId, fieldKey)) {
     if (seen.has(childId)) continue;
-    const child = await planSubtree(childId, depth + 1, seen, getType);
+    // Read as the caller (F-049): a child restricted to roles they lack, or in
+    // another organisation, is not copied into a draft they own, and neither is
+    // anything under it.
+    if (!(await findEntryInOrganization(childId, access))) continue;
+    const child = await planSubtree(childId, depth + 1, seen, getType, access);
     child.parentFieldKey = fieldKey;
     node.children.push(child);
   }
@@ -435,7 +440,7 @@ export async function duplicateEntry(
   // would hold the write locks for the length of a tree walk, and refusing a
   // too-deep tree after writing the root is a rollback nobody needed.
   const plan = scope.children
-    ? await planSubtree(sourceId, 0, new Set(), getType)
+    ? await planSubtree(sourceId, 0, new Set(), getType, access)
     : { entryId: sourceId, parentFieldKey: null, children: [] as CopyPlanNode[] };
 
   const slugStandard = await resolveSlugTransliteration();

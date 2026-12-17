@@ -57,3 +57,7 @@ against an implementation that ignored the entry half of the path entirely.
 **Not applicable:** `round-trip` (read-only), `validation` (path ids only), `conflict`, `list`,
 `ownership` (covered by S5b and `entry-subresource-tenancy.test.ts`), `feature-gate` (unflagged), `locale`,
 `ratelimit` (admin default only).
+
+## Fields the caller may not read (F-048)
+
+`data` of a past version omits every field the caller may not read, exactly as the entry itself does: an old value of a field is the same secret as its current one. A caller who holds the field's read permission still receives the whole snapshot.

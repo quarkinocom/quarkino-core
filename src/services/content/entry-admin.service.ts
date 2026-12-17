@@ -2,11 +2,9 @@ import { assertRolesExist } from "../authz/role-admin.service.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import type { ScopedQuery } from "../authz/scope.js";
 import type { Viewer } from "../authz/visibility.js";
-import { SYSTEM_VIEWER } from "../authz/visibility.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import {
   createEntry,
-  findEntryById,
   findEntryInOrganization,
   findSisterInLocale,
   listEntries,
@@ -30,7 +28,7 @@ import {
   type ContentWriteAccess,
 } from "./field-validation.js";
 import { validateSeo } from "./seo/seo-validation.js";
-import { resolveFields, toEntryDTO } from "./entry-mappers.js";
+import { redactEntryData, resolveFields, toEntryDTO } from "./entry-mappers.js";
 import {
   unwritableFieldsForActor,
   withheldFields,
@@ -54,6 +52,7 @@ import {
   assertNoInheritanceCycle,
   inheritContext,
   resolveInheritanceBreakdown,
+  type InheritContext,
 } from "./content-inherit.service.js";
 import { bustContentPagesForEntry } from "./content-page.service.js";
 import { alertIfMissingDefaultLocale } from "./content-i18n-alert.service.js";
@@ -80,7 +79,6 @@ import type {
 import { prisma } from "../../database/prisma.js";
 import { entryListContract } from "../../models/content/content-entry.schemas.js";
 import { pageMeta } from "../../utils/pagination.js";
-import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { resolveAdminActors } from "../actor/actor.js";
 import {
   assertHumanPublish,
@@ -118,8 +116,12 @@ async function resolveTranslationGroup(
   sourceId: string,
   contentTypeId: string,
   locale: string,
+  access: AdminAccess,
 ): Promise<string> {
-  const source = await findEntryById(sourceId, { viewer: SYSTEM_VIEWER });
+  // Read through the caller's reach (F-050): an entry in another organisation,
+  // or restricted to roles the caller lacks, is not found, so it can neither be
+  // joined nor confirmed to exist.
+  const source = await findEntryInOrganization(sourceId, access);
   if (!source) {
     throw new NotFoundError({ messageKey: "entry.translation_source_not_found" });
   }
@@ -292,10 +294,36 @@ export async function getEntryEffectiveForAdmin(id: string, access: AdminAccess)
   if (!entry) {
     throw new NotFoundError({ messageKey: "entry.not_found" });
   }
-  return resolveInheritanceBreakdown(
+  // As the caller, not as the system (F-047): a parent the caller may not open
+  // is not walked, as if the entry had none, and every field the caller may not
+  // read is withheld from all three views, whichever entry of the chain it
+  // came from.
+  const base = inheritContext({ publishedOnly: false });
+  const types = new Set([entry.contentTypeId]);
+  const ctx: InheritContext = {
+    getType: base.getType,
+    async getEntry(parentId) {
+      const parent = await findEntryInOrganization(parentId, access);
+      if (!parent) return null;
+      types.add(parent.contentTypeId);
+      return {
+        id: parent.id,
+        contentTypeId: parent.contentTypeId,
+        status: parent.status,
+        data: parent.data,
+      };
+    },
+  };
+  const breakdown = await resolveInheritanceBreakdown(
     { id: entry.id, contentTypeId: entry.contentTypeId, status: entry.status, data: entry.data },
-    inheritContext({ publishedOnly: false }),
+    ctx,
   );
+  const withheld = await withheldFieldsForViewer([...types], access.viewer);
+  return {
+    own: redactEntryData(breakdown.own, withheld),
+    inherited: redactEntryData(breakdown.inherited, withheld),
+    effective: redactEntryData(breakdown.effective, withheld),
+  };
 }
 
 /**
@@ -365,7 +393,7 @@ export async function createEntryForAdmin(
   // group (link-at-creation, D4): same content type, and no sister already in
   // this locale.
   const translationGroupId = body.translationOf
-    ? await resolveTranslationGroup(body.translationOf, type.id, locale)
+    ? await resolveTranslationGroup(body.translationOf, type.id, locale, access)
     : undefined;
   // Generate a stable, collision-free public url-key from the title (D5). It's
   // frozen after creation (never regenerated on a title edit) so links persist.
@@ -694,7 +722,9 @@ export async function rollbackEntryForAdmin(
   // may not write would make a past version unrestorable by anybody but a
   // super-admin — and restoring it half-way would be worse. The gate on the
   // whole act is the route's own permission.
-  const values = await validateData(type, snapshotData, ROOT_ORGANIZATION_ID); // 422 if the snapshot is now invalid
+  // The entry's own organisation (F-051): a file it names is checked as its
+  // other writes check it, not against the root's library.
+  const values = await validateData(type, snapshotData, existing.organizationId); // 422 if the snapshot is now invalid
   await assertEntryDataTermsValid(type.fields, snapshotData);
 
   try {
