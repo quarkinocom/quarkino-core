@@ -1,4 +1,5 @@
 import { acceptancesForRegistration, type AcceptedDocument } from "../documents/terms.service.js";
+import { registrationOpen } from "../settings/auth-settings.js";
 import { assertDoorMayCreateBy } from "./required-identifiers.js";
 import { signInNameOf } from "./sign-in-name.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
@@ -132,6 +133,11 @@ async function resolveUserForGoogleLogin(
   if (!user) {
     // Google vouches for an email address and nothing else (M80 T80.16).
     await assertDoorMayCreateBy("email");
+    // F-019: and a first sign-in makes an account only where the instance lets
+    // one be made, as the code door asks. Refused in the shape every other
+    // refusal on this door has, so a closed registration does not tell a
+    // caller which addresses have accounts.
+    if (!(await registrationOpen())) throw refused();
     // A new account owes the documents required at registration (#1377). An
     // account found by its address above is an existing one and is never
     // asked here; the guard is what asks it. The ID token stays good for its

@@ -287,7 +287,13 @@ export async function assertMethodEnabled(
   method: SignInMethodKey,
   organization?: OrganizationContext | null,
 ): Promise<void> {
-  if (!(await enabledMethods(organization)).includes(method)) {
+  // F-021: Google is also governed by its own switch, which the descriptor
+  // reads to hide the button. Asked here too, or the switch hid the button and
+  // the route still signed people in.
+  const switchedOff =
+    method === "google" &&
+    !boolValue(await resolveSettingValue(AUTH_GOOGLE_ENABLED_KEY, organization), true);
+  if (switchedOff || !(await enabledMethods(organization)).includes(method)) {
     throw new ForbiddenError({
       messageKey: "auth.this_sign_in_method_is_not_available",
       params: { method },

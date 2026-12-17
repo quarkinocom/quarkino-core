@@ -19,7 +19,8 @@ const mockQueues = vi.hoisted(() => ({
   scheduleReservationRelease: vi.fn(),
 }));
 vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
-vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
+const mockNotify = vi.hoisted(() => ({ notify: vi.fn() }));
+vi.mock("../../../src/services/notifications/notify.js", () => mockNotify);
 
 const mockWebauthn = vi.hoisted(() => ({
   generateRegistrationOptions: vi.fn(),
@@ -60,11 +61,18 @@ beforeEach(async () => {
   });
 });
 
-const options = (cookie?: string) =>
+const { asCookieUser } = await import("../../helpers/step-up.js");
+
+/**
+ * Enrolling a passkey on an account that already has a second factor needs a
+ * fresh step-up (F-009). The helper steps up as the cookie's own user unless
+ * told not to; the first passkey of an account with no factor needs none.
+ */
+const options = async (cookie?: string, opts = { stepUp: true }) =>
   app.inject({
     method: "POST",
     url: "/me/security/webauthn/register/options",
-    ...(cookie ? { headers: { cookie } } : {}),
+    headers: await asCookieUser(app, cookie, opts),
   });
 
 const verify = (cookie: string | undefined, payload: Record<string, unknown>) =>
@@ -272,6 +280,39 @@ describe("POST /me/security/webauthn/register/verify — finish passkey enrolmen
       recoveryCodes?.length,
       "a passkey-only enrolment hands over a recovery set",
     ).toBeGreaterThan(0);
+  });
+
+  it("🔴 S11 — F-009: the first passkey needs no step-up; a second one does", async () => {
+    const user = await asUser(app);
+    expect((await options(user.cookie, { stepUp: false })).statusCode).toBe(200);
+    await prisma.webAuthnCredential.create({
+      data: {
+        userId: user.id,
+        credentialId: "cred-first",
+        publicKey: Buffer.from([9]).toString("base64"),
+        transports: "internal",
+      },
+    });
+
+    const refused = await options(user.cookie, { stepUp: false });
+    expectError(refused, 403);
+    expect(refused.json().error.code).toBe("STEP_UP_REQUIRED");
+    expect((await options(user.cookie)).statusCode).toBe(200);
+  });
+
+  it("🔴 S12 200 — F-009: an added passkey is audited and told to the owner", async () => {
+    const user = await asUser(app);
+    const { token } = await begin(user.cookie);
+    await verify(user.cookie, { token, response: { id: "cred-new" } });
+
+    expect(
+      await prisma.auditLog.count({ where: { action: "account.passkey.add", targetId: user.id } }),
+    ).toBe(1);
+    expect(mockNotify.notify).toHaveBeenCalledWith(
+      "auth.passkey_added",
+      expect.anything(),
+      expect.anything(),
+    );
   });
 
   it("S10 200 — a second passkey does not re-issue the codes the first one printed", async () => {

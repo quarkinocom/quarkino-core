@@ -49,9 +49,13 @@ function noStore(reply: FastifyReply): void {
   reply.header("cache-control", "private, no-store");
 }
 
+/** Whether this request carries a live step-up of its own user: cookie or header. */
+const steppedUp = (request: FastifyRequest) =>
+  verifyStepUpToken(request.server, presentedStepUp(request), request.user.userId);
+
 export async function postTwoFactorSetup(request: FastifyRequest, reply: FastifyReply) {
   noStore(reply);
-  const result = await beginTwoFactorSetup(request.user.userId);
+  const result = await beginTwoFactorSetup(request.user.userId, steppedUp(request));
   return reply.code(200).send(result);
 }
 
@@ -60,7 +64,7 @@ export async function postTwoFactorEnable(
   reply: FastifyReply,
 ) {
   noStore(reply);
-  const result = await enableTwoFactor(request.user.userId, request.body.code);
+  const result = await enableTwoFactor(request.user.userId, request.body.code, steppedUp(request));
   return reply.code(200).send(result);
 }
 
@@ -130,7 +134,11 @@ export async function postRevokeOtherSessions(request: FastifyRequest, reply: Fa
 
 export async function postWebauthnRegisterOptions(request: FastifyRequest, reply: FastifyReply) {
   noStore(reply);
-  const result = await beginWebAuthnRegistration(request.server, request.user.userId);
+  const result = await beginWebAuthnRegistration(
+    request.server,
+    request.user.userId,
+    steppedUp(request),
+  );
   return reply.code(200).send(result);
 }
 
@@ -162,7 +170,7 @@ export async function deleteWebauthnCredential(
   reply: FastifyReply,
 ) {
   noStore(reply);
-  await deleteWebAuthnCredential(request.user.userId, request.params.id);
+  await deleteWebAuthnCredential(request.user.userId, request.params.id, steppedUp(request));
   return reply.code(200).send({ message: "Passkey removed." });
 }
 

@@ -24,6 +24,8 @@ export const faSecurity: Readonly<Record<string, string>> = {
   "security.activity.sign_in_failed.rate_limited": "ورود ناموفق — تلاش بیش از حد",
   "security.activity.two_factor_enabled": "ورود دو‌مرحله‌ای روشن شد",
   "security.activity.two_factor_disabled": "ورود دو‌مرحله‌ای خاموش شد",
+  "security.activity.passkey_added": "یک کلید عبور افزوده شد",
+  "security.activity.passkey_removed": "یک کلید عبور حذف شد",
   "security.activity.recovery_codes_regenerated": "کدهای بازیابی جایگزین شدند",
   "security.activity.password_reset_requested": "درخواست بازنشانی گذرواژه ثبت شد",
   "security.activity.password_reset_completed": "گذرواژه با بازنشانی تغییر کرد",
