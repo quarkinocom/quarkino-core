@@ -671,21 +671,54 @@ export async function receiptCountsForChannel(
   return Object.fromEntries(rows.map((row) => [row.receiptState, row._count._all]));
 }
 
+/**
+ * 🔒 A registration counts only while the session that made it is live (F-064).
+ *
+ * Every way a session ends — signing out, signing out everywhere, a session
+ * ended from the list, a password reset, a lapsed maximum, plain expiry — ends
+ * what its devices are sent, without each of those paths having to remember
+ * the push table. A registration from before the column existed names no
+ * session and is kept as it was.
+ */
+function liveSessionOnly(now = new Date()): Prisma.PushSubscriptionWhereInput {
+  return {
+    OR: [{ sessionId: null }, { session: { revokedAt: null, expiresAt: { gt: now } } }],
+  };
+}
+
 /** A person's devices: every one, or those of one transport (`webpush`, `fcm`). */
 export function listPushSubscriptions(userId: string, transport?: string) {
   return prisma.pushSubscription.findMany({
-    where: { userId, ...(transport ? { transport } : {}) },
+    where: { userId, ...(transport ? { transport } : {}), ...liveSessionOnly() },
     orderBy: { createdAt: "asc" },
   });
 }
 
 /** Whether a person has anywhere to be pushed on one transport. */
 export async function hasPushSubscription(userId: string, transport: string): Promise<boolean> {
-  return (await prisma.pushSubscription.count({ where: { userId, transport } })) > 0;
+  return (
+    (await prisma.pushSubscription.count({
+      where: { userId, transport, ...liveSessionOnly() },
+    })) > 0
+  );
 }
 
+/** A device by its endpoint, with whether the session that registered it is still live. */
 export function findPushSubscriptionByEndpoint(endpoint: string) {
-  return prisma.pushSubscription.findUnique({ where: { endpoint } });
+  return prisma.pushSubscription.findUnique({
+    where: { endpoint },
+    include: { session: { select: { revokedAt: true, expiresAt: true } } },
+  });
+}
+
+/** Forget the devices one session registered: it was signed out (F-064). */
+export function deletePushSubscriptionsForSession(sessionId: string) {
+  return prisma.pushSubscription.deleteMany({ where: { sessionId } });
+}
+
+/** Forget every device of a person: they were signed out everywhere (F-064). */
+export function deletePushSubscriptionsForUser(userId: string) {
+  return prisma.pushSubscription.deleteMany({ where: { userId } });
 }
 
 export function upsertPushSubscription(data: {
@@ -695,6 +728,8 @@ export function upsertPushSubscription(data: {
   p256dh: string | null;
   auth: string | null;
   label?: string | null;
+  /** The session registering it (F-064); null for one that names none. */
+  sessionId?: string | null;
 }) {
   return prisma.pushSubscription.upsert({
     where: { endpoint: data.endpoint },
@@ -707,6 +742,8 @@ export function upsertPushSubscription(data: {
       p256dh: data.p256dh,
       auth: data.auth,
       label: data.label ?? null,
+      // The device now belongs to the session that registered it last.
+      sessionId: data.sessionId ?? null,
     },
   });
 }

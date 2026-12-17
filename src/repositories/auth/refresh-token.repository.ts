@@ -39,9 +39,21 @@ export async function claimRefreshToken(id: string): Promise<boolean> {
   return count === 1;
 }
 
-/** Name the token that replaced a claimed one: a replay of it is then theft. */
-export function linkReplacement(id: string, replacedByTokenId: string) {
-  return prisma.refreshToken.update({ where: { id }, data: { replacedByTokenId } });
+/**
+ * Name the token that replaced a claimed one: a replay of it is then theft.
+ *
+ * The session's push registrations move with it (F-064): they belong to the
+ * session, and a rotation is the same session going on under a new row.
+ */
+export async function linkReplacement(id: string, replacedByTokenId: string) {
+  const [linked] = await prisma.$transaction([
+    prisma.refreshToken.update({ where: { id }, data: { replacedByTokenId } }),
+    prisma.pushSubscription.updateMany({
+      where: { sessionId: id },
+      data: { sessionId: replacedByTokenId },
+    }),
+  ]);
+  return linked;
 }
 
 export function revokeRefreshToken(id: string, replacedByTokenId?: string) {
