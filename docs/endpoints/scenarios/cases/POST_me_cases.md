@@ -41,16 +41,26 @@ anybody, and a case opened against one would have a subject nobody has agreed to
 detail endpoint and the public tracker both read, and a create that skipped it would leave a case
 whose history starts at its submission.
 
-| #   | Given / When                                           | Then                                                                     | Class      |
-| --- | ------------------------------------------------------ | ------------------------------------------------------------------------ | ---------- |
-| S1  | a published entry of a case type, intake answered      | 201; the row is the caller's, `draft` **from the config**, not submitted | round-trip |
-| S2  | the same                                               | a `created` event naming the caller and the initial status               | round-trip |
-| S3  | the intake's required answer missing                   | 422; no case created                                                     | validation |
-| S4  | a **different** input: unknown type, then unknown slug | 404 both                                                                 | notfound   |
-| S5  | 🔴 an entry that is not published                      | 404 — a draft programme cannot be applied to                             | notfound   |
-| S6  | a content type that is not case-enabled                | 400                                                                      | validation |
-| S7  | `type` missing, `slug` missing, an unknown property    | 400 naming the field                                                     | validation |
-| S8  | no credentials, whatever the body                      | 401 and **no** `details.fields`                                          | unauth     |
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+Opening a case against an entry reads the entry through the same gate the entry's own page uses
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. Nothing is created on a refusal. A member whose entitlements open the page reads this surface
+too. Same gate as the case form that precedes it.
+
+| #   | Given / When                                                                          | Then                                                                     | Class        |
+| --- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
+| S1  | a published entry of a case type, intake answered                                     | 201; the row is the caller's, `draft` **from the config**, not submitted | round-trip   |
+| S2  | the same                                                                              | a `created` event naming the caller and the initial status               | round-trip   |
+| S3  | the intake's required answer missing                                                  | 422; no case created                                                     | validation   |
+| S4  | a **different** input: unknown type, then unknown slug                                | 404 both                                                                 | notfound     |
+| S5  | 🔴 an entry that is not published                                                     | 404 — a draft programme cannot be applied to                             | notfound     |
+| S6  | a content type that is not case-enabled                                               | 400                                                                      | validation   |
+| S7  | `type` missing, `slug` missing, an unknown property                                   | 400 naming the field                                                     | validation   |
+| S8  | no credentials, whatever the body                                                     | 401 and **no** `details.fields`                                          | unauth       |
+| S9  | 🔒 a members-only entry as a non-member; a public entry on another storefront (F-054) | 404, and no case row                                                     | feature-gate |
 
 **Not applicable:** `forbidden` (any signed-in member may open a case; no capability sits above it),
 `conflict` (nothing here is unique — opening two cases for one programme is legitimate),

@@ -93,7 +93,6 @@ const CLASSIFIED: Record<string, "write" | "read"> = {
   "dashboard-ops.repository.ts → contentByStatus": "read",
   "dashboard-ops.repository.ts → recentPublished": "read",
   "me-dashboard.service.ts → saveArticleForUser": "read",
-  "me-dashboard.service.ts → publishedEntriesOfType": "read",
   "content-read.service.ts → getPublishedSingleton": "read",
   "entry-hierarchy.service.ts → composedMovesFor": "read",
   "registry.ts → routableTypesWithoutContributor": "read",

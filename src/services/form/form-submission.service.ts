@@ -1,5 +1,5 @@
 import type { Prisma } from "../../generated/prisma/client.js";
-import { findFormBySlug } from "../../repositories/form/form.repository.js";
+import { findPublicForm } from "../../repositories/form/form.repository.js";
 import { createSubmission } from "../../repositories/form/form-submission.repository.js";
 import {
   findAssetsByIds,
@@ -30,6 +30,8 @@ interface LeadNotificationValue {
 
 export interface SubmitFormParams {
   slug: string;
+  /** The storefront's organisation, or null for the whole instance (#1106, F-056). */
+  storefront?: string | null;
   values: Record<string, unknown>;
   /** Set when the submitter is authenticated (optional auth). */
   userId?: string;
@@ -104,6 +106,8 @@ function toLeadValues(
  */
 export interface UploadFormFieldFileParams {
   slug: string;
+  /** The storefront's organisation, or null for the whole instance (#1106, F-056). */
+  storefront?: string | null;
   fieldKey: string;
   body: Buffer;
   contentType: string;
@@ -118,7 +122,7 @@ export interface UploadFormFieldFileParams {
  * the caller can embed its id in the eventual submission.
  */
 export async function uploadFormFieldFile(params: UploadFormFieldFileParams) {
-  const form = await findFormBySlug(params.slug, "public");
+  const form = await findPublicForm(params.slug, params.storefront ?? null);
   if (!form) throw new NotFoundError({ messageKey: "form.form_not_found" });
   const publicForm = toPublicFormDTO(form);
   const field = publicForm.fields.find((f) => f.key === params.fieldKey);
@@ -158,7 +162,7 @@ export async function uploadFormFieldFile(params: UploadFormFieldFileParams) {
 }
 
 export async function submitForm(params: SubmitFormParams): Promise<SubmitFormResult> {
-  const form = await findFormBySlug(params.slug, "public");
+  const form = await findPublicForm(params.slug, params.storefront ?? null);
   if (!form) throw new NotFoundError({ messageKey: "form.form_not_found" });
 
   // Honeypot: a real user never fills the hidden field. Pretend success so a

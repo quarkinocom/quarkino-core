@@ -60,6 +60,14 @@ is the place it is most often forgotten, because the leak shows as a **number** 
 product. Nobody looking at "Black (2)" sees the draft; they see a count that is one too high, which
 reads as a caching problem.
 
+## 🔒 A signed-in caller's answer is never publicly cached (F-057)
+
+A guest keeps the public directive and its validator. A caller who sends a credential gets
+`Cache-Control: private, max-age=0, no-store`, because the entitlement filter makes the answer theirs
+(members-only entries appear for a member), and a shared cache that stored it would serve it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
+`test/endpoint/public/catalog.test.ts`.
+
 | #   | Given / When                                                                                        | Then                                                                                                                                                                | Class      |
 | --- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | S11 | 🔴 three products across two colours and two materials                                              | every facet value's count equals the `total` of the list it produces — AC 2                                                                                         | happy      |
@@ -68,6 +76,7 @@ reads as a caching problem.
 | S14 | 🔴 a draft beside a published sibling                                                               | the colour count is 1, not 2 — the rule holds in the aggregation too — AC 4                                                                                         | happy      |
 | S15 | an unknown sort, an unknown field                                                                   | 400, the same refusals as the list                                                                                                                                  | validation |
 | S33 | Persian labels written for the colour field and one of its options, read with `Accept-Language: fa` | the field's and the option's labels in Persian, an untranslated option under its own text, the values unchanged; the English read is a separate cache entry (#1286) | locale     |
+| S34 | 🔒 the same URL as a guest, then signed in (F-057)                                                  | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both                                                       | happy      |
 
 ## 🔴 One scan, and a cache the sidebar is served from (#1138)
 

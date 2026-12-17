@@ -74,6 +74,15 @@ Every 400 and every 404 in this document is followed by a count of `download_gra
 created before validation finished would be invisible in the response and permanent in the database,
 which is the failure mode a status-code-only test cannot see.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+Recording an album lead reads the entry through the same gate the entry's own page uses
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. The route now also recognises a signed-in caller, so a member's entitlements open a members-only album as they open its page. A member whose entitlements open the page reads this surface
+too. Same gate as the album download, which `test/endpoint/public/members-only-entry-surfaces.test.ts` proves.
+
 ## Not applicable
 
 `forbidden` (there is no capability — the form is the credential), `ownership` (nobody owns a lead
@@ -89,17 +98,18 @@ invisible; for an album that lives only on a non-`en` row, the form 404s while t
 Not filed as a defect — the emailed URL carries no `locale` either, so the two halves agree with each
 other — but recorded because they agree by both being `en` rather than by design.
 
-| #   | Given / When                                                            | Then                                                                                                                                               | Class        |
-| --- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| S1  | 🔴 `{ email: "Reader@Example.COM", consent: true }`                     | 200 `{ok:true}`; one grant: normalised email, `maxUses` 1, unused, IP recorded, future expiry, `tokenHash` = sha256(emailed token), `orderId` null | round-trip   |
-| S2  | 🔴 a full submission — name, `itemIndex: 1`, `formData`                 | 200; name trimmed, index and form answers persisted; the emailed link opens item **1**                                                             | round-trip   |
-| S3  | 🔴 the two notifications fired                                          | the reader's carries the URL; the ops payload carries the address and no link at all                                                               | happy        |
-| S4  | 🔴 the same submission twice                                            | two grants, two different links, both 200 — each spent by its own link (AC 4 asserted as it behaves)                                               | conflict     |
-| S5  | missing email; malformed email; `consent: false`; consent absent        | 400 `REQUEST_VALIDATION` naming the field, four times, and zero grants                                                                             | validation   |
-| S6  | unknown field; `itemIndex` past the end; a draft entry; an unknown type | 404 in the standard envelope, and zero grants                                                                                                      | notfound     |
-| S7  | the same form posted at a `public` and at a `members` album             | 400 `BAD_REQUEST` both, and zero grants                                                                                                            | validation   |
-| S8  | `albums` turned off                                                     | 404, and zero grants                                                                                                                               | feature-gate |
-| S9  | ten submissions from one address, then an eleventh                      | ten 200s; the eleventh is 429 `RATE_LIMITED` with `retry-after`, and exactly ten grants exist                                                      | ratelimit    |
+| #   | Given / When                                                                          | Then                                                                                                                                               | Class        |
+| --- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S1  | 🔴 `{ email: "Reader@Example.COM", consent: true }`                                   | 200 `{ok:true}`; one grant: normalised email, `maxUses` 1, unused, IP recorded, future expiry, `tokenHash` = sha256(emailed token), `orderId` null | round-trip   |
+| S2  | 🔴 a full submission — name, `itemIndex: 1`, `formData`                               | 200; name trimmed, index and form answers persisted; the emailed link opens item **1**                                                             | round-trip   |
+| S3  | 🔴 the two notifications fired                                                        | the reader's carries the URL; the ops payload carries the address and no link at all                                                               | happy        |
+| S4  | 🔴 the same submission twice                                                          | two grants, two different links, both 200 — each spent by its own link (AC 4 asserted as it behaves)                                               | conflict     |
+| S5  | missing email; malformed email; `consent: false`; consent absent                      | 400 `REQUEST_VALIDATION` naming the field, four times, and zero grants                                                                             | validation   |
+| S6  | unknown field; `itemIndex` past the end; a draft entry; an unknown type               | 404 in the standard envelope, and zero grants                                                                                                      | notfound     |
+| S7  | the same form posted at a `public` and at a `members` album                           | 400 `BAD_REQUEST` both, and zero grants                                                                                                            | validation   |
+| S8  | `albums` turned off                                                                   | 404, and zero grants                                                                                                                               | feature-gate |
+| S9  | ten submissions from one address, then an eleventh                                    | ten 200s; the eleventh is 429 `RATE_LIMITED` with `retry-after`, and exactly ten grants exist                                                      | ratelimit    |
+| S10 | 🔒 a members-only entry as a guest and as a non-member; as a signed-in member (F-054) | 404 for the first two; the member's lead is accepted                                                                                               | feature-gate |
 
 ## Sabotage
 

@@ -60,6 +60,14 @@ stamps `new Date()`. The state is unreachable through the API, so what the fixtu
 property of a row only a test could write. The reasoning is in `_catalog-fixtures.ts` beside the
 factory, because the next person will reach for the same fixture.
 
+## 🔒 A signed-in caller's answer is never publicly cached (F-057)
+
+A guest keeps the public directive and its validator. A caller who sends a credential gets
+`Cache-Control: private, max-age=0, no-store`, because the entitlement filter makes the answer theirs
+(members-only entries appear for a member), and a shared cache that stored it would serve it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
+`test/endpoint/public/catalog.test.ts`.
+
 | #   | Given / When                                                                                            | Then                                                                                                                               | Class      |
 | --- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | S1  | two published products                                                                                  | 200; brand, price and availability on each card                                                                                    | happy      |
@@ -77,6 +85,7 @@ factory, because the next person will reach for the same fixture.
 | S32 | 🔒 the colour field given a read permission                                                             | not a filter (400) and not a facet, and the value appears nowhere in the facets                                                    | pii        |
 | V6  | a product whose variants are sold at two prices; one whose variants share a price; one without variants | the first card carries `priceRange` with the lowest and highest; the other two carry no such key                                   | `happy`    |
 | V7  | a page of products, with and without variants                                                           | the same number of reads: one for the page's variants and one for its prices, whatever the page holds                              | `happy`    |
+| V8  | 🔒 the same URL as a guest, then signed in (F-057)                                                      | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both                      | `happy`    |
 
 **Not applicable:** `round-trip` (read-only), `unauth` and `forbidden` (public by design — a session
 changes the price and never the visibility), `notfound` (takes no id; an empty filter is S2),

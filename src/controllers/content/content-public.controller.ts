@@ -164,7 +164,10 @@ export async function getSpecs(
   reply: FastifyReply,
 ) {
   const { typeKey, slug } = request.params;
-  const sheet = await getEntrySpecSheet(typeKey, slug, request.query);
+  const sheet = await getEntrySpecSheet(typeKey, slug, {
+    ...request.query,
+    reader: { userId: request.authUserId ?? null, storefront: storefrontReadScope(request) },
+  });
 
   const etag = etagOf(JSON.stringify(sheet));
   reply.header("etag", etag);
@@ -182,7 +185,10 @@ export async function getCaseForm(
   reply: FastifyReply,
 ) {
   const { typeKey, slug } = request.params;
-  const view = await getCaseFormView(typeKey, slug, request.query);
+  const view = await getCaseFormView(typeKey, slug, {
+    ...request.query,
+    reader: { userId: request.authUserId ?? null, storefront: storefrontReadScope(request) },
+  });
 
   const etag = etagOf(JSON.stringify(view));
   reply.header("etag", etag);
@@ -218,7 +224,10 @@ export async function getUgcForm(
     }
   }
 
-  const view = await getUgcFormView(typeKey, slug, viewer, request.query);
+  const view = await getUgcFormView(typeKey, slug, viewer, {
+    ...request.query,
+    storefront: storefrontReadScope(request),
+  });
 
   const etag = etagOf(JSON.stringify(view));
   reply.header("etag", etag);
@@ -239,6 +248,7 @@ export async function getSpecsCompare(
   const comparison = await compareEntrySpecs(typeKey, request.query.slugs, {
     diff: request.query.diff,
     locale: request.query.locale,
+    reader: { userId: request.authUserId ?? null, storefront: storefrontReadScope(request) },
   });
 
   const etag = etagOf(JSON.stringify(comparison));
@@ -288,7 +298,12 @@ export async function getBreadcrumbTrail(
   reply: FastifyReply,
 ) {
   const { typeKey, slug } = request.params;
-  return reply.code(200).send(await getBreadcrumb(typeKey, slug, request.query));
+  return reply.code(200).send(
+    await getBreadcrumb(typeKey, slug, {
+      ...request.query,
+      reader: { userId: request.authUserId ?? null, storefront: storefrontReadScope(request) },
+    }),
+  );
 }
 
 export async function getReverse(
@@ -308,6 +323,7 @@ export async function getReverse(
         relationKey,
         request.query,
         storefrontReadScope(request),
+        request.authUserId ?? null,
       ),
     );
 }
@@ -372,6 +388,7 @@ export async function postEntryReaction(
       slug,
       locale,
       value: request.body.value,
+      storefront: storefrontReadScope(request),
     });
     return reply.code(200).send(result);
   } catch (error) {

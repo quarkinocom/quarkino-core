@@ -266,6 +266,56 @@ describe("GET /content/{typeKey}/{slug} — one entry", () => {
   });
 });
 
+describe("a field that names a read permission (F-053)", () => {
+  it("🔒 is absent from the public list and the public entry", async () => {
+    // An operators' field. The panel's serialiser withholds it from an actor
+    // without the permission; the public reader holds no permission at all.
+    const note = await createContentField({ key: "staff_note", label: "Note", type: "TEXT" });
+    await attach(landingId, note.id, 2);
+    await prisma.contentTypeField.updateMany({
+      where: { contentTypeId: landingId, fieldId: note.id },
+      data: { readPermission: "content.edit" },
+    });
+    await entry("with-note", { data: { headline: "Open", staff_note: "OPERATOR-ONLY" } });
+
+    const list = await get("/content/landing");
+    const one = await get("/content/landing/with-note");
+    expect(list.statusCode).toBe(200);
+    expect(one.statusCode).toBe(200);
+    expect(one.json().fields.headline).toBe("Open");
+    expect(list.body).not.toContain("OPERATOR-ONLY");
+    expect(one.body).not.toContain("OPERATOR-ONLY");
+    expect(one.json().fields).not.toHaveProperty("staff_note");
+  });
+});
+
+describe("a role-restricted entry or a template on the public list (F-053)", () => {
+  it.each([
+    ["the plain list", {}],
+    ["a pinning type's list", { engagement: { pinning: true } }],
+  ] as const)("🔒 is absent from %s", async (_branch, config) => {
+    // A pinning type, a filter, a term or a search takes the SQL branch, which
+    // applied neither the role restriction nor the template rule.
+    await prisma.contentType.update({
+      where: { id: landingId },
+      data: { config: config as Prisma.InputJsonObject },
+    });
+    await entry("open");
+    const staff = await entry("staff-only");
+    await prisma.entry.update({
+      where: { id: staff.id },
+      data: { visibleToRoleIds: ["role_that_nobody_holds"] },
+    });
+    const template = await entry("a-template", { status: "DRAFT" });
+    await prisma.entry.update({ where: { id: template.id }, data: { isTemplate: true } });
+
+    const res = await get("/content/landing");
+    expect(res.statusCode).toBe(200);
+    expect(res.json().entries.map((e: { slug: string }) => e.slug)).toEqual(["open"]);
+    expect(res.json().total).toBe(1);
+  });
+});
+
 describe("GET /content/{typeKey}/by-url/{urlEncode} — the public url-key", () => {
   it("S11 200 — resolves the same entry as the slug route", async () => {
     const row = await entry("one");

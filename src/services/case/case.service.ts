@@ -1,10 +1,10 @@
+import { findReadableEntry } from "../../modules/content/public/readers.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import {
   findContentTypeById,
   findContentTypeByKey,
 } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import {
   appendCaseEvent,
@@ -67,8 +67,11 @@ export async function createCaseForUser(
   if (!type || !type.isActive) throw new NotFoundError({ messageKey: "content.type_not_found" });
   const config = resolveCaseConfig(type.config);
   if (!config) throw new BadRequestError({ messageKey: "case.this_content_type_does_not_accept" });
-  const entry = await findEntryBySlug(type.id, input.slug, input.locale ?? "en", {
-    publishedOnly: true,
+  // 🔒 A case is opened on an entry its author may read (F-054). An account is
+  // a person's across every shop, so no storefront narrows it.
+  const entry = await findReadableEntry(type.id, input.slug, input.locale ?? "en", {
+    userId: actor.id,
+    storefront: null,
   });
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
 

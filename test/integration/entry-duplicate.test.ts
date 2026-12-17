@@ -277,6 +277,27 @@ describe("entry duplication", () => {
     expect(prices.map((p) => p.amountMinor)).toEqual([129_00]);
   });
 
+  /** F-052 — a members-only or scheduled block stays gated on the copy. */
+  it("carries each block's visibility, so a gated block is not made public by the copy", async () => {
+    const from = new Date("2099-01-01T00:00:00.000Z");
+    const until = new Date("2099-02-01T00:00:00.000Z");
+    await prisma.entryBlock.updateMany({
+      where: { parentEntryId: sourceId, sortOrder: 0 },
+      data: { requiresEntitlement: "content.read", visibleFrom: from, visibleUntil: until },
+    });
+
+    const copy = (await duplicateEntry(sourceId, {}, authorId, rootAccess())).entries[0]!;
+    const blocks = await prisma.entryBlock.findMany({
+      where: { parentEntryId: copy.id },
+      orderBy: { sortOrder: "asc" },
+      select: { requiresEntitlement: true, visibleFrom: true, visibleUntil: true },
+    });
+    expect(blocks).toEqual([
+      { requiresEntitlement: "content.read", visibleFrom: from, visibleUntil: until },
+      { requiresEntitlement: null, visibleFrom: null, visibleUntil: null },
+    ]);
+  });
+
   /** AC2 — a scope excluding prices leaves everything else in place. */
   it("honours a copy scope that excludes prices, and nothing else", async () => {
     const result = await duplicateEntry(

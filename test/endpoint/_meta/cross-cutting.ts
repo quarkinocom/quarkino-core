@@ -138,6 +138,15 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "guard; the endpoints are instruments.",
   },
 
+  "public/members-only-entry-surfaces.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "a members-only entry stays closed on every surface that reaches an entry by id or slug " +
+      "(F-054): album download, comments, reviews, reactions, specs, compare, breadcrumb, " +
+      "reverse relations, the ugc and case forms. One resolver decides them all; the claim is " +
+      "the set, and each surface is an instrument for it.",
+  },
+
   "storefront/storefront-narrowing.test.ts": {
     methods: ["GET", "POST"],
     reason:

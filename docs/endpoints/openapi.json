@@ -140505,12 +140505,26 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "summary": "Upload a private attachment for a UGC post (multipart)",
         "tags": [
           "ugc"
         ],
+        "x-rate-limit-bespoke": {
+          "max": 20,
+          "timeWindow": "10 minutes"
+        },
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },

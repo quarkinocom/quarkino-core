@@ -1,3 +1,4 @@
+import { setReaderCacheControl } from "../../utils/vary.js";
 import type { FastifyInstance } from "fastify";
 import {
   getFacets,
@@ -28,8 +29,11 @@ export default function catalogRoutes(fastify: FastifyInstance) {
   // or invalid token is simply a guest.
   fastify.addHook("onRequest", fastify.authenticateOptional);
 
-  fastify.addHook("onSend", (_request, reply, payload, done) => {
-    reply.header("Cache-Control", "public, max-age=60");
+  // 🔒 A signed-in buyer's answer holds their own price list, their
+  // members-only products and their reactions: never stored where the next
+  // visitor could be served it (F-057).
+  fastify.addHook("onSend", (request, reply, payload, done) => {
+    setReaderCacheControl(reply, Boolean(request.authUserId), "public, max-age=60");
     done(null, payload);
   });
 

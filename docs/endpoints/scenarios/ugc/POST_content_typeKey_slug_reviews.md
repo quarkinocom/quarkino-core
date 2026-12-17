@@ -51,23 +51,33 @@ decision was made here, not that it was overlooked.
 with `scale: 10` and check 10 is accepted and 11 refused — a fixture with the default scale of 5
 would pass against a hard-coded `> 5` check and prove nothing about the configuration being read.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+A review post reads the entry through the same gate the entry's own page uses
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. Nothing is stored on a refusal. A member whose entitlements open the page reads this surface
+too. Same gate as the read of the list, which `test/endpoint/public/members-only-entry-surfaces.test.ts` proves.
+
 ## Scenarios
 
-| #   | Given / When                                                                | Then                                                                              | Class        |
-| --- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------ |
-| S1  | A member posts a review with a rating on a `moderation: auto` type          | 201 `APPROVED`, the row carries the rating and the account's identity             | happy        |
-| S2  | A **different input**: a guest, on a scale-10 type, rating 10, no title     | 201, and the row's rating is 10                                                   | happy        |
-| S3  | 🔴 The same member reviews the same entry twice (AC3)                       | 409 in the standard envelope; still exactly one row                               | conflict     |
-| S4  | 🔴 A guest reviews twice on an `allowGuests` type                           | two 201s — the rule is identity-bound, and this row is the record of that         | conflict     |
-| S5  | `rating: 11` on a scale-10 type; then `rating` omitted where it is required | 422 with a field map, twice                                                       | validation   |
-| S6  | `bodySource` omitted; an undeclared property; `parentId` on a review        | 400, 400, 400 — the last naming that reviews cannot be threaded                   | validation   |
-| S7  | `requireLogin: true` with no credentials, then with a garbage token         | 401 twice, with no `details.fields`                                               | unauth       |
-| S8  | `allowGuests: false` as a guest; `submitActive: false` as a member          | 403 twice                                                                         | forbidden    |
-| S9  | Unknown type, unknown slug, non-UGC type, draft entry                       | 404, four times                                                                   | notfound     |
-| S10 | 🔴 A review posted, then read back from the row (AC2 for this kind)         | `bodySource` verbatim, `bodyHtml` sanitised, `kind: "REVIEW"`, `rating` persisted | round-trip   |
-| S11 | 🔴 The 201 body over the whole serialised response                          | no email, ip, user agent or user id                                               | pii          |
-| S12 | The `reviews` feature off, then `comments` off instead                      | 404 here and 200 there, then the reverse                                          | feature-gate |
-| S13 | Eleven posts from one address inside the window                             | 429                                                                               | ratelimit    |
+| #   | Given / When                                                                          | Then                                                                              | Class        |
+| --- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------ |
+| S1  | A member posts a review with a rating on a `moderation: auto` type                    | 201 `APPROVED`, the row carries the rating and the account's identity             | happy        |
+| S2  | A **different input**: a guest, on a scale-10 type, rating 10, no title               | 201, and the row's rating is 10                                                   | happy        |
+| S3  | 🔴 The same member reviews the same entry twice (AC3)                                 | 409 in the standard envelope; still exactly one row                               | conflict     |
+| S4  | 🔴 A guest reviews twice on an `allowGuests` type                                     | two 201s — the rule is identity-bound, and this row is the record of that         | conflict     |
+| S5  | `rating: 11` on a scale-10 type; then `rating` omitted where it is required           | 422 with a field map, twice                                                       | validation   |
+| S6  | `bodySource` omitted; an undeclared property; `parentId` on a review                  | 400, 400, 400 — the last naming that reviews cannot be threaded                   | validation   |
+| S7  | `requireLogin: true` with no credentials, then with a garbage token                   | 401 twice, with no `details.fields`                                               | unauth       |
+| S8  | `allowGuests: false` as a guest; `submitActive: false` as a member                    | 403 twice                                                                         | forbidden    |
+| S9  | Unknown type, unknown slug, non-UGC type, draft entry                                 | 404, four times                                                                   | notfound     |
+| S10 | 🔴 A review posted, then read back from the row (AC2 for this kind)                   | `bodySource` verbatim, `bodyHtml` sanitised, `kind: "REVIEW"`, `rating` persisted | round-trip   |
+| S11 | 🔴 The 201 body over the whole serialised response                                    | no email, ip, user agent or user id                                               | pii          |
+| S12 | The `reviews` feature off, then `comments` off instead                                | 404 here and 200 there, then the reverse                                          | feature-gate |
+| S13 | Eleven posts from one address inside the window                                       | 429                                                                               | ratelimit    |
+| S14 | 🔒 a members-only entry as a non-member; a public entry on another storefront (F-054) | 404, and no review row                                                            | feature-gate |
 
 **Not applicable:** `ownership` — nothing here is addressed by id; `list` — not a collection;
 `locale` — the locale selects the entry, asserted on the read side.

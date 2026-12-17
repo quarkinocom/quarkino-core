@@ -80,6 +80,15 @@ names the two lines that invert when #927 is fixed.
 `consumeOrderGrant` answers "this is not the credential I handle" quietly rather than refusing, so a
 tracking parameter or a leftover query string on an open album is ignored. S10 keeps it that way.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+The album download reads the entry through the same gate the entry's own page uses
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. A member whose entitlements open the page reads this surface
+too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest, signed-in non-member, member, other storefront).
+
 ## Not applicable
 
 `round-trip` (a read — the write it spends is round-tripped in the `lead` document), `conflict`,
@@ -103,6 +112,8 @@ a byte stream, and an unknown locale is the 404 in S8).
 | S12 | 🔴 the asset marked INFECTED after the link was minted                                     | 404, `used_count` 1, and the retry is 410 — #927                                                        | happy        |
 | S13 | `albums` turned off                                                                        | 404, and no `Content-Disposition`                                                                       | feature-gate |
 | S14 | a successful download's budget headers                                                     | `x-ratelimit-limit: 60` — the route runs its own, stricter budget than the public tier                  | ratelimit    |
+| S15 | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                                          | notfound     |
+| S16 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                                       | feature-gate |
 
 ## Coverage referenced rather than repeated
 

@@ -1,5 +1,6 @@
+import { isFeatureEnabled } from "../features/feature-state.js";
+import { findReadableEntry } from "../../modules/content/public/readers.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import { acceptUpload } from "../media/media.service.js";
 import { POLICY_KEY } from "../media/policy-defaults.js";
 import { ugcAttachmentIntent } from "../media/asset-intent.js";
@@ -22,10 +23,20 @@ import {
  * the poster then references from their comment/review.
  */
 export async function uploadUgcAttachment(
-  ctx: { type: string; slug: string; locale?: string },
+  ctx: { type: string; slug: string; locale?: string; storefront?: string | null },
   actor: UgcActor,
   file: { filename: string; mimeType: string; body: Buffer },
 ) {
+  // 🔒 F-085 — an attachment exists only to be referenced by a comment or a
+  // review, so with both switched off there is nothing to attach it to, and
+  // the upload is the same 404 those two routes give. It took files from
+  // guests regardless.
+  const [comments, reviews] = await Promise.all([
+    isFeatureEnabled("comments"),
+    isFeatureEnabled("reviews"),
+  ]);
+  if (!comments && !reviews) throw new NotFoundError({ messageKey: "feature.not_found" });
+
   const type = await findContentTypeByKey(ctx.type);
   if (!type || !type.isActive) throw new NotFoundError({ messageKey: "content.type_not_found" });
   const config = assertUgcEnabled(type.config);
@@ -41,8 +52,11 @@ export async function uploadUgcAttachment(
     throw new BadRequestError({ messageKey: "ugc.attachments_aren_t_accepted_here" });
   }
 
-  const entry = await findEntryBySlug(type.id, ctx.slug, ctx.locale ?? "en", {
-    publishedOnly: true,
+  // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
+  // is the same 404 as one that does not exist.
+  const entry = await findReadableEntry(type.id, ctx.slug, ctx.locale ?? "en", {
+    userId: actor.userId ?? null,
+    storefront: ctx.storefront ?? null,
   });
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
 

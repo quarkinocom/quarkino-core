@@ -211,6 +211,29 @@ describe("copying a row between pages", () => {
     expect((await soleBlock(targetId)).data).toEqual({ headline: "Rewritten on the copy" });
   });
 
+  it("🔒 F-052 — a members-only or scheduled block stays so on the copy", async () => {
+    // Visibility lives in typed columns beside `data`, so a copy that carries
+    // only `data` makes a gated block public on the destination page.
+    const source = await pageWithRow("Members only");
+    const from = new Date("2099-01-01T00:00:00.000Z");
+    const until = new Date("2099-02-01T00:00:00.000Z");
+    await prisma.entryBlock.updateMany({
+      where: { parentEntryId: source.entryId },
+      data: { requiresEntitlement: "content.read", visibleFrom: from, visibleUntil: until },
+    });
+    const targetId = await page();
+    const res = await copy(targetId, {
+      sourceRowId: source.rowId,
+      version: (await rows(targetId)).version,
+    });
+    expect(res.statusCode).toBe(201);
+
+    const copied = await soleBlock(targetId);
+    expect(copied.requiresEntitlement).toBe("content.read");
+    expect(copied.visibleFrom).toEqual(from);
+    expect(copied.visibleUntil).toEqual(until);
+  });
+
   // --- AC 6 -----------------------------------------------------------------
 
   it("AC6 — lands at the requested position, and into an empty page", async () => {

@@ -81,6 +81,10 @@ export async function copyEntryLayout(
             columnId: createdColumn.id,
             sortOrder: block.sortOrder,
             data: block.data as Prisma.InputJsonValue,
+            // A members-only or scheduled block stays so on the copy (F-052).
+            requiresEntitlement: block.requiresEntitlement,
+            visibleFrom: block.visibleFrom,
+            visibleUntil: block.visibleUntil,
           },
         });
         blockIdMap.set(block.id, createdBlock.id);

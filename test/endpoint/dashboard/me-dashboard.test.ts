@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import type { Prisma } from "../../../src/generated/prisma/client.js";
 
 /**
  * Endpoint QA — the signed-in member's home (M30 T30.25).
@@ -34,6 +35,10 @@ const { asUser } = await import("../../helpers/actors.js");
 const { expectPersisted, expectGone, expectRowCount } = await import("../../helpers/round-trip.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
+const { createContentType, attachField } =
+  await import("../../../src/repositories/content/content-type.repository.js");
+const { createContentField } =
+  await import("../../../src/repositories/content/content-field.repository.js");
 
 let app: FastifyInstance;
 
@@ -311,6 +316,38 @@ describe("GET /me/saved-articles — what I kept", () => {
     expect((await get("/me/saved-articles", user.cookie)).json().articles).toEqual([]);
   });
 
+  it.each([
+    ["unpublished", { status: "DRAFT" as const }],
+    ["restricted to a role", { visibleToRoleIds: ["role_that_nobody_holds"] }],
+    ["put behind a membership", { data: { requires_entitlement: "content.read" } }],
+  ])(
+    "S2b 200 🔒 — an article %s later drops out, with its current title (F-055)",
+    async (_what, change) => {
+      const user = await asUser(app);
+      const entry = await article();
+      expect((await save(user.cookie, { entryId: entry.id })).statusCode).toBe(204);
+      // An editor withdraws it and renames it: the new title is nobody's business.
+      await prisma.entry.update({
+        where: { id: entry.id },
+        data: { ...change, title: "WITHDRAWN-NEW-TITLE" },
+      });
+
+      const res = await get("/me/saved-articles", user.cookie);
+      expect(res.json()).toMatchObject({ articles: [], total: 0 });
+      expect(res.body).not.toContain("WITHDRAWN-NEW-TITLE");
+      expect((await get("/me/dashboard", user.cookie)).json().savedCount).toBe(0);
+    },
+  );
+
+  it("S2c 200 — published and open again, the saved row comes back (F-055)", async () => {
+    const user = await asUser(app);
+    const entry = await article();
+    await save(user.cookie, { entryId: entry.id });
+    await prisma.entry.update({ where: { id: entry.id }, data: { status: "DRAFT" } });
+    await prisma.entry.update({ where: { id: entry.id }, data: { status: "PUBLISHED" } });
+    expect((await get("/me/saved-articles", user.cookie)).json().total).toBe(1);
+  });
+
   it("S3 200 — a DIFFERENT input: nothing saved", async () => {
     const user = await asUser(app);
     expect((await get("/me/saved-articles", user.cookie)).json()).toEqual({
@@ -386,6 +423,16 @@ describe("POST /me/saved-articles — keep one", () => {
 
     expectError(await save(user.cookie, { entryId: "not-a-real-id" }), 400);
     expectError(await save(user.cookie, { entryId: gone.id }), 400);
+  });
+
+  it("S4b 400 🔒 — a members-only or role-restricted article cannot be saved (F-055)", async () => {
+    const user = await asUser(app);
+    const gated = await article({ data: { requires_entitlement: "content.read" } });
+    const staff = await article({ visibleToRoleIds: ["role_that_nobody_holds"] });
+    for (const entry of [gated, staff]) {
+      expectError(await save(user.cookie, { entryId: entry.id }), 400);
+    }
+    await expectRowCount("userRelation", { userId: user.id }, 0);
   });
 
   it("S5 400 — the body is required and closed", async () => {
@@ -591,6 +638,90 @@ describe("GET /me/dashboard — one call for the whole page", () => {
       401,
     );
   });
+
+  // Both branches of the public list: the plain one, and the SQL one a pinning
+  // type takes, which applies the language and the organisation on its own.
+  it.each([
+    ["the plain list", {}],
+    ["a pinning type's list", { engagement: { pinning: true } }],
+  ] as const)(
+    "S7 200 🔒 — announcements come through the public read, %s (F-053)",
+    async (_branch, config) => {
+      // It read rows by type and status only: a members-only entry, another
+      // organisation's, every language at once, each with its whole `data`.
+      const user = await asUser(app);
+      const type = await createContentType({
+        key: "dashboard_announcement",
+        name: "Announcement",
+        kind: "COLLECTION",
+      });
+      await prisma.contentType.update({
+        where: { id: type.id },
+        data: { config: config as Prisma.InputJsonObject },
+      });
+      for (const [index, key] of ["body", "members_note", "staff_note"].entries()) {
+        const field = await createContentField({
+          key,
+          label: key,
+          type: "TEXT",
+          // A members-only field: the public view withholds it from a non-member.
+          ...(key === "members_note" ? { config: { requiresEntitlement: "content.read" } } : {}),
+        });
+        await attachField(type.id, {
+          fieldId: field.id,
+          sortOrder: index,
+          required: false,
+          labelOverride: null,
+          group: null,
+        });
+      }
+      // An operators' field: it names a read permission, which no reader of the
+      // home page holds as such.
+      await prisma.contentTypeField.updateMany({
+        where: { contentTypeId: type.id, field: { key: "staff_note" } },
+        data: { readPermission: "content.edit" },
+      });
+      const other = await prisma.organization.create({
+        data: { key: `branch-${unique()}`, name: "Branch" },
+      });
+      const announce = (title: string, over: Record<string, unknown> = {}) =>
+        prisma.entry.create({
+          data: {
+            contentTypeId: type.id,
+            title,
+            slug: `a-${unique()}`,
+            status: "PUBLISHED",
+            publishedAt: new Date(),
+            locale: "en",
+            data: { body: "Open to all", members_note: "MEMBERS-FIELD", staff_note: "STAFF-FIELD" },
+            ...over,
+          },
+        });
+      await announce("PUBLIC-NOTICE");
+      await announce("MEMBERS-NOTICE", {
+        data: { body: "x", requires_entitlement: "content.read" },
+      });
+      await announce("STAFF-NOTICE", { visibleToRoleIds: ["role_that_nobody_holds"] });
+      await announce("BRANCH-NOTICE", { organizationId: other.id });
+      await announce("PERSIAN-NOTICE", { locale: "fa" });
+
+      const res = await get("/me/dashboard", user.cookie);
+      expect(res.statusCode).toBe(200);
+      const announcements = res.json().announcements as { title: string; data: unknown }[];
+      expect(announcements.map((a) => a.title)).toEqual(["PUBLIC-NOTICE"]);
+      expect(announcements[0]!.data).toEqual({ body: "Open to all" });
+      for (const secret of [
+        "MEMBERS-NOTICE",
+        "STAFF-NOTICE",
+        "BRANCH-NOTICE",
+        "PERSIAN-NOTICE",
+        "MEMBERS-FIELD",
+        "STAFF-FIELD",
+      ]) {
+        expect(res.body, `${secret} reached the home page`).not.toContain(secret);
+      }
+    },
+  );
 
   it("S6 200 — the dashboard is never cached", async () => {
     const user = await asUser(app);

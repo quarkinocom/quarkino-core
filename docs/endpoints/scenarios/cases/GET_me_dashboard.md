@@ -52,14 +52,26 @@ the badge from the returned rows would tell a member with two hundred notices th
 An account with no case gets `latestCase: null`. A client destructuring the response needs the key
 to exist, and "no case yet" is the normal state of a new member rather than an error.
 
-| #   | Given / When                                  | Then                                                                        | Class     |
-| --- | --------------------------------------------- | --------------------------------------------------------------------------- | --------- |
-| S1  | one saved article and one notification        | 200; the exact eight-key set; the counts agree; `latestCase: null`          | happy     |
-| S2  | 🔴 a second account with its own data (AC 3)  | every count zero, and **none** of their five identifying values in the body | ownership |
-| S3  | a **different** input: an account with a case | `caseCount: 1` and `latestCase` naming it                                   | happy     |
-| S4  | eight notifications                           | five rows, and the count says **eight**                                     | list      |
-| S5  | no credentials, then a garbage bearer token   | 401 both                                                                    | unauth    |
-| S6  | any read                                      | `cache-control: private, no-store`                                          | happy     |
+## 🔒 Announcements and FAQ come through the public list read (F-053, F-055)
+
+`announcements` and `faq` used to be every published entry of the type, in any organisation and any
+language, with all of `data`. They now come through the same read the public list uses: the
+instance's own (root) organisation only, because `/me` consults no storefront; only entries in the
+request's language, with no fallback; only entries this person may see; and `data` is the public
+field view, so a field naming a `readPermission` is withheld. `savedCount` counts only saved entries
+the person may still read (F-055), the same set `GET /me/saved-articles` lists. Proved in
+`test/endpoint/dashboard/me-dashboard.test.ts` (S7, S2b, S2c).
+
+| #   | Given / When                                                                                                              | Then                                                                                                               | Class     |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------- |
+| S1  | one saved article and one notification                                                                                    | 200; the exact eight-key set; the counts agree; `latestCase: null`                                                 | happy     |
+| S2  | 🔴 a second account with its own data (AC 3)                                                                              | every count zero, and **none** of their five identifying values in the body                                        | ownership |
+| S3  | a **different** input: an account with a case                                                                             | `caseCount: 1` and `latestCase` naming it                                                                          | happy     |
+| S4  | eight notifications                                                                                                       | five rows, and the count says **eight**                                                                            | list      |
+| S5  | no credentials, then a garbage bearer token                                                                               | 401 both                                                                                                           | unauth    |
+| S6  | any read                                                                                                                  | `cache-control: private, no-store`                                                                                 | happy     |
+| S7  | 🔒 announcements in another organisation, in another language, role-restricted, and with a `readPermission` field (F-053) | only the root organisation's, request-language, readable entries; the permission-bound field is absent from `data` | ownership |
+| S8  | 🔒 a saved entry that stops being readable (F-055)                                                                        | `savedCount` drops with it and agrees with the saved-articles list                                                 | happy     |
 
 **Not applicable:** `validation` (no body, no query), `forbidden`, `notfound`, `round-trip`
 (read-only — the writes it reflects are asserted on the endpoints that make them), `conflict`,

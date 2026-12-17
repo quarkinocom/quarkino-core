@@ -167,6 +167,23 @@ export function findFormBySlug(
 }
 
 /**
+ * A PUBLISHED form as a storefront sees it (F-056): its own organisation's
+ * when it declared one, the instance's whole set when it did not (#1106).
+ *
+ * A slug is unique across the instance, so without the narrowing every shop's
+ * site answered every other shop's form — and took submissions, files and
+ * acknowledgement mails for it.
+ */
+export function findPublicForm(
+  slug: string,
+  storefront: string | null,
+): Promise<FormWithFields | null> {
+  return storefront
+    ? findFormBySlugForOrg(slug, storefront, "public")
+    : findFormBySlug(slug, "public");
+}
+
+/**
  * A form by slug, inside one organisation — drafts included, for the panel
  * (#1117).
  *

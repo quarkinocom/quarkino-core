@@ -15,7 +15,7 @@ perf:
 # POST /content/{typeKey}/{slug}/ugc-attachment — scenarios
 
 - **Auth:** optional, but governed by the same posting plan as the comment it will belong to
-- **Feature:** none — see the last section, this is deliberate and it is also a loose end
+- **Feature:** `comments` or `reviews` — either one on keeps it open; both off is a 404 (F-085)
 - **Test:** `test/endpoint/ugc/ugc-attachment.test.ts`
 
 ## An upload with no post to belong to yet
@@ -81,39 +81,32 @@ own; the scenario asserts the status the route actually gives.
 `.txt` file is accepted and the scenario passes for the wrong reason — this cost time on T30.24 and
 is why the refusal fixture here is a real PNG.
 
-## No feature gate on the upload
-
-`POST …/comments` and `POST …/reviews` are gated on the `comments` and `reviews` features; this route
-is not. With both features off an operator can still upload attachments, to attach to a post that
-cannot be created. Nothing is exposed by it — the asset is private, and no read path serves an
-attachment until an approved post does — so it is recorded here rather than filed, but it is an
-inconsistency in a surface whose whole point is that an operator can switch it off.
-
 ## Scenarios
 
-| #   | Given / When                                                            | Then                                                                          | Class      |
-| --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
-| S1  | A member uploads a PDF to a type whose matrix collects an attachment    | 201 `{ assetId, mimeType, originalName }`                                     | happy      |
-| S2  | A **different input**: a guest uploads a CSV on an `allowGuests` type   | 201, and the asset's `createdById` is null                                    | happy      |
-| S3  | 🔴 The asset row after S1                                               | private, kind `RAW`, `createdById` the member, and the bytes are in the store | round-trip |
-| S4  | 🔴 The asset is then referenced from that member's comment              | the post row's `attachmentAssetId` is the asset — the link AC 4 asks for      | round-trip |
-| S5  | 🔴 A **second member** references the first member's asset (AC4)        | 403, and no post row is created                                               | ownership  |
-| S6  | 🔴 A **guest** references a member's asset (#898, one unowned side)     | 403, and no post row                                                          | ownership  |
-| S6b | 🔴 A **member** claims a guest's upload (#898, the other side)          | 403 — `createdById` null used to skip the comparison entirely                 | ownership  |
-| S6c | 🔴 The uploader references it on ANOTHER entry (#910)                   | 403 — the actor is identical, so only the intent can refuse it                | ownership  |
-| S6d | 🔴 The same attachment referenced by a second comment (#910)            | 403, and the post that used it keeps it                                       | ownership  |
-| S7  | A PNG where the type's list allows only PDFs                            | 422 `MEDIA_UNSUPPORTED` naming `image/png`                                    | validation |
-| S8  | A PNG where the type sets no list, so only the policy applies           | 422 — the second allow-list, reached only when the first is absent            | validation |
-| S9  | 🔴 A file over the policy's cap, using a purpose-built small-cap policy | 422, and no asset row                                                         | validation |
-| S10 | PNG bytes sent as `application/pdf`                                     | 422 `MEDIA_UNSUPPORTED` — the sniff, which neither allow-list would catch     | validation |
-| S11 | No file part at all in the multipart body                               | 400 `media.file_required`                                                     | validation |
-| S12 | A type whose matrix has no attachment field                             | 400, naming that attachments are not accepted here                            | forbidden  |
-| S13 | `requireLogin: true` as a guest; then `submitActive: false`             | 401, then 403 — the poster's plan, applied to the upload                      | unauth     |
-| S14 | Unknown type, unknown slug, a non-UGC type, a draft entry               | 404, four times                                                               | notfound   |
-| S15 | 🔴 The 201 body and the audit row                                       | the body carries no storage key or bucket; the audit row names the entry      | pii        |
+| #   | Given / When                                                                          | Then                                                                          | Class        |
+| --- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------ |
+| S1  | A member uploads a PDF to a type whose matrix collects an attachment                  | 201 `{ assetId, mimeType, originalName }`                                     | happy        |
+| S2  | A **different input**: a guest uploads a CSV on an `allowGuests` type                 | 201, and the asset's `createdById` is null                                    | happy        |
+| S3  | 🔴 The asset row after S1                                                             | private, kind `RAW`, `createdById` the member, and the bytes are in the store | round-trip   |
+| S4  | 🔴 The asset is then referenced from that member's comment                            | the post row's `attachmentAssetId` is the asset — the link AC 4 asks for      | round-trip   |
+| S5  | 🔴 A **second member** references the first member's asset (AC4)                      | 403, and no post row is created                                               | ownership    |
+| S6  | 🔴 A **guest** references a member's asset (#898, one unowned side)                   | 403, and no post row                                                          | ownership    |
+| S6b | 🔴 A **member** claims a guest's upload (#898, the other side)                        | 403 — `createdById` null used to skip the comparison entirely                 | ownership    |
+| S6c | 🔴 The uploader references it on ANOTHER entry (#910)                                 | 403 — the actor is identical, so only the intent can refuse it                | ownership    |
+| S6d | 🔴 The same attachment referenced by a second comment (#910)                          | 403, and the post that used it keeps it                                       | ownership    |
+| S7  | A PNG where the type's list allows only PDFs                                          | 422 `MEDIA_UNSUPPORTED` naming `image/png`                                    | validation   |
+| S8  | A PNG where the type sets no list, so only the policy applies                         | 422 — the second allow-list, reached only when the first is absent            | validation   |
+| S9  | 🔴 A file over the policy's cap, using a purpose-built small-cap policy               | 422, and no asset row                                                         | validation   |
+| S10 | PNG bytes sent as `application/pdf`                                                   | 422 `MEDIA_UNSUPPORTED` — the sniff, which neither allow-list would catch     | validation   |
+| S11 | No file part at all in the multipart body                                             | 400 `media.file_required`                                                     | validation   |
+| S12 | A type whose matrix has no attachment field                                           | 400, naming that attachments are not accepted here                            | forbidden    |
+| S13 | `requireLogin: true` as a guest; then `submitActive: false`                           | 401, then 403 — the poster's plan, applied to the upload                      | unauth       |
+| S14 | Unknown type, unknown slug, a non-UGC type, a draft entry                             | 404, four times                                                               | notfound     |
+| S15 | 🔴 The 201 body and the audit row                                                     | the body carries no storage key or bucket; the audit row names the entry      | pii          |
+| S16 | 🔒 a members-only entry as a non-member; a public entry on another storefront (F-054) | 404, and no asset row                                                         | feature-gate |
+| S17 | 🔒 comments and reviews both off (F-085, S13b)                                        | 404; with either one on, the upload is accepted                               | feature-gate |
+| S18 | 🔒 the 21st upload inside ten minutes from one address (F-085, S13c)                  | 429 in the standard envelope                                                  | ratelimit    |
 
 **Not applicable:** `list` — not a collection. `conflict` — two identical uploads are two assets by
-design; deduplication is the storage layer's business, not this route's. `feature-gate` — there is no
-flag on this route, which is the finding above. `locale` — the locale selects the entry only.
-`ratelimit` — this route carries no limiter config; recorded rather than asserted, since a passing
-"no 429" scenario proves nothing.
+design; deduplication is the storage layer's business, not this route's. `feature-gate` — covered by S17, not repeated here. `locale` — the locale selects the entry only.
+`ratelimit` — covered by S18.

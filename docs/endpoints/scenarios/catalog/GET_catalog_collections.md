@@ -30,9 +30,18 @@ rules, its own ordinal contract and its own scenario coverage in
 distinction is worth a line here because a reader arriving from the other document will expect member
 ordinals and hidden-member gaps, and there are none on this route.
 
-| #   | Given / When                                        | Then                                           | Class |
-| --- | --------------------------------------------------- | ---------------------------------------------- | ----- |
-| S27 | an instance with no collections, then one published | 200 empty first, then the published collection | list  |
+## 🔒 A signed-in caller's answer is never publicly cached (F-057)
+
+A guest keeps the public directive and its validator. A caller who sends a credential gets
+`Cache-Control: private, max-age=0, no-store`, because the entitlement filter makes the answer theirs
+(members-only entries appear for a member), and a shared cache that stored it would serve it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
+`test/endpoint/public/catalog.test.ts`.
+
+| #   | Given / When                                        | Then                                                                                                          | Class |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----- |
+| S27 | an instance with no collections, then one published | 200 empty first, then the published collection                                                                | list  |
+| S28 | 🔒 the same URL as a guest, then signed in (F-057)  | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy |
 
 **Not applicable:** `validation` (paging only), `round-trip` (read-only), `unauth` and `forbidden`
 (public), `notfound` (takes no id), `conflict`, `ownership`, `feature-gate`, `locale`, `pii`,

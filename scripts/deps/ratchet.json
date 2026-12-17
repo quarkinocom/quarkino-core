@@ -26,12 +26,6 @@
       "src/services/content/entry-version.service.ts"
     ],
     [
-      "src/repositories/content/content-query.repository.ts",
-      "src/services/content/content-page.service.ts",
-      "src/services/content/content-read.service.ts",
-      "src/services/content/entry-pin.service.ts"
-    ],
-    [
       "src/repositories/user/user.repository.ts",
       "src/services/account/notification-preferences.service.ts",
       "src/services/account/preferences.service.ts",
@@ -67,11 +61,9 @@
     "src/services/case/case-admin.service.ts -> src/repositories/content/entry.repository.ts",
     "src/services/case/case-config.service.ts -> src/models/content/content-relations.config.ts",
     "src/services/case/case-config.service.ts -> src/repositories/content/content-type.repository.ts",
-    "src/services/case/case-config.service.ts -> src/repositories/content/entry.repository.ts",
     "src/services/case/case-document.service.ts -> src/repositories/content/content-type.repository.ts",
     "src/services/case/case.service.ts -> src/models/content/content-relations.config.ts",
     "src/services/case/case.service.ts -> src/repositories/content/content-type.repository.ts",
-    "src/services/case/case.service.ts -> src/repositories/content/entry.repository.ts",
     "src/services/catalog/catalog-read.service.ts -> src/repositories/content/entry.repository.ts",
     "src/services/catalog/catalog-read.service.ts -> src/services/content/content-read.service.ts",
     "src/services/catalog/catalog-read.service.ts -> src/services/content/content-view.ts",
@@ -126,15 +118,12 @@
     "src/services/ugc/ugc-admin.service.ts -> src/repositories/content/entry.repository.ts",
     "src/services/ugc/ugc-admin.service.ts -> src/services/content/content-page.service.ts",
     "src/services/ugc/ugc-attachment.service.ts -> src/repositories/content/content-type.repository.ts",
-    "src/services/ugc/ugc-attachment.service.ts -> src/repositories/content/entry.repository.ts",
     "src/services/ugc/ugc-config.service.ts -> src/models/content/content-relations.config.ts",
     "src/services/ugc/ugc-config.service.ts -> src/repositories/content/content-type.repository.ts",
-    "src/services/ugc/ugc-config.service.ts -> src/repositories/content/entry.repository.ts",
     "src/services/ugc/ugc-post.service.ts -> src/models/content/content-relations.config.ts",
     "src/services/ugc/ugc-post.service.ts -> src/repositories/content/content-type.repository.ts",
     "src/services/ugc/ugc-post.service.ts -> src/repositories/content/entry.repository.ts",
-    "src/services/ugc/ugc-read.service.ts -> src/repositories/content/content-type.repository.ts",
-    "src/services/ugc/ugc-read.service.ts -> src/repositories/content/entry.repository.ts"
+    "src/services/ugc/ugc-read.service.ts -> src/repositories/content/content-type.repository.ts"
   ],
   "rootReach": [
     "src/data/bootstrap/bootstrap.ts",

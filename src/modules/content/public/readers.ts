@@ -1,0 +1,15 @@
+/**
+ * Who may read an entry, as a module that hangs its own rows on entries asks
+ * it (F-054, F-055). Part of content's public entry: comments, reviews, cases
+ * and the saved list read an entry through the same gate the entry's own page
+ * uses, rather than through content's repository and the membership rules
+ * underneath it.
+ */
+export {
+  ANONYMOUS_READER,
+  entryReaderGate,
+  findReadableEntry,
+  listPublishedEntries,
+  type EntryReader,
+  type EntryReaderGate,
+} from "../../../services/content/content-read.service.js";

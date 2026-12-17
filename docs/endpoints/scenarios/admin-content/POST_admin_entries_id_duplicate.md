@@ -112,6 +112,11 @@ The number `20` was also written twice — in the schema and as `MAX_COPY_COUNT`
 schema's copy reachable from HTTP. The schema imports the constant now, so raising one is no longer
 a silent no-op.
 
+## 🔒 A duplicate keeps each block's visibility (F-052)
+
+The copied rows carry each block's `requiresEntitlement`, `visibleFrom` and `visibleUntil`; a gated
+block was public on the copy before. Proved in `test/integration/entry-duplicate.test.ts`.
+
 ## Scenarios
 
 | #   | Given / When                                                                          | Then                                                                                                         | Class        |
@@ -137,6 +142,7 @@ a silent no-op.
 | 17  | 🔴 An editor acting in A duplicates B's entry                                         | 404, and nothing is written in either organisation                                                           | `ownership`  |
 | 18  | 🔴 A source restricted to a role the operator lacks                                   | 404 — the same refusal `GET /admin/entries/{id}` gives                                                       | `ownership`  |
 | 19  | The response body                                                                     | carries no `passwordHash`, token or secret anywhere in it                                                    | `pii`        |
+| 20  | 🔒 a source with a members-only and a scheduled block (F-052)                         | the copy's blocks carry the same `requiresEntitlement`, `visibleFrom` and `visibleUntil`                     | `round-trip` |
 
 **Not applicable.** `list` — not a collection. `locale` — the copy takes the source's locale and the
 endpoint has no locale parameter; translating is the neighbouring route, deliberately.

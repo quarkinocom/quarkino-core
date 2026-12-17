@@ -1,9 +1,13 @@
+import {
+  ANONYMOUS_READER,
+  findReadableEntry,
+  type EntryReader,
+} from "../content/content-read.service.js";
 import type { SpecForm, SpecKeyType } from "../../generated/prisma/client.js";
 import {
   findContentTypeByKey,
   findContentTypeById,
 } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import { termsForEntries } from "../../repositories/taxonomy/taxonomy.repository.js";
 import {
   findAssembledFormByKey,
@@ -323,12 +327,14 @@ export async function getSpecSheetForEntry(
 export async function getEntrySpecSheet(
   typeKey: string,
   slug: string,
-  opts: { locale?: string } = {},
+  opts: { locale?: string; reader?: EntryReader } = {},
 ): Promise<SpecSheet> {
   const locale = opts.locale ?? "en";
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
-  const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
+  // 🔒 Through the reader's gate (F-054); a caller that names no reader is
+  // the narrowest one — a guest on no storefront.
+  const entry = await findReadableEntry(type.id, slug, locale, opts.reader ?? ANONYMOUS_READER);
   if (!entry) throw new NotFoundError({ messageKey: "content.not_found" });
   return getSpecSheetForEntry(entry.id, entry.contentTypeId, locale);
 }

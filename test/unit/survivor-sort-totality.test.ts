@@ -150,15 +150,6 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
     rule: "not-a-selection",
     why: "a capped report of at most 200 subscriptions. A tie changes which two neighbouring rows swap places on a screen; nothing is kept or destroyed by it, and the cap is a guard against a runaway read rather than a policy window",
   },
-  "src/repositories/case/saved-article.repository.ts::listSavedArticles": {
-    rule: "total",
-    why:
-      "one person's bookmarks, paged (#531 AC9, via #922). Nothing is kept or destroyed by this " +
-      "order \u2014 so it is not #697's severity \u2014 but it is #697's SHAPE: `createdAt` alone " +
-      "over a paged read means a tie at a page boundary shows one row on both pages and the " +
-      "other on neither, and the answer is wrong with no artefact saying so. It ends on `id`. " +
-      "The file pairs this with `deleteMany`, which is why the scan asks",
-  },
   "src/services/invoice/render.service.ts::sweepExpiredRenders": {
     rule: "not-a-selection",
     why:

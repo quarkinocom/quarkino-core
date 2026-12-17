@@ -52,6 +52,15 @@ additionalProperties: true }`, so Fastify strips nothing inside a group. S7 asse
 every group and every row, which is the only assertion that can fail if a mapper starts emitting an
 id.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+The spec sheet reads the entry through the same gate the entry's own page uses
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. A member whose entitlements open the page reads this surface
+too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest, signed-in non-member, member, other storefront).
+
 ## Not applicable
 
 `round-trip` (a read), `conflict`, `list` (not a collection), `feature-gate` (specs are not behind a
@@ -59,17 +68,19 @@ flag), `forbidden` and `ownership` (public, and there is no owner-scoped variant
 `public-unauthenticated` tier's 100/minute applies, and the tier's own behaviour is
 `test/endpoint/_meta/rate-limit-policy.test.ts`'s subject, not this endpoint's).
 
-| #   | Given / When                                                    | Then                                                                                                     | Class      |
-| --- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | two published entries with different values                     | 200, each renders its own group/key/value table                                                          | happy      |
-| S2  | an entry whose type declares no spec form                       | 200 with `{ formKey: null, groups: [] }` — an empty sheet, not a 404                                     | happy      |
-| S3  | 🔴 the current ETag, then a spec value edited underneath it     | 304 first; after the edit the ETag moves, the body shows the new value, the old validator stops matching | happy      |
-| S4  | a draft entry that HAS values, an unknown slug, an unknown type | 404 in the standard envelope, all three                                                                  | notfound   |
-| S5  | an unknown query field, and `locale=z`                          | 400 `REQUEST_VALIDATION` naming `nope` and `locale`                                                      | validation |
-| S6  | the same slug published in `fa`, then `locale=zz`               | the fa sheet for fa; 404 for a locale nothing is published in — never another locale's sheet             | locale     |
-| S7  | 🔴 the whole body, by key set                                   | every group is `{name, keys}` and every row is `{key,label,type,unit,value}` — no ids                    | pii        |
-| S8  | a key disabled for this entry                                   | the key is absent from the sheet, not present as `null`                                                  | happy      |
-| S9  | a guest read                                                    | `public, max-age=60` and `Content-Language: en`                                                          | happy      |
+| #   | Given / When                                                                               | Then                                                                                                     | Class        |
+| --- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------ |
+| S1  | two published entries with different values                                                | 200, each renders its own group/key/value table                                                          | happy        |
+| S2  | an entry whose type declares no spec form                                                  | 200 with `{ formKey: null, groups: [] }` — an empty sheet, not a 404                                     | happy        |
+| S3  | 🔴 the current ETag, then a spec value edited underneath it                                | 304 first; after the edit the ETag moves, the body shows the new value, the old validator stops matching | happy        |
+| S4  | a draft entry that HAS values, an unknown slug, an unknown type                            | 404 in the standard envelope, all three                                                                  | notfound     |
+| S5  | an unknown query field, and `locale=z`                                                     | 400 `REQUEST_VALIDATION` naming `nope` and `locale`                                                      | validation   |
+| S6  | the same slug published in `fa`, then `locale=zz`                                          | the fa sheet for fa; 404 for a locale nothing is published in — never another locale's sheet             | locale       |
+| S7  | 🔴 the whole body, by key set                                                              | every group is `{name, keys}` and every row is `{key,label,type,unit,value}` — no ids                    | pii          |
+| S8  | a key disabled for this entry                                                              | the key is absent from the sheet, not present as `null`                                                  | happy        |
+| S9  | a guest read                                                                               | `public, max-age=60` and `Content-Language: en`                                                          | happy        |
+| S10 | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                                           | notfound     |
+| S11 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                                        | feature-gate |
 
 ## Sabotage
 

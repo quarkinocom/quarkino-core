@@ -40,6 +40,8 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
+const { generateStorefrontKey } =
+  await import("../../../src/services/organization/storefront-key.service.js");
 
 /**
  * Endpoint QA for the public lead-capture surface (M30 T30.28 / issue #597).
@@ -1021,5 +1023,60 @@ describe("POST /forms/{slug}/upload/{fieldKey} — refused before it is stored",
         asset.storageKey,
       );
     }
+  });
+});
+
+describe("a form answers on its own organisation's storefront only (F-056)", () => {
+  // A slug is unique across the instance, so without the narrowing every
+  // shop's site served — and took submissions and files for — every other's.
+  async function storefrontOf(name: string) {
+    const org = await prisma.organization.create({ data: { key: `${name}-${unique()}`, name } });
+    const key = await prisma.storefrontKey.create({
+      data: { organizationId: org.id, key: generateStorefrontKey(), label: name },
+    });
+    return { organizationId: org.id, header: { "x-storefront-key": key.key } };
+  }
+
+  it("🔒 another organisation's key gets 404 on read, submit and upload; its own key gets the form", async () => {
+    const shopA = await storefrontOf("alpha");
+    const shopB = await storefrontOf("beta");
+    const emailKey = `email_${unique()}`;
+    const fileKey = `cv_${unique()}`;
+    const form = await makeForm([
+      { key: emailKey, label: "Email", type: "EMAIL", required: true },
+      { key: fileKey, label: "CV", type: "FILE" },
+    ]);
+    await prisma.form.update({
+      where: { id: form.id },
+      data: { organizationId: shopA.organizationId },
+    });
+
+    expect((await describeForm(form.slug, shopA.header)).statusCode).toBe(200);
+    expectError(await describeForm(form.slug, shopB.header), 404);
+
+    const submitAs = (header: Record<string, string>) =>
+      app.inject({
+        method: "POST",
+        url: `/forms/${form.slug}/submissions`,
+        remoteAddress: randomIp(),
+        headers: header,
+        payload: { values: { [emailKey]: "someone@example.test" } },
+      });
+    expectError(await submitAs(shopB.header), 404);
+    expect(await prisma.formSubmission.count()).toBe(0);
+    expect(ackCalls()).toHaveLength(0);
+    expect((await submitAs(shopA.header)).statusCode).toBe(201);
+
+    const part = multipart("cv.pdf", "application/pdf", PDF);
+    const uploadAs = (header: Record<string, string>) =>
+      app.inject({
+        method: "POST",
+        url: `/forms/${form.slug}/upload/${fileKey}`,
+        remoteAddress: randomIp(),
+        headers: { ...part.headers, ...header },
+        payload: part.payload,
+      });
+    expectError(await uploadAs(shopB.header), 404);
+    expect(store.size).toBe(0);
   });
 });

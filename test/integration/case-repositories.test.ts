@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
+import { Prisma } from "../../src/generated/prisma/client.js";
 import {
   createCase,
   appendCaseEvent,
@@ -53,6 +54,9 @@ async function fixtures() {
   return { user, type, entry, asset };
 }
 
+/** No entitlement filter: these tests are about the edge, not the membership gate (F-055). */
+const ANY_ENTITLEMENT = Prisma.sql`TRUE`;
+
 describe("case repositories (T22.1)", () => {
   it("creates a case with a unique tracking code + records a timeline", async () => {
     const { user, type, entry } = await fixtures();
@@ -98,7 +102,7 @@ describe("case repositories (T22.1)", () => {
     await createUserNotification({ userId: user.id, kind: "case.created", title: "t", body: "b" });
     await saveArticle(user.id, entry.id);
     expect(await countUnreadNotifications(user.id)).toBe(1);
-    expect(await countSavedArticles(user.id)).toBe(1);
+    expect(await countSavedArticles(user.id, ANY_ENTITLEMENT)).toBe(1);
 
     await prisma.user.delete({ where: { id: user.id } });
 
@@ -116,6 +120,6 @@ describe("case repositories (T22.1)", () => {
     const { user, entry } = await fixtures();
     await saveArticle(user.id, entry.id);
     await saveArticle(user.id, entry.id);
-    expect(await countSavedArticles(user.id)).toBe(1);
+    expect(await countSavedArticles(user.id, ANY_ENTITLEMENT)).toBe(1);
   });
 });

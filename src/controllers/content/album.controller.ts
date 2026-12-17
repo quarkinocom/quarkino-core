@@ -1,3 +1,4 @@
+import { storefrontReadScope } from "../../services/organization/storefront-key.service.js";
 import { isServableToAuthorised } from "../../services/media/scan/resolution.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -29,6 +30,7 @@ export async function downloadAlbumItem(
     authUserId: request.authUserId,
     token: request.query.token,
     ip: request.ip,
+    storefront: storefrontReadScope(request),
   });
 
   // The gate above decided this person may have the file; the verdict decides
@@ -98,6 +100,8 @@ export async function requestAlbumLead(
     formData: request.body.formData,
     ip: request.ip,
     baseUrl: request.server.config.PUBLIC_APP_URL,
+    userId: request.authUserId ?? null,
+    storefront: storefrontReadScope(request),
   });
   return reply.code(200).send(result);
 }

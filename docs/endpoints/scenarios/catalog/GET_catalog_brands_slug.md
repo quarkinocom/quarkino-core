@@ -32,12 +32,21 @@ with the list and facet scenarios, which is the evidence that all three read the
 An empty brand page is an empty list with `total: 0`, not a 404. The house exists; it simply has
 nothing in stock, and a 404 would send a shopper following a navigation link to an error page.
 
-| #   | Given / When                              | Then                                                  | Class    |
-| --- | ----------------------------------------- | ----------------------------------------------------- | -------- |
-| S23 | a published product under the house       | 200; the brand and its products, with paging metadata | happy    |
-| S24 | 🔴 a draft product beside a published one | only the published one, and `total: 1` — AC 4         | happy    |
-| S25 | an unknown slug                           | 404 in the standard envelope                          | notfound |
-| S26 | a published house with nothing in stock   | 200 with an empty list — not a 404                    | list     |
+## 🔒 A signed-in caller's answer is never publicly cached (F-057)
+
+A guest keeps the public directive and its validator. A caller who sends a credential gets
+`Cache-Control: private, max-age=0, no-store`, because the entitlement filter makes the answer theirs
+(members-only entries appear for a member), and a shared cache that stored it would serve it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
+`test/endpoint/public/catalog.test.ts`.
+
+| #   | Given / When                                       | Then                                                                                                          | Class    |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------- |
+| S23 | a published product under the house                | 200; the brand and its products, with paging metadata                                                         | happy    |
+| S24 | 🔴 a draft product beside a published one          | only the published one, and `total: 1` — AC 4                                                                 | happy    |
+| S25 | an unknown slug                                    | 404 in the standard envelope                                                                                  | notfound |
+| S26 | a published house with nothing in stock            | 200 with an empty list — not a 404                                                                            | list     |
+| S27 | 🔒 the same URL as a guest, then signed in (F-057) | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy    |
 
 **Not applicable:** `validation` (a slug and paging), `round-trip` (read-only), `unauth` and
 `forbidden` (public), `conflict`, `ownership`, `feature-gate`, `locale`, `pii` (the products carry no

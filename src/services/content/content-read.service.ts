@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { PUBLIC_VIEWER } from "../authz/visibility.js";
 import {
   findContentTypeById,
@@ -79,10 +80,20 @@ import { getVisitConfig } from "../settings/engagement-settings.js";
 import { saleWindowForEntry } from "../inventory/sale-window.js";
 import { CONTENT_ENGAGEMENT_INTERVAL_MS } from "../../config/constants.js";
 import { resolveEngagement, type PublicEngagement } from "./engagement-read.service.js";
-import { engagementConfigFor } from "./entry-reaction.service.js";
+import { engagementConfigFor } from "../../models/content/content-relations.config.js";
+import { withheldFromPublic } from "./entry-field-access.js";
 
 /** Content's own part of `content.entry.readVariants`: it sells nothing in variants. */
 const knowsNoVariants: ReadEntryVariants = () => Promise.resolve(null);
+
+/** A resolved payload without the fields that name a read permission (F-053). */
+function publicFieldsOnly(
+  resolved: Record<string, unknown>,
+  specs: ReturnType<typeof resolveFields>,
+): Record<string, unknown> {
+  for (const key of withheldFromPublic(specs)) delete resolved[key];
+  return resolved;
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -294,6 +305,14 @@ async function buildPublicEntry(
   // the SEO payload either — a members-only gallery whose first image became
   // the page's og:image would be the gate undone in the one place nobody looks.
   for (const key of gatedKeys) delete fields[key];
+  // 🔒 …and a field that names a READ PERMISSION (M58 T58.3) is an operators'
+  // field: the public reader holds no permission, so it never reaches here
+  // (F-053). The panel's serialiser withheld it; the public one did not.
+  if (entryType) {
+    for (const key of withheldFromPublic(resolveFields(entryType))) {
+      delete fields[key];
+    }
+  }
 
   // 🔒 Block-level gating and scheduling (M63 T63.3, #475).
   //
@@ -337,7 +356,10 @@ async function buildPublicEntry(
       id: block.id,
       type: blockType?.key ?? "unknown",
       fields: blockType
-        ? resolveData(resolveFields(blockType), asRecord(block.data), summaries, assets)
+        ? publicFieldsOnly(
+            resolveData(resolveFields(blockType), asRecord(block.data), summaries, assets),
+            resolveFields(blockType),
+          )
         : asRecord(block.data),
     });
   }
@@ -593,16 +615,8 @@ export async function assertReadableEntry(
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
 
-  const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
+  const entry = await findReadableEntry(type.id, slug, locale, { userId, storefront });
   if (!entry) throw new NotFoundError({ messageKey: "content.not_found" });
-  assertInStorefront(entry, storefront);
-
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: entry.organizationId,
-  });
-  if (!isVisible(entry, entitlements)) {
-    throw new NotFoundError({ messageKey: "content.not_found" });
-  }
   return { id: entry.id, locale: entry.locale };
 }
 
@@ -887,6 +901,13 @@ export async function listPublishedEntries(
     viewerId?: string | null;
     /** Whether the caller is the panel, which may use non-public filters (T44.6d). */
     admin?: boolean;
+    /**
+     * Only the rows written in this language (F-053). Not a wire parameter:
+     * `locale` above scopes the search and nothing else, and the public list
+     * keeps that meaning. An internal reader that shows one language — the
+     * account's home page — narrows here, in the query, so `total` agrees.
+     */
+    onlyLocale?: string;
   } = {},
   baseUrl = "",
   webUrl = "",
@@ -921,7 +942,8 @@ export async function listPublishedEntries(
   // No score is ABSENT from the ranking, never a zero at the bottom (AC6). In
   // the `where`, so `total` counts the same rows the page shows.
   const ranked = trending ? { ...contractWhere, trendingScore: { not: null } } : contractWhere;
-  const where = storefront ? { ...ranked, organizationId: storefront } : ranked;
+  const inLocale = opts.onlyLocale ? { ...ranked, locale: { in: [opts.onlyLocale] } } : ranked;
+  const where = storefront ? { ...inLocale, organizationId: storefront } : inLocale;
   const getType = typeLoader(type);
 
   // Through the registry (M44 T44.6b), which is what refuses a filter this
@@ -1039,7 +1061,10 @@ export async function listPublishedEntries(
       // apply. Both, always: a sort that stopped applying the moment somebody
       // added a term filter is the defect the entitlement pair next door exists
       // to make impossible, one axis over.
-      contractWhere: where,
+      // Without the storefront, which this branch applies as its own clause:
+      // the contract's clauses know only the `in`/`notIn`/`not` shapes, and a
+      // bare organisation id among them would throw.
+      contractWhere: inLocale,
       ...(opts.sort ? { orderBy } : {}),
       skip,
       take: pageSize,
@@ -1169,4 +1194,69 @@ async function buildTeaser(
      */
     gated: { requires: requiredEntitlement(entry) },
   } as PublicEntry;
+}
+
+/** Who is reading a public entry, and through which storefront (#1106). */
+export interface EntryReader {
+  /** The signed-in caller, or null for a guest. */
+  userId: string | null;
+  /** The storefront's organisation, or null for the whole instance. */
+  storefront: string | null;
+}
+
+/** A reader with no account and no storefront: the narrowest public reader. */
+export const ANONYMOUS_READER: EntryReader = { userId: null, storefront: null };
+
+/**
+ * The published entry a public reader may read, or null (F-054).
+ *
+ * THE answer to "may this caller read this entry", for every public route that
+ * names an entry by type and slug: published, not restricted to a role
+ * (`findEntryBySlug`'s public visibility), in the storefront's organisation, and
+ * not gated by an entitlement the reader lacks (`isVisible`). The detail read
+ * made all four checks; the album, the comments, the reactions, the spec sheet,
+ * the comparison and the trail made the first two only, so a members-only
+ * entry's slug opened all of them, on any storefront.
+ *
+ * Null for every refusal alike: the caller answers its own 404, and "it exists
+ * but is not yours" is not something it may tell.
+ */
+export async function findReadableEntry(
+  contentTypeId: string,
+  slug: string,
+  locale: string,
+  reader: EntryReader,
+) {
+  const entry = await findEntryBySlug(contentTypeId, slug, locale, { publishedOnly: true });
+  if (!entry) return null;
+  if (reader.storefront && entry.organizationId !== reader.storefront) return null;
+  const entitlements = await resolveEntitlements(reader.userId, {
+    organizationId: entry.organizationId,
+  });
+  return isVisible(entry, entitlements) ? entry : null;
+}
+
+/**
+ * What one reader may see of the entries a module keeps edges to (F-055): the
+ * entitlement filter as SQL over the module's own join, and the same answer for
+ * one row. Content's gate, lent to a module that lists entries it does not own
+ * (the saved list, the dashboard) so that it asks content rather than the
+ * membership rules underneath.
+ */
+export interface EntryReaderGate {
+  /** The entitlement predicate over `column`, the entries' `requires_entitlement` as the query names it. */
+  sql(column: Prisma.Sql): Prisma.Sql;
+  /** Whether this reader may see the entry: its entitlement and its schedule. */
+  allows(entry: Parameters<typeof isVisible>[0]): boolean;
+}
+
+export async function entryReaderGate(
+  userId: string | null,
+  organizationId?: string,
+): Promise<EntryReaderGate> {
+  const entitlements = await resolveEntitlements(userId, organizationId ? { organizationId } : {});
+  return {
+    sql: (column) => entitlementSql(entitlements, column),
+    allows: (entry) => isVisible(entry, entitlements),
+  };
 }
