@@ -34,6 +34,9 @@ const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { TRACKING_BASE_URL_KEY, openToken, clickToken } =
   await import("../../src/services/notifications/tracking/index.js");
 
+const { marketingOptOutUrl } =
+  await import("../../src/services/notifications/marketing-opt-out.js");
+
 const BASE = "https://shop.test";
 const RECIPIENT = "reader@example.com";
 
@@ -157,6 +160,32 @@ describe("what a tracked message looks like, and what an excluded one does not",
     expect(html).not.toContain("/notifications/track/");
     expect(html).toContain('href="https://shop.test/orders/1"');
     expect(delivery.trackedLinks).toEqual([]);
+  });
+
+  it("🔒 leaves both ways out raw: the newsletter's unsubscribe and the account's opt-out (F-063)", async () => {
+    await enableTracking();
+    const user = await recipient();
+    // The link a soft opt-in message carries, built by the product's own
+    // function, beside the newsletter's and an ordinary link.
+    const optOut = marketingOptOutUrl(user.id, BASE);
+    const unsubscribe = `${BASE}/newsletter/unsubscribe/raw-token`;
+    await prisma.notificationTemplate.updateMany({
+      where: { eventKey: "order.confirmation", channelKind: "email", audience: "USER" },
+      data: {
+        body:
+          '<p><a href="https://shop.test/orders/1">order</a> ' +
+          `<a href="${optOut}">stop marketing</a> <a href="${unsubscribe}">unsubscribe</a></p>`,
+      },
+    });
+
+    const { delivery, html } = await sendOne();
+
+    expect(html, "the ordinary link is tracked").toContain(`${BASE}/notifications/track/click/`);
+    expect(html, "the opt-out reaches the person as it was minted").toContain(`href="${optOut}"`);
+    expect(html).toContain(`href="${unsubscribe}"`);
+    expect(delivery.trackedLinks, "and neither way out is stored as a destination").toEqual([
+      "https://shop.test/orders/1",
+    ]);
   });
 
   it("🔒 never tracks a recipient with no account", async () => {
