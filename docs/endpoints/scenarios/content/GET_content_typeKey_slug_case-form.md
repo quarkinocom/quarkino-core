@@ -52,11 +52,11 @@ because it is the shape of the simplest working configuration.
 ## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
 
 The case form reads the entry through the same gate the entry's own page uses
-(`readable-entry.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
 and an entry that belongs to another organisation's storefront, answer **404** in the standard
 envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
 and its satellite stayed open. A member whose entitlements open the page reads this surface
-too. Same gate as its siblings, which `test/endpoint/public/members-only-entry-surfaces.test.ts` proves; this surface has no case of its own there yet.
+too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest, signed-in non-member, member, other storefront).
 
 ## Not applicable
 

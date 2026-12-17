@@ -285,6 +285,50 @@ describe.each(["comments", "reviews"] as const)("F-054 %s", (surface) => {
 
 // ---------------------------------------------------------------------------
 
+describe.each([
+  [
+    "ugc-form",
+    {
+      ugc: { enabled: true, moderation: "auto", displayActive: true, allowGuests: true },
+    } as Prisma.InputJsonObject,
+  ],
+  [
+    "case-form",
+    {
+      case: {
+        enabled: true,
+        label: "Apply",
+        statuses: ["NEW", "DONE"],
+        initialStatus: "NEW",
+      },
+    } as Prisma.InputJsonObject,
+  ],
+] as const)("F-054 %s", (surface, config) => {
+  // The form a reader is shown before writing about the entry, or opening a
+  // case on it: as much a page of the entry as its comments.
+  const url = (slug: string) => `/content/program/${slug}/${surface}`;
+
+  it(`🔒 F-054 ${surface}: a guest gets 404 for a members-only entry`, async () => {
+    await twoEntries("program", config);
+    expect((await get(url("secret"))).statusCode).toBe(NOT_FOUND);
+  });
+  it(`🔒 F-054 ${surface}: a signed-in non-member gets 404`, async () => {
+    await twoEntries("program", config);
+    expect((await get(url("secret"), { cookie: outsiderCookie })).statusCode).toBe(NOT_FOUND);
+  });
+  it(`🔒 F-054 ${surface}: a member reads the form`, async () => {
+    await twoEntries("program", config);
+    expect((await get(url("secret"), { cookie: memberCookie })).statusCode).toBe(200);
+  });
+  it(`🔒 F-054 ${surface}: a public entry read on another organisation's storefront gets 404`, async () => {
+    await twoEntries("program", config);
+    expect((await get(url("open"))).statusCode, "control: the open entry answers").toBe(200);
+    expect((await get(url("open"), { storefront: otherStorefront })).statusCode).toBe(NOT_FOUND);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
 describe("F-054 react", () => {
   const config = {
     engagement: { reactions: true, negativeReactions: false, favourites: false, pinning: false },

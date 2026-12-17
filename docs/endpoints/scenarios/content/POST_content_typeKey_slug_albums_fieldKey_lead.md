@@ -77,7 +77,7 @@ which is the failure mode a status-code-only test cannot see.
 ## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
 
 Recording an album lead reads the entry through the same gate the entry's own page uses
-(`readable-entry.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
 and an entry that belongs to another organisation's storefront, answer **404** in the standard
 envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
 and its satellite stayed open. The route now also recognises a signed-in caller, so a member's entitlements open a members-only album as they open its page. A member whose entitlements open the page reads this surface

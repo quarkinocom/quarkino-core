@@ -65,7 +65,7 @@ the answer is 404 — there is no such thing as an empty comparison.
 
 ## 🔒 A members-only entry, or another storefront's, is left out (F-054)
 
-Each slug is read through the same gate the entry's own page uses (`readable-entry.ts`): a published
+Each slug is read through the same gate the entry's own page uses (`findReadableEntry` in `content-read.service.ts`): a published
 entry whose `data.requires_entitlement` the reader does not hold, or that belongs to another
 organisation's storefront, is dropped from the set exactly as a draft is (S6), so the comparison
 never names it. When none is left the answer is 404. It used to build a column for both. A member
