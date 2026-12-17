@@ -12,16 +12,8 @@ notes: "🔴 #955 — the repository has a formula guard and this writer does no
 
 # GET /admin/newsletter/subscribers/export — the CSV
 
-- **Auth:** admin (`newsletter.export` ← `newsletter:manage`) · **Feature:** `newsletter`
+- **Auth:** admin (`newsletter.list` ← `newsletter:manage`) · **Feature:** `newsletter`
 - **Test:** `test/endpoint/admin/newsletter.test.ts`
-
-## The file is a separate capability from the list — F-061
-
-The export asked `newsletter.list`, so anyone who could look at the list could carry every address away in
-a file. It now asks `newsletter.export`. The new capability `newsletter:view` grants view, list and
-search of the subscribers and not the export, so a role holding only it gets 403 here and 200 on
-`GET /admin/newsletter/subscribers`. S1b in `test/endpoint/admin/newsletter.test.ts` ("S1b 403 🔒 — a
-role that may read the list may not carry the file away (F-061)").
 
 ## Already covered elsewhere
 
@@ -108,15 +100,14 @@ would be changed.
 
 ## Scenarios
 
-| #   | Class        | Expect                                                                                                |
-| --- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| S1  | pii          | 200 — a formula planted through the public route is neutralised in the CSV (#955, fixed)              |
-| S1b | forbidden 🔒 | 403 — a role holding `newsletter:view` only: the list answers 200 and the export is refused (F-061)   |
-| S2  | validation   | the separator half of the same rule does hold                                                         |
-| S3  | happy        | 200 — an unsubscribed address is exported with its state                                              |
-| S4  | pii          | 200 — no token hash                                                                                   |
-| S4b | audit        | 200 — the export is audited with its row count and no address (#814)                                  |
-| S4c | pii 🔴       | 200 — the grid's sort, date bounds and id set select the file; the audit records every filter (#1127) |
-| S4d | validation   | 400 — `page`, `pageSize`: an export is the whole filtered set (#1127)                                 |
-| S5  | forbidden    | 403 — an admin without `newsletter:manage`                                                            |
-| S6  | unauth       | 401 — no cookie                                                                                       |
+| #   | Class      | Expect                                                                                                |
+| --- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| S1  | pii        | 200 — a formula planted through the public route is neutralised in the CSV (#955, fixed)              |
+| S2  | validation | the separator half of the same rule does hold                                                         |
+| S3  | happy      | 200 — an unsubscribed address is exported with its state                                              |
+| S4  | pii        | 200 — no token hash                                                                                   |
+| S4b | audit      | 200 — the export is audited with its row count and no address (#814)                                  |
+| S4c | pii 🔴     | 200 — the grid's sort, date bounds and id set select the file; the audit records every filter (#1127) |
+| S4d | validation | 400 — `page`, `pageSize`: an export is the whole filtered set (#1127)                                 |
+| S5  | forbidden  | 403 — an admin without `newsletter:manage`                                                            |
+| S6  | unauth     | 401 — no cookie                                                                                       |

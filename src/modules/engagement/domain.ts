@@ -23,7 +23,6 @@ export const ENGAGEMENT_DOMAIN = {
     "forms:manage",
     "submissions:manage",
     "newsletter:manage",
-    "newsletter:view",
     "cases:manage",
     "cases:author",
     "ugc:manage",

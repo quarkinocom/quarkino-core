@@ -1089,7 +1089,6 @@ are new: `history.value_no_longer_valid`, `history.restore_belongs_to_the_instan
 | `GET /me/data-export` after a failed or lost build                                                                           | `FAILED` with the file still stored; a lost job `PENDING` for ever, refusing a new request | the file is removed; a request unfinished after an hour is `FAILED`, and a new one may be made                                                                                   |
 | `DELETE /admin/users/{id}` refused (the last administrator)                                                                  | the stored data copy was already deleted, its row still `READY`                            | the copy and the row are untouched; files are removed only after an erasure goes through                                                                                         |
 | `POST /me/push-devices`, `POST /auth/logout`, `POST /auth/logout-all`                                                        | a registration outlived the sign-out, and the next account on that browser got `403`       | a registration belongs to its session: a sign-out removes it, a device whose session ended is sent nothing and may be registered by another account                              |
-| `GET /admin/newsletter/subscribers/export`                                                                                   | asked `newsletter.list`                                                                    | asks `newsletter.export`; the new capability `newsletter:view` reads the list without it                                                                                         |
 
 **Changes of shape.** `PATCH /me/profile`
 declares `403`, `PATCH /admin/users/{id}` declares `429`, and `PATCH /admin/ugc/{id}/private`
@@ -1105,8 +1104,7 @@ kept, delivered to and refused to another account as before, until its owner rem
 everywhere; there is no record of which session made it.
 
 **For the maintainer.** A guest who sends a form gets no thank-you mail at all (F-059): the address
-was typed by whoever sent it, and a thank-you was a way to mail anybody. And `newsletter:view` is
-unassigned by default; no system role holds it, so nothing changes for an existing role.
+was typed by whoever sent it, and a thank-you was a way to mail anybody.
 
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 

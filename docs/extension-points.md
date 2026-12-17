@@ -795,7 +795,6 @@ No entries yet.
 | `forms:manage`                  | engagement |
 | `submissions:manage`            | engagement |
 | `newsletter:manage`             | engagement |
-| `newsletter:view`               | engagement |
 | `cases:manage`                  | engagement |
 | `cases:author`                  | engagement |
 | `ugc:manage`                    | engagement |

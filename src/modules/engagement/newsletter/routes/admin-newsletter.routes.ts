@@ -19,9 +19,6 @@ import type { ListSubscribersQuery } from "../services/newsletter-admin.service.
 export default function adminNewsletterRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("newsletter.list", "newsletter.list");
-  // The CSV is the whole consent record in one file, so it is a grant of its
-  // own: a role that may browse the list may not carry it away (F-061).
-  const can_export = fastify.requirePermission("newsletter.export", "newsletter.export");
 
   const tag = "admin-newsletter";
   const sec = [{ cookieAuth: [] }];
@@ -50,7 +47,7 @@ export default function adminNewsletterRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: ListSubscribersQuery }>(
     "/subscribers/export",
     {
-      onRequest: can_export,
+      onRequest: can_list,
       schema: {
         tags: [tag],
         summary: "Export the filtered subscribers as CSV",

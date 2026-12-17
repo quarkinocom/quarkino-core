@@ -282,27 +282,6 @@ describe("wallet_deposits:view (M81 T81.10)", () => {
   });
 });
 
-describe("newsletter:view (F-061)", () => {
-  it("grants the subscriber list and lookup, and not the export", () => {
-    expect(grants("newsletter:view")).toEqual([
-      "newsletter.list",
-      "newsletter.search",
-      "newsletter.view",
-    ]);
-    expect(grants("newsletter:view")).not.toContain("newsletter.export");
-  });
-
-  it("is a strict subset of newsletter:manage, which keeps the export", () => {
-    const manage = grants("newsletter:manage");
-    for (const permission of grants("newsletter:view")) expect(manage).toContain(permission);
-    expect(manage).toContain("newsletter.export");
-  });
-
-  it("is unassigned by default, so it owes no migration", () => {
-    expect([...UNASSIGNED_BY_DEFAULT]).toContain("newsletter:view");
-  });
-});
-
 /**
  * Merging two accounts into one (M81 T81.12).
  *

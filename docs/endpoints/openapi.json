@@ -3510,7 +3510,6 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
-                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -3822,7 +3821,6 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
-                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -4107,7 +4105,6 @@
                               "history:search",
                               "users:read",
                               "wallet_deposits:view",
-                              "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
                               "broadcasts:manage",
@@ -68220,7 +68217,7 @@
           "admin-newsletter"
         ],
         "x-authorization": "permission",
-        "x-permission": "newsletter.export",
+        "x-permission": "newsletter.list",
         "x-rate-limit-tier": "metered"
       }
     },
@@ -96473,7 +96470,6 @@
                         "history:search",
                         "users:read",
                         "wallet_deposits:view",
-                        "newsletter:view",
                         "service_clients:manage",
                         "realtime:view",
                         "broadcasts:manage",
@@ -96538,7 +96534,6 @@
                         "history:search@own",
                         "users:read@own",
                         "wallet_deposits:view@own",
-                        "newsletter:view@own",
                         "service_clients:manage@own",
                         "realtime:view@own",
                         "broadcasts:manage@own",
@@ -96603,7 +96598,6 @@
                         "history:search@all_orgs",
                         "users:read@all_orgs",
                         "wallet_deposits:view@all_orgs",
-                        "newsletter:view@all_orgs",
                         "service_clients:manage@all_orgs",
                         "realtime:view@all_orgs",
                         "broadcasts:manage@all_orgs",
@@ -96626,7 +96620,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 65,
+                    "maxItems": 64,
                     "type": "array"
                   },
                   "description": {
@@ -97456,7 +97450,6 @@
                         "history:search",
                         "users:read",
                         "wallet_deposits:view",
-                        "newsletter:view",
                         "service_clients:manage",
                         "realtime:view",
                         "broadcasts:manage",
@@ -97521,7 +97514,6 @@
                         "history:search@own",
                         "users:read@own",
                         "wallet_deposits:view@own",
-                        "newsletter:view@own",
                         "service_clients:manage@own",
                         "realtime:view@own",
                         "broadcasts:manage@own",
@@ -97586,7 +97578,6 @@
                         "history:search@all_orgs",
                         "users:read@all_orgs",
                         "wallet_deposits:view@all_orgs",
-                        "newsletter:view@all_orgs",
                         "service_clients:manage@all_orgs",
                         "realtime:view@all_orgs",
                         "broadcasts:manage@all_orgs",
@@ -97609,7 +97600,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 65,
+                    "maxItems": 64,
                     "type": "array"
                   }
                 },
