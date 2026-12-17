@@ -37,7 +37,11 @@ export default function mePaymentsRoutes(fastify: FastifyInstance) {
       // A repeated start opens a second attempt. With an `Idempotency-Key`
       // the repeat is answered with the first answer; the answer may carry a
       // gateway's client secret, so it is stored encrypted.
-      config: { idempotency: { required: false, sensitive: true } },
+      config: {
+        idempotency: { required: false, sensitive: true },
+        // Refused once an address trips `commerce.payment_attempt` (F-260).
+        abuseActions: ["commerce.payment_attempt"],
+      },
       schema: {
         tags,
         summary: "Start a payment for a record a module declares payable",
