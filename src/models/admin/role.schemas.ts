@@ -7,7 +7,7 @@
  * fail the conformance sweep rather than be caught in review.
  */
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
-import { composedCapabilities } from "../../services/authz/capability-registry.js";
+import { declaredCapabilities } from "../../services/authz/capability-registry.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -41,11 +41,11 @@ export const roleListContract = defineListContract({
  * refuses a body that names one twice.
  */
 function grantableCapabilities(): { enum: string[]; maxItems: number } {
-  // What THIS instance composes, read when the route is registered (F-233):
-  // the core's list alone refused a project module's capability before the
-  // service, which already asks the composed registry, could accept it. The
-  // composition is installed before any route, so this is the instance's list.
-  const keys = composedCapabilities().map((declaration) => declaration.key);
+  // Every capability a registered unit declares, read when the route is
+  // registered (F-233): the core's list alone refused a project module's
+  // capability before the service could look at it. A declared capability of a
+  // unit that is off here still reaches the service, whose 422 names it.
+  const keys = declaredCapabilities().map((declaration) => declaration.key);
   return {
     enum: [...keys, ...keys.map((c) => `${c}@own`), ...keys.map((c) => `${c}@all_orgs`)],
     maxItems: keys.length,
