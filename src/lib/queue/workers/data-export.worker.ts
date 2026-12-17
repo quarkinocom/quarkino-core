@@ -4,6 +4,7 @@ import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
 import {
   runDataExport,
+  sweepAbandonedExports,
   sweepExpiredExports,
   type DataExportJobData,
 } from "../../../services/privacy/data-export.service.js";
@@ -28,6 +29,11 @@ export async function processDataExport(job: Job<DataExportJobData>): Promise<vo
   if (job.name === "sweep") {
     const { swept } = await sweepExpiredExports(undefined, logger);
     if (swept > 0) logger.info({ swept }, "expired data-export sweep");
+    // And what will never finish, or a failure left in storage (F-071, F-258).
+    const abandoned = await sweepAbandonedExports(undefined, logger);
+    if (abandoned.failed + abandoned.removed > 0) {
+      logger.info(abandoned, "abandoned data-export sweep");
+    }
     return;
   }
   await runDataExport(job.data.requestId, undefined, logger, process.env.PUBLIC_APP_URL ?? "");

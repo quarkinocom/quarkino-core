@@ -148,6 +148,42 @@ function failureReason(error: unknown): string {
   return `The export could not be built (${name}).`;
 }
 
+/** Where an export's file is stored: one key per request, so it can always be found again. */
+function exportObjectKey(requestId: string): string {
+  return `data-exports/${requestId}.json`;
+}
+
+/** A build that finished after the sweep had given up on it (F-258). */
+class AbandonedExportError extends Error {
+  constructor() {
+    super("the export was abandoned before it finished");
+  }
+}
+
+/** Delete an object, reporting rather than throwing: a cleanup must not mask the failure it follows. */
+async function removeQuietly(
+  storage: MediaStorage,
+  key: string,
+  logger: FastifyBaseLogger | undefined,
+  requestId: string,
+): Promise<boolean> {
+  try {
+    await storage.delete(key);
+    return true;
+  } catch (err) {
+    logger?.error({ err, requestId }, "could not remove a failed data export's file");
+    return false;
+  }
+}
+
+/**
+ * How long a request may stay queued or building before the sweep calls it
+ * failed (F-258). A build reads a dozen tables for one account and takes
+ * seconds; an hour is a worker that died, a job that was lost, or a queue that
+ * was emptied.
+ */
+export const DATA_EXPORT_STALE_MS = 60 * 60 * 1000;
+
 /**
  * Build one export and store it.
  *
@@ -176,12 +212,16 @@ export async function runDataExport(
   if (claimed.count === 0) return; // already built, being built, or gone
   const request = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: requestId } });
 
+  // Known before anything is written, so a failure after the write knows what
+  // to remove (F-071).
+  const objectKey = exportObjectKey(request.id);
+  let stored = false;
   try {
     const bundle = await buildExportBundle(request.userId);
     const body = Buffer.from(JSON.stringify(bundle, null, 2), "utf8");
 
     const rawToken = generateOpaqueToken();
-    const objectKey = `data-exports/${request.id}.json`;
+    stored = true; // from here on an object may exist, even if `put` throws midway
     await storage.put({
       body,
       contentType: "application/json",
@@ -193,8 +233,11 @@ export async function runDataExport(
 
     const ttlHours = await getDataExportTtlHours();
     const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
-    await prisma.dataExportRequest.update({
-      where: { id: request.id },
+    // Only while the claim is still ours: the sweep gives up on a build that
+    // ran too long (F-258), and a build that finishes after that must not
+    // bring a FAILED row back to READY. Thrown, so the object is removed below.
+    const finished = await prisma.dataExportRequest.updateMany({
+      where: { id: request.id, status: "BUILDING" },
       data: {
         status: "READY",
         objectKey,
@@ -204,6 +247,7 @@ export async function runDataExport(
         completedAt: new Date(),
       },
     });
+    if (finished.count === 0) throw new AbandonedExportError();
 
     // The address the account uses NOW. A pending email change must not divert
     // it — that is exactly the state a takeover leaves behind, and the notice
@@ -222,11 +266,27 @@ export async function runDataExport(
       { user: contactAddressOf(subject), dedupeKey: `data-export-${request.id}` },
     );
   } catch (error) {
+    // 🔒 The file goes with the failure (F-071). A failure after the object
+    // was stored — the row's update, the notice — used to leave one person's
+    // whole account in the bucket, pointed at by a FAILED row the expiry sweep
+    // never reads. Removed now where it can be; where it cannot, the key stays
+    // on the row and `sweepAbandonedExports` tries again.
+    const removed = stored ? await removeQuietly(storage, objectKey, logger, request.id) : true;
     // A recorded failure, because "pending forever" is indistinguishable from a
     // job that died and leaves somebody watching a spinner for a legal request.
-    await prisma.dataExportRequest.update({
-      where: { id: request.id },
-      data: { status: "FAILED", error: failureReason(error), completedAt: new Date() },
+    // A READY row whose notice failed is failed too: the link exists only in
+    // that notice, so the copy could never be collected, and a retry finds no
+    // PENDING row to build. Not over a row the sweep already gave up on.
+    await prisma.dataExportRequest.updateMany({
+      where: { id: request.id, status: { in: ["BUILDING", "READY"] } },
+      data: {
+        status: "FAILED",
+        error: failureReason(error),
+        completedAt: new Date(),
+        objectKey: removed ? null : objectKey,
+        tokenHash: null,
+        expiresAt: null,
+      },
     });
     // The error object goes to the operator's log, never the bundle.
     logger?.error({ err: error, requestId: request.id }, "data export failed");
@@ -442,4 +502,61 @@ export async function sweepExpiredExports(
     swept += 1;
   }
   return { swept };
+}
+
+/**
+ * End what will never finish, and remove what a failure left behind.
+ *
+ * - 🔒 **A request stuck in `PENDING` or `BUILDING`** past
+ *   `DATA_EXPORT_STALE_MS` is marked FAILED (F-258). The request refuses a new
+ *   one while one is unfinished, so a lost job used to stop the person asking
+ *   for their own data for ever. Its file, if the build got that far, is
+ *   removed by its key.
+ * - 🔒 **A FAILED request that still names a file** — one whose removal failed
+ *   when the build did (F-071) — has the file removed, and the row stops
+ *   naming it.
+ *
+ * Idempotent, so overlapping runs are safe.
+ */
+export async function sweepAbandonedExports(
+  storage?: MediaStorage,
+  logger?: FastifyBaseLogger,
+  now: Date = new Date(),
+): Promise<{ failed: number; removed: number }> {
+  const stale = await prisma.dataExportRequest.findMany({
+    where: {
+      status: { in: ["PENDING", "BUILDING"] },
+      createdAt: { lte: new Date(now.getTime() - DATA_EXPORT_STALE_MS) },
+    },
+    select: { id: true },
+  });
+  const leftovers = await prisma.dataExportRequest.findMany({
+    where: { status: "FAILED", objectKey: { not: null } },
+    select: { id: true, objectKey: true },
+  });
+  if (stale.length === 0 && leftovers.length === 0) return { failed: 0, removed: 0 };
+
+  const store = storage ?? getMediaStorage();
+  let failed = 0;
+  for (const row of stale) {
+    const key = exportObjectKey(row.id);
+    const removed = await removeQuietly(store, key, logger, row.id);
+    const marked = await prisma.dataExportRequest.updateMany({
+      where: { id: row.id, status: { in: ["PENDING", "BUILDING"] } },
+      data: {
+        status: "FAILED",
+        error: "The export did not finish in time.",
+        completedAt: now,
+        objectKey: removed ? null : key,
+      },
+    });
+    failed += marked.count;
+  }
+  let removed = 0;
+  for (const row of leftovers) {
+    if (!(await removeQuietly(store, row.objectKey!, logger, row.id))) continue;
+    await prisma.dataExportRequest.update({ where: { id: row.id }, data: { objectKey: null } });
+    removed += 1;
+  }
+  return { failed, removed };
 }

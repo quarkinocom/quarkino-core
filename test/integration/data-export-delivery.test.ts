@@ -27,8 +27,14 @@ const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { asUser } = await import("../helpers/actors.js");
 const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
-const { runDataExport, collectDataExport, sweepExpiredExports } =
-  await import("../../src/services/privacy/data-export.service.js");
+const {
+  runDataExport,
+  collectDataExport,
+  sweepExpiredExports,
+  sweepAbandonedExports,
+  requestDataExport,
+  DATA_EXPORT_STALE_MS,
+} = await import("../../src/services/privacy/data-export.service.js");
 const { silencingPreference } = await import("../../src/services/account/preferences/registry.js");
 const { protectionFor } = await import("../../src/services/account/preferences/silenceable.js");
 
@@ -286,5 +292,116 @@ describe("the window closes on the file, not just on the link (AC3, AC5)", () =>
     const row = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: request.id } });
     expect(row.status).toBe("READY");
     expect(row.objectKey).not.toBeNull();
+  });
+});
+
+describe("a failed export leaves no file behind (F-071)", () => {
+  it("removes the stored object when the build fails after storing it", async () => {
+    const user = await asUser(app);
+    const storage = fakeStorage();
+    // The object is written, then the call fails: the shape of a storage
+    // timeout that landed, and of every failure after the write.
+    const failing = {
+      ...storage,
+      put: async (input: { body: Buffer; key?: string }) => {
+        await storage.put(input);
+        throw new Error("the write timed out");
+      },
+    };
+    const request = await prisma.dataExportRequest.create({ data: { userId: user.id } });
+
+    await expect(runDataExport(request.id, failing)).rejects.toThrow();
+
+    expect([...storage.objects.keys()], "no copy of the account is left in the bucket").toEqual([]);
+    const row = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: request.id } });
+    expect(row.status).toBe("FAILED");
+    expect(row.objectKey).toBeNull();
+  });
+
+  it("keeps the key when the file could not be removed, and the sweep removes it later", async () => {
+    const user = await asUser(app);
+    const storage = fakeStorage();
+    let down = true;
+    const flaky = {
+      ...storage,
+      put: async (input: { body: Buffer; key?: string }) => {
+        await storage.put(input);
+        throw new Error("the write timed out");
+      },
+      delete: async (key: string) => {
+        if (down) throw new Error("storage is down");
+        await storage.delete(key);
+      },
+    };
+    const request = await prisma.dataExportRequest.create({ data: { userId: user.id } });
+    await expect(runDataExport(request.id, flaky)).rejects.toThrow();
+
+    const failed = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: request.id } });
+    expect(failed.objectKey, "the only pointer to the file is kept").not.toBeNull();
+    expect(storage.objects.size).toBe(1);
+
+    down = false;
+    expect((await sweepAbandonedExports(flaky)).removed).toBe(1);
+    expect(storage.objects.size).toBe(0);
+    const swept = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: request.id } });
+    expect(swept.objectKey).toBeNull();
+  });
+});
+
+describe("an export that will never finish does not block the next one (F-258)", () => {
+  it("fails a request stuck past the limit, so the person may ask again", async () => {
+    const user = await asUser(app);
+    const storage = fakeStorage();
+    const old = new Date(Date.now() - DATA_EXPORT_STALE_MS - 60_000);
+    const stuck = await prisma.dataExportRequest.create({
+      data: { userId: user.id, status: "BUILDING", createdAt: old },
+    });
+    // A half-written file from the build that died.
+    storage.objects.set(`data-exports/${stuck.id}.json`, Buffer.from("{}"));
+    await expect(requestDataExport({ userId: user.id })).rejects.toThrow();
+
+    expect((await sweepAbandonedExports(storage)).failed).toBe(1);
+
+    const row = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: stuck.id } });
+    expect(row.status).toBe("FAILED");
+    expect(storage.objects.size).toBe(0);
+    await expect(requestDataExport({ userId: user.id })).resolves.toMatchObject({
+      status: "PENDING",
+    });
+  });
+
+  it("leaves a request alone while it is still young", async () => {
+    const user = await asUser(app);
+    const young = await prisma.dataExportRequest.create({
+      data: { userId: user.id, status: "PENDING" },
+    });
+    expect((await sweepAbandonedExports(fakeStorage())).failed).toBe(0);
+    const row = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: young.id } });
+    expect(row.status).toBe("PENDING");
+  });
+
+  it("a build that ends after the sweep gave up stays failed, and leaves no file", async () => {
+    const user = await asUser(app);
+    const storage = fakeStorage();
+    const request = await prisma.dataExportRequest.create({ data: { userId: user.id } });
+    const slow = {
+      ...storage,
+      put: async (input: { body: Buffer; key?: string }) => {
+        // The sweep runs while this build is writing.
+        await prisma.dataExportRequest.update({
+          where: { id: request.id },
+          data: { createdAt: new Date(Date.now() - DATA_EXPORT_STALE_MS - 60_000) },
+        });
+        await sweepAbandonedExports(storage);
+        return storage.put(input);
+      },
+    };
+
+    await expect(runDataExport(request.id, slow)).rejects.toThrow();
+
+    const row = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: request.id } });
+    expect(row.status).toBe("FAILED");
+    expect(row.tokenHash).toBeNull();
+    expect(storage.objects.size).toBe(0);
   });
 });
