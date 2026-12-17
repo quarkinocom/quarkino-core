@@ -9,7 +9,7 @@ import {
 import { getVersionKeep } from "../settings/workflow-settings.js";
 import { findEntryInOrganization } from "../../repositories/content/entry.repository.js";
 import type { AdminAccess } from "../authz/admin-access.js";
-import { redactUnreadable } from "../fields/permission.js";
+import { redactEntryData } from "./entry-mappers.js";
 import { withheldFieldsForViewer } from "./entry-field-access.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { entryVersionListContract } from "../../models/content/content-entry.schemas.js";
@@ -123,7 +123,7 @@ function toDetail(
     // same secret as its current one.
     data:
       v.data !== null && typeof v.data === "object" && !Array.isArray(v.data)
-        ? redactUnreadable(v.data, withheld)
+        ? redactEntryData(v.data, withheld)
         : v.data,
     seo: v.seo,
   };

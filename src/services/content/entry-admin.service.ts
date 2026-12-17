@@ -28,7 +28,7 @@ import {
   type ContentWriteAccess,
 } from "./field-validation.js";
 import { validateSeo } from "./seo/seo-validation.js";
-import { resolveFields, toEntryDTO } from "./entry-mappers.js";
+import { redactEntryData, resolveFields, toEntryDTO } from "./entry-mappers.js";
 import {
   unwritableFieldsForActor,
   withheldFields,
@@ -36,7 +36,7 @@ import {
   withheldFieldsForViewer,
 } from "./entry-field-access.js";
 import { fieldAccessForActor } from "../authz/field-access.js";
-import { redactUnreadable, type FieldAccess } from "../fields/permission.js";
+import type { FieldAccess } from "../fields/permission.js";
 import {
   assertNoIncomingReferences,
   assertReferencesPublishable,
@@ -320,9 +320,9 @@ export async function getEntryEffectiveForAdmin(id: string, access: AdminAccess)
   );
   const withheld = await withheldFieldsForViewer([...types], access.viewer);
   return {
-    own: redactUnreadable(breakdown.own, withheld),
-    inherited: redactUnreadable(breakdown.inherited, withheld),
-    effective: redactUnreadable(breakdown.effective, withheld),
+    own: redactEntryData(breakdown.own, withheld),
+    inherited: redactEntryData(breakdown.inherited, withheld),
+    effective: redactEntryData(breakdown.effective, withheld),
   };
 }
 
