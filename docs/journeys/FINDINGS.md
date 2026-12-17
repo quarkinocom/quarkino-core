@@ -9,6 +9,11 @@ would make the claim false: an index, a trigger, a hook, a later check, a decisi
 was run: no test, no server, no database. CONFIRMED therefore means confirmed by reading. S4 and S5 are as the journeys
 tell them and were **not** verified again.
 
+**Checked again, December 2026.** Every finding, S4 and S5 included, was checked once more against the code of `main`:
+608 valid, 24 partly valid, 15 deliberate, 2 unsure, 3 wrong (F-612, F-618, F-652), none already fixed. The work is
+tracked on GitHub: the pinned roadmap issue #22 gives the order and the decisions still open, and issues #3 to #18 hold
+the findings by area. The verdicts below are those of the first reading.
+
 - **CONFIRMED**: the path exists and nothing found on it stops it.
 - **DELIBERATE**: the behaviour is as told, and a decision is recorded; the place is named. Some rest on a premise that
   no longer holds, and the row says so.

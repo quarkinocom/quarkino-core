@@ -42,8 +42,9 @@ Keep this file current: it is the first thing a new contributor or agent reads a
   and rollback are skipped, there is nothing older), make the GHCR package public, and watch the
   second release's upgrade test (`release-policy.json` lets a candidate upgrade to the next until
   the stable `1.0.0` raises `minUpgradeFrom` to `1.0.0`). `edge` (`main`'s head) is not published on GitHub yet.
-- **Issues**: open the files of [`docs/backlog/issues/`](backlog/issues/) as GitHub issues (title =
-  first line), with labels for kind and priority; then delete the folder.
+- **Issues**: done (December 2026). The files of [`docs/backlog/issues/`](backlog/issues/) were checked
+  against the code and folded into three GitHub issues: release work (#19), the admin panel (#20)
+  and the parked rest (#21). Keep the folder: those issues link into it.
 - **Skills**: adapt `issue-tracking`, `merge-request`, `parallel-sessions`, `parallel-milestones`
   and `.claude/commands/` from `scripts/gitlab/*` and GitLab merge requests to `gh` and pull
   requests. Replace or retire `scripts/gitlab/` and the tests that pin it, and the
@@ -53,20 +54,32 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 
 ### 2. Fix what was found
 
-[`docs/journeys/FINDINGS.md`](journeys/FINDINGS.md) has 652 findings; its last section,
-**Order of work**, groups them into 48 steps, each meant as one branch. Start with step 1 (queue
-job ids: three background jobs can never be queued, and later repairs depend on them), then sign-in
-proofs and lockouts, sessions, holds, refunds and payments. Open one GitHub issue per step, with
-its findings as a checklist, before the first branch.
+The pinned issue **#22** is the order of work; follow it, and keep it and the category issues
+current. In December 2026 every one of the 652 findings of
+[`docs/journeys/FINDINGS.md`](journeys/FINDINGS.md) was checked again against the code, S4 and S5
+for the first time: 608 valid, 24 partly valid, 15 deliberate, 2 unsure, 3 wrong, none already
+fixed. They are grouped into 16 category issues (#3 to #18), each a checklist with the finding's
+severity, size, the file to start from and what done looks like. Deliberate and unsure ones wait
+for the maintainer's decision in #22; the wrong ones are listed there and dropped.
 
-The four the admin panel will meet first: an operator cannot cancel an order; a panel export can
-never be collected; file scans and link checks are never queued; a counted unit is sold as one.
+- **Round 1**, before `1.0.0-rc.2`: the S1 to S3 items of every category, in #22's order. Queue job
+  ids first (F-196 to F-198 in #3: three background jobs can never be queued), then sign-in, roles,
+  privacy, data tools, holds before the order desk, payments before wallets, the audit trail last.
+  The rc.2 part of #19 (slimmer image, error reporting, contract migrations, tooling on GitHub)
+  runs alongside.
+- **Round 2**, before `1.0.0`: S4 and S5, the stale scenario documents (#18), the admin panel (#20),
+  and the rest of #19 (performance budgets, real-world verification).
+- One branch and one pull request per category, or per part of a large one; tick the items on the
+  issue as they merge, close the issue when its list is done.
+
+The four the admin panel will meet first: an operator cannot cancel an order (F-199); a panel
+export can never be collected; file scans and link checks are never queued (F-196 to F-198); a
+counted unit is sold as one (F-092).
 
 ### 3. Then
 
-- **1.0.0 final** (the backlog issues still say 2.0.0 final, from the private line): production readiness,
-  real-world verification (real payment gateway, SMS, push, SMTP, bots, load) and panel endpoints
-  (D6 claim reasons and flow, D7 small holes, D14 locale overrides are not built).
+- **1.0.0 final** (the backlog issues still say 2.0.0 final, from the private line): round 2 of #22,
+  with the release work of #19 and the panel endpoints of #20.
 - **Node.js 26** for the minor after 1.0 (backlog issue 1459, which says 2.1: the private line's number).
 - **Later, by product decision**: 64-bit money columns, a workflow engine, core packaging, a second
   Iranian gateway, an MCP server, an external security audit.
