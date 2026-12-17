@@ -107,6 +107,7 @@ export default function authRoutes(fastify: FastifyInstance) {
         },
       },
       config: {
+        abuseActions: ["auth.otp_request"],
         // IP-side of the two-layer throttle described in otp-token.repository.ts —
         // the email-side limit is enforced independently inside the service.
         rateLimit: {
@@ -143,6 +144,7 @@ export default function authRoutes(fastify: FastifyInstance) {
         },
       },
       config: {
+        abuseActions: ["auth.otp_verify", "auth.sign_in"],
         // A generous IP-based ceiling — the real brute-force protection
         // against guessing a code is the per-token `attempts` counter
         // enforced in otp.service.ts, not this.
@@ -173,6 +175,7 @@ export default function authRoutes(fastify: FastifyInstance) {
         },
       },
       config: {
+        abuseActions: ["auth.sign_in"],
         // Same ceiling as the first-factor endpoints — the challenge itself
         // expires in 5 minutes and the per-account soft lockout applies too.
         rateLimit: { max: 10, timeWindow: "10 minutes" },
@@ -199,7 +202,7 @@ export default function authRoutes(fastify: FastifyInstance) {
           429: errorRef,
         },
       },
-      config: { rateLimit: { max: 10, timeWindow: "10 minutes" } },
+      config: { rateLimit: { max: 10, timeWindow: "10 minutes" }, abuseActions: ["auth.sign_in"] },
     },
     postTwoFactorWebauthnOptions,
   );
@@ -225,6 +228,7 @@ export default function authRoutes(fastify: FastifyInstance) {
         },
       },
       config: {
+        abuseActions: ["auth.sign_in"],
         // No brute-forceable secret is involved here (the token is signed
         // by Google and verified cryptographically), so this is a generous
         // abuse ceiling rather than a tight security control like the OTP limits.
@@ -271,6 +275,7 @@ export default function authRoutes(fastify: FastifyInstance) {
     "/password",
     {
       config: {
+        abuseActions: ["auth.sign_in"],
         // The same shape of ceiling the OTP request carries: a credential
         // endpoint is the one worth spraying.
         rateLimit: { max: 10, timeWindow: "10 minutes" },
@@ -321,6 +326,8 @@ export default function authRoutes(fastify: FastifyInstance) {
         response: { 200: refreshResponseSchema, 400: errorRef, 401: errorRef },
       },
       config: {
+        // F-002: the refresh token cannot be verified at the abuse gate.
+        abuseSessionRenewal: true,
         // A moderate ceiling above legitimate refresh cadence (access token
         // TTL is 15m, so a few per 10 minutes even across tabs) — bounds abuse
         // without the tight security limits the OTP endpoints need.

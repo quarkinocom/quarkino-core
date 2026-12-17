@@ -7,7 +7,7 @@ import {
   type ActiveBlock,
 } from "../services/security/ip-block.service.js";
 import { addressHashKey } from "../services/security/address-key.js";
-import { ALL_ACTIONS } from "../services/security/sensitive-actions.js";
+import { ALL_ACTIONS, sensitiveActionPolicy } from "../services/security/sensitive-actions.js";
 
 /**
  * Refusing a blocked address, early and cheaply (M47 T47.3c).
@@ -33,16 +33,35 @@ import { ALL_ACTIONS } from "../services/security/sensitive-actions.js";
  *
  * ## The authenticated exception
  *
- * A session that has already proved itself is never refused by an ADDRESS rule
- * (T47.3b AC5). This is the rule that prevents a self-inflicted outage: an
- * office behind one address where one person mistypes their password must not
- * lose the building. The block still applies to everyone unauthenticated behind
- * that address, which is where the attack is.
+ * A session that has already proved itself is never refused by an ADDRESS-wide
+ * block (T47.3b AC5). This is the rule that prevents a self-inflicted outage:
+ * an office behind one address where one person mistypes their password must
+ * not lose the building. The block still applies to everyone unauthenticated
+ * behind that address, which is where the attack is.
  *
- * It is checked by the presence of a session COOKIE rather than by verifying
- * it, deliberately: verifying is the cryptographic work this hook exists to
- * avoid doing for a blocked request, and a forged cookie buys an attacker
- * nothing but a trip to the auth guard that will refuse it a moment later.
+ * "Proved itself" means an access token whose signature verifies (F-002). It
+ * used to mean a cookie NAMED `access_token`, or any `Bearer` text, on the
+ * argument that a forged one only buys a trip to the auth guard: but sign-in,
+ * reset and forms have no auth guard, so one made-up cookie lifted the block on
+ * exactly the doors it exists for. The signature is checked only for a request
+ * the block set already matches, so an address nobody blocked pays nothing for
+ * it, and an HMAC is not the query this hook exists to avoid.
+ *
+ * Two doors take a credential the signature cannot speak for, and keep the
+ * exception on that credential's presence alone: the session renewal (its
+ * refresh token is opaque, and an office whose access tokens expire must not
+ * be signed out by a colleague's typo) and the routes of a service client (its
+ * key is looked up by its own guard). Neither is a door a block exists for.
+ *
+ * ## Blocks on one action
+ *
+ * A block can cover one sensitive action rather than everything (F-001). The
+ * gate cannot know a route's action before routing, but it runs after it: a
+ * route names the actions it performs in `config.abuseActions`, and a block on
+ * any of them refuses it here, with the same answer as a `*` block. Such a
+ * block refuses a signed-in caller too, on that route only: it says "this
+ * address abuses this one thing", and the one thing is what stops, not the
+ * building.
  */
 
 /**
@@ -109,12 +128,71 @@ export function resetBlockSnapshotForTests(): void {
   inFlight = null;
 }
 
-/** Whether this request already carries a session, without verifying one. */
-function looksAuthenticated(request: FastifyRequest): boolean {
-  const cookie = request.headers.cookie;
-  if (cookie && /(^|;\s*)(access_token|refresh_token)=/.test(cookie)) return true;
+declare module "fastify" {
+  interface FastifyContextConfig {
+    /**
+     * The sensitive actions this route performs (`sensitive-actions.ts`): a block
+     * on any of them refuses it at the gate (F-001). Checked at boot.
+     */
+    abuseActions?: readonly string[];
+    /**
+     * This route renews a session from a refresh token, which the gate cannot
+     * verify: its presence keeps the authenticated exception (F-002).
+     */
+    abuseSessionRenewal?: boolean;
+  }
+}
+
+/** The token a request presents, the way `@fastify/jwt` would find it. */
+function presentedAccessToken(request: FastifyRequest): string | undefined {
   const auth = request.headers.authorization;
-  return typeof auth === "string" && auth.toLowerCase().startsWith("bearer ");
+  if (typeof auth === "string") {
+    const match = /^Bearer +(\S+)$/i.exec(auth.trim());
+    if (match) return match[1];
+  }
+  const cookie = request.headers.cookie;
+  if (!cookie) return undefined;
+  const match = /(?:^|;\s*)access_token=([^;]+)/.exec(cookie);
+  return match?.[1];
+}
+
+/** Whether this request carries an access token whose signature verifies. */
+function provesSession(request: FastifyRequest): boolean {
+  const token = presentedAccessToken(request);
+  if (!token) return false;
+  try {
+    request.server.jwt.verify(token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the route takes a credential the gate cannot verify, and one is presented. */
+function presentsUncheckableCredential(request: FastifyRequest): boolean {
+  const config = request.routeOptions.config;
+  if (config?.abuseSessionRenewal) {
+    const cookie = request.headers.cookie ?? "";
+    if (/(^|;\s*)refresh_token=/.test(cookie)) return true;
+    if (request.headers["x-session-transport"] === "token") return true;
+  }
+  const schema = request.routeOptions.schema as Record<string, unknown> | undefined;
+  if (schema?.["x-client-scope"] !== undefined) {
+    return typeof request.headers.authorization === "string";
+  }
+  return false;
+}
+
+/** Refuse at boot a route that names an action nobody declared. */
+export function assertAbuseActionsDeclared(
+  url: string,
+  config: { abuseActions?: readonly string[] } | undefined,
+): void {
+  for (const action of config?.abuseActions ?? []) {
+    if (!sensitiveActionPolicy(action)) {
+      throw new Error(`Route ${url} names an undeclared sensitive action "${action}".`);
+    }
+  }
 }
 
 /**
@@ -134,22 +212,26 @@ export function buildAbuseGate() {
     const blocks = await blockSnapshot();
     if (blocks.length === 0) return;
 
-    // A session that has already proved itself is never refused by an address
-    // rule — see the note above.
-    if (looksAuthenticated(request)) return;
-
     const address = request.ip;
     if (!address) return;
 
-    // The gate cannot know which sensitive action a route belongs to before
-    // routing, so it enforces the `*` blocks — the ones that say "this address
-    // is hostile" rather than "this address is abusing one endpoint".
-    // Per-action blocks are enforced where the action happens, which is the
-    // only place that knows what it is.
     // The address key is loaded with the snapshot, so this costs no query. If
     // it could not be read, ranges still match (#1277).
     const key = await addressHashKey().catch(() => null);
-    if (!isBlocked(blocks, address, ALL_ACTIONS, key)) return;
+
+    // A block on an action this route performs refuses it whoever asks: see
+    // "Blocks on one action" above (F-001).
+    const actions = request.routeOptions.config?.abuseActions ?? [];
+    const actionBlocked = actions.some((action) => isBlocked(blocks, address, action, key));
+
+    if (!actionBlocked) {
+      // Otherwise only the `*` blocks are enforced here, the ones that say
+      // "this address is hostile"; and a session that has proved itself is never
+      // refused by one, see the note above. The signature is checked only now,
+      // for an address the block set matches.
+      if (!isBlocked(blocks, address, ALL_ACTIONS, key)) return;
+      if (presentsUncheckableCredential(request) || provesSession(request)) return;
+    }
 
     // Deliberately says nothing about why or for how long (AC4) — the appeal
     // path is documented for everyone in `docs/production-checklist.md` rather

@@ -520,6 +520,7 @@ export default function contentRoutes(fastify: FastifyInstance) {
     {
       onRequest: fastify.authenticate,
       config: {
+        abuseActions: ["engagement.reaction"],
         rateLimit: {
           max: () => getReactionRatePerMinute(),
           timeWindow: "1 minute",
