@@ -845,7 +845,14 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
   };
 
   // The other half: what they did rather than who they are (T547.2b).
-  Object.assign(sections, await buildRecordSections({ id: user.id, email: user.email }));
+  Object.assign(
+    sections,
+    await buildRecordSections({
+      id: user.id,
+      email: user.email,
+      emailVerifiedAt: user.emailVerifiedAt,
+    }),
+  );
 
   return {
     schemaVersion: EXPORT_SCHEMA_VERSION,

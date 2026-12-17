@@ -81,8 +81,10 @@ export interface OrderAccessClaim {
  * in drops the guest cart cookie (`resolveCartForRequest` merges and clears it).
  *
  * That second path is NOT "email is a credential". The address is not supplied by
- * the caller and is never compared to anything they typed: it is read off a
- * session the sign-in already proved. An anonymous caller cannot reach this
+ * the caller and is never compared to anything they typed: it is read off the
+ * account, and only once the account has PROVED it (`emailVerifiedAt`, F-089).
+ * A session alone does not prove the address: an operator may set one nobody
+ * confirmed, and the phone-code door signs such an account in. An anonymous caller cannot reach this
  * branch at all, which is what separates it from §6.2's question about
  * `/orders/lookup`.
  */
@@ -103,7 +105,10 @@ export async function mayActOnOrder(
   // token matched never reaches it either, so the common paths pay nothing.
   if (!claim.requesterUserId) return false;
   const requester = await findUserById(claim.requesterUserId);
-  return requester?.email === order.email;
+  // 🔒 A PROVED address only (F-089): an account an operator made, or whose
+  // address they changed, with an unconfirmed address would otherwise pay for,
+  // and so act on, any guest order placed with it.
+  return Boolean(requester?.emailVerifiedAt) && requester?.email === order.email;
 
   // A guest order placed before #862 has no `guestTokenHash` and cannot grow
   // one, so it falls through both paths and is unreachable by a guest — an
