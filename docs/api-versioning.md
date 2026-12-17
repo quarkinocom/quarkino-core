@@ -876,6 +876,19 @@ invisible — a "too soon" refusal would answer differently for an address with 
 
 **No client exists** — see the preamble to this section.
 
+### Every proof of a secret counts toward one lock, and a risk challenge is not a sign-in (#4: F-003, F-005, F-007, F-012, F-017, F-018, F-020)
+
+| Surface                                                                                                                        | Before                             | After                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/security/2fa/disable`, `/2fa/recovery-codes/regenerate`, `/me/security/step-up`, the admin's current-password checks | unlimited guesses                  | wrong answers count toward the sign-in lock; while it holds, even a right answer is refused with the same error a wrong one gets |
+| `POST /auth/password` for an account with a second factor and a risky sign-in                                                  | the second step was offered        | the risk challenge comes first, as for an account without one                                                                    |
+| `POST /auth/otp/verify`                                                                                                        | a wrong code was not in the ledger | right and wrong codes are recorded (`otp`), and the code's own attempt limit holds under concurrency                             |
+
+Not a change of shape, and no new status: the refusals are the ones each route already answered.
+What changes is when they come. A client that retried a wrong second-factor code in a loop now
+reaches the lock, which is the point. The admin's sign-in activity now shows a risk challenge as a
+challenge (`risk_challenged`), not as a successful sign-in.
+
 ### A password change ends the account's other sessions (#805)
 
 | Surface                                 | Status | Rule                    |

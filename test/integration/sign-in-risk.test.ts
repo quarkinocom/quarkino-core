@@ -384,11 +384,96 @@ describe("the decision is recorded on the attempt (AC 14)", () => {
     await failureRun(user.id, user.email!);
     await signIn(user.email!, { ipAddress: HOME_IP });
 
+    // On the challenged attempt, which is not a success (F-003).
     const row = await prisma.loginAttempt.findFirstOrThrow({
-      where: { userId: user.id, success: true },
+      where: { userId: user.id, failureReason: "risk_challenged" },
       orderBy: { createdAt: "desc" },
     });
+    expect(row.success).toBe(false);
     expect(row.signals).toContain("failure_run");
+  });
+});
+
+/* --- F-003, F-017: what a challenge is, and who meets one ------------------ */
+
+describe("🔴 a challenge is not a success (F-003)", () => {
+  it("posting the same password again is challenged again, not let in", async () => {
+    await setLevel("customer", "CHALLENGE");
+    const user = await customer();
+    await failureRun(user.id, user.email!);
+    const before = new Date();
+
+    expect((await signIn(user.email!, { ipAddress: HOME_IP })).kind).toBe("twoFactor");
+    // Recorded as a success, the first challenge ended the run it was raised on,
+    // and this second post found a clean history.
+    expect((await signIn(user.email!, { ipAddress: HOME_IP })).kind).toBe("twoFactor");
+    expect(
+      await prisma.loginAttempt.count({
+        where: { userId: user.id, success: true, createdAt: { gte: before } },
+      }),
+    ).toBe(0);
+  });
+
+  it("does not lock the person out, however often they are challenged", async () => {
+    await setLevel("customer", "CHALLENGE");
+    const user = await customer();
+    await failureRun(user.id, user.email!);
+    for (let i = 0; i < 7; i += 1) {
+      expect((await signIn(user.email!, { ipAddress: HOME_IP })).kind).toBe("twoFactor");
+    }
+  });
+});
+
+describe("🔴 an account with a second step meets expiry and suspicion too (F-017)", () => {
+  async function withTotp(userId: string) {
+    const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
+    const { generateTotpSecret } = await import("../../src/lib/security/totp.js");
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        twoFactorEnabledAt: new Date(),
+        twoFactorSecret: encryptSecret(generateTotpSecret()),
+      },
+    });
+  }
+
+  it("an expired password is refused before the second step", async () => {
+    const { PASSWORD_EXPIRY_DAYS_KEY } = await import("../../src/services/auth/password-policy.js");
+    await prisma.setting.upsert({
+      where: { key: PASSWORD_EXPIRY_DAYS_KEY },
+      create: {
+        key: PASSWORD_EXPIRY_DAYS_KEY,
+        group: "security",
+        label: "expiry",
+        type: "NUMBER",
+        value: "30",
+      },
+      update: { value: "30" },
+    });
+    const user = await customer();
+    await withTotp(user.id);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordChangedAt: new Date(Date.now() - 90 * 24 * 3_600_000) },
+    });
+
+    await expect(signIn(user.email!, { ipAddress: HOME_IP })).rejects.toMatchObject({
+      messageKey: "auth.password_has_expired",
+    });
+  });
+
+  it("a suspicious sign-in is told to the holder, and the second step is the challenge", async () => {
+    await setLevel("customer", "CHALLENGE");
+    const user = await customer();
+    await withTotp(user.id);
+    await failureRun(user.id, user.email!);
+
+    const result = await signIn(user.email!, { ipAddress: HOME_IP });
+    expect(result.kind).toBe("twoFactor");
+    const told = notifyMock.notify.mock.calls.filter(([key]) => key === "auth.suspicious_sign_in");
+    expect(told).toHaveLength(1);
+    // The holder's own second factor answers it: no emailed code is sent.
+    expect(notifyMock.notify.mock.calls.some(([key]) => key === "auth.otp_code")).toBe(false);
   });
 });
 

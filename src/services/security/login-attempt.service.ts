@@ -6,6 +6,7 @@ import {
   countSuccessfulAttemptsForDevice,
   createLoginAttempt,
   listLoginAttempts,
+  NOT_A_WRONG_ANSWER,
   type CreateLoginAttemptData,
 } from "../../repositories/security/login-attempt.repository.js";
 import { notify } from "../notifications/notify.js";
@@ -21,13 +22,35 @@ import { listDateContext } from "../settings/report-settings.js";
  * mirroring `recordAudit`); reading is admin-only (the caller gates `audit:read`).
  */
 
-export type FailureReason =
-  "bad_password" | "unknown_account" | "inactive" | "twofa_failed" | "locked" | "rate_limited";
+/**
+ * Every reason a sign-in attempt is recorded as not a success. Each has a label
+ * in the security activity feed (F-268): a reason without one showed the
+ * general "failed sign-in" sentence, so a half-finished Google sign-in read as
+ * an attack.
+ */
+export const LOGIN_FAILURE_REASONS = [
+  "bad_password",
+  "unknown_account",
+  "inactive",
+  "twofa_failed",
+  "locked",
+  "rate_limited",
+  "expired",
+  "twofa_required",
+  "risk_challenged",
+  "risk_challenge_failed",
+  "challenge_reused",
+  "otp_failed",
+] as const;
+
+export type FailureReason = (typeof LOGIN_FAILURE_REASONS)[number];
 
 /** Persist one attempt; never throws (logs + swallows) so login flow is untouched. */
 export async function recordAttempt(
   data: CreateLoginAttemptData,
   logger?: FastifyBaseLogger,
+  /** The sensitive action a failure counts against; a password is `auth.sign_in`. */
+  abuseAction = "auth.sign_in",
 ): Promise<void> {
   try {
     // M64 T64.4 — evaluated BEFORE the row is written, for two reasons. The
@@ -39,15 +62,20 @@ export async function recordAttempt(
     // The LEVEL gate arrives in T64.5: at `OFF` nothing here is evaluated at
     // all, which is why this reads a resolved decision rather than calling the
     // evaluator directly.
+    //
+    // A caller that has already judged the attempt hands its signals over: the
+    // challenged attempt is not a success (F-003), and the signals that caused
+    // the challenge belong on it (AC 14).
     const signals =
-      data.success && data.userId
+      data.signals ??
+      (data.success && data.userId
         ? await evaluateSignals({
             userId: data.userId,
             success: data.success,
             ipAddress: data.ipAddress,
             userAgent: data.userAgent,
           })
-        : [];
+        : []);
     await createLoginAttempt({ ...data, signals });
     // New-device detection (T20.13): on a first-ever successful sign-in from a
     // given device (user-agent), alert the account owner. Best-effort — a
@@ -70,8 +98,8 @@ export async function recordAttempt(
     //
     // Inside the same try/catch deliberately: abuse counting must never be the
     // reason a sign-in returns a 500.
-    if (!data.success && data.ipAddress) {
-      await recordAbuseFailure({ address: data.ipAddress, action: "auth.sign_in" });
+    if (!data.success && data.ipAddress && !NOT_A_WRONG_ANSWER.includes(data.failureReason ?? "")) {
+      await recordAbuseFailure({ address: data.ipAddress, action: abuseAction });
     }
   } catch (err) {
     logger?.warn({ err, email: data.email }, "login-attempt log write failed");
