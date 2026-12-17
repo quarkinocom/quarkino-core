@@ -85,9 +85,10 @@ describe("a push registration belongs to its session (F-064)", () => {
     const next = rotated.cookies.find((c) => c.name === "refresh_token")!.value;
     const nextAccess = rotated.cookies.find((c) => c.name === "access_token")!.value;
 
-    // Signing out ends what the browser is sent.
+    // Signing out ends what the browser is sent, and the registration goes.
     expect((await signOut(nextAccess, next)).statusCode).toBeLessThan(300);
     expect(await reached(first.user.id), "nothing is sent after the sign-out").toEqual([]);
+    expect(await prisma.pushSubscription.count(), "the sign-out removed the row").toBe(0);
 
     // The next person at the same computer registers it for themselves.
     const second = await signedIn("second@example.com");
@@ -132,5 +133,27 @@ describe("a push registration belongs to its session (F-064)", () => {
 
     expect((await register(second.access)).statusCode).toBe(403);
     expect(await reached(first.user.id)).toEqual([ENDPOINT]);
+  });
+
+  it("signing out everywhere removes every registration, one from before sessions were recorded too", async () => {
+    const owner = await signedIn("everywhere@example.com");
+    // A registration made before the upgrade: it names no session.
+    await prisma.pushSubscription.create({
+      data: { userId: owner.user.id, endpoint: ENDPOINT, p256dh: "x", auth: "y" },
+    });
+    await register(owner.access, "https://push.example.test/subscription/other");
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/logout-all",
+      headers: { cookie: `access_token=${owner.access}; refresh_token=${owner.refresh}` },
+      remoteAddress: from(),
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBeLessThan(300);
+
+    expect(await prisma.pushSubscription.count({ where: { userId: owner.user.id } })).toBe(0);
+    // The legacy browser is free for the next account, which it was not before.
+    const next = await signedIn("after-everywhere@example.com");
+    expect((await register(next.access)).statusCode).toBe(201);
   });
 });
