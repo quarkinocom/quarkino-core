@@ -270,6 +270,12 @@ export const CAPABILITIES = [
   // names the two verbs there are.
   "wallet_deposits:view",
 
+  // F-061: the newsletter's subscribers, read, and NOT carried away. The CSV is
+  // the whole consent record in one file, and `newsletter:manage` was the only
+  // grant that reached the list, with export inside it; this is the whole grant
+  // of a role that may look a subscriber up and may not take the file.
+  "newsletter:view",
+
   // M81 T81.13: the callers that are not people (`/admin/service-clients`).
   // Whoever holds it decides which outside services reach this API, with which
   // scopes, and issues the keys they are believed by. A capability of its own
@@ -503,6 +509,8 @@ export const UNASSIGNED_BY_DEFAULT = [
   "users:read",
   // M81 T81.10: a subset of what `users:manage` reaches, as the tier is.
   "wallet_deposits:view",
+  // F-061: a subset of `newsletter:manage`, as the tier is.
+  "newsletter:view",
   // M81 T81.12: held by nobody until an operator grants it. An irreversible
   // act on two people's-worth of data is not handed out by an upgrade.
   "users:merge",
