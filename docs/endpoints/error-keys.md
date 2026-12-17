@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1382 keys.
+1383 keys.
 
 ## kernel (629)
 
@@ -1281,7 +1281,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                    |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                    |
 
-## engagement (60)
+## engagement (61)
 
 | Key                                             | Status   | Code                      |
 | ----------------------------------------------- | -------- | ------------------------- |
@@ -1321,6 +1321,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.a_reply_body_is_required`                  | 400      | `BAD_REQUEST`             |
 | `ugc.attachment_type_not_allowed`               | 422      | `MEDIA_UNSUPPORTED`       |
 | `ugc.attachments_aren_t_accepted_here`          | 400      | `BAD_REQUEST`             |
+| `ugc.author_kept_private`                       | 409      | `CONFLICT`                |
 | `ugc.avatar_must_be_your_own_or_a_public_image` | 422      | `VALIDATION_FAILED`       |
 | `ugc.handle_must_be_3_30_lowercase`             | 400      | `BAD_REQUEST`             |
 | `ugc.invalid_attachment`                        | 400      | `BAD_REQUEST`             |
