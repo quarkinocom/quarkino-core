@@ -31,8 +31,11 @@ import { bustSaleRulesCache } from "../../lib/cache/sale-rules-cache.js";
 import { bustPageDependency } from "./content-page.service.js";
 import {
   normalizeContentTypeConfig,
+  normalizeSaleConfig,
   type ContentTypeConfig,
+  type SaleTypeConfig,
 } from "../../models/content/content-relations.config.js";
+import { isDeepStrictEqual } from "node:util";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { throwMergedValidation } from "../../utils/validation-merge.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -295,6 +298,18 @@ async function assertRelationConfigRefs(
   throwMergedValidation(failures);
 }
 
+/** The sale rules a type holds now, normalised as a write would be, or none. */
+function storedSaleRules(config: unknown): SaleTypeConfig | undefined {
+  const sale = (config as { sale?: unknown } | null)?.sale;
+  if (sale === undefined || sale === null) return undefined;
+  try {
+    return normalizeSaleConfig(sale);
+  } catch {
+    // A row stored before the shape check: kept as read, never compared equal.
+    return sale as SaleTypeConfig;
+  }
+}
+
 /** `key` and `kind` are immutable after create, so they aren't accepted here. */
 export async function editContentTypeDef(
   id: string,
@@ -308,15 +323,32 @@ export async function editContentTypeDef(
   }
 
   // Validate + normalize the relation config (shape then references) before write.
+  // The sale rules inside it are written by `PUT /admin/content-types/{key}/sale-rules`
+  // alone (F-042), which checks each rule against the panel registry, the
+  // caller's capabilities and its ranges, and audits it. Here they may only be
+  // sent back as they are, and a config without them keeps them.
+  const storedSale = storedSaleRules(existing.config);
   let configWrite: Prisma.InputJsonValue | null | undefined;
   if (body.config !== undefined) {
-    if (body.config === null) {
-      configWrite = null;
-    } else {
-      const normalized = normalizeContentTypeConfig(body.config);
-      await assertRelationConfigRefs(existing, normalized);
-      configWrite = normalized as unknown as Prisma.InputJsonValue;
+    const normalized: ContentTypeConfig =
+      body.config === null ? {} : normalizeContentTypeConfig(body.config);
+    if (body.config !== null) await assertRelationConfigRefs(existing, normalized);
+    if (
+      normalized.sale !== undefined &&
+      !isDeepStrictEqual(normalized.sale, storedSale ?? normalizeSaleConfig({}))
+    ) {
+      throw new ValidationError(
+        { "config.sale": "content.sale_rules_have_their_own_endpoint" },
+        { messageKey: "content.sale_rules_have_their_own_endpoint" },
+      );
     }
+    const kept: ContentTypeConfig = { ...normalized };
+    if (storedSale !== undefined) kept.sale = storedSale;
+    else delete kept.sale;
+    configWrite =
+      body.config === null && kept.sale === undefined
+        ? null
+        : (kept as unknown as Prisma.InputJsonValue);
   }
 
   const updated = await updateContentType(id, {

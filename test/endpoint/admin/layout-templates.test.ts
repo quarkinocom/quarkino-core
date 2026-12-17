@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
-import { asAdmin, asAdminWithout, type Actor } from "../../helpers/actors.js";
+import {
+  asAdmin,
+  asAdminWithCapability,
+  asAdminWithout,
+  asOperatorIn,
+  type Actor,
+} from "../../helpers/actors.js";
 import {
   expectError,
   expectFieldValidationError,
@@ -655,15 +661,40 @@ describe("POST /admin/layout-templates/capture — a shape, and only ever a shap
     const stranger = await editorOfAnotherTenant();
     const beta = await prisma.organization.create({ data: { key: `beta${uid()}`, name: "Beta" } });
     const page = await pageWithContent("BETA-CONFIDENTIAL-PRICING", beta.id);
-    expectError(
-      await call("POST", "/admin/layout-templates/capture", {
-        payload: { entryId: page.entry.id, key: `k${uid()}`, name: "Stolen" },
-        cookie: undefined,
-        headers: stranger.headers,
-      }),
-      404,
-      "NOT_FOUND",
-    );
+    // A template is the instance's, so a tenant's operator is refused before the
+    // page is read at all (F-041): the answer says nothing about the page. This
+    // used to be a 404 from the page's own organisation reach, which a tenant
+    // can no longer get to.
+    const refused = await call("POST", "/admin/layout-templates/capture", {
+      payload: { entryId: page.entry.id, key: `k${uid()}`, name: "Stolen" },
+      cookie: undefined,
+      headers: stranger.headers,
+    });
+    expect(expectError(refused, 403, "FORBIDDEN").key).toBe("layout.templates_are_the_instances");
+    expect(refused.body).not.toContain("BETA-CONFIDENTIAL-PRICING");
+    expect(await prisma.layoutTemplate.count()).toBe(0);
+  });
+
+  it("404s capturing a page restricted to a role the instance's operator lacks", async () => {
+    // The instance guard passes here, so the page's own reach is what answers:
+    // a template must not copy what its author could not open.
+    const page = await pageWithContent("RESTRICTED-PAGE-TEXT");
+    const pinned = await prisma.role.create({
+      data: { key: `vis_${uid()}`, name: "Editors", level: 40 },
+    });
+    await prisma.entry.update({
+      where: { id: page.entry.id },
+      data: { visibleToRoleIds: [pinned.id] },
+    });
+    const operator = await asAdminWithCapability(app, ["content:manage"]);
+
+    const refused = await call("POST", "/admin/layout-templates/capture", {
+      payload: { entryId: page.entry.id, key: `k${uid()}`, name: "Copied" },
+      cookie: operator.cookie,
+    });
+
+    expectError(refused, 404, "NOT_FOUND");
+    expect(refused.body).not.toContain("RESTRICTED-PAGE-TEXT");
     expect(await prisma.layoutTemplate.count()).toBe(0);
   });
 
@@ -732,5 +763,98 @@ describe("POST /admin/layout-templates/capture — a shape, and only ever a shap
     expectError(await call("POST", at, { ...p, cookie: undefined }), 401);
     expectError(await call("POST", at, { ...p, cookie: "access_token=garbage" }), 401);
     expectError(await call("POST", at, { ...p, cookie: outsider.cookie }), 403, "FORBIDDEN");
+  });
+});
+
+describe("POST /admin/layout-templates/ — a layout template is the instance's to create, change and delete (F-041)", () => {
+  // A template has no organisation: one row serves every organisation of the
+  // instance, and a capture creates one. Acting in the root organisation, or
+  // holding the permission with `:all_orgs`.
+  async function tenant(scope: "" | "@all_orgs" = "") {
+    const organization = await prisma.organization.create({
+      data: { key: `org${uid()}`, name: "Tenant" },
+    });
+    return asOperatorIn(app, organization, [`content:manage${scope}` as "content:manage"]);
+  }
+
+  async function seeded() {
+    const template = templateOf(await createTemplate({ key: `k${uid()}`, name: "Mine" }));
+    const page = await pageWithContent("SOURCE COPY");
+    return { template, page };
+  }
+
+  type Seed = Awaited<ReturnType<typeof seeded>>;
+  const ROUTES: ReadonlyArray<
+    readonly [string, (headers: Record<string, string>, s: Seed) => Promise<LightMyRequestResponse>]
+  > = [
+    [
+      "POST /admin/layout-templates",
+      (headers) =>
+        app.inject({
+          method: "POST",
+          url: "/admin/layout-templates",
+          headers,
+          payload: { key: `k${uid()}`, name: "Theirs" },
+        }),
+    ],
+    [
+      "PATCH /admin/layout-templates/{id}",
+      (headers, s) =>
+        app.inject({
+          method: "PATCH",
+          url: `/admin/layout-templates/${s.template.id}`,
+          headers,
+          payload: { name: "Renamed" },
+        }),
+    ],
+    [
+      "DELETE /admin/layout-templates/{id}",
+      (headers, s) =>
+        app.inject({
+          method: "DELETE",
+          url: `/admin/layout-templates/${s.template.id}`,
+          headers,
+        }),
+    ],
+    [
+      "POST /admin/layout-templates/capture",
+      (headers, s) =>
+        app.inject({
+          method: "POST",
+          url: "/admin/layout-templates/capture",
+          headers,
+          payload: { entryId: s.page.entry.id, key: `k${uid()}`, name: "Captured" },
+        }),
+    ],
+  ];
+  const rows = () => prisma.layoutTemplate.findMany({ orderBy: { key: "asc" } });
+
+  it.each(ROUTES)(
+    "refuses a tenant's operator on %s with 403, and changes nothing",
+    async (_route, call) => {
+      const s = await seeded();
+      const before = await rows();
+      const operator = await tenant();
+      const res = await call(operator.headers, s);
+      expect(expectError(res, 403, "FORBIDDEN").key).toBe("layout.templates_are_the_instances");
+      expect(await rows()).toEqual(before);
+    },
+  );
+
+  it.each(ROUTES)(
+    "lets the instance's operator on %s: acting in the root",
+    async (_route, call) => {
+      const s = await seeded();
+      const res = await call({ cookie: editor.cookie }, s);
+      expect(res.statusCode, res.body.slice(0, 240)).toBeLessThan(300);
+    },
+  );
+
+  it("lets a tenant's operator holding the permission `:all_orgs` rename one", async () => {
+    const s = await seeded();
+    const supervisor = await tenant("@all_orgs");
+    const res = await ROUTES[1]![1](supervisor.headers, s);
+    expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
+    await expectPersisted("layoutTemplate", { id: s.template.id }, { name: "Renamed" });
   });
 });

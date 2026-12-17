@@ -38,3 +38,10 @@ Writing the row from outside makes the read the only thing under test.
 | S3  | unauth   | 401 — no cookie                                                   |
 | S4  | happy    | 200 — an entry answers its translation group and no field (#1328) |
 | S5  | notfound | 404 — an entry that does not exist                                |
+
+## A row behind its own capability (F-045)
+
+The type's capability is not always the row's. A setting in a developer-only group (`instance`,
+`locales`) is behind that group's capability, which `settings:manage` alone does not give, so its
+label and option labels are **404** `translation.entity_not_found` here to an operator without it,
+as `GET /admin/settings/{key}` is. A translatable says so with the surface's optional `allows`.

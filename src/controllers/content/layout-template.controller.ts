@@ -46,7 +46,11 @@ export async function postTemplate(
   }>,
   reply: FastifyReply,
 ) {
-  const template = await createLayoutTemplate(request.body);
+  const template = await createLayoutTemplate(
+    request.body,
+    {},
+    adminAccess(request.adminUser!, "layout_templates.create"),
+  );
   return reply.code(201).send({ template: toLayoutTemplateDTO(template) });
 }
 
@@ -57,7 +61,11 @@ export async function patchTemplate(
   }>,
   reply: FastifyReply,
 ) {
-  const template = await updateLayoutTemplate(request.params.id, request.body);
+  const template = await updateLayoutTemplate(
+    request.params.id,
+    request.body,
+    adminAccess(request.adminUser!, "layout_templates.edit"),
+  );
   return reply.code(200).send({ template: toLayoutTemplateDTO(template) });
 }
 
@@ -65,7 +73,10 @@ export async function deleteTemplate(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  await deleteLayoutTemplate(request.params.id);
+  await deleteLayoutTemplate(
+    request.params.id,
+    adminAccess(request.adminUser!, "layout_templates.destroy"),
+  );
   return reply.code(204).send();
 }
 
@@ -91,7 +102,12 @@ export async function postTemplateCapture(
   // is declared as such in `gate-matches-reach.test.ts` — the exemption exists
   // because two RESOURCES are in play, not because the permission was a guess.
   const access = adminAccess(request.adminUser!, "content.*.view");
-  const template = await captureTemplateFromEntry(request.body, access);
+  const template = await captureTemplateFromEntry(
+    request.body,
+    access,
+    // The template is what is created, so the reach is the route's own permission.
+    adminAccess(request.adminUser!, "layout_templates.create"),
+  );
   return reply.code(201).send({ template: toLayoutTemplateDTO(template) });
 }
 

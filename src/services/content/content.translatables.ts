@@ -18,6 +18,7 @@ export const contentTypeTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "content:manage",
+    instancePermission: "content_types.edit",
     loadOne: (id) => prisma.contentType.findUnique(byId(id)),
     loadAll: () => prisma.contentType.findMany(),
     idOf: (r) => String(r.id),
@@ -39,6 +40,7 @@ export const contentFieldTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "content:manage",
+    instancePermission: "content_types.edit",
     loadOne: (id) => prisma.contentFieldDefinition.findUnique(byId(id)),
     loadAll: () => prisma.contentFieldDefinition.findMany(),
     idOf: (r) => String(r.id),
@@ -61,6 +63,7 @@ export const taxonomyTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "taxonomy:manage",
+    instancePermission: "taxonomy.edit",
     loadOne: (id) => prisma.taxonomy.findUnique(byId(id)),
     loadAll: () => prisma.taxonomy.findMany(),
     idOf: (r) => String(r.id),
@@ -73,6 +76,7 @@ export const termTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "taxonomy:manage",
+    instancePermission: "taxonomy.edit",
     loadOne: (id) => prisma.term.findUnique(byId(id)),
     loadAll: () => prisma.term.findMany(),
     idOf: (r) => String(r.id),
@@ -85,6 +89,7 @@ export const specFormTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "specs:manage",
+    instancePermission: "specs.edit",
     loadOne: (id) => prisma.specForm.findUnique(byId(id)),
     loadAll: () => prisma.specForm.findMany(),
     idOf: (r) => String(r.id),
@@ -97,6 +102,7 @@ export const specGroupTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "specs:manage",
+    instancePermission: "specs.edit",
     loadOne: (id) => prisma.specGroup.findUnique(byId(id)),
     loadAll: () => prisma.specGroup.findMany(),
     idOf: (r) => String(r.id),
@@ -113,6 +119,7 @@ export const specKeyTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "specs:manage",
+    instancePermission: "specs.edit",
     loadOne: (id) => prisma.specKey.findUnique(byId(id)),
     loadAll: () => prisma.specKey.findMany(),
     idOf: (r) => String(r.id),

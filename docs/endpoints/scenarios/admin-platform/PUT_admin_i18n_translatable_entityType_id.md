@@ -53,3 +53,16 @@ credits the transaction for S3's pass is how the transaction gets deleted as unu
 | S3  | validation 🔴      | 422 — a non-translatable field, and the valid one does not land |
 | S4  | notfound           | 404 — an entityType the registry does not declare               |
 | S5  | unauth             | 401 — nothing written                                           |
+
+## A row behind its own capability (F-045)
+
+A row the surface's `allows` refuses is **404** `translation.entity_not_found`, and nothing is
+written: a setting in a developer-only group cannot be relabelled by an operator who could not read
+it.
+
+## A row every organisation shares (F-041)
+
+A type whose rows have no organisation declares `instancePermission` on its surface: content types and
+fields, vocabularies and terms, spec forms, groups and keys, form questions and settings. Writing their
+translations is **403** `translation.rows_are_the_instances` unless the caller acts in the root
+organisation or holds that permission with `:all_orgs`, as the type's own translation endpoints answer.

@@ -170,6 +170,9 @@ export interface SisterRow {
   status: EntryStatus;
   title: string;
   updatedAt: Date;
+  /** Who may see it: a group can hold a sister its reader may not (F-046). */
+  organizationId: string;
+  visibleToRoleIds: string[];
 }
 
 /**
@@ -195,6 +198,8 @@ export function findSisters(
       status: true,
       title: true,
       updatedAt: true,
+      organizationId: true,
+      visibleToRoleIds: true,
     },
     orderBy: { locale: "asc" },
   });

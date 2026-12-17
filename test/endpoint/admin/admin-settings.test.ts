@@ -405,6 +405,34 @@ describe("POST /admin/settings/ — defining a field", () => {
     expect(JSON.stringify(row)).not.toContain("a-value-nobody-should-log");
   });
 
+  it("🔴 F-044 — a declared key is created only by whoever holds its group, and only in that group", async () => {
+    // `i18n_active_locales` is the instance's languages, guarded by
+    // `locales:manage`. While its row is absent, naming another group in the
+    // body put it behind `settings:manage` alone.
+    const languages = body({ key: "i18n_active_locales", value: JSON.stringify(["en"]) });
+
+    const settingsOnly = await asAdmin(app, ["settings:manage"]);
+    expectError(
+      await call("POST", "/admin/settings/", settingsOnly.cookie, { payload: languages }),
+      403,
+      "FORBIDDEN",
+    );
+    expect(await prisma.setting.count({ where: { key: "i18n_active_locales" } })).toBe(0);
+
+    const both = await asAdmin(app, ["settings:manage", "locales:manage"]);
+    const misfiled = await call("POST", "/admin/settings/", both.cookie, { payload: languages });
+    expect(expectError(misfiled, 422, "VALIDATION_FAILED").details?.fieldKeys).toEqual({
+      group: "settings.key_belongs_to_its_group",
+    });
+    expect(await prisma.setting.count({ where: { key: "i18n_active_locales" } })).toBe(0);
+
+    const filed = await call("POST", "/admin/settings/", both.cookie, {
+      payload: { ...languages, group: "locales" },
+    });
+    expect(filed.statusCode, filed.body.slice(0, 240)).toBe(201);
+    await expectPersisted("setting", { key: "i18n_active_locales" }, { group: "locales" });
+  });
+
   it("S7 403/401 — an admin without settings:manage, and no session at all", async () => {
     const weak = await asAdminWithout(app, "settings:manage");
 
@@ -473,6 +501,22 @@ describe("GET /admin/settings/{key} — reading one field", () => {
 });
 
 describe("PATCH /admin/settings/{key} — changing a field", () => {
+  it("🔴 F-044 — a declared key cannot be moved out of its group", async () => {
+    // Moved into `general`, the instance's languages would be anybody's with
+    // `settings:manage` from the next write on.
+    await seed("i18n_active_locales", { group: "locales", value: JSON.stringify(["en", "fa"]) });
+    const both = await asAdmin(app, ["settings:manage", "locales:manage"]);
+
+    const moved = await call("PATCH", "/admin/settings/i18n_active_locales", both.cookie, {
+      payload: { group: "general" },
+    });
+
+    expect(expectError(moved, 422, "VALIDATION_FAILED").details?.fieldKeys).toEqual({
+      group: "settings.key_belongs_to_its_group",
+    });
+    await expectPersisted("setting", { key: "i18n_active_locales" }, { group: "locales" });
+  });
+
   it("S1 200 — the new value is persisted and reads back (AC 1)", async () => {
     const admin = await asAdmin(app, ["settings:manage"]);
     await seed("greeting", { value: "hello" });
@@ -965,7 +1009,7 @@ describe("🔒 publishable — the panel is told which isPublic toggles can work
   it("AC 4 — on the create response (201)", async () => {
     const admin = await asAdmin(app, ["settings:manage"]);
     const res = await call("POST", "/admin/settings/", admin.cookie, {
-      payload: { key: "tagline", group: "frontend", label: "Tagline", type: "TEXT" },
+      payload: { key: "tagline", group: "general", label: "Tagline", type: "TEXT" },
     });
     expect(res.statusCode, res.body).toBe(201);
     expect(res.json().setting.publishable).toBe(true);

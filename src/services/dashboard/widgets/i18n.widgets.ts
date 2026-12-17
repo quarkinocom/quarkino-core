@@ -32,7 +32,12 @@ export const i18nWidgets: DashboardWidgetDefinition[] = [
           let total = 0;
           let translated = 0;
           for (const entityType of types) {
-            const c = await getCoverage(entityType, locale, ctx.admin.organizationId);
+            const c = await getCoverage(
+              entityType,
+              locale,
+              ctx.admin.organizationId,
+              ctx.admin.capabilities,
+            );
             total += c.total;
             translated += c.translated;
           }

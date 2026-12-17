@@ -1,4 +1,5 @@
 import { NotFoundError } from "../../utils/app-error.js";
+import type { CapabilitySet } from "../authz/capabilities.js";
 import { assertEnabledLocale } from "./locale-settings.js";
 import { loadEntityTranslations } from "./translation-store.js";
 import { entitySource, translatableFields } from "./translatable-registry.js";
@@ -35,6 +36,7 @@ export async function getCoverage(
   entityType: string,
   locale: string,
   organizationId: string,
+  capabilities: CapabilitySet,
   opts: { limit?: number } = {},
 ): Promise<CoverageReport> {
   const source = entitySource(entityType);
@@ -48,7 +50,9 @@ export async function getCoverage(
   const limit = Math.min(Math.max(opts.limit ?? DEFAULT_MISSING_LIMIT, 1), 1000);
 
   const textFields = translatableFields(entityType).filter((f) => (f.kind ?? "text") === "text");
-  const rows = await source.loadAll(organizationId);
+  const rows = (await source.loadAll(organizationId)).filter(
+    (row) => !source.allows || source.allows(row, capabilities),
+  );
   const ids = rows.map((r) => source.idOf(r));
   const bundle = await loadEntityTranslations(entityType, ids);
 

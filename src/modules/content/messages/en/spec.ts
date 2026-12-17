@@ -1,5 +1,7 @@
 /** English catalog — specs (M27 T27.9 batch D). */
 export const enSpec: Readonly<Record<string, string>> = {
+  "spec.forms_are_the_instances":
+    "Spec forms, with their groups and keys, are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change, reorder, translate or delete them.",
   "spec.no_spec_form_applies_to_this": "No spec form applies to this entry.",
   "spec.provide_at_least_one_slug_to": "Provide at least one slug to compare.",
   "spec.no_comparable_published_entries_found": "No comparable published entries found.",

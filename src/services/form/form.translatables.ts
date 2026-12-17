@@ -46,6 +46,7 @@ export const formFieldTranslatable = defineTranslatable({
   surface: {
     kind: "fields",
     capability: "forms:manage",
+    instancePermission: "forms.edit",
     loadOne: (id) => prisma.formFieldDefinition.findUnique({ where: { id } }),
     loadAll: () => prisma.formFieldDefinition.findMany(),
     idOf: (r) => String(r.id),

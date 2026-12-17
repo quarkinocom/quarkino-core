@@ -639,22 +639,28 @@ export const specFormKind = defineStepKind<SpecFormData>({
   // Its groups and keys belong to it and go with it, so the form is the one
   // record; its snapshot includes them.
   async apply({ key, name, description, groups }, context) {
-    const form = await createSpecFormForAdmin({ key, name, description });
+    const form = await createSpecFormForAdmin({ key, name, description }, access());
     context.created("SpecForm", form.id);
     for (const group of groups) {
-      const created = await createSpecGroupForAdmin(form.id, {
-        name: group.name,
-        description: group.description,
-      });
+      const created = await createSpecGroupForAdmin(
+        form.id,
+        { name: group.name, description: group.description },
+        access(),
+      );
       for (const spec of group.keys) {
-        await createSpecKeyForAdmin(form.id, created.id, {
-          key: spec.key,
-          label: spec.label,
-          type: spec.type,
-          unit: spec.unit,
-          options: spec.options,
-          config: spec.config,
-        });
+        await createSpecKeyForAdmin(
+          form.id,
+          created.id,
+          {
+            key: spec.key,
+            label: spec.label,
+            type: spec.type,
+            unit: spec.unit,
+            options: spec.options,
+            config: spec.config,
+          },
+          access(),
+        );
       }
     }
   },
@@ -900,7 +906,10 @@ export const taxonomyKind = defineStepKind<TaxonomyData>({
     return row ? { model: "Taxonomy", id: row.id } : null;
   },
   async apply({ contentTypes, ...data }, context) {
-    const created = await createTaxonomyForAdmin({ ...data, contentTypeKeys: contentTypes });
+    const created = await createTaxonomyForAdmin(
+      { ...data, contentTypeKeys: contentTypes },
+      access(),
+    );
     context.created("Taxonomy", created.id);
   },
 });
@@ -958,7 +967,11 @@ export const termKind = defineStepKind<TermData>({
   },
   async apply({ taxonomy: key, parent, ...data }, context) {
     const parentId = parent ? await termIdOf(`${key}/${parent}`) : null;
-    const created = await createTermForAdmin(await taxonomyIdOf(key), { ...data, parentId });
+    const created = await createTermForAdmin(
+      await taxonomyIdOf(key),
+      { ...data, parentId },
+      access(),
+    );
     context.created("Term", created.id);
   },
 });

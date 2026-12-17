@@ -77,19 +77,20 @@ later places.
 
 ## Scenarios
 
-| #   | Given / When                                          | Then                                                                     | Class        |
-| --- | ----------------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
-| 1   | A two-row page captured                               | 201; the shapes and columns match, and no block data is present          | `happy`      |
-| 2   | The same request carrying `includeData: true`         | 400 `REQUEST_VALIDATION` naming it — the flag is gone (#976)             | `validation` |
-| 3   | Apply the capture to a fresh entry                    | the composition matches the source, and the source is unchanged          | `round-trip` |
-| 4   | A capture read by an admin of another organisation    | 200, and it carries none of the source tenant's words                    | `pii`        |
-| 5   | An editor of one organisation captures another's page | 404 `NOT_FOUND` (#966)                                                   | `ownership`  |
-| 6   | A body with no `entryId`, and one with no `key`       | 400 `REQUEST_VALIDATION` naming each                                     | `validation` |
-| 7   | An `entryId` no entry has                             | 404 `NOT_FOUND`                                                          | `notfound`   |
-| 8   | An entry whose type never turned layout on            | 400 naming the switch                                                    | `validation` |
-| 9   | A `key` another template already holds                | refused, the same way the plain create is                                | `conflict`   |
-| 10  | No cookie, then a garbage token                       | 401 both times                                                           | `unauth`     |
-| 11  | An admin without `content:manage`                     | 403 `FORBIDDEN`                                                          | `forbidden`  |
-| 12  | A page with no rows at all                            | 201 with an empty template — a shape with nothing in it is still a shape | `happy`      |
+| #   | Given / When                                                                                       | Then                                                                                                                                                        | Class        |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | A two-row page captured                                                                            | 201; the shapes and columns match, and no block data is present                                                                                             | `happy`      |
+| 2   | The same request carrying `includeData: true`                                                      | 400 `REQUEST_VALIDATION` naming it — the flag is gone (#976)                                                                                                | `validation` |
+| 3   | Apply the capture to a fresh entry                                                                 | the composition matches the source, and the source is unchanged                                                                                             | `round-trip` |
+| 4   | A capture read by an admin of another organisation                                                 | 200, and it carries none of the source tenant's words                                                                                                       | `pii`        |
+| 5   | An editor of one organisation captures another's page                                              | 404 `NOT_FOUND` (#966)                                                                                                                                      | `ownership`  |
+| 6   | A body with no `entryId`, and one with no `key`                                                    | 400 `REQUEST_VALIDATION` naming each                                                                                                                        | `validation` |
+| 7   | An `entryId` no entry has                                                                          | 404 `NOT_FOUND`                                                                                                                                             | `notfound`   |
+| 8   | An entry whose type never turned layout on                                                         | 400 naming the switch                                                                                                                                       | `validation` |
+| 9   | A `key` another template already holds                                                             | refused, the same way the plain create is                                                                                                                   | `conflict`   |
+| 10  | No cookie, then a garbage token                                                                    | 401 both times                                                                                                                                              | `unauth`     |
+| 11  | An admin without `content:manage`                                                                  | 403 `FORBIDDEN`                                                                                                                                             | `forbidden`  |
+| 12  | A page with no rows at all                                                                         | 201 with an empty template — a shape with nothing in it is still a shape                                                                                    | `happy`      |
+| 13  | An operator of another organisation (a tenant) who holds the permission, writing a layout template | 403 `FORBIDDEN`, key `layout.templates_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds | `forbidden`  |
 
 **Not applicable.** `list`, `locale`, `ratelimit`, `feature-gate`.

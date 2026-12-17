@@ -516,3 +516,59 @@ describe("POST /admin/content-types/{key}/sale-rules/preview — the dry run", (
     );
   });
 });
+
+describe("PUT /admin/content-types/{key}/sale-rules — the sale rules are the instance's to change (F-041)", () => {
+  // The rules live on the content type, which has no organisation: one row
+  // serves every organisation of the instance. Acting in the root organisation,
+  // or holding the permission with `:all_orgs`.
+  const unique = () => Math.random().toString(36).slice(2, 10);
+  async function tenant(scope: "" | "@all_orgs" = "") {
+    const { asOperatorIn } = await import("../../helpers/actors.js");
+    const organization = await prisma.organization.create({
+      data: { key: `org${unique()}`, name: "Tenant" },
+    });
+    // `settings:manage` is the tax panel's own capability: with it the only
+    // thing left to refuse the save is the organisation reach.
+    return asOperatorIn(app, organization, [
+      `content:manage${scope}` as "content:manage",
+      "settings:manage",
+    ]);
+  }
+  const makeType = () =>
+    prisma.contentType.create({ data: { key: "product", name: "Products", kind: "COLLECTION" } });
+  const save = (cookie: string, extra: Record<string, string> = {}) =>
+    app.inject({
+      method: "PUT",
+      url: "/admin/content-types/product/sale-rules",
+      headers: { cookie, ...extra },
+      payload: { enabled: true, values: { tax_origin_country: "IT" } },
+    });
+
+  it("refuses a tenant's operator with 403, and changes nothing", async () => {
+    const type = await makeType();
+    const operator = await tenant();
+    const res = await save(operator.headers.cookie, {
+      "x-organization": operator.headers["x-organization"],
+    });
+    expect(expectError(res, 403, "FORBIDDEN").key).toBe("sale_rules.rules_are_the_instances");
+    const after = await prisma.contentType.findUniqueOrThrow({ where: { id: type.id } });
+    expect(after).toEqual(type);
+  });
+
+  it("lets the instance's operator save: acting in the root", async () => {
+    await makeType();
+    const res = await save(adminCookie);
+    expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
+    expect(JSON.stringify((await prisma.contentType.findFirstOrThrow()).config)).toContain("IT");
+  });
+
+  it("lets a tenant's operator holding the permission `:all_orgs` save", async () => {
+    await makeType();
+    const supervisor = await tenant("@all_orgs");
+    const res = await save(supervisor.headers.cookie, {
+      "x-organization": supervisor.headers["x-organization"],
+    });
+    expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
+    expect(JSON.stringify((await prisma.contentType.findFirstOrThrow()).config)).toContain("IT");
+  });
+});
