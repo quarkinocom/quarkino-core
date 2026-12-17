@@ -387,6 +387,34 @@ describe("an export that will never finish does not block the next one (F-258)",
     expect(row.status).toBe("PENDING");
   });
 
+  it("a build that finishes while the sweep removes its file cannot become READY without it", async () => {
+    const user = await asUser(app);
+    const storage = fakeStorage();
+    const old = new Date(Date.now() - DATA_EXPORT_STALE_MS - 60_000);
+    const slow = await prisma.dataExportRequest.create({
+      data: { userId: user.id, status: "BUILDING", createdAt: old },
+    });
+    const key = `data-exports/${slow.id}.json`;
+    storage.objects.set(key, Buffer.from("{}"));
+    const racing = {
+      ...storage,
+      // The build's own last write lands while the sweep is deleting the file:
+      // what `runDataExport` does, conditional on the claim being its own.
+      delete: async (k: string) => {
+        await prisma.dataExportRequest.updateMany({
+          where: { id: slow.id, status: "BUILDING" },
+          data: { status: "READY", objectKey: key, tokenHash: "h" },
+        });
+        await storage.delete(k);
+      },
+    };
+
+    await sweepAbandonedExports(racing);
+
+    const row = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: slow.id } });
+    expect(row.status, "a READY row whose file is gone would mail a dead link").toBe("FAILED");
+  });
+
   it("a build that ends after the sweep gave up stays failed, and leaves no file", async () => {
     const user = await asUser(app);
     const storage = fakeStorage();

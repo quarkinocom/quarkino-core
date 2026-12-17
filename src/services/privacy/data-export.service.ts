@@ -556,28 +556,31 @@ export async function sweepAbandonedExports(
     },
     select: { id: true },
   });
-  const leftovers = await prisma.dataExportRequest.findMany({
-    where: { status: "FAILED", objectKey: { not: null } },
-    select: { id: true, objectKey: true },
-  });
-  if (stale.length === 0 && leftovers.length === 0) return { failed: 0, removed: 0 };
-
-  const store = storage ?? getMediaStorage();
+  // The row is CLAIMED before its file is touched. Deleted first, a build that
+  // finished between the delete and the update kept its READY row and mailed a
+  // link to a file that was gone. Claimed, such a build finds the row FAILED
+  // and removes its own file; a stale row names the key its build may have
+  // written, and the pass below removes it.
   let failed = 0;
   for (const row of stale) {
-    const key = exportObjectKey(row.id);
-    const removed = await removeQuietly(store, key, logger, row.id);
     const marked = await prisma.dataExportRequest.updateMany({
       where: { id: row.id, status: { in: ["PENDING", "BUILDING"] } },
       data: {
         status: "FAILED",
         error: "The export did not finish in time.",
         completedAt: now,
-        objectKey: removed ? null : key,
+        objectKey: exportObjectKey(row.id),
       },
     });
     failed += marked.count;
   }
+
+  const leftovers = await prisma.dataExportRequest.findMany({
+    where: { status: "FAILED", objectKey: { not: null } },
+    select: { id: true, objectKey: true },
+  });
+  if (leftovers.length === 0) return { failed, removed: 0 };
+  const store = storage ?? getMediaStorage();
   let removed = 0;
   for (const row of leftovers) {
     if (!(await removeQuietly(store, row.objectKey!, logger, row.id))) continue;
