@@ -149,3 +149,7 @@ endpoint has no locale parameter; translating is the neighbouring route, deliber
 `feature-gate` — duplication is not behind a flag. `ratelimit` — the admin tier applies and no
 bespoke limiter does; it writes rows rather than spending at a vendor, which is what
 `METERED_ENDPOINTS` is for and why its neighbour is in there and this is not.
+
+## Children the caller may not open (F-049)
+
+With children in the scope, the copy walks the subtree as the caller. A child restricted to roles they lack, or in another organisation, is not copied, and neither is anything under it; the source and the children they may open are copied as before. Copying it would have put content they cannot read into a draft they own.

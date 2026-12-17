@@ -140,3 +140,7 @@ decides the stored value: `Filters` and `filters!` arrive at the same address.
 The refusal is a **422 naming `slug`**, and `entry.slug_needs_alnum` moved to the same envelope with
 it. `slug` is a request-body field the caller named — `docs/api-contract-standards.md` §1 — and one
 endpoint answering a bad `slug` two ways is the defect W7.15 closed on four other surfaces.
+
+## `translationOf` is read through the caller's reach (F-050)
+
+The source of a translation is looked up as the caller looks up any entry. An id in another organisation, or an entry restricted to roles the caller lacks, answers 404 `entry.translation_source_not_found` (the answer a missing id gets) and creates nothing, so the id can neither be joined nor confirmed to exist.

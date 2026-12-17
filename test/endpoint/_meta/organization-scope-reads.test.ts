@@ -1556,7 +1556,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   "entry.repository.ts → findEntryById": [
     "src/services/content/attachment-mirror.ts",
     "src/services/content/content-preview.service.ts",
-    "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-duplicate.service.ts",
     "src/services/content/layout/row-copy.service.ts",
     "src/services/content/reference.service.ts",

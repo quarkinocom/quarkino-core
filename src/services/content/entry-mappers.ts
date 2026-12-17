@@ -44,6 +44,19 @@ export function resolveFields(type: ContentTypeWithFields): ResolvedContentField
 /** Nothing is withheld — a system path, or a type where no field names a permission. */
 export const NOTHING_WITHHELD: ReadonlySet<string> = new Set<string>();
 
+/**
+ * An entry's data with the caller's withheld fields removed, for the reads
+ * that send data without a whole entry: the effective view (F-047) and a past
+ * version (F-048). The read gate stays here, beside `toEntryDTO`, so every
+ * entry response is redacted in one module.
+ */
+export function redactEntryData(
+  data: Record<string, unknown>,
+  withheld: ReadonlySet<string>,
+): Record<string, unknown> {
+  return redactUnreadable(data, withheld);
+}
+
 export function toEntryDTO(
   entry: EntryWithComposition,
   /**
