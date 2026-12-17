@@ -399,6 +399,16 @@ describe("POST /admin/entries/{id}/blocks — a block's references are the paren
     expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
     expect(await blockPositions(w.entry.id)).toHaveLength(1);
   });
+
+  it("🔴 F-051 — a file only the root's library holds is refused on another organisation's entry", async () => {
+    const w = await imageWorld();
+    const refused = await addBlock(w.H, w.entry.id, {
+      blockTypeId: w.blockType.id,
+      data: { pic: w.rootAsset },
+    });
+    expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
+    expect(await blockPositions(w.entry.id)).toHaveLength(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -514,6 +524,19 @@ describe("PATCH /admin/entries/{id}/blocks/{blockId} — an edit here changes wh
     const refused = await patchBlock(w.H, w.entry.id, block.id, { data: { pic: w.rootAsset } });
     expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
     await expectPersisted("entryBlock", { id: block.id }, { data: { pic: { assetId: other } } });
+  });
+
+  it("🔴 F-051 — an edit may not name a file only the root's library holds", async () => {
+    const w = await imageWorld();
+    const placed = await addBlock(w.H, w.entry.id, { blockTypeId: w.blockType.id, data: {} });
+    expect(placed.statusCode, placed.body.slice(0, 300)).toBe(200);
+    const block = await prisma.entryBlock.findFirstOrThrow({
+      where: { parentEntryId: w.entry.id },
+    });
+
+    const refused = await patchBlock(w.H, w.entry.id, block.id, { data: { pic: w.rootAsset } });
+    expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
+    await expectPersisted("entryBlock", { id: block.id }, { data: { pic: null } });
   });
 });
 
@@ -1169,5 +1192,24 @@ describe("POST /admin/entries/{id}/versions/{versionId}/rollback — going back 
     const refused = await rollback(w.H, w.entry.id, foreign.id);
     expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
     await expectPersisted("entry", { id: w.entry.id }, { data: { hero: { assetId: w.ownAsset } } });
+  });
+
+  it("🔴 F-051 — a snapshot naming a file only the root's library holds is not restored", async () => {
+    const w = await imageWorld();
+    const foreign = await prisma.entryVersion.create({
+      data: {
+        entryId: w.entry.id,
+        versionNumber: 1,
+        event: "SAVE",
+        title: "B page",
+        slug: w.entry.slug,
+        locale: "en",
+        status: "DRAFT",
+        data: { hero: w.rootAsset },
+      },
+    });
+    const refused = await rollback(w.H, w.entry.id, foreign.id);
+    expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
+    await expectPersisted("entry", { id: w.entry.id }, { data: {} });
   });
 });
