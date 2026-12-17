@@ -151,7 +151,7 @@ export async function registerWarranty(
       paidAt: { not: null },
       cancelledAt: null,
     },
-    select: { id: true, paidAt: true, email: true },
+    select: { id: true, paidAt: true, email: true, userId: true },
   });
   if (!order) refuse();
 
@@ -163,6 +163,20 @@ export async function registerWarranty(
     select: { id: true },
   });
   if (!soldOnThisOrder) refuse();
+
+  // 🔒 And the address must be the one the order was placed with (F-072). The
+  // order's email was read and never compared, so a serial and an order number
+  // (printed on a box, a receipt, a delivery note) let anybody register the
+  // piece under their own address and take its warranty. The same refusal as
+  // every other mismatch, so it does not say which half was wrong.
+  //
+  // The one exception is the order's own account, signed in: the buyer of a
+  // gift registers it under the recipient's address (#1039), and their
+  // session is a stronger proof than the address would be.
+  const placedIt = Boolean(input.userId && order.userId === input.userId);
+  if (!placedIt && order.email.trim().toLowerCase() !== input.email.trim().toLowerCase()) {
+    refuse();
+  }
 
   const existing = await prisma.warrantyRegistration.findUnique({
     where: { inventoryItemId: item.id },

@@ -83,7 +83,8 @@ async function soldPiece(opts: {
     data: {
       organizationId,
       orderNumber: `O-${uid()}`,
-      email: opts.email ?? `buyer-${uid()}@x.com`,
+      // The address the order was placed with, which a registration must repeat (F-072).
+      email: opts.email ?? "buyer@example.com",
       stateKey: "processing",
       currency: "EUR",
       paidAt: opts.paidAt ?? new Date("2026-02-01T00:00:00Z"),
@@ -172,7 +173,7 @@ describe("warranty registration (T67.6)", () => {
   });
 
   it("🔴 and identically again when somebody ELSE already registered it (AC 5)", async () => {
-    const { item, order } = await soldPiece({ serial: "WR-0005" });
+    const { item, order } = await soldPiece({ serial: "WR-0005", email: "first@example.com" });
     const first = await register({
       serial: item.serial,
       orderReference: order.orderNumber,
@@ -192,6 +193,31 @@ describe("warranty registration (T67.6)", () => {
     });
     expect(other.statusCode).toBe(unknown.statusCode);
     expect(other.body).toBe(unknown.body);
+  });
+
+  it("🔒 refuses an address that is not the order's, identically to an unknown serial (F-072)", async () => {
+    const { item, order } = await soldPiece({ serial: "WR-0072", email: "Buyer@Example.com" });
+    const stranger = await register({
+      serial: item.serial,
+      orderReference: order.orderNumber,
+      email: "stranger@example.com",
+    });
+    const unknown = await register({
+      serial: "NO-SUCH-SERIAL",
+      orderReference: order.orderNumber,
+      email: "stranger@example.com",
+    });
+    expect(stranger.statusCode).toBe(unknown.statusCode);
+    expect(stranger.body).toBe(unknown.body);
+    expect(await prisma.warrantyRegistration.count(), "nothing registered").toBe(0);
+
+    // The buyer's own address, in any case, still works.
+    const buyer = await register({
+      serial: item.serial,
+      orderReference: order.orderNumber,
+      email: "BUYER@example.com",
+    });
+    expect(buyer.statusCode).toBe(201);
   });
 
   it("is idempotent for the SAME buyer — a resubmitted form is not an attack (AC 5)", async () => {
@@ -261,8 +287,12 @@ describe("warranty registration (T67.6)", () => {
     const other = await prisma.organization.create({
       data: { key: `tenant-${uid()}`, name: "Other" },
     });
-    const theirs = await soldPiece({ serial: "SHARED-SERIAL", organizationId: other.id });
-    const mine = await soldPiece({ serial: "SHARED-SERIAL" });
+    const theirs = await soldPiece({
+      serial: "SHARED-SERIAL",
+      organizationId: other.id,
+      email: "their-buyer@example.com",
+    });
+    const mine = await soldPiece({ serial: "SHARED-SERIAL", email: "my-buyer@example.com" });
 
     const forThem = await registerWarranty({
       organizationId: other.id,
