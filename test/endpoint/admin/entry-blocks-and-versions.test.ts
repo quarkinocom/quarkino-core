@@ -26,7 +26,9 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability, asUser } = await import("../../helpers/actors.js");
+const { asAdmin, asAdminWithCapability, asOperatorIn, asUser } =
+  await import("../../helpers/actors.js");
+const { anAssetIn } = await import("../../helpers/assets.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
@@ -232,6 +234,56 @@ async function blockPositions(entryId: string) {
   });
 }
 
+/**
+ * Two organisations, an operator inside the second, and the content to work on
+ * there: an entry type with an IMAGE field, a BLOCK type with one, and an entry
+ * of the second organisation. Written straight to the tables, so the scope under
+ * test is not the one that built the scene.
+ */
+async function imageWorld() {
+  const root = await asAdmin(app);
+  const orgB = await prisma.organization.create({ data: { key: `b${unique()}`, name: "B" } });
+  const operator = await asOperatorIn(app, orgB, ["content:manage"]);
+  const type = await prisma.contentType.create({
+    data: { key: `img-${unique()}`, name: "Gallery page", kind: "COLLECTION" },
+  });
+  const blockType = await prisma.contentType.create({
+    data: { key: `pic-${unique()}`, name: "Picture", kind: "BLOCK" },
+  });
+  for (const [host, key] of [
+    [type.id, "hero"],
+    [blockType.id, "pic"],
+  ] as const) {
+    const def = await prisma.contentFieldDefinition.create({
+      data: { key, label: key, type: "IMAGE" },
+    });
+    await prisma.contentTypeField.create({
+      data: { contentTypeId: host, fieldId: def.id, sortOrder: 0 },
+    });
+  }
+  const entry = await prisma.entry.create({
+    data: {
+      contentTypeId: type.id,
+      organizationId: orgB.id,
+      title: "B page",
+      slug: `b-${unique()}`,
+      urlEncode: `bu-${unique()}`,
+      data: {},
+    },
+  });
+  return {
+    root,
+    orgB,
+    H: operator.headers,
+    type,
+    blockType,
+    entry,
+    /** B's own file, and one that exists only in the root organisation's library. */
+    ownAsset: await anAssetIn(orgB.id),
+    rootAsset: await anAssetIn("org_root"),
+  };
+}
+
 // ---------------------------------------------------------------------------
 
 describe("POST /admin/entries/{id}/blocks — a block's references are the parent's", () => {
@@ -323,6 +375,29 @@ describe("POST /admin/entries/{id}/blocks — a block's references are the paren
     expectError(await addBlock(await otherCapabilityAdmin(), host.id, body), 403, "FORBIDDEN");
 
     expect(await prisma.entryBlock.count({ where: { parentEntryId: host.id } })).toBe(0);
+  });
+
+  it("🔴 F-051 — a block's file is checked against the entry's organisation, not the root's", async () => {
+    const w = await imageWorld();
+
+    // B's own asset is accepted on B's entry — it was refused when the check ran at the root.
+    const ok = await addBlock(w.H, w.entry.id, {
+      blockTypeId: w.blockType.id,
+      data: { pic: w.ownAsset },
+    });
+    expect(ok.statusCode, ok.body.slice(0, 300)).toBe(200);
+    expect(await blockPositions(w.entry.id)).toHaveLength(1);
+    expect(
+      (await prisma.entryBlock.findFirstOrThrow({ where: { parentEntryId: w.entry.id } })).data,
+    ).toEqual({ pic: { assetId: w.ownAsset } });
+
+    // A file that belongs only to the root's library is not B's to use, and nothing is written.
+    const refused = await addBlock(w.H, w.entry.id, {
+      blockTypeId: w.blockType.id,
+      data: { pic: w.rootAsset },
+    });
+    expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
+    expect(await blockPositions(w.entry.id)).toHaveLength(1);
   });
 });
 
@@ -418,6 +493,27 @@ describe("PATCH /admin/entries/{id}/blocks/{blockId} — an edit here changes wh
     );
 
     expect(await prisma.entryBlock.findUniqueOrThrow({ where: { id: block!.id } })).toEqual(before);
+  });
+
+  it("🔴 F-051 — an edit may name the entry's own organisation's file and not the root's", async () => {
+    const w = await imageWorld();
+    const other = await anAssetIn(w.orgB.id);
+    const placed = await addBlock(w.H, w.entry.id, {
+      blockTypeId: w.blockType.id,
+      data: { pic: w.ownAsset },
+    });
+    expect(placed.statusCode, placed.body.slice(0, 300)).toBe(200);
+    const block = await prisma.entryBlock.findFirstOrThrow({
+      where: { parentEntryId: w.entry.id },
+    });
+
+    const ok = await patchBlock(w.H, w.entry.id, block.id, { data: { pic: other } });
+    expect(ok.statusCode, ok.body.slice(0, 300)).toBe(200);
+    await expectPersisted("entryBlock", { id: block.id }, { data: { pic: { assetId: other } } });
+
+    const refused = await patchBlock(w.H, w.entry.id, block.id, { data: { pic: w.rootAsset } });
+    expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
+    await expectPersisted("entryBlock", { id: block.id }, { data: { pic: { assetId: other } } });
   });
 });
 
@@ -864,6 +960,56 @@ describe("GET /admin/entries/{id}/versions/{versionId} — the list says what ha
     expectError(await version(GARBAGE, entry.id, versionId), 401);
     expectError(await version(await otherCapabilityAdmin(), entry.id, versionId), 403);
   });
+
+  it("🔴 F-048 — a past version withholds the fields the caller may not read", async () => {
+    const root = await asAdmin(app);
+    const editor = await asAdminWithCapability(app, ["content:manage"]);
+    const type = await prisma.contentType.create({
+      data: { key: `ver-${unique()}`, name: "Versioned", kind: "COLLECTION" },
+    });
+    for (const [index, [key, readPermission]] of [
+      ["note", null],
+      ["margin", "orders.view"],
+    ].entries()) {
+      const def = await prisma.contentFieldDefinition.create({
+        data: { key: key!, label: key!, type: index === 0 ? "TEXT" : "NUMBER" },
+      });
+      await prisma.contentTypeField.create({
+        data: { contentTypeId: type.id, fieldId: def.id, sortOrder: index, readPermission },
+      });
+    }
+    const entry = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        title: "Old",
+        slug: `v-${unique()}`,
+        urlEncode: `vu-${unique()}`,
+        data: { note: "kept", margin: 4200 },
+      },
+    });
+    const past = await prisma.entryVersion.create({
+      data: {
+        entryId: entry.id,
+        versionNumber: 1,
+        event: "SAVE",
+        title: "Old",
+        slug: entry.slug,
+        locale: "en",
+        status: "DRAFT",
+        data: { note: "kept", margin: 4200 },
+      },
+    });
+
+    const seen = await version({ cookie: editor.cookie }, entry.id, past.id);
+    expect(seen.statusCode, seen.body.slice(0, 300)).toBe(200);
+    // Absent, not nulled: an old value of a field is the same secret as its current one.
+    expect(seen.json().version.data).toEqual({ note: "kept" });
+    expect(seen.body).not.toContain("4200");
+
+    // Whoever holds the permission still reads the whole snapshot.
+    const full = await version({ cookie: root.cookie }, entry.id, past.id);
+    expect(full.json().version.data).toEqual({ note: "kept", margin: 4200 });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -994,5 +1140,34 @@ describe("POST /admin/entries/{id}/versions/{versionId}/rollback — going back 
 
     expect(await prisma.entry.findUniqueOrThrow({ where: { id: entry.id } })).toEqual(before);
     expect(await prisma.entryVersion.count({ where: { entryId: entry.id } })).toBe(historyBefore);
+  });
+
+  it("🔴 F-051 — a snapshot's file is checked against the entry's organisation, not the root's", async () => {
+    const w = await imageWorld();
+    const snapshot = (n: number, data: Record<string, unknown>) =>
+      prisma.entryVersion.create({
+        data: {
+          entryId: w.entry.id,
+          versionNumber: n,
+          event: "SAVE",
+          title: "B page",
+          slug: w.entry.slug,
+          locale: "en",
+          status: "DRAFT",
+          data: data as Prisma.InputJsonObject,
+        },
+      });
+    const own = await snapshot(1, { hero: w.ownAsset });
+    const foreign = await snapshot(2, { hero: w.rootAsset });
+
+    // B's own file restores; this was a 422 while the check ran at the root.
+    const ok = await rollback(w.H, w.entry.id, own.id);
+    expect(ok.statusCode, ok.body.slice(0, 300)).toBe(200);
+    await expectPersisted("entry", { id: w.entry.id }, { data: { hero: { assetId: w.ownAsset } } });
+
+    // A snapshot naming a file only the root holds is refused, and the entry stays as it was.
+    const refused = await rollback(w.H, w.entry.id, foreign.id);
+    expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
+    await expectPersisted("entry", { id: w.entry.id }, { data: { hero: { assetId: w.ownAsset } } });
   });
 });

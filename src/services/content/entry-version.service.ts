@@ -9,6 +9,8 @@ import {
 import { getVersionKeep } from "../settings/workflow-settings.js";
 import { findEntryInOrganization } from "../../repositories/content/entry.repository.js";
 import type { AdminAccess } from "../authz/admin-access.js";
+import { redactUnreadable } from "../fields/permission.js";
+import { withheldFieldsForViewer } from "./entry-field-access.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { entryVersionListContract } from "../../models/content/content-entry.schemas.js";
 import { pageMeta } from "../../utils/pagination.js";
@@ -107,12 +109,22 @@ function toSummary(v: EntryVersion, actors: ReadonlyMap<string, ActorRef>): Entr
   };
 }
 
-function toDetail(v: EntryVersion, actors: ReadonlyMap<string, ActorRef>): EntryVersionDetail {
+function toDetail(
+  v: EntryVersion,
+  actors: ReadonlyMap<string, ActorRef>,
+  withheld: ReadonlySet<string>,
+): EntryVersionDetail {
   return {
     ...toSummary(v, actors),
     locale: v.locale,
     sortOrder: v.sortOrder,
-    data: v.data,
+    // The fields the caller may not read are withheld from a past version as
+    // they are from the entry itself (F-048): an old value of a field is the
+    // same secret as its current one.
+    data:
+      v.data !== null && typeof v.data === "object" && !Array.isArray(v.data)
+        ? redactUnreadable(v.data, withheld)
+        : v.data,
     seo: v.seo,
   };
 }
@@ -178,5 +190,9 @@ export async function getEntryVersionForAdmin(
   const version = await findVersionById(versionId);
   if (!version || version.entryId !== entryId)
     throw new NotFoundError({ messageKey: "entry.version_not_found" });
-  return toDetail(version, await resolveAdminActors([version.createdById]));
+  return toDetail(
+    version,
+    await resolveAdminActors([version.createdById]),
+    await withheldFieldsForViewer([entry.contentTypeId], access.viewer),
+  );
 }

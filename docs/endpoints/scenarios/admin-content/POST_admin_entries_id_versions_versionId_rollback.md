@@ -77,3 +77,7 @@ agrees.
 `conflict`, `list`, `ownership` (org-scoped, covered by `entry-scope.test.ts`), `feature-gate`
 (unflagged), `locale`, `pii` (the author summary carries no credential material — asserted anyway on
 the version read), `ratelimit` (admin default only).
+
+## Files are checked in the entry's organisation (F-051)
+
+A snapshot is re-validated against the entry's own organisation. A snapshot naming that organisation's file restores; one naming a file only the root holds is a 422 and the entry is left as it was.
