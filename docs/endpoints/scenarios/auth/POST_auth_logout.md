@@ -40,6 +40,13 @@ Two things beneath the message that a 200 does not say:
 - **`revokedAt` is not re-stamped** by a second logout (S4). It records when the session ended; a
   repeat call moving it would make the audit trail say the wrong thing about the same event.
 
+## Signing out takes the session's push registrations with it — F-064
+
+A push registration records the session that made it. Logging out removes the registrations of the
+session being ended, so the browser stops receiving the person's notifications at the moment they sign
+out, and the next person to use it may register it. The person's other devices, on other sessions, are
+untouched. `test/integration/push-session.test.ts`.
+
 ## The side effect that is not in the name
 
 Logging out also ends any **support session** the person is running (`endAnySupportSessions`, M34
@@ -61,16 +68,17 @@ would leave the person signed in, which is worse. Covered by the impersonation s
   scenario (S5): a wrong token changes nothing, and the response is identical to a right one.
 - **operator / super-admin / ui** — nothing.
 
-| #   | Given / When                                          | Then                                                                                                   | Class                      |
-| --- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
-| S1  | a live session's cookies                              | 200; **round-trip** — the row is revoked _and_ the refresh token stops working at `POST /auth/refresh` | happy 200 · **round-trip** |
-| S2  | any logout                                            | both cookies cleared, `access_token` at path `/` and `refresh_token` at path `/auth`                   | security                   |
-| S3  | a _different_ input: no cookies at all                | 200 with the same body — never a 401                                                                   | happy 200                  |
-| S4  | logging out twice with the same cookies               | 200 both times; `revokedAt` is not moved by the second                                                 | conflict (idempotency)     |
-| S5  | a refresh cookie that matches nothing                 | 200; nothing revoked; the real session still works                                                     | security                   |
-| S6  | 🔴 Alice logs out while Bob is signed in              | Bob's session is untouched and still refreshes                                                         | ownership                  |
-| S7  | 🔴 one account signed in on two devices, one logs out | exactly one session survives, and it is the other device's                                             | **round-trip**             |
-| S8  | any success body                                      | `{ message }` only; no credential material at any depth                                                | pii                        |
+| #   | Given / When                                                           | Then                                                                                                   | Class                      |
+| --- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
+| S1  | a live session's cookies                                               | 200; **round-trip** — the row is revoked _and_ the refresh token stops working at `POST /auth/refresh` | happy 200 · **round-trip** |
+| S2  | any logout                                                             | both cookies cleared, `access_token` at path `/` and `refresh_token` at path `/auth`                   | security                   |
+| S3  | a _different_ input: no cookies at all                                 | 200 with the same body — never a 401                                                                   | happy 200                  |
+| S4  | logging out twice with the same cookies                                | 200 both times; `revokedAt` is not moved by the second                                                 | conflict (idempotency)     |
+| S5  | a refresh cookie that matches nothing                                  | 200; nothing revoked; the real session still works                                                     | security                   |
+| S6  | 🔴 Alice logs out while Bob is signed in                               | Bob's session is untouched and still refreshes                                                         | ownership                  |
+| S7  | 🔴 one account signed in on two devices, one logs out                  | exactly one session survives, and it is the other device's                                             | **round-trip**             |
+| S7b | a signed-in browser has a push registration, then logs out (**F-064**) | 200; that session's registration is removed and the person's other device keeps its own                | round-trip                 |
+| S8  | any success body                                                       | `{ message }` only; no credential material at any depth                                                | pii                        |
 
 **Not applicable:** `unauth` and `forbidden` — there is no guard to fail, which is the design and is
 S3. `notfound` — no id or slug; an unrecognised token is a 200. `validation` — the endpoint takes no

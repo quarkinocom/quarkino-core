@@ -121,6 +121,29 @@ export const accountEvents: NotificationEventDefinition[] = [
     },
   }),
   defineNotificationEvent({
+    key: "account.phone_changed_by_support",
+    label: "Your phone number was changed by support",
+    description:
+      "An operator changed or removed the mobile number on this account (F-068). Sent to the " +
+      "account's EMAIL, which this act does not move, so the real owner is still reachable " +
+      "there. Mandatory for the email change's reason: the number is a way in wherever sign-in " +
+      "by phone code is on, and somebody who could silence this would learn nothing until " +
+      "somebody else signed in as them.",
+    audience: { user: true },
+    group: "account_security",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["firstName", "newPhone", "at"],
+    defaults: {
+      subject: "The phone number on your {{siteName}} account was changed",
+      body:
+        "<p>Dear {{firstName}},</p><p>A member of our team changed the mobile number on your " +
+        "{{siteName}} account at {{at}}. The number is now: <strong>{{newPhone}}</strong> " +
+        "(empty if it was removed).</p>" +
+        "<p>If you did not ask for this, contact us immediately.</p>",
+    },
+  }),
+  defineNotificationEvent({
     key: "account.session_revoked",
     label: "A session was ended by support",
     description:

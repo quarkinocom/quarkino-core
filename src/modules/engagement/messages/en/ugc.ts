@@ -11,6 +11,7 @@ export const enUgc: Readonly<Record<string, string>> = {
     "Public profiles are shared by every organisation, so only the instance's own moderators can review them.",
   "ugc.this_content_type_does_not_accept": "This content type does not accept UGC.",
   "ugc.post_not_found": "Post not found.",
+  "ugc.author_kept_private": "The author made this post private, so it cannot be made public here.",
   "ugc.you_can_t_report_your_own": "You can't report your own post.",
   "ugc.you_have_already_reported_this_post": "You have already reported this post.",
   "ugc.you_must_be_signed_in_to": "You must be signed in to post here.",

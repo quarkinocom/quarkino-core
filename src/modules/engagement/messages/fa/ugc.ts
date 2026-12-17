@@ -11,6 +11,8 @@ export const faUgc: Readonly<Record<string, string>> = {
     "نمایه‌های عمومی میان همهٔ سازمان‌ها مشترک‌اند، پس فقط ناظران خودِ سامانه می‌توانند آن‌ها را بررسی کنند.",
   "ugc.this_content_type_does_not_accept": "این نوع محتوا محتوای کاربر (UGC) نمی‌پذیرد.",
   "ugc.post_not_found": "پست یافت نشد.",
+  "ugc.author_kept_private":
+    "نویسنده این پست را خصوصی کرده است، پس از اینجا نمی‌توان آن را عمومی کرد.",
   "ugc.you_can_t_report_your_own": "نمی‌توانید پست خودتان را گزارش کنید.",
   "ugc.you_have_already_reported_this_post": "شما قبلاً این پست را گزارش کرده‌اید.",
   "ugc.you_must_be_signed_in_to": "برای ارسال در اینجا باید وارد شوید.",

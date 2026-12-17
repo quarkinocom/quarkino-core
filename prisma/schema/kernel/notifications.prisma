@@ -753,10 +753,20 @@ model PushSubscription {
   lastFailureAt DateTime? @map("last_failure_at")
   lastSuccessAt DateTime? @map("last_success_at")
 
+  /// The sign-in session that registered this device (F-064): the refresh
+  /// token's row, carried to its successor at every rotation. Signing that
+  /// session out removes the registration, and a device whose session has
+  /// ended is sent nothing and may be registered by the next person to sign in
+  /// on it. Null on a registration made before the column existed, which
+  /// keeps the old behaviour until its owner removes it.
+  sessionId String?       @map("session_id")
+  session   RefreshToken? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([userId, createdAt])
+  @@index([sessionId])
   @@map("push_subscriptions")
 }
 

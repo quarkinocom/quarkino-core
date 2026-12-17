@@ -20,7 +20,7 @@ import { clickToken, openToken } from "./tokens.js";
  *
  * `mailto:`, `tel:` and any relative link — none of them is a click we can
  * observe, and rewriting one would break it. And the unsubscribe link is left
- * alone deliberately: routing a person's attempt to STOP receiving messages
+ * alone deliberately, in both its forms: routing a person's attempt to STOP receiving messages
  * through a tracker is the one link where the observation is least welcome and
  * a failure most damaging.
  */
@@ -30,8 +30,11 @@ const HREF = /href\s*=\s*"([^"]*)"/gi;
 
 function isTrackable(href: string): boolean {
   if (!/^https?:\/\//i.test(href)) return false;
-  // The unsubscribe path, whatever host it is on.
-  return !/\/newsletter\/unsubscribe\//i.test(href);
+  // Both ways out, whatever host they are on: the newsletter's unsubscribe,
+  // and the account's one-click marketing opt-out a soft opt-in message
+  // carries (F-063). A rewritten opt-out also died with the delivery row the
+  // redirector reads, so a message kept past its retention could not be left.
+  return !/\/(newsletter\/unsubscribe|notifications\/opt-out)\//i.test(href);
 }
 
 /** The destinations to store on the delivery, in the order the tokens index. */

@@ -274,19 +274,27 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
   const ackLocale = params.locale ?? defaultLocale;
   const ack = mergeRecord(form, formTr, formTranslatable.fields, ackLocale, defaultLocale);
   const greeting = contactName ? `Thank you, ${contactName}` : "Thank you";
-  await notify(
-    "form.submission_ack",
-    {
-      formTitle: ack.title,
-      ackSubject: ack.ackSubject?.trim() || "We've received your request",
-      heading: ack.ackHeadline?.trim() || greeting,
-      message:
-        ack.ackBody?.trim() ||
-        `We've received your "${ack.title}" request. One of our specialists will review it and get back to you shortly.`,
-      submitterName: contactName ?? "there",
-    },
-    { user: contactEmail, dedupeKey: `form-ack-${submission.id}`, locale: ackLocale },
-  );
+  // 🔒 F-059 — the thank-you goes only to an address the instance has PROVED:
+  // the signed-in account's verified email. It used to go to whatever address
+  // the payload typed, carrying the name it typed, so a public form was a way
+  // to make the instance mail anybody anything at ten an hour per address. A
+  // guest is thanked on the page (`message` below); the submission is stored
+  // and the form's own recipients are told as before.
+  const ackRecipient = activeAccount?.emailVerifiedAt ? activeAccount.email : null;
+  if (ackRecipient)
+    await notify(
+      "form.submission_ack",
+      {
+        formTitle: ack.title,
+        ackSubject: ack.ackSubject?.trim() || "We've received your request",
+        heading: ack.ackHeadline?.trim() || greeting,
+        message:
+          ack.ackBody?.trim() ||
+          `We've received your "${ack.title}" request. One of our specialists will review it and get back to you shortly.`,
+        submitterName: contactName ?? "there",
+      },
+      { user: ackRecipient, dedupeKey: `form-ack-${submission.id}`, locale: ackLocale },
+    );
 
   // Notify ops about the lead (in addition to the submitter's ack). Sent to the
   // form's resolved recipients only; if none are configured, this is skipped.

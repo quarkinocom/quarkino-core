@@ -54,7 +54,9 @@ export async function postPushDevice(
   request: FastifyRequest<{ Body: PushSubscriptionInput }>,
   reply: FastifyReply,
 ) {
-  return reply.code(201).send(await registerPushDevice(uid(request), request.body));
+  return reply
+    .code(201)
+    .send(await registerPushDevice(uid(request), request.body, request.user.sid ?? null));
 }
 
 export async function deletePushDevice(

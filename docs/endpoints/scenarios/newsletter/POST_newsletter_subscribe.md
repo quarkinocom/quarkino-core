@@ -36,36 +36,36 @@ written to that criterion, `skip`ped, and filed as [#908](../../../../issues/908
 The rest of the product is careful about this: the auth flows answer identically whether or not the
 account exists. This endpoint is the exception, and it is the one anybody can reach from a footer.
 
-## 🔴 A stranger can restore a withdrawn consent
+## 🔴 A stranger cannot restore a withdrawn consent — #909, F-060
 
-The account branch is `upsertSubscribedForUser`, whose `update` sets `consentStatus: "SUBSCRIBED"`,
-`unsubscribedAt: null`, and whose caller also calls `setMarketingConsent(user.id, true)`. Nothing
-checks who is asking.
+The account branch was `upsertSubscribedForUser`, an unconditional write to `SUBSCRIBED` plus
+`setMarketingConsent(user.id, true)`, with nothing asked of the caller. Anybody who knew an address could
+put its owner back on the list, with no mail to tell them. The branch now asks who is calling: the
+signed-in owner of the address restores their own consent at once (S5b); anybody else is treated as a
+stranger.
 
-So: an account holder unsubscribes, and anybody at all — no session, no proof of address ownership —
-posts their address to this endpoint and puts them back on the list, with their account's marketing
-consent flag flipped back on and **no confirmation email sent to them**. The non-account branch does
-the opposite in the same situation: an unsubscribed address that has no account gets a fresh
-double opt-in and stays `PENDING` until _they_ click.
-
-Filed as [#909](../../../../issues/909). The scenario asserts the behaviour the account branch should
-have and is `skip`ped with the link; its mirror — the non-account branch doing the right thing — is
-asserted, because that contrast is the argument.
+A stranger's request for an address that opted out (with or without an account) arms a confirmation link
+and mails it to the address. The row keeps `UNSUBSCRIBED`, its `unsubscribedAt` and its unsubscribe token
+until the link is followed (F-060), so a request anybody can make neither undoes the objection nor erases
+the record of when it was made, and the old unsubscribe link keeps working. The account's marketing
+consent is not moved. Only `GET /newsletter/confirm/{token}` puts the address back on the list (and
+clears `unsubscribedAt` there). Tests S5 and S6 in `test/endpoint/newsletter/newsletter.test.ts`.
 
 ## Scenarios
 
-| #   | Given / When                                                           | Then                                                                                                                              | Class      |
-| --- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | An address nobody has                                                  | 200 `pending`; a PENDING row with a hashed token and an expiry; one confirmation notification                                     | happy      |
-| S2  | A **different input**: an address belonging to an account              | 200 `subscribed`; the row is SUBSCRIBED and linked to the user; the account's marketing consent is set; **no** confirmation email | happy      |
-| S3  | The same new address twice                                             | one row, refreshed — the unique key is the address                                                                                | conflict   |
-| S4  | 🔴 An address with an account, and one without (AC4)                   | the two answers should be indistinguishable; they are `subscribed` and `pending` — `skip`ped, see [#908](../../../../issues/908)  | pii        |
-| S5  | 🔴 An UNSUBSCRIBED account holder, re-subscribed by a stranger         | should require the account holder's own act; it silently re-subscribes — `skip`ped, see [#909](../../../../issues/909)            | round-trip |
-| S6  | An UNSUBSCRIBED address with **no** account, re-subscribed             | back to PENDING with a fresh token and a new confirmation email — consent re-proven, which is the contrast                        | round-trip |
-| S7  | `email: "not-an-address"`, an unknown `source`, an undeclared property | 400 `REQUEST_VALIDATION` naming the field, three times                                                                            | validation |
-| S8  | An already-SUBSCRIBED address with no account                          | 200; **no** second confirmation email — a subscribe cannot be used to mail somebody a link repeatedly                             | round-trip |
-| S9  | Six subscribes inside the window                                       | 429 in the standard envelope                                                                                                      | ratelimit  |
-| S10 | The 200 body                                                           | one field, `status` — no id, no token, no row internals                                                                           | pii        |
+| #   | Given / When                                                                     | Then                                                                                                                                                             | Class      |
+| --- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | An address nobody has                                                            | 200 `pending`; a PENDING row with a hashed token and an expiry; one confirmation notification                                                                    | happy      |
+| S2  | A **different input**: an address belonging to an account                        | 200 `subscribed`; the row is SUBSCRIBED and linked to the user; the account's marketing consent is set; **no** confirmation email                                | happy      |
+| S3  | The same new address twice                                                       | one row, refreshed — the unique key is the address                                                                                                               | conflict   |
+| S4  | 🔴 An address with an account, and one without (AC4)                             | the two answers should be indistinguishable; they are `subscribed` and `pending` — `skip`ped, see [#908](../../../../issues/908)                                 | pii        |
+| S5  | 🔴 An UNSUBSCRIBED account holder, re-subscribed by a stranger (#909, **F-060**) | 200 `pending`; the row stays `UNSUBSCRIBED` with its `unsubscribedAt`, the account's consent stays false, and one confirmation is mailed to the owner            | round-trip |
+| S5b | The same account holder, signed in, subscribing their own address                | 200 `subscribed`; consent restored, and no confirmation mail — a proven address is not asked again                                                               | round-trip |
+| S6  | An UNSUBSCRIBED address with **no** account, re-subscribed (**F-060**)           | 200 `pending`; the row keeps `UNSUBSCRIBED`, its `unsubscribedAt` and its unsubscribe token; a confirmation link is armed and mailed; the link alone restores it | round-trip |
+| S7  | `email: "not-an-address"`, an unknown `source`, an undeclared property           | 400 `REQUEST_VALIDATION` naming the field, three times                                                                                                           | validation |
+| S8  | An already-SUBSCRIBED address with no account                                    | 200; **no** second confirmation email — a subscribe cannot be used to mail somebody a link repeatedly                                                            | round-trip |
+| S9  | Six subscribes inside the window                                                 | 429 in the standard envelope                                                                                                                                     | ratelimit  |
+| S10 | The 200 body                                                                     | one field, `status` — no id, no token, no row internals                                                                                                          | pii        |
 
 **Not applicable:** `unauth`/`forbidden` — public by design. `notfound` — there is no id to miss; an
 unknown address is the ordinary case. `list`, `locale`, `feature-gate`, `ownership`.

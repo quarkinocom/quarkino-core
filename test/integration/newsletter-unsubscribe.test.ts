@@ -95,7 +95,7 @@ describe("newsletter unsubscribe (T7.4)", () => {
     expect(after?.marketingConsent).toBe(false);
   });
 
-  it("re-subscribing after an unsubscribe goes back through the double opt-in", async () => {
+  it("re-subscribing after an unsubscribe goes back through the double opt-in, the opt-out standing until it is confirmed (F-060)", async () => {
     await subscriber({ email: "reader@x.com" });
     await app.inject({ method: "GET", url: `/newsletter/unsubscribe/${RAW}` });
 
@@ -107,7 +107,8 @@ describe("newsletter unsubscribe (T7.4)", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "pending" }); // not silently re-subscribed
     const row = await prisma.newsletterSubscriber.findUnique({ where: { email: "reader@x.com" } });
-    expect(row?.consentStatus).toBe("PENDING");
+    // A request anybody can make undoes no objection: only the mailed link does.
+    expect(row?.consentStatus).toBe("UNSUBSCRIBED");
     expect(mockNotify.notify.mock.calls.some((c) => c[0] === "newsletter.confirm")).toBe(true);
   });
 });

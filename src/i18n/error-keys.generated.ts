@@ -1257,6 +1257,7 @@ export const ERROR_KEYS: readonly string[] = [
   "ugc.a_reply_body_is_required",
   "ugc.attachment_type_not_allowed",
   "ugc.attachments_aren_t_accepted_here",
+  "ugc.author_kept_private",
   "ugc.avatar_must_be_your_own_or_a_public_image",
   "ugc.handle_must_be_3_30_lowercase",
   "ugc.invalid_attachment",

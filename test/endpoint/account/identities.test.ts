@@ -16,6 +16,7 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithCapability, asAdminWithout, asUser } =
   await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
+const { asCookieUser } = await import("../../helpers/step-up.js");
 const { identityApi } = await import("../../../src/modules/kernel/public/identities.js");
 const { fixtureMessengerModule, MESSENGER, PARTNER } =
   await import("../../fixtures/modules/fixture-messenger/module.js");
@@ -295,7 +296,7 @@ describe("an account that started from an identity", () => {
     const cleared = await app.inject({
       method: "PATCH",
       url: "/me/profile",
-      headers: { cookie: me.cookie },
+      headers: await asCookieUser(app, me.cookie),
       payload: { phone: null },
     });
     expect(cleared.statusCode, cleared.body).toBe(200);
@@ -307,7 +308,7 @@ describe("an account that started from an identity", () => {
     const refused = await app.inject({
       method: "PATCH",
       url: "/me/profile",
-      headers: { cookie: me.cookie },
+      headers: await asCookieUser(app, me.cookie),
       payload: { phone: null },
     });
     expect(expectError(refused, 422).key).toBe("account.phone_required");
@@ -323,7 +324,7 @@ describe("an account that started from an identity", () => {
     const refused = await app.inject({
       method: "PATCH",
       url: "/me/profile",
-      headers: { cookie: user.cookie },
+      headers: await asCookieUser(app, user.cookie),
       payload: { phone: null },
     });
     expectError(refused, 422);

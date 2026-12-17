@@ -184,6 +184,8 @@ export default function adminUgcRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // The author kept it private; only they may make it public (F-074).
+          409: errorRef,
         },
       },
     },

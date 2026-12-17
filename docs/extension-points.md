@@ -456,6 +456,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `account.password_changed`                 | kernel     |
 | `account.password_removed`                 | kernel     |
 | `account.email_changed_by_support`         | kernel     |
+| `account.phone_changed_by_support`         | kernel     |
 | `account.session_revoked`                  | kernel     |
 | `account.absorbed_another`                 | kernel     |
 | `account.email_change_requested`           | kernel     |
@@ -1393,6 +1394,7 @@ No entries yet.
 | `tax_zone.delete`                      | kernel |
 | `account.passkey.add`                  | kernel |
 | `account.passkey.remove`               | kernel |
+| `user.phone_change`                    | kernel |
 
 ## `clientScopes`
 

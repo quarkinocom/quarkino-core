@@ -647,6 +647,9 @@ model RefreshToken {
 
   createdAt DateTime @default(now()) @map("created_at")
 
+  /// The devices this session registered for push (F-064).
+  pushSubscriptions PushSubscription[]
+
   @@index([userId])
   @@map("refresh_tokens")
 }

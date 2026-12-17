@@ -2,6 +2,8 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { getProfile, updateProfile } from "../../services/account/profile.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { UpdateProfileBody } from "../../models/account/profile.types.js";
+import { presentedStepUp } from "../../plugins/step-up-guard.js";
+import { verifyStepUpToken } from "../../services/security/step-up.service.js";
 
 export async function getMyProfile(request: FastifyRequest, reply: FastifyReply) {
   const effectiveLocale = await resolveRequestLocale(request);
@@ -21,6 +23,13 @@ export async function patchMyProfile(
     request.userLocale = request.body.preferredLocale;
   }
   const effectiveLocale = await resolveRequestLocale(request);
-  const profile = await updateProfile(request.user.userId, request.body, effectiveLocale);
+  const steppedUp = verifyStepUpToken(
+    request.server,
+    presentedStepUp(request),
+    request.user.userId,
+  );
+  const profile = await updateProfile(request.user.userId, request.body, effectiveLocale, {
+    steppedUp,
+  });
   return reply.code(200).send({ profile });
 }

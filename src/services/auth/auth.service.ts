@@ -1,3 +1,7 @@
+import {
+  deletePushSubscriptionsForSession,
+  deletePushSubscriptionsForUser,
+} from "../../repositories/notifications/notification.repository.js";
 import { acceptancesForRegistration, type AcceptedDocument } from "../documents/terms.service.js";
 import { assertDoorMayCreateBy } from "./required-identifiers.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
@@ -378,11 +382,17 @@ export async function logout(refreshTokenRaw: string | undefined): Promise<void>
   const existing = await findRefreshTokenByHash(tokenHash);
   if (existing && !existing.revokedAt) {
     await revokeRefreshToken(existing.id);
+    // 🔒 The browser stops being this person's (F-064). Left registered, the
+    // next person to use a shared computer was sent the first one's messages.
+    // Delivery already skips a device whose session ended; this removes it.
+    await deletePushSubscriptionsForSession(existing.id);
   }
 }
 
 export async function logoutAllDevices(userId: string): Promise<void> {
   await revokeAllRefreshTokensForUser(userId);
+  // Every session ends, so every device they registered goes (F-064).
+  await deletePushSubscriptionsForUser(userId);
 }
 
 // ---------------------------------------------------------------------

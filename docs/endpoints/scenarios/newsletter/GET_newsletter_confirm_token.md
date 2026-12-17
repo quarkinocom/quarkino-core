@@ -43,17 +43,29 @@ Expiry is the other half. `NEWSLETTER_CONFIRM_TTL_HOURS` bounds the window, and 
 is distinct from the invalid one — a person who waited too long is told to subscribe again, not that
 their link was never real.
 
+## Confirming reaches the account, and clears an old objection — F-086, F-060
+
+Unsubscribing has always cleared the account's marketing consent; confirming left it false, so the two
+records said opposite things. Confirming now links the subscriber row to the account that holds the
+address (unless another row already holds that account) and sets that account's marketing consent to
+true. An address with no account touches no account. A confirmation that follows a stranger's request for
+an address that had opted out (F-060) also clears `unsubscribedAt`: the owner's own click is the fresh
+opt-in that retires the old objection. Tests S1b and S1c in `test/endpoint/newsletter/newsletter.test.ts`;
+the clearing of `unsubscribedAt` is asserted at the end of S6 in the same file, under `POST /newsletter/subscribe`.
+
 ## Scenarios
 
-| #   | Given / When                                                           | Then                                                                                            | Class      |
-| --- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------- |
-| S1  | A fresh confirmation link                                              | 302 to `…/newsletter/confirmed?status=subscribed`; the row is SUBSCRIBED with `confirmedAt` set | happy      |
-| S2  | 🔴 The row after S1                                                    | `confirmationToken` and its expiry are **null** — the link is spent, not merely used            | round-trip |
-| S3  | A **different input**: the same link opened twice                      | the second is `status=invalid`, and the row is untouched                                        | conflict   |
-| S4  | A token nobody issued                                                  | `status=invalid`, and no row anywhere changes                                                   | notfound   |
-| S5  | 🔴 Subscribe, confirm, unsubscribe, then replay the confirm link (AC3) | `status=invalid`, and the row stays UNSUBSCRIBED — a replay cannot resubscribe                  | round-trip |
-| S6  | A token whose expiry has passed                                        | `status=expired`, distinct from invalid, and the row stays PENDING                              | conflict   |
-| S7  | An empty token, and one with URL-unsafe characters                     | a redirect with `status=invalid`, never a 500 and never a stack trace                           | validation |
+| #   | Given / When                                                           | Then                                                                                                                         | Class      |
+| --- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | A fresh confirmation link                                              | 302 to `…/newsletter/confirmed?status=subscribed`; the row is SUBSCRIBED with `confirmedAt` set                              | happy      |
+| S1b | 🔴 An account holds the confirmed address (**F-086**)                  | 302 `status=subscribed`; the row's `userId` is that account and its `marketingConsent` is now true, with its update time set | round-trip |
+| S1c | An address with no account is confirmed                                | 302 `status=subscribed`; the row has no `userId` and no account's consent moves                                              | round-trip |
+| S2  | 🔴 The row after S1                                                    | `confirmationToken` and its expiry are **null** — the link is spent, not merely used                                         | round-trip |
+| S3  | A **different input**: the same link opened twice                      | the second is `status=invalid`, and the row is untouched                                                                     | conflict   |
+| S4  | A token nobody issued                                                  | `status=invalid`, and no row anywhere changes                                                                                | notfound   |
+| S5  | 🔴 Subscribe, confirm, unsubscribe, then replay the confirm link (AC3) | `status=invalid`, and the row stays UNSUBSCRIBED — a replay cannot resubscribe                                               | round-trip |
+| S6  | A token whose expiry has passed                                        | `status=expired`, distinct from invalid, and the row stays PENDING                                                           | conflict   |
+| S7  | An empty token, and one with URL-unsafe characters                     | a redirect with `status=invalid`, never a 500 and never a stack trace                                                        | validation |
 
 **Not applicable:** `unauth`/`forbidden` — the token is the whole authorisation. `list`, `pii` (the
 response is a redirect with a status word), `feature-gate`, `ratelimit` — an unguessable token is the

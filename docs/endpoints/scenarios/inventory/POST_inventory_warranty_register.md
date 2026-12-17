@@ -47,6 +47,18 @@ It is consulted **before anything is looked up**, and the comment says why: a li
 lookup is a limiter that has already answered the question it exists to refuse. It is also `failClosed`,
 so a limiter that cannot reach its store refuses rather than waves through.
 
+## 🔴 The address must be the order's, or the caller must be its account — F-072
+
+The order reference said which order, not whose. Anyone holding a serial and an order number could
+register the cover under an address of their own choosing. The email must now be the one the order was
+placed with (compared case-insensitively), **or** the caller must be signed in as the account that placed
+the order, which is how a gift is registered under the recipient's address (S2c). Anything else is the
+same 422 refusal an unknown serial gets, so the check adds no new answer to tell apart. Tests: "S5b 422
+🔒 — an address that is not the order's is refused like an unknown serial; the order's own account may
+name another (F-072)" in `test/endpoint/inventory/verification.test.ts`, and "🔒 refuses an address that
+is not the order's, identically to an unknown serial (F-072)" in
+`test/integration/warranty-registration.test.ts`.
+
 ## Cover runs from the order's payment date
 
 Not from the registration. Registering late does not extend the cover, which is the whole reason the
@@ -74,22 +86,23 @@ thing to do, and the person to write to is not always the person signed in.
 `unauth` and `forbidden` (public), `list`, `notfound` (deliberately absent — every miss is the uniform
 422), `ownership` (the order reference is the authorisation), `feature-gate`, `locale`.
 
-| #   | Given / When                                                                      | Then                                                                                            | Class                 |
-| --- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------- |
-| S1  | a serial sold on a paid order, that order's number, an address                    | 201 with the serial, the cover window and its length in months                                  | happy · round-trip    |
-| S2  | the same, then the row read back                                                  | one `WarrantyRegistration` naming the item, the address and the window                          | round-trip            |
-| S2b | 🔴 a signed-in buyer, then a guest                                                | 201 both times; the first row carries their `userId`, the second `null` (#1039)                 | round-trip            |
-| S2c | 🔴 a rotten token, then a signed-in buyer typing the recipient's address          | 201 and an anonymous row; then the typed address kept beside their `userId`                     | round-trip            |
-| S2d | 🔴 a DEACTIVATED account's token                                                  | 201 and an anonymous row — `authUserId` is the guard's answer, not the token's                  | security              |
-| S3  | an order paid six months ago                                                      | cover STARTS at the payment date, not at the registration — registering late does not extend it | happy                 |
-| S4  | the same buyer registering a second time                                          | 201 with the identical window — a resubmitted form is not an attack                             | conflict · happy      |
-| S5  | a DIFFERENT address on an already-registered serial                               | the uniform refusal — that somebody else registered it is not disclosed                         | security              |
-| S6  | an unknown serial · a serial on no paid order · one not on THAT order · one taken | four byte-identical 422 refusals                                                                | validation · security |
-| S7  | a cancelled order, and an unpaid one                                              | the uniform refusal — `paidAt` and `cancelledAt` are both in the query, not checked after       | validation            |
-| S8  | `{}` · a malformed address · an unknown key · a 121-character serial              | 400 `REQUEST_VALIDATION` naming the field in each case                                          | validation            |
-| S9  | whitespace-only serial or reference                                               | the uniform refusal — trimmed first, so a space is not a serial                                 | validation            |
-| S10 | the same prefix tried past the service budget                                     | the uniform refusal shape, from the limiter, before any lookup runs                             | ratelimit · security  |
-| S11 | a 201 body read as raw text                                                       | the four declared fields only — no item id, no order id, no cost, no buyer name                 | pii                   |
+| #   | Given / When                                                                                                                      | Then                                                                                            | Class                 |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------- |
+| S1  | a serial sold on a paid order, that order's number, an address                                                                    | 201 with the serial, the cover window and its length in months                                  | happy · round-trip    |
+| S2  | the same, then the row read back                                                                                                  | one `WarrantyRegistration` naming the item, the address and the window                          | round-trip            |
+| S2b | 🔴 a signed-in buyer, then a guest                                                                                                | 201 both times; the first row carries their `userId`, the second `null` (#1039)                 | round-trip            |
+| S2c | 🔴 a rotten token, then a signed-in buyer typing the recipient's address                                                          | 201 and an anonymous row; then the typed address kept beside their `userId`                     | round-trip            |
+| S2d | 🔴 a DEACTIVATED account's token                                                                                                  | 201 and an anonymous row — `authUserId` is the guard's answer, not the token's                  | security              |
+| S3  | an order paid six months ago                                                                                                      | cover STARTS at the payment date, not at the registration — registering late does not extend it | happy                 |
+| S4  | the same buyer registering a second time                                                                                          | 201 with the identical window — a resubmitted form is not an attack                             | conflict · happy      |
+| S5  | a DIFFERENT address on an already-registered serial                                                                               | the uniform refusal — that somebody else registered it is not disclosed                         | security              |
+| S5b | 🔴 a guest naming an address that is not the order's; then the order's own account, signed in, naming the recipient's (**F-072**) | 422, byte-identical to an unknown serial, and no row; then 201 with the typed address kept      | security              |
+| S6  | an unknown serial · a serial on no paid order · one not on THAT order · one taken                                                 | four byte-identical 422 refusals                                                                | validation · security |
+| S7  | a cancelled order, and an unpaid one                                                                                              | the uniform refusal — `paidAt` and `cancelledAt` are both in the query, not checked after       | validation            |
+| S8  | `{}` · a malformed address · an unknown key · a 121-character serial                                                              | 400 `REQUEST_VALIDATION` naming the field in each case                                          | validation            |
+| S9  | whitespace-only serial or reference                                                                                               | the uniform refusal — trimmed first, so a space is not a serial                                 | validation            |
+| S10 | the same prefix tried past the service budget                                                                                     | the uniform refusal shape, from the limiter, before any lookup runs                             | ratelimit · security  |
+| S11 | a 201 body read as raw text                                                                                                       | the four declared fields only — no item id, no order id, no cost, no buyer name                 | pii                   |
 
 ## 🔴 S10 cannot be asserted by its status code alone
 

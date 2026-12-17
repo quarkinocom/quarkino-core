@@ -28,19 +28,26 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
  * on whether a bucket happens to be reachable from wherever it runs. It timed
  * out exactly that way once.
  */
+// In memory, so a test can see which stored files an erasure removed (F-172).
+const storedFiles = vi.hoisted(() => new Set<string>());
 vi.mock("../../../src/lib/storage/s3-storage.js", () => ({
   getMediaStorage: () => ({
-    put: async () => "unused",
+    put: async ({ key }: { key?: string }) => {
+      storedFiles.add(key ?? "unused");
+      return key ?? "unused";
+    },
     putStream: async () => "unused",
     getObject: async () => {
       throw new Error("unused");
     },
-    delete: async () => undefined,
+    delete: async (key: string) => {
+      storedFiles.delete(key);
+    },
     // Inlined rather than the shared helper: this is a `vi.mock` factory, which
     // is hoisted above the imports, so it must not reach for one.
     createUploadGrant: () =>
       Promise.reject(new Error("createUploadGrant is not part of this path")),
-    headObject: async () => null,
+    headObject: async (key: string) => (storedFiles.has(key) ? { contentLength: 2 } : null),
     publicUrl: (key: string) => key,
   }),
 }));
@@ -485,6 +492,54 @@ describe("a stored data export does not outlive the account (#547)", () => {
     // Both halves. A deleted row whose object survived would leave one person's
     // whole account in a bucket that nothing points at any more.
     expect(removed).toEqual([`data-exports/${user.id}.json`]);
+    expect(await prisma.dataExportRequest.count({ where: { userId: user.id } })).toBe(0);
+  });
+});
+
+describe("a refused erasure leaves the stored data export where it was (F-172)", () => {
+  // The storage the erasure itself resolves, so the test sees what it deletes.
+  const stored = async (key: string) => {
+    const { getMediaStorage } = await import("../../../src/lib/storage/s3-storage.js");
+    return getMediaStorage().headObject(key);
+  };
+  const storeCopy = async (userId: string) => {
+    const { getMediaStorage } = await import("../../../src/lib/storage/s3-storage.js");
+    // The key the storage answers with, which is the one a row names.
+    const key = await getMediaStorage().put({
+      key: `data-exports/f172-${userId}.json`,
+      body: Buffer.from("{}"),
+      contentType: "application/json",
+    });
+    await prisma.dataExportRequest.create({ data: { userId, status: "READY", objectKey: key } });
+    return key;
+  };
+
+  it("keeps the last administrator's file and its READY row", async () => {
+    const { deleteUserForAdmin } = await import("../../../src/services/user/admin-user.service.js");
+    const { SYSTEM_ACTOR_ID } = await import("../../../src/services/history/constants.js");
+    await prisma.user.updateMany({ where: { role: "ADMIN" }, data: { role: "CUSTOMER" } });
+    const admin = await prisma.user.create({
+      data: { email: `last-admin-${Date.now()}@example.com`, role: "ADMIN" },
+    });
+    const key = await storeCopy(admin.id);
+    expect(await stored(key), "the fixture stored nothing").not.toBeNull();
+
+    await expect(deleteUserForAdmin(admin.id, SYSTEM_ACTOR_ID)).rejects.toThrow();
+
+    expect(await stored(key), "the copy the person asked for is still theirs").not.toBeNull();
+    const row = await prisma.dataExportRequest.findFirstOrThrow({ where: { userId: admin.id } });
+    expect(row).toMatchObject({ status: "READY", objectKey: key });
+  });
+
+  it("and an erasure that goes through still removes the file (the control)", async () => {
+    const { deleteUserForAdmin } = await import("../../../src/services/user/admin-user.service.js");
+    const { SYSTEM_ACTOR_ID } = await import("../../../src/services/history/constants.js");
+    const { user } = await populatedCustomer();
+    const key = await storeCopy(user.id);
+
+    await deleteUserForAdmin(user.id, SYSTEM_ACTOR_ID);
+
+    expect(await stored(key)).toBeNull();
     expect(await prisma.dataExportRequest.count({ where: { userId: user.id } })).toBe(0);
   });
 });
