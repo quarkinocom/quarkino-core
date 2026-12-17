@@ -847,6 +847,35 @@ Not a change of contract: `429` was already documented on every route, and a blo
 set is now the refusal it claimed to be. A signed-in person whose own address is blocked keeps
 their session, and a refresh is still let through so it can end in a signed-in request.
 
+### What the public may read: one gate for every surface of an entry, and nothing personal cached (#6: F-052 to F-058, F-085)
+
+| Surface                                                                                                                                                                                    | Before                                                                          | After                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /content/{typeKey}/{slug}/comments`, `/reviews`, `/specs`, `/breadcrumb`, `/reverse/{key}`, `/ugc-form`, `/case-form`, `/albums/.../download`; `GET /content/{typeKey}/specs/compare` | `200` for a members-only entry, and for another storefront's entry              | `404`, as the entry's own page answers (a slug left out of a comparison)                                                         |
+| `POST /content/{typeKey}/{slug}/react`, `/comments`, `/reviews`, `/ugc-attachment`, `/albums/{field}/lead`; `POST /me/cases`                                                               | accepted on a members-only entry and on another storefront's                    | `404`                                                                                                                            |
+| `GET /forms/{slug}`, `POST /forms/{slug}/submissions`, `POST /forms/{slug}/upload/{fieldKey}` with a storefront key                                                                        | any organisation's form                                                         | `404` for another organisation's form                                                                                            |
+| `GET /me/saved-articles`, `GET /me/dashboard` (`savedCount`)                                                                                                                               | every saved entry not deleted, with its current title                           | only entries the person may still read; `total` counts the same rows                                                             |
+| `POST /me/saved-articles`                                                                                                                                                                  | `204` for a members-only or role-restricted entry                               | `400`, the refusal an unpublished entry gets                                                                                     |
+| `GET /me/dashboard` `announcements`, `faq`                                                                                                                                                 | every published entry of the type, any organisation and language, all of `data` | the public read: the instance's own entries, in the request's language, that the reader may see; `data` is the public field view |
+| `GET /content/{typeKey}`, `/content/{typeKey}/{slug}` and every public entry payload                                                                                                       | a field naming a `readPermission` was sent                                      | withheld, as the panel withholds it from an operator without the permission                                                      |
+| `GET /content/{typeKey}` with a filter, a term, a search or a pinning type                                                                                                                 | role-restricted entries listed; with a storefront key, `500`                    | role-restricted entries and templates left out; the storefront narrows                                                           |
+| `GET /search` `snippet`                                                                                                                                                                    | the author's text unescaped                                                     | HTML-escaped; `<mark>` around the match is the only markup                                                                       |
+| `GET /catalog/*` and `GET /content/{typeKey}/{slug}/comments`, `/reviews`, signed in                                                                                                       | `Cache-Control: public, max-age=…`                                              | `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both                                                            |
+| `POST /content/{typeKey}/{slug}/ugc-attachment`                                                                                                                                            | open with comments and reviews off; no limit of its own                         | `404` when both are off; `429` past 20 uploads in 10 minutes from one address                                                    |
+
+**A change of meaning, not of shape.** No schema changed except one added `429` on the attachment
+upload. Each row is a read or a write that answered more than it should; the new answer is the one
+the entry's own page, or the panel, already gave. A member is not affected: their entitlements open
+every surface the page opens. A snippet consumer that rendered the excerpt as HTML keeps doing so;
+one that escaped it itself now escapes twice and should stop.
+
+**Copies keep visibility (F-052).** Copying a row between pages and duplicating an entry carry each
+block's `requiresEntitlement`, `visibleFrom` and `visibleUntil`; a gated block was public on the copy.
+
+**For the maintainer:** the home page reads the instance's own (root) organisation's announcements,
+because `/me` consults no storefront; and it shows only those written in the request's language, with
+no fallback, as every public read does.
+
 ### Two new endpoints: an administrator can recover their own password (#803)
 
 | Surface                                    | Status              | Change  |

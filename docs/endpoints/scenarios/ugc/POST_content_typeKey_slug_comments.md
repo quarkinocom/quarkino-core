@@ -69,6 +69,15 @@ here rather than treated as a defect because the challenge has to carry its own 
 is already consumed by the storefront; the point of writing it down is that the next person to
 generalise the envelope knows this one exists.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+A comment post reads the entry through the same gate the entry's own page uses
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. Nothing is stored on a refusal. A member whose entitlements open the page reads this surface
+too. Same gate as the read of the thread, which `test/endpoint/public/members-only-entry-surfaces.test.ts` proves.
+
 ## Scenarios
 
 | #   | Given / When                                                                                           | Then                                                                                           | Class        |
@@ -87,6 +96,7 @@ generalise the envelope knows this one exists.
 | S12 | 🔴 The 201 body, over the whole serialised response                                                    | no `authorEmail`, no ip, no user agent, no user id — there is no response schema to strip them | pii          |
 | S13 | The `comments` feature is turned off                                                                   | 404 on this route while `POST …/reviews` still answers                                         | feature-gate |
 | S14 | Eleven posts from one address inside the window                                                        | 429 in the standard envelope                                                                   | ratelimit    |
+| S15 | 🔒 a members-only entry as a non-member; a public entry on another storefront (F-054)                  | 404, and no comment row                                                                        | feature-gate |
 
 **Not applicable:** `ownership` — a comment is created, not addressed; the ownership question on this
 surface is the attachment, and it lives on `POST …/ugc-attachment`. `list` — not a collection.

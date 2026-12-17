@@ -293,6 +293,11 @@ export function defaultEngagementConfig(): EngagementTypeConfig {
   return { reactions: false, negativeReactions: false, favourites: false, pinning: false };
 }
 
+/** The engagement switches for a content type, defaulting to everything off. */
+export function engagementConfigFor(config: unknown): EngagementTypeConfig {
+  return readContentTypeConfig(config).engagement ?? defaultEngagementConfig();
+}
+
 export interface ContentTypeConfig {
   reverseRelations?: ReverseRelationSpec[];
   inheritsFrom?: InheritsFromSpec | null;

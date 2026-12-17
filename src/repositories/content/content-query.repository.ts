@@ -1,7 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { tsQuerySql } from "./search-sql.js";
-import { pinnedOrderSql } from "../../services/content/entry-pin.service.js";
 
 /**
  * Raw query layer for the public content list's AND/OR field filtering plus the
@@ -37,6 +36,8 @@ import { pinnedOrderSql } from "../../services/content/entry-pin.service.js";
  */
 const PUBLIC_ENTRY_COLUMNS: Readonly<Record<string, string>> = {
   id: "id",
+  // An internal reader's one-language narrowing (F-053); never a caller's sort.
+  locale: "locale",
   sortOrder: "sort_order",
   createdAt: "created_at",
   publishedAt: "published_at",
@@ -111,6 +112,29 @@ function orderBySql(orderBy: readonly Record<string, "asc" | "desc">[]): Prisma.
   return Prisma.join(parts, ", ");
 }
 
+/**
+ * The ORDER BY fragment that puts pins first.
+ *
+ * `pinned_order ASC NULLS LAST` — an unpinned row has a null order and sorts
+ * after every pinned one. It is a plain column expression on purpose, so the
+ * `(content_type_id, status, pinned_order, sort_order)` index serves it and so
+ * the PANEL can express the identical rule through Prisma's `orderBy`. One rule
+ * on both surfaces, agreeing by construction rather than by two
+ * implementations happening to match (T44.4b AC2).
+ *
+ * ## Why the expiry is not in this expression
+ *
+ * It was, and it was wrong. A `CASE ... pinned_until > NOW()` is exact to the
+ * millisecond in SQL and inexpressible in Prisma's `orderBy`, so it would have
+ * given the storefront one ordering rule and the panel another — which is the
+ * failure AC2 names. The expiry is enforced the way this codebase already
+ * enforces "at time T this changes": a sweep on the content-schedule cadence,
+ * exactly as `scheduledPublishAt` and `scheduledUnpublishAt` are. A pin can
+ * therefore outlive its expiry by up to one sweep, identically on every
+ * surface, which is the same guarantee a scheduled unpublish already gives.
+ */
+export const pinnedOrderSql = Prisma.sql`pinned_order ASC NULLS LAST`;
+
 export async function findFilteredPublishedEntryIds(params: {
   contentTypeId: string;
   filterSql: Prisma.Sql | null;
@@ -155,6 +179,11 @@ export async function findFilteredPublishedEntryIds(params: {
 }): Promise<{ ids: string[]; total: number }> {
   const clauses: Prisma.Sql[] = [
     Prisma.sql`content_type_id = ${params.contentTypeId} AND status = 'PUBLISHED' AND deleted_at IS NULL`,
+    // 🔒 The public viewer's restriction, as `whereFor(PUBLIC_VIEWER)` states it
+    // for the other branch: no entry restricted to a role, and no template. This
+    // branch had neither, so a filter, a term, a search or a pinning type showed
+    // a staff-only entry to anybody (F-053).
+    Prisma.sql`cardinality(visible_to_role_ids) = 0 AND is_template = false`,
   ];
   if (params.filterSql) clauses.push(Prisma.sql`(${params.filterSql})`);
   for (const group of params.termGroups ?? []) {

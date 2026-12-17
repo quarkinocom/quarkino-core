@@ -31,10 +31,19 @@ A brand is an `Entry` like any other and is gated on `status` by the same predic
 else. There is no separate rule here, which is why the draft scenarios live on the products and their
 brand pages rather than being repeated: what would be tested is the same query.
 
-| #   | Given / When         | Then                                                 | Class |
-| --- | -------------------- | ---------------------------------------------------- | ----- |
-| S21 | two published brands | 200; both, with slug, title and logo, and `total: 2` | happy |
-| S22 | a page past the end  | 200 with an empty array and the true `total`         | list  |
+## 🔒 A signed-in caller's answer is never publicly cached (F-057)
+
+A guest keeps the public directive and its validator. A caller who sends a credential gets
+`Cache-Control: private, max-age=0, no-store`, because the entitlement filter makes the answer theirs
+(members-only entries appear for a member), and a shared cache that stored it would serve it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
+`test/endpoint/public/catalog.test.ts`.
+
+| #   | Given / When                                       | Then                                                                                                          | Class |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----- |
+| S21 | two published brands                               | 200; both, with slug, title and logo, and `total: 2`                                                          | happy |
+| S22 | a page past the end                                | 200 with an empty array and the true `total`                                                                  | list  |
+| S23 | 🔒 the same URL as a guest, then signed in (F-057) | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy |
 
 **Not applicable:** `validation` (paging only, and the shared list contract's bounds are asserted in
 `_meta/list-pagination-contract`), `round-trip` (read-only), `unauth` and `forbidden` (public),

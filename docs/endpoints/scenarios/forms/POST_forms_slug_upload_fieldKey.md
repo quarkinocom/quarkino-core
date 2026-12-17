@@ -60,20 +60,29 @@ The rule now: the field's policy governs, falling back to `form_file` — **not*
 quiet widening. The key itself is resolved server-side from the stored definition and never appears
 on `GET /forms/{slug}`.
 
+## 🔒 A form answers on its own organisation's storefront only (F-056)
+
+An upload is resolved inside the organisation of the storefront key the request carries. A form that
+belongs to another organisation answers **404**, in the same envelope and with the same message as an
+unknown slug, so a key for one storefront can neither read, fill in nor upload to another's form, and
+cannot tell that the slug exists there. Without a storefront key the instance's own organisation
+answers, as before. Proved in `test/endpoint/forms/public-forms.test.ts`.
+
 ## Scenarios
 
-| #   | Given / When                                                   | Then                                                                     | Class      |
-| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------- |
-| S1  | A PNG uploaded to a FILE field of a published form             | 201 `{ assetId, kind, url }`                                             | happy      |
-| S2  | A **different input**: a PDF, from a signed-in visitor         | 201, and the asset records the account that uploaded it                  | happy      |
-| S3  | 🔴 The asset row after S1                                      | it exists, with the right kind and size, and the bytes reached the store | round-trip |
-| S4  | 🔴 An upload aimed at the form's EMAIL field (AC5)             | 400, and **no** asset row exists                                         | validation |
-| S5  | 🔴 An upload aimed at a field key the form does not have (AC5) | 400, and no asset row                                                    | validation |
-| S6  | A DRAFT form, a DISABLED form, an unknown slug                 | 404 three times, before the field is even considered                     | notfound   |
-| S7  | A file whose type the policy does not allow                    | 422, and no asset row                                                    | validation |
-| S8  | A multipart body with no file part                             | 400                                                                      | validation |
-| S9  | Twenty-one uploads inside the window                           | 429 in the standard envelope                                             | ratelimit  |
-| S10 | The 201 body                                                   | an id, a kind and a URL — no storage key, no bucket, no policy internals | pii        |
+| #   | Given / When                                                                                  | Then                                                                     | Class        |
+| --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
+| S1  | A PNG uploaded to a FILE field of a published form                                            | 201 `{ assetId, kind, url }`                                             | happy        |
+| S2  | A **different input**: a PDF, from a signed-in visitor                                        | 201, and the asset records the account that uploaded it                  | happy        |
+| S3  | 🔴 The asset row after S1                                                                     | it exists, with the right kind and size, and the bytes reached the store | round-trip   |
+| S4  | 🔴 An upload aimed at the form's EMAIL field (AC5)                                            | 400, and **no** asset row exists                                         | validation   |
+| S5  | 🔴 An upload aimed at a field key the form does not have (AC5)                                | 400, and no asset row                                                    | validation   |
+| S6  | A DRAFT form, a DISABLED form, an unknown slug                                                | 404 three times, before the field is even considered                     | notfound     |
+| S7  | A file whose type the policy does not allow                                                   | 422, and no asset row                                                    | validation   |
+| S8  | A multipart body with no file part                                                            | 400                                                                      | validation   |
+| S9  | Twenty-one uploads inside the window                                                          | 429 in the standard envelope                                             | ratelimit    |
+| S10 | The 201 body                                                                                  | an id, a kind and a URL — no storage key, no bucket, no policy internals | pii          |
+| S11 | 🔒 a published form of organisation A, requested with organisation B's storefront key (F-056) | 404, and no asset row is stored                                          | feature-gate |
 
 **Not applicable:** `unauth`/`forbidden` — public by design, exactly like the submission it feeds.
 `conflict` — two uploads are two assets; the submission decides which id it carries. `list`,

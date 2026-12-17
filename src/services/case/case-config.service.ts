@@ -1,9 +1,13 @@
 import {
+  ANONYMOUS_READER,
+  findReadableEntry,
+  type EntryReader,
+} from "../../modules/content/public/readers.js";
+import {
   readContentTypeConfig,
   type CaseTypeConfig,
 } from "../../models/content/content-relations.config.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import { findFormBySlug } from "../../repositories/form/form.repository.js";
 import type { PublicFormFieldDTO } from "../../models/form/form.types.js";
 import { toPublicFormDTO } from "../form/mappers.js";
@@ -166,13 +170,19 @@ export interface CaseFormView {
 export async function getCaseFormView(
   typeKey: string,
   slug: string,
-  opts: { locale?: string } = {},
+  opts: { locale?: string; reader?: EntryReader } = {},
 ): Promise<CaseFormView> {
   const type = await findContentTypeByKey(typeKey);
   if (!type || !type.isActive) throw new NotFoundError({ messageKey: "content.type_not_found" });
   const config = resolveCaseConfig(type.config);
   if (!config) throw new NotFoundError({ messageKey: "case.this_content_type_is_not_a" });
-  const entry = await findEntryBySlug(type.id, slug, opts.locale ?? "en", { publishedOnly: true });
+  // 🔒 Through the reader's gate (F-054), the narrowest reader when none is named.
+  const entry = await findReadableEntry(
+    type.id,
+    slug,
+    opts.locale ?? "en",
+    opts.reader ?? ANONYMOUS_READER,
+  );
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
 
   // The same refusal `/forms/{slug}` gives for the same form (#926 AC1). Owned

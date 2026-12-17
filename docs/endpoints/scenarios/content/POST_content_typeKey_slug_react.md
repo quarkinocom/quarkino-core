@@ -114,21 +114,31 @@ deliberately: this route takes no locale parameter, so bounding one would be dec
 does not have. `test/endpoint/_meta/public-locale-bound.test.ts` scans declared querystrings, so it
 is silent here by construction, and that bound is stated in its own header.
 
-| #   | Given / When                                            | Then                                                                  | Class        |
-| --- | ------------------------------------------------------- | --------------------------------------------------------------------- | ------------ |
-| S1  | a type offering both values; `1` then `-1`              | 200 twice, different columns, one row, counters follow                | happy 200    |
-| S2  | `0` after a like                                        | 200, the row is DELETED rather than stored as zero                    | round-trip   |
-| S3  | reactions off · never configured · unknown slug         | one 404, one body — indistinguishable                                 | feature-gate |
-| S4  | `-1` where the type offers no negative                  | 400 with its own key, nothing written, the refusal counted            | validation   |
-| S5  | no credential, with four bodies and none; garbage token | 401 every time — the gate precedes validation                         | unauth       |
-| S6  | missing / null / string / `7` / `2` / an extra key      | 400 `REQUEST_VALIDATION` naming the field in `details.fields`         | validation   |
-| S7  | one account twice, then a second account                | one row each, replacement not duplication; A withdrawing spares B     | ownership    |
-| S8  | eight accounts at once                                  | `like_count` equals the positive rows it summarises                   | conflict     |
-| S9  | the setting at 3, then at 9                             | 429 on the fourth, then four more accepted; header echoes the setting | ratelimit    |
-| S10 | sister locales, an fa-only document, an unknown locale  | separate rows; 404 at the wrong locale; degrade, never 500            | locale       |
-| S11 | a draft, an unknown slug, an unknown type               | one 404 envelope, byte-identical                                      | notfound     |
-| S12 | any accepted reaction                                   | body is exactly `{likeCount, dislikeCount, myReaction}`, `no-store`   | pii          |
-| S13 | the entry read, signed in and anonymous                 | `mine` / `null`, `private, no-store` / `public, max-age=60`           | contract     |
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+A reaction reads the entry through the same gate the entry's own page uses
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. Nothing is written on a refusal. A member whose entitlements open the page reads this surface
+too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest, signed-in non-member, member, other storefront).
+
+| #   | Given / When                                                                                    | Then                                                                  | Class        |
+| --- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------ |
+| S1  | a type offering both values; `1` then `-1`                                                      | 200 twice, different columns, one row, counters follow                | happy 200    |
+| S2  | `0` after a like                                                                                | 200, the row is DELETED rather than stored as zero                    | round-trip   |
+| S3  | reactions off · never configured · unknown slug                                                 | one 404, one body — indistinguishable                                 | feature-gate |
+| S4  | `-1` where the type offers no negative                                                          | 400 with its own key, nothing written, the refusal counted            | validation   |
+| S5  | no credential, with four bodies and none; garbage token                                         | 401 every time — the gate precedes validation                         | unauth       |
+| S6  | missing / null / string / `7` / `2` / an extra key                                              | 400 `REQUEST_VALIDATION` naming the field in `details.fields`         | validation   |
+| S7  | one account twice, then a second account                                                        | one row each, replacement not duplication; A withdrawing spares B     | ownership    |
+| S8  | eight accounts at once                                                                          | `like_count` equals the positive rows it summarises                   | conflict     |
+| S9  | the setting at 3, then at 9                                                                     | 429 on the fourth, then four more accepted; header echoes the setting | ratelimit    |
+| S10 | sister locales, an fa-only document, an unknown locale                                          | separate rows; 404 at the wrong locale; degrade, never 500            | locale       |
+| S11 | a draft, an unknown slug, an unknown type                                                       | one 404 envelope, byte-identical                                      | notfound     |
+| S12 | any accepted reaction                                                                           | body is exactly `{likeCount, dislikeCount, myReaction}`, `no-store`   | pii          |
+| S13 | the entry read, signed in and anonymous                                                         | `mine` / `null`, `private, no-store` / `public, max-age=60`           | contract     |
+| S14 | 🔒 a members-only entry as a signed-in non-member; a public entry on another storefront (F-054) | 404, and no reaction row is written; a member reacts normally         | feature-gate |
 
 **Not applicable:** `forbidden` — there is no capability above "signed in"; every authenticated
 account may react, and everything else is a 404 by design (see above). `conflict` in the

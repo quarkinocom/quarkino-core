@@ -325,7 +325,19 @@ export interface RowCopySpec {
   shape: string;
   columns: {
     width: number;
-    blocks: { blockTypeId: string; data: Prisma.InputJsonValue; nested: RowCopySpec[] }[];
+    blocks: {
+      blockTypeId: string;
+      data: Prisma.InputJsonValue;
+      /**
+       * Who may see the block, and from when (#475). Carried, not dropped: a
+       * copy without them is a members-only or scheduled block made public on
+       * the destination page the moment it is pasted (F-052).
+       */
+      requiresEntitlement: string | null;
+      visibleFrom: Date | null;
+      visibleUntil: Date | null;
+      nested: RowCopySpec[];
+    }[];
   }[];
 }
 
@@ -371,6 +383,9 @@ async function writeRow(
           parentEntryId,
           blockTypeId: block.blockTypeId,
           data: block.data,
+          requiresEntitlement: block.requiresEntitlement,
+          visibleFrom: block.visibleFrom,
+          visibleUntil: block.visibleUntil,
           sortOrder: next,
           columnId: row.columns[index]!.id,
         },

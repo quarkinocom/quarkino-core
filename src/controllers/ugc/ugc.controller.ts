@@ -1,3 +1,5 @@
+import { setReaderCacheControl } from "../../utils/vary.js";
+import { storefrontReadScope } from "../../services/organization/storefront-key.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   actorFromUser,
@@ -56,7 +58,12 @@ export async function postComment(
   if (!(await powCleared(request, reply, request.body))) return reply;
   const actor = await postActor(request);
   const post = await createPost(
-    { type: request.params.typeKey, slug: request.params.slug, kind: "COMMENT" },
+    {
+      type: request.params.typeKey,
+      slug: request.params.slug,
+      kind: "COMMENT",
+      storefront: storefrontReadScope(request),
+    },
     actor,
     request.body,
   );
@@ -70,7 +77,12 @@ export async function postReview(
   if (!(await powCleared(request, reply, request.body))) return reply;
   const actor = await postActor(request);
   const post = await createPost(
-    { type: request.params.typeKey, slug: request.params.slug, kind: "REVIEW" },
+    {
+      type: request.params.typeKey,
+      slug: request.params.slug,
+      kind: "REVIEW",
+      storefront: storefrontReadScope(request),
+    },
     actor,
     request.body,
   );
@@ -86,7 +98,11 @@ export async function postAttachment(
   const body = await file.toBuffer();
   const actor = await postActor(request);
   const result = await uploadUgcAttachment(
-    { type: request.params.typeKey, slug: request.params.slug },
+    {
+      type: request.params.typeKey,
+      slug: request.params.slug,
+      storefront: storefrontReadScope(request),
+    },
     actor,
     { filename: file.filename, mimeType: file.mimetype, body },
   );
@@ -100,7 +116,9 @@ function etagOf(body: unknown): string {
 /** Send a public read with an ETag + short cache; 304 on a matching If-None-Match. */
 function sendCached(request: FastifyRequest, reply: FastifyReply, body: unknown) {
   const etag = etagOf(body);
-  reply.header("etag", etag).header("cache-control", "public, max-age=30");
+  reply.header("etag", etag);
+  // A signed-in reader's thread carries their own reactions (F-057).
+  setReaderCacheControl(reply, Boolean(request.authUserId), "public, max-age=30");
   if (request.headers["if-none-match"] === etag) return reply.code(304).send();
   return reply.code(200).send(body);
 }
@@ -118,6 +136,7 @@ export async function getComments(
     sort: request.query.sort,
     locale: request.query.locale,
     viewerId: request.authUserId ?? null,
+    storefront: storefrontReadScope(request),
   });
   return sendCached(request, reply, result);
 }
@@ -135,6 +154,7 @@ export async function getReviews(
     sort: request.query.sort,
     locale: request.query.locale,
     viewerId: request.authUserId ?? null,
+    storefront: storefrontReadScope(request),
   });
   return sendCached(request, reply, result);
 }

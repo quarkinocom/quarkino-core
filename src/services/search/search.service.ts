@@ -3,7 +3,12 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import { entitlementSql } from "../membership/content-gate.js";
 import { buildSearchQuery } from "../../repositories/content/search-sql.js";
-import { searchEntriesAndTerms } from "../../repositories/content/search.repository.js";
+import {
+  MATCH_END,
+  MATCH_START,
+  searchEntriesAndTerms,
+} from "../../repositories/content/search.repository.js";
+import { escapeHtml } from "../notifications/render/interpolate.js";
 import {
   SEARCH_PROVIDERS,
   SEARCH_RUN,
@@ -15,6 +20,15 @@ import { decorated } from "../decoration/registry.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { logger } from "../../lib/logger.js";
 
+/**
+ * The excerpt as safe HTML (F-058): the author's text escaped, and the only
+ * markup the one the search adds, `<mark>` around each match. The text is raw —
+ * a field holding `<script>` holds it here too — so escaping comes first and the
+ * match markers become tags after, never the other way round.
+ */
+export function markedExcerpt(raw: string): string {
+  return escapeHtml(raw).split(MATCH_START).join("<mark>").split(MATCH_END).join("</mark>");
+}
 /**
  * Unified public search (M17): ranked results across searchable content entries
  * and active taxonomy terms, with highlighted snippets. Read-only, tokenless.
@@ -52,7 +66,7 @@ const postgres: SearchProvider = {
         slug: row.slug,
         title: row.title,
         path: row.path,
-        snippet: row.snippet,
+        snippet: markedExcerpt(row.snippet),
         score: row.rank,
       })),
       total,

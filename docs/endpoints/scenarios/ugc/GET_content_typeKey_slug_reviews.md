@@ -42,22 +42,42 @@ three lines away. Filed as [#899](../../../../issues/899) so the decision gets r
 the other; the scenario pins today's behaviour and links the issue, so a change is visible rather
 than silent.
 
+## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
+
+The review list reads the entry through the same gate the entry's own page uses
+(`findReadableEntry` in `content-read.service.ts`): a published entry whose `data.requires_entitlement` the reader does not hold,
+and an entry that belongs to another organisation's storefront, answer **404** in the standard
+envelope, byte-identical to an unknown slug. It used to answer 200 for both, so the page was closed
+and its satellite stayed open. A member whose entitlements open the page reads this surface
+too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest, signed-in non-member, member, other storefront).
+
+## 🔒 A signed-in reader's review list is never publicly cached (F-057)
+
+A guest's answer keeps the public directive (`public, max-age=30` with its ETag). A caller who sends a
+credential gets `Cache-Control: private, max-age=0, no-store`, because the answer can carry what only
+that reader may see (their own pending post), and a shared cache that stored it would hand it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`, so a cache that does store the guest copy
+keys it apart from a signed-in one. Proved in `test/endpoint/ugc/ugc-comments.test.ts`.
+
 ## Scenarios
 
-| #   | Given / When                                                               | Then                                                                                              | Class        |
-| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------ |
-| S1  | Two approved rated reviews and one approved star-less one                  | 200; three items; `count` is 2 and the average covers only the rated pair                         | happy        |
-| S2  | A **different input**: `sort=top`, then `sort=helpful`                     | ordered by rating, then by likes — a different first item in each                                 | happy        |
-| S3  | 🔴 A pending, a rejected and a private review beside an approved one (AC1) | one item; and the summary counts only the approved one, in `average`, `count` **and** `breakdown` | happy        |
-| S4  | `pageSize=101`, `page=0`, `sort=best`                                      | 400 `REQUEST_VALIDATION` naming the field                                                         | validation   |
-| S5  | An entry with no reviews                                                   | 200, `items: []`, `count: 0`, `average: null`, `breakdown: {}`                                    | list         |
-| S6  | 🔴 `displayActive: false` with approved reviews present                    | 200, `items: []`, and the summary still populated — pinned, see above                             | list         |
-| S7  | Unknown type, unknown slug, non-UGC type, draft entry                      | 404 in the standard envelope                                                                      | notfound     |
-| S8  | 🔴 A review whose author gave an email and a mobile, read as a guest       | the raw body carries the name and company, and neither the email nor the mobile                   | pii          |
-| S9  | A signed-in viewer who liked one review reads the list                     | `myReaction: 1` on that item and `0` on the other                                                 | happy        |
-| S10 | The same read twice, the second with `If-None-Match`                       | 304 with an empty body                                                                            | happy        |
-| S11 | `?locale=fa` against a translated entry, then `?locale=zz`                 | the fa entry's reviews, then 404                                                                  | locale       |
-| S12 | The `reviews` feature off                                                  | 404 while comments still answer                                                                   | feature-gate |
+| #   | Given / When                                                                               | Then                                                                                                      | Class        |
+| --- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------ |
+| S1  | Two approved rated reviews and one approved star-less one                                  | 200; three items; `count` is 2 and the average covers only the rated pair                                 | happy        |
+| S2  | A **different input**: `sort=top`, then `sort=helpful`                                     | ordered by rating, then by likes — a different first item in each                                         | happy        |
+| S3  | 🔴 A pending, a rejected and a private review beside an approved one (AC1)                 | one item; and the summary counts only the approved one, in `average`, `count` **and** `breakdown`         | happy        |
+| S4  | `pageSize=101`, `page=0`, `sort=best`                                                      | 400 `REQUEST_VALIDATION` naming the field                                                                 | validation   |
+| S5  | An entry with no reviews                                                                   | 200, `items: []`, `count: 0`, `average: null`, `breakdown: {}`                                            | list         |
+| S6  | 🔴 `displayActive: false` with approved reviews present                                    | 200, `items: []`, and the summary still populated — pinned, see above                                     | list         |
+| S7  | Unknown type, unknown slug, non-UGC type, draft entry                                      | 404 in the standard envelope                                                                              | notfound     |
+| S8  | 🔴 A review whose author gave an email and a mobile, read as a guest                       | the raw body carries the name and company, and neither the email nor the mobile                           | pii          |
+| S9  | A signed-in viewer who liked one review reads the list                                     | `myReaction: 1` on that item and `0` on the other                                                         | happy        |
+| S10 | The same read twice, the second with `If-None-Match`                                       | 304 with an empty body                                                                                    | happy        |
+| S11 | `?locale=fa` against a translated entry, then `?locale=zz`                                 | the fa entry's reviews, then 404                                                                          | locale       |
+| S12 | The `reviews` feature off                                                                  | 404 while comments still answer                                                                           | feature-gate |
+| S13 | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                                            | notfound     |
+| S14 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                                         | feature-gate |
+| S15 | 🔒 the same URL as a guest, then signed in (F-057)                                         | guest: public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy        |
 
 **Not applicable:** `unauth`/`forbidden` — public by design. `round-trip`, `conflict`, `ownership` —
 no write. `ratelimit` — reads are not limited; the ETag and `max-age=30` are the load control.

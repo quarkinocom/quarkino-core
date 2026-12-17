@@ -1,3 +1,4 @@
+import { findReadableEntry } from "../../modules/content/public/readers.js";
 import {
   readContentTypeConfig,
   readUgcConfig,
@@ -8,7 +9,6 @@ import {
   type UgcTypeConfig,
 } from "../../models/content/content-relations.config.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
 
 /**
@@ -170,13 +170,18 @@ export async function getUgcFormView(
   typeKey: string,
   slug: string,
   viewer: UgcViewer = {},
-  opts: { locale?: string } = {},
+  opts: { locale?: string; storefront?: string | null } = {},
 ): Promise<UgcFormView> {
   const type = await findContentTypeByKey(typeKey);
   if (!type || !type.isActive) throw new NotFoundError({ messageKey: "content.type_not_found" });
   const config = resolveUgcConfig(type.config);
   if (!config) throw new NotFoundError({ messageKey: "ugc.this_content_type_does_not_accept" });
-  const entry = await findEntryBySlug(type.id, slug, opts.locale ?? "en", { publishedOnly: true });
+  // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
+  // is the same 404 as one that does not exist.
+  const entry = await findReadableEntry(type.id, slug, opts.locale ?? "en", {
+    userId: viewer.userId ?? null,
+    storefront: opts.storefront ?? null,
+  });
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
 
   return {

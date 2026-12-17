@@ -44,15 +44,22 @@ save would let a client keep a handle on an entry the instance has not published
 savable by exactly one person, which is the sort of thing nothing notices until an instance has
 users. S7 has two accounts save the same entry and asserts two rows.
 
-| #   | Given / When                                             | Then                                                        | Class      |
-| --- | -------------------------------------------------------- | ----------------------------------------------------------- | ---------- |
-| S1  | a published article                                      | 204; the relation exists as `favourite` on `entry`          | round-trip |
-| S2  | 🔴 the same article again (AC 2)                         | 204; still one row, **and `createdAt` has not moved**       | round-trip |
-| S3  | 🔴 a DRAFT entry                                         | 400; nothing written                                        | validation |
-| S4  | a **different** input: an unknown id, then a deleted one | 400 both                                                    | validation |
-| S5  | an empty body, then one with an unknown property         | 400 naming `entryId`, then 400                              | validation |
-| S6  | no credentials, whatever the body                        | 401                                                         | unauth     |
-| S7  | 🔴 two accounts save the same article                    | 204 both; **two** rows — the uniqueness includes the person | conflict   |
+## 🔒 A members-only or role-restricted entry cannot be saved (F-055)
+
+Saving answers **400** for an entry the person could not read, as it does for an unpublished one:
+otherwise a save would be a way to learn that a gated slug exists, and the list would carry a row the
+person cannot open. Proved in `test/endpoint/dashboard/me-dashboard.test.ts` (S4b).
+
+| #   | Given / When                                                                   | Then                                                        | Class      |
+| --- | ------------------------------------------------------------------------------ | ----------------------------------------------------------- | ---------- |
+| S1  | a published article                                                            | 204; the relation exists as `favourite` on `entry`          | round-trip |
+| S2  | 🔴 the same article again (AC 2)                                               | 204; still one row, **and `createdAt` has not moved**       | round-trip |
+| S3  | 🔴 a DRAFT entry                                                               | 400; nothing written                                        | validation |
+| S4  | a **different** input: an unknown id, then a deleted one                       | 400 both                                                    | validation |
+| S5  | an empty body, then one with an unknown property                               | 400 naming `entryId`, then 400                              | validation |
+| S6  | no credentials, whatever the body                                              | 401                                                         | unauth     |
+| S7  | 🔴 two accounts save the same article                                          | 204 both; **two** rows — the uniqueness includes the person | conflict   |
+| S8  | 🔒 a members-only entry for a non-member, then a role-restricted entry (F-055) | 400, and no relation row is written                         | validation |
 
 **Not applicable:** `forbidden`, `notfound` (an unsavable entry is a 400 with a reason, not a 404 —
 the caller named something that exists in their world), `ownership` (nothing is addressed that could

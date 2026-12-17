@@ -1,4 +1,4 @@
-import { findFormBySlug } from "../../repositories/form/form.repository.js";
+import { findPublicForm } from "../../repositories/form/form.repository.js";
 import { toPublicFormDTO } from "./mappers.js";
 import { loadOneEntityTranslations } from "../i18n/translation-store.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
@@ -13,8 +13,13 @@ import type { PublicFormDTO } from "../../models/form/form.types.js";
  * unpublished forms can't be discovered. `title`/`description` are localized for
  * the requested locale (fallback default→base, never blank; M28 T28.8).
  */
-export async function getPublishedForm(slug: string, locale = "en"): Promise<PublicFormDTO> {
-  const form = await findFormBySlug(slug, "public");
+export async function getPublishedForm(
+  slug: string,
+  locale = "en",
+  /** The storefront's organisation, or null for the whole instance (#1106, F-056). */
+  storefront: string | null = null,
+): Promise<PublicFormDTO> {
+  const form = await findPublicForm(slug, storefront);
   if (!form) throw new NotFoundError({ messageKey: "form.form_not_found" });
   const [translations, defaultLocale] = await Promise.all([
     loadOneEntityTranslations("form", form.id),

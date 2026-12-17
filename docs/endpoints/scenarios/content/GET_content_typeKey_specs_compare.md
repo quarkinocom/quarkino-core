@@ -63,23 +63,34 @@ An unknown or unpublished slug is dropped from the column list silently rather t
 request, so a stale bookmark still compares the entries that do exist. When **none** of them resolve
 the answer is 404 — there is no such thing as an empty comparison.
 
+## 🔒 A members-only entry, or another storefront's, is left out (F-054)
+
+Each slug is read through the same gate the entry's own page uses (`findReadableEntry` in `content-read.service.ts`): a published
+entry whose `data.requires_entitlement` the reader does not hold, or that belongs to another
+organisation's storefront, is dropped from the set exactly as a draft is (S6), so the comparison
+never names it. When none is left the answer is 404. It used to build a column for both. A member
+whose entitlements open the page keeps the column. Proved in
+`test/endpoint/public/members-only-entry-surfaces.test.ts`.
+
 ## Not applicable
 
 `round-trip` (a read), `conflict`, `unauth`/`forbidden`/`ownership` (public), `feature-gate`,
 `ratelimit` (the public tier's, not this endpoint's). `list` is answered by the bound rather than by
 pagination: this is a matrix over an explicit id list, and the bound IS its page size.
 
-| #   | Given / When                                                    | Then                                                                                       | Class      |
-| --- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
-| S1  | two published entries, then the same pair with `diff=true`      | 200 with a column per entry; `differs` absent without the flag, correct per row with it    | happy      |
-| S2  | 🔴 six distinct ids, and six distinct ids on an UNKNOWN type    | 400 both times, with the same message — the bound runs before the first database read      | validation |
-| S3  | twelve copies of one id                                         | 200 with one column — the bound counts the set that would actually fan out                 | happy      |
-| S4  | 🔴 two entries on different spec forms, asked in both orders    | 200; the foreign column is all `null` and flagged differing; the FIRST slug picks the form | happy      |
-| S5  | no `slugs`; an unknown query field; an empty `slugs`            | 400 naming `slugs`; 400 naming the unknown field; 400 `BAD_REQUEST` from the service       | validation |
-| S6  | one published + one draft + one unknown, then only the last two | 200 with the published column alone; 404 when nothing resolves                             | notfound   |
-| S7  | `locale=zz`, then `locale=z`, then eleven characters, then `en` | 404, then **400 naming `locale`** twice as on every sibling (#929), then 200               | locale     |
-| S8  | the current ETag, then the same query with `diff=true`          | 304 on revalidation; a different validator for the diff view                               | happy      |
-| S9  | 🔴 the whole body, by key set                                   | `{formKey,diff,entries,groups}`; columns are `{slug,title}`; rows carry no ids             | pii        |
+| #   | Given / When                                                                                | Then                                                                                       | Class        |
+| --- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------ |
+| S1  | two published entries, then the same pair with `diff=true`                                  | 200 with a column per entry; `differs` absent without the flag, correct per row with it    | happy        |
+| S2  | 🔴 six distinct ids, and six distinct ids on an UNKNOWN type                                | 400 both times, with the same message — the bound runs before the first database read      | validation   |
+| S3  | twelve copies of one id                                                                     | 200 with one column — the bound counts the set that would actually fan out                 | happy        |
+| S4  | 🔴 two entries on different spec forms, asked in both orders                                | 200; the foreign column is all `null` and flagged differing; the FIRST slug picks the form | happy        |
+| S5  | no `slugs`; an unknown query field; an empty `slugs`                                        | 400 naming `slugs`; 400 naming the unknown field; 400 `BAD_REQUEST` from the service       | validation   |
+| S6  | one published + one draft + one unknown, then only the last two                             | 200 with the published column alone; 404 when nothing resolves                             | notfound     |
+| S7  | `locale=zz`, then `locale=z`, then eleven characters, then `en`                             | 404, then **400 naming `locale`** twice as on every sibling (#929), then 200               | locale       |
+| S8  | the current ETag, then the same query with `diff=true`                                      | 304 on revalidation; a different validator for the diff view                               | happy        |
+| S9  | 🔴 the whole body, by key set                                                               | `{formKey,diff,entries,groups}`; columns are `{slug,title}`; rows carry no ids             | pii          |
+| S10 | 🔒 a members-only slug beside a public one, as a guest and as a non-member (F-054)          | 200 with the public column alone; the members-only slug is absent                          | notfound     |
+| S11 | 🔒 only a members-only slug, then public slugs on another organisation's storefront (F-054) | 404 both; a member keeps the members-only column                                           | feature-gate |
 
 ## Sabotage
 

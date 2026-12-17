@@ -1,4 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { getStorefrontUrl } from "../../services/settings/storefront-url.js";
 import {
   getMeDashboard,
   getNotificationFeed,
@@ -62,7 +64,15 @@ export async function getProfileCompletionHandler(request: FastifyRequest, reply
 }
 
 export async function getDashboard(request: FastifyRequest, reply: FastifyReply) {
+  // The instance's own address: `/me` consults no storefront (F-053).
+  const webUrl = await getStorefrontUrl(null);
   return priv(reply)
     .code(200)
-    .send(await getMeDashboard(uid(request)));
+    .send(
+      await getMeDashboard(uid(request), {
+        locale: await resolveRequestLocale(request),
+        baseUrl: request.server.config.PUBLIC_APP_URL,
+        webUrl,
+      }),
+    );
 }

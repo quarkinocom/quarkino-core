@@ -10,7 +10,7 @@
 ## What was wrong
 
 Before M49, limits were added where somebody had thought of them: **895 endpoints, every
-one keyed by IP, 59 with a limit of their own, and no per-actor
+one keyed by IP, 60 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
 one colleague's bulk edit throttles everybody, while one authenticated account can spend the whole
@@ -42,7 +42,7 @@ asserts — an endpoint cannot be added without one.
 
 A route may set its own `config.rateLimit`. The effective limit is the **stricter** of the two,
 compared as a rate rather than as a raw `max` — `5 / 10 minutes` and `10 / minute` cannot be
-compared by their first number. These 53 are kept because they are stricter than the
+compared by their first number. These 54 are kept because they are stricter than the
 tier they sit in; a tier that overwrote them would silently loosen exactly the endpoints somebody had
 already thought hardest about.
 
@@ -65,6 +65,7 @@ already thought hardest about.
 | `POST /checkout/pay-link` | `public-unauthenticated` | 30 / 10 minutes | 3.00 |
 | `POST /content/{typeKey}/{slug}/comments` | `public-unauthenticated` | 10 / 10 minutes | 1.00 |
 | `POST /content/{typeKey}/{slug}/reviews` | `public-unauthenticated` | 10 / 10 minutes | 1.00 |
+| `POST /content/{typeKey}/{slug}/ugc-attachment` | `public-unauthenticated` | 20 / 10 minutes | 2.00 |
 | `POST /forms/{slug}/submissions` | `public-unauthenticated` | 10 / 10 minutes | 1.00 |
 | `POST /forms/{slug}/upload/{fieldKey}` | `public-unauthenticated` | 20 / 10 minutes | 2.00 |
 | `GET /inventory/verify/{serial}` | `public-unauthenticated` | 20 / 1 minute | 20.00 |
@@ -212,7 +213,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `POST /content/{typeKey}/{slug}/comments` | public | `public-unauthenticated` | ip | 10 / 10 minutes (bespoke) |  |  |
 | `GET /content/{typeKey}/{slug}/reviews` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /content/{typeKey}/{slug}/reviews` | public | `public-unauthenticated` | ip | 10 / 10 minutes (bespoke) |  |  |
-| `POST /content/{typeKey}/{slug}/ugc-attachment` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `POST /content/{typeKey}/{slug}/ugc-attachment` | public | `public-unauthenticated` | ip | 20 / 10 minutes (bespoke) |  |  |
 | `GET /documents/{key}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /forms/{slug}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /forms/{slug}/submissions` | public | `public-unauthenticated` | ip | 10 / 10 minutes (bespoke) |  |  |

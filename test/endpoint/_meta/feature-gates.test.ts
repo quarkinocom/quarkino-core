@@ -99,8 +99,15 @@ describe("every optional feature is read by something (M72 T72.9)", () => {
     expect(where("scheduled_exports")).toEqual(["src/services/export/schedule.service.ts"]);
     expect(where("content_automation")).toEqual(["src/services/automation/invoke.ts"]);
     expect(where("image_description")).toEqual(["src/services/assist/assist.service.ts"]);
-    expect(where("reviews")).toEqual(["src/routes/ugc/ugc-content.routes.ts"]);
-    expect(where("comments")).toEqual(["src/routes/ugc/ugc-content.routes.ts"]);
+    // …and the attachment upload, which either of the two keeps open (F-085).
+    expect(where("reviews")).toEqual([
+      "src/routes/ugc/ugc-content.routes.ts",
+      "src/services/ugc/ugc-attachment.service.ts",
+    ]);
+    expect(where("comments")).toEqual([
+      "src/routes/ugc/ugc-content.routes.ts",
+      "src/services/ugc/ugc-attachment.service.ts",
+    ]);
   });
 
   it("reports a feature nothing reads (the positive control)", () => {

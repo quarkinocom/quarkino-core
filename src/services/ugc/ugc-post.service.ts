@@ -1,9 +1,10 @@
+import { findReadableEntry } from "../../modules/content/public/readers.js";
 import { SYSTEM_VIEWER } from "../authz/visibility.js";
 import {
   findContentTypeById,
   findContentTypeByKey,
 } from "../../repositories/content/content-type.repository.js";
-import { findEntryById, findEntryBySlug } from "../../repositories/content/entry.repository.js";
+import { findEntryById } from "../../repositories/content/entry.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { findAssetById, markAssetIntentsUsed } from "../../repositories/media/asset.repository.js";
 import { assetReferenceRefusal, ugcAttachmentIntent } from "../media/asset-intent.js";
@@ -260,6 +261,8 @@ export interface CreateContext {
   slug: string;
   kind: "COMMENT" | "REVIEW";
   locale?: string;
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront?: string | null;
 }
 
 export async function createPost(ctx: CreateContext, actor: UgcActor, input: CreateUgcInput) {
@@ -269,8 +272,11 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
   const plan = resolveCollectionPlan(config, actor);
   assertCanPost(plan);
 
-  const entry = await findEntryBySlug(type.id, ctx.slug, ctx.locale ?? "en", {
-    publishedOnly: true,
+  // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
+  // is the same 404 as one that does not exist.
+  const entry = await findReadableEntry(type.id, ctx.slug, ctx.locale ?? "en", {
+    userId: actor.userId ?? null,
+    storefront: ctx.storefront ?? null,
   });
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
 

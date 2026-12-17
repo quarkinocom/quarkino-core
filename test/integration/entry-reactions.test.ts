@@ -236,7 +236,14 @@ describe("T44.2b — per-type configuration", () => {
     const user = await makeUser("k@example.com");
 
     await expect(
-      reactToEntry({ userId: user.id, typeKey: "legal", slug: "terms", locale: "en", value: 1 }),
+      reactToEntry({
+        userId: user.id,
+        typeKey: "legal",
+        slug: "terms",
+        locale: "en",
+        value: 1,
+        storefront: null,
+      }),
     ).rejects.toMatchObject({ statusCode: 404 });
   });
 
@@ -246,7 +253,14 @@ describe("T44.2b — per-type configuration", () => {
     const user = await makeUser("l@example.com");
 
     await expect(
-      reactToEntry({ userId: user.id, typeKey: "article", slug: "piece", locale: "en", value: -1 }),
+      reactToEntry({
+        userId: user.id,
+        typeKey: "article",
+        slug: "piece",
+        locale: "en",
+        value: -1,
+        storefront: null,
+      }),
     ).rejects.toMatchObject({
       statusCode: 400,
       messageKey: "content.negative_reaction_not_offered",
@@ -266,6 +280,7 @@ describe("T44.2b — per-type configuration", () => {
       slug: "piece",
       locale: "en",
       value: -1,
+      storefront: null,
     });
     expect(result).toEqual({ likeCount: 0, dislikeCount: 1, myReaction: -1 });
     const reread = await prisma.entry.findUniqueOrThrow({ where: { id: entry.id } });
@@ -288,7 +303,14 @@ describe("T44.2b — per-type configuration", () => {
     const user = await makeUser("n@example.com");
 
     await expect(
-      reactToEntry({ userId: user.id, typeKey: "article", slug: "draft", locale: "en", value: 1 }),
+      reactToEntry({
+        userId: user.id,
+        typeKey: "article",
+        slug: "draft",
+        locale: "en",
+        value: 1,
+        storefront: null,
+      }),
     ).rejects.toMatchObject({ statusCode: 404 });
   });
 

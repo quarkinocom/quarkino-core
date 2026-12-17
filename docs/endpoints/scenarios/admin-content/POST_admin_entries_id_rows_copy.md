@@ -73,23 +73,30 @@ cross-actor refusal, the nesting cap, a non-container destination, a retired blo
 recording the source, and two concurrent copies both landing. This file asserts the wire contract
 and the status classes only.
 
+## 🔒 A copied row keeps its visibility (F-052)
+
+A block's `requiresEntitlement`, `visibleFrom` and `visibleUntil` travel with the copy. They used to
+be dropped, so a members-only or scheduled block was public on the destination page. Proved in
+`test/integration/layout-row-copy.test.ts`.
+
 ## Scenarios
 
-| #   | Given / When                                      | Then                                                                    | Class        |
-| --- | ------------------------------------------------- | ----------------------------------------------------------------------- | ------------ |
-| 1   | A row copied from another page of the same tenant | 201 `{ rowId, rowsCreated, blocksCreated }`                             | `happy`      |
-| 2   | The same row copied twice into one page           | 201 twice, two independent rows                                         | `happy`      |
-| 3   | Read the destination back                         | the new row, its columns and its blocks, with fresh ids                 | `round-trip` |
-| 4   | The source page read after the copy               | unchanged, including its row order                                      | `round-trip` |
-| 5   | `version: "not-a-date"`                           | 400 `REQUEST_VALIDATION` naming `version` — the schema, not the service | `validation` |
-| 6   | `position: 51`                                    | 400 `REQUEST_VALIDATION` naming `position`                              | `validation` |
-| 7   | A body with no `sourceRowId`                      | 400 `REQUEST_VALIDATION` naming it required                             | `validation` |
-| 8   | A `sourceRowId` no row has                        | 404 `NOT_FOUND`                                                         | `notfound`   |
-| 9   | An unknown destination entry id                   | 404                                                                     | `notfound`   |
-| 10  | A destination whose type never turned layout on   | 400 naming the switch                                                   | `validation` |
-| 11  | A stale but parseable destination version         | 409 `CONFLICT`                                                          | `conflict`   |
-| 12  | No cookie, then a garbage token                   | 401 both times                                                          | `unauth`     |
-| 13  | An admin without `content:manage`                 | 403 `FORBIDDEN`                                                         | `forbidden`  |
-| 14  | An editor acting in A copies into B's entry       | 404 "Entry not found." — **this one is correct**                        | `ownership`  |
+| #   | Given / When                                                                       | Then                                                                              | Class        |
+| --- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------ |
+| 1   | A row copied from another page of the same tenant                                  | 201 `{ rowId, rowsCreated, blocksCreated }`                                       | `happy`      |
+| 2   | The same row copied twice into one page                                            | 201 twice, two independent rows                                                   | `happy`      |
+| 3   | Read the destination back                                                          | the new row, its columns and its blocks, with fresh ids                           | `round-trip` |
+| 4   | The source page read after the copy                                                | unchanged, including its row order                                                | `round-trip` |
+| 5   | `version: "not-a-date"`                                                            | 400 `REQUEST_VALIDATION` naming `version` — the schema, not the service           | `validation` |
+| 6   | `position: 51`                                                                     | 400 `REQUEST_VALIDATION` naming `position`                                        | `validation` |
+| 7   | A body with no `sourceRowId`                                                       | 400 `REQUEST_VALIDATION` naming it required                                       | `validation` |
+| 8   | A `sourceRowId` no row has                                                         | 404 `NOT_FOUND`                                                                   | `notfound`   |
+| 9   | An unknown destination entry id                                                    | 404                                                                               | `notfound`   |
+| 10  | A destination whose type never turned layout on                                    | 400 naming the switch                                                             | `validation` |
+| 11  | A stale but parseable destination version                                          | 409 `CONFLICT`                                                                    | `conflict`   |
+| 12  | No cookie, then a garbage token                                                    | 401 both times                                                                    | `unauth`     |
+| 13  | An admin without `content:manage`                                                  | 403 `FORBIDDEN`                                                                   | `forbidden`  |
+| 14  | An editor acting in A copies into B's entry                                        | 404 "Entry not found." — **this one is correct**                                  | `ownership`  |
+| 15  | 🔒 a row whose block is members-only and scheduled, copied to another page (F-052) | the copy carries the same `requiresEntitlement`, `visibleFrom` and `visibleUntil` | `round-trip` |
 
 **Not applicable.** `list`, `locale`, `pii`, `ratelimit`, `feature-gate`.

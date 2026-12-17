@@ -34,10 +34,19 @@ withheld. So the 404 here is asserted as the standard envelope rather than compa
 against another 404. That is a deliberate difference from `GET /catalog/products/{slug}`, and the
 reason is written down so it does not read as an omission.
 
-| #   | Given / When           | Then                                     | Class    |
-| --- | ---------------------- | ---------------------------------------- | -------- |
-| S28 | a published collection | 200; the collection with paging metadata | happy    |
-| S29 | an unknown slug        | 404 `NOT_FOUND` in the standard envelope | notfound |
+## 🔒 A signed-in caller's answer is never publicly cached (F-057)
+
+A guest keeps the public directive and its validator. A caller who sends a credential gets
+`Cache-Control: private, max-age=0, no-store`, because the entitlement filter makes the answer theirs
+(members-only entries appear for a member), and a shared cache that stored it would serve it to the
+next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
+`test/endpoint/public/catalog.test.ts`.
+
+| #   | Given / When                                       | Then                                                                                                          | Class    |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------- |
+| S28 | a published collection                             | 200; the collection with paging metadata                                                                      | happy    |
+| S29 | an unknown slug                                    | 404 `NOT_FOUND` in the standard envelope                                                                      | notfound |
+| S30 | 🔒 the same URL as a guest, then signed in (F-057) | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy    |
 
 **Not applicable:** `validation` (a slug and paging), `round-trip` (read-only), `unauth` and
 `forbidden` (public), `conflict`, `ownership`, `list` (the member paging is the brand page's contract,

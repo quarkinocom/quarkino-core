@@ -1074,9 +1074,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "me-dashboard.service.ts → saveArticleForUser":
     "checks that the article a signed-in customer saves is PUBLISHED — the storefront content " +
     "surface with a login attached, not an organisation's back office.",
-  "me-dashboard.service.ts → publishedEntriesOfType":
-    "the announcements and FAQ on the customer dashboard: published content, read the same way " +
-    "the public site reads it.",
   "entry.repository.ts → findEntryByUrlEncode": "a public storefront read.",
   "entry.repository.ts → findEntryBySlug": "a public storefront read.",
   "entry.repository.ts → findPublishedGroupIdBySlug": "a public storefront read.",
@@ -1334,8 +1331,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "reference may not point from a wider scope into a narrower one — and this exemption has no " +
     "members now, kept for the archaeology rather than for a caller.",
   "form.repository.ts → findFormBySlug":
-    "public form rendering and public submission, both by slug on the storefront; and the admin " +
-    "submissions list, which only uses the id to FILTER a list it has already narrowed. 🔴 The " +
+    "the case form a case type names, and the admin submissions list, which only uses the id to " +
+    "FILTER a list it has already narrowed. Public form rendering, submission and upload read " +
+    "through `findPublicForm` now, narrowed to the storefront's organisation (F-056). 🔴 The " +
     "sentence named the storefront and the admin field metadata read it too, with the `admin` " +
     "audience deciding whether a draft was visible and never whose (#1117) — that read is " +
     "`findFormBySlugForOrg` now. Content types and content fields named a form by slug through " +
@@ -1719,21 +1717,15 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-translation.service.ts",
   ],
+  // F-054: every public reader of one entry by slug now goes through
+  // `findReadableEntry` (in `content-read.service.ts`, beside the detail read),
+  // which applies the storefront and the entitlement; the other two call it
+  // where the entry is already authorised (the composed page's trail) or is the
+  // album, whose purchase grant must be able to open a members-only entry's file.
   "entry.repository.ts → findEntryBySlug": [
-    "src/services/case/case-config.service.ts",
-    "src/services/case/case.service.ts",
     "src/services/content/album-download.service.ts",
-    "src/services/content/album-lead.service.ts",
     "src/services/content/content-breadcrumb.service.ts",
     "src/services/content/content-read.service.ts",
-    "src/services/content/content-reverse.service.ts",
-    "src/services/content/entry-reaction.service.ts",
-    "src/services/spec/spec-compare.service.ts",
-    "src/services/spec/spec-read.service.ts",
-    "src/services/ugc/ugc-attachment.service.ts",
-    "src/services/ugc/ugc-config.service.ts",
-    "src/services/ugc/ugc-post.service.ts",
-    "src/services/ugc/ugc-read.service.ts",
   ],
   "entry.repository.ts → findPublishedEntrySummaries": [
     "src/services/catalog/catalog-read.service.ts",
@@ -1799,9 +1791,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   ],
   "form.repository.ts → findFormBySlug": [
     "src/services/case/case-config.service.ts",
-    "src/services/form/form-public.service.ts",
     "src/services/form/form-submission-admin.service.ts",
-    "src/services/form/form-submission.service.ts",
   ],
   "ugc-post.repository.ts → findUgcPostById": [
     "src/services/ugc/ugc-engagement.service.ts",

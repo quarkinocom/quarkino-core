@@ -1,6 +1,10 @@
+import {
+  ANONYMOUS_READER,
+  findReadableEntry,
+  type EntryReader,
+} from "../content/content-read.service.js";
 import type { SpecKeyType } from "../../generated/prisma/client.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import { entrySpecsForEntries, valuesForEntries } from "../../repositories/spec/spec.repository.js";
 import {
   hydrateSpecStructure,
@@ -55,7 +59,7 @@ function signature(value: unknown): string {
 export async function compareEntrySpecs(
   typeKey: string,
   slugsCsv: string | undefined,
-  opts: { diff?: boolean; locale?: string } = {},
+  opts: { diff?: boolean; locale?: string; reader?: EntryReader } = {},
 ): Promise<SpecComparison> {
   const slugs = [
     ...new Set(
@@ -82,7 +86,8 @@ export async function compareEntrySpecs(
   const locale = opts.locale ?? "en";
   const columns: { slug: string; id: string; contentTypeId: string; title: string }[] = [];
   for (const slug of slugs) {
-    const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
+    // 🔒 A slug the reader may not read is omitted like a draft (F-054).
+    const entry = await findReadableEntry(type.id, slug, locale, opts.reader ?? ANONYMOUS_READER);
     if (entry) {
       columns.push({ slug, id: entry.id, contentTypeId: entry.contentTypeId, title: entry.title });
     }

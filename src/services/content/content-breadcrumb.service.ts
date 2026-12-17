@@ -1,3 +1,4 @@
+import { findReadableEntry, type EntryReader } from "./content-read.service.js";
 import {
   findContentTypeById,
   findContentTypeByKey,
@@ -53,6 +54,20 @@ export interface BreadcrumbResult {
 export interface BreadcrumbOptions {
   via?: string;
   locale?: string;
+  /**
+   * The public reader (F-054): the entry, and a `via` ancestor, must be ones
+   * they may read. Absent only for a caller that has already decided the
+   * entry is readable — the composed page reads it first, and may be serving
+   * its teaser — or that is an editor's preview.
+   */
+  reader?: EntryReader;
+}
+
+/** The published entry, through the reader's gate when there is a reader. */
+function findTrailEntry(typeId: string, slug: string, locale: string, reader?: EntryReader) {
+  return reader
+    ? findReadableEntry(typeId, slug, locale, reader)
+    : findEntryBySlug(typeId, slug, locale, { publishedOnly: true });
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -128,7 +143,7 @@ export async function getBreadcrumb(
   const locale = opts.locale ?? "en";
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
-  const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
+  const entry = await findTrailEntry(type.id, slug, locale, opts.reader);
   if (!entry) throw new NotFoundError({ messageKey: "content.not_found" });
   const self: BreadcrumbNode = { kind: "entry", key: typeKey, slug, title: entry.title };
 
@@ -191,9 +206,7 @@ export async function getBreadcrumb(
   const ancestorType = await findContentTypeByKey(ancestorTypeKey);
   if (!ancestorType)
     throw new BadRequestError({ messageKey: "content.breadcrumb_via_type_unknown" });
-  const ancestor = await findEntryBySlug(ancestorType.id, ancestorSlug, locale, {
-    publishedOnly: true,
-  });
+  const ancestor = await findTrailEntry(ancestorType.id, ancestorSlug, locale, opts.reader);
   if (!ancestor) throw new BadRequestError({ messageKey: "content.breadcrumb_via_entry_unknown" });
   if (!(await hasReferenceEdge(entry.id, ancestor.id))) {
     throw new BadRequestError({ messageKey: "content.breadcrumb_no_ancestor_ref" });

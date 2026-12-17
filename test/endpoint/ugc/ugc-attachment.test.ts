@@ -39,6 +39,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectError, expectNoPii } = await import("../../helpers/contract.js");
+const { setFeature } = await import("../../helpers/features.js");
 
 /**
  * Endpoint QA for the UGC attachment upload (M30 T30.26 / issue #595, AC4).
@@ -111,11 +112,15 @@ function upload(
   slug: string,
   file: { name: string; mime: string; bytes: Buffer },
   cookie?: string,
+  // Its own address per call by default, so the route's limit (F-085) is met
+  // only where a test means to meet it.
+  ip = `10.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
 ) {
   const part = multipart(file.name, file.mime, file.bytes);
   return app.inject({
     method: "POST",
     url: `/content/${typeKey}/${slug}/ugc-attachment`,
+    remoteAddress: ip,
     headers: { ...part.headers, ...(cookie ? { cookie } : {}) },
     payload: part.payload,
   });
@@ -485,6 +490,30 @@ describe("POST /content/{typeKey}/{slug}/ugc-attachment — two allow-lists, and
       403,
     );
     expect(await prisma.asset.count()).toBe(0);
+  });
+
+  it("S13b 404 🔒 — with comments and reviews both off there is nothing to attach to (F-085)", async () => {
+    const { typeKey, slug } = await ugcEntry(ATTACHING);
+    const file = { name: "r.pdf", mime: "application/pdf", bytes: PDF };
+    await setFeature("comments", false);
+    await setFeature("reviews", false);
+    expectError(await upload(typeKey, slug, file), 404);
+    expect(await prisma.asset.count()).toBe(0);
+
+    // Either one on is enough: an attachment rides on a comment or a review.
+    await setFeature("reviews", true);
+    expect((await upload(typeKey, slug, file)).statusCode).toBe(201);
+  });
+
+  it("S13c 429 🔒 — the upload has a limit of its own (F-085)", async () => {
+    const { typeKey, slug } = await ugcEntry(ATTACHING);
+    const file = { name: "r.pdf", mime: "application/pdf", bytes: PDF };
+    const ip = "10.85.0.1";
+    const codes: number[] = [];
+    for (let n = 0; n < 21; n += 1)
+      codes.push((await upload(typeKey, slug, file, undefined, ip)).statusCode);
+    expect(codes.slice(0, 20).every((code) => code === 201)).toBe(true);
+    expect(codes[20]).toBe(429);
   });
 
   it("S14 404 — unknown type, unknown slug, a non-UGC type, a draft entry", async () => {

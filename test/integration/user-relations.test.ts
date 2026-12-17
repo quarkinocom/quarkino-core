@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
+import { Prisma } from "../../src/generated/prisma/client.js";
 import {
   addRelation,
   countRelations,
@@ -110,6 +111,9 @@ async function seedForPlanning(): Promise<void> {
 beforeEach(async () => {
   await resetDatabase();
 });
+
+/** No entitlement filter: these tests are about the edge, not the membership gate (F-055). */
+const ANY_ENTITLEMENT = Prisma.sql`TRUE`;
 
 describe("T44.3a — the typed relation edge", () => {
   it("S1 — a product and an article land in one table under one type", async () => {
@@ -283,8 +287,8 @@ describe("T44.3b — the saved-article surface over the new storage", () => {
     await saveArticle(user.id, one.id);
     await saveArticle(user.id, two.id);
 
-    expect(await countSavedArticles(user.id)).toBe(2);
-    const rows = await listSavedArticles(user.id);
+    expect(await countSavedArticles(user.id, ANY_ENTITLEMENT)).toBe(2);
+    const rows = await listSavedArticles(user.id, ANY_ENTITLEMENT);
     expect(rows.map((r) => r.entryId)).toEqual([two.id, one.id]);
     expect(rows[0]).toMatchObject({
       entryId: two.id,
@@ -309,9 +313,11 @@ describe("T44.3b — the saved-article surface over the new storage", () => {
     await prisma.entry.update({ where: { id: entry.id }, data: { deletedAt: new Date() } });
 
     // A soft delete leaves the edge — the piece may come back — but the list
-    // must not render a row with no title.
-    expect(await listSavedArticles(user.id)).toEqual([]);
-    expect(await countSavedArticles(user.id)).toBe(1);
+    // must not render a row with no title, and the count agrees with the list
+    // (F-055: both read the same predicate).
+    expect(await listSavedArticles(user.id, ANY_ENTITLEMENT)).toEqual([]);
+    expect(await countSavedArticles(user.id, ANY_ENTITLEMENT)).toBe(0);
+    expect(await prisma.userRelation.count({ where: { userId: user.id } })).toBe(1);
   });
 
   it("S12 — removing a saved article is idempotent", async () => {
@@ -322,7 +328,7 @@ describe("T44.3b — the saved-article surface over the new storage", () => {
 
     await removeSavedArticle(user.id, entry.id);
     await removeSavedArticle(user.id, entry.id);
-    expect(await countSavedArticles(user.id)).toBe(0);
+    expect(await countSavedArticles(user.id, ANY_ENTITLEMENT)).toBe(0);
   });
 
   it("no SavedArticle model remains in the schema (AC3)", async () => {
