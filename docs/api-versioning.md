@@ -919,6 +919,21 @@ it passed. Found by this task's test.
 
 **No client exists** — see the preamble to this section.
 
+### Every sensitive action counts its failures, and a payment start can be refused (#4: F-260)
+
+| Surface                                                                                   | Before             | After                                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `POST /auth/otp/request` (400, 422, 429)                                                  | not counted        | counted toward `auth.otp_request`; an address that trips it is refused with `429`                   |
+| `POST /admin/auth/password-reset/complete` (400)                                          | not counted        | counted toward `auth.password_reset`                                                                |
+| `POST /forms/{slug}/submissions`, `/forms/{slug}/upload/{fieldKey}` (refusals)            | no action declared | counted toward `engagement.form_submission`, `media.public_upload`; refused with `429` once tripped |
+| `GET /payments/return/{providerKey}`, `/checkout/return/{providerKey}` answering `failed` | not counted        | counted toward `commerce.payment_attempt`; the return itself is never refused                       |
+| `POST /checkout/{orderId}/pay`, `POST /me/payments`                                       | no action declared | refused with `429` once the address trips `commerce.payment_attempt`                                |
+
+No new status: `429` is documented on every route. The thresholds are the ones the operator was
+already shown; they could not be reached before. A declined payment is counted only where a
+redirect gateway sends the browser back: a card confirmed on the gateway's side (Stripe) reports
+its failure by webhook, which carries no client address.
+
 ### Moving the admin's own login email needs the password or a step-up (#804)
 
 | Surface                | Before                    | After                                      |
