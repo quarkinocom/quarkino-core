@@ -20,28 +20,29 @@ The same table asked the opposite question: not what changed on this record, but
 
 ## Scenarios
 
-| #   | class        | expectation                                                                         |
-| --- | ------------ | ----------------------------------------------------------------------------------- |
-| S1  | happy        | finds the change that set the field to the value, with its actor and time           |
-| S2  | happy        | finds nothing for a value nobody set                                                |
-| S3  | happy        | carries the field's human label and the truncation semantics of the forward read    |
-| S4  | unauth       | refuses an anonymous caller                                                         |
-| S5  | unauth       | refuses a customer session                                                          |
-| S6  | 🔴 forbidden | refuses a caller holding the TARGET capability but not `history:search`             |
-| S7  | 🔴 forbidden | refuses a caller holding `history:search` but not the TARGET capability             |
-| S8  | 🔴 happy     | serves a caller holding BOTH, and an operator can genuinely be given them           |
-| S9  | 🔴 happy     | answers an all-invisible search EXACTLY as it answers a search that matched nothing |
-| S10 | 🔴 happy     | counts only what the caller can see — a total over invisible rows is the leak       |
-| S11 | 🔴 forbidden | refuses a field recorded WITHOUT its values                                         |
-| S12 | 🔴 forbidden | refuses an excluded field and an unknown field IDENTICALLY                          |
-| S13 | notfound     | answers 404 for a target type that keeps no history                                 |
-| S14 | 🔴 pii       | audits the search by FIELD and never by value                                       |
-| S15 | happy        | records the search even when it found nothing                                       |
-| S16 | happy        | does NOT audit a refused search                                                     |
-| S17 | 🔴 happy     | takes the value in a BODY — there is no GET form of this route                      |
-| S18 | list         | pages on the standard contract, newest first                                        |
-| S19 | validation   | rejects a body missing the value, and an unknown property                           |
-| S20 | ratelimit    | is never cached by a shared cache                                                   |
+| #   | class        | expectation                                                                                                                     |
+| --- | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy        | finds the change that set the field to the value, with its actor and time                                                       |
+| S2  | happy        | finds nothing for a value nobody set                                                                                            |
+| S3  | happy        | carries the field's human label and the truncation semantics of the forward read                                                |
+| S4  | unauth       | refuses an anonymous caller                                                                                                     |
+| S5  | unauth       | refuses a customer session                                                                                                      |
+| S6  | 🔴 forbidden | refuses a caller holding the TARGET capability but not `history:search`                                                         |
+| S7  | 🔴 forbidden | refuses a caller holding `history:search` but not the TARGET capability                                                         |
+| S8  | 🔴 happy     | serves a caller holding BOTH, and an operator can genuinely be given them                                                       |
+| S9  | 🔴 happy     | answers an all-invisible search EXACTLY as it answers a search that matched nothing                                             |
+| S10 | 🔴 happy     | counts only what the caller can see — a total over invisible rows is the leak                                                   |
+| S11 | 🔴 forbidden | refuses a field recorded WITHOUT its values                                                                                     |
+| S12 | 🔴 forbidden | refuses an excluded field and an unknown field IDENTICALLY                                                                      |
+| S13 | notfound     | answers 404 for a target type that keeps no history                                                                             |
+| S14 | 🔴 pii       | audits the search by FIELD and never by value                                                                                   |
+| S15 | happy        | records the search even when it found nothing                                                                                   |
+| S16 | happy        | does NOT audit a refused search                                                                                                 |
+| S17 | 🔴 happy     | takes the value in a BODY — there is no GET form of this route                                                                  |
+| S18 | list         | pages on the standard contract, newest first                                                                                    |
+| S19 | validation   | rejects a body missing the value, and an unknown property                                                                       |
+| S20 | ratelimit    | is never cached by a shared cache                                                                                               |
+| S21 | 🔴 list      | F-037: another organisation's memberships answer as a search that matched nothing (`test/endpoint/admin/history-reach.test.ts`) |
 
 ## 🔴 Two capabilities, asserted in each direction (AC 6)
 

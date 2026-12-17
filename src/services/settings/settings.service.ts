@@ -480,6 +480,7 @@ export async function updateSettingForAdmin(
   body: UpdateSettingBody,
   capabilities: CapabilitySet,
   organization?: OrganizationContext | null,
+  operation: "UPDATE" | "RESTORE" = "UPDATE",
 ): Promise<SettingDTO> {
   const existing = await findSetting(key);
   if (!existing) throw new NotFoundError({ messageKey: "settings.setting_not_found" });
@@ -559,17 +560,21 @@ export async function updateSettingForAdmin(
     value = storedSettingValue(key, validated, existing.value);
   }
 
-  const setting = await updateSetting(key, {
-    ...(body.group !== undefined ? { group: body.group } : {}),
-    ...(body.label !== undefined ? { label: body.label } : {}),
-    ...(body.type !== undefined ? { type: body.type } : {}),
-    ...(value !== undefined ? { value } : {}),
-    ...(body.config !== undefined
-      ? { config: (body.config ?? null) as Prisma.InputJsonValue | null }
-      : {}),
-    ...(body.isPublic !== undefined ? { isPublic: body.isPublic } : {}),
-    ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
-  });
+  const setting = await updateSetting(
+    key,
+    {
+      ...(body.group !== undefined ? { group: body.group } : {}),
+      ...(body.label !== undefined ? { label: body.label } : {}),
+      ...(body.type !== undefined ? { type: body.type } : {}),
+      ...(value !== undefined ? { value } : {}),
+      ...(body.config !== undefined
+        ? { config: (body.config ?? null) as Prisma.InputJsonValue | null }
+        : {}),
+      ...(body.isPublic !== undefined ? { isPublic: body.isPublic } : {}),
+      ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
+    },
+    operation,
+  );
   await bustSettingGroupCaches(existing.group, body.group);
   // A setting can be BAKED INTO a composed page — the SEO defaults are the
   // obvious ones — and a page holding a default title nobody uses any more is
@@ -579,6 +584,83 @@ export async function updateSettingForAdmin(
   // stored sitemap, which content rebuilds (#1146, M76 T76.2 #1319).
   await invalidateSetting({ key, level: "instance" });
   return toSettingDTO(setting);
+}
+
+/**
+ * Put recorded values of a setting back (M37 T37.1d, F-035).
+ *
+ * A restore is an edit of the setting, so it is asked everything an edit is:
+ * the group's own right, for the group it is in and the one it goes back to;
+ * whether the key may be published; the value's rules against the type and
+ * config the setting has NOW. It used to write the row directly behind
+ * `settings:manage`, so a super admin the settings screen refuses the
+ * `instance` group put old values of it back, and a restore of `isPublic`
+ * could publish a secret again.
+ *
+ * The instance's row only: an organisation's operator answers a setting with
+ * an override, which has no history of its own to restore from.
+ *
+ * Each value comes back as text, and is read by the setting's type: `"5"` in a
+ * text setting is the text 5, in a number setting the number. A value the
+ * setting's rules refuse today is a conflict with what the setting has become,
+ * not a malformed request: 409 `history.value_no_longer_valid`.
+ */
+export async function restoreSettingForAdmin(
+  key: string,
+  recorded: readonly { field: string; text: string | null }[],
+  capabilities: CapabilitySet,
+  organization?: OrganizationContext | null,
+): Promise<SettingDTO> {
+  if (organization && !organization.isRoot) {
+    throw new ForbiddenError({ messageKey: "history.restore_belongs_to_the_instance" });
+  }
+  const existing = await findSetting(key);
+  if (!existing) throw new NotFoundError({ messageKey: "history.target_not_found" });
+
+  const body: UpdateSettingBody = {};
+  for (const { field, text } of recorded) {
+    switch (field) {
+      case "value":
+        body.value = readRecordedValue(existing.type, text);
+        break;
+      case "group":
+      case "label":
+        if (text !== null) body[field] = text;
+        break;
+      case "isPublic":
+        body.isPublic = text === "true";
+        break;
+      default:
+        throw new ConflictError({ messageKey: "history.field_not_in_batch", params: { field } });
+    }
+  }
+  try {
+    return await updateSettingForAdmin(key, body, capabilities, null, "RESTORE");
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      throw new ConflictError({ messageKey: "history.value_no_longer_valid" });
+    }
+    throw error;
+  }
+}
+
+/**
+ * A recorded value, read by the setting's type. The history renders every
+ * value as text (a number as `5`, a string as itself), so the text alone cannot
+ * say which it was; the type can.
+ */
+function readRecordedValue(type: SettingType, text: string | null): unknown {
+  if (text === null) return null;
+  switch (type) {
+    case "NUMBER": {
+      const number = Number(text);
+      return text.trim() !== "" && Number.isFinite(number) ? number : text;
+    }
+    case "BOOLEAN":
+      return text === "true" ? true : text === "false" ? false : text;
+    default:
+      return text;
+  }
 }
 
 export async function deleteSettingForAdmin(

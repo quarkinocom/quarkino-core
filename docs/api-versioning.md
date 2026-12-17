@@ -945,6 +945,24 @@ oracle over every address on the instance, from a session cookie alone.
 **Unchanged on purpose:** replacing the password still requires the current password and a step-up
 token does **not** substitute — there the current password is the thing being retired.
 
+### A restore is asked what an edit is asked, and history stays inside its organisation (#5: F-035–F-038)
+
+| Surface                                                          | Before                                    | After                                                                                                             |
+| ---------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/history/setting/{key}/restore`                      | asked `settings:manage`, wrote the row    | also the group's own right, the publish rule and the value's rules: `403`, or `409 history.value_no_longer_valid` |
+| the same, from inside an organisation                            | wrote the instance's row                  | `403 history.restore_belongs_to_the_instance`                                                                     |
+| the same, a value cut at the history's cap, or a creation        | wrote half a value, or nulls              | `409 history.value_truncated`, `409 history.creation_not_restorable`                                              |
+| the same, a secret setting's value                               | put the recorded value (or envelope) back | `409 history.values_not_recorded`                                                                                 |
+| a recorded text value such as `"5"`                              | came back as the number 5                 | read by the setting's type: text stays text                                                                       |
+| `GET /admin/history/{claim_item,subscription}/{id}`              | `200` for another organisation's record   | `404`                                                                                                             |
+| `POST /admin/history/search` over claims and memberships         | listed other organisations' matches       | answers as a search that matched nothing                                                                          |
+| A secret setting's `value` in `GET /admin/history/setting/{key}` | the old value, as typed or as an envelope | `valuesRecorded: false`, no values; older rows are scrubbed by `npm run data:upgrade`                             |
+
+No status is added to any route: `403`, `404` and `409` were each documented already. Four error keys
+are new: `history.value_no_longer_valid`, `history.restore_belongs_to_the_instance`,
+`history.value_truncated` and `history.creation_not_restorable`. A restore is recorded with
+`operation: RESTORE`, as before.
+
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 
 | Surface                            | Status                                     | Rule                    |

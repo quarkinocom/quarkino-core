@@ -43,7 +43,7 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
   "src/repositories/user/user.repository.ts":
     "the account: profile edits, status, email and admin-created customers.",
   "src/repositories/settings/setting.repository.ts":
-    "instance configuration: create, update, delete.",
+    "instance configuration: create, update, delete, and a restore from the history (T37.1d, F-035).",
   "src/repositories/content/entry.repository.ts": "editorial saves and publish-state changes.",
   "src/repositories/content/entry-purge.repository.ts":
     "an entry leaving the trash for good (M71 T71.8): the delete is captured on the purge's " +
@@ -76,8 +76,6 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
     "the system roles the bootstrap gives the first owner and the install tier, and a demo " +
     "recipe gives its account (M71 T71.6): every grant, and a lapsing one made permanent, is " +
     "captured on the caller's transaction client beside the write, attributed to the system.",
-  "src/services/history/restore.service.ts":
-    "putting a recorded value back, which is itself a tracked change (T37.1d).",
   "src/services/order/claim/claim.service.ts":
     "the decision on one returned item (#1040): inspection notes (`inspectedReason`, `damaged`, " +
     "`condition`) and the verdict (`outcome`, `acceptedQty`, `rejectedReason`), each captured on " +

@@ -206,7 +206,7 @@ A file that is not an entry point and reaches `src/modules/index.ts` or `src/mod
 - `src/recipes/first-party.ts`
 - `src/services/features/scheduled-runs.ts`
 
-## Another module's table, read through the Prisma client (76)
+## Another module's table, read through the Prisma client (72)
 
 A delegate call (`prisma.<model>.<method>`, on any client) on a model whose `.prisma` file is in another module's folder, from a file whose owner does not depend on that module (#1310). It is a dependency no import shows: the day a module's tables follow the module, each of these breaks on an instance without it. The kernel depends on no module, so its reads of a module's table are all here. A relation named inside another query's `include`, and a table named in raw SQL, are not seen.
 
@@ -262,13 +262,6 @@ A delegate call (`prisma.<model>.<method>`, on any client) on a model whose `.pr
 ### `services/currency` (1)
 
 - `src/services/currency/uses/kernel.ts` → `BulkTranslationRun`
-
-### `services/history` (4)
-
-- `src/services/history/history-search.ts` → `Entry`
-- `src/services/history/history-search.ts` → `Order`
-- `src/services/history/history.service.ts` → `Entry`
-- `src/services/history/history.service.ts` → `Order`
 
 ### `services/labels` (11)
 

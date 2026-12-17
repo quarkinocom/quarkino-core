@@ -323,6 +323,11 @@ async function upgrade(context: CommandContext) {
   }
   for (const line of describeSync(upgraded.sync)) reporter.say(line);
   for (const key of upgraded.secretsGenerated) reporter.say(`✓ generated the instance's ${key}`);
+  if (upgraded.secretHistoryScrubbed > 0) {
+    reporter.say(
+      `✓ removed ${upgraded.secretHistoryScrubbed} recorded secret value(s) from the change history`,
+    );
+  }
 
   // The job schedulers this build no longer declares (#1283). A failure here
   // does not fail the upgrade: its work is done, and the worker removes the
