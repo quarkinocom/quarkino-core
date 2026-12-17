@@ -7,7 +7,7 @@
  * fail the conformance sweep rather than be caught in review.
  */
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
-import { CAPABILITIES } from "../../services/authz/capabilities.js";
+import { composedCapabilities } from "../../services/authz/capability-registry.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -23,7 +23,6 @@ export const roleListContract = defineListContract({
 });
 
 /** The vocabulary, so an unknown capability is refused by the schema. */
-const capabilityEnum = [...CAPABILITIES];
 
 /**
  * The same vocabulary, plus the two scoped forms of each (#989).
@@ -41,11 +40,17 @@ const capabilityEnum = [...CAPABILITIES];
  * capability may appear once, scoped or not, and `assertKnownCapabilities`
  * refuses a body that names one twice.
  */
-const grantableCapabilityEnum = [
-  ...CAPABILITIES,
-  ...CAPABILITIES.map((c) => `${c}@own`),
-  ...CAPABILITIES.map((c) => `${c}@all_orgs`),
-];
+function grantableCapabilities(): { enum: string[]; maxItems: number } {
+  // What THIS instance composes, read when the route is registered (F-233):
+  // the core's list alone refused a project module's capability before the
+  // service, which already asks the composed registry, could accept it. The
+  // composition is installed before any route, so this is the instance's list.
+  const keys = composedCapabilities().map((declaration) => declaration.key);
+  return {
+    enum: [...keys, ...keys.map((c) => `${c}@own`), ...keys.map((c) => `${c}@all_orgs`)],
+    maxItems: keys.length,
+  };
+}
 
 const roleSchema = {
   type: "object",
@@ -111,22 +116,26 @@ const editableProps = {
   sortOrder: { type: "integer", minimum: 0, maximum: 10000 },
 } as const;
 
-export const createRoleBodySchema = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    // Lower-snake so a key is safe in a URL, a config file and a grant string.
-    key: { type: "string", minLength: 1, maxLength: 64, pattern: "^[a-z][a-z0-9_]*$" },
-    ...editableProps,
-    capabilities: {
-      type: "array",
-      maxItems: capabilityEnum.length,
-      items: { type: "string", enum: grantableCapabilityEnum },
+/** A function, not a constant: its vocabulary is the composed one (F-233). */
+export function createRoleBodySchema() {
+  const grantable = grantableCapabilities();
+  return {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      // Lower-snake so a key is safe in a URL, a config file and a grant string.
+      key: { type: "string", minLength: 1, maxLength: 64, pattern: "^[a-z][a-z0-9_]*$" },
+      ...editableProps,
+      capabilities: {
+        type: "array",
+        maxItems: grantable.maxItems,
+        items: { type: "string", enum: grantable.enum },
+      },
     },
-  },
-  required: ["key", "name"],
-  examples: [{ key: "warehouse", name: "Warehouse", capabilities: ["orders:manage"] }],
-} as const;
+    required: ["key", "name"],
+    examples: [{ key: "warehouse", name: "Warehouse", capabilities: ["orders:manage"] }],
+  } as const;
+}
 
 /** `key` is absent on purpose — see the service: a key is an address, not a label. */
 export const updateRoleBodySchema = {
@@ -136,19 +145,23 @@ export const updateRoleBodySchema = {
   properties: { ...editableProps },
 } as const;
 
-export const setCapabilitiesBodySchema = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    capabilities: {
-      type: "array",
-      maxItems: capabilityEnum.length,
-      items: { type: "string", enum: grantableCapabilityEnum },
+/** A function, not a constant: its vocabulary is the composed one (F-233). */
+export function setCapabilitiesBodySchema() {
+  const grantable = grantableCapabilities();
+  return {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      capabilities: {
+        type: "array",
+        maxItems: grantable.maxItems,
+        items: { type: "string", enum: grantable.enum },
+      },
     },
-  },
-  required: ["capabilities"],
-  examples: [{ capabilities: ["orders:manage", "shipping:manage"] }],
-} as const;
+    required: ["capabilities"],
+    examples: [{ capabilities: ["orders:manage", "shipping:manage"] }],
+  } as const;
+}
 
 export const setUserRolesBodySchema = {
   type: "object",

@@ -160,3 +160,17 @@ export function capabilityOwners(): ReadonlyMap<string, string> {
   const owned = currentComposition()?.slot<CapabilityDeclaration>("capabilities").owned;
   return new Map((owned ?? []).map(({ entry, owner }) => [entry.key, owner]));
 }
+
+/**
+ * Add a capability as a project module would declare it, for a test.
+ *
+ * Call it BEFORE `buildApp`: the role schemas read the composed list when the
+ * routes are registered (F-233).
+ */
+export function addTestCapability(declaration: CapabilityDeclaration): void {
+  REGISTRY.addForTests([declaration], (entry) => entry.key);
+}
+
+export function removeTestCapability(key: string): void {
+  REGISTRY.removeForTests([key]);
+}
