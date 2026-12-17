@@ -398,6 +398,95 @@ describe("abuse control", () => {
     expect(authenticated.statusCode).not.toBe(429);
   });
 
+  /** A manual `*` block on the attacker's address, with the snapshot reloaded. */
+  async function blockAttacker() {
+    const admin = await asAdmin(app);
+    await app.inject({
+      method: "POST",
+      url: "/admin/security/ip-blocks",
+      headers: { cookie: admin.cookie },
+      payload: {
+        address: ATTACKER,
+        reason: "test",
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      },
+    });
+    gate.resetBlockSnapshotForTests();
+  }
+
+  const signIn = (headers: Record<string, string> = {}) =>
+    app.inject({
+      method: "POST",
+      url: "/auth/password",
+      headers,
+      payload: { identifier: "someone@example.com", password: "not-the-password" },
+      remoteAddress: ATTACKER,
+    });
+
+  it("🔴 F-002: a made-up session cookie does not lift a block on the sign-in door", async () => {
+    await blockAttacker();
+
+    expect((await signIn({ cookie: "access_token=forged" })).statusCode).toBe(429);
+    expect((await signIn({ cookie: "refresh_token=forged" })).statusCode).toBe(429);
+    expect((await signIn({ authorization: "Bearer forged" })).statusCode).toBe(429);
+  });
+
+  it("F-002: a session whose token verifies still passes a blocked address", async () => {
+    const customer = await asUser(app);
+    await blockAttacker();
+
+    const res = await app.inject({
+      method: "GET",
+      url: "/me",
+      headers: { cookie: customer.cookie },
+      remoteAddress: ATTACKER,
+    });
+    expect(res.statusCode).not.toBe(429);
+  });
+
+  it("F-002: the session renewal passes on its refresh credential, which the gate cannot verify", async () => {
+    await blockAttacker();
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/refresh",
+      headers: { cookie: "refresh_token=whatever" },
+      remoteAddress: ATTACKER,
+    });
+    // Past the gate: the refresh itself refuses a token it does not know.
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("🔴 F-001: a block on signing in refuses the sign-in doors, signed in or not, and nothing else", async () => {
+    const customer = await asUser(app);
+    await fail("auth.sign_in", sensitiveActionPolicy("auth.sign_in")!.threshold);
+    expect((await liveBlocks()).map((block) => block.action)).toEqual(["auth.sign_in"]);
+    gate.resetBlockSnapshotForTests();
+
+    expect((await signIn()).statusCode).toBe(429);
+    expect((await signIn({ cookie: customer.cookie })).statusCode).toBe(429);
+    const admin = await app.inject({
+      method: "POST",
+      url: "/admin/auth/login",
+      payload: { email: "someone@example.com", password: "not-the-password" },
+      remoteAddress: ATTACKER,
+    });
+    expect(admin.statusCode).toBe(429);
+
+    // The address is not hostile everywhere: one action is blocked, not the building.
+    const elsewhere = await app.inject({ method: "GET", url: "/health", remoteAddress: ATTACKER });
+    expect(elsewhere.statusCode).toBeLessThan(400);
+  });
+
+  it("F-001: a route that names an undeclared sensitive action fails the boot", () => {
+    expect(() =>
+      gate.assertAbuseActionsDeclared("/x", { abuseActions: ["auth.sign_inn"] }),
+    ).toThrow(/undeclared sensitive action "auth.sign_inn"/);
+    expect(() =>
+      gate.assertAbuseActionsDeclared("/x", { abuseActions: ["auth.sign_in"] }),
+    ).not.toThrow();
+  });
+
   it("blocks a whole range, including at its boundaries (T47.3a AC6)", async () => {
     const admin = await asAdmin(app);
     const created = await app.inject({
