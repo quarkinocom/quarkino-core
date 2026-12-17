@@ -243,6 +243,14 @@ export async function updateUserForAdmin(
     // for the email (#816). After the write rather than before it: the notice
     // goes to the EMAIL, which this act does not move, so the owner is still
     // reachable there, and a number refused as taken must not be announced.
+    // The audit row first: a notice that fails to send must not lose the record.
+    await recordAudit({
+      actorId,
+      action: AuditAction.UserPhoneChange,
+      targetType: AuditTargetType.User,
+      targetId: id,
+      metadata: { from: user.phone, to: body.phone ?? null },
+    });
     await notify(
       "account.phone_changed_by_support",
       {
@@ -252,13 +260,6 @@ export async function updateUserForAdmin(
       },
       { user: contactAddressOf(user), dedupeKey: `phone-moved-${id}-${Date.now()}` },
     );
-    await recordAudit({
-      actorId,
-      action: AuditAction.UserPhoneChange,
-      targetType: AuditTargetType.User,
-      targetId: id,
-      metadata: { from: user.phone, to: body.phone ?? null },
-    });
   }
 
   return getUserForAdmin(id);
