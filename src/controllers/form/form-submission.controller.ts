@@ -1,3 +1,4 @@
+import { storefrontReadScope } from "../../services/organization/storefront-key.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { submitForm, uploadFormFieldFile } from "../../services/form/form-submission.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
@@ -33,6 +34,7 @@ export async function postSubmission(
 ) {
   const result = await submitForm({
     slug: request.params.slug,
+    storefront: storefrontReadScope(request),
     values: request.body.values,
     userId: request.authUserId,
     ipAddress: request.ip,
@@ -57,6 +59,7 @@ export async function postFormFieldUpload(
 
   const asset = await uploadFormFieldFile({
     slug: request.params.slug,
+    storefront: storefrontReadScope(request),
     fieldKey: request.params.fieldKey,
     body,
     contentType: data.mimetype,

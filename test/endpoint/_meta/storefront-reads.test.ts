@@ -142,18 +142,9 @@ const NOT_NARROWED: Record<string, Row> = {
     control: "one-named-row",
     reason: "one post, by id, reported to its own organisation's moderators.",
   },
-  "GET /forms/:slug": {
-    control: "one-named-row",
-    reason: "a form slug is unique across the instance (`Form.slug @unique`).",
-  },
-  "POST /forms/:slug/submissions": {
-    control: "one-named-row",
-    reason: "a submission lands in the named form's own organisation, which is where it is read.",
-  },
-  "POST /forms/:slug/upload/:fieldKey": {
-    control: "one-named-row",
-    reason: "an upload for one field of the named form, stored in that form's organisation.",
-  },
+
+
+
   "GET /media/:assetId": {
     control: "one-named-row",
     reason: "one asset by its id, which a published page embeds; it lists nothing.",
