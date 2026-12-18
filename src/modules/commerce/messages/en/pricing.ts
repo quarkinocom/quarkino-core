@@ -63,6 +63,8 @@ export const enPricing: Readonly<Record<string, string>> = {
     "A default customer group is required — promote another one first.",
   "customer_group.in_use": "Still used by {members} customer(s) and {priceLists} price list(s).",
   "customer_group.invalid_key": "A key is lower-case letters, digits, dashes or underscores.",
+  "price_list.has_prices":
+    "This price list still holds {prices} price(s), which would be deleted with it. Delete with force to confirm.",
   "price_list.not_found": "That price list was not found.",
   "price_list.exists": "A price list with that key already exists.",
   "price_list.window_inverted": "The end of the period must come after its start.",
