@@ -28,6 +28,9 @@ const { parseImportFile } = await import("../../src/services/import/parse-file.j
 const { applyImport, ApplyRefused, ALL_OR_NOTHING_MAX_ROWS } =
   await import("../../src/services/import/apply.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { AppError } = await import("../../src/utils/app-error.js");
+
+type ApplyRefusedType = InstanceType<typeof ApplyRefused>;
 
 // The data registries read the known units' models (M76 D76.4): this file reads them with no app.
 await composeFirstParty();
@@ -199,6 +202,28 @@ describe("AC1 — all-or-nothing", () => {
     await expect(
       applyImport(importer, parsed, { scope, now: new Date() }, { mode: "all_or_nothing" }),
     ).rejects.toBeInstanceOf(ApplyRefused);
+  });
+
+  it("🔴 F-250 — a refusal of the run is a 400 with its message key, not a 500", async () => {
+    const importer = buildImporter();
+    const rows = Array.from(
+      { length: ALL_OR_NOTHING_MAX_ROWS + 1 },
+      (_, i) => `k-${i},Name ${i}`,
+    ).join("\r\n");
+    const parsed = await parse(importer, `${rows}\r\n`);
+
+    const refusal = await applyImport(
+      importer,
+      parsed,
+      { scope, now: new Date() },
+      { mode: "all_or_nothing" },
+    ).catch((error: unknown) => error);
+
+    // An `AppError` is what the error handler answers by status; a plain `Error`
+    // reached the client as a 500.
+    expect(refusal).toBeInstanceOf(AppError);
+    expect(refusal).toMatchObject({ statusCode: 400, code: "BAD_REQUEST" });
+    expect((refusal as ApplyRefusedType).messageKey).toBe((refusal as ApplyRefusedType).key);
   });
 });
 
