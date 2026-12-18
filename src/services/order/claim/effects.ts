@@ -1,6 +1,9 @@
 import { logger } from "../../../lib/logger.js";
 import { notify } from "../../notifications/notify.js";
-import { returnUnitToShelf } from "../../../repositories/cart/reservation.repository.js";
+import {
+  returnUnitToShelf,
+  settleOrderSaleReturned,
+} from "../../../repositories/cart/reservation.repository.js";
 import { recordMovement } from "../../inventory/ledger.js";
 import {
   creditedSoFar,
@@ -276,6 +279,10 @@ define({
         // back must not stay sold out (#8: F-095).
         await returnUnitToShelf(ctx.tx, productUnitId);
       }
+
+      // What came back is off the order's sale: a cancellation or a return
+      // after the claim must not book it back a second time (#8: F-092).
+      await settleOrderSaleReturned(ctx.tx, ctx.claim.orderId, productUnitId, item.acceptedQty);
 
       if (item.inventoryItemId) {
         // The piece's own state follows the movement. `WITHDRAWN` is what M38

@@ -344,6 +344,7 @@ export async function addLineToOrder(
     const sold = await sellPieceToOrder(orderId, {
       productEntryId: input.productEntryId,
       productUnitId,
+      quantity,
     });
     if (!sold) {
       await appendOrderEvent(orderId, {
@@ -392,7 +393,11 @@ export async function removeLineFromOrder(
   });
 
   if (policy.stockFollows && line.productEntryId) {
-    const piece = { productEntryId: line.productEntryId, productUnitId: line.productUnitId };
+    const piece = {
+      productEntryId: line.productEntryId,
+      productUnitId: line.productUnitId,
+      quantity: line.quantity,
+    };
     // 🔴 A committed piece is SOLD, and a release moves only a held one: the
     // line went and its piece stayed sold for ever. A line of a kind that holds
     // stock gives back what THIS order sold or holds of it (F-090), with its

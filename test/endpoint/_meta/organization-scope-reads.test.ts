@@ -122,6 +122,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "authorised upstream — and this is a comparison rather than a listing. The stock-movement " +
     "IMPORT (#758) names no item at all: it refuses a new row carrying a serial before the " +
     "ledger is called, so from that caller the read never happens.",
+  "stock-adjust.service.ts → settleAvailability":
+    "reads whether one unit, addressed by id, counts a quantity, after `adjustUnitStock` resolved it with `whereForOrg` or a stocktake's close took it from that document's own lines (#8: F-092).",
   "stocktake.service.ts → openStocktake":
     "snapshots the units of one explicit organisation; the id is in the `where`.",
   "stocktake.service.ts → recordCount":
@@ -885,6 +887,18 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "moves one unit, addressed by id, inside the transaction that is selling it. See the note above.",
   "product-unit.repository.ts → projectToSisters":
     "rewrites the display projection for one translation group. See the note above. Since M79 it is also called for an operator: after a variant is retired, after stock is recorded for a unit, and on an entry save of a product sold by variant. Each of those resolved the unit or the entry in the operator's organisation first, and passes that row's own group.",
+  "reservation.repository.ts → countedAllows":
+    "asks whether a counted unit's product, addressed by the unit's own translation group, is still live, inside the transaction holding or selling that unit (#8: F-092). See the note above.",
+  "reservation.repository.ts → settleCountedUnit":
+    "reads one counted unit, addressed by id, to set its availability from its count and holds, inside the transaction that changed them (#8: F-092). See the note above.",
+  "reservation.repository.ts → afterHoldsEnded":
+    "reads whether one unit, addressed by the id of the hold that just ended, counts a quantity (#8: F-092). See the note above.",
+  "reservation.repository.ts → returnUnitToShelf":
+    "reads whether one unit, addressed by the id of the claim line's unit the caller resolved, counts a quantity (#8: F-092). See the note above.",
+  "reservation.repository.ts → takeOut":
+    "reads the oldest pieces on the shelf of one unit, addressed by id, inside the transaction selling that unit to an order (#8: F-092). See the note above.",
+  "reservation.repository.ts → lockIfCounted":
+    "locks the counted units among the ones a release is about to free, addressed by the ids of holds the caller already has in its hand (#8: F-092). See the note above.",
   "reservation.repository.ts → unitOf":
     "resolves the unit of a product the caller already authorised: the one the caller names, checked against that product's own group, or the product's own. See the note above.",
   "product-unit.repository.ts → findUnitsForLines":

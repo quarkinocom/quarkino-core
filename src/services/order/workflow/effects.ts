@@ -75,7 +75,15 @@ function pieces(ctx: OrderEffectContext): Piece[] {
     .flatMap((line) =>
       line.productEntryId === null
         ? []
-        : [{ productEntryId: line.productEntryId, productUnitId: line.productUnitId }],
+        : [
+            {
+              productEntryId: line.productEntryId,
+              productUnitId: line.productUnitId,
+              // A counted unit is sold and given back by the line's quantity
+              // (#8: F-092); a one-of-one piece is one whatever it says.
+              quantity: line.quantity,
+            },
+          ],
     );
 }
 
