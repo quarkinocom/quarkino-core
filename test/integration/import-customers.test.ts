@@ -266,6 +266,49 @@ describe("AC2 / AC3 — creating and updating", () => {
   });
 });
 
+describe("🔴 F-076 — the status of an account is not written by a file", () => {
+  it("🔴 a file that sets an account DISABLED, or ACTIVE, changes nothing about its status", async () => {
+    const who = await operator(fullAccess);
+    await customer("active@example.test", { firstName: "Active" });
+    const disabled = await customer("blocked@example.test", { firstName: "Blocked" });
+    await prisma.user.update({ where: { id: disabled.id }, data: { status: "DISABLED" } });
+
+    const { result } = await importCustomers(
+      who,
+      file([
+        // Tries to block an active account, and to unblock a blocked one; the
+        // first name moves on both, so the rows are not skipped as unchanged.
+        row({ email: "active@example.test", status: "DISABLED", firstName: "Renamed" }),
+        row({ email: "blocked@example.test", status: "ACTIVE", firstName: "Renamed too" }),
+      ]),
+    );
+    expect(result.counts).toEqual({ created: 0, updated: 2, skipped: 0, failed: 0 });
+
+    const active = await prisma.user.findUniqueOrThrow({ where: { email: "active@example.test" } });
+    expect(active.status, "a file does not block an account").toBe("ACTIVE");
+    expect(active.firstName, "the other columns still apply").toBe("Renamed");
+    const blocked = await prisma.user.findUniqueOrThrow({
+      where: { email: "blocked@example.test" },
+    });
+    expect(blocked.status, "and does not unblock one").toBe("DISABLED");
+    expect(blocked.firstName).toBe("Renamed too");
+  });
+
+  it("🔴 a created account is ACTIVE whatever the file says, and the importer says status is read-only", async () => {
+    const who = await operator(fullAccess);
+    const { result } = await importCustomers(
+      who,
+      file([row({ email: "new@example.test", status: "DISABLED", firstName: "New" })]),
+    );
+    expect(result.counts).toEqual({ created: 1, updated: 0, skipped: 0, failed: 0 });
+    const created = await prisma.user.findUniqueOrThrow({ where: { email: "new@example.test" } });
+    expect(created.status).toBe("ACTIVE");
+
+    const column = getImporter("people.customers")!.columns.find((one) => one.key === "status");
+    expect(column?.readOnly).toBe(true);
+  });
+});
+
 describe("D57.13 — a blank cell leaves the stored value alone", () => {
   it("does not clear a name the file omitted", async () => {
     const who = await operator(fullAccess);
@@ -747,12 +790,15 @@ describe("#1383 — an account with no email is named by its phone", () => {
     await prisma.user.deleteMany({ where: { role: "CUSTOMER" } });
     const into = await importCustomers(who, exported);
     expect(into.result.counts).toEqual({ created: 3, updated: 0, skipped: 0, failed: 0 });
-    expect(await accounts()).toEqual(before);
+    // Every column but the status: that is read-only (F-076), so the account
+    // the file calls DISABLED comes back ACTIVE, a created account's default.
+    const recreated = before.map((account) => ({ ...account, status: "ACTIVE" }));
+    expect(await accounts()).toEqual(recreated);
 
     // And a second run of the same file changes nothing.
     const again = await importCustomers(who, exported);
     expect(again.result.counts).toEqual({ created: 0, updated: 0, skipped: 3, failed: 0 });
-    expect(await accounts()).toEqual(before);
+    expect(await accounts()).toEqual(recreated);
   });
 
   it("AC1 — a row with a phone and no email creates an account, once, in the storage form", async () => {

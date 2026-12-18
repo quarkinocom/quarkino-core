@@ -3,6 +3,7 @@ import { AppError, BadRequestError, ForbiddenError } from "../../utils/app-error
 import { hasCapability, type CapabilitySet } from "../authz/capabilities.js";
 import { getFeatureStates, isFeatureEnabled } from "../features/feature-flags.service.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { logger } from "../../lib/logger.js";
 import { notify } from "../notifications/notify.js";
 import { assertResourceAllowed } from "./admin-resources.js";
 import { bulkActionsForAdmin, getBulkAction } from "../admin-bulk/registry.js";
@@ -108,11 +109,19 @@ export async function runBulkAction(
       await def.run(id, params, ctx);
       results.push({ id, ok: true });
     } catch (err) {
+      if (!(err instanceof AppError)) {
+        logger.error({ err, resource, action: def.action, id }, "bulk action item failed");
+      }
       results.push({
         id,
         ok: false,
-        error: err instanceof Error ? err.message : "Failed.",
-        ...(err instanceof AppError && err.messageKey ? { errorKey: err.messageKey } : {}),
+        // A refusal the code meant (an AppError) carries its own sentence and
+        // key. Anything else is a fault whose text, a database driver's
+        // included, is not the operator's to read or the result's to store
+        // (F-083): it is logged, and the row says only that it failed.
+        ...(err instanceof AppError
+          ? { error: err.message, ...(err.messageKey ? { errorKey: err.messageKey } : {}) }
+          : { error: "Something went wrong.", errorKey: "INTERNAL_SERVER_ERROR" }),
       });
     }
   }

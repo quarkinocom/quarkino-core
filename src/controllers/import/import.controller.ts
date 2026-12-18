@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { prisma } from "../../database/prisma.js";
-import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { MediaTooLargeError } from "../../utils/app-error.js";
 import { POLICY_KEY } from "../../services/media/policy-defaults.js";
 import { loadPolicyByKey } from "../../services/media/policy-resolution.js";
@@ -9,7 +10,7 @@ import { getExporter } from "../../services/export/registry.js";
 import { resolveExportScope } from "../../services/export/gate.js";
 import { applyImport } from "../../services/import/apply.js";
 import { createImport, readImportInput } from "../../services/import/import.service.js";
-import { storeRowFailures } from "../../services/import/failure-report.js";
+import { buildFailureReport, storeRowFailures } from "../../services/import/failure-report.js";
 import {
   beginImportHistoryBatch,
   recordTouchedRecords,
@@ -22,7 +23,12 @@ import {
   resolveImportParams,
 } from "../../services/import/dynamic-columns.js";
 import type { ResolvedImporter } from "../../services/import/define.js";
-import { checkPreview, previewImport, recordPreview } from "../../services/import/preview.js";
+import {
+  checkPreview,
+  PREVIEWABLE,
+  previewImport,
+  recordPreview,
+} from "../../services/import/preview.js";
 import { getImporter, importerCatalog, mayImport } from "../../services/import/registry.js";
 import { buildImportTemplate, templateFileName } from "../../services/import/template.js";
 import { assertExportFormat } from "../../services/export/export.service.js";
@@ -106,12 +112,28 @@ function scopeForImporter(request: FastifyRequest, importer: ResolvedImporter): 
  * them would let an apply run against a column set the preview never saw, which
  * is precisely what the preview token exists to make impossible.
  */
+/**
+ * The job's importer, if this caller may STILL run it (F-075).
+ *
+ * The right was asked when the job was created, and a job outlives a grant:
+ * one revoked between the upload and the preview, or the preview and the
+ * apply, must stop the job rather than ride on the answer it got earlier. The
+ * same 404 `createImport` gives, so a revoked right and an unknown importer
+ * look alike.
+ */
+function runnableImporter(request: FastifyRequest, job: TransferJob) {
+  const importer = getImporter(job.definitionKey);
+  if (!importer || !mayImport(request.adminUser!.grants, importer)) {
+    throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
+  }
+  return importer;
+}
+
 async function importerForJob(
   request: FastifyRequest,
   job: TransferJob,
 ): Promise<ResolvedImporter> {
-  const importer = getImporter(job.definitionKey);
-  if (!importer) throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
+  const importer = runnableImporter(request, job);
   const params = (job.filters ?? {}) as Record<string, unknown>;
   return resolveImportColumns(
     importer,
@@ -257,6 +279,11 @@ export async function previewImportJob(
   reply: FastifyReply,
 ) {
   const job = await requireOwnTransferJob(request.params.id, actorFrom(request));
+  // Refused before the file is read (F-079); `recordPreview` asks again in its
+  // write, which is what holds against a race.
+  if (!(PREVIEWABLE as readonly string[]).includes(job.status)) {
+    throw new ConflictError({ messageKey: "transfer.import.preview.not_previewable" });
+  }
   const importer = await importerForJob(request, job);
 
   const parsed = await parseImportFile(
@@ -288,6 +315,9 @@ export async function applyImportJob(
   reply: FastifyReply,
 ) {
   const job = await requireOwnTransferJob(request.params.id, actorFrom(request));
+  // Before the token is spent: a caller who may no longer run this import must
+  // not use up the preview of somebody who still may (F-075).
+  runnableImporter(request, job);
   const check = checkPreview(job, request.body.previewToken, new Date());
   if (!check.ok) throw new BadRequestError({ messageKey: check.key });
 
@@ -364,4 +394,31 @@ export async function applyImportJob(
     failedRows: result.failures.length,
     abortedWithoutWriting: result.abortedWithoutWriting,
   });
+}
+
+/**
+ * The rows an import refused, as the operator's own file with one column added (F-252).
+ *
+ * Their job only, and only while they may still run its importer (F-075). A
+ * job with no stored failures is a 404 rather than an empty file: there is
+ * nothing to correct.
+ */
+export async function downloadImportFailures(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const job = await requireOwnTransferJob(request.params.id, actorFrom(request));
+  const importer = await importerForJob(request, job);
+  const report = await buildFailureReport(job, importer, await resolveRequestLocale(request));
+  if (!report) throw new NotFoundError({ messageKey: "transfer.import.report.none" });
+
+  // An attachment, never inline, on `downloadExport`'s reasoning.
+  reply.header("Content-Type", SPREADSHEET_ENCODINGS[report.format].contentType);
+  reply.header(
+    "Content-Disposition",
+    `attachment; filename="${job.definitionKey}-failures.${report.format}"`,
+  );
+  reply.header("Cache-Control", "private, no-store");
+  reply.header("Content-Length", String(report.bytes.length));
+  return reply.code(200).send(report.bytes);
 }

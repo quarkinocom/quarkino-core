@@ -239,6 +239,129 @@ describe("AC2 — a changed amount previews old versus new and applies exactly t
   });
 });
 
+describe("🔴 F-194 — a price lands on the entry the reference names in ITS type and language", () => {
+  const HEADER =
+    "reference,typeKey,locale,productUnit,priceList,currency,amountMinor,compareAtMinor,validFrom,validTo";
+
+  /** An entry in a given type and language, priced, in the root organisation. */
+  async function twin(typeKey: string, locale: string, slug = "twin", amountMinor = 1000) {
+    const type = await prisma.contentType.upsert({
+      where: { key: typeKey },
+      update: {},
+      create: { key: typeKey, name: typeKey, kind: "COLLECTION" },
+    });
+    const entry = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        title: `${slug} ${locale}`,
+        slug,
+        locale,
+        organizationId: ROOT_ORGANIZATION_ID,
+        status: "PUBLISHED",
+        data: {},
+      },
+    });
+    await prisma.entryPrice.create({
+      data: { entryId: entry.id, currencyCode: "EUR", amountMinor },
+    });
+    return entry;
+  }
+
+  /** Every price in the database, as `type/locale/slug → amount`, so a stray write shows. */
+  async function amounts() {
+    const rows = await prisma.entryPrice.findMany({
+      include: { entry: { include: { contentType: true } } },
+    });
+    return Object.fromEntries(
+      rows.map((row) => [
+        `${row.entry.contentType.key}/${row.entry.locale}/${row.entry.slug}`,
+        row.amountMinor,
+      ]),
+    );
+  }
+
+  const csv = (...rows: string[]) => Buffer.from(`\ufeff${HEADER}\r\n${rows.join("\r\n")}\r\n`);
+
+  it("🔴 exports the type and the language beside the reference", async () => {
+    const who = await operator(["content:manage"]);
+    await currency("EUR", 2);
+    await twin("f194_a", "fa");
+
+    const exported = (await exportPrices(who)).toString("utf8").replace(/^\ufeff/, "");
+    const [header, line] = exported.split(/\r?\n/);
+    expect(header).toContain("Content type");
+    expect(header).toContain("Language");
+    expect(line).toContain("twin");
+    expect(line).toContain("f194_a");
+    expect(line).toContain("fa");
+  });
+
+  it("🔴 refuses a reference that names several entries, and writes nothing", async () => {
+    const who = await operator(["content:manage"]);
+    await currency("EUR", 2);
+    await twin("f194_a", "en");
+    await twin("f194_a", "fa");
+    await twin("f194_b", "en");
+    const before = await amounts();
+
+    const { preview, result } = await importPrices(who, csv("twin,,,,,EUR,5000,,,"));
+
+    expect(preview.counts).toEqual({ create: 0, update: 0, skip: 0, error: 1 });
+    expect(preview.samples.error[0]!.errors![0]).toMatchObject({
+      column: "reference",
+      key: "transfer.import.price.ambiguous_reference",
+    });
+    expect(result.counts).toEqual({ created: 0, updated: 0, skipped: 0, failed: 1 });
+    expect(await amounts(), "no entry was priced").toEqual(before);
+  });
+
+  it("🔴 prices only the entry the type and language name", async () => {
+    const who = await operator(["content:manage"]);
+    await currency("EUR", 2);
+    await twin("f194_a", "en");
+    await twin("f194_a", "fa");
+    await twin("f194_b", "fa");
+
+    const { result } = await importPrices(who, csv("twin,f194_a,fa,,,EUR,5000,,,"));
+
+    expect(result.counts).toEqual({ created: 0, updated: 1, skipped: 0, failed: 0 });
+    expect(await amounts()).toEqual({
+      "f194_a/en/twin": 1000,
+      "f194_a/fa/twin": 5000,
+      "f194_b/fa/twin": 1000,
+    });
+  });
+
+  it("🔴 an export of entries that share a slug re-imports unmodified as no change", async () => {
+    const who = await operator(["content:manage"]);
+    await currency("EUR", 2);
+    await twin("f194_a", "en", "twin", 1000);
+    await twin("f194_a", "fa", "twin", 2000);
+    await twin("f194_b", "en", "twin", 3000);
+    const before = await amounts();
+
+    const { preview, result } = await importPrices(who, await exportPrices(who));
+
+    expect(preview.counts).toEqual({ create: 0, update: 0, skip: 3, error: 0 });
+    expect(result.counts).toEqual({ created: 0, updated: 0, skipped: 3, failed: 0 });
+    expect(await amounts()).toEqual(before);
+  });
+
+  it("still takes a file without the two columns when the reference names one entry", async () => {
+    const who = await operator(["content:manage"]);
+    await currency("EUR", 2);
+    await twin("f194_a", "en", "only-one");
+
+    const legacy = Buffer.from(
+      "reference,productUnit,priceList,currency,amountMinor,compareAtMinor,validFrom,validTo\r\nonly-one,,,EUR,7000,,,\r\n",
+    );
+    const { result } = await importPrices(who, legacy);
+
+    expect(result.counts).toEqual({ created: 0, updated: 1, skipped: 0, failed: 0 });
+    expect(await amounts()).toEqual({ "f194_a/en/only-one": 7000 });
+  });
+});
+
 describe("AC3 — bad rows are reported per row with a keyed reason", () => {
   it("reports a negative amount, an unknown currency and an unknown reference", async () => {
     const who = await operator(["content:manage"]);
@@ -588,7 +711,9 @@ describe("M57 T57.9 (#673) — the preview shows the RESOLVED effect, not only t
     expect(preview.samples.update.map((r) => r.rowNumber)).toEqual([2]);
     expect(preview.samples).toMatchObject({ create: [], skip: [], error: [] });
     expect(preview.extraColumns).toEqual([]);
-    expect(preview.missingOptional).toEqual([]);
+    // The type and language columns are optional, so a file exported before they
+    // existed still imports (F-194); the preview says they are absent.
+    expect(preview.missingOptional).toEqual(["typeKey", "locale"]);
     expect(preview.totalRows).toBe(1);
     // ...and the new field is additive: one key more, nothing moved.
     expect(Object.keys(preview).sort()).toEqual([

@@ -1,3 +1,5 @@
+import { AppError } from "../../utils/app-error.js";
+import { ERROR_CODES } from "../../i18n/error-codes.js";
 import {
   DEFAULT_CSV_LIMITS,
   CsvReadError,
@@ -37,12 +39,24 @@ import type { ImportCellError, ImportValue, RowOutcome } from "./types.js";
  * is the one an export produced, and that file carries labels.
  */
 
-export class ImportFileError extends Error {
+/**
+ * A file this import cannot read, answered as a 400 with its own message key
+ * (F-250). It was a plain `Error`, so every refusal of a file, an empty one or
+ * a missing column alike, reached the client as a 500 with nothing translated.
+ */
+export class ImportFileError extends AppError {
   constructor(
     readonly key: string,
     readonly detail?: string,
   ) {
-    super(detail ? `${key}: ${detail}` : key);
+    super(
+      400,
+      ERROR_CODES.BAD_REQUEST,
+      detail ? `${key}: ${detail}` : key,
+      undefined,
+      key,
+      detail === undefined ? undefined : { detail },
+    );
     this.name = "ImportFileError";
   }
 }

@@ -1,3 +1,5 @@
+import { AppError } from "../../utils/app-error.js";
+import { ERROR_CODES } from "../../i18n/error-codes.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { ResolvedImporter } from "./define.js";
@@ -84,12 +86,31 @@ export interface ApplyResult {
   abortedWithoutWriting: boolean;
 }
 
-export class ApplyRefused extends Error {
+/**
+ * The bound on an import's transaction, the preview's and the apply's alike.
+ *
+ * Generous because the run is bounded by row count instead: a file inside
+ * ALL_OR_NOTHING_MAX_ROWS finishes well inside it, and a file outside it was
+ * refused before the transaction opened. The preview walks the same rows in
+ * the same way and had only Prisma's default five seconds (F-251), so a file
+ * the apply would take was too large to preview.
+ */
+export const IMPORT_TRANSACTION_OPTIONS = { timeout: 120_000, maxWait: 10_000 } as const;
+
+/** A run this import refuses to start, answered as a 400 with its own message key (F-250). */
+export class ApplyRefused extends AppError {
   constructor(
     readonly key: string,
     readonly detail?: string,
   ) {
-    super(detail ? `${key}: ${detail}` : key);
+    super(
+      400,
+      ERROR_CODES.BAD_REQUEST,
+      detail ? `${key}: ${detail}` : key,
+      undefined,
+      key,
+      detail === undefined ? undefined : { detail },
+    );
     this.name = "ApplyRefused";
   }
 }
@@ -181,33 +202,27 @@ async function applyAllOrNothing(
   const result = blank("all_or_nothing", options.resumeAfterRow ?? 0);
 
   try {
-    await prisma.$transaction(
-      async (tx: Prisma.TransactionClient) => {
-        for (const [index, row] of rows.entries()) {
-          const outcome = await applyOneRow(importer, row, { ...context, tx }).catch(
-            // A refusal the definition made on purpose is this row's failure,
-            // and the run aborts on it like any other. Anything else is not a
-            // statement about the row and still takes the run down (#758).
-            (error: unknown): RowOutcomeResult => {
-              if (error instanceof ImportRowRefusal) {
-                return { kind: "failed", errors: [...error.errors] };
-              }
-              throw error;
-            },
-          );
-          record(result, row, outcome);
-          if (outcome.kind === "failed") {
-            result.abortedWithoutWriting = true;
-            throw new AbortRun(result);
-          }
-          await reportProgress(options, index + 1, rows.length);
+    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      for (const [index, row] of rows.entries()) {
+        const outcome = await applyOneRow(importer, row, { ...context, tx }).catch(
+          // A refusal the definition made on purpose is this row's failure,
+          // and the run aborts on it like any other. Anything else is not a
+          // statement about the row and still takes the run down (#758).
+          (error: unknown): RowOutcomeResult => {
+            if (error instanceof ImportRowRefusal) {
+              return { kind: "failed", errors: [...error.errors] };
+            }
+            throw error;
+          },
+        );
+        record(result, row, outcome);
+        if (outcome.kind === "failed") {
+          result.abortedWithoutWriting = true;
+          throw new AbortRun(result);
         }
-      },
-      // The bound is generous because the mode is bounded by row count instead;
-      // a file inside ALL_OR_NOTHING_MAX_ROWS finishes well inside this, and a
-      // file outside it was refused before the transaction opened.
-      { timeout: 120_000, maxWait: 10_000 },
-    );
+        await reportProgress(options, index + 1, rows.length);
+      }
+    }, IMPORT_TRANSACTION_OPTIONS);
   } catch (error) {
     if (!(error instanceof AbortRun)) throw error;
     // Nothing was written. The counts describe what WOULD have happened up to

@@ -352,6 +352,15 @@ label, and a reviewer six months on has no way to find them.
 `UNASSIGNED_BY_DEFAULT`, since no role holds one. An actor holding `instance:manage` is now answered
 201 or 200 for one. Every other actor is answered as before.
 
+### A bulk result no longer carries a fault's text, and a sale-rules diff names `enabled` (#7: F-083, F-043)
+
+| Surface                                        | Before                                      | After                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/bulk/{resource}`, a failed record | `error` was any exception's message         | a refusal keeps its sentence and key; a fault is `"Something went wrong."`, `errorKey: "INTERNAL_SERVER_ERROR"` |
+| `PUT /admin/content-types/{key}/sale-rules`    | the audit diff and alert left out `enabled` | `{ key: "enabled", panel: "enabled", from, to }` when it changes                                                |
+
+No shape changed; a client that showed `error` now shows a generic sentence for a fault.
+
 ### The wallet reads publish whether the counter and the ledger agree (wave 5 — #943)
 
 | Surface                                                | Before                                         | After                                    |
@@ -541,6 +550,25 @@ difference between the two eras, and this file is the only place it will be reco
 | `GET /admin/inventory/items/{serial}`                     | `acquisitionCostMinor` for any `inventory.view` holder; several organisations' pieces resolved to the first row  | The cost only with `inventory_cost.view`; the acting organisation's piece, or **409** `inventory.serial_in_several_organizations` |
 | Desk drafts: create, add a line, convert a hold           | An unpublished product was accepted by id from anyone                                                            | **422** `order_desk.piece_not_sellable` without `order_desk.unpublished.create`                                                   |
 | Remark mentions                                           | A disabled, deleted or demoted operator was mentioned; the right was judged in the person's default organisation | Such a handle is plain text; the right is judged in the record's organisation                                                     |
+
+### An import no longer writes a status, and its refusals are 400s (#7: F-075–F-079, F-194, F-250–F-252)
+
+| Surface                                                     | Before                                     | After                                                          |
+| ----------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| `people.customers` import, `status` column                  | written                                    | read-only: validated, never written                            |
+| `content.entries` import, `status`, `publishedAt`           | written; a new entry could be created live | read-only; a created entry is a draft                          |
+| `POST /admin/imports/jobs/{id}/preview`, `/apply`           | the importer right asked only at upload    | asked again; a lost right is **404**, the token not spent      |
+| `POST /admin/imports/jobs/{id}/preview`                     | any status previewed                       | **409** `transfer.import.preview.not_previewable` once started |
+| an unreadable file or a refused run                         | **500**                                    | **400** with the message key                                   |
+| `catalog.prices` export                                     | —                                          | plus `typeKey` and `locale` columns (optional on import)       |
+| `catalog.prices` import, a reference naming several entries | priced the first one found                 | row error `transfer.import.price.ambiguous_reference`          |
+| `GET /admin/imports/jobs/{id}/failures`                     | —                                          | new: the failed rows as the operator's file                    |
+
+**A change of meaning the gate does not see.** The import schemas still list the status columns, so
+`spec:diff` reports only the new route, the 409 and the new export columns. A file that used to block
+a customer or publish an entry now leaves both as they were: blocking is `users.block`, which also ends
+the sessions, and publishing passes the type's steps. An import's uploaded file is deleted once the
+export file window has passed.
 
 ### A shipping method's `taxClassKey` must name a class that exists (wave 5 — #904)
 
