@@ -3,6 +3,7 @@ import {
   cancelExportJob,
   createExport,
   downloadExport,
+  downloadExportJob,
   getExportJob,
   getExportQuota,
   listExportJobs,
@@ -23,6 +24,25 @@ import {
   listExportJobsResponseSchema,
 } from "../../models/export/export.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
+
+/**
+ * The file, in each media type an export is written in: shared by both ways of
+ * collecting one, so the two cannot come to disagree about what a file is.
+ */
+const fileResponse = {
+  description: "The generated file, as an attachment.",
+  content: {
+    "text/csv": { schema: { type: "string" } },
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+      schema: { type: "string" },
+    },
+    // T57.6. Listed because the media type is what a caller branches
+    // on to decide how to read the body, and a document that omits
+    // two of the four says the other two cannot happen.
+    "application/x-ndjson": { schema: { type: "string" } },
+    "application/json": { schema: { type: "array", items: { type: "object" } } },
+  },
+} as const;
 
 /**
  * The export endpoints (M42 T42.1c, T42.1e).
@@ -220,20 +240,7 @@ export default function adminExportRoutes(fastify: FastifyInstance) {
           // conformance sweep reads that as the error envelope having been
           // re-declared locally, which it treats as a real defect because a
           // locally re-declared shape silently drops `details` keys.
-          200: {
-            description: "The generated file, as an attachment.",
-            content: {
-              "text/csv": { schema: { type: "string" } },
-              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
-                schema: { type: "string" },
-              },
-              // T57.6. Listed because the media type is what a caller branches
-              // on to decide how to read the body, and a document that omits
-              // two of the four says the other two cannot happen.
-              "application/x-ndjson": { schema: { type: "string" } },
-              "application/json": { schema: { type: "array", items: { type: "object" } } },
-            },
-          },
+          200: fileResponse,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -242,5 +249,31 @@ export default function adminExportRoutes(fastify: FastifyInstance) {
       },
     },
     downloadExport,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/jobs/:id/download",
+    {
+      schema: {
+        tags,
+        summary: "Collect a finished export by its job",
+        operationId: "downloadExportJob",
+        description:
+          "The way the panel collects the file the worker built: the link's token reaches only " +
+          "the runner that built the file, and a queued export's runner has nobody to hand it " +
+          "to. Only the operator who requested the export may collect it; another operator's " +
+          "job answers 404, as an unknown id does. A job that is not finished is 403 " +
+          "`transfer.download_refused`, and a file past its seven days is 404 " +
+          "`transfer.download_expired`. Each collection is audited.",
+        security: [secured],
+        params: {
+          type: "object",
+          required: ["id"],
+          properties: { id: { type: "string" } },
+        },
+        response: { 200: fileResponse, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    downloadExportJob,
   );
 }

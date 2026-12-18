@@ -4529,6 +4529,18 @@ endpoints:
       - POST /admin/exports/
       - POST /admin/auth/login
     settings: []
+  - id: GET /admin/exports/jobs/{id}/download
+    method: GET
+    path: /admin/exports/jobs/{id}/download
+    tier: 4
+    area: admin-exports
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/exports/
+      - GET /admin/exports/jobs/{id}
+      - POST /admin/auth/login
+    settings: []
   - id: GET /admin/exports/quota
     method: GET
     path: /admin/exports/quota

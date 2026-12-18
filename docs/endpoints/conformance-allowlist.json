@@ -84,6 +84,12 @@
     "reason": "The mailed token IS the credential, and it is presented in the body rather than as a session. A caller holding a valid session has no need of this endpoint at all."
   },
   {
+    "id": "GET /admin/exports/jobs/{id}/download",
+    "rule": "spec-hollow-response",
+    "kind": "by-design",
+    "reason": "The same file response as GET /admin/exports/download/{token}, declared once and shared (F-249): the handler streams the generated file with its own content type, so fast-json-stringify never runs over it, and the row shape of the JSON branch is chosen by the export definition at run time."
+  },
+  {
     "id": "GET /admin/exports/download/{token}",
     "rule": "spec-hollow-response",
     "kind": "by-design",

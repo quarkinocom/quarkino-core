@@ -69,6 +69,7 @@ const { resolvePermissions, permissionsForCapabilities } =
   await import("../../../src/services/authz/permission-resolver.js");
 const { CAPABILITIES } = await import("../../../src/services/authz/capabilities.js");
 const { AuditAction } = await import("../../../src/services/audit/audit.service.js");
+const { runTransferJob } = await import("../../../src/lib/queue/workers/transfer-run.worker.js");
 
 let app: FastifyInstance;
 
@@ -94,6 +95,7 @@ const ROUTES = [
   { method: "GET" as const, url: "/admin/exports/jobs/whatever" },
   { method: "POST" as const, url: "/admin/exports/jobs/whatever/cancel" },
   { method: "GET" as const, url: `/admin/exports/download/${"a".repeat(43)}` },
+  { method: "GET" as const, url: "/admin/exports/jobs/whatever/download" },
   { method: "POST" as const, url: "/admin/exports/", payload: { definitionKey: "catalog.prices" } },
 ];
 
@@ -1002,5 +1004,89 @@ describe("GET /admin/exports/download/{token} — the link is the operator's, no
       where: { targetId: jobId, action: AuditAction.TransferDownloaded },
     });
     expect(downloads).toHaveLength(2);
+  });
+});
+
+describe("GET /admin/exports/jobs/{id}/download — a file the worker built can be collected (F-249)", () => {
+  /** Requested through the panel's own endpoint and built by the WORKER's function. */
+  async function builtByTheWorker(cookie: string) {
+    const created = await app.inject({
+      method: "POST",
+      url: "/admin/exports/",
+      headers: { cookie },
+      payload: { definitionKey: "commerce.orders" },
+    });
+    expect(created.statusCode, created.body.slice(0, 200)).toBe(202);
+    const jobId = created.json().job.id as string;
+    // The worker is the only runner a panel export has, and it keeps no token:
+    // the row has a hash, the job answer has none, and download was by token.
+    await runTransferJob({ jobId });
+    const row = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(row.status, "the premise: the worker built it").toBe("READY");
+    return jobId;
+  }
+
+  const collect = (cookie: string, jobId: string) =>
+    app.inject({
+      method: "GET",
+      url: `/admin/exports/jobs/${jobId}/download`,
+      headers: { cookie },
+    });
+
+  it("🔴 serves the file to its requester, as an attachment never cached, and audits the collection", async () => {
+    const { cookie, id } = await asAdminWithCapability(app, ["orders:manage"]);
+    await paidOrder("O-249", ROOT_ORGANIZATION_ID);
+    const jobId = await builtByTheWorker(cookie);
+
+    const res = await collect(cookie, jobId);
+
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    expect(String(res.headers["content-disposition"])).toContain("attachment");
+    expect(String(res.headers["cache-control"])).toBe("private, no-store");
+    expect(res.body).toContain("O-249");
+    const collected = await prisma.auditLog.count({
+      where: { action: AuditAction.TransferDownloaded, targetId: jobId, actorId: id },
+    });
+    expect(collected, "each collection is a disclosure of its own").toBe(1);
+  });
+
+  it("🔴 is the requester's alone: another operator's job is the 404 an unknown id gets", async () => {
+    const owner = await asAdminWithCapability(app, ["orders:manage"]);
+    const stranger = await asAdminWithCapability(app, ["orders:manage"]);
+    await paidOrder("O-250", ROOT_ORGANIZATION_ID);
+    const jobId = await builtByTheWorker(owner.cookie);
+    expect(
+      (await collect(owner.cookie, jobId)).statusCode,
+      "the premise: its owner collects it",
+    ).toBe(200);
+
+    const theirs = await collect(stranger.cookie, jobId);
+    const never = await collect(stranger.cookie, "cmxnotajob0000000000000000");
+
+    expect(theirs.statusCode).toBe(404);
+    expect(theirs.body, "not yours and never existed cannot be told apart").toBe(never.body);
+  });
+
+  it("refuses a job that is not finished, and says EXPIRED once its file has aged out", async () => {
+    const { cookie } = await asAdminWithCapability(app, ["orders:manage"]);
+    await paidOrder("O-251", ROOT_ORGANIZATION_ID);
+    const queued = await app.inject({
+      method: "POST",
+      url: "/admin/exports/",
+      headers: { cookie },
+      payload: { definitionKey: "commerce.orders" },
+    });
+    const early = await collect(cookie, queued.json().job.id);
+    expect(early.statusCode).toBe(403);
+    expect(early.json().error.key).toBe("transfer.download_refused");
+
+    const jobId = await builtByTheWorker(cookie);
+    await prisma.transferJob.update({
+      where: { id: jobId },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+    const late = await collect(cookie, jobId);
+    expect(late.statusCode).toBe(404);
+    expect(late.json().error.key).toBe("transfer.download_expired");
   });
 });
