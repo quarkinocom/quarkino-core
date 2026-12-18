@@ -460,24 +460,6 @@ const OPERATOR_REACHED: Record<string, Row> = {
     reason:
       "the slug only picks a form id to FILTER an already-narrowed list by; another organisation's slug yields the same empty page an unknown one does.",
   },
-  "POST remarks.routes.ts /:targetType/:targetId → membership.service.ts → resolveMemberships": {
-    control: "access-check",
-    via: "canRead",
-    reason:
-      "the mentioned person's OWN memberships, read to build the context they would read the record in; `canRead` then asks `assertTargetReadable` in it, and a refusal is no notification.",
-  },
-  "PATCH remarks.routes.ts /:id → membership.service.ts → resolveMemberships": {
-    control: "access-check",
-    via: "canRead",
-    reason:
-      "the mentioned person's OWN memberships, read to build the context they would read the record in; `canRead` then asks `assertTargetReadable` in it, and a refusal is no notification.",
-  },
-  "POST reports.routes.ts /:key/annotations → membership.service.ts → resolveMemberships": {
-    control: "access-check",
-    via: "canRead",
-    reason:
-      "the mentioned person's OWN memberships, read to build the context they would read the record in; `canRead` then asks `assertTargetReadable` in it, and a refusal is no notification.",
-  },
 };
 
 /** A registry's keys, read from its own file: the entries of `const <name> = {`. */

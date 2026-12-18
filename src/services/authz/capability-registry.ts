@@ -123,6 +123,15 @@ export function composedCapabilities(): readonly CapabilityDeclaration[] {
   return REGISTRY.values();
 }
 
+/**
+ * Every capability any registered unit declares, its unit enabled here or not:
+ * the vocabulary a role body is validated against (F-233). Whether this
+ * instance HAS one is the service's question, and its refusal names it.
+ */
+export function declaredCapabilities(): readonly CapabilityDeclaration[] {
+  return REGISTRY.definedValues();
+}
+
 /** Whether this instance has the capability: its owner is enabled here. */
 export function isComposedCapability(key: string): boolean {
   return REGISTRY.has(key);
@@ -159,4 +168,18 @@ export function capabilityGrantsFor(role: SystemRoleKey): string[] {
 export function capabilityOwners(): ReadonlyMap<string, string> {
   const owned = currentComposition()?.slot<CapabilityDeclaration>("capabilities").owned;
   return new Map((owned ?? []).map(({ entry, owner }) => [entry.key, owner]));
+}
+
+/**
+ * Add a capability as a project module would declare it, for a test.
+ *
+ * Call it BEFORE `buildApp`: the role schemas read the composed list when the
+ * routes are registered (F-233).
+ */
+export function addTestCapability(declaration: CapabilityDeclaration): void {
+  REGISTRY.addForTests([declaration], (entry) => entry.key);
+}
+
+export function removeTestCapability(key: string): void {
+  REGISTRY.removeForTests([key]);
 }

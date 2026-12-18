@@ -210,7 +210,7 @@ describe("🔒 AC 6 — enforcement lives in ONE place per direction", () => {
     "services/content/field-metadata.service.ts":
       "the metadata emitter, which omits an unreadable field and flags an unwritable one (AC 4); it derives a DOCUMENT, it does not gate a stored value",
     "services/content/entry-mappers.ts":
-      "the read gate's one call site: `toEntryDTO` applies `redactUnreadable` to the entry and to every composition block",
+      "the read gate's one module: `toEntryDTO` applies `redactUnreadable` to the entry and to every composition block, and `redactEntryData` to the data an entry read sends without a whole entry (the effective view, a past version)",
     "services/content/entry-field-access.ts":
       "the one place a content type's withheld set is computed, so every entry response reaches the same verdict",
     "services/content/field-validation.ts":

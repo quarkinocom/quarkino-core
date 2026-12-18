@@ -47,3 +47,10 @@ refused here as well as at creation — and the lock-out floor, which refuses an
 leave the instance with nobody holding `instance:manage`. `roles.permit` is not separable from the
 other five, which on this route is the sharpest instance of #956: the right to grant rights is
 conferred by the same single capability as the right to list roles.
+
+## A project module's capability (F-233)
+
+The body's vocabulary is the capabilities this instance composes, read when the route is registered,
+not the core's list alone. A capability a project module declares is accepted, bare or scoped, and
+the service's own checks (known here, held by the actor) apply to it as to any other. A capability
+nobody declares is still refused by the schema.

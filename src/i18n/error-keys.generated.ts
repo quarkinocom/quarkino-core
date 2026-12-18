@@ -642,6 +642,7 @@ export const ERROR_KEYS: readonly string[] = [
   "inventory.reason_kind_immutable",
   "inventory.reason_not_found",
   "inventory.reason_system_required",
+  "inventory.serial_in_several_organizations",
   "inventory.serial_not_verified",
   "inventory.serial_taken",
   "inventory.stocktake_not_found",

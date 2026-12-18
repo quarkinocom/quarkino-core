@@ -48,6 +48,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "it reads the memberships of the two accounts being merged, by their ids, in order to refuse " +
     "a merge across organisations. The question is which organisations each belongs to, so a " +
     "read narrowed to the acting one could only ever answer 'the same'.",
+  // --- F-034: a mention is judged in the record's own organisation -----------
+  "src/services/remarks/remark.service.ts → organizationOfTarget":
+    "it reads only the organisation of the record a remark is on, by the id the author already " +
+    "reached through their own narrowed read, so that the mentioned person is judged in that " +
+    "organisation. Narrowed to anybody's acting organisation it could only ever answer theirs.",
   // --- F-198: the system's own pass over every organisation's uploads ----------
   "src/repositories/media/asset.repository.ts → findStalePendingScanAssetIds":
     "the scheduled pass that re-queues scans whose enqueue was lost. It runs in the worker, for " +
