@@ -40,6 +40,7 @@ export {
 export {
   attachProviderRef,
   claimPaymentTransaction,
+  countClosedOrderAttemptsByMethod,
   countPaymentAttemptsForOrder,
   createPaymentTransaction,
   findLatestPaymentTransactionFor,

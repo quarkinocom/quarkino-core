@@ -371,4 +371,51 @@ describe("offline payments (T29.25b)", () => {
       "a refund of a transfer reached the card",
     ).not.toHaveBeenCalled();
   });
+
+  it("🔴 a refused transfer can be sent again, and two transfer methods are two attempts (F-105)", async () => {
+    const admin = await adminCookie("SUPER_ADMIN");
+    await makeOfflineMethod(admin, "bank");
+    await makeOfflineMethod(admin, "bank2");
+    const { cookie, order } = await makePendingOrder("again@x.com");
+    const start = (paymentMethodKey: string) =>
+      app.inject({
+        method: "POST",
+        url: `/checkout/${order.id}/offline-payment`,
+        headers: { cookie },
+        payload: { paymentMethodKey },
+      });
+
+    const first = await start("bank");
+    expect(first.statusCode).toBe(201);
+    const firstId = first.json().payment.transactionId as string;
+    // A double click is still one attempt.
+    expect((await start("bank")).json().payment.transactionId).toBe(firstId);
+
+    // Another method is another attempt, not the first method's row handed back.
+    const other = await start("bank2");
+    expect(other.statusCode).toBe(201);
+    expect(other.json().payment.transactionId).not.toBe(firstId);
+
+    const reject = await app.inject({
+      method: "POST",
+      url: `/admin/payments/transactions/${firstId}/reject`,
+      headers: { cookie: admin },
+      payload: { reason: "No funds received." },
+    });
+    expect(reject.statusCode).toBe(200);
+
+    const again = await start("bank");
+    expect(again.statusCode, again.body).toBe(201);
+    expect(again.json().payment.transactionId).not.toBe(firstId);
+    const rows = await prisma.paymentTransaction.findMany({
+      where: { relatedType: "order", relatedId: order.id },
+      select: { methodKey: true, status: true },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows).toEqual([
+      { methodKey: "bank", status: "FAILED" },
+      { methodKey: "bank2", status: "PENDING" },
+      { methodKey: "bank", status: "PENDING" },
+    ]);
+  });
 });

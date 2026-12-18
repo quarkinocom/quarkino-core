@@ -6,6 +6,7 @@ import {
 } from "../../repositories/order/order.repository.js";
 import { paymentReceiptIntent } from "../media/asset-intent.js";
 import {
+  countClosedOrderAttemptsByMethod,
   findLatestPaymentTransactionFor,
   findPaymentMethodByKey,
   getPaymentProvider,
@@ -87,7 +88,12 @@ export async function loadPayableOrder(
  * Begin an offline payment for an order against an offline method. Records a
  * PENDING transaction through the offline provider (which moves no money) and
  * mirrors the provider onto the order so a receipt and confirmation find it back.
- * Idempotent by `order-offline:<orderId>` — a repeat returns the same attempt.
+ * Idempotent by `order-offline:<orderId>:<method>:<n>`, where `n` counts this
+ * method's attempts that ended without money (#9: F-105): a repeat while one is
+ * open returns it, a transfer that was refused can be sent again, and a second
+ * transfer method is an attempt of its own. The key was `order-offline:<id>`,
+ * so a refused transfer answered `payments.attempt_closed` for ever and the
+ * second method got the first one's row.
  */
 export async function startOfflinePaymentForOrder(
   orderId: string,
@@ -135,7 +141,7 @@ export async function startOfflinePaymentForOrder(
     methodKey: method.key,
     actor: { userId: requesterUserId, guestToken },
     authorised: true,
-    idempotencyKey: `order-offline:${order.id}`,
+    idempotencyKey: `order-offline:${order.id}:${method.key}:${await countClosedOrderAttemptsByMethod(order.id, method.key)}`,
   });
 
   return {
