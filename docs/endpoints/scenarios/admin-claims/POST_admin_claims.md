@@ -34,3 +34,10 @@ shows an operator, and here the operator opens the claim. The customer is told, 
 | S10 | 🔴 four claims at once for one piece                         | one 201, three 409 `claim.item_already_claimed`                                                            | conflict   |
 
 **Not applicable:** `list`, `feature-gate`.
+
+## A desk claim counts what the customer's does (#9: F-126, F-127)
+
+The desk raises through the customer's own rules, so both changes of `POST /me/orders/{id}/claims`
+reach it: a line is counted by the quantity still coming back (`claim.quantity_exceeds_unclaimed`
+when more is asked than is left), and a reason without a window needs a paid order
+(`claim.order_not_paid` for an unpaid one).

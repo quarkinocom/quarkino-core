@@ -78,3 +78,11 @@ querystring contract, which `_meta/list-pagination-contract` asserts for every l
 `round-trip` (read-only), `notfound` (takes no id), `conflict`, `feature-gate`, `locale` (the payload
 is references, amounts and timestamps — no translatable content), `ratelimit` (app default; not
 metered, because reading a worklist reaches no gateway and spends nothing).
+
+## `answeredAt` is an answer, and an `ERROR` row has none (#9: F-100)
+
+`answeredAt` means the gateway told us; `resolvedAt` means a person decided. An `ERROR` row used to be
+stamped `answeredAt` the moment the call failed, and once an operator resolved it carried both, the
+pair the schema calls impossible. An `ERROR` row now has `answeredAt: null` until its resolution
+sets `resolvedAt`; a `FAILED` and a `SUCCEEDED` row keep their stamp. Rows written before this change
+keep what they have.

@@ -83,3 +83,15 @@ fail there identically. The capability changed nothing about how far the request
 | S6  | 🔴 the refund transition gated behind a capability the admin lacks | 403 — **skipped, #930** (today the check is skipped entirely)                  | forbidden          |
 
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.
+
+## 🔴 No second refund while one was sent and never answered (#9: F-099)
+
+A refund the gateway never answered (`ERROR`: the request may have arrived) keeps its claim, so the
+amount cannot be paid out twice. A second press then found nothing left to claim, the effect
+answered "nothing to refund", and the move went through: the order became refunded on nobody's
+knowledge that money had moved. The claim now refuses, under the order's row lock, while the order
+has an `ERROR` attempt: **409** `refund_resolution.attempt_unanswered`, and the order does not move.
+The operator finds out what happened and resolves the attempt at
+`POST /admin/refund-attempts/{id}/resolve` first. Asserted in
+`test/integration/order-refund-attempts.test.ts` (F-099): the gateway is asked once, and one attempt
+row stands.
