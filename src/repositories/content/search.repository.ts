@@ -110,10 +110,13 @@ export async function searchEntriesAndTerms(params: {
   const ew = entryWhere(locale, tsquery, typeKeys, params.entitlementSql, params.storefront);
   const tw = termWhere(tsquery);
 
-  // Entry snippet doc: title + string values from data + seo meta description.
+  // Entry snippet doc: title + the values of data the public may read + seo meta
+  // description. 🔒 F-653: `content_public_search_data` is the function the
+  // vector's trigger uses, so the excerpt and the match are drawn from the same
+  // text, and neither from a field the public read withholds.
   const entryDoc = Prisma.sql`
     coalesce(e.title, '') || ' ' ||
-    coalesce((SELECT string_agg(v, ' ') FROM jsonb_each_text(e.data) AS d(k, v)), '') || ' ' ||
+    coalesce((SELECT string_agg(v, ' ') FROM jsonb_each_text(content_public_search_data(e.content_type_id, e.data)) AS d(k, v)), '') || ' ' ||
     coalesce(e.seo ->> 'metaDescription', '')`;
   const termDoc = Prisma.sql`coalesce(t.name, '') || ' ' || coalesce(t.description, '')`;
 
