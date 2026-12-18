@@ -45,17 +45,18 @@ schedule unchanged is not a conflict with itself.
 
 ## Scenarios
 
-| #   | Given / When                                                                      | Then                                                                                                      | Class      |
-| --- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | A rewrite changing the name, the cadence and the audience                         | 200 with all three changed, the old recipient gone, and `nextRunAt` recomputed                            | round-trip |
-| S2  | A rewrite moving `sendAtMinute` later the same day                                | 200 whose `nextRunAt` is the new time, not the old one — re-armed from now                                | round-trip |
-| S3  | A partial body — `{ name }` alone                                                 | 400 `REQUEST_VALIDATION` naming the missing required fields: this is a rewrite, not a patch               | validation |
-| S4  | A rewrite pointing at a report the caller may not run                             | **404** (the create's gate runs again on the edit, and it hides since #998), and the stored row unchanged | notfound   |
-| S5  | A rewrite adding a recipient who may not run the report                           | 400 naming the recipient, and the stored audience unchanged                                               | validation |
-| S6  | A rewrite that reproduces another schedule's signature                            | 409 naming that schedule; re-saving this one unchanged is **not** a conflict with itself                  | conflict   |
-| S7  | A rewrite of a schedule in another organisation, and of an id that does not exist | 404 both times, the same envelope                                                                         | ownership  |
-| S8  | A rewrite of a schedule whose report has left the registry                        | 404 even for the creator — an edit needs the report it no longer has (#737)                               | edge       |
-| S9  | No cookie; a garbage token; a signed-in customer                                  | 401, 401, 403, with no `details.fields`                                                                   | unauth     |
+| #   | Given / When                                                                                 | Then                                                                                                                 | Class      |
+| --- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | A rewrite changing the name, the cadence and the audience                                    | 200 with all three changed, the old recipient gone, and `nextRunAt` recomputed                                       | round-trip |
+| S2  | A rewrite moving `sendAtMinute` later the same day                                           | 200 whose `nextRunAt` is the new time, not the old one — re-armed from now                                           | round-trip |
+| S3  | A partial body — `{ name }` alone                                                            | 400 `REQUEST_VALIDATION` naming the missing required fields: this is a rewrite, not a patch                          | validation |
+| S4  | A rewrite pointing at a report the caller may not run                                        | **404** (the create's gate runs again on the edit, and it hides since #998), and the stored row unchanged            | notfound   |
+| S5  | A rewrite adding a recipient who may not run the report                                      | 400 naming the recipient, and the stored audience unchanged                                                          | validation |
+| S6  | A rewrite that reproduces another schedule's signature                                       | 409 naming that schedule; re-saving this one unchanged is **not** a conflict with itself                             | conflict   |
+| S7  | A rewrite of a schedule in another organisation, and of an id that does not exist            | 404 both times, the same envelope                                                                                    | ownership  |
+| S8  | A rewrite of a schedule whose report has left the registry                                   | 404 even for the creator — an edit needs the report it no longer has (#737)                                          | edge       |
+| S9  | No cookie; a garbage token; a signed-in customer                                             | 401, 401, 403, with no `details.fields`                                                                              | unauth     |
+| S10 | 🔒 A rewrite adding a recipient who holds the right only outside the schedule's organisation | 400 `report_schedule.recipient_not_permitted`: the same rule as the create's S13, through the same check (**F-081**) | ownership  |
 
 **Not applicable.** `list` — not a collection. `notfound` beyond S7/S8 — there is one id. `pii`,
 `locale`, `feature-gate`, `ratelimit` — as the POST document states.

@@ -105,23 +105,35 @@ entirely, which is what the old shape did.
 
 ## Scenarios
 
-| #   | Class      | Scenario                                                | Expect                                                                                                                           |
-| --- | ---------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | 200        | JSON over a window with orders                          | rows grouped by period × jurisdiction × bucket, `meta` carrying the window's totals                                              |
-| 2   | 200        | CSV over the same window                                | `text/csv`, `attachment` disposition, header = the columns' **labels**                                                           |
-| 3   | 200 🔴     | the CSV's figures against the JSON response's own       | equal — read from the response, never from a fixture literal                                                                     |
-| 4   | 200 🔴     | 25 groups: CSV rows vs JSON page 1                      | CSV has 25 data rows, JSON has 20; the CSV's sums equal `meta`, not the page's                                                   |
-| 5   | 200 ⚙️     | the CSV body is a file                                  | `text/csv`, `attachment`, and a body that does not parse as JSON — a regression guard, see above                                 |
-| 6   | 200 🔴     | a closed period after a raw fixture write               | the cached answer (`cached: true`, 0 rows); `refresh=hard` then shows the order — the hazard every test author here meets        |
-| 7   | 404 🔴     | an actor without the report's permission                | **404, byte-identical to 8** — the catalogue filters by grants, so a 403 would recover the withheld set one key at a time (#998) |
-| 8   | 404        | an unregistered key                                     | 404                                                                                                                              |
-| 9   | 200 🔴     | a refund with an attempt row and no `refunded` event    | `meta.refundedMinor` and the rows both carry it — **#963**                                                                       |
-| 9b  | 200 🔴     | `refundedCents` with no attempt row at all              | 0 in every period, and the amount in `meta.undatedRefundedMinor` — **#963**                                                      |
-| 10  | 400 🔴     | a filter the report does not declare                    | 400 naming the filter — and the route declares no 400                                                                            |
-| 11  | 401        | no cookie                                               | 401                                                                                                                              |
-| 12  | 200        | AC2: a tax rate is edited after the sale                | the historical figure does not move                                                                                              |
-| 13  | 202 🔴     | AC4: `format=csv` on a window the report declares heavy | 202 with the export job, `application/json` — never built inline                                                                 |
-| 14  | 500/409 🔴 | `format=csv` whose job settled without a file           | FAILED → 500 naming the job; CANCELLED → 409. Neither is a 202 (#1143)                                                           |
+| #   | Class      | Scenario                                                                        | Expect                                                                                                                               |
+| --- | ---------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | 200        | JSON over a window with orders                                                  | rows grouped by period × jurisdiction × bucket, `meta` carrying the window's totals                                                  |
+| 2   | 200        | CSV over the same window                                                        | `text/csv`, `attachment` disposition, header = the columns' **labels**                                                               |
+| 3   | 200 🔴     | the CSV's figures against the JSON response's own                               | equal — read from the response, never from a fixture literal                                                                         |
+| 4   | 200 🔴     | 25 groups: CSV rows vs JSON page 1                                              | CSV has 25 data rows, JSON has 20; the CSV's sums equal `meta`, not the page's                                                       |
+| 5   | 200 ⚙️     | the CSV body is a file                                                          | `text/csv`, `attachment`, and a body that does not parse as JSON — a regression guard, see above                                     |
+| 6   | 200 🔴     | a closed period after a raw fixture write                                       | the cached answer (`cached: true`, 0 rows); `refresh=hard` then shows the order — the hazard every test author here meets            |
+| 7   | 404 🔴     | an actor without the report's permission                                        | **404, byte-identical to 8** — the catalogue filters by grants, so a 403 would recover the withheld set one key at a time (#998)     |
+| 8   | 404        | an unregistered key                                                             | 404                                                                                                                                  |
+| 9   | 200 🔴     | a refund with an attempt row and no `refunded` event                            | `meta.refundedMinor` and the rows both carry it — **#963**                                                                           |
+| 9b  | 200 🔴     | `refundedCents` with no attempt row at all                                      | 0 in every period, and the amount in `meta.undatedRefundedMinor` — **#963**                                                          |
+| 10  | 400 🔴     | a filter the report does not declare                                            | 400 naming the filter — and the route declares no 400                                                                                |
+| 11  | 401        | no cookie                                                                       | 401                                                                                                                                  |
+| 12  | 200        | AC2: a tax rate is edited after the sale                                        | the historical figure does not move                                                                                                  |
+| 13  | 202 🔴     | AC4: `format=csv` on a window the report declares heavy                         | 202 with the export job, `application/json` — never built inline                                                                     |
+| 14  | 500/409 🔴 | `format=csv` whose job settled without a file                                   | FAILED → 500 naming the job; CANCELLED → 409. Neither is a 202 (#1143)                                                               |
+| 15  | 429 🔴     | the thirtieth and the thirty-first `format=csv` of the hour, then the JSON read | 200, then **429** `RATE_LIMITED` with `Retry-After`, then 200 for the JSON: only the file is counted (**F-080**)                     |
+| 16  | 202 🔴     | a heavy report whose answer expired after its run landed                        | 202 with the same handle, `queued`, and a new job behind it, not the old `ready` (**F-255**, `test/integration/report-jobs.test.ts`) |
+
+## The CSV is counted as the file it is — F-080
+
+`POST /admin/reports/{key}/export` is in the metered tier (30 an hour, per operator) and this URL's
+`format=csv` produced the same file with no budget of its own. The tier is chosen per route, and this
+route's JSON read must stay a read, so the CSV branch keeps its own count at the metered tier's
+numbers, under `reports:csv:<operator>`. Scenario 15 spends 29 through the same counter, then asks
+for the 30th and 31st through the URL, which is what proves the URL counts. The reason a CSV here
+writes in the operator's name stays as `RUN_ENDPOINT_REASON` records it: the other half of F-080 is
+deliberate.
 
 ## 🔴 On scenario 7 — the refusal moved from 403 to 404 (wave 4, #998)
 
