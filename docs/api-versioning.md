@@ -769,6 +769,16 @@ usable hint.
 
 **Kept on purpose.** F-080's other half, the reason a CSV through this URL writes in the operator's name, stays as `RUN_ENDPOINT_REASON` records it. A recipient whose reach is narrower than the creator's still gets their own file, built with their own grants; only the alert, which is the creator's figure, is withheld. A schedule's alert is evaluated once, as the creator: a narrower recipient gets none rather than an evaluation of their own, which would need a band history per recipient.
 
+### Exports: a schedule's reason, a firing's own file, and the panel's file collected by its job (#7: F-247, F-248, F-249)
+
+| Surface                                       | Before                                                                                                                                             | After                                                                                                                                                                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/export-schedules/`               | A reason on an impersonal column set was saved, and the firing that passed it on failed every time                                                 | **400** `transfer.reason_not_required`, as a manual export answers; a blank reason is stored as none. A row saved before is not sent its reason at firing                                                                                     |
+| A scheduled export or report firing           | The export was queued as well as built by the firing, and a worker that claimed it first left the firing with no file (or, for a report, no link)  | Built by the firing alone; nothing is queued                                                                                                                                                                                                  |
+| `GET /admin/exports/jobs/{id}/download` (new) | — the file a panel export queued for the worker could not be collected: the token reached only the runner, and the worker had nobody to give it to | The requester collects the file by its job: 200 with the file, 403 `transfer.download_refused` while it is unfinished, 404 `transfer.download_expired` after its seven days, 404 for anybody else's job or an import, each collection audited |
+
+**Changes of shape.** One new operation, `downloadExportJob`. The token route keeps its shape and its answers.
+
 ### A case document is reached only through its own case (#946)
 
 | Surface                                                   | Before | After                                      |

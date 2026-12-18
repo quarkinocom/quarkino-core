@@ -158,7 +158,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/export-destinations": 5,
   "/admin/export-presets": 5,
   "/admin/export-schedules": 6,
-  "/admin/exports": 7,
+  "/admin/exports": 8,
   "/admin/features": 3,
   "/admin/field-metadata": 5,
   "/admin/field-sets": 5,
@@ -328,7 +328,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1246 T7: + its event catalogue.
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
-  kernel: 356,
+  kernel: 357,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,
