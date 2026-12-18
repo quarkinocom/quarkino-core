@@ -1369,6 +1369,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "claim.quantity_exceeds_unclaimed",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "claim.reason_in_use",
       "unit": "commerce",
       "statuses": [409],

@@ -46,6 +46,8 @@ export const enInvoicing: Readonly<Record<string, string>> = {
   "claim.quantity_positive": "A return quantity must be a whole number greater than zero.",
   "claim.quantity_exceeds_ordered": "You cannot return more of an item than you ordered.",
   "claim.item_already_claimed": "“{item}” is already on an open return for this order.",
+  "claim.quantity_exceeds_unclaimed":
+    "Only {remaining} of “{item}” can still be returned; the rest is already on a return.",
   "claim.item_already_decided":
     "“{item}” has already been decided as {outcome}. Deciding it again would restock or refund it twice.",
   "claim.item_undecided":

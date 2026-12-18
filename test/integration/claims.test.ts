@@ -532,6 +532,44 @@ describe("raising, viewing and cancelling a return (M40 T40.1c)", () => {
     expect(second.id).not.toBe(first.id);
   });
 
+  it("🔴 counts what is still coming back, not the line: a part, then the rest (F-126)", async () => {
+    // Any claim that was not cancelled closed the WHOLE line: a return of one
+    // of three left the other two unreturnable, and a refused return closed
+    // the line for good.
+    const user = await prisma.user.create({ data: { email: "ORD-E00Q@example.test" } });
+    const made = await makeFiscalOrder({
+      number: "ORD-E00Q",
+      userId: user.id,
+      email: "ORD-E00Q@example.test",
+      lines: [
+        { title: "Socks", unitPriceMinor: 12_20, netMinor: 10_00, taxMinor: 2_20, quantity: 3 },
+      ],
+    });
+    await prisma.order.update({ where: { id: made.id }, data: { stateKey: "delivered" } });
+    await prisma.orderEvent.create({ data: { orderId: made.id, type: "delivered" } });
+    const line = (await findOrderById(made.id))!.lines[0]!;
+    const ask = (quantity: number) =>
+      raiseClaim(user.id, {
+        orderId: made.id,
+        reasonKey: "withdrawal",
+        items: [{ orderLineId: line.id, quantity }],
+      });
+
+    const first = await ask(1);
+    const second = await ask(1);
+    // One pair left: two more is more than is left.
+    await expect(ask(2)).rejects.toMatchObject({
+      messageKey: "claim.quantity_exceeds_unclaimed",
+      messageParams: { item: "Socks", remaining: 1 },
+    });
+
+    // A refused return gives its pair back.
+    await transitionClaim(first.id, "rejected", { kind: "system", reason: "t" }, {});
+    const third = await ask(2);
+    expect(new Set([first.id, second.id, third.id]).size).toBe(3);
+    await expect(ask(1)).rejects.toMatchObject({ messageKey: "claim.item_already_claimed" });
+  });
+
   // --- AC5: cancelling is only possible while raised ------------------------
 
   it("lets the customer withdraw a raised claim, with explicit confirmation", async () => {

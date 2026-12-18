@@ -284,22 +284,51 @@ async function raiseOnOrder(
   const stateKey = await initialClaimStateKey();
 
   const claim = await prisma.$transaction(async (tx) => {
-    // Every line already claimed on this order, so a second claim for the same
-    // item is refused rather than silently doubling a refund. Asked under the
+    // What each line already has coming back, so a second claim for the same
+    // piece is refused rather than silently doubling a refund. Asked under the
     // order's row: two claims raised at once are asked one after the other.
+    //
+    // Counted by QUANTITY (#9: F-126): an item still undecided counts what was
+    // asked, an accepted one what was accepted, and a refused item, a rejected
+    // claim or a cancelled one nothing. Counting the line closed it for good:
+    // a return of one of three left the other two unreturnable, and a refused
+    // return could never be asked again with a better reason.
     await tx.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
-    const taken = await tx.claimItem.findFirst({
+    const earlier = await tx.claimItem.findMany({
       where: {
         orderLineId: { in: input.items.map((item) => item.orderLineId) },
-        claim: { orderId: order.id, state: { category: { not: "CANCELLED" } } },
+        outcome: { not: "REJECTED" },
+        claim: {
+          orderId: order.id,
+          state: { category: { notIn: ["CANCELLED", "REJECTED"] } },
+        },
       },
-      select: { orderLineId: true },
+      select: { orderLineId: true, outcome: true, requestedQty: true, acceptedQty: true },
     });
-    if (taken) {
-      throw new ConflictError({
-        messageKey: "claim.item_already_claimed",
-        params: { item: linesById.get(taken.orderLineId)!.title },
-      });
+    const claimed = new Map<string, number>();
+    for (const item of earlier) {
+      const counts = item.outcome === "ACCEPTED" ? item.acceptedQty : item.requestedQty;
+      claimed.set(item.orderLineId, (claimed.get(item.orderLineId) ?? 0) + counts);
+    }
+    const asked = new Map<string, number>();
+    for (const item of input.items) {
+      asked.set(item.orderLineId, (asked.get(item.orderLineId) ?? 0) + item.quantity);
+    }
+    for (const [lineId, quantity] of asked) {
+      const line = linesById.get(lineId)!;
+      const remaining = line.quantity - (claimed.get(lineId) ?? 0);
+      if (remaining <= 0) {
+        throw new ConflictError({
+          messageKey: "claim.item_already_claimed",
+          params: { item: line.title },
+        });
+      }
+      if (quantity > remaining) {
+        throw new ConflictError({
+          messageKey: "claim.quantity_exceeds_unclaimed",
+          params: { item: line.title, remaining },
+        });
+      }
     }
     const allocated = await allocateNumber(tx, CLAIM_SERIES_KEY);
     return tx.claim.create({
