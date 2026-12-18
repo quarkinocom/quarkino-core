@@ -14,6 +14,9 @@ tell them and were **not** verified again.
 tracked on GitHub: the pinned roadmap issue #22 gives the order and the decisions still open, and issues #3 to #18 hold
 the findings by area. The verdicts below are those of the first reading.
 
+**Added since.** F-653 (S1) was found while #6 was being fixed, and F-654 (S1) while another
+finding was; both are confirmed by a test rather than by reading. The counts below include them.
+
 - **CONFIRMED**: the path exists and nothing found on it stops it.
 - **DELIBERATE**: the behaviour is as told, and a decision is recorded; the place is named. Some rest on a premise that
   no longer holds, and the row says so.
@@ -28,16 +31,14 @@ made; the lines counted are those of the last reading (21, 48 and 41).
 
 | Level                                   | CONFIRMED | DELIBERATE | REFUTED | UNSURE | Not verified | Findings |
 | --------------------------------------- | --------: | ---------: | ------: | -----: | -----------: | -------: |
-| **S1** Security or personal data        |        85 |          3 |       1 |      1 |            0 |       90 |
+| **S1** Security or personal data        |        86 |          3 |       1 |      1 |            0 |       91 |
 | **S2** Money, stock or lost data        |        97 |          6 |       0 |      3 |            0 |      106 |
 | **S3** A feature that can never work    |        66 |          0 |       0 |      0 |            0 |       66 |
 | **S4** Wrong behaviour a person meets   |         0 |          0 |       0 |      0 |          312 |      312 |
 | **S5** Polish, wording, stale documents |         0 |          0 |       0 |      0 |           79 |       79 |
-| **All**                                 |       248 |          9 |       1 |      4 |          391 |      653 |
+| **All**                                 |       249 |          9 |       1 |      4 |          391 |      654 |
 
 One more claim was weakened while it was sorted: F-330 (S4) is refuted in part, the row says how.
-
-F-654 was added later, found while another finding was fixed, and proved by a test rather than by reading; it is in the counts above.
 
 ## S1: security or personal data
 
@@ -132,6 +133,7 @@ F-654 was added later, found while another finding was fixed, and proved by a te
 | F-087 | Subscribing again kills the unsubscribe link of every earlier mail.                                                                                        | `src/modules/engagement/newsletter/repositories/newsletter-subscriber.repository.ts:120`     | **REFUTED.** Refuted in part: mails sent on consent carry a signed link by subscriber id, and `subscriberOfSignedToken` still accepts it after the stored token changes. Only the older stored-token links stop working.                                                                                   | [08/newsletter](08-engagement/newsletter.md)                                                                                                                                                                                                                                                                        | S    | Accept the former token, or use the signed link everywhere.                                          |
 | F-088 | An order keeps the buyer's email, delivery address and the recipient's name after an erasure.                                                              | `src/modules/commerce/models.ts:421`                                                         | **DELIBERATE.** `erase: "retain"` with its reason in `src/modules/commerce/models.ts` and docs/privacy.md:72 (owner-confirmed 2026-08-26); a manual scrub of `handedOverTo` is written down. The sentence that the retained rows "stop naming the person" is not true of these columns.                    | [00/data-copy-and-erasure](00-whole-journeys/data-copy-and-erasure.md)                                                                                                                                                                                                                                              | M    | Decide which columns the invoice needs; correct the sentence.                                        |
 | F-089 | A data copy, and the right to pay, take guest orders by the account's address without asking whether it was proved.                                        | `src/services/privacy/export-records.ts:46-53`                                               | **CONFIRMED.** `buildRecordSections` and `mayActOnOrder` compare `email` only. An operator may make an account, or change its address, with an unproved one, and the phone-code door (`findUserByPhone`) signs it in without asking; the comment "a session the sign-in already proved" is not true there. | [00/data-copy-and-erasure](00-whole-journeys/data-copy-and-erasure.md)                                                                                                                                                                                                                                              | S    | Ask `emailVerifiedAt` in both.                                                                       |
+| F-653 | A trail names a members-only parent, or one of another organisation than the storefront's, to a reader who may not open it.                                | `src/services/content/content-breadcrumb.service.ts:102`                                     | **CONFIRMED** by a test seen failing on `main`. F-054 gated the entry only; parents pass the published and role filter, never the entitlement or the storefront. A foreign parent comes from a reference field.                                                                                            | [06/reading-the-site](06-editorial/reading-the-site.md)                                                                                                                                                                                                                                                             | S    | Gate each parent as the entry is; cut the trail at the first that fails, as F-396 asks.              |
 | F-654 | A public search finds an entry by a word in a field the public may not read, and its snippet quotes that field.                                            | `src/repositories/content/search.repository.ts:116`                                          | **CONFIRMED** by a test, found after the register was made. The vector's trigger indexes every string in `data` and the snippet reads every value; the read withholds a `readPermission` field and what is computed from it.                                                                               | [08/searching-and-saving](08-engagement/searching-and-saving.md)                                                                                                                                                                                                                                                    | M    | Index and quote only the readable fields; rebuild a type's vectors when they change.                 |
 
 ## S2: money, stock or lost data

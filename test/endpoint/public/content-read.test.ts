@@ -421,6 +421,45 @@ describe("GET /content/{typeKey}/{slug}/breadcrumb — the trail", () => {
     expect((await get("/content/landing/draft-one/breadcrumb")).statusCode).toBe(404);
     expect((await get("/content/landing/no-such/breadcrumb")).statusCode).toBe(404);
   });
+
+  it("🔴 F-396 S20 200 — a draft ancestor in the tree cuts the trail there, and the nodes below it stay", async () => {
+    const docs = await prisma.contentType.create({
+      data: {
+        key: "docs",
+        name: "docs",
+        kind: "COLLECTION",
+        isRoutable: true,
+        config: { hierarchy: { enabled: true, maxDepth: 5 } },
+      },
+    });
+    let path = "/";
+    let parentId: string | null = null;
+    for (const [depth, slug] of ["root", "draft", "section", "leaf"].entries()) {
+      const draft = slug === "draft";
+      const row = await prisma.entry.create({
+        data: {
+          contentTypeId: docs.id,
+          title: slug,
+          slug,
+          urlEncode: slug,
+          locale: "en",
+          data: {},
+          status: draft ? "DRAFT" : "PUBLISHED",
+          publishedAt: draft ? null : new Date(),
+        },
+      });
+      path = `${path}${row.id}/`;
+      await prisma.entry.update({ where: { id: row.id }, data: { parentId, path, depth } });
+      parentId = row.id;
+    }
+
+    const res = await get("/content/docs/leaf/breadcrumb");
+    expect(res.statusCode).toBe(200);
+    const slugs = (res.json() as { trail: { slug: string }[] }).trail.map((node) => node.slug);
+    // Not `["leaf"]`, which is what an empty chain gives: the draft is a hole,
+    // and the climb by reference field cuts at a hole rather than emptying.
+    expect(slugs).toEqual(["section", "leaf"]);
+  });
 });
 
 describe("GET /content/{typeKey}/{slug}/page — the composed page", () => {
