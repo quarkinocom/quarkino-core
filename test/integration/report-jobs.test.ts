@@ -32,12 +32,12 @@ const { asAdmin } = await import("../helpers/actors.js");
 const { defineReport } = await import("../../src/services/reports/define.js");
 const { addTestReports, removeTestReports } =
   await import("../../src/services/reports/registry.js");
-const { invalidateReportDataset } = await import("../../src/services/reports/report-cache.js");
+const { invalidateReportDataset, getCachedReport, setCachedReport } =
+  await import("../../src/services/reports/report-cache.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { QUEUE_PRIORITY, readRunRecord, writeRunRecord } =
   await import("../../src/services/reports/report-jobs.js");
 const { runReportJob } = await import("../../src/lib/queue/workers/report-run.worker.js");
-const { createRedisConnection } = await import("../../src/lib/queue/connection.js");
 
 let app: FastifyInstance;
 const runs = { heavy: 0, light: 0, exploding: 0 };
@@ -194,17 +194,14 @@ describe("T43.1d — heavy reports as jobs", () => {
     expect(runs.heavy).toBe(1);
 
     // The answer's TTL runs out; the run record, which lives longer, stays.
+    // Re-stored with a one-second TTL and waited out: a real expiry.
     const landed = await readRunRecord(handle);
     expect(landed?.status).toBe("ready");
-    const redis = createRedisConnection();
-    try {
-      expect(
-        await redis.del(landed!.cacheKey),
-        "the answer was cached under the record's key",
-      ).toBe(1);
-    } finally {
-      redis.disconnect();
-    }
+    const answer = await getCachedReport(landed!.cacheKey);
+    expect(answer, "the answer was cached under the record's key").not.toBeNull();
+    await setCachedReport(landed!.cacheKey, answer!, 1);
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    expect(await getCachedReport(landed!.cacheKey)).toBeNull();
     mockQueues.reportRunQueue.add.mockClear();
 
     const poll = () =>

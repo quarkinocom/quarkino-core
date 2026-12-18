@@ -1758,6 +1758,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/routes/account/me-organizations.routes.ts",
     "src/services/authz/denial-explainer.ts",
     "src/services/remarks/mentions.ts",
+    // F-081: a schedule's recipients, as mentions.ts does for a remark's: the
+    // membership in the schedule's organisation is what chooses where their
+    // rights are read, so the caller again has no acting organisation yet.
+    "src/services/reports/schedule.service.ts",
   ],
   "ugc-post.repository.ts → ratingBreakdown": [
     "src/services/content/content-page.service.ts",
