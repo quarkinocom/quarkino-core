@@ -713,4 +713,26 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     expect(res.json().error.key).toBe("order_payment.order_closed");
     expect(await transactionsOf(order.id)).toBe(0);
   });
+
+  it("🔴 a draft gets no link, and a link that reaches a draft starts nothing (F-110)", async () => {
+    const draft = await makeOrder();
+    await prisma.order.update({ where: { id: draft.id }, data: { stateKey: "draft" } });
+
+    const minted = await mint(draft.id);
+    expect(minted.statusCode).toBe(409);
+    expect(minted.json().error.key).toBe("order_payment.order_draft");
+    expect(await prisma.paymentLink.count({ where: { orderId: draft.id } })).toBe(0);
+
+    // A link minted while the order was finalised, which an operator then took
+    // back to a draft: what it resolves to decides, not when it was minted.
+    const live = await makeOrder();
+    const link = await mintPaymentLink(live.id, rootReach(), { adminUserId: adminId });
+    await prisma.order.update({ where: { id: live.id }, data: { stateKey: "draft" } });
+    expect(await resolvePaymentLink(link.token)).toEqual({
+      ok: false,
+      reason: "order_not_payable",
+    });
+    expect((await land(link.token)).statusCode).toBe(404);
+    expect(await prisma.paymentTransaction.count({ where: { relatedId: live.id } })).toBe(0);
+  });
 });
