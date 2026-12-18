@@ -890,6 +890,7 @@ export const ERROR_KEYS: readonly string[] = [
   "order_desk.handover_not_placed",
   "order_desk.handover_recipient_required",
   "order_desk.hold_already_expired",
+  "order_desk.hold_ends_with_order",
   "order_desk.hold_extension_invalid",
   "order_desk.hold_extension_over_bound",
   "order_desk.hold_not_active",

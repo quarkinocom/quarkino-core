@@ -32,6 +32,8 @@ export const faOrderDesk = {
   "order_desk.referrer_unknown": "چنین شخصی برای ثبت اعتبار فروش وجود ندارد.",
   "order_desk.suppression_not_permitted": "شما اجازهٔ خاموش‌کردن اعلان‌های مشتری را ندارید.",
   "order_desk.hold_not_found": "چنین رزروی وجود ندارد.",
+  "order_desk.hold_ends_with_order":
+    "این رزرو با سفارشش پایان می‌یابد، نه در تاریخی مشخص. برای آزاد کردن کالا، سفارش را لغو کنید.",
   "order_desk.hold_not_active": "این رزرو دیگر فعال نیست.",
   "order_desk.hold_already_expired": "این رزرو منقضی شده و قابل تمدید نیست.",
   "order_desk.hold_extension_invalid": "مشخص کنید چند ساعت تمدید شود.",

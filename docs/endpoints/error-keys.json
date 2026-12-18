@@ -5329,6 +5329,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order_desk.hold_ends_with_order",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_desk.hold_extension_invalid",
       "unit": "commerce",
       "statuses": [422],
