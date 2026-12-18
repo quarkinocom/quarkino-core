@@ -32,12 +32,7 @@ import {
   visibleColumns,
   type PreparedRun,
 } from "./report.service.js";
-import type {
-  ReportColumn,
-  ReportColumnType,
-  ReportDefinition,
-  ReportRow,
-} from "./types.js";
+import type { ReportColumn, ReportColumnType, ReportDefinition, ReportRow } from "./types.js";
 
 /**
  * Exporting a report through M42's engine (M43 T43.3d).
