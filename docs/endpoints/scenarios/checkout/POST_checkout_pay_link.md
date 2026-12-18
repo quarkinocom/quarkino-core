@@ -67,6 +67,16 @@ revoked link is S1's indistinguishable refusal, deliberately), `round-trip` (a s
 starts the same payment flow `POST /checkout/{orderId}/pay` does, and its persistence is asserted
 there rather than twice), `list`, `locale`, `pii`, `feature-gate` (the `checkout` prefix).
 
+## A draft, and a redirect gateway — #9 (F-110, F-206)
+
+Both are in `test/integration/order-payments.test.ts`, which mints the link the operator would.
+
+- A link that resolves to an order now in the **draft** state is the same indistinguishable refusal
+  as S1 (reason `order_not_payable` in the audit line), and starts no payment.
+- On an instance whose gateway finishes on its own page, the 200 carries **`redirectUrl`**, the
+  address to send the payer to. It was dropped: the answer had an empty `clientSecret` and nothing
+  else, so a link was useless with a bank gateway. Optional, and absent for a client-secret gateway.
+
 **A note on what is not tested here.** The happy path needs a minted link, which is an operator
 action on the admin order desk (M39 T39.5a) and therefore lane L6's surface, not L2's. The redemption
 mechanics are held by that milestone's own tests; what this document owns is the public door's

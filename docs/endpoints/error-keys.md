@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1399 keys.
+1405 keys.
 
 ## kernel (634)
 
@@ -658,7 +658,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (297)
+## commerce (303)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -906,6 +906,12 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_desk.tax_class_unknown`              | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.version_required`               | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.version_stale`                  | 409           | `CONFLICT`                                               |
+| `order_payment.effective_at_future`         | 422           | `VALIDATION_FAILED`                                      |
+| `order_payment.effective_at_too_old`        | 422           | `VALIDATION_FAILED`                                      |
+| `order_payment.key_reused`                  | 409           | `CONFLICT`                                               |
+| `order_payment.order_closed`                | 409           | `CONFLICT`                                               |
+| `order_payment.order_draft`                 | 409           | `CONFLICT`                                               |
+| `order_payment.order_ended`                 | 409           | `CONFLICT`                                               |
 | `order_workflow.duplicate_edge`             | 409           | `CONFLICT`                                               |
 | `order_workflow.effect_wrong_kind`          | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.invalid_category`           | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |

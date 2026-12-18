@@ -42,12 +42,18 @@ S2 and S3 both count `PaymentLink` rows afterwards. A 404 or a 403 that had alre
 the same 404 or 403, and the row it left behind would be a working bearer credential against an order
 the caller was just told they may not touch.
 
-| #   | Given / When                                | Then                             | Class      |
-| --- | ------------------------------------------- | -------------------------------- | ---------- |
-| S1  | 🔴 `amountCents` supplied; `ttlHours: 0`    | **400** ×2 — declared since #994 | validation |
-| S2  | an order id that does not exist             | 404; nothing minted              | notfound   |
-| S3  | no cookie; a garbage token; `orders:manage` | 401; 401; 403; nothing minted    | unauth     |
+| #   | Given / When                                | Then                                                | Class      |
+| --- | ------------------------------------------- | --------------------------------------------------- | ---------- |
+| S1  | 🔴 `amountCents` supplied; `ttlHours: 0`    | **400** ×2 — declared since #994                    | validation |
+| S2  | an order id that does not exist             | 404; nothing minted                                 | notfound   |
+| S3  | no cookie; a garbage token; `orders:manage` | 401; 401; 403; nothing minted                       | unauth     |
+| S4  | 🔴 a draft                                  | **409** `order_payment.order_draft`; nothing minted | conflict   |
 
-**Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `ratelimit`, `conflict`.
+S4 is in `test/integration/order-payments.test.ts` (#9, F-110). A draft is not finalised: no stock is
+held for it and the workflow has no move from it to paid, so money paid through its link landed on
+the ledger with nowhere to go. A link minted before the order went back to a draft is refused when it
+is used (`POST /checkout/pay-link`).
+
+**Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `ratelimit`.
 `pii` — the 201 is the one place the token is allowed to be, and the existing AC8 scenario is what
 holds that line.

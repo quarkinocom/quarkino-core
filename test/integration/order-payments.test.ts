@@ -26,6 +26,25 @@ vi.mock("../../src/lib/stripe/stripe.js", async (importOriginal) => ({
   ...mockStripe,
 }));
 
+// A pass-through, so one test can make the settling move fail once (F-109).
+const settlement = vi.hoisted(() => ({ failNext: false }));
+vi.mock("../../src/services/order/order-payment-settlement.service.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../src/services/order/order-payment-settlement.service.js")
+    >();
+  return {
+    ...actual,
+    driveOrderToPaid: async (...args: Parameters<typeof actual.driveOrderToPaid>) => {
+      if (settlement.failNext) {
+        settlement.failNext = false;
+        throw new Error("the move to paid failed");
+      }
+      return actual.driveOrderToPaid(...args);
+    },
+  };
+});
+
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
@@ -659,5 +678,155 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     const again = await startPaymentForOrder(order.id, null, true);
     expect(again.clientSecret).toBe(`pi_${order.id}_resumed`);
     expect(mockStripe.createPaymentIntent).toHaveBeenCalledTimes(1);
+  });
+
+  /* --- #9: what a recorded payment may be, and when ---------------------- */
+
+  const transactionsOf = (orderId: string) =>
+    prisma.paymentTransaction.count({ where: { relatedId: orderId } });
+
+  it("🔴 two equal instalments sent without a key are two payments (F-107)", async () => {
+    const order = await makeOrder();
+    const first = await record(order.id, { amountCents: 40000, method: "cash" });
+    const second = await record(order.id, { amountCents: 40000, method: "cash" });
+
+    expect([first.statusCode, second.statusCode]).toEqual([201, 201]);
+    expect(second.json().transactionId).not.toBe(first.json().transactionId);
+    expect(await transactionsOf(order.id)).toBe(2);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paidCents).toBe(
+      80000,
+    );
+  });
+
+  it("🔴 a key already spent on another order is refused, not answered with that order's row (F-107)", async () => {
+    const mine = await makeOrder();
+    const other = await makeOrder();
+    const body = { amountCents: 40000, method: "cash", idempotencyKey: "desk-shared" };
+    expect((await record(mine.id, body)).statusCode).toBe(201);
+
+    const reused = await record(other.id, body);
+    expect(reused.statusCode).toBe(409);
+    expect(reused.json().error.key).toBe("order_payment.key_reused");
+    expect(await transactionsOf(other.id)).toBe(0);
+  });
+
+  it("🔴 a replay re-drives the move a failed first request left undone (F-109)", async () => {
+    const order = await makeOrder();
+    const body = { amountCents: 120000, method: "cash", idempotencyKey: "desk-strand" };
+    settlement.failNext = true;
+    const first = await record(order.id, body);
+    expect(first.statusCode, "the premise: the move failed after the row").toBe(500);
+    const stranded = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(stranded.paymentStatus).not.toBe("PAID");
+    expect(await transactionsOf(order.id)).toBe(1);
+
+    const retry = await record(order.id, body);
+    expect(retry.statusCode).toBe(201);
+    expect(retry.json().status).toBe("PAID");
+    const settled = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect([settled.paymentStatus, settled.stateKey]).toEqual(["PAID", "paid"]);
+    expect(await transactionsOf(order.id), "the money is recorded once").toBe(1);
+  });
+
+  it("🔴 a draft and an order that has ended take no recorded money (F-108)", async () => {
+    for (const [stateKey, key] of [
+      ["draft", "order_payment.order_draft"],
+      ["cancelled", "order_payment.order_ended"],
+      ["refunded", "order_payment.order_ended"],
+      ["delivered", "order_payment.order_ended"],
+    ] as const) {
+      const order = await makeOrder();
+      await prisma.order.update({ where: { id: order.id }, data: { stateKey } });
+      const res = await record(order.id, { amountCents: 40000, method: "cash" });
+      expect([stateKey, res.statusCode]).toEqual([stateKey, 409]);
+      expect(res.json().error.key).toBe(key);
+      expect(await transactionsOf(order.id), stateKey).toBe(0);
+      expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paidCents).toBe(0);
+    }
+  });
+
+  it("🔴 a payment dated in the future, or before the backdating window, is refused (F-111)", async () => {
+    const order = await makeOrder();
+    const day = 24 * 60 * 60 * 1000;
+    for (const [when, key] of [
+      [new Date(Date.now() + day), "order_payment.effective_at_future"],
+      [new Date(Date.now() - 31 * day), "order_payment.effective_at_too_old"],
+    ] as const) {
+      const res = await record(order.id, {
+        amountCents: 40000,
+        method: "cash",
+        effectiveAt: when.toISOString(),
+      });
+      expect(res.statusCode).toBe(422);
+      expect(res.json().error.details.fields.effectiveAt).toBeTruthy();
+      expect(res.json().error.key, when.toISOString()).toBe(key);
+    }
+    expect(await transactionsOf(order.id)).toBe(0);
+
+    const inside = new Date(Date.now() - 29 * day).toISOString();
+    expect(
+      (await record(order.id, { amountCents: 40000, method: "cash", effectiveAt: inside }))
+        .statusCode,
+    ).toBe(201);
+  });
+
+  it("🔴 a closed order takes no recorded money (F-112)", async () => {
+    const order = await makeOrder();
+    await prisma.order.update({ where: { id: order.id }, data: { closedAt: new Date() } });
+    const res = await record(order.id, { amountCents: 40000, method: "cash" });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.key).toBe("order_payment.order_closed");
+    expect(await transactionsOf(order.id)).toBe(0);
+  });
+
+  it("🔴 a draft gets no link, and a link that reaches a draft starts nothing (F-110)", async () => {
+    const draft = await makeOrder();
+    await prisma.order.update({ where: { id: draft.id }, data: { stateKey: "draft" } });
+
+    const minted = await mint(draft.id);
+    expect(minted.statusCode).toBe(409);
+    expect(minted.json().error.key).toBe("order_payment.order_draft");
+    expect(await prisma.paymentLink.count({ where: { orderId: draft.id } })).toBe(0);
+
+    // A link minted while the order was finalised, which an operator then took
+    // back to a draft: what it resolves to decides, not when it was minted.
+    const live = await makeOrder();
+    const link = await mintPaymentLink(live.id, rootReach(), { adminUserId: adminId });
+    await prisma.order.update({ where: { id: live.id }, data: { stateKey: "draft" } });
+    expect(await resolvePaymentLink(link.token)).toEqual({
+      ok: false,
+      reason: "order_not_payable",
+    });
+    expect((await land(link.token)).statusCode).toBe(404);
+    expect(await prisma.paymentTransaction.count({ where: { relatedId: live.id } })).toBe(0);
+  });
+
+  it("🔴 a link paid through a redirect gateway says where to send the payer (F-206)", async () => {
+    const { addTestPaymentProvider, removeTestPaymentProvider } =
+      await import("../../src/services/payments/providers/registry.js");
+    const { fixtureRedirectProvider, REDIRECT_PROVIDER_KEY, fixtureGateway } =
+      await import("../fixtures/payments/providers.js");
+    addTestPaymentProvider(fixtureRedirectProvider);
+    fixtureGateway.reset();
+    try {
+      await prisma.setting.create({
+        data: {
+          key: "payments_default_provider",
+          group: "payments",
+          label: "Default payment provider",
+          type: "TEXT",
+          value: REDIRECT_PROVIDER_KEY,
+        },
+      });
+      const order = await makeOrder();
+      const link = await mintPaymentLink(order.id, rootReach(), { adminUserId: adminId });
+
+      const res = await land(link.token);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().redirectUrl).toMatch(/^https:\/\/gateway\.example\.test\/pay\/fxr_/);
+      expect(fixtureGateway.starts).toBe(1);
+    } finally {
+      removeTestPaymentProvider(REDIRECT_PROVIDER_KEY);
+    }
   });
 });
