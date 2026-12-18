@@ -328,7 +328,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1246 T7: + its event catalogue.
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
-  kernel: 356,
+  kernel: 357,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,
