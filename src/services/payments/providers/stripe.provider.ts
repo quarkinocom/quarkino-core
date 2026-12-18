@@ -1,4 +1,5 @@
 import {
+  cancelPaymentIntent,
   chargeOffSession,
   createPaymentIntent,
   createSetupIntent,
@@ -84,6 +85,10 @@ export const stripePaymentProvider: PaymentProvider = {
   async resume(providerRef: string): Promise<{ clientSecret?: string; status: string }> {
     const intent = await retrievePaymentIntent(providerRef);
     return { clientSecret: intent.clientSecret, status: intent.status };
+  },
+
+  async cancel(providerRef: string): Promise<void> {
+    await cancelPaymentIntent(providerRef);
   },
 
   async refund(input: PaymentRefundInput): Promise<RefundReference> {
