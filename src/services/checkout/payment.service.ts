@@ -5,9 +5,11 @@ import { readOrderRulesSnapshot } from "../order/order-rules-snapshot.js";
 import {
   DEFAULT_PAYMENT_PROVIDER,
   countPaymentAttemptsForOrder,
+  findPaymentTransactionByProviderRef,
   paymentsApi,
   requirePaymentProvider,
   resolveDefaultPaymentProvider,
+  settlePaymentByProviderRef,
 } from "../../modules/payments/public/index.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { prisma } from "../../database/prisma.js";
@@ -112,9 +114,35 @@ export async function startPaymentForOrder(
   // exactly what starting an attempt does. So both kinds of provider go through
   // one path (AC 2): the ones that can resume, resume; the ones that cannot,
   // start a fresh attempt, and the ledger records both of them.
+  //
+  // 🔴 And only for what is owed NOW (#9: F-106). A resumed intent charges the
+  // amount it was created for; a deposit recorded at the desk since then
+  // lowers what the order owes, and handing out the old secret charged the
+  // whole order again on top of it. An attempt for another amount is closed
+  // here and a new one is started for the balance.
   if (order.paymentIntentId) {
     const provider = requirePaymentProvider(order.paymentProviderKey ?? DEFAULT_PAYMENT_PROVIDER);
-    if (provider.resume) {
+    const open = provider.resume
+      ? await findPaymentTransactionByProviderRef(order.paymentIntentId)
+      : null;
+    const owedNow = order.totalCents - order.walletAppliedCents - order.paidCents;
+    if (open && open.status === "PENDING" && open.amountMinor !== owedNow) {
+      // Withdrawn at the gateway FIRST: closing it only in the ledger left the
+      // old secret live, and a gateway's word reopens a closed attempt, so the
+      // payer still holding the old page could pay the whole order again. A
+      // gateway that refuses (the payment is being taken) throws, and nothing
+      // here is closed.
+      await provider.cancel?.(order.paymentIntentId);
+      await settlePaymentByProviderRef(
+        order.paymentIntentId,
+        "CANCELLED",
+        {
+          source: "order-pay:amount-changed",
+          reason: "The amount due changed; a new attempt was started for the balance.",
+        },
+        provider.key,
+      );
+    } else if (provider.resume) {
       const resumed = await provider.resume(order.paymentIntentId);
       return {
         clientSecret: resumed.clientSecret ?? "",

@@ -856,6 +856,19 @@ issued without entropy.
 
 **No client exists** — see the preamble to this section.
 
+### Paying an order and settling it: the paid attempt, a part refunded, a resumed amount (#9: F-102 to F-106, F-169)
+
+| Surface                                            | Before                                                                                                         | After                                                                                                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An order's `paymentProviderKey`, `paymentIntentId` | Named the attempt started last, so a refund went to it                                                         | Name the attempt that paid, once it is confirmed                                                                                                                  |
+| `POST /webhooks/stripe`, `charge.refunded`         | Any refund moved the whole order to refunded                                                                   | A part raises `refundedCents` and writes `partially_refunded`; the order moves only when the card's part is back in full. The unrecorded event carries the amount |
+| `POST /checkout/{orderId}/pay`                     | An open card attempt was resumed for the amount it was created with, also after a deposit                      | Resumed only for what is owed now; otherwise it is closed `CANCELLED` and a new attempt starts for the balance                                                    |
+| `POST /checkout/{orderId}/offline-payment`         | A refused transfer answered `409 payments.attempt_closed` for ever; a second method got the first method's row | A refused transfer can be sent again (201, a new attempt); each method is its own attempt                                                                         |
+| `POST /me/orders/{id}/cancel` and the unpaid sweep | An order with a deposit or a receipt waiting was cancelled through the edge that refunds nothing               | Refused: `order.cancel_deposit_held`, `order.cancel_receipt_waiting`                                                                                              |
+| `POST /admin/payments/transactions/{id}/confirm`   | An outgoing attempt was confirmed like a receipt                                                               | **409** `payment.outgoing_not_confirmable`                                                                                                                        |
+
+**Changes of shape.** None in the API. `ConfirmedPayment` (the payments module's kind contract) gains `providerRef`, and `UnrecordedGatewayEvent.amountMinor` is now set for `refunded`. Both are additions a module reads, not a request or response shape.
+
 ### A guest order needs its cart token, not just its id (#862)
 
 | Surface                                            | Before                   | After                        |

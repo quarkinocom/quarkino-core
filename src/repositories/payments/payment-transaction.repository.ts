@@ -60,6 +60,26 @@ export function countPaymentAttemptsForOrder(orderId: string): Promise<number> {
   });
 }
 
+/**
+ * How many attempts through one method on an order ended without money
+ * (#9: F-105). It names the next offline attempt: an open one is found again
+ * under the same number, and one that was refused or cancelled moves it on.
+ */
+export function countClosedOrderAttemptsByMethod(
+  orderId: string,
+  methodKey: string,
+): Promise<number> {
+  return prisma.paymentTransaction.count({
+    where: {
+      relatedType: "order",
+      relatedId: orderId,
+      direction: "IN",
+      methodKey,
+      status: { in: ["FAILED", "CANCELLED"] },
+    },
+  });
+}
+
 export async function createPaymentTransaction(
   input: CreatePaymentTransactionInput,
 ): Promise<PaymentTransaction> {
@@ -430,6 +450,20 @@ export async function hasOpenPaymentTransactionFor(
     where: { relatedType, relatedId, direction: "IN", status: { in: [...IN_FLIGHT] } },
   });
   return open > 0;
+}
+
+/**
+ * Whether a receipt for this record is waiting for an operator (#9: F-104): an
+ * incoming attempt the payer has claimed and nobody has confirmed or refused.
+ */
+export async function hasClaimedPaymentFor(
+  relatedType: string,
+  relatedId: string,
+): Promise<boolean> {
+  const claimed = await prisma.paymentTransaction.count({
+    where: { relatedType, relatedId, direction: "IN", status: "CLAIMED" },
+  });
+  return claimed > 0;
 }
 
 /**

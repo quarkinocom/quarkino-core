@@ -145,10 +145,20 @@ export async function recordOrderPayment(
     // transition left the order unpaid with its money on the ledger, and the
     // retry — the only thing the operator can do — returned here without
     // driving anything. A replay finishes what the first request started.
-    if (status === "PAID" && order.paymentStatus !== "PAID") {
+    //
+    // Only an order that is still payable is repaired: one that has since been
+    // refunded, cancelled or closed keeps what it says, and a replay of the
+    // money that once arrived must not write a status back over it.
+    const state = await resolveOrderState(order.stateKey);
+    const stillPayable =
+      !order.closedAt &&
+      !!state &&
+      !state.isTerminal &&
+      (order.paymentStatus === "PENDING" || order.paymentStatus === "PARTIALLY_PAID");
+    if (stillPayable && status === "PAID") {
       await assertMayDriveOrderToPaid(orderId, operatorActor);
       await driveOrderToPaid(orderId, operatorActor, "Payment recorded at the desk.");
-    } else if (status !== "PAID" && order.paymentStatus !== status) {
+    } else if (stillPayable && order.paymentStatus !== status) {
       await updateOrder(orderId, { paymentStatus: status });
     }
     return { transactionId: already.id, paidCents, status };

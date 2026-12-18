@@ -69,8 +69,15 @@ function unrecorded(kind: UnrecordedGatewayEvent["kind"], object: Record<string,
     providerRef,
     metadata,
     // `amount_received`, as for a recorded attempt: what arrived, not what was asked.
-    amountMinor: kind === "paid" ? minor(object.amount_received) : null,
-    currencyCode: kind === "paid" ? str(object.currency) : null,
+    // For a refund, `amount_refunded`: the charge's refunded total so far, so
+    // whoever takes it can tell a part from the whole (#9: F-103).
+    amountMinor:
+      kind === "paid"
+        ? minor(object.amount_received)
+        : kind === "refunded"
+          ? minor(object.amount_refunded)
+          : null,
+    currencyCode: kind === "failed" ? null : str(object.currency),
   });
 }
 

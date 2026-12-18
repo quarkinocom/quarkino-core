@@ -110,3 +110,12 @@ endpoint would be seven copies of one fact).
 leave every later scenario in the file sharing a spent allowance, and the limiter's state is not
 reset between tests the way the database is. The 20 also proves the **route's own**
 `config.rateLimit` applies rather than the deployment ceiling.
+
+## An attempt is resumed only for what is owed now — #9 (F-106)
+
+Held in `test/integration/order-payments.test.ts`, with the gateway mocked. A resumed intent charges
+the amount it was created for; after a deposit recorded at the desk the order owes less, and the old
+secret was handed out for the whole order. An open attempt whose amount differs from what is owed is
+now closed (`CANCELLED`, source `order-pay:amount-changed`) and a new one is started for the balance.
+An attempt for the amount still owed is resumed as before. Reproduced before the fix: the old
+intent's secret came back after a deposit.
