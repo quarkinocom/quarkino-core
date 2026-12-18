@@ -476,6 +476,25 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       expect(created.includesPersonal).toBe(false);
     });
 
+    it("🔴 a schedule saved before F-247 with a needless reason still delivers", async () => {
+      const who = await operator(["users:manage", "settings:manage"]);
+      await customer("needless@people.test");
+      const target = await destination(who);
+      const created = await schedule(who, target.id, {
+        columns: ["status", "locale"],
+        reason: null,
+      });
+      // Written as the old save wrote it: a reason on an impersonal schedule.
+      await prisma.exportSchedule.update({
+        where: { id: created.id },
+        data: { reason: "the nightly archive" },
+      });
+
+      const { result } = await fire(created.id);
+
+      expect(result).toMatchObject({ status: "DELIVERED" });
+    });
+
     it("refuses the same schedule twice, naming the first (AC7)", async () => {
       const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
       const target = await destination(who);

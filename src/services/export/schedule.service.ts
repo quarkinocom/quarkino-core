@@ -28,7 +28,12 @@ import { nextRunAfter, type CadenceSpec } from "../reports/schedule-cadence.js";
 import { getExportDestination, resolveDestinationForDelivery } from "./destination.service.js";
 import { getDestinationDriver } from "./destinations/registry.js";
 import { deliveryKey } from "./destinations/types.js";
-import { assertMayExport, resolveExportColumns, resolveExportScope } from "./gate.js";
+import {
+  assertMayExport,
+  resolveExportColumns,
+  resolveExportReason,
+  resolveExportScope,
+} from "./gate.js";
 import { requestExport, requireExporter, runExport } from "./export.service.js";
 import { resolveExportFilters } from "./filters.js";
 import { getExporter, mayExportPersonal } from "./registry.js";
@@ -230,10 +235,10 @@ export async function createSchedule(
 
   // The reason is required BEFORE anything is written, not recorded afterwards.
   // A standing disclosure with no stated purpose is what Art. 5(2) asks about,
-  // and asking at firing time would be asking nobody.
-  if (includesPersonal && !input.reason?.trim()) {
-    throw new BadRequestError({ messageKey: "transfer.reason_required" });
-  }
+  // and asking at firing time would be asking nobody. It is the manual export's
+  // own gate, both ways (F-247): a reason on an impersonal set was saved here
+  // and refused by that gate at every firing, so it is refused now instead.
+  const reason = resolveExportReason(includesPersonal, input.reason);
 
   // The destination is resolved through the SAME permission-and-organisation
   // gate the destination surface uses, so a schedule cannot become a way to
@@ -277,7 +282,7 @@ export async function createSchedule(
     dayOfWeek: input.dayOfWeek,
     dayOfMonth: input.dayOfMonth,
     includesPersonal,
-    reason: input.reason,
+    reason,
     signature,
     nextRunAt: nextRunAfter(cadenceOf(input), now, period),
   });
@@ -512,7 +517,9 @@ export async function fireExportSchedule(
         savedViewId: null,
         requesterRoleIds: [],
         presetId: null,
-        reason: schedule.reason,
+        // A row saved before F-247 may carry a reason on an impersonal set,
+        // which the gate refuses; only a personal export has one to give.
+        reason: schedule.includesPersonal ? schedule.reason : null,
         requestedIp: null,
       },
       actorOf(creator),
