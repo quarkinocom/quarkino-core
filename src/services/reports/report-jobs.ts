@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Redis } from "ioredis";
 import { createRedisConnection } from "../../lib/queue/connection.js";
 import { reportRunQueue } from "../../lib/queue/queues.js";
@@ -245,6 +245,6 @@ export async function enqueueRun(
   // finished job for a day, and an `add` under its id is then a silent no-op,
   // so the second run of a handle would never start. The claim above is what
   // keeps one job per handle at a time.
-  await reportRunQueue.add("run", job, { jobId: `${job.handleId}-${Date.now()}`, priority });
+  await reportRunQueue.add("run", job, { jobId: `${job.handleId}-${randomUUID()}`, priority });
   return record;
 }
