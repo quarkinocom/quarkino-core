@@ -80,6 +80,15 @@ about the distribution of the values it rests on. Both are now answered, and §9
 `docs/milestones/wave4-identity.md` record that they agree: acting on an order needs the cart token,
 reading one needs the whole number, and an email address authenticates nobody.
 
+## What the customer's order carries is an allow-list — F-065
+
+`customerOrderSchema` was the operator's order minus `events`, so every field the operator's desk added
+reached the buyer, and a guest looking an order up by number and address. The customer's order is now the
+list written out in `src/models/order/customer-order.fields.ts`, read by both the schema and the mapper.
+It no longer carries `closedByAdminId`, `createdByAdminId`, `priceLockedBy`, `referrerUserId`,
+`manualDiscountReason` or `suppressionReason`, and a line no longer carries `reason` or `overrideReason`.
+A field added to the order reaches the customer only by being named in that list. S10b plants an operator's id and a written reason on every one of those columns and asserts none of the keys is in the body (`test/endpoint/orders/lookup.test.ts`, "S10b 200 🔒 — no operator's id and no operator's written reason (F-065)").
+
 ## Why this endpoint's budget can be spent and others cannot
 
 The `POST /me/push-devices` document explains that exhausting a limiter in a test leaves every later
@@ -103,21 +112,22 @@ denial-of-service against whoever is looking up that order.
   nothing (S11), which is the right default for an unauthenticated endpoint — a row per attempt is an
   unbounded table keyed by a stranger's input.
 
-| #   | Given / When                                                     | Then                                                                               | Class      |
-| --- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------- |
-| S1  | the matching number and email                                    | 200 with the order **and** its tracker; `private, no-store`                        | happy      |
-| S2  | 🔴 a signed-in customer's order, looked up with no cookie        | 200 including the full `shipTo` — the pair is the whole authorisation (#875)       | happy      |
-| S3  | 🔴 a wrong email, then a number that does not exist              | 404 both; the bodies **and** `content-length` are identical (AC 3)                 | notfound   |
-| S4  | the number padded with spaces, the email in the wrong case       | 200 — trimmed and compared case-insensitively                                      | happy      |
-| S5  | each field missing, then a malformed email, then an empty number | 400 `REQUEST_VALIDATION` each time, naming the field                               | validation |
-| S6  | an undeclared field in the body                                  | 400 naming it — refused, not ignored                                               | validation |
-| S7  | 🔴 eleven attempts from one address                              | ten 200s then a 429; a different address is still served (AC 3)                    | ratelimit  |
-| S8  | a `draft` order's number and its email                           | 404 — an operator's half-built order is not reachable                              | notfound   |
-| S9  | 🔴 three orders placed in a row                                  | their numbers are consecutive — the second factor is the email alone (#875)        | ownership  |
-| S10 | an order with a payment intent and a blunt operator note         | no payment secret; the operator's words appear nowhere; no `events`                | pii        |
-| S11 | a failed lookup, twice                                           | nothing is written — no event, no claim                                            | round-trip |
-| S12 | a successful lookup                                              | nothing is written                                                                 | round-trip |
-| S13 | 🔴 a stored `shipTo` carrying two keys beside the address        | the address answers with its own keys only; neither extra reaches the wire (#1096) | pii        |
+| #    | Given / When                                                                                                    | Then                                                                                                    | Class      |
+| ---- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------- |
+| S1   | the matching number and email                                                                                   | 200 with the order **and** its tracker; `private, no-store`                                             | happy      |
+| S2   | 🔴 a signed-in customer's order, looked up with no cookie                                                       | 200 including the full `shipTo` — the pair is the whole authorisation (#875)                            | happy      |
+| S3   | 🔴 a wrong email, then a number that does not exist                                                             | 404 both; the bodies **and** `content-length` are identical (AC 3)                                      | notfound   |
+| S4   | the number padded with spaces, the email in the wrong case                                                      | 200 — trimmed and compared case-insensitively                                                           | happy      |
+| S5   | each field missing, then a malformed email, then an empty number                                                | 400 `REQUEST_VALIDATION` each time, naming the field                                                    | validation |
+| S6   | an undeclared field in the body                                                                                 | 400 naming it — refused, not ignored                                                                    | validation |
+| S7   | 🔴 eleven attempts from one address                                                                             | ten 200s then a 429; a different address is still served (AC 3)                                         | ratelimit  |
+| S8   | a `draft` order's number and its email                                                                          | 404 — an operator's half-built order is not reachable                                                   | notfound   |
+| S9   | 🔴 three orders placed in a row                                                                                 | their numbers are consecutive — the second factor is the email alone (#875)                             | ownership  |
+| S10  | an order with a payment intent and a blunt operator note                                                        | no payment secret; the operator's words appear nowhere; no `events`                                     | pii        |
+| S10b | 🔴 an order carrying an operator's id and a written reason on each of the six columns and on a line (**F-065**) | 200; none of the six keys, and no `reason` or `overrideReason` on any line (the order is an allow-list) | pii        |
+| S11  | a failed lookup, twice                                                                                          | nothing is written — no event, no claim                                                                 | round-trip |
+| S12  | a successful lookup                                                                                             | nothing is written                                                                                      | round-trip |
+| S13  | 🔴 a stored `shipTo` carrying two keys beside the address                                                       | the address answers with its own keys only; neither extra reaches the wire (#1096)                      | pii        |
 
 **Not applicable:** `unauth` (the endpoint is public by design — S3 is the refusal that matters),
 `forbidden` (no capability to lack), `conflict` and `list` (a single read), `feature-gate` (not

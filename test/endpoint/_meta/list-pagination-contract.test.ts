@@ -645,6 +645,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   eventResponseSchema: "one event's declared variables and channels",
   templateResponseSchema: "one template's declared variables",
   orderComponentSchema: "one order's lines and events",
+  customerOrderComponentSchema: "one order's lines, as its customer may see them (F-065)",
   orderWorkflowResponseSchema: "the workflow definition — states and transitions",
   // 🔴 This one was INVISIBLE to the rule until #953 made the scanner ignore
   // comments: the sentence above `checksNotEvaluated` contains a colon, which

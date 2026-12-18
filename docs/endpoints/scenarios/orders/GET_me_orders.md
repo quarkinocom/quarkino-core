@@ -48,6 +48,15 @@ single-purpose functions were deleted so the pair cannot be re-formed.
 S5 asserts both halves against a filter that matches nothing. Asserting only the rows would pass
 against exactly the wallet's defect.
 
+## Each row is the customer's order, an allow-list — F-065
+
+The rows are the same customer projection as `GET /me/orders/{id}`: the fields named in
+`src/models/order/customer-order.fields.ts` and no others. A row no longer carries `closedByAdminId`,
+`createdByAdminId`, `priceLockedBy`, `referrerUserId`, `manualDiscountReason` or `suppressionReason`, and
+a line no longer carries `reason` or `overrideReason`. The leak is asserted on the single read
+(`my-orders.test.ts`, "S6b 200 🔒 — no operator's id and no operator's written reason (F-065)"), where
+the order is fetched by id; S9 here keeps the payment-secret check on the list.
+
 ## Why the rate limit is read from a header
 
 The limiter's state is not reset between tests the way the database is. Spending the budget here
