@@ -95,26 +95,44 @@ schedules that deliver the same file to the same people are duplicates whatever 
 
 ## Scenarios
 
-| #   | Given / When                                                                            | Then                                                                                                            | Class      |
-| --- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | A DAILY schedule for a report the caller may run, one permitted recipient               | 201 with the stored row, `isEnabled: true`, a `nextRunAt`, the recipient named by **account and address**       | happy      |
-| S2  | A MONTHLY schedule with `dayOfMonth: 28`, `format: "XLSX"`, an explicit `sendAtMinute`  | 201 — a second, differently shaped success, with the day and the format round-tripped                           | happy      |
-| S3  | The created row, read back over `GET /{id}`                                             | Every field as sent, and **no** column describing the creator's authority — the control this surface exists for | round-trip |
-| S4  | WEEKLY with no `dayOfWeek`; MONTHLY with no `dayOfMonth`; WEEKLY carrying both          | 201 each time — day 1, day 1, and the other day nulled — and the PUBLISHED description says exactly that (#999) | validation |
-| S5  | An operator who may not run the named report                                            | **404 — byte-identical to S6**, and no row written (#998, decided)                                              | notfound   |
-| S6  | A report key that does not exist                                                        | 404 naming the key — and S5 now answers the same, so the two cannot be told apart (#998)                        | notfound   |
-| S7  | A recipient account that may not run the report itself                                  | 400 naming the recipient — a schedule may not send somebody figures they could not have asked for               | validation |
-| S8  | `recipientIds: []`; a missing `name`; an unknown body key; `recipientEmails: [...]`     | 400 `REQUEST_VALIDATION` with `details.fields` — there is no address field anywhere on this surface (AC 4)      | validation |
-| S9  | A filter the report does not declare                                                    | 400 naming the report and the filter, never ignored                                                             | validation |
-| S10 | A second schedule delivering the same report, filters, cadence and audience (reordered) | 409 naming the first schedule's id — the same audience in a different order is the same audience (AC 7)         | conflict   |
-| S11 | The same signature created in another organisation                                      | 201 — the duplicate rule is per organisation                                                                    | ownership  |
-| S12 | No cookie; a garbage token; a signed-in customer                                        | 401, 401, 403, with no `details.fields`                                                                         | unauth     |
+| #   | Given / When                                                                                                      | Then                                                                                                            | Class      |
+| --- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | A DAILY schedule for a report the caller may run, one permitted recipient                                         | 201 with the stored row, `isEnabled: true`, a `nextRunAt`, the recipient named by **account and address**       | happy      |
+| S2  | A MONTHLY schedule with `dayOfMonth: 28`, `format: "XLSX"`, an explicit `sendAtMinute`                            | 201 — a second, differently shaped success, with the day and the format round-tripped                           | happy      |
+| S3  | The created row, read back over `GET /{id}`                                                                       | Every field as sent, and **no** column describing the creator's authority — the control this surface exists for | round-trip |
+| S4  | WEEKLY with no `dayOfWeek`; MONTHLY with no `dayOfMonth`; WEEKLY carrying both                                    | 201 each time — day 1, day 1, and the other day nulled — and the PUBLISHED description says exactly that (#999) | validation |
+| S5  | An operator who may not run the named report                                                                      | **404 — byte-identical to S6**, and no row written (#998, decided)                                              | notfound   |
+| S6  | A report key that does not exist                                                                                  | 404 naming the key — and S5 now answers the same, so the two cannot be told apart (#998)                        | notfound   |
+| S7  | A recipient account that may not run the report itself                                                            | 400 naming the recipient — a schedule may not send somebody figures they could not have asked for               | validation |
+| S8  | `recipientIds: []`; a missing `name`; an unknown body key; `recipientEmails: [...]`                               | 400 `REQUEST_VALIDATION` with `details.fields` — there is no address field anywhere on this surface (AC 4)      | validation |
+| S9  | A filter the report does not declare                                                                              | 400 naming the report and the filter, never ignored                                                             | validation |
+| S10 | A second schedule delivering the same report, filters, cadence and audience (reordered)                           | 409 naming the first schedule's id — the same audience in a different order is the same audience (AC 7)         | conflict   |
+| S11 | The same signature created in another organisation                                                                | 201 — the duplicate rule is per organisation                                                                    | ownership  |
+| S12 | No cookie; a garbage token; a signed-in customer                                                                  | 401, 401, 403, with no `details.fields`                                                                         | unauth     |
+| S13 | 🔒 A recipient holding the report's right at the root, not a member of the schedule's organisation; then a member | 400 `report_schedule.recipient_not_permitted` for the first; 201 for the member (**F-081**)                     | ownership  |
 
 **Not applicable.** `list` — not a collection. `locale` — the response carries no translatable text.
 `pii` — it carries recipients' e-mail addresses **by design** (a panel must show who receives a
 standing disclosure) and the creator as an actor object; what it must not carry is a permission
 snapshot, which is S3. `feature-gate`, `ratelimit` — none declared, and worth stating: there is no _run
 now_ on this surface, so nothing here delivers a file on demand.
+
+## Who a firing delivers to, and what — F-081, F-082, F-256
+
+A recipient's right is the one they hold **in the schedule's organisation**, resolved as a request
+of theirs acting there would resolve it: memberships, that organisation as the acting one, their
+capabilities narrowed to it. That is asked when the schedule is written (S13) and again at every
+firing, for the creator as well, so somebody who has left the organisation receives nothing
+(`test/integration/report-schedules.test.ts`, "F-081").
+
+The file leaves personal columns out for every recipient (**F-256**). "What this recipient may see"
+included them for somebody holding the personal-column right, and a personal export needs a reason
+typed for it, which a schedule cannot state; that recipient was refused the file outright.
+
+The anomaly alert is evaluated once, as the creator, so it carries the creator's figure. It goes only
+to a recipient whose own run reaches at least as far (**F-082**): not an `:own` grant under a creator
+who sees every row, not one organisation under a creator who sees all of them. Such a recipient still
+receives their own file (`test/integration/report-anomaly-alerts.test.ts`, "F-082").
 
 ## Cross-references, not copies
 

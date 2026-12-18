@@ -93502,7 +93502,7 @@
     },
     "/admin/reports/{key}": {
       "get": {
-        "description": "Runs the registered report by key. The window is bounded in the instance's reporting timezone and the periods are grouped in its calendar (`?calendar=` overrides). Filters come from the report's own declared schema — one it does not declare is refused, not ignored. `format=csv` streams every row as an attachment; `refresh=hard` bypasses the cache; `compare=` returns the same report over a comparison window with the delta. A heavy report answers 202 with a handle. `format=csv` runs the report through the export engine (M42) and returns the file when it is ready inside a short window, otherwise 202 with the export job to poll at `/admin/exports/jobs/:id` — there is no report-specific renderer, and the file carries the columns’ labels as headers. An export that failed answers 500 naming the job, and one cancelled answers 409: neither leaves a file to poll for.",
+        "description": "Runs the registered report by key. The window is bounded in the instance's reporting timezone and the periods are grouped in its calendar (`?calendar=` overrides). Filters come from the report's own declared schema — one it does not declare is refused, not ignored. `format=csv` streams every row as an attachment; `refresh=hard` bypasses the cache; `compare=` returns the same report over a comparison window with the delta. A heavy report answers 202 with a handle. `format=csv` runs the report through the export engine (M42) and returns the file when it is ready inside a short window, otherwise 202 with the export job to poll at `/admin/exports/jobs/:id` — there is no report-specific renderer, and the file carries the columns’ labels as headers. An export that failed answers 500 naming the job, and one cancelled answers 409: neither leaves a file to poll for. `format=csv` is counted as the file it is: 30 an hour per operator, then 429 with `Retry-After`; the JSON read is not counted.",
         "operationId": "runReport",
         "parameters": [
           {
@@ -94512,6 +94512,21 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -166139,6 +166154,7 @@
     "remark.parent_not_found",
     "remark.target_not_found",
     "remark.target_not_supported",
+    "report.csv_too_often",
     "report.drill_through_cell_incomplete",
     "report.drill_through_cell_invalid",
     "report.drill_through_cell_not_found",

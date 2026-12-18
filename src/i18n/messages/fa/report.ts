@@ -2,6 +2,8 @@
 export const faReport: Readonly<Record<string, string>> = {
   // --- the registry ---------------------------------------------------------
   "report.unknown_report": "گزارشی با نام «{key}» وجود ندارد.",
+  "report.csv_too_often":
+    "در یک ساعت گذشته فایل‌های گزارش زیادی دریافت کرده‌اید. کمی بعد دوباره تلاش کنید.",
   "report.window_date_invalid": "«{param}» روزی نیست که در تقویم {calendar} وجود داشته باشد.",
 
   // --- filters --------------------------------------------------------------

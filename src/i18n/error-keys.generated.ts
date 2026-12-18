@@ -1016,6 +1016,7 @@ export const ERROR_KEYS: readonly string[] = [
   "remark.parent_not_found",
   "remark.target_not_found",
   "remark.target_not_supported",
+  "report.csv_too_often",
   "report.drill_through_cell_incomplete",
   "report.drill_through_cell_invalid",
   "report.drill_through_cell_not_found",
