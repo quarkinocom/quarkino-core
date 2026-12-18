@@ -72,25 +72,31 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 - One branch and one pull request per category, or per part of a large one; tick the items on the
   issue as they merge, close the issue when its list is done.
 
-**Progress (2026-12-18).**
+**Progress (2026-12-18, evening: paused by the maintainer here; resume from this list).**
 
-- Merged: queue job ids (#24, F-196 to F-198); abuse blocks (#25, F-001, F-002); the sign-in lock
-  and ledger (#26); session chains (#27); second factors and Google (#28); the admin's own email in
-  two phases (#30, F-004); abuse thresholds that can trip (#31, F-260); ranks on grants, members
-  and organisations (#29, F-025 to F-033); change history restore and reach (#33, F-035 to F-038);
-  a pull request runs its impacted tests (#34); personal data (#35, #36: 25 items of #6);
-  withheld fields in entry reads (#39, F-047 to F-051); reach checks (#41, F-233, F-073, F-084,
-  F-034); granting what no role holds by default (#40, F-232); reports (#42, F-080 to F-082,
-  F-255, F-256).
-- #4 and #5: every S1 to S3 item is merged; their S4 and S5 items wait for round 2.
-- #6: every S1 to S3 item is merged except F-061 and F-065 (#38, held for the maintainer's label
-  decision) and F-066 (a decision: keep #1126 or hide operator-only fields from `/me/profile`).
-- #7, open: imports (#43, nine items), bulk results and sale-rules audit (#44, F-083, F-043),
-  export schedules and collecting a panel export (#45, F-247 to F-249). Its audit-trail items
-  (F-024, F-039, F-040) come last of all code work.
-- #8: holds first (F-090, F-091, F-124 in one pull request, then F-093, F-092, F-214, which touch
-  the same functions in that order; F-094, F-095, F-215 are independent). The second lane has
-  F-149, F-150, F-216, F-218, F-219.
+- Merged, #24 to #56: queue job ids (#24); sign-in, sessions and second factors (#25 to #28, #30,
+  #31); ranks and history (#29, #33); personal data (#35, #36, #38); entry reads and reach checks
+  (#39 to #41); reports, imports, bulk results, exports (#42 to #45, #47); holds and stock (#48,
+  #50, #52, #56); catalogue (#49); order payments, settlement, claims and refunds (#51, #53, #54).
+- **Done for round 1 (every S1 to S3 item merged):** #4, #5, #6 (closed), #8.
+- **#7:** only the audit-trail items remain (F-024, F-039, F-040, S1). They come last of all code
+  work, as #22 says.
+- **#9:** #55 (the second lane, F-096 and what a return gives back) was in the queue at the pause.
+  Left after it: whichever of F-096, F-097, F-098, F-101, F-195, F-207 #55 does not close. F-101
+  touches `workflow/effects.ts`, and F-097 and F-098 touch `claim/effects.ts`.
+- **Not started:** #3 (background jobs), #10 (order desk, after #9), #11 to #17. Then round 2.
+- **Owner decisions (2026-12-18, recorded on #22):**
+  - no `breaking-change` label or marker before 1.0.0 is released, because nothing is built on the
+    core until then; CI's contract check accepts a breaking change on its own while no final
+    release tag exists (#38);
+  - F-066 keeps #1126;
+  - a late payment for a piece that is gone leaves the order paid, with a
+    `stock_unavailable_at_sale` event for an operator.
+- **Known flaky test:** `abuse-failure-counting` › "the threshold trips a block" fails in CI now
+  and then (two blocks for one trip), which drops a pull request from the queue. It may be a real
+  double-block race. #57 has the lead; until it is fixed, re-run the failed job.
+- **Pace:** about 20 findings an hour with two lanes. Round 1 is about one to one and a half
+  working days from here, and 1.0.0 about three to four.
 - Two lanes work at once, each in its own checkout with its own database and Redis ports. Two pull
   requests that each add a route both raise the same pins (`test/contract/boot-cost.test.ts`, the
   inventory counts): git merges the identical edits cleanly and the sum is wrong, so the second
@@ -107,12 +113,14 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 - Two sections added at the same place in `docs/api-versioning.md` by two pull requests make the
   second one conflict in the queue: add a new section where no other open pull request adds one.
 - Behaviour changes are recorded in `docs/api-versioning.md`. By the maintainer's decision the
-  `breaking-change` label and marker are not used before 1.0.0: the next release stays on the
-  1.0.0 line.
+  `breaking-change` label and marker are not used before 1.0.0 is released (see "Before 1.0.0" in
+  that file); from then on they are.
+- An issue's checklist is edited by reading its body to a file and writing it back: write it back
+  only if the read succeeded and the file is not empty, or a dropped connection empties the issue.
 
 The four the admin panel will meet first: an operator cannot cancel an order (F-199); a panel
 export can never be collected; file scans and link checks are never queued (F-196 to F-198); a
-counted unit is sold as one (F-092).
+counted unit is sold as one (F-092, fixed in #56).
 
 ### 3. Then
 
