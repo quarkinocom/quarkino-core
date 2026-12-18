@@ -1,5 +1,6 @@
 import { logger } from "../../../lib/logger.js";
 import { notify } from "../../notifications/notify.js";
+import { returnUnitToShelf } from "../../../repositories/cart/reservation.repository.js";
 import { recordMovement } from "../../inventory/ledger.js";
 import {
   creditedSoFar,
@@ -216,6 +217,12 @@ define({
   },
 });
 
+/**
+ * The stock-movement reasons a return writes. Stock reasons, not message keys:
+ * named here so they are not read as a refusal's `reasonKey`.
+ */
+const STOCK_REASON = { customerReturn: "customer_return", damaged: "damaged" } as const;
+
 // --- in-transaction effects --------------------------------------------------
 
 define({
@@ -239,17 +246,36 @@ define({
       // returned under "changed my mind" that arrives broken must not go back
       // on the shelf because the reason said it could.
       const sellable = restocks && !item.damaged;
-      await recordMovement(ctx.tx, {
+      const movement = {
         productUnitId,
         inventoryItemId: item.inventoryItemId,
-        quantity: sellable ? item.acceptedQty : -item.acceptedQty,
-        kind: sellable ? "returned_in" : "written_off",
-        reasonKey: sellable ? "customer_return" : "damaged",
         documentType: "claim",
         documentId: ctx.claim.id,
         note: item.inspectedReason ?? item.claimedReason,
         ...(ctx.actor.kind === "admin" ? { actorId: ctx.actor.adminUserId } : {}),
+      };
+      // The goods came back either way, so the return is always written. The
+      // sale already took them out of stock: a damaged piece written off
+      // WITHOUT first coming back was taken out twice (#8: F-095), and the
+      // ledger's sum fell one below the shelf.
+      await recordMovement(ctx.tx, {
+        ...movement,
+        quantity: item.acceptedQty,
+        kind: "returned_in",
+        reasonKey: STOCK_REASON.customerReturn,
       });
+      if (!sellable) {
+        await recordMovement(ctx.tx, {
+          ...movement,
+          quantity: -item.acceptedQty,
+          kind: "written_off",
+          reasonKey: STOCK_REASON.damaged,
+        });
+      } else {
+        // And a good piece is buyable again: a sold-out unit whose goods came
+        // back must not stay sold out (#8: F-095).
+        await returnUnitToShelf(ctx.tx, productUnitId);
+      }
 
       if (item.inventoryItemId) {
         // The piece's own state follows the movement. `WITHDRAWN` is what M38

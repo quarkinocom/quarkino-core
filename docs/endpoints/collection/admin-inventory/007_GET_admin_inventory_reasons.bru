@@ -1,11 +1,11 @@
 meta {
-  name: List the stock-movement kinds
+  name: List stock-movement reasons
   type: http
-  seq: 3
+  seq: 7
 }
 
 get {
-  url: {{baseUrl}}/admin/inventory/kinds
+  url: {{baseUrl}}/admin/inventory/reasons
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/inventory/kinds
+  GET /admin/inventory/reasons
   Tier: authenticated-read · Auth: admin
 }

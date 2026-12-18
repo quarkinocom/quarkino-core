@@ -1,11 +1,11 @@
 meta {
-  name: Stock across every product
+  name: List the stock-movement kinds
   type: http
-  seq: 10
+  seq: 4
 }
 
 get {
-  url: {{baseUrl}}/admin/inventory/units
+  url: {{baseUrl}}/admin/inventory/kinds
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/inventory/units
+  GET /admin/inventory/kinds
   Tier: authenticated-read · Auth: admin
 }

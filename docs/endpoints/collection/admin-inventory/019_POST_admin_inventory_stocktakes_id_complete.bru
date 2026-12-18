@@ -1,11 +1,11 @@
 meta {
-  name: Record stock for a unit
+  name: Close a stocktake and adjust the stock
   type: http
   seq: 19
 }
 
 post {
-  url: {{baseUrl}}/admin/inventory/units/:id/movements
+  url: {{baseUrl}}/admin/inventory/stocktakes/:id/complete
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/units/{id}/movements
+  POST /admin/inventory/stocktakes/{id}/complete
   Tier: authenticated-write · Auth: admin
 }

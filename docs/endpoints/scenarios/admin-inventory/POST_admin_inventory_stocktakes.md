@@ -28,3 +28,7 @@ Opens a count (M67 T67.4) and writes down what the system believes is on the she
 | S6  | 🔒 a unit of another organisation          | 422, as a unit there is none of                                                         | ownership  |
 
 **Not applicable:** `notfound`, `locale`.
+
+## One open count per unit (#8: F-094)
+
+A unit already on an open count is refused a second one: 409 `inventory.stocktake_unit_already_counted`, and nothing is written. Two open counts on one unit would each reconcile against the same movements. Tested in `test/integration/stocktake.test.ts`.
