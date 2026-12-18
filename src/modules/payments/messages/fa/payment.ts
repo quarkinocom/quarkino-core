@@ -17,5 +17,7 @@ export const faPayment: Readonly<Record<string, string>> = {
   "payment.receipt_asset_not_found": "فایل رسید یافت نشد.",
   "payment.not_claimable": "این پرداخت دیگر رسید نمی‌پذیرد.",
   "payment.not_confirmable": "این پرداخت دیگر قابل تأیید نیست.",
+  "payment.outgoing_not_confirmable":
+    "این پولی است که بیرون می‌رود، نه رسید دریافت. با بازپرداخت خودش تسویه می‌شود، نه با تأیید در اینجا.",
   "payment.not_rejectable": "این پرداخت دیگر قابل رد کردن نیست.",
 };

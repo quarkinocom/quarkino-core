@@ -16,6 +16,8 @@ vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 
 const mockStripe = vi.hoisted(() => ({
   createPaymentIntent: vi.fn(),
+  retrievePaymentIntent: vi.fn(),
+  cancelPaymentIntent: vi.fn(),
   getPublishableKey: vi.fn(() => "pk_test_x"),
   refundPaymentIntent: vi.fn(),
 }));
@@ -615,6 +617,69 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     expect(await resolvePaymentLink("nope")).toEqual({ ok: false, reason: "unknown" });
   });
 
+  it("🔴 a card attempt started before a deposit is not resumed for the old amount (F-106)", async () => {
+    // A resumed intent charges what it was created for. After a deposit the
+    // order owes less, and handing out the old secret charged the whole order
+    // again on top of the deposit.
+    const { startPaymentForOrder } = await import("../../src/services/checkout/payment.service.js");
+    let n = 0;
+    mockStripe.createPaymentIntent.mockImplementation(async () => {
+      n += 1;
+      return {
+        id: `pi_attempt_${n}`,
+        clientSecret: `pi_attempt_${n}_secret`,
+        status: "requires_payment_method",
+      };
+    });
+    mockStripe.retrievePaymentIntent.mockImplementation(async (id: string) => ({
+      id,
+      clientSecret: `${id}_secret`,
+      status: "requires_payment_method",
+    }));
+    const order = await makeOrder();
+
+    const first = await startPaymentForOrder(order.id, null, true);
+    expect(first.clientSecret).toBe("pi_attempt_1_secret");
+    expect(mockStripe.createPaymentIntent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ amountCents: 120000 }),
+    );
+
+    expect((await record(order.id, { amountCents: 40000, method: "cash" })).statusCode).toBe(201);
+
+    const second = await startPaymentForOrder(order.id, null, true);
+    expect(second.clientSecret, "the old intent, for the whole order, was handed out again").toBe(
+      "pi_attempt_2_secret",
+    );
+    expect(mockStripe.createPaymentIntent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ amountCents: 80000 }),
+    );
+    const attempts = await prisma.paymentTransaction.findMany({
+      where: { relatedType: "order", relatedId: order.id, providerKey: "stripe" },
+      select: { providerRef: true, amountMinor: true, status: true },
+      orderBy: { createdAt: "asc" },
+    });
+    // Withdrawn at the gateway too, so the old secret can pay nothing.
+    expect(mockStripe.cancelPaymentIntent).toHaveBeenCalledWith("pi_attempt_1");
+    expect(attempts).toEqual([
+      { providerRef: "pi_attempt_1", amountMinor: 120000, status: "CANCELLED" },
+      { providerRef: "pi_attempt_2", amountMinor: 80000, status: "PENDING" },
+    ]);
+  });
+
+  it("an attempt for what is still owed is resumed, as before (F-106)", async () => {
+    const { startPaymentForOrder } = await import("../../src/services/checkout/payment.service.js");
+    mockStripe.retrievePaymentIntent.mockImplementation(async (id: string) => ({
+      id,
+      clientSecret: `${id}_resumed`,
+      status: "requires_payment_method",
+    }));
+    const order = await makeOrder();
+    await startPaymentForOrder(order.id, null, true);
+    const again = await startPaymentForOrder(order.id, null, true);
+    expect(again.clientSecret).toBe(`pi_${order.id}_resumed`);
+    expect(mockStripe.createPaymentIntent).toHaveBeenCalledTimes(1);
+  });
+
   /* --- #9: what a recorded payment may be, and when ---------------------- */
 
   const transactionsOf = (orderId: string) =>
@@ -763,5 +828,23 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     } finally {
       removeTestPaymentProvider(REDIRECT_PROVIDER_KEY);
     }
+  });
+
+  it("🔴 a replay on an order that has since ended writes nothing to it (F-109)", async () => {
+    // The replay answers before any state is asked, and it re-derived the
+    // payment status from the ledger: a deposit replayed after the order was
+    // refunded turned REFUNDED back into PARTIALLY_PAID.
+    const order = await makeOrder();
+    const body = { amountCents: 40000, method: "cash", idempotencyKey: "desk-ended" };
+    expect((await record(order.id, body)).statusCode).toBe(201);
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { stateKey: "refunded", paymentStatus: "REFUNDED" },
+    });
+
+    const replay = await record(order.id, body);
+    expect(replay.statusCode).toBe(201);
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect([after.stateKey, after.paymentStatus]).toEqual(["refunded", "REFUNDED"]);
   });
 });

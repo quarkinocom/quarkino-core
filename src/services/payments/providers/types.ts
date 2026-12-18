@@ -357,6 +357,14 @@ export interface PaymentProvider {
   /** Resume an already-started payment (fetch a fresh client secret / status). */
   resume?(providerRef: string): Promise<{ clientSecret?: string; status: string }>;
   /**
+   * Withdraw a started payment at the gateway, so nothing can be paid through
+   * it any longer (#9: F-106). A provider that RESUMES a payment must offer it:
+   * an attempt that is no longer resumed is withdrawn here before a new one is
+   * started, or the payer still holding the old page could pay the old amount.
+   * Throws where the gateway refuses (the payment is already being taken).
+   */
+  cancel?(providerRef: string): Promise<void>;
+  /**
    * Whether this provider finishes a payment on a browser RETURN rather than on
    * a signed callback (M62b T62.4).
    *

@@ -1,6 +1,7 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { RefundRefSource } from "../../generated/prisma/enums.js";
 import { prisma } from "../../database/prisma.js";
+import { appendOrderEvent } from "../../repositories/order/order.repository.js";
 import { logger } from "../../lib/logger.js";
 import { AppError } from "../../utils/app-error.js";
 import { allocateRefund, type RefundAllocation } from "../checkout/order-money.js";
@@ -249,6 +250,44 @@ export async function claimOrderRefund(
       idempotencyKey,
       attemptId: attempt.id,
     };
+  });
+}
+
+/**
+ * Records what the gateway says it has refunded of the card's part, in all,
+ * when that is less than the whole (#9: F-103).
+ *
+ * Under the order's row lock, like every other writer of `refundedCents`
+ * (#573): a refund claimed from the panel between a read and a write here
+ * would otherwise be erased. RAISED, never lowered: a panel refund was counted
+ * when it was claimed, and its own notice from the gateway must not count it
+ * twice. Answers whether anything moved.
+ */
+export async function recordGatewayRefundedTotal(
+  orderId: string,
+  refundedTotalMinor: number,
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      select: { refundedCents: true },
+    });
+    if (!order || refundedTotalMinor <= order.refundedCents) return false;
+    await tx.order.update({
+      where: { id: orderId },
+      data: { refundedCents: refundedTotalMinor },
+    });
+    await appendOrderEvent(
+      orderId,
+      {
+        type: "partially_refunded",
+        message: "Part of the payment was refunded at the gateway.",
+        metadata: { refundedMinor: refundedTotalMinor },
+      },
+      tx,
+    );
+    return true;
   });
 }
 

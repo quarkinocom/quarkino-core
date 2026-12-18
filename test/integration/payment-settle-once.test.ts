@@ -115,6 +115,7 @@ async function settlementInFlight(
       await invoicePayableKind.implementation.onConfirmed(tx, invoiceId, {
         transactionId,
         providerKey: "fixture_redirect",
+        providerRef: null,
         amountMinor: 50_000,
         currencyCode: "EUR",
         confirmedBy: { kind: "gateway" },
