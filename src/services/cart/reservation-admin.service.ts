@@ -256,6 +256,15 @@ export interface ExtendHoldInput {
  * may already be back on the shelf or sold, and "extending" it would be
  * claiming something the shop no longer has.
  */
+/** Whether an order's holds still end on a clock: a draft's do, a finalised order's do not (F-091). */
+async function orderHoldHasItsOwnEnd(orderId: string): Promise<boolean> {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { expiresAt: true },
+  });
+  return Boolean(order?.expiresAt);
+}
+
 export async function extendHold(
   holdId: string,
   input: ExtendHoldInput,
@@ -263,6 +272,9 @@ export async function extendHold(
   now: Date = new Date(),
 ): Promise<{ expiresAt: Date; overridden: boolean }> {
   const hold = await loadActiveHold(holdId, actor);
+  if (hold.orderId && !(await orderHoldHasItsOwnEnd(hold.orderId))) {
+    throw new ConflictError({ messageKey: "order_desk.hold_ends_with_order" });
+  }
   const reason = input.reason?.trim() ?? "";
   if (!reason) {
     throw new ValidationError(
@@ -314,11 +326,21 @@ export async function extendHold(
   // Guarded on the hold still being ACTIVE (F-124): one released or sold
   // since it was read above must not be given a new end, and the operator is
   // told rather than shown an extension that holds nothing.
-  const { count } = await prisma.reservation.updateMany({
-    where: { id: holdId, status: "ACTIVE" },
-    data: { expiresAt: nextExpiry, extensionCount: { increment: 1 } },
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.reservation.updateMany({
+      where: { id: holdId, status: "ACTIVE" },
+      data: { expiresAt: nextExpiry, extensionCount: { increment: 1 } },
+    });
+    if (count === 0) throw new ConflictError({ messageKey: "order_desk.hold_not_active" });
+    // A draft's hold ends when the draft expires (F-091), so extending the
+    // hold has to move the draft's end with it, or the extension holds nothing.
+    if (hold.orderId) {
+      await tx.order.updateMany({
+        where: { id: hold.orderId, expiresAt: { not: null, lt: nextExpiry } },
+        data: { expiresAt: nextExpiry },
+      });
+    }
   });
-  if (count === 0) throw new ConflictError({ messageKey: "order_desk.hold_not_active" });
   return { expiresAt: nextExpiry, overridden };
 }
 
@@ -367,13 +389,23 @@ export async function releaseHold(
  * Returns how many were notified. Idempotent by the dedupe key, so running the
  * sweep twice sends nothing further (AC2).
  */
+/**
+ * The holds whose own `expiresAt` is when they end (#8: F-091): a cart's, and
+ * a draft order's, whose end the draft's expiry follows. A finalised order's
+ * hold ends with the order (its cancellation or its sale), so its `expiresAt`
+ * is no deadline and is never announced or extended as one.
+ */
+export const HOLDS_WITH_THEIR_OWN_END = {
+  OR: [{ orderId: null }, { order: { expiresAt: { not: null } } }],
+} satisfies Prisma.ReservationWhereInput;
+
 export async function notifyExpiringHolds(now: Date = new Date()): Promise<number> {
   const leadHours = await getHoldExpiryNoticeHours(PRODUCT_TYPE_KEY);
   if (leadHours <= 0) return 0;
 
   const until = new Date(now.getTime() + leadHours * 3_600_000);
   const due = await prisma.reservation.findMany({
-    where: { status: "ACTIVE", expiresAt: { gt: now, lte: until } },
+    where: { status: "ACTIVE", expiresAt: { gt: now, lte: until }, ...HOLDS_WITH_THEIR_OWN_END },
     select: {
       id: true,
       expiresAt: true,

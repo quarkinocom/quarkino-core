@@ -10,7 +10,10 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../hel
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
 const { reserveManyForOrder, reserveProduct, releaseExpiredReservations } =
   await import("../../src/repositories/cart/reservation.repository.js");
-const { extendHold } = await import("../../src/services/cart/reservation-admin.service.js");
+const { extendHold, notifyExpiringHolds } =
+  await import("../../src/services/cart/reservation-admin.service.js");
+const { ensureImplicitUnit } =
+  await import("../../src/repositories/catalog/product-unit.repository.js");
 const { registerWarranty } = await import("../../src/services/inventory/warranty.service.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 
@@ -199,6 +202,108 @@ describe("an order's own holds (#8)", () => {
     expect(await prisma.warrantyRegistration.count({ where: { inventoryItemId: item.id } })).toBe(
       1,
     );
+  });
+
+  it("🔴 F-093 — cancelling the first of two sales returns the first piece, not the last one sold", async () => {
+    const piece = await makePiece();
+    const a = await makeOrder(piece.id, { paymentIntentId: "pi_f093_a" });
+    const b = await makeOrder(piece.id, { paymentIntentId: "pi_f093_b" });
+    await ensureImplicitUnit(piece.id);
+    const unit = await unitOf(piece.id);
+    const [first, second] = await Promise.all(
+      [1, 2].map((n) =>
+        prisma.inventoryItem.create({
+          data: {
+            productUnitId: unit.id,
+            organizationId: unit.organizationId,
+            serial: `SN-F093-${seq}-${n}`,
+            state: "AVAILABLE",
+            acquiredAt: new Date(Date.UTC(2026, 0, n)),
+          },
+        }),
+      ),
+    );
+
+    await transitionOrder(a.id, "paid", SYSTEM);
+    // A second piece is on the shelf: what a receipt or an adjustment would
+    // say of a unit with stock left (F-092 makes that the sale's own answer).
+    await prisma.productUnit.update({ where: { id: unit.id }, data: { availability: "in_stock" } });
+    await transitionOrder(b.id, "paid", SYSTEM);
+    expect(
+      (await prisma.inventoryItem.findMany({ where: { productUnitId: unit.id } })).map(
+        (i) => i.state,
+      ),
+    ).toEqual(["SOLD", "SOLD"]);
+
+    await transitionOrder(a.id, "cancelled", SYSTEM, {
+      confirm: true,
+      skipEffectKeys: ["pre.refund_payment"],
+    });
+
+    expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: first!.id } })).state).toBe(
+      "AVAILABLE",
+    );
+    expect(
+      (await prisma.inventoryItem.findUniqueOrThrow({ where: { id: second!.id } })).state,
+    ).toBe("SOLD");
+  });
+
+  const OPERATOR = {
+    adminUserId: "admin-1",
+    capabilities: new Set<never>(),
+    organizationId: ROOT_ORGANIZATION_ID,
+    orgScope: "all_orgs" as const,
+  };
+
+  it("🔴 F-091 — a finalised order's hold ends with the order: it is not extended on a date", async () => {
+    const piece = await makePiece();
+    const a = await makeOrder(piece.id); // finalised: no expiry of its own
+    expect(await reserveManyForOrder([piece.id], a.id, LATER())).toBeNull();
+    const [hold] = await holdsOf(a.id);
+
+    await expect(
+      extendHold(hold!.id, { hours: 1, reason: "customer asked" }, OPERATOR),
+    ).rejects.toMatchObject({ statusCode: 409, messageKey: "order_desk.hold_ends_with_order" });
+    const after = await prisma.reservation.findUniqueOrThrow({ where: { id: hold!.id } });
+    expect(after.expiresAt.getTime()).toBe(hold!.expiresAt.getTime());
+  });
+
+  it("🔴 F-091 — extending a draft's hold moves the draft's end with it", async () => {
+    const piece = await makePiece();
+    const end = LATER();
+    const draft = await makeOrder(piece.id, { stateKey: "draft", expiresAt: end });
+    expect(await reserveManyForOrder([piece.id], draft.id, end)).toBeNull();
+    const [hold] = await holdsOf(draft.id);
+
+    const { expiresAt } = await extendHold(
+      hold!.id,
+      { hours: 2, reason: "customer asked" },
+      OPERATOR,
+    );
+    expect(expiresAt.getTime()).toBe(end.getTime() + 2 * 3_600_000);
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: draft.id } });
+    expect(order.expiresAt!.getTime()).toBe(expiresAt.getTime());
+  });
+
+  it("🔴 F-091 — a finalised order's hold is not announced as about to expire; a cart's is", async () => {
+    const orderPiece = await makePiece();
+    const cartPiece = await makePiece();
+    const soon = new Date(Date.now() + 30 * 60_000);
+    const a = await makeOrder(orderPiece.id);
+    expect(await reserveManyForOrder([orderPiece.id], a.id, soon)).toBeNull();
+    const holder = await prisma.user.create({ data: { email: `holder-${seq}@x.com` } });
+    const cart = await prisma.cart.create({ data: { userId: holder.id } });
+    expect(await reserveProduct(cartPiece.id, cart.id, soon)).not.toBeNull();
+
+    await notifyExpiringHolds();
+
+    const announced = mockNotify.notify.mock.calls.map(
+      (call) => JSON.stringify(call[1] ?? {}) + JSON.stringify(call[2] ?? {}),
+    );
+    const [orderHold] = await holdsOf(a.id);
+    const cartHold = await prisma.reservation.findFirstOrThrow({ where: { cartId: cart.id } });
+    expect(announced.some((text) => text.includes(cartHold.id))).toBe(true);
+    expect(announced.some((text) => text.includes(orderHold!.id))).toBe(false);
   });
 
   it("🔴 F-124 — a hold released between the read and the write is not extended", async () => {
