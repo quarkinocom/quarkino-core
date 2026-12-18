@@ -163,3 +163,12 @@ which, per #882, is not a thing to rely on.
 (no path parameter — S10 is the payload equivalent), `ownership`, `list`, `feature-gate`, `locale`
 (a machine surface answering a fixed JSON body), `pii` (the response is `{"received":bool}` and
 carries nothing), `ratelimit` (no bespoke ceiling; throttling Stripe would drop payment signals).
+
+## A refund notice for part of a charge — #9 (F-103)
+
+Held in `test/integration/stripe-webhook.test.ts`. Every `charge.refunded` moved the whole order to
+its refunded state, with that state's effects, for any amount. The notice now carries the charge's
+`amount_refunded` (its refunded total so far). Until the card's part (`total − walletApplied`) is
+back in full the order stays where it is: `refundedCents` is raised to the notice's amount (never
+lowered, so a panel refund's own notice counts nothing twice) and a `partially_refunded` event is
+written. The full amount moves it as before. A notice that names no amount is taken as the whole.

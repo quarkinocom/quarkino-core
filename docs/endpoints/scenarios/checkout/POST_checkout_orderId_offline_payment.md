@@ -74,3 +74,12 @@ once on `POST /checkout/`), `ratelimit` (the `public-unauthenticated` tier).
 
 `validation` is thin here on purpose: the body is one required string and the interesting refusals
 are about what that string names, which is `notfound` (S3).
+
+## A refused transfer, and a second method — #9 (F-105)
+
+Held in `test/integration/payments-offline.test.ts`. The attempt was keyed `order-offline:<id>`: a
+transfer an operator refused answered `payments.attempt_closed` for ever, and a second transfer
+method was handed the first one's row. It is keyed by the method and how many of its attempts on
+the order ended without money: a double click while one is open returns it, a refused transfer can
+be sent again, and each method is an attempt of its own. A receipt is still filed against the
+latest offline attempt.

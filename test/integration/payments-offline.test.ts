@@ -314,4 +314,140 @@ describe("offline payments (T29.25b)", () => {
     });
     expect(denied.statusCode).toBe(403);
   });
+
+  it("🔴 the order points at the attempt that was PAID, so a refund reaches it (F-102)", async () => {
+    // Each start mirrors its provider and reference onto the order, and
+    // nothing mirrored the one that was confirmed: a transfer started first and
+    // a card started after it left the order naming the card, the transfer was
+    // confirmed, and the refund went to a card nobody charged.
+    const admin = await adminCookie("SUPER_ADMIN");
+    await makeOfflineMethod(admin);
+    const { cookie, order } = await makePendingOrder("two-attempts@x.com");
+    const transfer = await app.inject({
+      method: "POST",
+      url: `/checkout/${order.id}/offline-payment`,
+      headers: { cookie },
+      payload: { paymentMethodKey: "bank" },
+    });
+    const transferId = transfer.json().payment.transactionId as string;
+
+    mockStripe.createPaymentIntent.mockResolvedValue({
+      id: "pi_never_charged",
+      clientSecret: "pi_never_charged_secret",
+      status: "requires_payment_method",
+    });
+    const card = await app.inject({
+      method: "POST",
+      url: `/checkout/${order.id}/pay`,
+      headers: { cookie },
+    });
+    expect(card.statusCode, card.body).toBe(200);
+    expect(
+      (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentIntentId,
+      "the premise: the later card attempt is the one the order names",
+    ).toBe("pi_never_charged");
+
+    const confirm = await app.inject({
+      method: "POST",
+      url: `/admin/payments/transactions/${transferId}/confirm`,
+      headers: { cookie: admin },
+    });
+    expect(confirm.statusCode, confirm.body).toBe(200);
+
+    const paid = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(paid.paymentStatus).toBe("PAID");
+    expect([paid.paymentProviderKey, paid.paymentIntentId]).toEqual([
+      "offline",
+      `offline:${transferId}`,
+    ]);
+
+    await app.inject({
+      method: "POST",
+      url: `/admin/orders/${order.id}/refund`,
+      headers: { cookie: admin },
+    });
+    expect(
+      mockStripe.refundPaymentIntent,
+      "a refund of a transfer reached the card",
+    ).not.toHaveBeenCalled();
+  });
+
+  it("🔴 a refused transfer can be sent again, and two transfer methods are two attempts (F-105)", async () => {
+    const admin = await adminCookie("SUPER_ADMIN");
+    await makeOfflineMethod(admin, "bank");
+    await makeOfflineMethod(admin, "bank2");
+    const { cookie, order } = await makePendingOrder("again@x.com");
+    const start = (paymentMethodKey: string) =>
+      app.inject({
+        method: "POST",
+        url: `/checkout/${order.id}/offline-payment`,
+        headers: { cookie },
+        payload: { paymentMethodKey },
+      });
+
+    const first = await start("bank");
+    expect(first.statusCode).toBe(201);
+    const firstId = first.json().payment.transactionId as string;
+    // A double click is still one attempt.
+    expect((await start("bank")).json().payment.transactionId).toBe(firstId);
+
+    // Another method is another attempt, not the first method's row handed back.
+    const other = await start("bank2");
+    expect(other.statusCode).toBe(201);
+    expect(other.json().payment.transactionId).not.toBe(firstId);
+
+    const reject = await app.inject({
+      method: "POST",
+      url: `/admin/payments/transactions/${firstId}/reject`,
+      headers: { cookie: admin },
+      payload: { reason: "No funds received." },
+    });
+    expect(reject.statusCode).toBe(200);
+
+    const again = await start("bank");
+    expect(again.statusCode, again.body).toBe(201);
+    expect(again.json().payment.transactionId).not.toBe(firstId);
+    const rows = await prisma.paymentTransaction.findMany({
+      where: { relatedType: "order", relatedId: order.id },
+      select: { methodKey: true, status: true },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows).toEqual([
+      { methodKey: "bank", status: "FAILED" },
+      { methodKey: "bank2", status: "PENDING" },
+      { methodKey: "bank", status: "PENDING" },
+    ]);
+  });
+
+  it("🔴 an outgoing attempt is not confirmed at the receipt desk (F-169)", async () => {
+    // The desk confirms money that ARRIVED: a receipt is checked and the
+    // payment is settled. An OUT row (a refund on its way back) went through
+    // the same confirm, so a person's word recorded money leaving that nobody
+    // sent, and the order's paidCents fell by it.
+    const admin = await adminCookie("SUPER_ADMIN");
+    const { order } = await makePendingOrder("out@x.com");
+    const out = await prisma.paymentTransaction.create({
+      data: {
+        providerKey: "offline",
+        direction: "OUT",
+        amountMinor: 5000,
+        currencyCode: "EUR",
+        status: "PENDING",
+        relatedType: "order",
+        relatedId: order.id,
+      },
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: `/admin/payments/transactions/${out.id}/confirm`,
+      headers: { cookie: admin },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.key).toBe("payment.outgoing_not_confirmable");
+    const after = await prisma.paymentTransaction.findUniqueOrThrow({ where: { id: out.id } });
+    expect(after.status).toBe("PENDING");
+    const untouched = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect([untouched.paymentStatus, untouched.stateKey]).toEqual(["PENDING", "pending_payment"]);
+  });
 });

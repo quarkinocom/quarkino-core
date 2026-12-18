@@ -37,7 +37,9 @@ export interface UnrecordedGatewayEvent {
   /**
    * What the gateway says it RECEIVED, for `paid`: whoever takes the event
    * compares it with what their record owes before anything settles (D81.6).
-   * Null where the gateway said nothing, and for `failed` and `refunded`.
+   * For `refunded`, what the charge has had refunded IN ALL so far, so a part
+   * is told from the whole (#9: F-103). Null where the gateway said nothing,
+   * and for `failed`.
    */
   readonly amountMinor: number | null;
   readonly currencyCode: string | null;
