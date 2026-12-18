@@ -39,6 +39,8 @@ export const enOrderDesk = {
   "order_desk.referrer_unknown": "No such person to credit the sale to.",
   "order_desk.suppression_not_permitted": "You may not silence a customer's notifications.",
   "order_desk.hold_not_found": "No such hold.",
+  "order_desk.hold_ends_with_order":
+    "This hold ends with its order, not on a date. Cancel the order to let the piece go.",
   "order_desk.hold_not_active": "That hold is no longer active.",
   "order_desk.hold_already_expired": "That hold has already expired — it cannot be extended.",
   "order_desk.hold_extension_invalid": "Say how many hours to extend by.",

@@ -886,6 +886,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_desk.handover_not_placed`            | 409           | `CONFLICT`                                               |
 | `order_desk.handover_recipient_required`    | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.hold_already_expired`           | 409           | `CONFLICT`                                               |
+| `order_desk.hold_ends_with_order`           | 409           | `CONFLICT`                                               |
 | `order_desk.hold_extension_invalid`         | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.hold_extension_over_bound`      | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.hold_not_active`                | 409           | `CONFLICT`                                               |

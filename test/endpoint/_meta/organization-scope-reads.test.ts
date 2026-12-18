@@ -848,6 +848,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "picks the specific piece being sold, narrowed by the UNIT — which is narrower than an organisation. See the state-machine note below.",
   "reservation.repository.ts → restockSoldProduct":
     "puts the specific piece back, narrowed by the UNIT. See the state-machine note below.",
+  "reservation-admin.service.ts → orderHoldHasItsOwnEnd":
+    "reads the expiry of the order a hold belongs to, by the hold's own `orderId`; the hold was read through `loadActiveHold`, inside the operator's organisation (#8: F-091).",
   "reservation.repository.ts → sellPieceToOrder":
     "picks the specific piece sold to one order, narrowed by the UNIT (#8: F-090). See the state-machine note below.",
   "reservation.repository.ts → restockUnit":
