@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { findOrderInOrganization, updateOrder } from "../../repositories/order/order.repository.js";
 import type { OrgReach } from "../authz/org-reach.js";
@@ -106,20 +107,36 @@ export async function recordOrderPayment(
   const order = await findOrderInOrganization(orderId, access);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
 
+  const operatorActor: TransitionActor = {
+    kind: "operator",
+    adminUserId: actor.adminUserId,
+    capabilities: actor.capabilities,
+    reason: "operator-recorded-payment",
+  };
+
   // Idempotency FIRST, before any amount check. A double-click's second request
   // arrives when the first has already been recorded, so the order may have
   // nothing left owing — refusing it for that would turn "you clicked twice"
   // into an error, which is precisely what the key exists to prevent.
-  const idempotencyKey =
-    input.idempotencyKey ?? `desk-payment:${orderId}:${input.amountCents}:${input.method}`;
+  //
+  // Only a key the CLIENT sent is a statement that two requests are one
+  // (F-107). The default used to be order + amount + method, which is also what
+  // a second, equal instalment looks like: the desk recorded "two payments of
+  // 400 in cash" as one and answered 201 both times. A request with no key is
+  // now a payment of its own; a client that wants double-click safety sends a
+  // key, as every payment API that offers idempotency asks it to.
+  const idempotencyKey = input.idempotencyKey ?? `desk-payment:${orderId}:${randomUUID()}`;
   const already = await prisma.paymentTransaction.findUnique({ where: { idempotencyKey } });
   if (already) {
+    // The key is unique across the ledger, so a key spent on another order
+    // found THAT order's row and answered with it as though it were this one's
+    // (F-107). A replay is a replay of the same request, on the same order.
+    if (already.relatedType !== "order" || already.relatedId !== orderId) {
+      throw new ConflictError({ messageKey: "order_payment.key_reused" });
+    }
     const paidCents = await recomputePaidCents(orderId);
-    return {
-      transactionId: already.id,
-      paidCents,
-      status: paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents),
-    };
+    const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
+    return { transactionId: already.id, paidCents, status };
   }
 
   if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) {
@@ -148,12 +165,6 @@ export async function recordOrderPayment(
   // has already been clamped to `owed`, so equality is exactly "this finishes
   // it", and refusing a part payment for a capability it never needs would be
   // the opposite error.
-  const operatorActor: TransitionActor = {
-    kind: "operator",
-    adminUserId: actor.adminUserId,
-    capabilities: actor.capabilities,
-    reason: "operator-recorded-payment",
-  };
   if (input.amountCents === owed) await assertMayDriveOrderToPaid(orderId, operatorActor);
 
   const effectiveAt = input.effectiveAt ? new Date(input.effectiveAt) : new Date();

@@ -595,4 +595,34 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     expect(await resolvePaymentLink(minted.token)).toMatchObject({ ok: true });
     expect(await resolvePaymentLink("nope")).toEqual({ ok: false, reason: "unknown" });
   });
+
+  /* --- #9: what a recorded payment may be, and when ---------------------- */
+
+  const transactionsOf = (orderId: string) =>
+    prisma.paymentTransaction.count({ where: { relatedId: orderId } });
+
+  it("🔴 two equal instalments sent without a key are two payments (F-107)", async () => {
+    const order = await makeOrder();
+    const first = await record(order.id, { amountCents: 40000, method: "cash" });
+    const second = await record(order.id, { amountCents: 40000, method: "cash" });
+
+    expect([first.statusCode, second.statusCode]).toEqual([201, 201]);
+    expect(second.json().transactionId).not.toBe(first.json().transactionId);
+    expect(await transactionsOf(order.id)).toBe(2);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paidCents).toBe(
+      80000,
+    );
+  });
+
+  it("🔴 a key already spent on another order is refused, not answered with that order's row (F-107)", async () => {
+    const mine = await makeOrder();
+    const other = await makeOrder();
+    const body = { amountCents: 40000, method: "cash", idempotencyKey: "desk-shared" };
+    expect((await record(mine.id, body)).statusCode).toBe(201);
+
+    const reused = await record(other.id, body);
+    expect(reused.statusCode).toBe(409);
+    expect(reused.json().error.key).toBe("order_payment.key_reused");
+    expect(await transactionsOf(other.id)).toBe(0);
+  });
 });
