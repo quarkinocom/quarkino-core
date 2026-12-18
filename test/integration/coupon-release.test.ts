@@ -257,6 +257,23 @@ describe("releasing a coupon redemption (#284)", () => {
     expect(await timesUsedOf("TENOFF")).toBe(1);
   });
 
+  it("🔴 refuses a closed order, whose money belongs to a settled period (F-112)", async () => {
+    // Releasing the code puts its discount back on the total, which makes the
+    // customer owe more: money moves. A closed order is frozen for every edit
+    // (`order_close.edit_closed`) and this path, which is not an edit, read no
+    // `closedAt` at all.
+    await coupon("TENOFF");
+    const order = await paidOrderWithCoupon("TENOFF");
+    await prisma.order.update({ where: { id: order.id }, data: { closedAt: new Date() } });
+    const before = await moneyOf(order.id);
+
+    await expect(
+      releaseOrderCoupon(order.id, "TENOFF", "admin-1", rootReach()),
+    ).rejects.toMatchObject({ messageKey: "order_payment.order_closed" });
+    expect(await moneyOf(order.id)).toEqual(before);
+    expect(await timesUsedOf("TENOFF")).toBe(1);
+  });
+
   it("is a no-op, not an error, when the code is already gone", async () => {
     await coupon("TENOFF");
     const order = await paidOrderWithCoupon("TENOFF");
