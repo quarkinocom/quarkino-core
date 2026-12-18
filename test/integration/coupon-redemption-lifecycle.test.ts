@@ -219,4 +219,37 @@ describe("a coupon redemption's lifecycle (#829)", () => {
     // The use is untouched: refusing to cancel must not half-release anything.
     expect(await statusesOf(coupon.code)).toEqual(["HELD"]);
   });
+
+  it("🔴 the clock leaves an order with a deposit, and one with a receipt handed in (F-104)", async () => {
+    // The guard refused PAID only. An order with a deposit taken at the desk,
+    // or with a transfer whose receipt is waiting for an operator, was
+    // cancelled by the sweep through the edge that refunds nothing: the
+    // deposit was kept and the transfer had nothing left to pay.
+    const old = new Date(Date.now() - 49 * 60 * 60 * 1000);
+    const deposit = await unpaidOrder((await singleUse()).code);
+    await prisma.order.update({
+      where: { id: deposit.id },
+      data: { paymentStatus: "PARTIALLY_PAID", paidCents: 2000, updatedAt: old },
+    });
+    const receipt = await unpaidOrder((await singleUse()).code);
+    await prisma.paymentTransaction.create({
+      data: {
+        providerKey: "offline",
+        direction: "IN",
+        amountMinor: 5000,
+        currencyCode: "EUR",
+        status: "CLAIMED",
+        relatedType: "order",
+        relatedId: receipt.id,
+      },
+    });
+    await prisma.order.update({ where: { id: receipt.id }, data: { updatedAt: old } });
+
+    expect(await runDueAutoTransitions()).toMatchObject({ moved: 0, failed: 2 });
+    for (const order of [deposit, receipt]) {
+      expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).stateKey).toBe(
+        "pending_payment",
+      );
+    }
+  });
 });

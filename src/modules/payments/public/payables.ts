@@ -51,6 +51,12 @@ export interface PayActor {
 export interface ConfirmedPayment {
   readonly transactionId: string;
   readonly providerKey: string;
+  /**
+   * The gateway's reference for THIS attempt. A record that keeps the
+   * reference beside itself for its refund takes it from the attempt that
+   * paid, not from the one started last (#9: F-102).
+   */
+  readonly providerRef: string | null;
   readonly amountMinor: number;
   readonly currencyCode: string;
   readonly confirmedBy: { kind: "gateway" | "operator" | "relay"; userId?: string };

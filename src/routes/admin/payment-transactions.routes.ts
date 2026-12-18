@@ -82,7 +82,8 @@ export default function adminPaymentTransactionRoutes(fastify: FastifyInstance) 
           "Confirms a submitted offline receipt; what it paid for is told in the same " +
           "transaction (an order moves to paid through the same workflow the Stripe webhook " +
           "uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal " +
-          "(failed/cancelled) attempt → 409; unknown → 404. An order's payment needs " +
+          "(failed/cancelled) attempt → 409, and so is an outgoing one " +
+          "(`payment.outgoing_not_confirmable`); unknown → 404. An order's payment needs " +
           "`orders.create`, any other `payments:review`: the other's is 403.",
         security: [secured],
         params: transactionIdParamsSchema,

@@ -167,7 +167,7 @@ export const orderPayableKind = definePayableKind({
   // marked and the operators are told. The same for an order that has gone,
   // or that its workflow can no longer take to paid (cancelled while the
   // payer was at the gateway).
-  async afterConfirmed(orderId, _payment, context) {
+  async afterConfirmed(orderId, payment, context) {
     const note =
       context.actor.kind === "operator"
         ? CONFIRMED_AT_THE_DESK
@@ -175,6 +175,17 @@ export const orderPayableKind = definePayableKind({
           ? "Payment received."
           : undefined;
     const drove = await driveOrderToPaid(orderId, context.actor, note);
+    // The order names the attempt that PAID it (F-102). Each start mirrors its
+    // own provider and reference, so an order with a transfer and a card
+    // started on it named whichever came last, the other was confirmed, and
+    // the refund went to a gateway that was never charged — or to the offline
+    // provider, which answers success and moves nothing.
+    if (drove === "paid" && payment.providerRef) {
+      await updateOrder(orderId, {
+        paymentProviderKey: payment.providerKey,
+        paymentIntentId: payment.providerRef,
+      });
+    }
     // Another turn after a drive that threw (review P6): an order found paid
     // now was paid in between (the drive got further than it reported, or the
     // desk recorded it). Not a second payment, and nothing to say.

@@ -951,6 +951,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "that transition rather than a surface of its own. The read here stays unnarrowed for the " +
     "row-lock reason above, which never depended on a caller.",
 
+  "refund-claim.ts → recordGatewayRefundedTotal":
+    "reads the order a gateway's refund notice names, under its own row lock, to raise " +
+    "`refundedCents` above the locked value (#9: F-103). The same shape as `claimOrderRefund` " +
+    "directly above: the read must be the locked one. The caller is a verified webhook with no " +
+    "organisation to narrow by, and found the order by the gateway's own payment reference.",
+
   "coupon-release.service.ts → releaseOrderCoupon":
     "reads the order it is releasing the code from, under its own row lock, to decide what the " +
     "code was worth from the value nobody else can be holding (M50 T50.6, #284 AC 4). The same " +
