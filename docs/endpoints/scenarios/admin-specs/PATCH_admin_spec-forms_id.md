@@ -70,13 +70,14 @@ re-derive this.
 
 ## Scenarios
 
-| #   | Given / When                          | Then                                                                            | Class                       |
-| --- | ------------------------------------- | ------------------------------------------------------------------------------- | --------------------------- |
-| S1  | `name` and `description` changed      | 200; both persist; `key` untouched                                              | `happy` · `round-trip`      |
-| S2  | A body carrying `key`                 | 400 `REQUEST_VALIDATION` naming `key`; the row is **unchanged in every field**  | `validation` · `round-trip` |
-| S3  | `isActive: false` on an attached form | 200; the entry's spec view resolves `formKey: null` and a spec write is refused | `round-trip`                |
-| S4  | `isActive: true` again                | 200; the entry's stored values are still there and resolve again                | `round-trip`                |
-| S5  | An id that names nothing              | 404                                                                             | `notfound`                  |
-| S6  | No cookie, then a garbage token       | 401 both; nothing changed                                                       | `unauth`                    |
-| S7  | An admin holding `media:manage` only  | 403; nothing changed                                                            | `forbidden`                 |
-| S8  | An audit row after an edit            | one `spec_form.update` event                                                    | `round-trip`                |
+| #   | Given / When                                                                                               | Then                                                                                                                                                  | Class                       |
+| --- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| S1  | `name` and `description` changed                                                                           | 200; both persist; `key` untouched                                                                                                                    | `happy` · `round-trip`      |
+| S2  | A body carrying `key`                                                                                      | 400 `REQUEST_VALIDATION` naming `key`; the row is **unchanged in every field**                                                                        | `validation` · `round-trip` |
+| S3  | `isActive: false` on an attached form                                                                      | 200; the entry's spec view resolves `formKey: null` and a spec write is refused                                                                       | `round-trip`                |
+| S4  | `isActive: true` again                                                                                     | 200; the entry's stored values are still there and resolve again                                                                                      | `round-trip`                |
+| S5  | An id that names nothing                                                                                   | 404                                                                                                                                                   | `notfound`                  |
+| S6  | No cookie, then a garbage token                                                                            | 401 both; nothing changed                                                                                                                             | `unauth`                    |
+| S7  | An admin holding `media:manage` only                                                                       | 403; nothing changed                                                                                                                                  | `forbidden`                 |
+| S8  | An audit row after an edit                                                                                 | one `spec_form.update` event                                                                                                                          | `round-trip`                |
+| S9  | An operator of another organisation (a tenant) who holds the permission, writing a spec form, group or key | 403 `FORBIDDEN`, key `spec.forms_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds | `forbidden`                 |

@@ -63,6 +63,8 @@ export const faInventory: Readonly<Record<string, string>> = {
   "inventory.no_default_location": "این سازمان مکان انبار پیش‌فرض ندارد.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------
   "inventory.item_not_found": "چنین قلمی وجود ندارد.",
+  "inventory.serial_in_several_organizations":
+    "قطعه‌ای با این سریال در چند سازمان وجود دارد. به‌عنوان همان سازمانی که منظورتان است وارد شوید و دوباره بپرسید.",
   "inventory.serial_taken": "قلم دیگری در این فروشگاه همین شمارهٔ سریال را دارد.",
   "inventory.item_state_unchanged": "این قلم هم‌اکنون در همان وضعیت است.",
   "inventory.item_not_holdable": "این قلم از وضعیت فعلی‌اش قابل رزرو نیست.",
@@ -101,6 +103,8 @@ export const faInventory: Readonly<Record<string, string>> = {
   // --- stocktake (M67 T67.4) -------------------------------------------------
   "inventory.stocktake_nothing_to_count": "چیزی برای شمارش وجود ندارد.",
   "inventory.stocktake_too_many": "یک شمارش حداکثر ۵۰۰۰ واحد دارد. در چند بخش بشمارید.",
+  "inventory.stocktake_unit_already_counted":
+    "برخی از این واحدها در یک شمارش باز دیگر هستند ({stocktakeId}). ابتدا آن را ببندید یا رها کنید، یا واحدهای دیگری را بشمارید.",
   "inventory.stocktake_not_found": "چنین شمارش موجودی‌ای وجود ندارد.",
   "inventory.stocktake_not_open": "این شمارش موجودی بسته شده است.",
   "inventory.stocktake_count_invalid": "تعداد شمرده‌شده عددی صحیح است و منفی نمی‌شود.",

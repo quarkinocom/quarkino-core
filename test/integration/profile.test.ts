@@ -9,6 +9,7 @@ vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { setFeature } = await import("../helpers/features.js");
+const { asCookieUser } = await import("../helpers/step-up.js");
 
 describe("profile routes", () => {
   let app: FastifyInstance;
@@ -62,7 +63,7 @@ describe("profile routes", () => {
     const res = await app.inject({
       method: "PATCH",
       url: "/me/profile",
-      headers: { cookie: `access_token=${token}` },
+      headers: await asCookieUser(app, `access_token=${token}`),
       // `preferredLocale` must be an ENABLED locale (M27 T27.10); en+fa are seeded.
       payload: {
         firstName: "Sofia",
@@ -172,7 +173,7 @@ describe("profile routes", () => {
     const res = await app.inject({
       method: "PATCH",
       url: "/me/profile",
-      headers: { cookie: `access_token=${token}` },
+      headers: await asCookieUser(app, `access_token=${token}`),
       payload: { phone: "+393401234567" },
     });
 

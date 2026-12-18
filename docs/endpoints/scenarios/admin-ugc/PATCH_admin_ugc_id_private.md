@@ -52,23 +52,34 @@ notification is sent.
 Privatising a PENDING post answers `200` and changes nothing anyone can see, which is right: the
 column is set for when the post is later approved.
 
+## A moderator never makes public what the author kept private — F-074
+
+`isPrivate` has two writers: the author hiding their own post, and a moderator taking one down for
+review. One boolean could not say which, so a moderator's "un-hide" restored posts their authors had hidden
+on purpose. The new column `UgcPost.authorPrivate` records the author's choice (migration
+`20261217100000_ugc_posts_author_private`, backfilled to true for private posts no moderator ever toggled),
+and the admin summary carries it as `authorPrivate`. `isPrivate: false` on a post whose author made it
+private now answers 409 `ugc.author_kept_private`, changes nothing and writes no audit row; setting such
+a post private again is 200. Test: "409 🔒 — never makes public a post its AUTHOR kept private (F-074)" in
+`test/endpoint/admin/ugc-moderation.test.ts`.
+
 ## Scenarios
 
-| #   | Given / When                                                                          | Then                                                                                        | Class        |
-| --- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------ |
-| 1   | An approved comment is privatised                                                     | 200; it disappears from `GET /content/{type}/{slug}/comments`                               | `happy`      |
-| 2   | The same comment is un-privatised                                                     | 200; it is back on the public read, unchanged                                               | `happy`      |
-| 3   | Either write, read back                                                               | the persisted `isPrivate`, and an `ugc.privacy_changed` audit naming the actor and the post | `round-trip` |
-| 4   | A PENDING post is privatised                                                          | 200; nothing on the public read moves, and the column is set                                | `round-trip` |
-| 5   | `{"isPrivate":"yes"}`                                                                 | 400 `REQUEST_VALIDATION`, `details.fields.isPrivate` = "Must be of type boolean."           | `validation` |
-| 6   | Body omits `isPrivate`                                                                | 400 `REQUEST_VALIDATION` naming the field as required                                       | `validation` |
-| 7   | An id no post has, and a soft-deleted post                                            | 404 both times                                                                              | `notfound`   |
-| 8   | No cookie, then a garbage token                                                       | 401 both times                                                                              | `unauth`     |
-| 9   | An admin holding `content:manage` only                                                | 403 `FORBIDDEN`                                                                             | `forbidden`  |
-| 10  | The response body                                                                     | carries no `passwordHash`, `twoFactorSecret`, `recoveryCodes` or token                      | `pii`        |
-| 11  | 🔴 The product page is read, an approved review is privatised, the page is read again | **should** show the new aggregate; today it serves the old average and count — `skip`, #958 | `round-trip` |
-| 12  | 🔴 A moderator acting in A privatises one of B's posts                                | **should** 404; today 200 — `skip`, #957                                                    | `ownership`  |
+| #   | Given / When                                                                          | Then                                                                                                                              | Class        |
+| --- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | An approved comment is privatised                                                     | 200; it disappears from `GET /content/{type}/{slug}/comments`                                                                     | `happy`      |
+| 2   | The same comment is un-privatised                                                     | 200; it is back on the public read, unchanged                                                                                     | `happy`      |
+| 3   | Either write, read back                                                               | the persisted `isPrivate`, and an `ugc.privacy_changed` audit naming the actor and the post                                       | `round-trip` |
+| 4   | A PENDING post is privatised                                                          | 200; nothing on the public read moves, and the column is set                                                                      | `round-trip` |
+| 5   | `{"isPrivate":"yes"}`                                                                 | 400 `REQUEST_VALIDATION`, `details.fields.isPrivate` = "Must be of type boolean."                                                 | `validation` |
+| 6   | Body omits `isPrivate`                                                                | 400 `REQUEST_VALIDATION` naming the field as required                                                                             | `validation` |
+| 7   | An id no post has, and a soft-deleted post                                            | 404 both times                                                                                                                    | `notfound`   |
+| 8   | No cookie, then a garbage token                                                       | 401 both times                                                                                                                    | `unauth`     |
+| 9   | An admin holding `content:manage` only                                                | 403 `FORBIDDEN`                                                                                                                   | `forbidden`  |
+| 10  | The response body                                                                     | carries no `passwordHash`, `twoFactorSecret`, `recoveryCodes` or token                                                            | `pii`        |
+| 11  | 🔴 The product page is read, an approved review is privatised, the page is read again | **should** show the new aggregate; today it serves the old average and count — `skip`, #958                                       | `round-trip` |
+| 13  | 🔴 `isPrivate: false` on a post whose AUTHOR made it private (**F-074**)              | 409 `ugc.author_kept_private`; the row is unchanged and no `ugc.privacy_changed` audit is written; `isPrivate: true` on it is 200 | `conflict`   |
+| 12  | 🔴 A moderator acting in A privatises one of B's posts                                | **should** 404; today 200 — `skip`, #957                                                                                          | `ownership`  |
 
-**Not applicable.** `conflict` — setting a boolean to the value it already holds is a no-op with
-nothing to conflict with. `list`, `locale`, `ratelimit`, `feature-gate` — the last is pinned on the
+**Not applicable.** `list`, `locale`, `ratelimit`, `feature-gate` — the last is pinned on the
 queue for the whole surface.

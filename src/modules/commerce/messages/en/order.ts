@@ -26,6 +26,10 @@ export const enOrder: Readonly<Record<string, string>> = {
   "order.transition_not_manual": "That move happens automatically, not by hand.",
   "order.transition_capability_required": "You do not have permission to make that move.",
   "order.already_paid": "This order has already been paid.",
+  "order.cancel_deposit_held":
+    "Money has already arrived for this order, so it is not cancelled as unpaid. What was received has to be settled with the shop first.",
+  "order.cancel_receipt_waiting":
+    "A payment receipt for this order is waiting to be checked. Confirm or reject it before the order is cancelled.",
   // --- the workflow itself (admin) ---------------------------------------
   "order_workflow.no_initial_state": "This shop's order workflow has no starting state.",
   "order_workflow.multiple_initial_states": "Only one state can be the starting one ({detail}).",

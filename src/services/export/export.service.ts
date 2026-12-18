@@ -111,6 +111,16 @@ export function requireExporter(key: string): ExporterDefinition {
 }
 
 /**
+ * How a request is built. A caller that builds the file itself, in the same
+ * call, says so: the job is then not queued, because a worker that took it
+ * would claim it first and the caller's own run would find it already taken
+ * (F-248). A scheduled firing is that caller.
+ */
+export interface RequestExportOptions {
+  enqueue?: boolean;
+}
+
+/**
  * Accept an export request and queue it.
  *
  * Every gate runs HERE, before the job row exists, so a refused request leaves
@@ -120,6 +130,7 @@ export function requireExporter(key: string): ExporterDefinition {
 export async function requestExport(
   input: RequestExportInput,
   actor: ExportActor,
+  options: RequestExportOptions = {},
 ): Promise<TransferJob> {
   const definition = requireExporter(input.definitionKey);
 
@@ -215,7 +226,9 @@ export async function requestExport(
   // The payload is the job id and nothing else: no filters, no grants, no rows.
   // A queued job sits in Redis for the length of its retention, and everything
   // it needs is on a row that is already scoped and audited.
-  await transferRunQueue.add("run", { jobId: job.id }, { jobId: job.id });
+  if (options.enqueue !== false) {
+    await transferRunQueue.add("run", { jobId: job.id }, { jobId: job.id });
+  }
   return job;
 }
 
@@ -363,13 +376,49 @@ export async function resolveDownload(
   if (job.requestedById !== actor.id) {
     throw new ForbiddenError({ messageKey: "transfer.download_refused" });
   }
+  return collectFile(job, actor, now);
+}
+
+/**
+ * Collect a finished export by its JOB, for the operator who requested it
+ * (F-249).
+ *
+ * The token reaches only the runner that built the file, and a panel export is
+ * built by the worker, which has nobody to hand it to: the row keeps a hash and
+ * the job answer, rightly, carries nothing. So the panel's own file was
+ * uncollectable. The requester's session is the binding here, as the token's
+ * `requestedById` check is there; somebody else's job, or an import, is the
+ * 404 an unknown id gets, on `requireOwnTransferJob`'s reasoning.
+ */
+export async function resolveDownloadByJob(
+  jobId: string,
+  actor: { id: string },
+  now: Date = new Date(),
+): Promise<ResolvedDownload> {
+  const job = await requireOwnTransferJob(jobId, actor);
+  if (job.direction !== "EXPORT") {
+    throw new NotFoundError({ messageKey: "transfer.not_found" });
+  }
+  return collectFile(job, actor, now);
+}
+
+/** What both ways of collecting check and record, once the job is the caller's. */
+async function collectFile(
+  job: TransferJob,
+  actor: { id: string },
+  now: Date,
+): Promise<ResolvedDownload> {
+  // Unfinished first: a job still queued or running has no expiry yet, and is
+  // not "expired" (only a job reached by id can be one; a token is minted with
+  // the file). A failed or cancelled export leaves nothing downloadable (AC6):
+  // no object is written until the file is complete.
+  if (job.status !== "READY") {
+    throw new ForbiddenError({ messageKey: "transfer.download_refused" });
+  }
   if (job.filePurgedAt !== null || job.expiresAt === null || job.expiresAt <= now) {
     throw new NotFoundError({ messageKey: "transfer.download_expired" });
   }
-  if (job.status !== "READY" || job.objectKey === null) {
-    // A failed or cancelled export leaves nothing downloadable (AC6). There is
-    // no partial object to serve, because no object is written until the file
-    // is complete.
+  if (job.objectKey === null) {
     throw new ForbiddenError({ messageKey: "transfer.download_refused" });
   }
 

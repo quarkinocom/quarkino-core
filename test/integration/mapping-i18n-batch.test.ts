@@ -102,7 +102,7 @@ describe("mapping i18n — 5 models (M28 T28.8)", () => {
       await writeTranslation({ entityType: "form", entityId: form.id, field, locale: "fa", value });
     }
     const user = await prisma.user.create({
-      data: { email: "buyer@x.com", firstName: "Sara" },
+      data: { email: "buyer@x.com", emailVerifiedAt: new Date(), firstName: "Sara" },
     });
 
     await submitForm({ slug: "lead", values: {}, userId: user.id, locale: "fa" });

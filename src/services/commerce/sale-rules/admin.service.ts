@@ -19,6 +19,14 @@ import { forReader, resolveSaleRules, type SaleRuleSource } from "./resolve.js";
 import { allSalePanels, describeSalePanels, visibleSalePanels } from "./registry.js";
 import { validateSaleValues } from "./validate.js";
 import type { SalePanelContext, SalePanelDescriptor, SaleValue } from "./types.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../../authz/org-reach.js";
+
+/**
+ * The sale rules have no organisation: one row serves every organisation of the
+ * instance, so only the instance changes it (#1448, #1449, F-041). That is
+ * acting in the root organisation, or holding the permission with `:all_orgs`.
+ */
+const SALE_RULES_ARE_THE_INSTANCES = "sale_rules.rules_are_the_instances";
 
 /**
  * The admin sale-rules surface (M29 T29.4) — the screen behind Quark's
@@ -138,7 +146,9 @@ export async function saveSaleRulesForAdmin(
   typeKey: string,
   body: SaveSaleRulesBody,
   actor: SaleRulesActor,
+  reach: OrgReach,
 ): Promise<{ view: SaleRulesView; changes: SaleRuleChange[] }> {
+  assertSpeaksForTheInstance(reach, SALE_RULES_ARE_THE_INSTANCES);
   const type = await requireType(typeKey);
 
   // Optimistic concurrency: a stale read must not silently clobber a newer save.
@@ -176,6 +186,13 @@ export async function saveSaleRulesForAdmin(
       from: resolved.values[key] ?? null,
       to: value,
     }));
+  // Switching the type into or out of being a shop is the largest change this
+  // endpoint makes, so it is in the audit diff and the alert like any value
+  // (F-043). It has no panel of its own; it is named by its own key.
+  const wasEnabled = stored.enabled;
+  if (body.enabled !== undefined && body.enabled !== wasEnabled) {
+    changes.unshift({ key: "enabled", panel: "enabled", from: wasEnabled, to: body.enabled });
+  }
 
   const updated = await updateContentType(type.id, {
     config: nextConfig as unknown as Prisma.InputJsonValue,

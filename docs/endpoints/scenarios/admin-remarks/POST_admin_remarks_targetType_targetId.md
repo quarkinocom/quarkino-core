@@ -58,3 +58,11 @@ the shared tier.
 with no admin rights at all proves only that the admin gate works. The claim in AC1 is narrower: that the
 capability checked is the TARGET's. An editor holding `content:manage` and refused on a user is the
 only actor that distinguishes "gated on the target" from "gated on being an operator".
+
+## Who a mention reaches (F-034)
+
+A mentioned `@username` reaches only a live operator (role ADMIN, active, not deleted); a disabled, deleted or
+demoted account is treated as an unknown handle, neither notified nor listed in `mentionsNotDelivered`. Whether the
+mentioned operator may read the record is judged in the RECORD's organisation: a member there with the right
+capability is notified whatever their other memberships, a non-member is listed as undelivered. Held in
+`test/endpoint/admin/remark-mention-reach.test.ts`.

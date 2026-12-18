@@ -38,12 +38,19 @@ const iso = (value: Date | null | undefined): string | null => value?.toISOStrin
 export async function buildRecordSections(user: {
   id: string;
   email: string | null;
+  emailVerifiedAt: Date | null;
 }): Promise<Record<string, unknown>> {
   const sections: Record<string, unknown> = {};
   // A record is reached by an ADDRESS only where the account has one (M80
   // T80.16). `{ email: null }` would not be "none": it would be every record
   // whose address is empty, and those belong to other people.
-  const email = user.email;
+  //
+  // 🔒 And only where the account PROVED it (F-089). An operator may create an
+  // account, or change its address, with an address nobody confirmed, and the
+  // phone-code door signs such an account in without asking about it; matching
+  // guest orders, submissions and download grants by that address handed
+  // another person's records to whoever holds the account.
+  const email = user.emailVerifiedAt ? user.email : null;
 
   // --- orders -------------------------------------------------------------
 

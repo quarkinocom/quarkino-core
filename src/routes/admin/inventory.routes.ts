@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { adminAccess } from "../../services/authz/admin-access.js";
+import { permissionGranted } from "../../services/authz/catalog.js";
 import {
   createStockReasonForAdmin,
   deleteStockReasonForAdmin,
@@ -9,6 +10,7 @@ import {
   type StockReasonBody,
 } from "../../services/inventory/reason-admin.service.js";
 import { lookupSerialForAdmin } from "../../services/inventory/verification.js";
+import { warrantyForSerial } from "../../services/inventory/warranty.service.js";
 import {
   getProductUnits,
   patchProductUnit,
@@ -26,6 +28,7 @@ import type { OptionMediaBody } from "../../services/inventory/option-media.serv
 import {
   createStockReasonBodySchema,
   serialLookupResponseSchema,
+  adminWarrantyResponseSchema,
   serialParamsSchema,
   movementKindListResponseSchema,
   stockReasonIdParamsSchema,
@@ -114,8 +117,10 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
         summary: "Look one physical piece up by its serial",
         operationId: "getInventoryItemBySerial",
         description:
-          "Everything the instance knows about it, including what it cost and which orders it " +
-          "appears on. Distinct from the PUBLIC verification endpoint, which discloses only " +
+          "Everything the instance knows about it and which orders it appears on. What it cost " +
+          "is included only for a caller holding `inventory_cost.view`. When several " +
+          "organisations in the caller's reach hold the serial, the acting organisation's piece " +
+          "is answered, and without one it is 409. Distinct from the PUBLIC verification endpoint, which discloses only " +
           "what an operator has opted into — the two are separate functions on purpose, " +
           "because one function with a `full` flag is one wrong argument away from publishing " +
           "a margin.",
@@ -127,6 +132,34 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
     async (request, reply) =>
       reply.code(200).send({
         item: await lookupSerialForAdmin(
+          request.params.serial,
+          adminAccess(request.adminUser!, "inventory.view"),
+          { mayReadCost: permissionGranted(request.adminUser!.grants, "inventory_cost.view") },
+        ),
+      }),
+  );
+
+  fastify.get<{ Params: { serial: string } }>(
+    "/items/:serial/warranty",
+    {
+      onRequest: read,
+      schema: {
+        tags: [tag],
+        summary: "The warranty registered on one piece",
+        operationId: "getInventoryItemWarranty",
+        description:
+          "Who registered the piece's warranty, against which order, and the period it covers. " +
+          "The piece is found as `GET /admin/inventory/items/{serial}` finds it, inside the " +
+          "caller's reach; a piece with no registration is 404 `inventory.warranty_not_found`, " +
+          "and a serial outside the caller's reach is 404 as well.",
+        security: sec,
+        params: serialParamsSchema,
+        response: { 200: adminWarrantyResponseSchema, 400: errorRef, ...errors },
+      },
+    },
+    async (request, reply) =>
+      reply.code(200).send({
+        warranty: await warrantyForSerial(
           request.params.serial,
           adminAccess(request.adminUser!, "inventory.view"),
         ),

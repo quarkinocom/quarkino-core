@@ -49,15 +49,28 @@ or repeats the one stored, compares no rank: correcting a senior's name is what 
 An account holding no role, and the operator's own, are as before. The cases are in
 `test/endpoint/admin/admin-users-privileged.test.ts`.
 
-| #     | Given / When                                                                                            | Then                                                                                  | Class              |
-| ----- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------ |
-| S1    | a name, a locale and a consent flag                                                                     | 200; persisted, reads back, and `user.update` names the operator                      | happy + round-trip |
-| S2    | 🔴 an `email` in the body                                                                               | 400 naming `email`, and the stored address is **unchanged**                           | validation         |
-| S3    | an unknown id, then an erased one                                                                       | 404 both times; nothing is written                                                    | notfound           |
-| S4    | an admin without `users:manage`, then no session                                                        | 403 then 401, and the record survives both                                            | unauth + forbidden |
-| A1-P1 | 🔴 a junior moving, then clearing, a senior's number; then the same junior correcting the senior's name | 403 `role.cannot_act_on_role_at_or_above_your_level` twice, nothing written; then 200 | forbidden + happy  |
-| A1-P2 | a senior on a junior's number; the junior on a customer's, and on their own                             | 200 each time, persisted                                                              | happy + round-trip |
+## A number that moves loses its verified mark, and the person is told — F-069, F-068
+
+`phoneVerifiedAt` is the proof that the person holds the number, and an operator typing a new one proves
+nothing about it. A phone that moves (another number, or cleared) now clears `phoneVerifiedAt`; the same
+number sent back keeps it (S1b). Moving the phone also mails the person at their email
+(`account.phone_changed_by_support`) and writes `user.phone_change` to the audit with `{ from, to }`
+beside the `user.update` row (S1c). A seventh move of one account's number within an hour answers 429
+`RATE_LIMITED` with `account.phone_changed_too_often` (S1d), the same ceiling the person meets on
+`PATCH /me/profile`. All three are in `test/endpoint/admin/admin-users.test.ts`.
+
+| #     | Given / When                                                                                            | Then                                                                                                                                                                                         | Class              |
+| ----- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1    | a name, a locale and a consent flag                                                                     | 200; persisted, reads back, and `user.update` names the operator                                                                                                                             | happy + round-trip |
+| S1b   | 🔴 an operator moves a number, then sends the stored one back (**F-069**)                               | 200; the moved number's `phoneVerifiedAt` is cleared; the repeated number keeps its mark ("S1b 200 🔒 — a number the operator moves loses its verified mark; one repeated keeps it (F-069)") | round-trip         |
+| S1c   | 🔴 the phone is moved (**F-068**)                                                                       | the person is mailed (`account.phone_changed_by_support`, to their email) and `user.phone_change` is audited with `{ from, to }`                                                             | round-trip         |
+| S1d   | 🔴 a seventh move of one account's number within an hour (**F-068**)                                    | 429 `RATE_LIMITED`, `account.phone_changed_too_often`; the stored number is as the sixth left it                                                                                             | ratelimit          |
+| S2    | 🔴 an `email` in the body                                                                               | 400 naming `email`, and the stored address is **unchanged**                                                                                                                                  | validation         |
+| S3    | an unknown id, then an erased one                                                                       | 404 both times; nothing is written                                                                                                                                                           | notfound           |
+| S4    | an admin without `users:manage`, then no session                                                        | 403 then 401, and the record survives both                                                                                                                                                   | unauth + forbidden |
+| A1-P1 | 🔴 a junior moving, then clearing, a senior's number; then the same junior correcting the senior's name | 403 `role.cannot_act_on_role_at_or_above_your_level` twice, nothing written; then 200                                                                                                        | forbidden + happy  |
+| A1-P2 | a senior on a junior's number; the junior on a customer's, and on their own                             | 200 each time, persisted                                                                                                                                                                     | happy + round-trip |
 
 **Not applicable:** `conflict` (the phone-uniqueness 409 is
 `test/integration/admin-users.test.ts`'s), `ownership`, `list`, `locale` (the panel's own language
-does not change this body), `feature-gate`, `ratelimit`, `pii` (covered on the read).
+does not change this body), `feature-gate`, `pii` (covered on the read).

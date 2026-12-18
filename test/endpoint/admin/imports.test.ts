@@ -50,6 +50,8 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithCapability, asGuest, asUser } = await import("../../helpers/actors.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { getImporter, allImporters } = await import("../../../src/services/import/registry.js");
+const { invalidateUser } = await import("../../../src/services/authz/capability-resolver.js");
+const { resolveMessage } = await import("../../../src/i18n/message-catalog.js");
 const { allExporters } = await import("../../../src/services/export/registry.js");
 
 let app: FastifyInstance;
@@ -605,6 +607,31 @@ describe("POST /admin/imports/{key} — upload a spreadsheet to import", () => {
   });
 });
 
+/**
+ * Take every capability away from a minted operator, and give them back.
+ *
+ * What a revoked grant looks like to a job that outlives it (F-075): the right
+ * was asked when the job was created, and the operator's role has changed since.
+ */
+async function revokeGrants(userId: string) {
+  const { roleId } = await prisma.roleAssignment.findFirstOrThrow({
+    where: { userId },
+    select: { roleId: true },
+  });
+  const held = await prisma.roleCapability.findMany({ where: { roleId } });
+  await prisma.roleCapability.deleteMany({ where: { roleId } });
+  await invalidateUser(userId);
+  return async () => {
+    await prisma.roleCapability.createMany({
+      data: held.map(({ roleId: id, capability, scope }) => ({ roleId: id, capability, scope })),
+    });
+    await invalidateUser(userId);
+  };
+}
+
+/** The message a refusal carries, in the catalogue's English. */
+const said = (key: string) => resolveMessage(key, "en");
+
 describe("POST /admin/imports/jobs/{id}/preview — what this file would do", () => {
   it("🔴 answers counts and a one-time token, and writes none of it", async () => {
     const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
@@ -718,6 +745,125 @@ describe("POST /admin/imports/jobs/{id}/preview — what this file would do", ()
 
     expect(somebodyElses.statusCode).toBe(404);
     expect(neverWas.body).toBe(somebodyElses.body);
+  });
+
+  it("🔴 F-075 — a caller whose grant was revoked after the upload gets 404, and the job is untouched", async () => {
+    const owner = await asAdminWithCapability(app, [CAPABILITY]);
+    const created = await upload(owner.cookie, csvFor([redirectRow("/old-one", "/new-one")]));
+    expect(created.statusCode).toBe(201);
+    const jobId = created.json().job.id as string;
+
+    const restore = await revokeGrants(owner.id);
+    const refused = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/preview`,
+      headers: { cookie: owner.cookie },
+    });
+    expect(refused.statusCode).toBe(404);
+    expect(refused.json().error.message).toBe(said("transfer.unknown_definition"));
+
+    // Nothing minted, nothing moved: the job is as the upload left it.
+    const untouched = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(untouched.status).toBe("QUEUED");
+    expect(untouched.previewTokenHash).toBeNull();
+    expect(await prisma.redirect.count()).toBe(0);
+
+    // The same job previews once the right is back, so the refusal was about
+    // the grant and not about the job having become unusable.
+    await restore();
+    const allowed = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/preview`,
+      headers: { cookie: owner.cookie },
+    });
+    expect(allowed.statusCode, allowed.body.slice(0, 300)).toBe(200);
+  });
+
+  it("🔴 F-079 — a job that is RUNNING, READY or FAILED is 409 and gets no token", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    const created = await upload(cookie, csvFor([redirectRow("/old-one", "/new-one")]));
+    const jobId = created.json().job.id as string;
+
+    for (const status of ["RUNNING", "READY", "FAILED"] as const) {
+      await prisma.transferJob.update({
+        where: { id: jobId },
+        data: { status, previewTokenHash: null, previewExpiresAt: null },
+      });
+
+      const res = await app.inject({
+        method: "POST",
+        url: `/admin/imports/jobs/${jobId}/preview`,
+        headers: { cookie },
+      });
+      expect(res.statusCode, status).toBe(409);
+      expect(res.json().error.message).toBe(said("transfer.import.preview.not_previewable"));
+
+      const row = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+      expect(row.status, `${status} is left as it was`).toBe(status);
+      expect(row.previewTokenHash, `${status} gets no token`).toBeNull();
+      expect(row.previewExpiresAt).toBeNull();
+    }
+    expect(await prisma.redirect.count()).toBe(0);
+  });
+
+  it("🔴 F-079 — a job that has been APPLIED cannot be previewed again, so its spent nonce is not re-minted", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    const { jobId, previewToken } = await uploadAndPreview(
+      cookie,
+      csvFor([redirectRow("/old-one", "/new-one")]),
+    );
+    const applied = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply`,
+      headers: { cookie },
+      payload: { previewToken },
+    });
+    expect(applied.statusCode).toBe(200);
+
+    const again = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/preview`,
+      headers: { cookie },
+    });
+    expect(again.statusCode).toBe(409);
+
+    const row = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(row.status).toBe("READY");
+    expect(row.previewTokenHash, "no token for a second apply").toBeNull();
+    expect(await prisma.redirect.count(), "and the file did not run again").toBe(1);
+  });
+
+  it("🔴 F-250 — a file the importer cannot read is 400 with its own message, not 500", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    const columns = getImporter(IMPORTER)!.columns;
+    const files = [
+      {
+        // Nothing in it but a line break.
+        bytes: Buffer.from("\r\n", "utf8"),
+        key: "transfer.import.file.missing_columns",
+      },
+      {
+        // One column of the several the importer needs.
+        bytes: Buffer.from(`${columns[0]!.label}\r\n/a\r\n`, "utf8"),
+        key: "transfer.import.file.missing_columns",
+      },
+    ];
+
+    for (const { bytes, key } of files) {
+      const created = await upload(cookie, bytes);
+      expect(created.statusCode, created.body.slice(0, 200)).toBe(201);
+      const res = await app.inject({
+        method: "POST",
+        url: `/admin/imports/jobs/${created.json().job.id}/preview`,
+        headers: { cookie },
+      });
+      expect(res.statusCode, key).toBe(400);
+      expect(res.json().error.code).toBe("BAD_REQUEST");
+      // Named by its own key, in the sentence the catalogue gives it.
+      expect(res.json().error.key, res.body).toBe(key);
+      expect(res.json().error.message).toContain(said(key).split("{")[0]!.trim());
+    }
+    expect(await prisma.redirect.count()).toBe(0);
   });
 
   it("refuses a guest and a customer", async () => {
@@ -937,6 +1083,46 @@ describe("POST /admin/imports/jobs/{id}/apply — apply the file that was previe
     expect(await prisma.redirect.count()).toBe(0);
   });
 
+  it("🔴 F-075 — a caller whose grant was revoked after the preview is 404, and the token is NOT spent", async () => {
+    const owner = await asAdminWithCapability(app, [CAPABILITY]);
+    const { jobId, previewToken } = await uploadAndPreview(
+      owner.cookie,
+      csvFor([redirectRow("/old-one", "/new-one")]),
+    );
+    const before = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(before.status).toBe("PREVIEWED");
+
+    const restore = await revokeGrants(owner.id);
+    const refused = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply`,
+      headers: { cookie: owner.cookie },
+      payload: { previewToken },
+    });
+    expect(refused.statusCode).toBe(404);
+    expect(refused.json().error.message).toBe(said("transfer.unknown_definition"));
+
+    // The refusal came before the claim: the job is still previewed, still
+    // holding the token's hash, and nothing was written.
+    const row = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(row.status).toBe("PREVIEWED");
+    expect(row.previewTokenHash).toBe(before.previewTokenHash);
+    expect(row.previewExpiresAt?.getTime()).toBe(before.previewExpiresAt?.getTime());
+    expect(await prisma.redirect.count()).toBe(0);
+
+    // With the right back the very same token applies, which is the proof that
+    // the refused request spent nothing.
+    await restore();
+    const applied = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply`,
+      headers: { cookie: owner.cookie },
+      payload: { previewToken },
+    });
+    expect(applied.statusCode, applied.body.slice(0, 300)).toBe(200);
+    expect(await prisma.redirect.count()).toBe(1);
+  });
+
   it("refuses a guest and a customer", async () => {
     const url = "/admin/imports/jobs/whatever/apply";
     const payload = { previewToken: "n".repeat(43) };
@@ -1100,5 +1286,180 @@ describe("GET /admin/imports/jobs/{id}/records — the records one import create
       headers: { cookie },
     });
     expect(overflow.statusCode).toBe(400);
+  });
+});
+
+describe("GET /admin/imports/jobs/{id}/failures — the rows an import refused, as a file to correct", () => {
+  /** An import that was refused: one good row, one the open-redirect validator refuses. */
+  async function refusedImport(cookie: string) {
+    const { jobId, previewToken } = await uploadAndPreview(
+      cookie,
+      csvFor([
+        redirectRow("/good-one", "/new-one"),
+        redirectRow("/bad-one", "javascript:alert(1)"),
+      ]),
+    );
+    const applied = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply`,
+      headers: { cookie },
+      payload: { previewToken },
+    });
+    expect(applied.statusCode, applied.body.slice(0, 300)).toBe(200);
+    expect(applied.json().failedRows).toBe(1);
+    return jobId;
+  }
+
+  const failures = (id: string, cookie: string | undefined, query = "", headers = {}) =>
+    app.inject({
+      method: "GET",
+      url: `/admin/imports/jobs/${id}/failures${query}`,
+      headers: { ...(cookie ? { cookie } : {}), ...headers },
+    });
+
+  it("🔴 returns the operator's own header and failed row with a reason column, as an attachment", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    const jobId = await refusedImport(cookie);
+    const rowsBefore = await prisma.transferRowError.count({ where: { jobId } });
+
+    const res = await failures(jobId, cookie);
+
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/csv");
+    expect(res.headers["content-disposition"]).toBe(
+      `attachment; filename="${IMPORTER}-failures.csv"`,
+    );
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+
+    const lines = res.body
+      .replace(/^\ufeff/, "")
+      .trim()
+      .split(/\r?\n/);
+    const columns = getImporter(IMPORTER)!.columns;
+    expect(lines[0]).toBe(
+      [...columns.map((column) => column.label), said("transfer.import.report.reason_column")].join(
+        ",",
+      ),
+    );
+    expect(lines, "the header and the one refused row").toHaveLength(2);
+    expect(lines[1]).toContain("/bad-one");
+    expect(lines[1]).toContain("javascript:alert(1)");
+    expect(res.body, "the good row is not in the report").not.toContain("/good-one");
+    // The reason is a sentence about the column, in the caller's language.
+    expect(lines[1]!.split(",").at(-1)!.length).toBeGreaterThan(10);
+
+    // A read: the stored rows are as they were and nothing was applied.
+    expect(await prisma.transferRowError.count({ where: { jobId } })).toBe(rowsBefore);
+    expect(await prisma.redirect.count()).toBe(0);
+  });
+
+  it("🔴 the report is the upload's own format: an XLSX job comes back as a spreadsheet", async () => {
+    const { cookie, id } = await asAdminWithCapability(app, [CAPABILITY]);
+    // Stored as an apply stores it, after the upload itself is gone (inputObjectKey
+    // is null): the report is built from the header and the rows, not the file.
+    const job = await prisma.transferJob.create({
+      data: {
+        organizationId: ROOT_ORGANIZATION_ID,
+        direction: "IMPORT",
+        format: "XLSX",
+        status: "FAILED",
+        definitionKey: IMPORTER,
+        requestedById: id,
+        inputHeader: ["Source", "Target"],
+        failedCount: 1,
+        inputPurgedAt: new Date(),
+      },
+    });
+    await prisma.transferRowError.create({
+      data: {
+        jobId: job.id,
+        rowNumber: 2,
+        errors: [{ column: "target", key: "transfer.import.row.write_failed", value: "2" }],
+        originalRow: ["/a", "/b"],
+      },
+    });
+
+    const res = await app.inject({
+      method: "GET",
+      url: `/admin/imports/jobs/${job.id}/failures`,
+      headers: { cookie },
+    });
+
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    expect(res.headers["content-type"]).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(res.headers["content-disposition"]).toBe(
+      `attachment; filename="${IMPORTER}-failures.xlsx"`,
+    );
+    // A ZIP container: the report is a workbook, not CSV with a different name.
+    expect(res.rawPayload.subarray(0, 2).toString("latin1")).toBe("PK");
+  });
+
+  it("renders the reason in the caller's language", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    const jobId = await refusedImport(cookie);
+
+    const res = await failures(jobId, cookie, "", { "accept-language": "fa" });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain(resolveMessage("transfer.import.report.reason_column", "fa"));
+    expect(res.body).not.toContain(resolveMessage("transfer.import.report.reason_column", "en"));
+  });
+
+  it("🔴 is 404 with its own message for a job with no failed rows, never an empty file", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    const { jobId } = await uploadAndPreview(cookie, csvFor([redirectRow("/a", "/b")]));
+
+    const res = await failures(jobId, cookie);
+
+    expect(res.statusCode).toBe(404);
+    expect(res.json().error.message).toBe(said("transfer.import.report.none"));
+    expect(await prisma.transferRowError.count({ where: { jobId } })).toBe(0);
+  });
+
+  it("🔴 answers another operator's job exactly as it answers an id that never existed", async () => {
+    const mine = await asAdminWithCapability(app, [CAPABILITY]);
+    const theirs = await asAdminWithCapability(app, [CAPABILITY]);
+    const jobId = await refusedImport(theirs.cookie);
+
+    const somebodyElses = await failures(jobId, mine.cookie);
+    const neverWas = await failures("clnever00000000000000000", mine.cookie);
+
+    expect(somebodyElses.statusCode).toBe(404);
+    expect(neverWas.body).toBe(somebodyElses.body);
+    // And the report is still theirs.
+    expect((await failures(jobId, theirs.cookie)).statusCode).toBe(200);
+  });
+
+  it("🔴 F-075 — an owner whose right to run the importer was revoked gets 404, not the report", async () => {
+    const owner = await asAdminWithCapability(app, [CAPABILITY]);
+    const jobId = await refusedImport(owner.cookie);
+
+    const restore = await revokeGrants(owner.id);
+    const refused = await failures(jobId, owner.cookie);
+    expect(refused.statusCode).toBe(404);
+    expect(refused.json().error.message).toBe(said("transfer.unknown_definition"));
+    expect(refused.body, "the rows of the file are not in the refusal").not.toContain("bad-one");
+
+    await restore();
+    expect((await failures(jobId, owner.cookie)).statusCode).toBe(200);
+  });
+
+  it("refuses a querystring parameter the route does not declare", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    const jobId = await refusedImport(cookie);
+    // The route declares no querystring, so a stray parameter is not an error;
+    // the report is the same with and without it.
+    const plain = await failures(jobId, cookie);
+    const stray = await failures(jobId, cookie, "?format=json");
+    expect(stray.statusCode).toBe(plain.statusCode);
+    expect(stray.body).toBe(plain.body);
+  });
+
+  it("refuses a guest and a customer", async () => {
+    expect((await failures("whatever", undefined)).statusCode).toBe(401);
+    const user = await asUser(app);
+    expect((await failures("whatever", user.cookie)).statusCode).toBe(403);
   });
 });

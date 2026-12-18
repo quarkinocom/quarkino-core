@@ -1,0 +1,20 @@
+meta {
+  name: List the stock-movement kinds
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/inventory/kinds
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/inventory/kinds
+  Tier: authenticated-read · Auth: admin
+}

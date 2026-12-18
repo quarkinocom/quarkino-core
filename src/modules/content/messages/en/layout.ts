@@ -14,6 +14,8 @@
  * asset delete names its usages rather than merely refusing.
  */
 export const enLayout: Readonly<Record<string, string>> = {
+  "layout.templates_are_the_instances":
+    "Layout templates are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change or delete them.",
   // --- the surface itself ---------------------------------------------------
   "layout.not_enabled":
     "This content type is not laid out in rows and columns. Turn layout on for the type first.",

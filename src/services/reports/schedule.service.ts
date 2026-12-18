@@ -4,7 +4,13 @@ import { Prisma } from "../../generated/prisma/client.js";
 import type { ReportScheduleCadence, TransferFormat } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
-import { resolvePermissions } from "../authz/permission-resolver.js";
+import { scopedPermissionsFor } from "../authz/permission-resolver.js";
+import { resolveScopedCapabilities } from "../authz/capability-resolver.js";
+import { resolveMemberships } from "../organization/membership.service.js";
+import {
+  pickActingOrganization,
+  scopedCapabilitiesForContext,
+} from "../organization/acting-organization.js";
 import { orgScopeFor, type OrgScope } from "../authz/scope.js";
 import { notify } from "../notifications/notify.js";
 import { getReportTimeZone, resolvedReportPeriodOptions } from "../settings/report-settings.js";
@@ -31,9 +37,13 @@ import {
 } from "./anomaly.js";
 import { validateFilters } from "./filters.js";
 import { holdsReportPermission } from "./permission.js";
-import { requireReport } from "./report.service.js";
+import { requireReport, resolveScope } from "./report.service.js";
 import { getReport } from "./registry.js";
-import { requestReportExport, runReportExport } from "./report-export.service.js";
+import {
+  impersonalColumnKeys,
+  requestReportExport,
+  runReportExport,
+} from "./report-export.service.js";
 import { nextRunAfter, scheduledWindow, type CadenceSpec } from "./schedule-cadence.js";
 import { windowBounds } from "./period.js";
 import { allReports, reportsForGrants } from "./registry.js";
@@ -229,7 +239,9 @@ async function assertWritable(input: ScheduleInput, actor: ReportActor): Promise
   // account that could not run the report itself may not be sent its figures,
   // which is the half a relation alone would not give.
   for (const recipientId of input.recipientIds) {
-    const grants = await resolvePermissions(recipientId);
+    // In the organisation the schedule is written in (F-081), not wherever the
+    // recipient's rights happen to be held.
+    const grants = await grantsInOrganization(recipientId, actor.organizationId);
     if (!holdsReportPermission(grants, def.permission)) {
       throw new BadRequestError({
         messageKey: "report_schedule.recipient_not_permitted",
@@ -237,6 +249,27 @@ async function assertWritable(input: ScheduleInput, actor: ReportActor): Promise
       });
     }
   }
+}
+
+/**
+ * What an account may do in one organisation (F-081), resolved the way a
+ * request of theirs acting there is: their memberships, that organisation as
+ * the acting one, their capabilities narrowed to it. Empty for somebody who is
+ * not an active member there: a right held at the root is not a right in an
+ * organisation the person does not belong to, and a schedule's figures are
+ * that organisation's.
+ */
+async function grantsInOrganization(userId: string, organizationId: string): Promise<string[]> {
+  const [globalScoped, memberships] = await Promise.all([
+    resolveScopedCapabilities(userId),
+    resolveMemberships(userId),
+  ]);
+  const membership = memberships.find(
+    (candidate) => candidate.organizationId === organizationId && candidate.effective === "ACTIVE",
+  );
+  if (!membership) return [];
+  const acting = pickActingOrganization(membership.organizationKey, memberships);
+  return scopedPermissionsFor(await scopedCapabilitiesForContext(globalScoped, acting));
 }
 
 /** The persisted shape of one schedule's cadence. */
@@ -550,7 +583,7 @@ export async function fireReportSchedule(
   // AC3 — the creator's authority, re-resolved. A schedule whose creator has
   // lost the report's permission is DISABLED and somebody is told, rather than
   // quietly continuing to deliver on their behalf.
-  const creatorGrants = await resolvePermissions(schedule.createdById);
+  const creatorGrants = await grantsInOrganization(schedule.createdById, schedule.organizationId);
   if (!holdsReportPermission(creatorGrants, def.permission)) {
     const reason = `its creator no longer holds ${def.permission}`;
     await writeSchedule(schedule.id, {
@@ -578,7 +611,7 @@ export async function fireReportSchedule(
     // Each recipient's OWN grants, read now. A recipient demoted since the
     // schedule was written receives nothing rather than an aggregate they could
     // not run themselves.
-    const grants = await resolvePermissions(recipient.userId);
+    const grants = await grantsInOrganization(recipient.userId, schedule.organizationId);
     if (!holdsReportPermission(grants, def.permission)) {
       refused += 1;
       problems.push(
@@ -597,15 +630,21 @@ export async function fireReportSchedule(
           ...(schedule.calendar ? { calendar: schedule.calendar as ReportCalendar } : {}),
           filters: schedule.filters as Record<string, unknown>,
           format: schedule.format.toLowerCase() as "csv" | "xlsx",
-          // The columns this recipient may see. A schedule does not choose
-          // columns: it would then be a stored request for a personal
-          // disclosure with a reason typed once, months ago, by somebody else.
-          columns: null,
+          // The columns that disclose nobody, for every recipient (F-256). A
+          // schedule does not choose columns: it would then be a stored request
+          // for a personal disclosure with a reason typed once, months ago, by
+          // somebody else. "What this recipient may see" was refused outright
+          // for a recipient holding the personal right, for want of that reason.
+          columns: impersonalColumnKeys(def),
           reason: null,
           requestedIp: null,
         },
         actor,
         now,
+        // Built on the next line, by this firing, which is also the one that
+        // receives the collection link; a worker that won the claim would keep
+        // it (F-248).
+        { enqueue: false },
       );
       const built = await runReportExport(job.id, actor, undefined, now);
       if (built.status !== "READY" || !built.token) {
@@ -758,8 +797,21 @@ async function evaluateAndAlert(opts: {
     // that produced it. Re-resolved here rather than inherited from the
     // delivery loop above: a recipient refused their file must not be handed
     // the number in a subject line instead.
-    const grants = await resolvePermissions(recipient.userId);
+    const grants = await grantsInOrganization(recipient.userId, schedule.organizationId);
     if (!holdsReportPermission(grants, def.permission)) continue;
+    // 🔒 F-082: and only a figure their own run would reach. Their file, built
+    // with their own grants, still went out above; the creator's total does not.
+    const creatorActor = {
+      id: schedule.createdById,
+      organizationId: schedule.organizationId,
+      grants: [...opts.creatorGrants],
+    };
+    const recipientActor = {
+      id: recipient.userId,
+      organizationId: schedule.organizationId,
+      grants,
+    };
+    if (!reachesCreatorsFigure(def, creatorActor, recipientActor)) continue;
     await safeNotify(
       "report_schedule.anomaly",
       {
@@ -786,6 +838,37 @@ async function evaluateAndAlert(opts: {
     );
   }
   return evaluation.outcome;
+}
+
+/**
+ * Whether a recipient's run of this report reaches at least as far as the
+ * creator's (F-082): every row the creator's figure counted, in every
+ * organisation it counted them in. The alert is evaluated once, as the
+ * creator, so it is the creator's figure; somebody whose own run is narrower
+ * (an `:own` grant, or one organisation where the creator spans all of them)
+ * would be told a total they could not produce. A recipient whose grants give
+ * no reach at all is refused by the narrowing itself.
+ */
+function reachesCreatorsFigure(
+  def: ReportDefinition,
+  creator: ReportActor,
+  recipient: ReportActor,
+): boolean {
+  let theirs;
+  let mine;
+  try {
+    theirs = resolveScope(def, creator);
+    mine = resolveScope(def, recipient);
+  } catch {
+    return false;
+  }
+  if (!theirs || !mine) return theirs === mine; // an unscoped report narrows nobody
+  const rows =
+    theirs.scope === "all"
+      ? mine.scope === "all"
+      : mine.scope === "all" || recipient.id === creator.id;
+  const organisations = theirs.orgScope !== "all_orgs" || mine.orgScope === "all_orgs";
+  return rows && organisations;
 }
 
 /** Write the outcome onto the run row and hand it back. */

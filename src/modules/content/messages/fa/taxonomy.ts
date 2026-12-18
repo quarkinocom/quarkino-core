@@ -1,5 +1,7 @@
 /** Persian catalog — taxonomies & terms (M27 T27.7 batch B). */
 export const faTaxonomy: Readonly<Record<string, string>> = {
+  "taxonomy.vocabularies_are_the_instances":
+    "واژگان و اصطلاحات آن‌ها میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه (سازمان ریشه) یا دارندهٔ این مجوز با «:all_orgs» می‌تواند آن‌ها را بسازد، تغییر دهد، ترتیبشان را عوض کند، ترجمه کند یا حذف کند.",
   "taxonomy.not_found": "دسته‌بندی یافت نشد.",
   "taxonomy.key_exists": "دسته‌بندی‌ای با این کلید از قبل وجود دارد.",
   "term.not_found": "ترم یافت نشد.",

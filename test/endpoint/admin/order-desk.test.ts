@@ -1240,3 +1240,130 @@ describe("POST /admin/orders/drafts/{id}/lines — another organisation's produc
     expect([mine.statusCode, mine.body]).toEqual([201, mine.body]);
   });
 });
+
+// --- F-084: what an operator may put on a draft --------------------------------
+
+/** A product entry that is not on sale: a draft page nobody has published. */
+async function makeUnpublishedPiece(status: "DRAFT" | "ARCHIVED" = "DRAFT"): Promise<string> {
+  const id = await makePiece();
+  await prisma.entry.update({ where: { id }, data: { status } });
+  return id;
+}
+
+/** The desk and nothing else, and the same plus the right to sell the unpublished. */
+const deskOperator = () => asAdminWithCapability(app, ["order_desk:manage"]);
+const deskOperatorWithUnpublished = () =>
+  asAdminWithCapability(app, ["order_desk:manage", "order_unpublished:manage"]);
+
+describe("POST /admin/orders/drafts — an unpublished product (F-084)", () => {
+  it("🔴 F-084 — refuses a product that is not published as it refuses an unknown one, and writes nothing", async () => {
+    const operator = await deskOperator();
+    const orders = await prisma.order.count();
+    for (const status of ["DRAFT", "ARCHIVED"] as const) {
+      const entryId = await makeUnpublishedPiece(status);
+      const res = await request(
+        "POST",
+        "/admin/orders/drafts",
+        { userId: customerId, lines: [{ productEntryId: entryId }] },
+        { cookie: operator.cookie },
+      );
+      expectError(res, 422, "VALIDATION_FAILED");
+      expect(res.json().error.details.fields).toHaveProperty("productEntryId");
+      expect(
+        await prisma.orderLine.count({ where: { productEntryId: entryId } }),
+        `no line for the ${status} piece`,
+      ).toBe(0);
+      expect(await prisma.reservation.count({ where: { productEntryId: entryId } })).toBe(0);
+    }
+    expect(await prisma.order.count(), "no order row was written").toBe(orders);
+
+    // The refusal is the very one an unknown id gets.
+    const unknown = await request(
+      "POST",
+      "/admin/orders/drafts",
+      { userId: customerId, lines: [{ productEntryId: "no-such-entry" }] },
+      { cookie: operator.cookie },
+    );
+    expectError(unknown, 422, "VALIDATION_FAILED");
+    expect(unknown.json().error.details.fields).toHaveProperty("productEntryId");
+  });
+
+  it("F-084 — accepts the same product for an operator holding order_desk.unpublished.create", async () => {
+    const operator = await deskOperatorWithUnpublished();
+    const entryId = await makeUnpublishedPiece();
+    const res = await request(
+      "POST",
+      "/admin/orders/drafts",
+      { userId: customerId, lines: [{ productEntryId: entryId }] },
+      { cookie: operator.cookie },
+    );
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    const orderId = res.json().order.id as string;
+    expect(await prisma.orderLine.count({ where: { orderId, productEntryId: entryId } })).toBe(1);
+    expect(
+      await prisma.reservation.count({
+        where: { orderId, productEntryId: entryId, status: "ACTIVE" },
+      }),
+    ).toBe(1);
+  });
+
+  it("🔴 F-084 — a mixed request is refused whole: the published line is not written either", async () => {
+    const operator = await deskOperator();
+    const published = await makePiece();
+    const unpublished = await makeUnpublishedPiece();
+    const orders = await prisma.order.count();
+    const res = await request(
+      "POST",
+      "/admin/orders/drafts",
+      {
+        userId: customerId,
+        lines: [{ productEntryId: published }, { productEntryId: unpublished }],
+      },
+      { cookie: operator.cookie },
+    );
+    expectError(res, 422, "VALIDATION_FAILED");
+    expect(await prisma.order.count()).toBe(orders);
+    expect(await prisma.reservation.count({ where: { productEntryId: published } })).toBe(0);
+  });
+});
+
+describe("POST /admin/orders/drafts/{id}/lines — an unpublished product (F-084)", () => {
+  it("🔴 F-084 — refuses an unpublished product on an open draft and leaves the draft as it was", async () => {
+    const operator = await deskOperator();
+    const draft = await openDraft();
+    const entryId = await makeUnpublishedPiece();
+    const res = await request(
+      "POST",
+      `/admin/orders/drafts/${draft.id}/lines`,
+      { productEntryId: entryId },
+      await M(draft.id, operator.cookie),
+    );
+    expectError(res, 422, "VALIDATION_FAILED");
+    expect(res.json().error.details.fields).toHaveProperty("productEntryId");
+    // (The version has moved: a desk mutation claims it before its own writes,
+    // by design. What must not have happened is the line and the hold.)
+    expect(await prisma.orderLine.count({ where: { orderId: draft.id } })).toBe(1);
+    expect(await prisma.reservation.count({ where: { productEntryId: entryId } })).toBe(0);
+  });
+
+  it("F-084 — adds the same product for an operator holding order_desk.unpublished.create", async () => {
+    const operator = await deskOperatorWithUnpublished();
+    const draft = await openDraft();
+    const entryId = await makeUnpublishedPiece();
+    const res = await request(
+      "POST",
+      `/admin/orders/drafts/${draft.id}/lines`,
+      { productEntryId: entryId },
+      await M(draft.id, operator.cookie),
+    );
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    expect(
+      await prisma.orderLine.count({ where: { orderId: draft.id, productEntryId: entryId } }),
+    ).toBe(1);
+    expect(
+      await prisma.reservation.count({
+        where: { orderId: draft.id, productEntryId: entryId, status: "ACTIVE" },
+      }),
+    ).toBe(1);
+  });
+});

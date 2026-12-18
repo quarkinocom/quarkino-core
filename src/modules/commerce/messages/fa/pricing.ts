@@ -57,6 +57,8 @@ export const faPricing: Readonly<Record<string, string>> = {
   "customer_group.default_required": "یک گروه پیش‌فرض لازم است — ابتدا گروه دیگری را پیش‌فرض کنید.",
   "customer_group.in_use": "هنوز {members} مشتری و {priceLists} لیست قیمت از آن استفاده می‌کنند.",
   "customer_group.invalid_key": "کلید فقط حروف کوچک، رقم، خط تیره و زیرخط می‌پذیرد.",
+  "price_list.has_prices":
+    "این لیست قیمت هنوز {prices} قیمت دارد که همراه آن حذف می‌شوند. برای تأیید، با force حذف کنید.",
   "price_list.not_found": "این لیست قیمت یافت نشد.",
   "price_list.exists": "لیست قیمت با این کلید از قبل وجود دارد.",
   "price_list.window_inverted": "پایان بازه باید بعد از شروع آن باشد.",

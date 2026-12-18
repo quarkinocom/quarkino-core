@@ -33,10 +33,20 @@ export function upsertProfile(input: UpsertProfileInput) {
   });
 }
 
-/** The public read path — only an approved + visible profile is resolvable. */
+/**
+ * The public read path — only an approved + visible profile of a live account
+ * is resolvable. A deactivated or deleted account's page, and the posts it
+ * lists, go with the account (F-067): it used to stay up, so an account an
+ * operator closed went on speaking in public under its handle.
+ */
 export function findPublicProfileByHandle(handle: string) {
   return prisma.publicProfile.findFirst({
-    where: { handle, profileStatus: "APPROVED", isPublic: true },
+    where: {
+      handle,
+      profileStatus: "APPROVED",
+      isPublic: true,
+      user: { status: "ACTIVE", deletedAt: null },
+    },
   });
 }
 

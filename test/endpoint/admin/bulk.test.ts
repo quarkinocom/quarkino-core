@@ -39,6 +39,30 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 const mockNotify = vi.hoisted(() => ({ notify: vi.fn() }));
 vi.mock("../../../src/services/notifications/notify.js", () => mockNotify);
 
+// F-083: a handler that fails with a fault rather than a refusal. Off unless a
+// test sets `faultFor`, so every other test runs the real handlers.
+const fault = vi.hoisted(() => ({ faultFor: null as string | null }));
+vi.mock("../../../src/services/admin-bulk/registry.js", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("../../../src/services/admin-bulk/registry.js")>();
+  return {
+    ...real,
+    getBulkAction: (...args: Parameters<typeof real.getBulkAction>) => {
+      const def = real.getBulkAction(...args);
+      if (!def) return def;
+      return {
+        ...def,
+        run: async (id: string, ...rest: unknown[]) => {
+          if (id === fault.faultFor) {
+            throw new Error('connect ECONNREFUSED 10.0.0.7:5432 password authentication for "app"');
+          }
+          return (def.run as (...a: unknown[]) => Promise<unknown>)(id, ...rest);
+        },
+      };
+    },
+  };
+});
+
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 
@@ -47,7 +71,7 @@ interface BulkResult {
   succeeded: number;
   failed: number;
   dryRun: boolean;
-  results: { id: string; ok: boolean; error?: string }[];
+  results: { id: string; ok: boolean; error?: string; errorKey?: string }[];
 }
 
 describe("admin bulk actions (T30.63)", () => {
@@ -245,6 +269,48 @@ describe("admin bulk actions (T30.63)", () => {
           .map((r) => r.id)
           .sort(),
       );
+    });
+
+    it("🔴 F-083 200 — a fault's own text is neither shown nor stored; a refusal's sentence still is", async () => {
+      const cookie = await superAdmin();
+      const [a, b] = await leads(2);
+      fault.faultFor = b!;
+      try {
+        const res = await run(cookie, "submissions", {
+          action: "set_status",
+          ids: [a, b, "does-not-exist"],
+          params: { status: "CLOSED" },
+        });
+        expect(res.statusCode).toBe(200);
+        const body = res.json() as BulkResult & {
+          results: { id: string; ok: boolean; error?: string; errorKey?: string }[];
+        };
+        expect(body).toMatchObject({ succeeded: 1, failed: 2 });
+        const faulted = body.results.find((r) => r.id === b)!;
+        expect(faulted).toEqual({
+          id: b,
+          ok: false,
+          error: "Something went wrong.",
+          errorKey: "INTERNAL_SERVER_ERROR",
+        });
+        // A refusal the code meant keeps its own key.
+        const missing = body.results.find((r) => r.id === "does-not-exist")!;
+        expect(missing.ok).toBe(false);
+        expect(missing.errorKey).toBeDefined();
+        expect(missing.errorKey).not.toBe("INTERNAL_SERVER_ERROR");
+
+        // Nothing of the driver's text reached the response or the log row.
+        expect(res.body).not.toMatch(/ECONNREFUSED|10\.0\.0\.7|password/);
+        const rows = await prisma.auditLog.findMany();
+        expect(JSON.stringify(rows.map((r) => r.metadata))).not.toMatch(
+          /ECONNREFUSED|10\.0\.0\.7|password/,
+        );
+        // The faulted row was not changed.
+        const row = await prisma.formSubmission.findUniqueOrThrow({ where: { id: b! } });
+        expect(row.status).toBe("NEW");
+      } finally {
+        fault.faultFor = null;
+      }
     });
 
     it("S3 400 — a batch whose feature is switched off is refused (AC1 ∩ AC4)", async () => {

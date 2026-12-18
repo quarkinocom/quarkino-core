@@ -51,3 +51,9 @@ rather than rewritten.
 **Not applicable.** `round-trip` (a read), `conflict`, `notfound` (no identifier in the route),
 `feature-gate` (`translation_review_required` gates PUBLISHING, not this read — the setting only ever
 tightens), `pii`, `ratelimit`.
+
+## Who is reviewing (F-046)
+
+The queue is narrowed by the caller's visibility as well as by the organisation: a draft restricted
+to roles the caller lacks is not listed, and is not in `total`. `instance:manage` sees every draft,
+as everywhere else.

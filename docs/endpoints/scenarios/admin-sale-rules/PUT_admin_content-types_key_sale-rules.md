@@ -36,8 +36,19 @@ This document covers the round-trip and the status classes the endpoint owes on 
 
 ## Scenarios
 
-| #   | Class | Scenario                           | Expect                          |
-| --- | ----- | ---------------------------------- | ------------------------------- |
-| 1   | 200   | save a value                       | 200, and the form reads it back |
-| 2   | 404   | a content type that does not exist | 404                             |
-| 3   | 401   | no cookie                          | 401                             |
+| #   | Class       | Scenario                                                                                        | Expect                                                                                                                                                      |
+| --- | ----------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 200         | save a value                                                                                    | 200, and the form reads it back                                                                                                                             |
+| 2   | 404         | a content type that does not exist                                                              | 404                                                                                                                                                         |
+| 3   | 401         | no cookie                                                                                       | 401                                                                                                                                                         |
+| 4   | `forbidden` | An operator of another organisation (a tenant) who holds the permission, writing the sale rules | 403 `FORBIDDEN`, key `sale_rules.rules_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds |
+
+## Switching the shop on or off is recorded (#7: F-043)
+
+`enabled` is in the change list the audit row and the opt-in alert are built from, as
+`{ key: "enabled", panel: "enabled", from, to }`, first in the list. Saving the same answer again
+records no change.
+
+| Scenario               | Expected                                                    | Test                                         |
+| ---------------------- | ----------------------------------------------------------- | -------------------------------------------- |
+| on, on again, then off | three audit rows: `false → true`, no change, `true → false` | `currencies-and-sale-rules.test.ts` 🔴 F-043 |

@@ -23,6 +23,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => queues);
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asUser } = await import("../../helpers/actors.js");
+const { asCookieUser } = await import("../../helpers/step-up.js");
 const { hashPassword } = await import("../../../src/utils/password.js");
 const {
   AUTH_SETTINGS_GROUP,
@@ -220,7 +221,7 @@ describe("PATCH /admin/users/{id}/email — an identifier is removed only while 
     const own = await app.inject({
       method: "PATCH",
       url: "/me/profile",
-      headers: { cookie: other.cookie },
+      headers: await asCookieUser(app, other.cookie),
       payload: { phone: null },
     });
     expect(own.statusCode).toBe(422);

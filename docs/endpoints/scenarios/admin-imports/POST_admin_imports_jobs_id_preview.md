@@ -81,6 +81,10 @@ same guarantee stated from the other side.
 | S7  | 🔴 A stock-movement file whose rows the ledger refuses: a cost on stock going out, a reason filed under another kind (#758)                | 200; each row is an `error` sample carrying the LEDGER's key (`inventory.cost_not_on_outbound`, …) on the column to fix, never `row.service_failed` | validation |
 | S8  | 🔒 A stock-movement file carrying a cost column, previewed by an operator without `inventory_cost.view` (#758)                             | refused as a file (`transfer.import.file.column_forbidden`), never read as an extra column and ignored                                              | forbidden  |
 | S9  | 🔴 A stock-movement file naming serials: a receipt of a new piece, an adjustment of one, a sale of a piece the unit never received (#1128) | the receipt is a `create`; the others are `error` samples under `serial_no_transition` and `serial_unknown`; no piece is created or moved           | validation |
+| S10 | 🔴 An operator whose grant was revoked after the upload previews the job (F-075)                                                           | 404 `transfer.unknown_definition`; the job is still `QUEUED` with no token; the same job previews 200 once the right is back                        | forbidden  |
+| S11 | 🔴 A job that is `RUNNING`, `READY` or `FAILED` is previewed (F-079)                                                                       | 409 `transfer.import.preview.not_previewable`; the row keeps its status and has no token hash or expiry                                             | conflict   |
+| S12 | 🔴 A job that was applied is previewed again (F-079)                                                                                       | 409; the status stays `READY`, no token is minted, and the file did not run a second time                                                           | conflict   |
+| S13 | 🔴 A file the importer cannot read (F-250)                                                                                                 | 400 `BAD_REQUEST` carrying `transfer.import.file.missing_columns`, not a 500; nothing written                                                       | validation |
 
 **Not applicable.** `validation` — the only input is the path parameter; there is no body and no
 querystring schema. `forbidden` — a job that is not yours is S5's 404. `notfound` is folded into S5
@@ -88,6 +92,18 @@ for the same reason. `feature-gate` — not behind a flag. `locale` — the erro
 keys the client localizes. `list` — the samples are bounded by the summary rather than paged.
 `pii` — the sample rows are the operator's own uploaded file. `ratelimit` — not metered; the upload
 and the apply are.
+
+## The preview asks again, and only starts a job that has not started (F-075, F-079, F-250)
+
+The importer's permission was asked once, at the upload. A job outlives a grant, so the preview
+asks again: a caller whose right was revoked meanwhile gets the 404 the upload gives (`S10`), and the
+job is left exactly as it was. The state is asked twice: the controller refuses a job that is not
+`QUEUED` or `PREVIEWED` before reading the file (`S11`, `S12`), and `recordPreview` puts the state in
+the `WHERE` of its write, so a preview racing an apply cannot mint a token for a second apply to run
+beside the first (`test/integration/import-preview.test.ts`). A file that cannot be read (an empty
+one, a missing column) is now an `AppError` and answers 400 with its message key (`S13`); it was a
+plain `Error` and a 500. The preview's transaction shares the apply's 120 s bound (F-251); no test
+reads it, because proving it means running a preview past Prisma's five-second default.
 
 ## Perf
 

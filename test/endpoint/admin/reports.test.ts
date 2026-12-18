@@ -30,6 +30,9 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithCapability } = await import("../../helpers/actors.js");
 const { expectError, expectNoPii } = await import("../../helpers/contract.js");
 const { makeFiscalOrder } = await import("../../helpers/fiscal.js");
+const { hit } = await import("../../../src/services/limits/limits.js");
+const { reportCsvLimitKey, REPORT_CSV_LIMIT } =
+  await import("../../../src/controllers/reports/report.controller.js");
 
 /**
  * The generic report endpoints (T30.45).
@@ -316,6 +319,35 @@ describe("GET /admin/reports/{key} — running one report", () => {
     // a report export IS an export, tested by crossing between the surfaces.
     const polled = await request("GET", `/admin/exports/jobs/${job.id}`);
     expect(polled.statusCode).toBe(200);
+  });
+
+  it("🔴 the CSV is a file, and is counted like one: the metered tier's 30 an hour, the JSON read untouched (F-080)", async () => {
+    // `POST /admin/reports/{key}/export` is in METERED_ENDPOINTS; this URL
+    // produced the same file with no budget of its own. The tier is chosen per
+    // route, and the JSON read on this route must stay a read, so the CSV
+    // branch counts in its own key. Spend 29 the way the branch does, then ask
+    // for the 30th and the 31st through the URL: only the URL can prove it counts.
+    const admin = await asAdmin(app);
+    for (let i = 0; i < 29; i += 1) {
+      await hit(reportCsvLimitKey(admin.id), REPORT_CSV_LIMIT);
+    }
+    await order(1, "IT");
+    const url = `/admin/reports/${TAX}?${WINDOW}&${FRESH}&format=csv`;
+
+    const thirtieth = await request("GET", url, undefined, admin.cookie);
+    expect(thirtieth.statusCode, "the thirtieth file of the hour is served").toBe(200);
+
+    const refused = await request("GET", url, undefined, admin.cookie);
+    expectError(refused, 429, "RATE_LIMITED");
+    expect(Number(refused.headers["retry-after"]), "it says when to come back").toBeGreaterThan(0);
+
+    const json = await request(
+      "GET",
+      `/admin/reports/${TAX}?${WINDOW}&${FRESH}`,
+      undefined,
+      admin.cookie,
+    );
+    expect(json.statusCode, "the JSON read is not the file and is not counted with it").toBe(200);
   });
 
   it("🔴 a CSV whose job settled without a file is not a 202: failed is 500, cancelled 409 (#1143)", async () => {

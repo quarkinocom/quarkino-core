@@ -370,11 +370,23 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "stock moves for a piece on a draft, order or hold resolved in scope, or one just resolved in the ORDER's organisation by `findProductEntriesByIdsInOrganization` — the check #1115 added where a product id arrives in a request. Since M79 T79.4 an entry save reaches it too, for a product sold by variant: the save puts the product's availability back to what its units say, for the entry `findEntryInOrganization` resolved in the operator's organisation.",
   },
-  "reservation.repository.ts → markProductSold": {
+  "reservation.repository.ts → sellPieceToOrder": {
     control: "access-check",
     via: "findProductEntriesByIdsInOrganization",
     reason:
-      "marks SOLD the piece `addLineToOrder` has just resolved in the ORDER's organisation. It marked any id the body named until #1115, with nothing read at all.",
+      "sells to the order the piece `addLineToOrder` has just resolved in the ORDER's organisation, and only a piece that order holds or that is on the shelf (#8: F-090).",
+  },
+  "reservation.repository.ts → restockUnit": {
+    control: "access-check",
+    via: "findOrderInOrganization",
+    reason:
+      "puts back what an order `loadEditableOrder` resolved in the operator's organisation sold, by its own consumed hold (#8: F-090).",
+  },
+  "src/repositories/cart/reservation.repository.ts → releaseHoldById": {
+    control: "access-check",
+    via: ["findOrderInOrganization", "holdOrgWhere"],
+    reason:
+      "lets go of one hold by its id: a hold of an order `loadEditableOrder` resolved in scope, or one `loadActiveHold` read through `holdOrgWhere` in the operator's organisation (#8: F-090).",
   },
   "reservation.repository.ts → restockSoldProduct": {
     control: "access-check",
@@ -459,24 +471,6 @@ const OPERATOR_REACHED: Record<string, Row> = {
     via: "listSubmissions",
     reason:
       "the slug only picks a form id to FILTER an already-narrowed list by; another organisation's slug yields the same empty page an unknown one does.",
-  },
-  "POST remarks.routes.ts /:targetType/:targetId → membership.service.ts → resolveMemberships": {
-    control: "access-check",
-    via: "canRead",
-    reason:
-      "the mentioned person's OWN memberships, read to build the context they would read the record in; `canRead` then asks `assertTargetReadable` in it, and a refusal is no notification.",
-  },
-  "PATCH remarks.routes.ts /:id → membership.service.ts → resolveMemberships": {
-    control: "access-check",
-    via: "canRead",
-    reason:
-      "the mentioned person's OWN memberships, read to build the context they would read the record in; `canRead` then asks `assertTargetReadable` in it, and a refusal is no notification.",
-  },
-  "POST reports.routes.ts /:key/annotations → membership.service.ts → resolveMemberships": {
-    control: "access-check",
-    via: "canRead",
-    reason:
-      "the mentioned person's OWN memberships, read to build the context they would read the record in; `canRead` then asks `assertTargetReadable` in it, and a refusal is no notification.",
   },
 };
 
@@ -702,10 +696,12 @@ describe("an unscoped read an operator can reach says how the operator is kept i
   });
 
   it("does not let the inline-handler blind spot grow in silence", () => {
-    // 45 when this was written. An inline arrow has no name to walk from, so
+    // 45 when this was written, 46 with `GET /admin/inventory/items/{serial}/warranty`
+    // (#8: F-215), whose handler is inline like its sibling's and reaches the
+    // operator's scope through `adminAccess(...)` in the service call. An inline arrow has no name to walk from, so
     // every one is a route this rule cannot see; the ceiling makes adding one a
     // decision rather than a drift.
-    expect(m.inline).toBeLessThanOrEqual(45);
+    expect(m.inline).toBeLessThanOrEqual(46);
   });
 
   /** The row that governs a finding: the route's own, else the exemption's. */

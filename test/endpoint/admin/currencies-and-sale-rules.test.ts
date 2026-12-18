@@ -279,6 +279,38 @@ describe("POST /admin/currencies/{code}/rates — recording an observation", () 
     );
   });
 
+  it("🔴 422s on a rate the column cannot hold, rather than storing nought or failing with 500 (F-149)", async () => {
+    // The column is Decimal(24,10): ten places, fourteen integer digits. A rate
+    // below the tenth place was stored as 0, which every conversion then
+    // multiplied by; one above fourteen digits overflowed the column.
+    for (const value of [
+      "1e-20",
+      "0.00000000001",
+      "0.00000000004",
+      "1e20",
+      "100000000000000",
+      "1e3",
+      "1,5",
+      " 1.1",
+      "-0",
+    ]) {
+      const res = await rate(value);
+      const envelope = expectError(res, 422);
+      expect(envelope.details?.fields?.rate, `refused ${JSON.stringify(value)}`).toBeTruthy();
+    }
+    expect(await prisma.exchangeRate.count(), "nothing was stored").toBe(0);
+
+    // The edges that fit, kept exactly.
+    for (const value of ["0.0000000001", "99999999999999.9999999999"]) {
+      expect((await rate(value)).statusCode, value).toBe(201);
+    }
+    const kept = await prisma.exchangeRate.findMany({ orderBy: { rate: "asc" } });
+    expect(kept.map((row) => row.rate.toFixed(10))).toEqual([
+      "0.0000000001",
+      "99999999999999.9999999999",
+    ]);
+  });
+
   it("422s on an unparseable effectiveAt", async () => {
     expectError(await rate("1.1", "the first of never"), 422);
   });
@@ -449,6 +481,41 @@ describe("PUT /admin/content-types/{key}/sale-rules — writing the rules", () =
     expect(JSON.stringify(form.json())).toContain("IT");
   });
 
+  it("🔴 F-043 — switching the type into and out of being a shop is in the audit diff", async () => {
+    await makeType();
+    const changesOf = async () => {
+      const rows = await prisma.auditLog.findMany({
+        where: { action: "sale_rules.update" },
+        orderBy: { createdAt: "asc" },
+      });
+      return rows.map((r) => (r.metadata as { changes: unknown[] }).changes);
+    };
+
+    expect(
+      (await request("PUT", "/admin/content-types/product/sale-rules", { enabled: true }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await request("PUT", "/admin/content-types/product/sale-rules", { enabled: true }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await request("PUT", "/admin/content-types/product/sale-rules", { enabled: false }))
+        .statusCode,
+    ).toBe(200);
+
+    const enabledEntry = { key: "enabled", panel: "enabled" };
+    expect(await changesOf()).toEqual([
+      [{ ...enabledEntry, from: false, to: true }],
+      // Saved again with the same answer: nothing changed, nothing is claimed.
+      [],
+      [{ ...enabledEntry, from: true, to: false }],
+    ]);
+    // The row's state agrees with the last diff.
+    const type = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
+    expect((type.config as { sale?: { enabled: boolean } }).sale?.enabled).toBe(false);
+  });
+
   it("404s for a content type that does not exist", async () => {
     expectError(
       await request("PUT", "/admin/content-types/nope/sale-rules", { enabled: true }),
@@ -514,5 +581,61 @@ describe("POST /admin/content-types/{key}/sale-rules/preview — the dry run", (
       ),
       401,
     );
+  });
+});
+
+describe("PUT /admin/content-types/{key}/sale-rules — the sale rules are the instance's to change (F-041)", () => {
+  // The rules live on the content type, which has no organisation: one row
+  // serves every organisation of the instance. Acting in the root organisation,
+  // or holding the permission with `:all_orgs`.
+  const unique = () => Math.random().toString(36).slice(2, 10);
+  async function tenant(scope: "" | "@all_orgs" = "") {
+    const { asOperatorIn } = await import("../../helpers/actors.js");
+    const organization = await prisma.organization.create({
+      data: { key: `org${unique()}`, name: "Tenant" },
+    });
+    // `settings:manage` is the tax panel's own capability: with it the only
+    // thing left to refuse the save is the organisation reach.
+    return asOperatorIn(app, organization, [
+      `content:manage${scope}` as "content:manage",
+      "settings:manage",
+    ]);
+  }
+  const makeType = () =>
+    prisma.contentType.create({ data: { key: "product", name: "Products", kind: "COLLECTION" } });
+  const save = (cookie: string, extra: Record<string, string> = {}) =>
+    app.inject({
+      method: "PUT",
+      url: "/admin/content-types/product/sale-rules",
+      headers: { cookie, ...extra },
+      payload: { enabled: true, values: { tax_origin_country: "IT" } },
+    });
+
+  it("refuses a tenant's operator with 403, and changes nothing", async () => {
+    const type = await makeType();
+    const operator = await tenant();
+    const res = await save(operator.headers.cookie, {
+      "x-organization": operator.headers["x-organization"],
+    });
+    expect(expectError(res, 403, "FORBIDDEN").key).toBe("sale_rules.rules_are_the_instances");
+    const after = await prisma.contentType.findUniqueOrThrow({ where: { id: type.id } });
+    expect(after).toEqual(type);
+  });
+
+  it("lets the instance's operator save: acting in the root", async () => {
+    await makeType();
+    const res = await save(adminCookie);
+    expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
+    expect(JSON.stringify((await prisma.contentType.findFirstOrThrow()).config)).toContain("IT");
+  });
+
+  it("lets a tenant's operator holding the permission `:all_orgs` save", async () => {
+    await makeType();
+    const supervisor = await tenant("@all_orgs");
+    const res = await save(supervisor.headers.cookie, {
+      "x-organization": supervisor.headers["x-organization"],
+    });
+    expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
+    expect(JSON.stringify((await prisma.contentType.findFirstOrThrow()).config)).toContain("IT");
   });
 });

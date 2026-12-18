@@ -654,6 +654,8 @@ export const AuditAction = {
    */
   AccountPasskeyAdd: "account.passkey.add",
   AccountPasskeyRemove: "account.passkey.remove",
+  /** An operator moved or removed an account's phone (F-068); `{ from, to }`. */
+  UserPhoneChange: "user.phone_change",
 } as const;
 
 /**

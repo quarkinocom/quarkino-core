@@ -666,6 +666,45 @@ describe("POST /admin/entries/{id}/duplicate — a copy is defined by what it dr
     const source = await entry(type.id);
     expectNoPii((await duplicate(source.id)).json());
   });
+
+  it("🔴 F-049 — a child the operator may not open is not copied, nor anything under it", async () => {
+    const role = await restrictingRole();
+    const type = await typeWithFields();
+    const root = await entry(type.id, { title: "Root" });
+    const open = await entry(type.id, { title: "Open child" });
+    const hidden = await entry(type.id, { title: "Hidden child", visibleToRoleIds: [role.id] });
+    const under = await entry(type.id, { title: "Under the hidden one" });
+    const other = await editorOfAnotherTenant();
+    const foreign = await entry(type.id, { title: "Foreign child", organizationId: other.org.id });
+    for (const [child, parent] of [
+      [open, root],
+      [hidden, root],
+      [under, hidden],
+      [foreign, root],
+    ] as const) {
+      await prisma.entry.update({
+        where: { id: child.id },
+        data: { data: { body: "text", summary: "s", parent: parent.id } },
+      });
+      await prisma.entryReference.create({
+        data: { fromEntryId: child.id, toEntryId: parent.id, fieldKey: "parent" },
+      });
+    }
+    // The hidden child is a 404 to this operator, so it cannot be copied into a draft they own.
+    expectError(await get(`/admin/entries/${hidden.id}`), 404);
+
+    const res = await duplicate(root.id);
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(201);
+
+    expect(await copiesOf(root.id)).toBe(1);
+    expect(await copiesOf(open.id)).toBe(1);
+    expect(await copiesOf(hidden.id)).toBe(0);
+    expect(await copiesOf(under.id)).toBe(0);
+    expect(await copiesOf(foreign.id)).toBe(0);
+    // Only the entries the operator could open were written: root + open child, once each.
+    expect(await prisma.entry.count({ where: { duplicatedFromEntryId: { not: null } } })).toBe(2);
+    expect(await prisma.entry.count({ where: { title: { contains: "Hidden child" } } })).toBe(1);
+  });
 });
 
 describe("POST /admin/entries/{id}/translate — a 202 is a spend commitment, not a translation", () => {

@@ -31,6 +31,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { asUser } = await import("../../helpers/actors.js");
+const { asCookieUser } = await import("../../helpers/step-up.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
@@ -77,12 +78,12 @@ const read = (cookie?: string, query = "") =>
     ...(cookie ? { headers: { cookie } } : {}),
   });
 
-const patch = (cookie: string | undefined, body: Record<string, unknown>) =>
+const patch = async (cookie: string | undefined, body: Record<string, unknown>) =>
   app.inject({
     method: "PATCH",
     url: "/me/profile",
     payload: body,
-    ...(cookie ? { headers: { cookie } } : {}),
+    ...(cookie ? { headers: await asCookieUser(app, cookie) } : {}),
   });
 
 /** A field this instance declares and asks of everybody on the profile screen. */
@@ -270,11 +271,17 @@ describe("PATCH /me/profile — the account holder edits their own record", () =
 
   it("S2 200 — a DIFFERENT input: clearing a field is not the same as omitting it", async () => {
     const user = await asUser(app, { firstName: "Jane", phone: freshPhone() });
+    await prisma.user.update({ where: { id: user.id }, data: { phoneVerifiedAt: new Date() } });
 
     await patch(user.cookie, { phone: null });
 
-    // `firstName` was not mentioned and survives; `phone` was explicitly nulled.
-    await expectPersisted("user", { id: user.id }, { firstName: "Jane", phone: null });
+    // `firstName` was not mentioned and survives; `phone` was explicitly nulled,
+    // and its verified mark with it: the mark belongs to the number (F-069).
+    await expectPersisted(
+      "user",
+      { id: user.id },
+      { firstName: "Jane", phone: null, phoneVerifiedAt: null },
+    );
   });
 
   it("S3 400 🔴 — a phone that is not E.164 names the field (AC4)", async () => {

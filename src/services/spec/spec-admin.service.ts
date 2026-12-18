@@ -42,6 +42,14 @@ import { assertSurfaceAllows } from "../fields/guard.js";
 import { applyFieldSetToConfig } from "../content/field-set.service.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
+
+/**
+ * A spec form, with its groups and keys, has no organisation: one row serves every organisation of the
+ * instance, so only the instance changes it (#1448, #1449, F-041). That is
+ * acting in the root organisation, or holding the permission with `:all_orgs`.
+ */
+const SPEC_FORMS_ARE_THE_INSTANCES = "spec.forms_are_the_instances";
 
 const OPTIONED_TYPES: SpecKeyType[] = ["SELECT", "MULTISELECT"];
 
@@ -146,7 +154,9 @@ export async function getSpecFormForAdmin(id: string): Promise<SpecFormDetail> {
 
 export async function createSpecFormForAdmin(
   data: SpecFormScalarData & { key: string; name: string },
+  reach: OrgReach,
 ): Promise<SpecFormSummary> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   try {
     return toSpecFormSummary(await createForm(data));
   } catch (error) {
@@ -159,14 +169,17 @@ export async function createSpecFormForAdmin(
 export async function updateSpecFormForAdmin(
   id: string,
   data: SpecFormScalarData,
+  reach: OrgReach,
 ): Promise<SpecFormSummary> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(id);
   const updated = await updateForm(id, data);
   await bustSpecForm(form.key);
   return toSpecFormSummary(updated);
 }
 
-export async function deleteSpecFormForAdmin(id: string): Promise<void> {
+export async function deleteSpecFormForAdmin(id: string, reach: OrgReach): Promise<void> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(id);
   await deleteForm(id); // cascades groups→keys→values; set-nulls terms/entrySpecs
   await bustSpecForm(form.key);
@@ -183,7 +196,9 @@ export interface GroupInput {
 export async function createSpecGroupForAdmin(
   formId: string,
   input: GroupInput & { name: string },
+  reach: OrgReach,
 ): Promise<SpecGroupDTO> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   const group = await createGroup(formId, input);
   await bustSpecForm(form.key);
@@ -194,7 +209,9 @@ export async function updateSpecGroupForAdmin(
   formId: string,
   groupId: string,
   input: GroupInput,
+  reach: OrgReach,
 ): Promise<SpecGroupDTO> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   await updateGroup(groupId, input);
@@ -212,7 +229,12 @@ export async function updateSpecGroupForAdmin(
   return toSpecGroupDTO(updated);
 }
 
-export async function deleteSpecGroupForAdmin(formId: string, groupId: string): Promise<void> {
+export async function deleteSpecGroupForAdmin(
+  formId: string,
+  groupId: string,
+  reach: OrgReach,
+): Promise<void> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   await deleteGroup(groupId); // cascades its keys → values
@@ -223,7 +245,9 @@ export async function deleteSpecGroupForAdmin(formId: string, groupId: string): 
 export async function reorderSpecGroupsForAdmin(
   formId: string,
   orderedIds: string[],
+  reach: OrgReach,
 ): Promise<SpecFormDetail> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   const detail = await findAssembledFormById(formId, false);
   const owned = new Set(detail?.groups.map((g) => g.id));
@@ -299,7 +323,9 @@ export async function createSpecKeyForAdmin(
   formId: string,
   groupId: string,
   input: KeyInput & { key: string; label: string; type: SpecKeyType },
+  reach: OrgReach,
 ): Promise<SpecKeyDTO> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   // A spec sheet takes the six simple types and nothing richer (M35 T35.1d).
@@ -397,7 +423,9 @@ export async function updateSpecKeyForAdmin(
   groupId: string,
   keyId: string,
   input: KeyInput,
+  reach: OrgReach,
 ): Promise<SpecKeyDTO> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   const existing = await loadKeyInGroup(groupId, keyId);
@@ -423,7 +451,9 @@ export async function deleteSpecKeyForAdmin(
   formId: string,
   groupId: string,
   keyId: string,
+  reach: OrgReach,
 ): Promise<void> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   await loadKeyInGroup(groupId, keyId);
@@ -436,7 +466,9 @@ export async function reorderSpecKeysForAdmin(
   formId: string,
   groupId: string,
   orderedIds: string[],
+  reach: OrgReach,
 ): Promise<SpecGroupDTO> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   const detail = await findAssembledFormById(formId, false);
@@ -480,7 +512,9 @@ export async function translateSpecFormForAdmin(
   formId: string,
   locale: string,
   input: SpecFormTranslationInput,
+  reach: OrgReach,
 ): Promise<SpecFormSummary> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   if (input.name !== undefined) {
     await writeTranslation({
@@ -508,7 +542,9 @@ export async function translateSpecGroupForAdmin(
   groupId: string,
   locale: string,
   input: SpecGroupTranslationInput,
+  reach: OrgReach,
 ): Promise<SpecGroupDTO> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   await loadForm(formId);
   const group = await loadGroupInForm(formId, groupId);
   if (input.name !== undefined) {
@@ -538,7 +574,9 @@ export async function translateSpecKeyForAdmin(
   keyId: string,
   locale: string,
   input: SpecKeyTranslationInput,
+  reach: OrgReach,
 ): Promise<SpecKeyDTO> {
+  assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   const key = await loadKeyInGroup(groupId, keyId);

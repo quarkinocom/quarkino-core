@@ -85,3 +85,8 @@ assertion would not: a locale counted in one representation and dropped from the
 **Not applicable:** `round-trip` (read-only), `validation` (path id only, covered by S5), `conflict`,
 `list` (a fixed set of configured locales, not a paged collection), `ownership` (covered by S9 and
 `entry-subresource-tenancy.test.ts`), `feature-gate` (unflagged), `ratelimit` (admin default only).
+
+## A sister out of sight (F-046)
+
+A sister the caller may not open is left out, and so is its locale: it is neither covered nor
+missing for them, so the counts cover only the locales they may act on.

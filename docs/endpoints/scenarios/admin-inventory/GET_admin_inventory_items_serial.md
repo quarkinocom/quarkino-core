@@ -65,3 +65,10 @@ gate both endpoints — after all, it is called "serial verification enabled". I
 looking a piece up in the back office is not verifying anything publicly, and an instance that never
 turns public verification on would otherwise have no serial lookup at all. The scenario is cheap and it
 is the only thing standing between the two switches.
+
+## What a piece cost, and whose piece it is (F-073)
+
+`acquisitionCostMinor` is answered only to a caller holding `inventory_cost.view`; an `inventory.view`-only
+caller gets every other field and the cost key is absent, not null. When the caller's reach covers several
+organisations and several hold the serial, the acting organisation's piece is answered, and without one the
+answer is 409 `inventory.serial_in_several_organizations`. Held in `test/endpoint/admin/inventory-vocabulary.test.ts`.

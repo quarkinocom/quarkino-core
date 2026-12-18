@@ -86,3 +86,12 @@ What a company may _not_ change — the type, the group, `isPublic`, whether the
 **Not applicable:** `conflict` (the key is the path, not the body), `ownership`, `list`, `locale`
 (labels are translated through the translation store, not through this body), `feature-gate`,
 `ratelimit`, `pii`.
+
+## A declared key keeps its group (F-044)
+
+A key the kernel declares in `setting-specs.ts` stays in the group it was declared in. The group decides
+both the capability that guards the key and whether an organisation may override it
+(`isOverridable`). While `i18n_active_locales` had no row, an operator with `settings:manage` alone could
+create it under `general`. Now the declared group's capability is asked as well as the body's (403 when
+either is missing), and any other group is **422** `settings.key_belongs_to_its_group` on `group`, on
+create and on re-grouping. A key nobody declared is the instance's own, in any group.

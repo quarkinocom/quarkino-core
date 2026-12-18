@@ -58,26 +58,38 @@ caller is ever added; widening the schema to let it run would change a documente
 strength of a claim nobody has asked for. What is recorded here is that **120 is enforced in one
 place and defended in two**, so a future change to the bound must move the schema, not the service.
 
+## A registration belongs to the session that made it — F-064
+
+A push registration records the session that made it: the access token's `sid`, which is carried to the
+new refresh-token row at every refresh, so it survives a token rotation. Signing out
+(`POST /auth/logout`) removes that session's registrations, and signing out everywhere
+(`POST /auth/logout-all`) removes all of the person's. A device whose session has ended any other way
+(revoked or expired) is sent nothing, and its browser is free: another account may now register it, where
+before the answer was 403. A registration made before this release names no session and behaves as
+before. Migration `20261217110000_push_subscriptions_session`. Tests in
+`test/integration/push-session.test.ts`. S4 still holds for a browser whose session is live.
+
 ## Idempotent per endpoint
 
 Re-registering the same browser **updates** its row rather than adding one — a browser that
 re-subscribes after a service-worker update must not accumulate rows. The keys are re-encrypted on
 each write, so a rotated subscription is honoured.
 
-| #   | Given / When                                                                  | Then                                                                                              | Class              |
-| --- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------ |
-| S1  | a well-formed subscription with a label                                       | 201 `{ id }`; the row exists and the list shows it                                                | happy + round-trip |
-| S2  | 🔴 the stored keys, read straight from the database                           | **neither key is stored in plaintext** — both are secret-boxed                                    | pii                |
-| S3  | the same endpoint again, with new keys and a new label                        | 201; still **one** row for that endpoint, with the new label — idempotent, not additive           | conflict           |
-| S4  | 🔴 an endpoint already registered to user B, sent by user A                   | 403 `notification.push_subscription_not_yours`; the row still belongs to B                        | ownership          |
-| S5  | a body with no `keys`, then an `endpoint` that is not a URI                   | 400 both times, and no row is written                                                             | validation         |
-| S6  | a label of exactly 120, then one of 121                                       | 201 then **400** naming `label` — the bound is the schema's, not the service's                    | validation         |
-| S8  | 🔴 the ceiling the route actually applies                                     | `x-ratelimit-limit: 20` on a successful registration — the bespoke number, not the deployment one | ratelimit          |
-| S7  | no cookie, then a garbage token                                               | 401 both times, and no row is written                                                             | unauth             |
-| S10 | a phone app's registration `token`, with a label                              | 201; the row is of transport `fcm` with no keys; the list names the transport, never the token    | happy + round-trip |
-| S11 | the same token again, then a browser for the same account                     | one row for the token with the new label, and the browser as its own device                       | conflict           |
-| S12 | 🔴 a token already registered to user A, sent by user B                       | 403; the row still belongs to A                                                                   | ownership          |
-| S13 | a token beside `endpoint`/`keys`; a short one; one with a space; neither form | 400 each time, and no row is written                                                              | validation         |
+| #   | Given / When                                                                                 | Then                                                                                              | Class              |
+| --- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a well-formed subscription with a label                                                      | 201 `{ id }`; the row exists and the list shows it                                                | happy + round-trip |
+| S2  | 🔴 the stored keys, read straight from the database                                          | **neither key is stored in plaintext** — both are secret-boxed                                    | pii                |
+| S3  | the same endpoint again, with new keys and a new label                                       | 201; still **one** row for that endpoint, with the new label — idempotent, not additive           | conflict           |
+| S4  | 🔴 an endpoint already registered to user B, **live session**, sent by user A                | 403 `notification.push_subscription_not_yours`; the row still belongs to B                        | ownership          |
+| S4b | 🔴 the first account signs out, then a second account registers the same browser (**F-064**) | 201; the row now belongs to the second account — the earlier session is gone                      | ownership          |
+| S5  | a body with no `keys`, then an `endpoint` that is not a URI                                  | 400 both times, and no row is written                                                             | validation         |
+| S6  | a label of exactly 120, then one of 121                                                      | 201 then **400** naming `label` — the bound is the schema's, not the service's                    | validation         |
+| S8  | 🔴 the ceiling the route actually applies                                                    | `x-ratelimit-limit: 20` on a successful registration — the bespoke number, not the deployment one | ratelimit          |
+| S7  | no cookie, then a garbage token                                                              | 401 both times, and no row is written                                                             | unauth             |
+| S10 | a phone app's registration `token`, with a label                                             | 201; the row is of transport `fcm` with no keys; the list names the transport, never the token    | happy + round-trip |
+| S11 | the same token again, then a browser for the same account                                    | one row for the token with the new label, and the browser as its own device                       | conflict           |
+| S12 | 🔴 a token already registered to user A, sent by user B                                      | 403; the row still belongs to A                                                                   | ownership          |
+| S13 | a token beside `endpoint`/`keys`; a short one; one with a space; neither form                | 400 each time, and no row is written                                                              | validation         |
 
 **Not applicable:** `forbidden` in the capability sense (the session is the authorisation; S4 is the
 ownership refusal), `notfound`, `list`, `locale`, `feature-gate`.

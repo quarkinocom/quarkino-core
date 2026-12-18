@@ -345,6 +345,22 @@ existing client can be broken by a field it does not read. A row is still owed w
 that a reader must now consult to interpret the old ones. Those are invisible in a diff of the
 label, and a reviewer six months on has no way to find them.
 
+### The install tier may grant a capability no role holds by default (#5: F-232)
+
+`POST /admin/roles`, `PUT /admin/roles/{id}/capabilities` and `PUT /admin/users/{id}/roles` answered
+**403** `role.cannot_grant_capability_you_lack` to everybody for a capability of
+`UNASSIGNED_BY_DEFAULT`, since no role holds one. An actor holding `instance:manage` is now answered
+201 or 200 for one. Every other actor is answered as before.
+
+### A bulk result no longer carries a fault's text, and a sale-rules diff names `enabled` (#7: F-083, F-043)
+
+| Surface                                        | Before                                      | After                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/bulk/{resource}`, a failed record | `error` was any exception's message         | a refusal keeps its sentence and key; a fault is `"Something went wrong."`, `errorKey: "INTERNAL_SERVER_ERROR"` |
+| `PUT /admin/content-types/{key}/sale-rules`    | the audit diff and alert left out `enabled` | `{ key: "enabled", panel: "enabled", from, to }` when it changes                                                |
+
+No shape changed; a client that showed `error` now shows a generic sentence for a fault.
+
 ### The wallet reads publish whether the counter and the ledger agree (wave 5 — #943)
 
 | Surface                                                | Before                                         | After                                    |
@@ -525,6 +541,34 @@ somebody's Tuesday.
 
 If you are adding a row below and a client now exists, say so in the row. That sentence is the
 difference between the two eras, and this file is the only place it will be recorded.
+
+### Reach checks: a module's capability, a serial's cost, a desk line, a mention (#5: F-233, F-073, F-084, F-034)
+
+| Surface                                                   | Before                                                                                                           | After                                                                                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/roles`, `PUT /admin/roles/{id}/capabilities` | The body's enum listed the core's capabilities only, so a project module's was **400**                           | The enum lists every declared capability; the service decides as before                                                           |
+| `GET /admin/inventory/items/{serial}`                     | `acquisitionCostMinor` for any `inventory.view` holder; several organisations' pieces resolved to the first row  | The cost only with `inventory_cost.view`; the acting organisation's piece, or **409** `inventory.serial_in_several_organizations` |
+| Desk drafts: create, add a line, convert a hold           | An unpublished product was accepted by id from anyone                                                            | **422** `order_desk.piece_not_sellable` without `order_desk.unpublished.create`                                                   |
+| Remark mentions                                           | A disabled, deleted or demoted operator was mentioned; the right was judged in the person's default organisation | Such a handle is plain text; the right is judged in the record's organisation                                                     |
+
+### An import no longer writes a status, and its refusals are 400s (#7: F-075–F-079, F-194, F-250–F-252)
+
+| Surface                                                     | Before                                     | After                                                          |
+| ----------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| `people.customers` import, `status` column                  | written                                    | read-only: validated, never written                            |
+| `content.entries` import, `status`, `publishedAt`           | written; a new entry could be created live | read-only; a created entry is a draft                          |
+| `POST /admin/imports/jobs/{id}/preview`, `/apply`           | the importer right asked only at upload    | asked again; a lost right is **404**, the token not spent      |
+| `POST /admin/imports/jobs/{id}/preview`                     | any status previewed                       | **409** `transfer.import.preview.not_previewable` once started |
+| an unreadable file or a refused run                         | **500**                                    | **400** with the message key                                   |
+| `catalog.prices` export                                     | —                                          | plus `typeKey` and `locale` columns (optional on import)       |
+| `catalog.prices` import, a reference naming several entries | priced the first one found                 | row error `transfer.import.price.ambiguous_reference`          |
+| `GET /admin/imports/jobs/{id}/failures`                     | —                                          | new: the failed rows as the operator's file                    |
+
+**A change of meaning the gate does not see.** The import schemas still list the status columns, so
+`spec:diff` reports only the new route, the 409 and the new export columns. A file that used to block
+a customer or publish an entry now leaves both as they were: blocking is `users.block`, which also ends
+the sessions, and publishing passes the type's steps. An import's uploaded file is deleted once the
+export file window has passed.
 
 ### A shipping method's `taxClassKey` must name a class that exists (wave 5 — #904)
 
@@ -711,6 +755,41 @@ usable hint.
 
 **No client exists** — see the preamble to this section.
 
+### Reports: the CSV is metered, schedules speak for their organisation, an expired answer is computed again (#7: F-080, F-081, F-082, F-255, F-256)
+
+| Surface                                                             | Before                                                                                                                                                                                                       | After                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/reports/{key}?format=csv`                               | No budget of its own: the same file `POST /admin/reports/{key}/export` meters at 30 an hour                                                                                                                  | 30 an hour per operator, then **429** `report.csv_too_often` with `Retry-After`; the JSON read is not counted                                                                                                                                                                                                                     |
+| `POST /admin/report-schedules/`, `PUT /admin/report-schedules/{id}` | A recipient was accepted on the right wherever it was held                                                                                                                                                   | The right as held **in the schedule's organisation**: a recipient who is not an active member there is **400** `report_schedule.recipient_not_permitted`                                                                                                                                                                          |
+| A schedule firing                                                   | Each recipient (and the creator) was resolved without an organisation; a recipient holding the personal-column right was refused the file; the alert went to every recipient holding the report's permission | Both resolved in the schedule's organisation, and one who left it receives nothing; the file leaves personal columns out for everybody; the alert goes only to a recipient whose own run reaches the creator's figure (not an `:own` grant under a creator who sees every row, not one organisation under a creator who sees all) |
+| `GET /admin/reports/runs/{id}`                                      | `ready` once, then `queued` for ever after the answer expired, with nothing queued                                                                                                                           | The run is queued again and the answer is `queued` until it lands, then `ready` with the fresh result                                                                                                                                                                                                                             |
+| `GET /admin/reports/{key}` for a heavy report                       | `202` with the old `ready` handle after the answer expired                                                                                                                                                   | The same handle, `queued`, with a job behind it                                                                                                                                                                                                                                                                                   |
+
+**Changes of shape.** One: `GET /admin/reports/{key}` declares `429`. Everything else is a change of meaning with the shape it had.
+
+**Kept on purpose.** F-080's other half, the reason a CSV through this URL writes in the operator's name, stays as `RUN_ENDPOINT_REASON` records it. A recipient whose reach is narrower than the creator's still gets their own file, built with their own grants; only the alert, which is the creator's figure, is withheld. A schedule's alert is evaluated once, as the creator: a narrower recipient gets none rather than an evaluation of their own, which would need a band history per recipient.
+
+### Exports: a schedule's reason, a firing's own file, and the panel's file collected by its job (#7: F-247, F-248, F-249)
+
+| Surface                                       | Before                                                                                                                                             | After                                                                                                                                                                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/export-schedules/`               | A reason on an impersonal column set was saved, and the firing that passed it on failed every time                                                 | **400** `transfer.reason_not_required`, as a manual export answers; a blank reason is stored as none. A row saved before is not sent its reason at firing                                                                                     |
+| A scheduled export or report firing           | The export was queued as well as built by the firing, and a worker that claimed it first left the firing with no file (or, for a report, no link)  | Built by the firing alone; nothing is queued                                                                                                                                                                                                  |
+| `GET /admin/exports/jobs/{id}/download` (new) | — the file a panel export queued for the worker could not be collected: the token reached only the runner, and the worker had nobody to give it to | The requester collects the file by its job: 200 with the file, 403 `transfer.download_refused` while it is unfinished, 404 `transfer.download_expired` after its seven days, 404 for anybody else's job or an import, each collection audited |
+
+**Changes of shape.** One new operation, `downloadExportJob`. The token route keeps its shape and its answers.
+
+### Catalogue: a rate the column holds, a price list's delete warned, the stale-rate setting read, the waitlist mail kept (#8: F-149, F-150, F-216, F-218, F-219)
+
+| Surface                                   | Before                                                                                                                               | After                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/currencies/{code}/rates`     | Any `rate` with `Number(rate) > 0`: `1e-20` was stored as `0`, `1e20` overflowed the column                                          | A plain positive decimal, non-zero at ten places and under fourteen integer digits, else **422** naming `rate`; stored rounded as the column rounds                   |
+| `DELETE /admin/commerce/price-lists/{id}` | Deleted the list and every price on it, at once                                                                                      | A list holding prices is **409** `price_list.has_prices` naming how many, unless `?force=true`; an empty list is deleted as before; the count goes in the audit entry |
+| The stale exchange-rate alert             | Read `commerce_exchange_rate_stale_days`, which no setting declares                                                                  | Reads `exchange_rate_max_age_days`, the setting the panel offers                                                                                                      |
+| The back-in-stock mail                    | Told once per place, never again after leaving and rejoining; the shop link was the site's name and the unsubscribe link had no host | Told again after a rejoin; both links absolute (`shopUrl`, `leaveUrl`); `unsubscribeToken` is still offered to a customised template                                  |
+
+**Changes of shape.** One: the delete takes an optional `force` query parameter and declares `400`. A client that deletes a price list holding prices must now confirm with `force=true`, which is F-150's decision: the cascade stays, and is said before it is done.
+
 ### A case document is reached only through its own case (#946)
 
 | Surface                                                   | Before | After                                      |
@@ -735,6 +814,20 @@ a caller must not be able to tell "that document is somewhere else" from "there 
 before the single-use token is consumed, so a mistyped case id costs a request rather than the token.
 
 **No client exists** — see the preamble to this section.
+
+### Money recorded at the desk, and the payment link: what each may now refuse (#9: F-107 to F-112, F-206)
+
+| Surface                                          | Before                                                                                                                       | After                                                                                                                                                              |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/orders/{id}/payments`, no key       | The key defaulted to order + amount + method, so a second equal instalment was answered 201 with the first one's row         | Each request with no `idempotencyKey` records a payment of its own. A client that wants double-click safety sends a key                                            |
+| `POST /admin/orders/{id}/payments`, a key        | A key spent on another order answered 201 with THAT order's transaction; a replay after a failed move to paid returned early | **409** `order_payment.key_reused` for a key of another order. A replay on the same order drives the move the first request left undone                            |
+| `POST /admin/orders/{id}/payments`, state        | A draft, a delivered, cancelled or refunded order, and a closed one, took recorded money                                     | **409** `order_payment.order_draft`, `order_payment.order_ended` or `order_payment.order_closed`, and nothing is written                                           |
+| `POST /admin/orders/{id}/payments`, date         | `effectiveAt` was any date                                                                                                   | **422** `order_payment.effective_at_future` or `order_payment.effective_at_too_old`, bounded by the desk's own `order_backdate_max_days`                           |
+| `POST /admin/orders/{id}/coupons/{code}/release` | A closed order's code was released and its total raised                                                                      | **409** `order_payment.order_closed`                                                                                                                               |
+| `POST /admin/orders/{id}/payment-links`          | A draft got a link the payer could pay                                                                                       | **409** `order_payment.order_draft` (now declared on the route); a link whose order went back to a draft is the indistinguishable 404 of `POST /checkout/pay-link` |
+| `POST /checkout/pay-link`                        | For a redirect gateway the 200 had an empty `clientSecret` and nothing else                                                  | The 200 carries `redirectUrl`, optional, present when the gateway finishes on its own page                                                                         |
+
+**Changes of shape.** `redirectUrl` is a new optional response property of `POST /checkout/pay-link`; `POST /admin/orders/{id}/payment-links` declares 409. The rest are new refusals on statuses the routes already declared, and a change of meaning for a request with no key, which `spec:diff` cannot see.
 
 ### Order numbers carry entropy (#875)
 
@@ -762,6 +855,19 @@ this option cheap.
 issued without entropy.
 
 **No client exists** — see the preamble to this section.
+
+### Paying an order and settling it: the paid attempt, a part refunded, a resumed amount (#9: F-102 to F-106, F-169)
+
+| Surface                                            | Before                                                                                                         | After                                                                                                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An order's `paymentProviderKey`, `paymentIntentId` | Named the attempt started last, so a refund went to it                                                         | Name the attempt that paid, once it is confirmed                                                                                                                  |
+| `POST /webhooks/stripe`, `charge.refunded`         | Any refund moved the whole order to refunded                                                                   | A part raises `refundedCents` and writes `partially_refunded`; the order moves only when the card's part is back in full. The unrecorded event carries the amount |
+| `POST /checkout/{orderId}/pay`                     | An open card attempt was resumed for the amount it was created with, also after a deposit                      | Resumed only for what is owed now; otherwise it is closed `CANCELLED` and a new attempt starts for the balance                                                    |
+| `POST /checkout/{orderId}/offline-payment`         | A refused transfer answered `409 payments.attempt_closed` for ever; a second method got the first method's row | A refused transfer can be sent again (201, a new attempt); each method is its own attempt                                                                         |
+| `POST /me/orders/{id}/cancel` and the unpaid sweep | An order with a deposit or a receipt waiting was cancelled through the edge that refunds nothing               | Refused: `order.cancel_deposit_held`, `order.cancel_receipt_waiting`                                                                                              |
+| `POST /admin/payments/transactions/{id}/confirm`   | An outgoing attempt was confirmed like a receipt                                                               | **409** `payment.outgoing_not_confirmable`                                                                                                                        |
+
+**Changes of shape.** None in the API. `ConfirmedPayment` (the payments module's kind contract) gains `providerRef`, and `UnrecordedGatewayEvent.amountMinor` is now set for `refunded`. Both are additions a module reads, not a request or response shape.
 
 ### A guest order needs its cart token, not just its id (#862)
 
@@ -1069,6 +1175,43 @@ are new: `history.value_no_longer_valid`, `history.restore_belongs_to_the_instan
 `history.value_truncated` and `history.creation_not_restorable`. A restore is recorded with
 `operation: RESTORE`, as before.
 
+### People, consent and personal data: what each request may now do with them (#6: F-059, F-060, F-062 to F-064, F-067 to F-072, F-074, F-086, F-089, F-172, F-258, F-259)
+
+| Surface                                                                                                                      | Before                                                                                     | After                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /me/profile` moving or removing `phone`                                                                               | a session cookie was enough                                                                | `403 STEP_UP_REQUIRED` without a fresh step-up; the other fields ask nothing                                                                                                     |
+| `PATCH /me/profile` removing `phone`, `PATCH /admin/users/{id}` changing it                                                  | the new (or no) number kept `phoneVerifiedAt`                                              | `phoneVerifiedAt` cleared with the number; a number sent back unchanged keeps it                                                                                                 |
+| `PATCH /admin/users/{id}` changing `phone`                                                                                   | silent, audited only as `user.update`                                                      | the person is mailed (`account.phone_changed_by_support`), the audit row `user.phone_change` carries `{ from, to }`, and `429` past six moves of one account's number in an hour |
+| `GET /profiles/{handle}` of a deactivated or erased account                                                                  | `200`                                                                                      | `404`                                                                                                                                                                            |
+| `POST /forms/{slug}/submissions`                                                                                             | the thank-you mail went to the address typed in the form                                   | only to a signed-in account's verified address; a guest gets none                                                                                                                |
+| `POST /newsletter/subscribe` for an address that opted out                                                                   | back to subscribed-pending, opt-out date cleared                                           | the opt-out stands until the mailed link is followed                                                                                                                             |
+| `GET /newsletter/confirm/{token}`                                                                                            | confirmed the row alone                                                                    | also links the account with that address and sets its marketing consent                                                                                                          |
+| `PATCH /me/notification-preferences`                                                                                         | a group left out of the body reverted to its default                                       | merged over what is stored                                                                                                                                                       |
+| The one-click marketing opt-out link in a tracked mail                                                                       | rewritten through the click tracker                                                        | left as it is                                                                                                                                                                    |
+| `POST /inventory/warranty/register`                                                                                          | a serial and an order number were enough                                                   | the address must be the order's, or the caller the order's own account; otherwise the refusal an unknown serial gets                                                             |
+| `PATCH /admin/ugc/{id}/private` with `isPrivate: false`                                                                      | made public any private post                                                               | `409 ugc.author_kept_private` when the author made it private; the summary carries `authorPrivate`                                                                               |
+| `POST /checkout/{orderId}/pay` on a guest order, signed in; the guest orders, submissions and download grants in a data copy | matched by the account's address                                                           | matched only once that address is verified                                                                                                                                       |
+| The data-copy mail (`account.data_export_ready`)                                                                             | linked to `GET /me/data-export/{token}/download` on the API                                | links to `{storefront_url}/account/data-export/{token}`, a page the front end owes, which then calls the same route                                                              |
+| `GET /me/data-export` after a failed or lost build                                                                           | `FAILED` with the file still stored; a lost job `PENDING` for ever, refusing a new request | the file is removed; a request unfinished after an hour is `FAILED`, and a new one may be made                                                                                   |
+| `DELETE /admin/users/{id}` refused (the last administrator)                                                                  | the stored data copy was already deleted, its row still `READY`                            | the copy and the row are untouched; files are removed only after an erasure goes through                                                                                         |
+| `POST /me/push-devices`, `POST /auth/logout`, `POST /auth/logout-all`                                                        | a registration outlived the sign-out, and the next account on that browser got `403`       | a registration belongs to its session: a sign-out removes it, a device whose session ended is sent nothing and may be registered by another account                              |
+
+**Changes of shape.** `PATCH /me/profile`
+declares `403`, `PATCH /admin/users/{id}` declares `429`, and `PATCH /admin/ugc/{id}/private`
+declares `409`, each with its error key in the registry. The admin UGC summary gains `authorPrivate`.
+Everything else is a change of meaning with the shape it had.
+
+**A step-up for the phone (F-070).** The decision recorded in #22: moving the sign-in number asks a
+fresh step-up, as the email does, and the new number is then confirmed by code
+(`phone-change.routes.ts`) as before. The rate budget is spent only after the step-up.
+
+**Push registrations (F-064).** A registration made before this release names no session. It is
+kept, delivered to and refused to another account as before, until its owner removes it or signs out
+everywhere; there is no record of which session made it.
+
+**For the maintainer.** A guest who sends a form gets no thank-you mail at all (F-059): the address
+was typed by whoever sent it, and a thank-you was a way to mail anybody.
+
 ### The customer's order and the subscriber file: two narrowings spec:diff calls breaking (#6: F-061, F-065)
 
 | Surface                                                                                                                         | Before                                                     | Now                                                                                                                                                                                 |
@@ -1079,9 +1222,9 @@ are new: `history.value_no_longer_valid`, `history.restore_belongs_to_the_instan
 **Changes of shape.** The customer's order loses eight fields it should never have carried; a client
 that displayed one of them was displaying an operator's note to its subject. The admin's
 `capabilities[]` may now hold `newsletter:view`, which spec:diff counts as a new value in a response
-enum. Both are reported as breaking (43 removed response properties, 3 enum values added), and the
-gate passes them only with the `breaking-change` label: that is the owner's decision, and this change
-waits for it.
+enum. Both are reported as breaking (43 removed response properties, 3 enum values added). They land
+without the `breaking-change` label: before 1.0.0 is released nothing is built on the core, so the
+contract check accepts a breaking change on its own (see "Before 1.0.0" at the head of this file).
 
 **For the maintainer.** The customer's allow-list is in `src/models/order/customer-order.fields.ts`;
 a field a client needs back is one line there. `newsletter:view` is unassigned by default: no system
@@ -1167,6 +1310,17 @@ a breaking change for any reader of `id`. The codes sit beside the credential's 
 
 **No client exists** — see the preamble to this section.
 
+### Instance-wide records are the instance's to change, and a row behind its own capability stays behind it (#5: F-041, F-042, F-044 to F-046)
+
+| Surface                                                                                                                 | Before                                                                                                    | After                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writes to vocabularies and terms, spec forms (groups, keys, translations), layout templates, sale rules, form questions | Any operator with the route's permission, in any organisation, changed the rows every organisation shares | **403** with the area's `…_are_the_instances` key unless the caller acts in the root organisation or holds the permission with `:all_orgs`, as content types, fields and field sets already were. The same rows written through `PUT /admin/i18n/translatable/{entityType}/{id}` (content types and fields, vocabularies and terms, spec forms, groups and keys, form questions, settings) answer **403** `translation.rows_are_the_instances` |
+| `PATCH /admin/content-types/{id}` with `config.sale`                                                                    | Any sale rule written with a shape check only; a config without `sale` erased the type's sale rules       | A `sale` different from the stored one is **422** `content.sale_rules_have_their_own_endpoint` (use `PUT /admin/content-types/{key}/sale-rules`); sent back unchanged it is accepted; a config without it, or `null`, keeps it                                                                                                                                                                                                                 |
+| `POST /admin/settings/`, `PATCH /admin/settings/{key}` with a declared key                                              | A declared key could be filed under a group with another guard (`i18n_active_locales` under `general`)    | The declared group's capability is asked too (403); a group with another guard is **422** `settings.key_belongs_to_its_group`; a group with the same guard is still accepted                                                                                                                                                                                                                                                                   |
+| `GET`/`PUT /admin/i18n/translatable/setting/{key}`, `GET /admin/i18n/coverage`                                          | A setting of a developer-only group read and relabelled with `settings:manage`                            | **404** `translation.entity_not_found` without the group's capability, and left out of coverage. A translatable can declare this with the surface's optional `allows(row, capabilities)`                                                                                                                                                                                                                                                       |
+| `GET /admin/i18n/review/` and `/{id}`, approve, reject                                                                  | Narrowed by organisation only                                                                             | Also by the caller's visibility: a draft restricted to other roles is not listed, and is **404**                                                                                                                                                                                                                                                                                                                                               |
+| `GET /admin/entries/{id}/translations`, `/translation-coverage`                                                         | Every sister listed, restricted or in another organisation                                                | A sister out of sight is not listed; its locale is not offered as missing, and coverage leaves it out                                                                                                                                                                                                                                                                                                                                          |
+
 ### `GET /me/security/2fa` says whether the account is protected, without redefining `enabled` (#857)
 
 | Surface                | Change                                            | Rule                      |
@@ -1201,6 +1355,40 @@ always said, and the field that answers "is this account protected" is named for
 **Not a break, so no label.** A caller reading `enabled` sees exactly what it saw before.
 
 **No client exists** — see the preamble to this section.
+
+### An entry's other reads withhold what its own read withholds (#5: F-047 to F-051)
+
+| Surface                                            | Before                                                                               | After                                                                                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/entries/{id}/effective`                | Walked the inheritance parents as the system and returned every field                | Parents are walked as the caller (one they may not open is not walked); fields they may not read are left out of `own`, `inherited` and `effective` |
+| `GET /admin/entries/{id}/versions/{versionId}`     | `data` whole                                                                         | Fields the caller may not read are left out, as in the entry read                                                                                   |
+| `POST /admin/entries/{id}/duplicate` with children | Children read as the system, so restricted ones were copied into the caller's drafts | A child the caller may not open is not copied, nor anything under it                                                                                |
+| Creating an entry with `translationOf`             | Any id, in any organisation, was joined                                              | An id outside the caller's reach is **404** `entry.translation_source_not_found`                                                                    |
+| Block create and update, rollback                  | A file was checked against the root organisation's library                           | It is checked against the entry's own organisation: its own files are accepted, the root's alone are refused                                        |
+
+### Stocktakes, returns and warranties (#8: F-094, F-095, F-215)
+
+| Surface                                        | Before                                             | After                                                       |
+| ---------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
+| `POST /admin/inventory/stocktakes`             | a unit could be on two open counts                 | **409** `inventory.stocktake_unit_already_counted`          |
+| A claim finalised with a damaged item          | one `written_off` movement: the stock fell twice   | `returned_in` then `written_off`: the ledger nets to nought |
+| A claim finalised with a good item             | the movement was written, the unit stayed sold out | the unit is back `in_stock`                                 |
+| `GET /admin/inventory/items/{serial}/warranty` | —                                                  | new: the registration on one piece, behind `inventory.view` |
+
+### An order acts on its own holds only (#8: F-090, F-091, F-124)
+
+| Surface                                             | Before                                               | After                                                                                          |
+| --------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Cancelling or abandoning an order                   | released any hold on its pieces, another buyer's too | releases the order's own holds                                                                 |
+| A payment for an order that no longer holds a piece | sold the piece, taking it from whoever held it       | the order is paid; the piece stays with its holder; an order event `stock_unavailable_at_sale` |
+| A sale with no hold                                 | left no record of which order it went to             | a `CONSUMED` hold names the order                                                              |
+| Cancelling a paid order, removing a line            | restocked the piece's last sold item, any order's    | gives back what that order sold or holds                                                       |
+| A hold under an order (draft or unpaid)             | released by the sweep at its own end                 | ends with the order: draft expiry, cancellation or sale                                        |
+| `POST /admin/reservations/{id}/extend`              | extended a hold released in between                  | **409** `order_desk.hold_not_active`                                                           |
+| `POST /admin/reservations/{id}/release`             | released every hold on the piece                     | releases that hold                                                                             |
+
+No shape changed. An operator reads the new order event in the order's history and refunds or
+finds the piece.
 
 ### `POST /auth/password` accepts the answer to its own challenge (#841)
 

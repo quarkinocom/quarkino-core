@@ -1,5 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
+  appendOrderEvent,
   findOrderInOrganization,
   type OrgReach,
 } from "../../repositories/order/order.repository.js";
@@ -13,9 +14,8 @@ import { captureChange } from "../history/capture.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
 import type { OrderStateShape } from "./workflow/types.js";
 import {
-  markProductSold,
-  releaseProduct,
-  restockSoldProduct,
+  returnOrderPiece,
+  sellPieceToOrder,
 } from "../../repositories/cart/reservation.repository.js";
 import { unitForAdd } from "../../repositories/catalog/product-unit.repository.js";
 import { lineKindFor, namedLineKind, type ProductKind } from "../catalog/product-kind.js";
@@ -338,7 +338,20 @@ export async function addLineToOrder(
   });
 
   if (policy.stockFollows && lineKind.holdsStock) {
-    await markProductSold({ productEntryId: input.productEntryId, productUnitId });
+    // Sold to THIS order (F-090): a piece somebody else holds is not taken.
+    // The line is already written, so a piece that cannot be had is said on
+    // the order rather than left for nobody to notice.
+    const sold = await sellPieceToOrder(orderId, {
+      productEntryId: input.productEntryId,
+      productUnitId,
+    });
+    if (!sold) {
+      await appendOrderEvent(orderId, {
+        type: "stock_unavailable_at_sale",
+        message: "The added piece was not available to sell.",
+        metadata: { pieces: [{ productEntryId: input.productEntryId, productUnitId }] },
+      });
+    }
   }
 
   const updated = await findOrderById(orderId);
@@ -382,13 +395,12 @@ export async function removeLineFromOrder(
     const piece = { productEntryId: line.productEntryId, productUnitId: line.productUnitId };
     // 🔴 A committed piece is SOLD, and a release moves only a held one: the
     // line went and its piece stayed sold for ever. A line of a kind that holds
-    // stock gives its piece back as a cancelled sale does, with its movement; a
-    // service line never took one, and must not return one another order sold.
-    const restocked =
-      lineKindFor(line.kind)?.holdsStock === true &&
-      (await restockSoldProduct(piece).catch(() => false));
-    // Still held rather than sold (a state that commits before it settles).
-    if (!restocked) await releaseProduct(piece).catch(() => undefined);
+    // stock gives back what THIS order sold or holds of it (F-090), with its
+    // movement; a service line never took one, and must not return one another
+    // order sold.
+    if (lineKindFor(line.kind)?.holdsStock === true) {
+      await returnOrderPiece(orderId, piece).catch(() => undefined);
+    }
   }
 
   const updated = await findOrderById(orderId);

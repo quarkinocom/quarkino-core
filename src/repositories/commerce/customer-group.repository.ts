@@ -174,6 +174,11 @@ export function updatePriceList(id: string, data: PriceListWrite) {
   return prisma.priceList.update({ where: { id }, data });
 }
 
+/** How many prices a list holds: the rows its delete takes with it (F-150). */
+export function countPriceListPrices(priceListId: string) {
+  return prisma.entryPrice.count({ where: { priceListId } });
+}
+
 export function deletePriceList(id: string) {
   return prisma.priceList.delete({ where: { id } });
 }

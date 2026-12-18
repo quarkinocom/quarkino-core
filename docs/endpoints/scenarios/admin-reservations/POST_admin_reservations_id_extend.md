@@ -43,3 +43,12 @@ the new date is the failure a status assertion cannot see.
 | S6  | no cookie; a garbage token; `orders:manage` | 401, 401, 403                                  | unauth + forbidden |
 
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.
+
+## A hold released in between is not extended (#8: F-124)
+
+The write is guarded on the hold still being `ACTIVE`. A hold released or sold after it was read is
+answered **409** `order_desk.hold_not_active`, and its end and extension count are unchanged.
+
+| Scenario                                    | Expected                                        | Test                               |
+| ------------------------------------------- | ----------------------------------------------- | ---------------------------------- |
+| the hold is released between read and write | 409; `expiresAt` and `extensionCount` unchanged | `order-own-holds.test.ts` 🔴 F-124 |

@@ -23,6 +23,7 @@ import {
   type AuditActionValue,
 } from "../../services/audit/audit.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
+import { adminAccess } from "../../services/authz/admin-access.js";
 
 function audit(request: FastifyRequest, action: AuditActionValue, id: string) {
   return recordAudit(
@@ -76,7 +77,10 @@ export async function postTaxonomy(
   request: FastifyRequest<{ Body: TaxonomyBody & { key: string; name: string } }>,
   reply: FastifyReply,
 ) {
-  const taxonomy = await createTaxonomyForAdmin(request.body);
+  const taxonomy = await createTaxonomyForAdmin(
+    request.body,
+    adminAccess(request.adminUser!, "taxonomy.create"),
+  );
   await audit(request, AuditAction.TaxonomyCreate, taxonomy.id);
   return reply.code(201).send({ taxonomy });
 }
@@ -85,7 +89,11 @@ export async function patchTaxonomy(
   request: FastifyRequest<{ Params: { id: string }; Body: TaxonomyBody }>,
   reply: FastifyReply,
 ) {
-  const taxonomy = await updateTaxonomyForAdmin(request.params.id, request.body);
+  const taxonomy = await updateTaxonomyForAdmin(
+    request.params.id,
+    request.body,
+    adminAccess(request.adminUser!, "taxonomy.edit"),
+  );
   await audit(request, AuditAction.TaxonomyUpdate, taxonomy.id);
   return reply.code(200).send({ taxonomy });
 }
@@ -94,7 +102,10 @@ export async function deleteTaxonomyHandler(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  await deleteTaxonomyForAdmin(request.params.id);
+  await deleteTaxonomyForAdmin(
+    request.params.id,
+    adminAccess(request.adminUser!, "taxonomy.destroy"),
+  );
   await audit(request, AuditAction.TaxonomyDelete, request.params.id);
   return reply.code(204).send();
 }
@@ -105,7 +116,11 @@ export async function postTerm(
   request: FastifyRequest<{ Params: { id: string }; Body: CreateTermInput }>,
   reply: FastifyReply,
 ) {
-  const term = await createTermForAdmin(request.params.id, request.body);
+  const term = await createTermForAdmin(
+    request.params.id,
+    request.body,
+    adminAccess(request.adminUser!, "taxonomy.create"),
+  );
   await auditTerm(request, AuditAction.TermCreate, term.id, request.params.id);
   return reply.code(201).send({ term });
 }
@@ -114,7 +129,12 @@ export async function patchTerm(
   request: FastifyRequest<{ Params: { id: string; termId: string }; Body: UpdateTermInput }>,
   reply: FastifyReply,
 ) {
-  const term = await updateTermForAdmin(request.params.id, request.params.termId, request.body);
+  const term = await updateTermForAdmin(
+    request.params.id,
+    request.params.termId,
+    request.body,
+    adminAccess(request.adminUser!, "taxonomy.edit"),
+  );
   await auditTerm(request, AuditAction.TermUpdate, term.id, request.params.id);
   return reply.code(200).send({ term });
 }
@@ -123,7 +143,11 @@ export async function deleteTermHandler(
   request: FastifyRequest<{ Params: { id: string; termId: string } }>,
   reply: FastifyReply,
 ) {
-  await deleteTermForAdmin(request.params.id, request.params.termId);
+  await deleteTermForAdmin(
+    request.params.id,
+    request.params.termId,
+    adminAccess(request.adminUser!, "taxonomy.destroy"),
+  );
   await auditTerm(request, AuditAction.TermDelete, request.params.termId, request.params.id);
   return reply.code(204).send();
 }
@@ -139,6 +163,7 @@ export async function patchReorderTerms(
     request.params.id,
     request.body.parentId ?? null,
     request.body.orderedTermIds,
+    adminAccess(request.adminUser!, "taxonomy.edit"),
   );
   await auditTerm(request, AuditAction.TermReorder, request.params.id, request.params.id);
   return reply.code(200).send({ taxonomy });
@@ -157,6 +182,7 @@ export async function putTermTranslation(
     request.params.termId,
     request.params.locale,
     request.body,
+    adminAccess(request.adminUser!, "taxonomy.edit"),
   );
   await auditTerm(request, AuditAction.TermUpdate, request.params.termId, request.params.id);
   return reply.code(200).send({ term });

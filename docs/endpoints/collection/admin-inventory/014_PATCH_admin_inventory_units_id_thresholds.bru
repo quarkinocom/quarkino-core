@@ -1,0 +1,28 @@
+meta {
+  name: Set a unit's low-stock and stop-sell thresholds
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/admin/inventory/units/:id/thresholds
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/inventory/units/{id}/thresholds
+  Tier: authenticated-write · Auth: admin
+}

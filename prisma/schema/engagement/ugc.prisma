@@ -73,9 +73,13 @@ model UgcPost {
   attachmentAssetId String? @map("attachment_asset_id") // an uploaded file (résumé/image), via M18
   attachment        Asset?  @relation("UgcAttachment", fields: [attachmentAssetId], references: [id], onDelete: SetNull)
 
-  isPrivate  Boolean   @default(false) @map("is_private") // admin-only visibility (Quark can_send_private)
-  isOfficial Boolean   @default(false) @map("is_official") // an admin/official reply — shown distinguished
-  status     UgcStatus @default(PENDING)
+  isPrivate     Boolean   @default(false) @map("is_private") // admin-only visibility (Quark can_send_private)
+  /// The AUTHOR asked that only staff see it (F-074). `isPrivate` is what the
+  /// storefront reads; this says who decided it, so a moderator may hide a post
+  /// and show it again but never publish one its author kept private.
+  authorPrivate Boolean   @default(false) @map("author_private")
+  isOfficial    Boolean   @default(false) @map("is_official") // an admin/official reply — shown distinguished
+  status        UgcStatus @default(PENDING)
 
   moderatedById  String?   @map("moderated_by_id") // the admin who moderated (plain id, no FK)
   moderatedAt    DateTime? @map("moderated_at")

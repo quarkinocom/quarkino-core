@@ -2,7 +2,7 @@ import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { whereForOrg } from "../authz/scope.js";
 import type { OrgScope } from "../authz/scope.js";
-import { releaseProduct } from "../../repositories/cart/reservation.repository.js";
+import { releaseHoldById } from "../../repositories/cart/reservation.repository.js";
 import { getHoldExpiryNoticeHours, getHoldExtensionBounds } from "../commerce/commerce-settings.js";
 import { notify } from "../notifications/notify.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
@@ -311,10 +311,14 @@ export async function extendHold(
     overridden = true;
   }
 
-  await prisma.reservation.update({
-    where: { id: holdId },
+  // Guarded on the hold still being ACTIVE (F-124): one released or sold
+  // since it was read above must not be given a new end, and the operator is
+  // told rather than shown an extension that holds nothing.
+  const { count } = await prisma.reservation.updateMany({
+    where: { id: holdId, status: "ACTIVE" },
     data: { expiresAt: nextExpiry, extensionCount: { increment: 1 } },
   });
+  if (count === 0) throw new ConflictError({ messageKey: "order_desk.hold_not_active" });
   return { expiresAt: nextExpiry, overridden };
 }
 
@@ -338,8 +342,9 @@ export async function releaseHold(
       { messageKey: "order_desk.reason_required" },
     );
   }
-  // The hold's own unit: releasing one size's hold leaves another size's alone.
-  await releaseProduct({ productEntryId: hold.productEntryId, productUnitId: hold.productUnitId });
+  // This hold, by its id (F-090): releasing by piece let go of whichever hold
+  // the piece carried, which may by then be another buyer's.
+  await releaseHoldById(hold.id);
   return { productEntryId: hold.productEntryId };
 }
 

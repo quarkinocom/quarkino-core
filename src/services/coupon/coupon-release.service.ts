@@ -128,6 +128,10 @@ export async function releaseOrderCoupon(
     // report every unselected column as having changed to its own value.
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+    // A closed order belongs to a settled period (F-112). Putting the code's
+    // discount back raises what the customer owes, so money moves; read here,
+    // under the lock, so a close that lands first is seen.
+    if (order.closedAt) throw new ConflictError({ messageKey: "order_payment.order_closed" });
     // The loser of a race lands here: the winner already nulled it. Not an
     // error — the requested end state is the state — but it must not decrement
     // a second time.

@@ -158,7 +158,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/export-destinations": 5,
   "/admin/export-presets": 5,
   "/admin/export-schedules": 6,
-  "/admin/exports": 7,
+  "/admin/exports": 8,
   "/admin/features": 3,
   "/admin/field-metadata": 5,
   "/admin/field-sets": 5,
@@ -171,9 +171,9 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/i18n/glossary": 5,
   "/admin/i18n/review": 4,
   "/admin/i18n/translation-memory": 2,
-  "/admin/imports": 6,
+  "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
-  "/admin/inventory": 22,
+  "/admin/inventory": 23,
   "/admin/labels": 7,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
@@ -312,7 +312,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1347: + the two routes of a product's option images.
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
-  commerce: 231,
+  commerce: 232,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 189,
@@ -328,7 +328,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1246 T7: + its event catalogue.
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
-  kernel: 355,
+  kernel: 357,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

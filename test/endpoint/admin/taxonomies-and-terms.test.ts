@@ -1347,3 +1347,103 @@ describe("PUT /admin/taxonomies/{id}/terms/{termId}/translations/{locale} — th
     expectNoPii((await put(H, url, body)).json());
   });
 });
+
+describe("POST /admin/taxonomies/ — a vocabulary and its terms are the instance's to change (F-041)", () => {
+  // A vocabulary and a term have no organisation: one row serves every
+  // organisation of the instance. The rule is the one the content fields have:
+  // acting in the root organisation, or holding the permission with `:all_orgs`.
+
+  const unique = () => Math.random().toString(36).slice(2, 10);
+  async function tenant(scope: "" | "@all_orgs" = "") {
+    const { asOperatorIn } = await import("../../helpers/actors.js");
+    const key = `org${unique()}`;
+    const organization = await prisma.organization.create({ data: { key, name: "Tenant" } });
+    return asOperatorIn(app, organization, [`taxonomy:manage${scope}` as "content:manage"]);
+  }
+
+  async function seeded() {
+    const H: Headers = { cookie: (await asAdmin(app)).cookie };
+    const vocab = await makeTaxonomy(H);
+    const first = await makeTerm(vocab, "Shoes");
+    const second = await makeTerm(vocab, "Boots");
+    return { H, vocab, first, second };
+  }
+
+  type Seed = Awaited<ReturnType<typeof seeded>>;
+  const ROUTES: ReadonlyArray<
+    readonly [string, (headers: Headers, s: Seed) => ReturnType<typeof post>]
+  > = [
+    [
+      "POST /admin/taxonomies",
+      (h) => post(h, "/admin/taxonomies", { key: `t-${unique()}`, name: "Theirs" }),
+    ],
+    [
+      "PATCH /admin/taxonomies/{id}",
+      (h, s) => patch(h, `/admin/taxonomies/${s.vocab.id}`, { name: "Renamed" }),
+    ],
+    ["DELETE /admin/taxonomies/{id}", (h, s) => del(h, `/admin/taxonomies/${s.vocab.id}`)],
+    [
+      "POST /admin/taxonomies/{id}/terms",
+      (h, s) =>
+        post(h, `/admin/taxonomies/${s.vocab.id}/terms`, { name: "New", slug: `n-${unique()}` }),
+    ],
+    [
+      "PATCH /admin/taxonomies/{id}/terms/{termId}",
+      (h, s) =>
+        patch(h, `/admin/taxonomies/${s.vocab.id}/terms/${s.first.id}`, { name: "Renamed" }),
+    ],
+    [
+      "DELETE /admin/taxonomies/{id}/terms/{termId}",
+      (h, s) => del(h, `/admin/taxonomies/${s.vocab.id}/terms/${s.first.id}`),
+    ],
+    [
+      "PATCH /admin/taxonomies/{id}/terms/reorder",
+      (h, s) =>
+        patch(h, `/admin/taxonomies/${s.vocab.id}/terms/reorder`, {
+          orderedTermIds: [s.second.id, s.first.id],
+        }),
+    ],
+    [
+      "PUT /admin/taxonomies/{id}/terms/{termId}/translations/{locale}",
+      (h, s) =>
+        put(h, `/admin/taxonomies/${s.vocab.id}/terms/${s.first.id}/translations/fa`, {
+          name: "کفش",
+        }),
+    ],
+  ];
+  const rows = async () => ({
+    taxonomies: await prisma.taxonomy.findMany({ orderBy: { key: "asc" } }),
+    terms: await prisma.term.findMany({ orderBy: { slug: "asc" } }),
+  });
+
+  it.each(ROUTES)(
+    "refuses a tenant's operator on %s with 403, and changes nothing",
+    async (_route, call) => {
+      const s = await seeded();
+      const before = await rows();
+      const operator = await tenant();
+      const res = await call(operator.headers, s);
+      expect(expectError(res, 403, "FORBIDDEN").key).toBe(
+        "taxonomy.vocabularies_are_the_instances",
+      );
+      expect(await rows()).toEqual(before);
+    },
+  );
+
+  it.each(ROUTES)(
+    "lets the instance's operator on %s: acting in the root",
+    async (_route, call) => {
+      const s = await seeded();
+      const res = await call(s.H, s);
+      expect(res.statusCode, res.body.slice(0, 240)).toBeLessThan(300);
+    },
+  );
+
+  it("lets a tenant's operator holding the permission `:all_orgs` rename one", async () => {
+    const s = await seeded();
+    const supervisor = await tenant("@all_orgs");
+    const res = await ROUTES[1]![1](supervisor.headers, s);
+    expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
+    await expectPersisted("taxonomy", { id: s.vocab.id }, { name: "Renamed" });
+  });
+});

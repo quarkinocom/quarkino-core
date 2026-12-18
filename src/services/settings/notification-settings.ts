@@ -63,10 +63,10 @@ export async function isMissingDefaultLocaleAlertEnabled(
 /**
  * Opt-in commerce ops alerts (M29 T29.18). Both default OFF so a quiet instance
  * is never noisy; the paired `*_days` settings tune the window (falling back to
- * the constant default when unset or invalid).
+ * the constant default when unset or invalid). The stale-rate window is the
+ * declared `exchange_rate_max_age_days` (F-216), read by `rateMaxAgeDays`.
  */
 export const EXCHANGE_RATE_STALE_ALERT_KEY = "commerce_exchange_rate_stale_alert";
-export const EXCHANGE_RATE_STALE_DAYS_KEY = "commerce_exchange_rate_stale_days";
 export const TAX_RATE_EXPIRING_ALERT_KEY = "commerce_tax_rate_expiring_alert";
 export const TAX_RATE_EXPIRING_DAYS_KEY = "commerce_tax_rate_expiring_days";
 /** M38 T38.3c — opt-in: warn when a stock figure stops matching its ledger. */

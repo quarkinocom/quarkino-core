@@ -1863,3 +1863,123 @@ describe("PUT /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}/translations/
     await expectRowCount("translation", { entityType: "specKey", entityId: own.id }, 0);
   });
 });
+
+describe("PATCH /admin/spec-forms/{id} — a spec form, its groups and its keys are the instance's to change (F-041)", () => {
+  // A spec form has no organisation: one row serves every organisation of the
+  // instance, and so do its groups and keys. Acting in the root organisation,
+  // or holding the permission with `:all_orgs`.
+
+  const unique = () => Math.random().toString(36).slice(2, 10);
+  async function tenant(scope: "" | "@all_orgs" = "") {
+    const { asOperatorIn } = await import("../../helpers/actors.js");
+    const key = `org${unique()}`;
+    const organization = await prisma.organization.create({ data: { key, name: "Tenant" } });
+    return asOperatorIn(app, organization, [`specs:manage${scope}` as "content:manage"]);
+  }
+
+  async function seeded() {
+    const H: Headers = { cookie: (await asAdmin(app)).cookie };
+    const form = await makeForm(H);
+    const group = await makeGroup(form);
+    const otherGroup = await makeGroup(form, { name: "Second" });
+    const key = await makeKey(form, group.id);
+    const otherKey = await makeKey(form, group.id);
+    return { H, form, group, otherGroup, key, otherKey };
+  }
+
+  type Seed = Awaited<ReturnType<typeof seeded>>;
+  const ROUTES: ReadonlyArray<
+    readonly [string, (headers: Headers, s: Seed) => ReturnType<typeof post>]
+  > = [
+    [
+      "POST /admin/spec-forms",
+      (h) => post(h, "/admin/spec-forms", { key: `t-${unique()}`, name: "Theirs" }),
+    ],
+    [
+      "PATCH /admin/spec-forms/{id}",
+      (h, s) => patch(h, `/admin/spec-forms/${s.form.id}`, { name: "Renamed" }),
+    ],
+    ["DELETE /admin/spec-forms/{id}", (h, s) => del(h, `/admin/spec-forms/${s.form.id}`)],
+    ["POST /admin/spec-forms/{id}/groups", (h, s) => post(h, groupsUrl(s.form), { name: "New" })],
+    [
+      "PATCH /admin/spec-forms/{id}/groups/{groupId}",
+      (h, s) => patch(h, `${groupsUrl(s.form)}/${s.group.id}`, { name: "Renamed" }),
+    ],
+    [
+      "DELETE /admin/spec-forms/{id}/groups/{groupId}",
+      (h, s) => del(h, `${groupsUrl(s.form)}/${s.otherGroup.id}`),
+    ],
+    [
+      "PATCH /admin/spec-forms/{id}/groups/reorder",
+      (h, s) =>
+        patch(h, `${groupsUrl(s.form)}/reorder`, { orderedIds: [s.otherGroup.id, s.group.id] }),
+    ],
+    [
+      "POST /admin/spec-forms/{id}/groups/{groupId}/keys",
+      (h, s) =>
+        post(h, keysUrl(s.form, s.group.id), { key: `k_${unique()}`, label: "New", type: "TEXT" }),
+    ],
+    [
+      "PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}",
+      (h, s) => patch(h, `${keysUrl(s.form, s.group.id)}/${s.key.id}`, { label: "Renamed" }),
+    ],
+    [
+      "DELETE /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}",
+      (h, s) => del(h, `${keysUrl(s.form, s.group.id)}/${s.key.id}`),
+    ],
+    [
+      "PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/reorder",
+      (h, s) =>
+        patch(h, `${keysUrl(s.form, s.group.id)}/reorder`, {
+          orderedIds: [s.otherKey.id, s.key.id],
+        }),
+    ],
+    [
+      "PUT /admin/spec-forms/{id}/translations/{locale}",
+      (h, s) => put(h, `/admin/spec-forms/${s.form.id}/translations/fa`, { name: "داده" }),
+    ],
+    [
+      "PUT /admin/spec-forms/{id}/groups/{groupId}/translations/{locale}",
+      (h, s) => put(h, `${groupsUrl(s.form)}/${s.group.id}/translations/fa`, { name: "اصلی" }),
+    ],
+    [
+      "PUT /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}/translations/{locale}",
+      (h, s) =>
+        put(h, `${keysUrl(s.form, s.group.id)}/${s.key.id}/translations/fa`, { label: "کلید" }),
+    ],
+  ];
+  const rows = async () => ({
+    forms: await prisma.specForm.findMany({ orderBy: { key: "asc" } }),
+    groups: await prisma.specGroup.findMany({ orderBy: { id: "asc" } }),
+    keys: await prisma.specKey.findMany({ orderBy: { id: "asc" } }),
+  });
+
+  it.each(ROUTES)(
+    "refuses a tenant's operator on %s with 403, and changes nothing",
+    async (_route, call) => {
+      const s = await seeded();
+      const before = await rows();
+      const operator = await tenant();
+      const res = await call(operator.headers, s);
+      expect(expectError(res, 403, "FORBIDDEN").key).toBe("spec.forms_are_the_instances");
+      expect(await rows()).toEqual(before);
+    },
+  );
+
+  it.each(ROUTES)(
+    "lets the instance's operator on %s: acting in the root",
+    async (_route, call) => {
+      const s = await seeded();
+      const res = await call(s.H, s);
+      expect(res.statusCode, res.body.slice(0, 240)).toBeLessThan(300);
+    },
+  );
+
+  it("lets a tenant's operator holding the permission `:all_orgs` rename one", async () => {
+    const s = await seeded();
+    const supervisor = await tenant("@all_orgs");
+    const res = await ROUTES[1]![1](supervisor.headers, s);
+    expect(res.statusCode, res.body.slice(0, 240)).toBe(200);
+    await expectPersisted("specForm", { id: s.form.id }, { name: "Renamed" });
+  });
+});

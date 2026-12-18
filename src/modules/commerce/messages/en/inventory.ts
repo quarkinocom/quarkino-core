@@ -73,6 +73,8 @@ export const enInventory: Readonly<Record<string, string>> = {
   "inventory.no_default_location": "This organisation has no default stock location.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------
   "inventory.item_not_found": "That item does not exist.",
+  "inventory.serial_in_several_organizations":
+    "Several organisations hold a piece with that serial. Act as the organisation you mean and ask again.",
   "inventory.serial_taken": "Another item in this shop already has that serial.",
   "inventory.item_state_unchanged": "That item is already in that state.",
   "inventory.item_not_holdable": "That item cannot be held from its current state.",
@@ -115,6 +117,8 @@ export const enInventory: Readonly<Record<string, string>> = {
   // --- stocktake (M67 T67.4) -------------------------------------------------
   "inventory.stocktake_nothing_to_count": "There is nothing to count here.",
   "inventory.stocktake_too_many": "A count holds at most 5000 units. Count in parts.",
+  "inventory.stocktake_unit_already_counted":
+    "Some of these units are already on an open count ({stocktakeId}). Close or abandon it first, or count other units.",
   "inventory.stocktake_not_found": "No such stocktake.",
   "inventory.stocktake_not_open": "This stocktake is already closed.",
   "inventory.stocktake_count_invalid":

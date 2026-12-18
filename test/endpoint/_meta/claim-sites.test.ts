@@ -98,6 +98,14 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "conditional",
     why: "Same `moveUnitAvailability` claim, in the other direction (sold → in_stock).",
   },
+  "src/repositories/cart/reservation.repository.ts::sellPieceToOrder::inventoryItem.update": {
+    kind: "conditional",
+    why: "After the claim: the order's own hold is consumed by a guarded `updateMany` on its id and status, and the unit by `moveUnitAvailability`; either losing returns false before this write (#8: F-090).",
+  },
+  "src/repositories/cart/reservation.repository.ts::sellPieceToOrder::reservation.update": {
+    kind: "conditional",
+    why: "Both writes are on the order's own hold after its guarded `updateMany` was won: one puts it back when the unit's claim is lost, the other records the piece sold (#8: F-090).",
+  },
   "src/services/invoice/render.service.ts::runDocumentRender::legalDocumentRender.update": {
     kind: "conditional",
     why: "The model answer in this file: `updateMany({ where: { id, status: { in: ['PENDING','FAILED'] } } })` and `claimed.count === 0` returns. Everything after is post-claim.",
@@ -129,6 +137,10 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
   "src/services/order/refund-claim.ts::claimOrderRefund::order.update": {
     kind: "row-lock",
     why: "The reference implementation of idiom C: the order is locked, the allocation is computed inside the lock, and the gateway is called outside the transaction — its docblock explains why.",
+  },
+  "src/services/order/refund-claim.ts::recordGatewayRefundedTotal::order.update": {
+    kind: "row-lock",
+    why: "The order is locked before `refundedCents` is read, and the write raises it only above the locked value — the same lock `claimOrderRefund` takes, so a panel refund and a gateway notice are serialised (#9: F-103).",
   },
   "src/services/order/refund-resolution.service.ts::resolveRefundAttempt::orderRefundAttempt.update":
     {

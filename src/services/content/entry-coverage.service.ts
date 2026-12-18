@@ -1,3 +1,4 @@
+import { maySeeSister } from "./sister-reach.js";
 import { prisma } from "../../database/prisma.js";
 import {
   findEntryInOrganization,
@@ -107,7 +108,12 @@ export async function getEntryCoverage(
     findSisters(entry.translationGroupId),
     getEnabledLocales(),
   ]);
-  const others = sisters.filter((sister) => sister.id !== entry.id);
+  // A sister out of the caller's sight is left out, and so is its locale: it is
+  // neither covered for them nor missing (F-046).
+  const hidden = new Set(
+    sisters.filter((sister) => !maySeeSister(access, sister)).map((sister) => sister.locale),
+  );
+  const others = sisters.filter((sister) => sister.id !== entry.id && !hidden.has(sister.locale));
   const [markers, saved] = await Promise.all([
     machineFieldsWithStalenessForEntries(
       others.map((sister) => ({ id: sister.id, translationGroupId: entry.translationGroupId })),
@@ -118,7 +124,7 @@ export async function getEntryCoverage(
 
   const locales: SisterCoverage[] = [];
   for (const locale of enabled) {
-    if (locale === entry.locale) continue;
+    if (locale === entry.locale || hidden.has(locale)) continue;
     const sister = others.find((row) => row.locale === locale);
     if (!sister) {
       locales.push({

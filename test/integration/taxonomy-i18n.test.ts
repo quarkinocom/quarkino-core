@@ -8,6 +8,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
  */
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+/** The instance's own team: vocabularies are the instance's to change. */
+const INSTANCE = { organizationId: ROOT_ORGANIZATION_ID, orgScope: "own_org" } as const;
 const read = await import("../../src/services/taxonomy/taxonomy-read.service.js");
 const termAdmin = await import("../../src/services/taxonomy/term-admin.service.js");
 // The write's allow-list is the composed translatable types (M76 T76.2): this
@@ -43,7 +46,7 @@ describe("taxonomy/term mapping i18n (M28 T28.6)", () => {
   it("hydrates a term's name for the locale, falling back to base otherwise (AC1)", async () => {
     const tax = await makeTaxonomy();
     const term = await makeTerm(tax.id, "Shoes", "shoes");
-    await termAdmin.translateTermForAdmin(tax.id, term.id, "fa", { name: "کفش" });
+    await termAdmin.translateTermForAdmin(tax.id, term.id, "fa", { name: "کفش" }, INSTANCE);
 
     const fa = await read.getPublicTermPage(tax.key, "shoes", "", {}, "fa");
     expect(fa?.term.name).toBe("کفش");
@@ -58,7 +61,7 @@ describe("taxonomy/term mapping i18n (M28 T28.6)", () => {
   it("localizes the taxonomy tree terms (AC2)", async () => {
     const tax = await makeTaxonomy();
     const term = await makeTerm(tax.id, "Shoes", "shoes");
-    await termAdmin.translateTermForAdmin(tax.id, term.id, "fa", { name: "کفش" });
+    await termAdmin.translateTermForAdmin(tax.id, term.id, "fa", { name: "کفش" }, INSTANCE);
 
     const tree = await read.getPublicTaxonomy(tax.key, "", "fa");
     expect(JSON.stringify(tree)).toContain("کفش");
@@ -69,8 +72,8 @@ describe("taxonomy/term mapping i18n (M28 T28.6)", () => {
     const tax = await makeTaxonomy();
     const parent = await makeTerm(tax.id, "Clothing", "clothing");
     const child = await makeTerm(tax.id, "Shoes", "shoes", parent);
-    await termAdmin.translateTermForAdmin(tax.id, parent.id, "fa", { name: "پوشاک" });
-    await termAdmin.translateTermForAdmin(tax.id, child.id, "fa", { name: "کفش" });
+    await termAdmin.translateTermForAdmin(tax.id, parent.id, "fa", { name: "پوشاک" }, INSTANCE);
+    await termAdmin.translateTermForAdmin(tax.id, child.id, "fa", { name: "کفش" }, INSTANCE);
 
     const fa = await read.getPublicTermPage(tax.key, "shoes", "", {}, "fa");
     expect(fa?.term.name).toBe("کفش");
@@ -85,7 +88,7 @@ describe("taxonomy/term mapping i18n (M28 T28.6)", () => {
     const before = await read.getPublicTermPage(tax.key, "bags", "", {}, "fa");
     expect(before?.term.name).toBe("Bags");
 
-    await termAdmin.translateTermForAdmin(tax.id, term.id, "fa", { name: "کیف" });
+    await termAdmin.translateTermForAdmin(tax.id, term.id, "fa", { name: "کیف" }, INSTANCE);
     const after = await read.getPublicTermPage(tax.key, "bags", "", {}, "fa");
     expect(after?.term.name).toBe("کیف");
   });

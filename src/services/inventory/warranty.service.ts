@@ -1,3 +1,5 @@
+import { lookupSerialForAdmin } from "./verification.js";
+import type { OrgReach } from "../authz/org-reach.js";
 import { prisma } from "../../database/prisma.js";
 import { NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { countAndCheck } from "../security/degradable-counter.js";
@@ -151,7 +153,7 @@ export async function registerWarranty(
       paidAt: { not: null },
       cancelledAt: null,
     },
-    select: { id: true, paidAt: true, email: true },
+    select: { id: true, paidAt: true, email: true, userId: true },
   });
   if (!order) refuse();
 
@@ -163,6 +165,20 @@ export async function registerWarranty(
     select: { id: true },
   });
   if (!soldOnThisOrder) refuse();
+
+  // 🔒 And the address must be the one the order was placed with (F-072). The
+  // order's email was read and never compared, so a serial and an order number
+  // (printed on a box, a receipt, a delivery note) let anybody register the
+  // piece under their own address and take its warranty. The same refusal as
+  // every other mismatch, so it does not say which half was wrong.
+  //
+  // The one exception is the order's own account, signed in: the buyer of a
+  // gift registers it under the recipient's address (#1039), and their
+  // session is a stronger proof than the address would be.
+  const placedIt = Boolean(input.userId && order.userId === input.userId);
+  if (!placedIt && order.email.trim().toLowerCase() !== input.email.trim().toLowerCase()) {
+    refuse();
+  }
 
   const existing = await prisma.warrantyRegistration.findUnique({
     where: { inventoryItemId: item.id },
@@ -239,4 +255,15 @@ export async function warrantyOrThrow(inventoryItemId: string) {
   const row = await findWarrantyForAdmin(inventoryItemId);
   if (!row) throw new NotFoundError({ messageKey: "inventory.warranty_not_found" });
   return row;
+}
+
+/**
+ * The warranty registered on one of the operator's own pieces, by its serial
+ * (#8: F-215). The piece is found the way the serial lookup finds it, inside
+ * the operator's reach, so a registration on another organisation's piece is
+ * the same 404 as a serial nobody holds.
+ */
+export async function warrantyForSerial(serial: string, reach: OrgReach) {
+  const item = await lookupSerialForAdmin(serial, reach, { mayReadCost: false });
+  return warrantyOrThrow(item.id);
 }

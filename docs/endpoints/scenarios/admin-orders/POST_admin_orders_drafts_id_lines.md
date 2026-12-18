@@ -55,3 +55,9 @@ Held in `test/endpoint/admin/order-desk-variants.test.ts`.
 | --- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
 | V5  | the product alone; then size L; then that line taken off | 422 naming `productUnitId`; 201 and L alone is held; 200 and L is back, M never having moved | validation + happy |
 | V6  | a draft of both sizes, L re-priced, then L retired       | each line is re-priced as its own unit; L's line is flagged `unavailableAt`, M's is not      | round-trip         |
+
+## A product that is not published (F-084)
+
+Adding an unpublished product to an open draft is refused with 422 `order_desk.piece_not_sellable` and writes neither
+the line nor a hold, unless the operator holds `order_desk.unpublished.create`; the version still moves, as for
+every desk mutation. Held in `test/endpoint/admin/order-desk.test.ts`.

@@ -5,7 +5,8 @@ import {
   findOrderInOrganization,
 } from "../../repositories/order/order.repository.js";
 import type { OrgReach } from "../authz/org-reach.js";
-import { NotFoundError } from "../../utils/app-error.js";
+import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { DRAFT_STATE_KEY } from "../order/order-desk.service.js";
 
 /**
  * Payment links (M39 T39.5a) — the customer pays an order they did not build.
@@ -101,6 +102,12 @@ export async function mintPaymentLink(
   opts: { ttlHours?: number; replaceExisting?: boolean } = {},
 ): Promise<MintedPaymentLink> {
   const order = await orderInReach(orderId, access);
+  // A draft is not finalised (F-110): no stock is held for it and the workflow
+  // has no move from it to paid, so money taken through its link landed on the
+  // ledger with nowhere to go. Refused before any live link is revoked.
+  if (order.stateKey === DRAFT_STATE_KEY) {
+    throw new ConflictError({ messageKey: "order_payment.order_draft" });
+  }
   if (opts.replaceExisting) await revokeLivePaymentLinks(orderId);
 
   const token = randomBytes(32).toString("base64url");
@@ -228,6 +235,9 @@ export async function resolvePaymentLink(
     return { ok: false, reason: "amount_changed" };
   }
   if (order.paymentStatus === "PAID") return { ok: false, reason: "order_not_payable" };
+  // A link minted on a finalised order that was then taken back to a draft
+  // (F-110): what the order IS now decides, not what it was at minting.
+  if (order.stateKey === DRAFT_STATE_KEY) return { ok: false, reason: "order_not_payable" };
 
   return { ok: true, linkId: link.id, orderId: link.orderId };
 }

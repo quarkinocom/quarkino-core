@@ -48,6 +48,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "it reads the memberships of the two accounts being merged, by their ids, in order to refuse " +
     "a merge across organisations. The question is which organisations each belongs to, so a " +
     "read narrowed to the acting one could only ever answer 'the same'.",
+  // --- F-034: a mention is judged in the record's own organisation -----------
+  "src/services/remarks/remark.service.ts → organizationOfTarget":
+    "it reads only the organisation of the record a remark is on, by the id the author already " +
+    "reached through their own narrowed read, so that the mentioned person is judged in that " +
+    "organisation. Narrowed to anybody's acting organisation it could only ever answer theirs.",
   // --- F-198: the system's own pass over every organisation's uploads ----------
   "src/repositories/media/asset.repository.ts → findStalePendingScanAssetIds":
     "the scheduled pass that re-queues scans whose enqueue was lost. It runs in the worker, for " +
@@ -350,6 +355,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "narrowing it would mean picking one and silently leaving everybody else's copies of " +
     "personal data sitting in storage past their expiry.",
 
+  "transfer-job.repository.ts → findExpiredImportInputs":
+    "the sweep over the files operators uploaded to an import (F-078), the other half of the " +
+    "export-file sweep above and for the same reason: it runs from a WORKER on a timer with no " +
+    "request and no acting organisation, and it must see every organisation by construction, " +
+    "or the uploads of every organisation but one would stay in storage for ever.",
+
   "scanners.ts → hasPurchased":
     "answers 'has this ADDRESS bought before', which decides whether a marketing reminder may " +
     "lawfully reach them. Somebody who bought from two organisations on one instance is a " +
@@ -527,16 +538,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   // than skipping and it is the decision the message catalogue already records;
   // it discloses the existence of a reference the operator typed, and nothing
   // about the record behind it.
-  "prices.import.ts → findPrice":
-    "reads the entry by slug across the instance and then COMPARES its organisation with the " +
-    "caller's, answering `out_of_scope` — which the engine refuses. The narrowing is the " +
-    "comparison, and it has to be, because a narrowed read would report the reference missing " +
-    "and an importer that cannot find a product creates one.",
-  "prices.import.ts → validatePriceRow":
-    "existence checks behind the row's column errors, on the same slug the matcher then decides " +
-    "on. They exist to say WHICH column is wrong; the organisation boundary is applied one step " +
-    "later by `findPrice`, so a reference in another organisation is refused rather than " +
-    "reported as unknown.",
   "prices.import.ts → unitOfProduct":
     "reads a unit only inside the row's own product — its translation group — whose organisation " +
     "`findPrice` has already compared with the caller's. That is narrower than the organisation, " +
@@ -843,6 +844,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "picks the specific piece being sold, narrowed by the UNIT — which is narrower than an organisation. See the state-machine note below.",
   "reservation.repository.ts → restockSoldProduct":
     "puts the specific piece back, narrowed by the UNIT. See the state-machine note below.",
+  "reservation.repository.ts → sellPieceToOrder":
+    "picks the specific piece sold to one order, narrowed by the UNIT (#8: F-090). See the state-machine note below.",
+  "reservation.repository.ts → restockUnit":
+    "puts back the piece one order sold, by the id its consumed hold recorded, else narrowed by the UNIT (#8: F-090).",
 
   // --- serial-tracked items (M38 T38.2a) -------------------------------------
   //
@@ -943,6 +948,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "`findOrderInOrganization` before a transition runs (#1052), and a refund is an effect of " +
     "that transition rather than a surface of its own. The read here stays unnarrowed for the " +
     "row-lock reason above, which never depended on a caller.",
+
+  "refund-claim.ts → recordGatewayRefundedTotal":
+    "reads the order a gateway's refund notice names, under its own row lock, to raise " +
+    "`refundedCents` above the locked value (#9: F-103). The same shape as `claimOrderRefund` " +
+    "directly above: the read must be the locked one. The caller is a verified webhook with no " +
+    "organisation to narrow by, and found the order by the gateway's own payment reference.",
 
   "coupon-release.service.ts → releaseOrderCoupon":
     "reads the order it is releasing the code from, under its own row lock, to decide what the " +
@@ -1551,7 +1562,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   "entry.repository.ts → findEntryById": [
     "src/services/content/attachment-mirror.ts",
     "src/services/content/content-preview.service.ts",
-    "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-duplicate.service.ts",
     "src/services/content/layout/row-copy.service.ts",
     "src/services/content/reference.service.ts",
@@ -1639,14 +1649,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/admin-bulk/entries.bulk.ts",
     "src/services/content/entry-translation.service.ts",
   ],
-  "reservation.repository.ts → markProductSold": [
+  "reservation.repository.ts → sellPieceToOrder": [
+    // #8 (F-090): the sale effect, for the lines of the order being paid, and
+    // a line added to an order `loadEditableOrder` resolved in scope.
     "src/services/order/order-edit.service.ts",
-    "src/services/order/workflow/effects.ts",
-  ],
-  "reservation.repository.ts → restockSoldProduct": [
-    // #1350: the piece of a line taken off an order `loadEditableOrder` resolved in scope.
-    "src/services/order/order-edit.service.ts",
-    // The cancel and return effects, for the lines of the order being moved.
     "src/services/order/workflow/effects.ts",
   ],
   "product-unit.repository.ts → projectToSisters": [
@@ -1754,6 +1760,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/routes/account/me-organizations.routes.ts",
     "src/services/authz/denial-explainer.ts",
     "src/services/remarks/mentions.ts",
+    // F-081: a schedule's recipients, as mentions.ts does for a remark's: the
+    // membership in the schedule's organisation is what chooses where their
+    // rights are read, so the caller again has no acting organisation yet.
+    "src/services/reports/schedule.service.ts",
   ],
   "ugc-post.repository.ts → ratingBreakdown": [
     "src/services/content/content-page.service.ts",

@@ -1,5 +1,7 @@
 /** Persian catalog — page composition and layout (M46). */
 export const faLayout: Readonly<Record<string, string>> = {
+  "layout.templates_are_the_instances":
+    "الگوهای چیدمان میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه (سازمان ریشه) یا دارندهٔ این مجوز با «:all_orgs» می‌تواند آن‌ها را بسازد، تغییر دهد یا حذف کند.",
   // --- the surface itself ---------------------------------------------------
   "layout.not_enabled":
     "این نوع محتوا با چیدمان سطر و ستون ساخته نمی‌شود. ابتدا چیدمان را برای این نوع فعال کنید.",

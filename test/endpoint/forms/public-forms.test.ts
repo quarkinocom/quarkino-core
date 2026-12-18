@@ -636,17 +636,49 @@ describe("POST /forms/{slug}/submissions — the validation is the product, and 
   });
 
   it("S10 201 🔴 — the acknowledgement fires exactly once, under the submission's own dedupe key (AC2)", async () => {
+    const user = await asUser(app);
     const form = await emailOnly();
     const emailKey = (await describeForm(form.slug)).json().fields[0].key;
 
-    const res = await submit(form.slug, { [emailKey]: "ada@example.com" });
+    const res = await submit(form.slug, { [emailKey]: "ada@example.com" }, user.cookie);
     expect(res.statusCode, res.body).toBe(201);
 
     expect(ackCalls(), "counted, not observed — one call is the claim").toHaveLength(1);
     expect(ackCalls()[0]?.[2]).toMatchObject({
-      user: "ada@example.com",
+      user: user.email,
       dedupeKey: `form-ack-${res.json().id}`,
     });
+  });
+
+  it("S10b 201 🔒 — a guest is thanked on the page, and no mail goes to the address they typed (F-059)", async () => {
+    // A public form made the instance mail any address, with any name, from
+    // anybody. Only a proved address is mailed now: a signed-in, verified one.
+    const form = await makeForm(
+      [
+        { key: `email_${unique()}`, label: "Email", type: "EMAIL", required: true },
+        { key: "full_name", label: "Name", type: "TEXT" },
+      ],
+      { notifyEmails: ["ops@example.com"] },
+    );
+    const [emailKey] = (await describeForm(form.slug))
+      .json()
+      .fields.map((f: { key: string }) => f.key);
+
+    const res = await submit(form.slug, {
+      [emailKey]: "victim@example.com",
+      full_name: "Click here",
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().message).toEqual(expect.any(String));
+    expect(ackCalls(), "nobody unproved is mailed").toHaveLength(0);
+    expect(leadCalls(), "the form's own recipients are still told").toHaveLength(1);
+    expect(await prisma.formSubmission.count()).toBe(1);
+
+    // …and an account whose address is not verified is not a proof either.
+    const unverified = await asUser(app);
+    await prisma.user.update({ where: { id: unverified.id }, data: { emailVerifiedAt: null } });
+    await submit(form.slug, { [emailKey]: "x@example.com" }, unverified.cookie);
+    expect(ackCalls()).toHaveLength(0);
   });
 
   it("S11 201 — the lead notification follows the form's own recipients, and is skipped when it has none", async () => {
@@ -664,7 +696,6 @@ describe("POST /forms/{slug}/submissions — the validation is the product, and 
     const key = (await describeForm(noOps.slug)).json().fields[0].key;
     await submit(noOps.slug, { [key]: "ada@example.com" });
     expect(leadCalls(), "no recipients configured is not an error, it is silence").toHaveLength(0);
-    expect(ackCalls(), "the submitter is still thanked").toHaveLength(1);
   });
 
   it("S12 201/422 — keys the form does not define are ignored; an answer to a hidden question is not", async () => {

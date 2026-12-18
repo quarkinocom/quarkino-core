@@ -602,6 +602,30 @@ describe("PATCH /admin/ugc/{id}/private — the take-it-down-while-we-look contr
     expect(publicBodies(await publicGet(comments))).toEqual(["<p>hello</p>"]);
   });
 
+  it("409 🔒 — never makes public a post its AUTHOR kept private (F-074)", async () => {
+    const { entry, comments } = await ugcEntry();
+    const post = await postOn(entry.id, {
+      status: "APPROVED",
+      bodyHtml: "<p>for staff</p>",
+      isPrivate: true,
+      authorPrivate: true,
+    });
+
+    const res = await call("PATCH", `/admin/ugc/${post.id}/private`, {
+      payload: { isPrivate: false },
+    });
+
+    expectError(res, 409);
+    await expectPersisted("ugcPost", { id: post.id }, { isPrivate: true });
+    expect(publicBodies(await publicGet(comments))).toEqual([]);
+    expect(await auditsFor(post.id), "a refusal changes nothing").toEqual([]);
+    // Keeping it private is no conflict: the moderator's own hide stands beside it.
+    expect(
+      (await call("PATCH", `/admin/ugc/${post.id}/private`, { payload: { isPrivate: true } }))
+        .statusCode,
+    ).toBe(200);
+  });
+
   it("persists the flag, audits the actor, and does NOT notify the author", async () => {
     const { entry } = await ugcEntry();
     const post = await postOn(entry.id, { status: "APPROVED" });

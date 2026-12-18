@@ -143,6 +143,10 @@ const UNDERIVABLE_PARENT_LINK: Record<string, string> = {
  * two is how a defect acquires the appearance of a design.
  */
 const DELIBERATELY_UNNARROWED: Record<string, string> = {
+  "src/repositories/commerce/customer-group.repository.ts → countPriceListPrices":
+    "the count a price list's delete is refused with (F-150). A price list is the instance's, " +
+    "and its delete cascades to its prices in EVERY organisation; a count narrowed to the acting " +
+    "one would understate what the delete takes, which is the one thing the refusal is for.",
   "src/services/privacy/deferred-erasure.service.ts → heldBy":
     "the scheduled erasure asks which credit notes hold ONE document by their key, so it takes them " +
     "first. It acts for nobody's organisation: a postponed erasure is the instance's obligation to a " +
@@ -223,9 +227,9 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
   // The `fire*Schedule` pair is the same shape one step removed: the run id is
   // a QUEUE JOB's payload, not a caller's parameter, so there is no caller to
   // be narrowed by.
-  "src/repositories/cart/reservation.repository.ts → releaseExpiredReservations":
-    "the expiry sweep, bounded by `expiresAt <= now`. A hold expires on its own clock, not on " +
-    "a tenant's.",
+  "src/repositories/cart/reservation.repository.ts → releaseHoldById":
+    "lets go of ONE hold by its id (#8: F-090): an id the expiry sweep read itself, or one an " +
+    "operator's `loadActiveHold` resolved in their organisation. Narrower than any parent.",
   "src/services/cart/reservation-admin.service.ts → notifyExpiringHolds":
     "the notification half of the same sweep.",
   // Keyed by the member that reads, since #1320: a scanner's `scan`, `stillDue`

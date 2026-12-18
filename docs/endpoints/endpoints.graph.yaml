@@ -4529,6 +4529,18 @@ endpoints:
       - POST /admin/exports/
       - POST /admin/auth/login
     settings: []
+  - id: GET /admin/exports/jobs/{id}/download
+    method: GET
+    path: /admin/exports/jobs/{id}/download
+    tier: 4
+    area: admin-exports
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/exports/
+      - GET /admin/exports/jobs/{id}
+      - POST /admin/auth/login
+    settings: []
   - id: GET /admin/exports/quota
     method: GET
     path: /admin/exports/quota
@@ -5070,6 +5082,17 @@ endpoints:
       - POST /admin/imports/jobs/{id}/preview
       - POST /admin/auth/login
     settings: []
+  - id: GET /admin/imports/jobs/{id}/failures
+    method: GET
+    path: /admin/imports/jobs/{id}/failures
+    tier: 4
+    area: admin-imports
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/imports/jobs/{id}/apply
+      - POST /admin/auth/login
+    settings: []
   - id: POST /admin/imports/jobs/{id}/preview
     method: POST
     path: /admin/imports/jobs/{id}/preview
@@ -5100,6 +5123,16 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn: []
+    settings: []
+  - id: GET /admin/inventory/items/{serial}/warranty
+    method: GET
+    path: /admin/inventory/items/{serial}/warranty
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/inventory/items/{serial}
     settings: []
   - id: GET /admin/inventory/kinds
     method: GET

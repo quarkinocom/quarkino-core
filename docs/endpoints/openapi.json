@@ -16538,8 +16538,18 @@
     },
     "/admin/commerce/price-lists/{id}": {
       "delete": {
+        "description": "A list that still holds prices is refused with 409 `price_list.has_prices`, naming how many; `force=true` deletes it and its prices, and the count is recorded in the audit log. An empty list is deleted without `force`.",
         "operationId": "deletePriceList",
         "parameters": [
+          {
+            "in": "query",
+            "name": "force",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -16553,6 +16563,16 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "401": {
             "content": {
@@ -39542,6 +39562,96 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/exports/jobs/{id}/download": {
+      "get": {
+        "description": "The way the panel collects the file the worker built: the link's token reaches only the runner that built the file, and a queued export's runner has nobody to hand it to. Only the operator who requested the export may collect it; another operator's job answers 404, as an unknown id does. A job that is not finished is 403 `transfer.download_refused`, and a file past its seven days is 404 `transfer.download_expired`. Each collection is audited.",
+        "operationId": "downloadExportJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The generated file, as an attachment."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Collect a finished export by its job",
+        "tags": [
+          "admin-exports"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/exports/quota": {
       "get": {
         "description": "The cumulative figure the ops alert is measured against, readable without waiting for the alert. Crossing the threshold does NOT refuse an export — the ceiling is soft, deliberately, and this number plus the audit entry are the control. Omitting `ownerId` means the caller's own figure; naming another operator requires the supervision permission, and the organisation reach still applies underneath it.",
@@ -50324,6 +50434,83 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/imports/jobs/{id}/failures": {
+      "get": {
+        "description": "The operator's own upload, in its own header, with one column added that says why each row was refused. Only the failed rows are in it, so correcting them and uploading the file again imports what was refused. A spreadsheet upload comes back as XLSX and any other as CSV. Past the stored bound a first line says the report is incomplete. The caller's own job only, and only while they may still run its importer; a job with no failed rows is a 404.",
+        "operationId": "downloadImportFailures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The failure report, as an attachment."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The rows one import refused, as a file to correct and upload again",
+        "tags": [
+          "admin-imports"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/imports/jobs/{id}/preview": {
       "post": {
         "description": "Runs the whole decision — match, scope, per-row validation — inside a transaction that is ALWAYS rolled back, so a preview cannot write even if a definition's own code would. Returns counts, a bounded sample of each category, and a one-time token that confirms the apply. The token is returned once and only its hash is kept.",
@@ -50756,6 +50943,16 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -51177,7 +51374,7 @@
     },
     "/admin/inventory/items/{serial}": {
       "get": {
-        "description": "Everything the instance knows about it, including what it cost and which orders it appears on. Distinct from the PUBLIC verification endpoint, which discloses only what an operator has opted into — the two are separate functions on purpose, because one function with a `full` flag is one wrong argument away from publishing a margin.",
+        "description": "Everything the instance knows about it and which orders it appears on. What it cost is included only for a caller holding `inventory_cost.view`. When several organisations in the caller's reach hold the serial, the acting organisation's piece is answered, and without one it is 409. Distinct from the PUBLIC verification endpoint, which discloses only what an operator has opted into — the two are separate functions on purpose, because one function with a `full` flag is one wrong argument away from publishing a margin.",
         "operationId": "getInventoryItemBySerial",
         "parameters": [
           {
@@ -51373,6 +51570,154 @@
           }
         ],
         "summary": "Look one physical piece up by its serial",
+        "tags": [
+          "admin-inventory"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "inventory.view",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/inventory/items/{serial}/warranty": {
+      "get": {
+        "description": "Who registered the piece's warranty, against which order, and the period it covers. The piece is found as `GET /admin/inventory/items/{serial}` finds it, inside the caller's reach; a piece with no registration is 404 `inventory.warranty_not_found`, and a serial outside the caller's reach is 404 as well.",
+        "operationId": "getInventoryItemWarranty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "serial",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "warranty": {
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "endsAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "months": {
+                          "type": "integer"
+                        },
+                        "orderId": {
+                          "type": "string"
+                        },
+                        "registeredAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "startsAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "email",
+                        "orderId",
+                        "startsAt",
+                        "endsAt",
+                        "months",
+                        "registeredAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "warranty"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The warranty registered on one piece",
         "tags": [
           "admin-inventory"
         ],
@@ -53324,6 +53669,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -80809,7 +81164,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
-        "description": "The token comes back ONCE and is unrecoverable afterwards: the database holds only its hash, which is the difference between a leaked backup and a leaked backup that also empties the order book. Bound to the order's payable amount at mint — an operator who edits the order afterwards would otherwise collect the wrong sum and never know.",
+        "description": "The token comes back ONCE and is unrecoverable afterwards: the database holds only its hash, which is the difference between a leaked backup and a leaked backup that also empties the order book. Bound to the order's payable amount at mint — an operator who edits the order afterwards would otherwise collect the wrong sum and never know. A draft is refused with 409 `order_payment.order_draft`: it has no move to paid, so its money would have nowhere to go.",
         "operationId": "mintOrderPaymentLink",
         "parameters": [
           {
@@ -80914,6 +81269,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -86684,7 +87049,7 @@
     },
     "/admin/payments/transactions/{id}/confirm": {
       "post": {
-        "description": "Confirms a submitted offline receipt; what it paid for is told in the same transaction (an order moves to paid through the same workflow the Stripe webhook uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal (failed/cancelled) attempt → 409; unknown → 404. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
+        "description": "Confirms a submitted offline receipt; what it paid for is told in the same transaction (an order moves to paid through the same workflow the Stripe webhook uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal (failed/cancelled) attempt → 409, and so is an outgoing one (`payment.outgoing_not_confirmable`); unknown → 404. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
         "operationId": "confirmPaymentTransaction",
         "parameters": [
           {
@@ -93449,7 +93814,7 @@
     },
     "/admin/reports/{key}": {
       "get": {
-        "description": "Runs the registered report by key. The window is bounded in the instance's reporting timezone and the periods are grouped in its calendar (`?calendar=` overrides). Filters come from the report's own declared schema — one it does not declare is refused, not ignored. `format=csv` streams every row as an attachment; `refresh=hard` bypasses the cache; `compare=` returns the same report over a comparison window with the delta. A heavy report answers 202 with a handle. `format=csv` runs the report through the export engine (M42) and returns the file when it is ready inside a short window, otherwise 202 with the export job to poll at `/admin/exports/jobs/:id` — there is no report-specific renderer, and the file carries the columns’ labels as headers. An export that failed answers 500 naming the job, and one cancelled answers 409: neither leaves a file to poll for.",
+        "description": "Runs the registered report by key. The window is bounded in the instance's reporting timezone and the periods are grouped in its calendar (`?calendar=` overrides). Filters come from the report's own declared schema — one it does not declare is refused, not ignored. `format=csv` streams every row as an attachment; `refresh=hard` bypasses the cache; `compare=` returns the same report over a comparison window with the delta. A heavy report answers 202 with a handle. `format=csv` runs the report through the export engine (M42) and returns the file when it is ready inside a short window, otherwise 202 with the export job to poll at `/admin/exports/jobs/:id` — there is no report-specific renderer, and the file carries the columns’ labels as headers. An export that failed answers 500 naming the job, and one cancelled answers 409: neither leaves a file to poll for. `format=csv` is counted as the file it is: 30 an hour per operator, then 429 with `Retry-After`; the JSON read is not counted.",
         "operationId": "runReport",
         "parameters": [
           {
@@ -94459,6 +94824,21 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -117859,6 +118239,9 @@
                               "string"
                             ]
                           },
+                          "authorPrivate": {
+                            "type": "boolean"
+                          },
                           "bodyHtml": {
                             "type": [
                               "null",
@@ -118360,6 +118743,9 @@
                         "string"
                       ]
                     },
+                    "authorPrivate": {
+                      "type": "boolean"
+                    },
                     "bodyHtml": {
                       "type": [
                         "null",
@@ -118475,6 +118861,9 @@
                               "null",
                               "string"
                             ]
+                          },
+                          "authorPrivate": {
+                            "type": "boolean"
                           },
                           "bodyHtml": {
                             "type": [
@@ -118688,6 +119077,9 @@
                         "string"
                       ]
                     },
+                    "authorPrivate": {
+                      "type": "boolean"
+                    },
                     "bodyHtml": {
                       "type": [
                         "null",
@@ -118884,6 +119276,9 @@
                         "string"
                       ]
                     },
+                    "authorPrivate": {
+                      "type": "boolean"
+                    },
                     "bodyHtml": {
                       "type": [
                         "null",
@@ -119002,6 +119397,16 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -119089,6 +119494,9 @@
                         "null",
                         "string"
                       ]
+                    },
+                    "authorPrivate": {
+                      "type": "boolean"
                     },
                     "bodyHtml": {
                       "type": [
@@ -121807,7 +122215,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "Updates editable profile fields. `email` and any unknown field are rejected (400). A phone already used by another account → 409. Changing the phone of an account that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) unless the caller outranks every role it holds, or the account is the caller's own; the other fields compare no rank.",
+        "description": "Updates editable profile fields. `email` and any unknown field are rejected (400). A phone already used by another account → 409. Changing the phone of an account that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) unless the caller outranks every role it holds, or the account is the caller's own; the other fields compare no rank. A phone that moves loses its verified mark, the person is told by email (`account.phone_changed_by_support`), the audit row `user.phone_change` carries `{ from, to }`, and one account's number moves at most six times an hour (429).",
         "operationId": "updateUser",
         "parameters": [
           {
@@ -122159,6 +122567,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -134940,6 +135358,9 @@
                       "type": "string"
                     },
                     "publishableKey": {
+                      "type": "string"
+                    },
+                    "redirectUrl": {
                       "type": "string"
                     }
                   },
@@ -151821,7 +152242,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "`phone` is `@unique`, so a number another account holds is refused with 400 `account.phone_in_use`. Changing the number is METERED per account (#870): the status of that refusal is a lookup for whether a given number has an account here, and the ceiling makes the probe cost something. It narrows the signal rather than closing it — closing it needs the two-phase shape the email change uses, which for a phone number needs a verification flow this product does not have yet.",
+        "description": "A new `phone` is not written: it opens a pending change, confirmed by the code sent to the new number (`POST /me/profile/phone/confirm`). Moving or removing the number requires a recent re-authentication (step-up) and is otherwise 403 `STEP_UP_REQUIRED`; every other edit, and a body that repeats the stored number, needs none. Changing the number is METERED per account (#870).",
         "operationId": "updateMyProfile",
         "requestBody": {
           "content": {
@@ -152011,6 +152432,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -165431,6 +165862,7 @@
     "content.relation_type_unknown",
     "content.reverse_relation_not_reference",
     "content.reverse_relation_unknown_type",
+    "content.sale_rules_have_their_own_endpoint",
     "content.sort_with_search",
     "content.spec_form_key_unknown",
     "content.subfield_key_duplicate",
@@ -165602,6 +166034,7 @@
     "form.form_not_found",
     "form.invalid_email",
     "form.one_or_more_field_ids_do",
+    "form.questions_are_the_instances",
     "form.submission_not_found",
     "form.this_form_has_no_such_file",
     "geo.country_code_not_allowed",
@@ -165668,10 +166101,12 @@
     "inventory.reason_kind_immutable",
     "inventory.reason_not_found",
     "inventory.reason_system_required",
+    "inventory.serial_in_several_organizations",
     "inventory.serial_not_verified",
     "inventory.serial_taken",
     "inventory.stocktake_not_found",
     "inventory.stocktake_not_open",
+    "inventory.stocktake_unit_already_counted",
     "inventory.unit_concept_mismatch",
     "inventory.unit_conversion_inexact",
     "inventory.unit_not_a_variant",
@@ -165715,6 +166150,7 @@
     "layout.template_mode_required",
     "layout.template_not_applicable",
     "layout.template_not_found",
+    "layout.templates_are_the_instances",
     "layout.too_many_rows",
     "layout.version_invalid",
     "limits.busy",
@@ -165866,8 +166302,10 @@
     "order.already_dispatched",
     "order.already_paid",
     "order.already_refunded",
+    "order.cancel_deposit_held",
     "order.cancel_must_confirm",
     "order.cancel_not_available",
+    "order.cancel_receipt_waiting",
     "order.invalid_eta",
     "order.invalid_status_transition",
     "order.invoice_after_paid",
@@ -165932,6 +166370,12 @@
     "order_desk.tax_class_unknown",
     "order_desk.version_required",
     "order_desk.version_stale",
+    "order_payment.effective_at_future",
+    "order_payment.effective_at_too_old",
+    "order_payment.key_reused",
+    "order_payment.order_closed",
+    "order_payment.order_draft",
+    "order_payment.order_ended",
     "order_workflow.duplicate_edge",
     "order_workflow.effect_wrong_kind",
     "order_workflow.invalid_category",
@@ -165974,6 +166418,7 @@
     "payment.not_claimable",
     "payment.not_confirmable",
     "payment.not_rejectable",
+    "payment.outgoing_not_confirmable",
     "payment.provider_unknown",
     "payment.receipt_asset_not_found",
     "payment.receipt_required",
@@ -166000,6 +166445,7 @@
     "price.list_currency_mismatch",
     "price.not_found",
     "price_list.exists",
+    "price_list.has_prices",
     "price_list.not_found",
     "privacy.requests_instance_only",
     "profile_field.config_invalid",
@@ -166040,6 +166486,7 @@
     "remark.parent_not_found",
     "remark.target_not_found",
     "remark.target_not_supported",
+    "report.csv_too_often",
     "report.drill_through_cell_incomplete",
     "report.drill_through_cell_invalid",
     "report.drill_through_cell_not_found",
@@ -166081,6 +166528,7 @@
     "role.would_lock_the_instance_out",
     "sale_rules.not_enabled",
     "sale_rules.panel_forbidden",
+    "sale_rules.rules_are_the_instances",
     "sale_rules.stale_write",
     "saved_search.limit_reached",
     "saved_search.name_invalid",
@@ -166111,6 +166559,7 @@
     "settings.a_setting_with_that_key_already",
     "settings.a_value_is_required",
     "settings.image_asset_not_found",
+    "settings.key_belongs_to_its_group",
     "settings.only_the_instance_may_define_settings",
     "settings.setting_not_found",
     "settings.there_is_no_override_at_the_instance",
@@ -166151,6 +166600,7 @@
     "spec.config_min_must_be_config_max",
     "spec.disabled_group_unknown",
     "spec.disabled_key_unknown",
+    "spec.forms_are_the_instances",
     "spec.group_requires_subfield",
     "spec.group_too_deep",
     "spec.no_comparable_published_entries_found",
@@ -166185,6 +166635,7 @@
     "taxonomy.key_exists",
     "taxonomy.not_found",
     "taxonomy.unknown_content_type_keys",
+    "taxonomy.vocabularies_are_the_instances",
     "term.icon_or_image",
     "term.image_asset_unknown",
     "term.invalid_terms",
@@ -166226,8 +166677,10 @@
     "transfer.import.file.purged",
     "transfer.import.params_malformed",
     "transfer.import.preview.expired",
+    "transfer.import.preview.not_previewable",
     "transfer.import.preview.not_previewed",
     "transfer.import.preview.token_mismatch",
+    "transfer.import.report.none",
     "transfer.inline_export_cancelled",
     "transfer.inline_export_failed",
     "transfer.invalid_filter",
@@ -166262,6 +166715,7 @@
     "translation.invalid_labels",
     "translation.invalid_value",
     "translation.option_value_unknown",
+    "translation.rows_are_the_instances",
     "translation.value_too_long",
     "translation_bulk.not_found",
     "translation_bulk.nothing_to_do",
@@ -166277,6 +166731,7 @@
     "ugc.a_reply_body_is_required",
     "ugc.attachment_type_not_allowed",
     "ugc.attachments_aren_t_accepted_here",
+    "ugc.author_kept_private",
     "ugc.avatar_must_be_your_own_or_a_public_image",
     "ugc.handle_must_be_3_30_lowercase",
     "ugc.invalid_attachment",

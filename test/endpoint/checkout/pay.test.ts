@@ -197,11 +197,24 @@ describe("POST /checkout/{orderId}/pay — start or resume a gateway payment", (
     // The address is read off the session rather than supplied by the caller —
     // it is not "email is a credential", it is the mailbox the sign-in proved.
     const { orderId } = await guestCheckout(app, shop, "became-a-member", "joins@example.com");
-    const user = await prisma.user.create({ data: { email: "joins@example.com" } });
+    const user = await prisma.user.create({
+      data: { email: "joins@example.com", emailVerifiedAt: new Date() },
+    });
 
     const res = await pay(orderId, `access_token=${app.jwt.sign({ userId: user.id })}`);
 
     expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+  });
+
+  it("S4e 404 🔒 — an account whose address was never proved may not pay a guest order placed with it (F-089)", async () => {
+    // An operator may create an account, or change its address, with one
+    // nobody confirmed, and the phone-code door signs it in without asking.
+    const { orderId } = await guestCheckout(app, shop, "unproved-address", "unproved@example.com");
+    const user = await prisma.user.create({ data: { email: "unproved@example.com" } });
+
+    const res = await pay(orderId, `access_token=${app.jwt.sign({ userId: user.id })}`);
+
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(404);
   });
 
   it("🔴 S5 — the control: the same stranger CANNOT pay a signed-in customer's order", async () => {

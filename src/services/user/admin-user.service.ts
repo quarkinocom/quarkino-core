@@ -21,7 +21,7 @@ import {
 import { toCsvDocument } from "../../lib/spreadsheet/index.js";
 import { revokeAllRefreshTokensForUser } from "../../repositories/auth/refresh-token.repository.js";
 import { issueEmailVerification } from "../auth/email-verification.service.js";
-import { purgeStoredExports } from "../privacy/data-export.service.js";
+import { removeStoredExports, storedExportKeys } from "../privacy/data-export.service.js";
 import { notify } from "../notifications/notify.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import type { FastifyBaseLogger } from "fastify";
@@ -34,7 +34,12 @@ import {
 import { declaredIdentityProvider } from "../identity/registry.js";
 import { toAdminUserDetail, toAdminUserListItem } from "../../models/user/admin-user.mappers.js";
 import { toAddressDTO } from "../../models/account/address.mappers.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  RateLimitedError,
+} from "../../utils/app-error.js";
 import type { AdminUserDetail, AdminUserListResult } from "../../models/user/admin-user.types.js";
 import type { UpdateProfileBody } from "../../models/account/profile.types.js";
 import { provisionAccount } from "../auth/account-points.js";
@@ -45,6 +50,7 @@ import { addressListContract } from "../../models/account/address.schemas.js";
 import { resolveProfileMetadata } from "./profile-fields/values.js";
 import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
 import { prisma } from "../../database/prisma.js";
+import { countAndCheck } from "../security/degradable-counter.js";
 import { assertOutranksEveryRoleOf } from "../authz/guards.js";
 import { liveGrantFilter } from "../authz/grant-expiry.js";
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
@@ -172,8 +178,22 @@ export async function updateUserForAdmin(
   const user = await findUserById(id);
   if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
 
-  if (body.phone !== undefined && body.phone !== user.phone) {
+  const phoneMoves = body.phone !== undefined && body.phone !== user.phone;
+  if (phoneMoves) {
     await assertOutranksUnlessSelf(id, actorId);
+    // 🔒 Its own budget, per account (F-068), the self-service change's numbers.
+    // The number is a way in wherever sign-in by phone is on, so moving it is
+    // the email change by another column, and an operator walking it through
+    // numbers is the one pattern a per-request permission cannot see.
+    const budget = await countAndCheck(`admin:phone-change:${id}`, {
+      limit: ADMIN_PHONE_CHANGES_PER_WINDOW,
+      windowSeconds: ADMIN_PHONE_CHANGE_WINDOW_SECONDS,
+      expectedInstances: 1,
+      failClosed: true,
+    });
+    if (!budget.allowed) {
+      throw new RateLimitedError({ messageKey: "account.phone_changed_too_often" });
+    }
   }
 
   // The same gate the account holder's own edit goes through (M35 T34.5a).
@@ -204,7 +224,9 @@ export async function updateUserForAdmin(
     await updateUserProfile(id, {
       firstName: body.firstName,
       lastName: body.lastName,
-      phone: body.phone,
+      // Only a number that MOVES is written, so one repeated back keeps the
+      // mark its owner earned by proving it (F-069).
+      phone: body.phone !== user.phone ? body.phone : undefined,
       locale: body.preferredLocale,
       marketingConsent: body.marketingConsent,
       metadata,
@@ -216,8 +238,36 @@ export async function updateUserForAdmin(
     throw error;
   }
 
+  if (phoneMoves) {
+    // 🔒 The person is told, and the log says from what to what (F-068), as
+    // for the email (#816). After the write rather than before it: the notice
+    // goes to the EMAIL, which this act does not move, so the owner is still
+    // reachable there, and a number refused as taken must not be announced.
+    // The audit row first: a notice that fails to send must not lose the record.
+    await recordAudit({
+      actorId,
+      action: AuditAction.UserPhoneChange,
+      targetType: AuditTargetType.User,
+      targetId: id,
+      metadata: { from: user.phone, to: body.phone ?? null },
+    });
+    await notify(
+      "account.phone_changed_by_support",
+      {
+        firstName: user.firstName ?? "",
+        newPhone: body.phone ?? "",
+        at: new Date().toISOString(),
+      },
+      { user: contactAddressOf(user), dedupeKey: `phone-moved-${id}-${Date.now()}` },
+    );
+  }
+
   return getUserForAdmin(id);
 }
+
+/** An operator's phone changes to one account, per hour (F-068): the self-service numbers. */
+const ADMIN_PHONE_CHANGES_PER_WINDOW = 6;
+const ADMIN_PHONE_CHANGE_WINDOW_SECONDS = 60 * 60;
 
 export interface CreateUserBody {
   /** Absent on an instance that does not require one (M80 T80.16). */
@@ -601,12 +651,15 @@ export async function deleteUserForAdmin(id: string, actorId: string): Promise<v
   }
   if (actorId !== SYSTEM_ACTOR_ID) await assertOutranksEveryRoleOf(id, actorId);
 
-  // The stored data exports go FIRST, and outside the transaction (#547).
+  // The stored data exports are found FIRST, and removed LAST (#547, F-172).
   // Deleting the rows without the files would leave one person's whole account
   // in a bucket that nothing points at any more — leftover data in the worst
-  // possible shape, because nothing remains to find it by. It runs before the
-  // guards refuse, which costs an outage-safe no-op in the rare case they do.
-  await purgeStoredExports(id);
+  // possible shape, because nothing remains to find it by — so the keys are
+  // read before the erasure deletes the rows that name them. The files go only
+  // once the erasure has gone through: removed first, a refused erasure (the
+  // last administrator) destroyed the person's copy and left its row READY.
+  // Outside the transaction either way, because storage is a network call.
+  const keys = await storedExportKeys(id);
 
   const outcome = await softDeleteUserIfAllowed(id);
   if (outcome === "not_found") throw new NotFoundError({ messageKey: "user.not_found" });
@@ -614,6 +667,8 @@ export async function deleteUserForAdmin(id: string, actorId: string): Promise<v
   if (outcome === "last_instance_admin") {
     throw new ConflictError({ messageKey: "user.last_instance_admin" });
   }
+
+  await removeStoredExports(id, keys);
 }
 
 async function assertUserExists(id: string): Promise<void> {

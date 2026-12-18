@@ -46,6 +46,11 @@ the reason is what makes it auditable, so a release without one is refused befor
 | S3  | 🔴 an admin with `coupons:manage` but not `coupons.release.create` | 403 — editing the code list does not grant forgiving a redemption | forbidden          |
 | S4  | an unknown order id; then a code the order does not carry          | 404; then a refusal that changes nothing                          | notfound           |
 | S5  | no cookie; a customer                                              | 401, 403                                                          | unauth + forbidden |
+| S6  | 🔴 a closed order                                                  | **409** `order_payment.order_closed`; the total and count unmoved | conflict           |
 
-**Not applicable:** `conflict` (the concurrent case is proved by the row-lock scenario in
-`coupon-release.test.ts`), `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.
+S6 is in `coupon-release.test.ts` (#9, F-112). Releasing the code puts its discount back on the total,
+so the customer owes more: money moves. A closed order belongs to a settled period, and the check is
+read under the order's row lock so a close that lands first is seen. The concurrent release is proved
+by the row-lock scenario in the same file.
+
+**Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.

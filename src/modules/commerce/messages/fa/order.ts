@@ -26,6 +26,10 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order.transition_not_manual": "این جابه‌جایی خودکار انجام می‌شود، نه دستی.",
   "order.transition_capability_required": "اجازهٔ این جابه‌جایی را ندارید.",
   "order.already_paid": "این سفارش قبلاً پرداخت شده است.",
+  "order.cancel_deposit_held":
+    "برای این سفارش پیش‌تر پولی رسیده است، پس به‌عنوان پرداخت‌نشده لغو نمی‌شود. نخست باید تکلیف پول دریافت‌شده با فروشگاه روشن شود.",
+  "order.cancel_receipt_waiting":
+    "رسید پرداختی برای این سفارش در انتظار بررسی است. پیش از لغو سفارش، آن را تأیید یا رد کنید.",
   // --- خودِ گردش‌کار (مدیریت) ---------------------------------------------
   "order_workflow.no_initial_state": "گردش‌کار سفارش این فروشگاه وضعیت شروع ندارد.",
   "order_workflow.multiple_initial_states": "فقط یک وضعیت می‌تواند شروع باشد ({detail}).",

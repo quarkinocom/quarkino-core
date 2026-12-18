@@ -175,6 +175,7 @@ export const serialLookupResponseSchema = {
         state: { type: "string" },
         condition: { type: ["string", "null"] },
         acquiredAt: { type: ["string", "null"] },
+        // Absent unless the caller holds `inventory_cost.view` (F-073).
         acquisitionCostMinor: { type: ["integer", "null"] },
         note: { type: ["string", "null"] },
         productUnitId: { type: "string" },
@@ -469,4 +470,25 @@ export const stockAdjustBodySchema = {
     note: { type: ["string", "null"], maxLength: 500 },
   },
   examples: [{ quantity: 5, reasonKey: "delivery", note: "Delivery note 4471." }],
+} as const;
+
+/** `GET /admin/inventory/items/{serial}/warranty` (#8: F-215). */
+export const adminWarrantyResponseSchema = {
+  type: "object",
+  required: ["warranty"],
+  properties: {
+    warranty: {
+      type: "object",
+      required: ["id", "email", "orderId", "startsAt", "endsAt", "months", "registeredAt"],
+      properties: {
+        id: { type: "string" },
+        email: { type: "string" },
+        orderId: { type: "string" },
+        startsAt: { type: "string", format: "date-time" },
+        endsAt: { type: "string", format: "date-time" },
+        months: { type: "integer" },
+        registeredAt: { type: "string", format: "date-time" },
+      },
+    },
+  },
 } as const;

@@ -192,9 +192,11 @@ describe("claim finalisation effects (M40 T40.1e)", () => {
       include: { reason: true },
     });
     // D40.3: written off with its reason, so "how much did damage cost us this
-    // quarter" is answerable from movements rather than from prose.
-    expect(movements[0]).toMatchObject({ kind: "written_off", quantity: -1 });
-    expect(movements[0]!.reason.key).toBe("damaged");
+    // quarter" is answerable from movements rather than from prose — after it
+    // came back, because the sale already took it out once (#8: F-095).
+    const written = movements.find((m) => m.kind === "written_off")!;
+    expect(written).toMatchObject({ quantity: -1 });
+    expect(written.reason.key).toBe("damaged");
 
     const after = await prisma.inventoryItem.findUniqueOrThrow({ where: { id: item.id } });
     // Not sellable and not gone — the state M38 added for exactly this.
@@ -204,6 +206,37 @@ describe("claim finalisation effects (M40 T40.1e)", () => {
         where: { productUnitId: productUnit.id, state: "AVAILABLE" },
       }),
     ).toBe(0);
+  });
+
+  it("🔴 F-095 — a damaged return comes back and is written off: the ledger sums to nought", async () => {
+    const { user, claim, productUnit } = await orderWithPiece("ORD-G095A", "damaged");
+    const before = await prisma.productUnit.findUniqueOrThrow({ where: { id: productUnit.id } });
+    await finalise(claim.id, user.id, "ACCEPTED");
+
+    const movements = await prisma.stockMovement.findMany({
+      where: { productUnitId: productUnit.id },
+      orderBy: { occurredAt: "asc" },
+    });
+    expect(movements.map((m) => [m.kind, m.quantity])).toEqual([
+      ["returned_in", 1],
+      ["written_off", -1],
+    ]);
+    // Taken out once, by the sale: the claim leaves the count where it was.
+    const after = await prisma.productUnit.findUniqueOrThrow({ where: { id: productUnit.id } });
+    expect(after.quantity).toBe(before.quantity);
+    expect(after.availability).toBe(before.availability);
+  });
+
+  it("🔴 F-095 — a good return makes a sold-out unit buyable again", async () => {
+    const { user, claim, productUnit } = await orderWithPiece("ORD-G095B");
+    await prisma.productUnit.update({
+      where: { id: productUnit.id },
+      data: { availability: "sold" },
+    });
+    await finalise(claim.id, user.id, "ACCEPTED");
+
+    const after = await prisma.productUnit.findUniqueOrThrow({ where: { id: productUnit.id } });
+    expect(after.availability).toBe("in_stock");
   });
 
   it("lets the INSPECTOR override a restocking reason when the piece arrives broken", async () => {

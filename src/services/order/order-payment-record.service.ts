@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { findOrderInOrganization, updateOrder } from "../../repositories/order/order.repository.js";
 import type { OrgReach } from "../authz/org-reach.js";
@@ -5,6 +6,10 @@ import { assertMayDriveOrderToPaid, driveOrderToPaid } from "./order-payment-set
 import type { TransitionActor } from "./workflow/types.js";
 import { payableCentsOf } from "../checkout/payment-link.service.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { resolveOrderState } from "./workflow/workflow.service.js";
+import { DRAFT_STATE_KEY } from "./order-desk.service.js";
+import { getOrderBackdateMaxDays } from "../commerce/commerce-settings.js";
+import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 
 /**
  * Money that arrived somewhere other than the gateway (M39 T39.5c, T39.5d).
@@ -106,20 +111,77 @@ export async function recordOrderPayment(
   const order = await findOrderInOrganization(orderId, access);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
 
+  const operatorActor: TransitionActor = {
+    kind: "operator",
+    adminUserId: actor.adminUserId,
+    capabilities: actor.capabilities,
+    reason: "operator-recorded-payment",
+  };
+
   // Idempotency FIRST, before any amount check. A double-click's second request
   // arrives when the first has already been recorded, so the order may have
   // nothing left owing — refusing it for that would turn "you clicked twice"
   // into an error, which is precisely what the key exists to prevent.
-  const idempotencyKey =
-    input.idempotencyKey ?? `desk-payment:${orderId}:${input.amountCents}:${input.method}`;
+  //
+  // Only a key the CLIENT sent is a statement that two requests are one
+  // (F-107). The default used to be order + amount + method, which is also what
+  // a second, equal instalment looks like: the desk recorded "two payments of
+  // 400 in cash" as one and answered 201 both times. A request with no key is
+  // now a payment of its own; a client that wants double-click safety sends a
+  // key, as every payment API that offers idempotency asks it to.
+  const idempotencyKey = input.idempotencyKey ?? `desk-payment:${orderId}:${randomUUID()}`;
   const already = await prisma.paymentTransaction.findUnique({ where: { idempotencyKey } });
   if (already) {
+    // The key is unique across the ledger, so a key spent on another order
+    // found THAT order's row and answered with it as though it were this one's
+    // (F-107). A replay is a replay of the same request, on the same order.
+    if (already.relatedType !== "order" || already.relatedId !== orderId) {
+      throw new ConflictError({ messageKey: "order_payment.key_reused" });
+    }
     const paidCents = await recomputePaidCents(orderId);
-    return {
-      transactionId: already.id,
-      paidCents,
-      status: paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents),
-    };
+    const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
+    // The first request recorded the money and then failed to move the order
+    // (F-109): the row is committed before the move, so a refused or crashed
+    // transition left the order unpaid with its money on the ledger, and the
+    // retry — the only thing the operator can do — returned here without
+    // driving anything. A replay finishes what the first request started.
+    //
+    // Only an order that is still payable is repaired: one that has since been
+    // refunded, cancelled or closed keeps what it says, and a replay of the
+    // money that once arrived must not write a status back over it.
+    const state = await resolveOrderState(order.stateKey);
+    const stillPayable =
+      !order.closedAt &&
+      !!state &&
+      !state.isTerminal &&
+      (order.paymentStatus === "PENDING" || order.paymentStatus === "PARTIALLY_PAID");
+    if (stillPayable && status === "PAID") {
+      await assertMayDriveOrderToPaid(orderId, operatorActor);
+      await driveOrderToPaid(orderId, operatorActor, "Payment recorded at the desk.");
+    } else if (stillPayable && order.paymentStatus !== status) {
+      await updateOrder(orderId, { paymentStatus: status });
+    }
+    return { transactionId: already.id, paidCents, status };
+  }
+
+  // A closed order belongs to a settled period (F-112): nothing about it moves
+  // until it is reopened, and money is the first thing that must not.
+  if (order.closedAt) throw new ConflictError({ messageKey: "order_payment.order_closed" });
+
+  // What the order IS decides whether money may land on it (F-108). A draft has
+  // not been finalised — no stock is held and no move to paid exists from it —
+  // and an order that has ended (delivered, cancelled, refunded) has no paid
+  // state to go to either: the money was recorded, the move came back
+  // `no_paid_state`, and this caller dropped that answer.
+  if (order.stateKey === DRAFT_STATE_KEY) {
+    throw new ConflictError({ messageKey: "order_payment.order_draft" });
+  }
+  const state = await resolveOrderState(order.stateKey);
+  if (!state || state.isTerminal) {
+    throw new ConflictError({
+      messageKey: "order_payment.order_ended",
+      params: { state: order.stateKey },
+    });
   }
 
   if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) {
@@ -142,18 +204,11 @@ export async function recordOrderPayment(
 
   // 🔒 If this payment SETTLES the order, ask now whether the operator may make
   // the move it will drive (#987) — before the ledger row exists. A refusal
-  // afterwards leaves money recorded against an order that never moved, and the
-  // idempotency key above means the retry returns the stranded row rather than
-  // driving it. A deposit drives nothing and is asked nothing: `amountCents`
-  // has already been clamped to `owed`, so equality is exactly "this finishes
-  // it", and refusing a part payment for a capability it never needs would be
-  // the opposite error.
-  const operatorActor: TransitionActor = {
-    kind: "operator",
-    adminUserId: actor.adminUserId,
-    capabilities: actor.capabilities,
-    reason: "operator-recorded-payment",
-  };
+  // afterwards leaves money recorded against an order that never moved (a
+  // replay now drives it, F-109, but only for an operator who may). A deposit
+  // drives nothing and is asked nothing: `amountCents` has already been clamped
+  // to `owed`, so equality is exactly "this finishes it", and refusing a part
+  // payment for a capability it never needs would be the opposite error.
   if (input.amountCents === owed) await assertMayDriveOrderToPaid(orderId, operatorActor);
 
   const effectiveAt = input.effectiveAt ? new Date(input.effectiveAt) : new Date();
@@ -163,6 +218,7 @@ export async function recordOrderPayment(
       { messageKey: "order_desk.effective_at_invalid" },
     );
   }
+  await assertPaymentDateInWindow(effectiveAt);
 
   // The unique index on `idempotencyKey` is the other half of the guard above:
   // two genuinely simultaneous requests both miss the read and one loses here.
@@ -252,4 +308,30 @@ export async function reconcilePaidCents(): Promise<
     }
   }
   return drift;
+}
+
+/**
+ * When the money arrived, bounded as the desk bounds a sale's date (F-111).
+ *
+ * The date is the operator's word and lands on the ledger as `confirmedAt`,
+ * which is what period reports and the order's close read. Unbounded, a typo
+ * of a year moved money into a period that was settled long ago, and a date
+ * next month recorded money that has not arrived. The window is the SAME
+ * setting the desk's backdating reads (`order_backdate_max_days`), so one shop
+ * has one answer to "how far back may a person date something".
+ */
+async function assertPaymentDateInWindow(when: Date, now: Date = new Date()): Promise<void> {
+  if (when.getTime() > now.getTime()) {
+    throw new ValidationError(
+      { effectiveAt: "order_payment.effective_at_future" },
+      { messageKey: "order_payment.effective_at_future" },
+    );
+  }
+  const maxDays = await getOrderBackdateMaxDays(PRODUCT_TYPE_KEY);
+  if ((now.getTime() - when.getTime()) / (24 * 60 * 60 * 1000) > maxDays) {
+    throw new ValidationError(
+      { effectiveAt: "order_payment.effective_at_too_old" },
+      { messageKey: "order_payment.effective_at_too_old", params: { maxDays } },
+    );
+  }
 }

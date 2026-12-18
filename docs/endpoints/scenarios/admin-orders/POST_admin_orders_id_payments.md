@@ -78,11 +78,37 @@ reached storage — so it is referenced rather than repeated.
 The existing file has **no 401 in it at all**, across four endpoints that mint bearer credentials and
 move money. S3 is that floor for this endpoint; the other three documents carry theirs.
 
-| #   | Given / When                                      | Then                                              | Class             |
-| --- | ------------------------------------------------- | ------------------------------------------------- | ----------------- |
-| S1  | 🔴 no amount; no method                           | **400** ×2 — declared since #994; nothing written | validation        |
-| S2  | 🔴 `paidCents` rewritten downward, then a payment | 50000 — the sum of the transactions               | round-trip        |
-| S3  | an unknown order; no cookie; a garbage token      | 404; 401; 401; nothing written                    | notfound + unauth |
+| #   | Given / When                                          | Then                                                                       | Class              |
+| --- | ----------------------------------------------------- | -------------------------------------------------------------------------- | ------------------ |
+| S1  | 🔴 no amount; no method                               | **400** ×2 — declared since #994; nothing written                          | validation         |
+| S2  | 🔴 `paidCents` rewritten downward, then a payment     | 50000 — the sum of the transactions                                        | round-trip         |
+| S3  | an unknown order; no cookie; a garbage token          | 404; 401; 401; nothing written                                             | notfound + unauth  |
+| S4  | 🔴 two equal instalments sent without a key           | 201 ×2; two rows; `paidCents` is their sum                                 | happy + round-trip |
+| S5  | 🔴 a key already spent on another order               | **409** `order_payment.key_reused`; nothing written                        | conflict           |
+| S6  | 🔴 the move to paid fails; the same key is sent again | the replay drives the move: `PAID`, `paid`; one row                        | round-trip         |
+| S7  | 🔴 a draft; a delivered, cancelled, refunded order    | **409** `order_payment.order_draft` / `order_ended`; nothing written       | conflict           |
+| S8  | 🔴 `effectiveAt` tomorrow; 31 days ago                | **422** `effective_at_future` / `effective_at_too_old`; 29 days ago is 201 | validation         |
+| S9  | 🔴 a closed order                                     | **409** `order_payment.order_closed`; nothing written                      | conflict           |
+
+S4–S9 live in `test/integration/order-payments.test.ts`, beside the M39 scenarios they amend.
+
+## What a recorded payment may be, and when — #9 (F-107, F-108, F-109, F-111, F-112)
+
+- **A request with no key is a payment of its own (F-107).** The key used to default to order +
+  amount + method, which is also what a second equal instalment looks like: two payments of 400 in
+  cash were recorded as one and both answered 201. Only a key the client sends now says that two
+  requests are one; a client that wants double-click safety sends one. A key spent on another order
+  is refused 409 rather than answered with that order's row.
+- **A replay finishes what the first request started (F-109).** The ledger row is committed before
+  the move to paid, so a move that failed left the money recorded and the order unpaid, and the
+  retry returned at the key without driving anything. The replay now drives the move (asking the
+  operator's capability first) when the recorded money covers the order and it is not yet paid.
+- **What the order is decides (F-108).** A draft has no move to paid and holds no stock; an order
+  in a terminal state (delivered, cancelled, refunded) has no paid state to go to. Both took money
+  that then had nowhere to go. They are refused before anything is written.
+- **The date is bounded (F-111)** by the same `order_backdate_max_days` the desk's sale date reads:
+  not in the future, not further back than the window.
+- **A closed order takes no money (F-112).** It belongs to a settled period; reopen it first.
 
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.
 `forbidden` — asserted by the existing `AC6/AC9`, against the actor the separation exists to stop.

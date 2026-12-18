@@ -72,20 +72,29 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 - One branch and one pull request per category, or per part of a large one; tick the items on the
   issue as they merge, close the issue when its list is done.
 
-**Progress (2026-12-17).**
+**Progress (2026-12-18).**
 
 - Merged: queue job ids (#24, F-196 to F-198); abuse blocks (#25, F-001, F-002); the sign-in lock
   and ledger (#26); session chains (#27); second factors and Google (#28); the admin's own email in
   two phases (#30, F-004); abuse thresholds that can trip (#31, F-260); ranks on grants, members
   and organisations (#29, F-025 to F-033); change history restore and reach (#33, F-035 to F-038);
-  a pull request runs its impacted tests (#34).
-- #4 (sign-in and accounts): every S1 to S3 item is merged; its S4 and S5 items wait for round 2.
-- Two lanes work at once. One takes #5 and then #7 onward; the other takes #6 (personal data,
-  #35 onward) in its own worktree, with its own database and Redis ports.
-- Next in #5: the org-level capability check (`resolveActorAuthorityIn` answers global
-  capabilities only, so the org-level doors of #29 stay rank-only), audit gaps (F-039),
-  instance-wide records and settings (F-041 to F-046), withheld fields in entry reads (F-047 to
-  F-051), mentions (F-034).
+  a pull request runs its impacted tests (#34); personal data (#35, #36: 25 items of #6);
+  withheld fields in entry reads (#39, F-047 to F-051); reach checks (#41, F-233, F-073, F-084,
+  F-034); granting what no role holds by default (#40, F-232); reports (#42, F-080 to F-082,
+  F-255, F-256).
+- #4 and #5: every S1 to S3 item is merged; their S4 and S5 items wait for round 2.
+- #6: every S1 to S3 item is merged except F-061 and F-065 (#38, held for the maintainer's label
+  decision) and F-066 (a decision: keep #1126 or hide operator-only fields from `/me/profile`).
+- #7, open: imports (#43, nine items), bulk results and sale-rules audit (#44, F-083, F-043),
+  export schedules and collecting a panel export (#45, F-247 to F-249). Its audit-trail items
+  (F-024, F-039, F-040) come last of all code work.
+- #8: holds first (F-090, F-091, F-124 in one pull request, then F-093, F-092, F-214, which touch
+  the same functions in that order; F-094, F-095, F-215 are independent). The second lane has
+  F-149, F-150, F-216, F-218, F-219.
+- Two lanes work at once, each in its own checkout with its own database and Redis ports. Two pull
+  requests that each add a route both raise the same pins (`test/contract/boot-cost.test.ts`, the
+  inventory counts): git merges the identical edits cleanly and the sum is wrong, so the second
+  one merges `main` after the first lands, regenerates and sets the pins before it is enqueued.
 - How a pull request lands: `checks` green, then enqueue (`gh api graphql` with
   `enqueuePullRequest`, the id from `gh pr view N --json id`). The queue runs the whole gate in six
   shards (about 18 minutes) and batches up to five pull requests. Before enqueueing, merge `main`

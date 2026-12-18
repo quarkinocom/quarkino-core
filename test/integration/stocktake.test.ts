@@ -3,8 +3,14 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { recordMovement } = await import("../../src/services/inventory/ledger.js");
-const { completeStocktake, openStocktake, recordCount, reconcileSerial, reviewStocktake } =
-  await import("../../src/services/inventory/stocktake.service.js");
+const {
+  abandonStocktake,
+  completeStocktake,
+  openStocktake,
+  recordCount,
+  reconcileSerial,
+  reviewStocktake,
+} = await import("../../src/services/inventory/stocktake.service.js");
 const { receiveItem, moveItem } = await import("../../src/services/inventory/items.js");
 const { staticPermissions } = await import("../../src/services/authz/catalog.js");
 
@@ -240,6 +246,55 @@ describe("stocktake (T67.4)", () => {
     await expect(completeStocktake({ stocktakeId: stocktake.id })).rejects.toMatchObject({
       statusCode: 409,
     });
+  });
+
+  it("🔴 F-094 — a unit already on an open count is refused a second one, and the difference is corrected once", async () => {
+    const unitId = await aUnit(10);
+    const first = await openStocktake({ organizationId: ROOT_ORGANIZATION_ID });
+
+    await expect(
+      openStocktake({ organizationId: ROOT_ORGANIZATION_ID, productUnitIds: [unitId] }),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      messageKey: "inventory.stocktake_unit_already_counted",
+    });
+    expect(await prisma.stocktake.count()).toBe(1);
+
+    // The one count corrects the shortfall once.
+    await recordCount(first.id, [{ productUnitId: unitId, countedQuantity: 8 }]);
+    await completeStocktake({ stocktakeId: first.id });
+    expect((await prisma.productUnit.findUniqueOrThrow({ where: { id: unitId } })).quantity).toBe(
+      8,
+    );
+  });
+
+  it("🔴 F-094 — two counts of one unit opened at once: one opens, the other is refused", async () => {
+    await aUnit(5);
+    const results = await Promise.allSettled([
+      openStocktake({ organizationId: ROOT_ORGANIZATION_ID }),
+      openStocktake({ organizationId: ROOT_ORGANIZATION_ID }),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await prisma.stocktake.count({ where: { state: "OPEN" } })).toBe(1);
+  });
+
+  it("F-094 — other units, and the same unit once its count is closed or abandoned, still open", async () => {
+    const a = await aUnit(1);
+    const b = await aUnit(1);
+    const first = await openStocktake({
+      organizationId: ROOT_ORGANIZATION_ID,
+      productUnitIds: [a],
+    });
+    await expect(
+      openStocktake({ organizationId: ROOT_ORGANIZATION_ID, productUnitIds: [b] }),
+    ).resolves.toMatchObject({ id: expect.any(String) });
+    const actor = await prisma.user.create({
+      data: { email: `count-${uid()}@x.co`, role: "ADMIN" },
+    });
+    await abandonStocktake(first.id, actor.id);
+    await expect(
+      openStocktake({ organizationId: ROOT_ORGANIZATION_ID, productUnitIds: [a] }),
+    ).resolves.toMatchObject({ id: expect.any(String) });
   });
 
   it("🔒 completing a count is a permission of its own (AC 8)", () => {

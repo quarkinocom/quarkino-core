@@ -255,7 +255,7 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
     },
   );
 
-  fastify.delete<{ Params: { id: string } }>(
+  fastify.delete<{ Params: { id: string }; Querystring: { force?: boolean } }>(
     "/price-lists/:id",
     {
       onRequest: settings,
@@ -263,14 +263,28 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Delete a price list (its prices go with it)",
         operationId: "deletePriceList",
+        description:
+          "A list that still holds prices is refused with 409 `price_list.has_prices`, naming how " +
+          "many; `force=true` deletes it and its prices, and the count is recorded in the audit " +
+          "log. An empty list is deleted without `force`.",
         security: sec,
         params: groupIdParamsSchema,
-        response: { 204: { type: "null" }, ...errors },
+        querystring: {
+          type: "object",
+          additionalProperties: false,
+          properties: { force: { type: "boolean", default: false } },
+        },
+        response: { 204: { type: "null" }, 400: errorRef, ...errors },
       },
     },
     async (request, reply) => {
-      await deletePriceListForAdmin(request.params.id);
-      await audit(request, AuditAction.PriceListWrite, request.params.id, { deleted: true });
+      const { prices } = await deletePriceListForAdmin(request.params.id, {
+        force: request.query.force === true,
+      });
+      await audit(request, AuditAction.PriceListWrite, request.params.id, {
+        deleted: true,
+        prices,
+      });
       return reply.code(204).send();
     },
   );

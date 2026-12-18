@@ -47,16 +47,17 @@ the bundle's risk note names.
 
 ## Scenarios
 
-| #   | Given / When                                   | Then                                                          | Class        |
-| --- | ---------------------------------------------- | ------------------------------------------------------------- | ------------ |
-| 1   | An existing template deleted                   | 204                                                           | `happy`      |
-| 2   | 🔴 Read back afterwards                        | `GET /{id}` is 404, and the row survives with `deletedAt` set | `round-trip` |
-| 3   | The list afterwards                            | the template is absent                                        | `round-trip` |
-| 4   | Creating a template with the deleted one's key | still refused — deleting does not free the key                | `conflict`   |
-| 5   | Deleting the same template twice               | 404 the second time, not a silent 204                         | `conflict`   |
-| 6   | An id no template has                          | 404 `NOT_FOUND`                                               | `notfound`   |
-| 7   | No cookie, then a garbage token                | 401 both times                                                | `unauth`     |
-| 8   | An admin without `content:manage`              | 403 `FORBIDDEN`                                               | `forbidden`  |
+| #   | Given / When                                                                                       | Then                                                                                                                                                        | Class        |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | An existing template deleted                                                                       | 204                                                                                                                                                         | `happy`      |
+| 2   | 🔴 Read back afterwards                                                                            | `GET /{id}` is 404, and the row survives with `deletedAt` set                                                                                               | `round-trip` |
+| 3   | The list afterwards                                                                                | the template is absent                                                                                                                                      | `round-trip` |
+| 4   | Creating a template with the deleted one's key                                                     | still refused — deleting does not free the key                                                                                                              | `conflict`   |
+| 5   | Deleting the same template twice                                                                   | 404 the second time, not a silent 204                                                                                                                       | `conflict`   |
+| 6   | An id no template has                                                                              | 404 `NOT_FOUND`                                                                                                                                             | `notfound`   |
+| 7   | No cookie, then a garbage token                                                                    | 401 both times                                                                                                                                              | `unauth`     |
+| 8   | An admin without `content:manage`                                                                  | 403 `FORBIDDEN`                                                                                                                                             | `forbidden`  |
+| 9   | An operator of another organisation (a tenant) who holds the permission, writing a layout template | 403 `FORBIDDEN`, key `layout.templates_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds | `forbidden`  |
 
 **Not applicable.** `validation` — no body; the only querystring would be a force flag and this
 delete has none, because nothing depends on a template once a page has been built from it.

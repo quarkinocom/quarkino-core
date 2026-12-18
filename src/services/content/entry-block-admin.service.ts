@@ -1,7 +1,6 @@
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import type { BlockVisibilityInput } from "../../repositories/content/entry-block.repository.js";
-import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { findEntryInOrganization } from "../../repositories/content/entry.repository.js";
 import {
   addBlock,
@@ -144,7 +143,7 @@ export async function addBlockToEntry(
   }
 
   const blockType = await requireBlockType(body.blockTypeId);
-  const values = await validateBlockData(blockType, body.data, ROOT_ORGANIZATION_ID);
+  const values = await validateBlockData(blockType, body.data, entry.organizationId);
   const columnId = body.columnId ? await requireColumnOfEntry(entryId, body.columnId) : undefined;
   await addBlock(entryId, {
     blockTypeId: body.blockTypeId,
@@ -178,12 +177,12 @@ async function requireBlockOfEntry(entryId: string, blockId: string, access: Adm
   // what carries the organisation. Checking `parentEntryId` alone proved only
   // that the block belongs to the id in the URL, never that the URL's entry was
   // one this caller may touch.
-  await requireEntry(entryId, access);
+  const entry = await requireEntry(entryId, access);
   const block = await findBlockById(blockId);
   if (!block || block.parentEntryId !== entryId) {
     throw new NotFoundError({ messageKey: "block.not_found" });
   }
-  return block;
+  return { block, entry };
 }
 
 export async function updateEntryBlock(
@@ -192,9 +191,11 @@ export async function updateEntryBlock(
   body: { data: Record<string, unknown> } & BlockVisibilityInput,
   access: AdminAccess,
 ): Promise<EntryDTO> {
-  const block = await requireBlockOfEntry(entryId, blockId, access);
+  const { block, entry } = await requireBlockOfEntry(entryId, blockId, access);
   const blockType = await requireBlockType(block.blockTypeId);
-  const values = await validateBlockData(blockType, body.data, ROOT_ORGANIZATION_ID);
+  // The entry's own organisation (F-051): a block's file is checked as the
+  // entry's other fields are, not against the root's library.
+  const values = await validateBlockData(blockType, body.data, entry.organizationId);
   await updateBlockData(blockId, values, visibilityOf(body));
   await syncEntryReferences(entryId);
   await syncEntryAttachments(entryId);

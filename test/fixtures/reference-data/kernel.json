@@ -155,6 +155,15 @@
       "label": "A phone change was requested",
       "smsForm": "either"
     },
+    "account.phone_changed_by_support": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An operator changed or removed the mobile number on this account (F-068). Sent to the account's EMAIL, which this act does not move, so the real owner is still reachable there. Mandatory for the email change's reason: the number is a way in wherever sign-in by phone code is on, and somebody who could silence this would learn nothing until somebody else signed in as them.",
+      "isEnabled": true,
+      "key": "account.phone_changed_by_support",
+      "label": "Your phone number was changed by support",
+      "smsForm": "either"
+    },
     "account.session_revoked": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -1447,6 +1456,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "account.phone_change_requested",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.phone_changed_by_support:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_changed_by_support",
       "isEnabled": true,
       "position": 0
     },
@@ -2776,6 +2793,18 @@
       "patternRef": null,
       "subject": "Someone asked to change the phone number on your {{siteName}} account"
     },
+    "account.phone_changed_by_support:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>Dear {{firstName}},</p><p>A member of our team changed the mobile number on your {{siteName}} account at {{at}}. The number is now: <strong>{{newPhone}}</strong> (empty if it was removed).</p><p>If you did not ask for this, contact us immediately.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_changed_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "The phone number on your {{siteName}} account was changed"
+    },
     "account.session_revoked:email:USER:en": {
       "audience": "USER",
       "body": "<p>Dear {{firstName}},</p><p>A member of our team ended a sign-in session on your {{siteName}} account at {{at}}. You may need to sign in again.</p><p>If you were not expecting this, please contact us.</p>",
@@ -3678,7 +3707,7 @@
     },
     "inventory.back_in_stock:email:USER:en": {
       "audience": "USER",
-      "body": "<p><strong>{{product}}</strong> is available again — you asked us to let you know.</p><p>Stock is limited and we have told only as many people as we have pieces, so it is worth being quick.</p><p><a href=\"{{siteName}}\">Visit the shop</a> — or <a href=\"/inventory/waitlist/unsubscribe/{{unsubscribeToken}}\">stop these emails</a>.</p>",
+      "body": "<p><strong>{{product}}</strong> is available again — you asked us to let you know.</p><p>Stock is limited and we have told only as many people as we have pieces, so it is worth being quick.</p><p><a href=\"{{shopUrl}}\">Visit {{siteName}}</a> — or <a href=\"{{leaveUrl}}\">stop these emails</a>.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "inventory.back_in_stock",

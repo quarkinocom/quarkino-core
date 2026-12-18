@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import type { GrantableCapability } from "../../helpers/actors.js";
 
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -9,7 +10,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdminWithCapability, asAdminWithout, asGuest, asUser } =
+const { asAdminWithCapability, asAdminWithout, asGuest, asOperatorIn, asUser } =
   await import("../../helpers/actors.js");
 const { expectError, expectNoPii, expectValidationError } =
   await import("../../helpers/contract.js");
@@ -48,7 +49,7 @@ beforeEach(async () => {
 });
 
 /** An operator holding exactly the capability the inventory permissions expand from. */
-const operator = () => asAdminWithCapability(app, ["settings:manage"]);
+const operator = () => asAdminWithCapability(app, ["settings:manage", "inventory_cost:manage"]);
 
 const req = (
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
@@ -873,7 +874,9 @@ describe("GET /admin/inventory/items/{serial} — everything about one piece", (
         key: `inv_${uid()}`,
         name: "Inventory in Acme",
         level: 40,
-        capabilities: { create: [{ capability: "settings:manage" }] },
+        capabilities: {
+          create: [{ capability: "settings:manage" }, { capability: "inventory_cost:manage" }],
+        },
       },
     });
     await prisma.membership.create({
@@ -922,5 +925,200 @@ describe("GET /admin/inventory/items/{serial} — everything about one piece", (
     const res = await get("/admin/inventory/items/SN-CLEAN-ADMIN", admin.cookie);
     expectNoPii(res.json());
     expect(res.body).not.toContain(admin.email);
+  });
+});
+
+describe("GET /admin/inventory/items/{serial} — what a piece cost, and whose piece (F-073)", () => {
+  // `orders:manage` expands to a READ of `inventory` and nothing about cost.
+  const viewer = (extra: GrantableCapability[] = []) =>
+    asAdminWithCapability(app, ["orders:manage", ...extra]);
+
+  it("🔴 F-073 — leaves the acquisition cost out for a caller holding only inventory.view", async () => {
+    const admin = await viewer();
+    await piece({ serial: "SN-NOCOST", cost: 777_001 });
+    const res = await get("/admin/inventory/items/SN-NOCOST", admin.cookie);
+    expect(res.statusCode).toBe(200);
+    const item = res.json().item as Record<string, unknown>;
+    // Absent, not null: a null would say "it cost nothing" or "unknown".
+    expect(item).not.toHaveProperty("acquisitionCostMinor");
+    expect(res.body).not.toContain("777001");
+    // The rest of the answer is whole.
+    expect(item.serial).toBe("SN-NOCOST");
+    expect(item.condition).toBe("unworn");
+    expect(item.note).toBe("bought at auction");
+    expect(item).toHaveProperty("orderLines");
+  });
+
+  it("F-073 — gives the cost to a caller who also holds inventory_cost.view", async () => {
+    const admin = await viewer(["inventory_cost:manage"]);
+    await piece({ serial: "SN-COST", cost: 777_002 });
+    const res = await get("/admin/inventory/items/SN-COST", admin.cookie);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().item.acquisitionCostMinor).toBe(777_002);
+    expect(res.json().item.note).toBe("bought at auction");
+  });
+
+  it("🔴 F-073 — an all-organisations caller is shown the acting organisation's piece of a shared serial", async () => {
+    const org = await prisma.organization.create({ data: { key: `acme-${uid()}`, name: "Acme" } });
+    await syncReference(stockLocations);
+    await piece({ serial: "SN-SHARED", cost: 1_111 });
+    await piece({ serial: "SN-SHARED", organizationId: org.id, cost: 2_222 });
+    const admin = await asAdminWithCapability(app, [
+      "orders:manage@all_orgs",
+      "inventory_cost:manage@all_orgs",
+    ]);
+
+    // Acting at the root: the root's piece, however many rows the reach covers.
+    const root = await get("/admin/inventory/items/SN-SHARED", admin.cookie);
+    expect(root.statusCode).toBe(200);
+    expect(root.json().item.acquisitionCostMinor).toBe(1_111);
+
+    // Acting in the other organisation: its piece, not the first one found.
+    const inside = await asOperatorIn(app, org, [
+      "orders:manage@all_orgs",
+      "inventory_cost:manage@all_orgs",
+    ]);
+    const inOrg = await req("GET", "/admin/inventory/items/SN-SHARED", inside.cookie, undefined, {
+      "x-organization": org.key,
+    });
+    expect(inOrg.statusCode).toBe(200);
+    expect(inOrg.json().item.acquisitionCostMinor).toBe(2_222);
+  });
+
+  it("🔴 F-073 — asks which organisation is meant when several hold the serial and none is the acting one", async () => {
+    const [a, b, c] = await Promise.all(
+      ["a", "b", "c"].map((k) =>
+        prisma.organization.create({ data: { key: `org-${k}-${uid()}`, name: k } }),
+      ),
+    );
+    await syncReference(stockLocations);
+    await piece({ serial: "SN-AMBIG", organizationId: a!.id, cost: 10 });
+    await piece({ serial: "SN-AMBIG", organizationId: b!.id, cost: 20 });
+    const actingInC = await asOperatorIn(app, c!, [
+      "orders:manage@all_orgs",
+      "inventory_cost:manage@all_orgs",
+    ]);
+
+    const res = await req("GET", "/admin/inventory/items/SN-AMBIG", actingInC.cookie, undefined, {
+      "x-organization": c!.key,
+    });
+    expectError(res, 409, "CONFLICT");
+    expect(res.json().error.message).toMatch(/organisation/i);
+    // Nothing of either piece is in the refusal.
+    expect(res.body).not.toContain("bought at auction");
+    expect(res.body).not.toMatch(/"acquisitionCostMinor"/);
+
+    // One holder only: not ambiguous, answered as before.
+    const lone = await piece({ serial: "SN-LONE", organizationId: a!.id, cost: 30 });
+    const ok = await req("GET", "/admin/inventory/items/SN-LONE", actingInC.cookie, undefined, {
+      "x-organization": c!.key,
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().item.id).toBe(lone.id);
+    // The lookup read; it wrote nothing.
+    expect(await prisma.inventoryItem.count({ where: { serial: "SN-AMBIG" } })).toBe(2);
+  });
+});
+
+describe("GET /admin/inventory/items/{serial}/warranty — the registration on one piece (F-215)", () => {
+  const url = (serial: string) => `/admin/inventory/items/${serial}/warranty`;
+
+  /** A registration on `itemId`, with the order that proves the purchase. */
+  async function register(itemId: string, organizationId = ROOT_ORGANIZATION_ID) {
+    const order = await prisma.order.create({
+      data: {
+        organizationId,
+        orderNumber: `O-${uid()}`,
+        email: "owner@example.com",
+        stateKey: "processing",
+        currency: "EUR",
+        paidAt: new Date("2025-07-01T00:00:00.000Z"),
+        subtotalCents: 1,
+        totalCents: 1,
+        netCents: 1,
+        vatCents: 0,
+      },
+    });
+    return prisma.warrantyRegistration.create({
+      data: {
+        organizationId,
+        inventoryItemId: itemId,
+        orderId: order.id,
+        email: "owner@example.com",
+        startsAt: new Date("2025-07-01T00:00:00.000Z"),
+        endsAt: new Date("2027-07-01T00:00:00.000Z"),
+        months: 24,
+      },
+    });
+  }
+
+  it("🔴 F-215 S1 200 — the shop sees the registration, equal to the row", async () => {
+    const admin = await operator();
+    const item = await piece({ serial: "SN-WARRANTY" });
+    const row = await register(item.id);
+    const res = await get(url("SN-WARRANTY"), admin.cookie);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    const stored = await prisma.warrantyRegistration.findUniqueOrThrow({ where: { id: row.id } });
+    expect(res.json()).toEqual({
+      warranty: {
+        id: stored.id,
+        email: stored.email,
+        orderId: stored.orderId,
+        startsAt: stored.startsAt.toISOString(),
+        endsAt: stored.endsAt.toISOString(),
+        months: stored.months,
+        registeredAt: stored.registeredAt.toISOString(),
+      },
+    });
+  });
+
+  it("S2 404 inventory.warranty_not_found — a piece nobody registered", async () => {
+    const admin = await operator();
+    await piece({ serial: "SN-UNREGISTERED" });
+    const res = await get(url("SN-UNREGISTERED"), admin.cookie);
+    expectError(res, 404, "NOT_FOUND");
+    // The catalogue line of `inventory.warranty_not_found`: the piece IS found, the registration is not.
+    expect(res.body).toContain("No warranty is registered for that piece.");
+  });
+
+  it("S3 404 — a serial nobody holds", async () => {
+    const admin = await operator();
+    expectError(await get(url("SN-NEVER"), admin.cookie), 404, "NOT_FOUND");
+  });
+
+  it("S4 400 — a serial over the declared bound", async () => {
+    const admin = await operator();
+    expectValidationError(await get(url("x".repeat(129)), admin.cookie));
+  });
+
+  it("S5 404 🔒 — another organisation's piece is the answer an unknown serial gets", async () => {
+    const mine = await prisma.organization.create({ data: { key: `mine-${uid()}`, name: "Mine" } });
+    const theirs = await prisma.organization.create({
+      data: { key: `theirs-${uid()}`, name: "Theirs" },
+    });
+    await syncReference(stockLocations);
+    const item = await piece({ serial: "SN-THEIRS", organizationId: theirs.id });
+    await register(item.id, theirs.id);
+    const actor = await asOperatorIn(app, mine, ["settings:manage"]);
+    const headers = { "x-organization": mine.key };
+    const foreign = await req("GET", url("SN-THEIRS"), actor.cookie, undefined, headers);
+    const unknown = await req("GET", url("SN-NOBODY"), actor.cookie, undefined, headers);
+    expectError(foreign, 404, "NOT_FOUND");
+    expectError(unknown, 404, "NOT_FOUND");
+    // Byte-identical once the serial each echoes is set aside.
+    expect(foreign.body.replaceAll("SN-THEIRS", "SN-X")).toBe(
+      unknown.body.replaceAll("SN-NOBODY", "SN-X"),
+    );
+    expect(foreign.body).not.toContain("owner@example.com");
+  });
+
+  it("S6 403 then 401 — the capability, then the session", async () => {
+    const item = await piece({ serial: "SN-WGUARDED" });
+    await register(item.id);
+    const withoutIt = await asAdminWithout(app, "settings:manage");
+    const customer = await asUser(app);
+    expectError(await get(url("SN-WGUARDED"), withoutIt.cookie), 403, "FORBIDDEN");
+    expect((await get(url("SN-WGUARDED"), customer.cookie)).statusCode).toBe(403);
+    expectError(await get(url("SN-WGUARDED"), asGuest().cookie), 401, "UNAUTHORIZED");
   });
 });

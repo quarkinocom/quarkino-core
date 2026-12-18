@@ -8,6 +8,7 @@ import { memoryContextFor, storeApprovedUnit } from "./translation-memory.servic
 import { recordAnswerVerdict } from "../automation/suggestion-quality.service.js";
 import { AuditAction, recordAudit } from "../audit/audit.service.js";
 import { whereForOrg } from "../authz/scope.js";
+import { whereFor, type Viewer } from "../authz/visibility.js";
 import { logger } from "../../lib/logger.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 
@@ -42,6 +43,8 @@ import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 
 export interface ReviewAccess {
   organizationId: string;
+  /** Who is reviewing: an entry restricted to other roles is not theirs to read (F-046). */
+  viewer: Viewer;
 }
 
 const PAGE_SIZE_DEFAULT = 20;
@@ -50,6 +53,7 @@ const PAGE_SIZE_MAX = 100;
 /** The drafts a machine wrote into, awaiting a person (AC 1) — derived. */
 export async function reviewQueue(query: {
   organizationId: string;
+  viewer: Viewer;
   page?: number;
   pageSize?: number;
 }): Promise<{
@@ -71,6 +75,7 @@ export async function reviewQueue(query: {
     status: "DRAFT" as const,
     deletedAt: null,
     ...whereForOrg("own_org", query.organizationId),
+    AND: [whereFor(query.viewer)],
     fieldOrigins: { some: { origin: "MACHINE" } },
   };
   const [rows, total] = await Promise.all([
@@ -114,6 +119,7 @@ async function reviewableEntry(entryId: string, access: ReviewAccess) {
       id: entryId,
       deletedAt: null,
       ...whereForOrg("own_org", access.organizationId),
+      AND: [whereFor(access.viewer)],
     },
   });
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });

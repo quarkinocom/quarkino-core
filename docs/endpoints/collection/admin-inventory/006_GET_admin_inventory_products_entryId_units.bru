@@ -1,0 +1,24 @@
+meta {
+  name: A product's units, with their stock and thresholds
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/inventory/products/:entryId/units
+  body: none
+  auth: none
+}
+
+params:path {
+  entryId: replace-me-entryId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/inventory/products/{entryId}/units
+  Tier: authenticated-read · Auth: admin
+}

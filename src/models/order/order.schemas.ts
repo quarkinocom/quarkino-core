@@ -654,6 +654,8 @@ export const paymentLinkLandingResponseSchema = {
     currency: { type: "string" },
     clientSecret: { type: "string" },
     publishableKey: { type: "string" },
+    /** Where to send the payer, for a gateway that finishes on its own page (F-206). */
+    redirectUrl: { type: "string" },
   },
   additionalProperties: false,
 } as const;

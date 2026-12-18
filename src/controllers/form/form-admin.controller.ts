@@ -19,6 +19,7 @@ import type {
   UpdateFormBody,
 } from "../../models/form/form.types.js";
 import type { PageRequest } from "../../utils/pagination.js";
+import { adminAccess } from "../../services/authz/admin-access.js";
 
 // ---- fields ----
 
@@ -33,7 +34,9 @@ export async function postField(
   request: FastifyRequest<{ Body: CreateFieldBody }>,
   reply: FastifyReply,
 ) {
-  return reply.code(201).send({ field: await createField(request.body) });
+  return reply.code(201).send({
+    field: await createField(request.body, adminAccess(request.adminUser!, "forms.create")),
+  });
 }
 
 export async function getFieldById(
@@ -47,14 +50,20 @@ export async function patchField(
   request: FastifyRequest<{ Params: { id: string }; Body: UpdateFieldBody }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send({ field: await editField(request.params.id, request.body) });
+  return reply.code(200).send({
+    field: await editField(
+      request.params.id,
+      request.body,
+      adminAccess(request.adminUser!, "forms.edit"),
+    ),
+  });
 }
 
 export async function deleteFieldById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  await removeField(request.params.id);
+  await removeField(request.params.id, adminAccess(request.adminUser!, "forms.destroy"));
   return reply.code(204).send();
 }
 
