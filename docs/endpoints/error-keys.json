@@ -5851,6 +5851,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "price_list.has_prices",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "price_list.not_found",
       "unit": "commerce",
       "statuses": [404],

@@ -977,6 +977,7 @@ export const ERROR_KEYS: readonly string[] = [
   "price.list_currency_mismatch",
   "price.not_found",
   "price_list.exists",
+  "price_list.has_prices",
   "price_list.not_found",
   "privacy.requests_instance_only",
   "profile_field.config_invalid",

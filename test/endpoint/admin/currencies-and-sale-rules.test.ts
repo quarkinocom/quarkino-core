@@ -279,6 +279,38 @@ describe("POST /admin/currencies/{code}/rates — recording an observation", () 
     );
   });
 
+  it("🔴 422s on a rate the column cannot hold, rather than storing nought or failing with 500 (F-149)", async () => {
+    // The column is Decimal(24,10): ten places, fourteen integer digits. A rate
+    // below the tenth place was stored as 0, which every conversion then
+    // multiplied by; one above fourteen digits overflowed the column.
+    for (const value of [
+      "1e-20",
+      "0.00000000001",
+      "0.00000000004",
+      "1e20",
+      "100000000000000",
+      "1e3",
+      "1,5",
+      " 1.1",
+      "-0",
+    ]) {
+      const res = await rate(value);
+      const envelope = expectError(res, 422);
+      expect(envelope.details?.fields?.rate, `refused ${JSON.stringify(value)}`).toBeTruthy();
+    }
+    expect(await prisma.exchangeRate.count(), "nothing was stored").toBe(0);
+
+    // The edges that fit, kept exactly.
+    for (const value of ["0.0000000001", "99999999999999.9999999999"]) {
+      expect((await rate(value)).statusCode, value).toBe(201);
+    }
+    const kept = await prisma.exchangeRate.findMany({ orderBy: { rate: "asc" } });
+    expect(kept.map((row) => row.rate.toFixed(10))).toEqual([
+      "0.0000000001",
+      "99999999999999.9999999999",
+    ]);
+  });
+
   it("422s on an unparseable effectiveAt", async () => {
     expectError(await rate("1.1", "the first of never"), 422);
   });

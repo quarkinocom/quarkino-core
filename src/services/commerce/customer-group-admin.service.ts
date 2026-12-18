@@ -1,6 +1,7 @@
 import {
   addUserToGroup,
   countCustomerGroupReferences,
+  countPriceListPrices,
   createPriceList,
   deleteCustomerGroup,
   deletePriceList,
@@ -293,10 +294,20 @@ export async function updatePriceListForAdmin(
   );
 }
 
-export async function deletePriceListForAdmin(id: string): Promise<void> {
+export async function deletePriceListForAdmin(
+  id: string,
+  options: { force?: boolean } = {},
+): Promise<{ prices: number }> {
   if (!(await findPriceListById(id)))
     throw new NotFoundError({ messageKey: "price_list.not_found" });
-  // The list's own prices go with it (FK cascade); an entry's base rows have a
-  // NULL price_list_id and are untouched.
+  // The list's own prices go with it (FK cascade, on purpose); an entry's base
+  // rows have a NULL price_list_id and are untouched. What was missing is the
+  // warning a group in use gets (F-150): a list holding prices is refused with
+  // their count, and `force` is the operator saying they have read it.
+  const prices = await countPriceListPrices(id);
+  if (prices > 0 && !options.force) {
+    throw new ConflictError({ messageKey: "price_list.has_prices", params: { prices } });
+  }
   await deletePriceList(id);
+  return { prices };
 }

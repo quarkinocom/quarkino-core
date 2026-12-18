@@ -15,7 +15,8 @@ export const faMoney: Readonly<Record<string, string>> = {
   "currency.no_default": "هیچ ارز پیش‌فرضی تنظیم نشده است.",
   "currency.invalid_code": "کد ارز باید سه حرف بزرگ لاتین باشد (ISO 4217).",
   "currency.invalid_minor_unit": "واحد خرد باید عددی صحیح بین ۰ تا ۸ باشد.",
-  "currency.invalid_rate": "نرخ باید عددی مثبت باشد.",
+  "currency.invalid_rate":
+    "نرخ یک عدد اعشاری مثبت مانند 1.0856 است: دست‌کم 0.0000000001 و حداکثر ۱۴ رقم پیش از ممیز.",
   "currency.invalid_effective_at": "تاریخ اعمال معتبر نیست.",
   "currency.rate_same_pair": "یک ارز نمی‌تواند نرخی نسبت به خودش داشته باشد.",
   "currency.already_exists": "ارز «{code}» از قبل وجود دارد.",

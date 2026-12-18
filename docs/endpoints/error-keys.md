@@ -924,6 +924,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `price.list_currency_mismatch`              | 422           | `VALIDATION_FAILED`                                      |
 | `price.not_found`                           | 404           | `NOT_FOUND`                                              |
 | `price_list.exists`                         | 409           | `CONFLICT`                                               |
+| `price_list.has_prices`                     | 409           | `CONFLICT`                                               |
 | `price_list.not_found`                      | 404           | `NOT_FOUND`                                              |
 | `refund_resolution.already_terminal`        | 409           | `CONFLICT`                                               |
 | `refund_resolution.not_found`               | 404           | `NOT_FOUND`                                              |

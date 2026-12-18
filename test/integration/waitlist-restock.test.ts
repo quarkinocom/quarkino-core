@@ -275,6 +275,68 @@ describe("a waiter who buys leaves the list", () => {
   });
 });
 
+describe("a waiter who leaves and comes back, and the mail they get", () => {
+  /** The rendered mails handed to the delivery queue, oldest first. */
+  const mails = () =>
+    queues.notificationDeliveryQueue.add.mock.calls.map((call) => JSON.stringify(call[1]));
+  const hrefsOf = (mail: string) =>
+    [...mail.matchAll(/href=\\"([^"\\]*)\\"/g)].map((match) => match[1]!);
+
+  it("🔴 is told again after leaving and rejoining (F-218)", async () => {
+    const { unitId } = await counted("glove", 0);
+    await join(unitId, "again@example.test");
+    await deliver(unitId, 1);
+    await sweep();
+    expect(await told()).toEqual(["again@example.test"]);
+
+    // They leave, the piece is still there, and they ask again: rejoining
+    // clears the earlier notification on purpose, so they are owed a mail.
+    const row = await prisma.stockWaitlistEntry.findFirstOrThrow({
+      where: { email: "again@example.test" },
+    });
+    const left = await app.inject({
+      method: "GET",
+      url: `/inventory/waitlist/unsubscribe/${row.unsubscribeToken}`,
+    });
+    expect(left.statusCode).toBe(200);
+    await join(unitId, "again@example.test");
+    await sweep();
+
+    expect(await told(), "a second mail, not the first one's key").toEqual([
+      "again@example.test",
+      "again@example.test",
+    ]);
+  });
+
+  it("🔴 links to the shop and to leaving the list by absolute addresses that work (F-219)", async () => {
+    const { unitId } = await counted("mitten", 0);
+    await join(unitId, "links@example.test");
+    await deliver(unitId, 1);
+    await sweep();
+
+    const [mail] = mails();
+    expect(mail, "the premise: the back-in-stock mail was rendered").toContain("is back in stock");
+    const hrefs = hrefsOf(mail!);
+    expect(hrefs.length, hrefs.join(" ")).toBeGreaterThanOrEqual(2);
+    for (const href of hrefs) {
+      expect(href, "a mail is read away from the site: a link needs its host").toMatch(
+        /^https?:\/\/[^/]+/,
+      );
+    }
+
+    // The way off the list is the API's own route, and following it works.
+    const row = await prisma.stockWaitlistEntry.findFirstOrThrow({
+      where: { email: "links@example.test" },
+    });
+    const leave = hrefs.find((href) => href.includes(row.unsubscribeToken));
+    expect(leave, "a link carries the token").toBeDefined();
+    const followed = await app.inject({ method: "GET", url: new URL(leave!).pathname });
+    expect(followed.statusCode).toBe(200);
+    const after = await prisma.stockWaitlistEntry.findFirstOrThrow({ where: { id: row.id } });
+    expect(after.unsubscribedAt).not.toBeNull();
+  });
+});
+
 describe("the sweep is a schedule of the module that sells the stock", () => {
   it("runs on commerce's schedule, stopped by the catalogue's switch", () => {
     const schedule = MODULES.units
