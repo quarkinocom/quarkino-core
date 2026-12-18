@@ -400,13 +400,12 @@ async function validateCustomerRow(
   return errors;
 }
 
-/** The five columns an import may write, typed rather than a string bag. */
+/** The four columns an import may write, typed rather than a string bag. */
 interface WritableFields {
   firstName?: string;
   lastName?: string;
   phone?: string;
   locale?: string;
-  status?: UserStatus;
 }
 
 /**
@@ -429,11 +428,7 @@ async function writable(values: Record<string, ImportValue>): Promise<WritableFi
     out.phone = (await storagePhone(typed)) ?? typed;
   }
   if (!absent(values, "locale")) out.locale = text(values, "locale");
-  // `validateRow` has already refused anything else, so this narrowing only
-  // ever drops a value the row was going to fail on anyway. Typed rather than
-  // cast, so a status added to the enum has to be considered here.
-  const status = text(values, "status").toUpperCase();
-  if (!absent(values, "status") && isStatus(status)) out.status = status;
+  // No `status`: it is read-only here (F-076).
   return out;
 }
 
@@ -442,8 +437,8 @@ export const customersImport = defineImporter(
     key: "people.customers",
     label: "Customers",
     description:
-      "Correct customer names, phone numbers, language and status from a spreadsheet, and bring " +
-      "new customers in. The email address identifies the account and is never written; a row " +
+      "Correct customer names, phone numbers and language from a spreadsheet, and bring new " +
+      "customers in. An account's status is not written: block or unblock it in the panel. The email address identifies the account and is never written; a row " +
       "with no email is identified by its phone number. Newsletter consent is carried in the file " +
       "and never written either.",
     exporterKey: "people.customers",
@@ -463,6 +458,10 @@ export const customersImport = defineImporter(
       "createdAt",
       "consentStatus",
       "consentSource",
+      // Blocking an account is `users.block`'s act, and it ends the account's
+      // sessions; a file under `users.edit` did neither (F-076). The panel's
+      // block and unblock are the way to change it.
+      "status",
     ],
     // In precedence order, and `phone` is deliberately not read-only: a row
     // named by its email may still correct the number (see the header).
