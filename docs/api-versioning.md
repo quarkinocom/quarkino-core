@@ -937,7 +937,7 @@ carries it.
 
 **No client exists** — see the preamble to this section.
 
-### Finalising a return: the refund leaves once, splits once, and records what moved (#9: F-096, F-097, F-098, F-207)
+### Finalising a return: the refund leaves once, splits once, records what moved, and takes back what the lines granted (#9: F-096, F-097, F-098, F-207, F-195)
 
 | Surface                                         | Before                                                                                                                     | After                                                                                                                                       |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -945,6 +945,7 @@ carries it.
 | the same, an order paid partly by store credit  | The card was asked for the whole accepted amount and the wallet credited its share on top; `wallet_refundable` was ignored | One split in the order's proportion: the card gets its share, the wallet its own where `wallet_refundable` allows, and nothing moves across |
 | the claim's `refundedMinor`, the notification   | The accepted amount, on every way out, also when nothing was paid                                                          | What the card refund allocated plus what the wallet was credited; 0 where nothing moved                                                     |
 | a reason with `refundsShipping`                 | Read by nothing                                                                                                            | The delivery fee comes back with the first claim that gives anything back, once per order                                                   |
+| a returned file or membership                   | The download kept working and the membership kept running                                                                  | The returned lines' grants are revoked and the memberships only they bought end; other lines keep theirs                                    |
 
 **Changes of shape.** None: one new error key on a 409 the route already declared. The rest is a
 change of meaning, which `spec:diff` cannot see: what a claim refunds, and what `refundedMinor`

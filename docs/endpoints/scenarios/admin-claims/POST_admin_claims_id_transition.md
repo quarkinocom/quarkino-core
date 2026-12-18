@@ -154,3 +154,14 @@ counts what reached the gateway.
   of one order finalised at the same moment can both find the fee unreturned; the card's part
   stays bounded by what the card took. The credit note still credits the returned lines only: a
   credit note has no shipping component yet.
+
+## Finalising a return takes back what the returned lines granted (#9: F-195)
+
+`effect.revoke_downloads` and `effect.cancel_subscription` hang on the order's moves, so a claim that
+paid back a file or a membership left the downloads working and the membership running. `finalise`
+now runs `effect.revoke_returned_lines`, for the accepted lines only. It revokes their download
+grants, runs their kinds' `revoke`, and ends the memberships they bought, except a plan that a kept
+line still buys. A file bought on another line of the same order keeps working. A line any of whose
+quantity was accepted is taken back whole, since a grant or a membership is one per line. The effect
+is seeded onto `finalise`, and claim transitions converge whole on sync. Asserted in
+`test/integration/claim-returned-lines.test.ts`.
