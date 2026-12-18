@@ -202,8 +202,9 @@ describe("a claim refund counts against the order (#665)", () => {
   it("increments by the CARD portion only, so store credit is not counted as a card refund", async () => {
     const { user, order, claim } = await orderWithClaimOnTheSixtyLine("ORD-R665-5");
     // €70 of the €100 was paid with store credit, so the gateway only ever
-    // captured €30 (M29 T29.17c). The claim still accepts its €60 line — the
-    // wallet part goes back through `effect.refund_to_wallet`, not here.
+    // captured €30 (M29 T29.17c). The claim accepts its €60 line, and splits it
+    // in the order's own proportion (#9: F-097): €42 of store credit through
+    // `effect.refund_claim_to_wallet`, €18 to the card.
     await prisma.order.update({
       where: { id: order.id },
       data: { walletAppliedCents: 7000 },
@@ -219,32 +220,38 @@ describe("a claim refund counts against the order (#665)", () => {
     // never captured, so a legitimate refund would be refused — paying twice
     // traded for paying nothing. The amount sent and the amount recorded must
     // be the same figure, and that figure is the card portion.
-    expect(refunds.map((r) => r.amountMinor)).toEqual([3000]);
-    expect((await orderRow(order.id)).refundedCents).toBe(3000);
-    // The claim's own record is still the claim's OWN amount, not the card one.
+    //
+    // 🔴 It used to send €30 — the whole €60 clamped to what the card took —
+    // while the wallet got its €42 share on top: €72 back for a €60 return.
+    expect(refunds.map((r) => r.amountMinor)).toEqual([1800]);
+    expect((await orderRow(order.id)).refundedCents).toBe(1800);
+    // The claim's own record is everything it gave back: the card's €18 and
+    // the store credit's €42.
     expect((await prisma.claim.findUniqueOrThrow({ where: { id: claim.id } })).refundedMinor).toBe(
       6000,
     );
-    // …and nothing legitimate is refused: the card is spent, and it is spent
-    // exactly, so a further card refund is a no-op rather than an error.
-    expect(await refundOrderPayment(order.id)).toBeNull();
-    expect(refunds).toHaveLength(1);
+    // …and nothing legitimate is refused: the €12 the card still holds is
+    // the €40 line's card share, refundable by an ordinary refund.
+    await refundOrderPayment(order.id);
+    expect(refunds.map((r) => r.amountMinor)).toEqual([1800, 1200]);
+    expect((await orderRow(order.id)).refundedCents).toBe(3000);
   });
 
   it("does not refuse the card refund that is still owed after a smaller claim", async () => {
     const { user, order, claim } = await orderWithClaimOnTheSixtyLine("ORD-R665-6");
-    // €20 on store credit: the gateway took €80, the claim gives back €60, and
-    // €20 of card money is still legitimately refundable afterwards.
+    // €20 on store credit: the gateway took €80. The claim gives back €60, of
+    // which €12 is store credit and €48 card (#9: F-097), and €32 of card money
+    // is still legitimately refundable afterwards.
     await prisma.order.update({
       where: { id: order.id },
       data: { walletAppliedCents: 2000 },
     });
 
     await finalise(claim.id, user.id);
-    expect(refunds.map((r) => r.amountMinor)).toEqual([6000]);
+    expect(refunds.map((r) => r.amountMinor)).toEqual([4800]);
 
     await refundOrderPayment(order.id);
-    expect(refunds.map((r) => r.amountMinor)).toEqual([6000, 2000]);
+    expect(refunds.map((r) => r.amountMinor)).toEqual([4800, 3200]);
     expect((await orderRow(order.id)).refundedCents).toBe(8000);
   });
 

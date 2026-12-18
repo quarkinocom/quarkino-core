@@ -10,6 +10,8 @@ import {
 import { findInvoiceForOrder, type StoredDocument } from "../../invoice/invoice.service.js";
 import { walletApi } from "../../../modules/wallet/public/index.js";
 import { refundOrderPayment } from "../refund-claim.js";
+import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
+import { PRODUCT_TYPE_KEY } from "../../catalog/catalog-read.service.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import type { ClaimEffectDefinition } from "./claim-effects.js";
 import type { ClaimEffectContext } from "./claim-types.js";
@@ -65,6 +67,46 @@ export function claimRefundMinor(ctx: ClaimEffectContext): number {
     total += Math.round((item.lineGrossMinor * accepted) / ordered);
   }
   return total;
+}
+
+/** A claim's money, split between the card and the store credit (#9: F-097). */
+export interface ClaimRefundSplit {
+  /** What the claim gives back in all, before the shop's wallet rule. */
+  totalMinor: number;
+  /** The card's share: what the gateway is asked for. */
+  cardMinor: number;
+  /** The store credit's share, or 0 where the shop does not give it back. */
+  walletMinor: number;
+}
+
+/**
+ * Splits the claim's amount ONCE, in the order's own proportion, so the card
+ * and the store credit together give back what was accepted (#9: F-097).
+ *
+ * The card used to be asked for the whole accepted amount and the wallet's
+ * share of the same amount was credited on top: €60 accepted on an order paid
+ * 40% by store credit gave back €72. The wallet's share obeys the shop's rule,
+ * as an order's own reversal does (`effect.refund_to_wallet`): where
+ * `wallet_refundable` is false it is not given back, and it is NOT moved onto
+ * the card, which never took it.
+ *
+ * Both effects that move the money read this one function, so the two halves
+ * cannot drift apart.
+ */
+export async function claimRefundSplit(ctx: ClaimEffectContext): Promise<ClaimRefundSplit> {
+  const totalMinor = claimRefundMinor(ctx);
+  const order = ctx.claim.order;
+  const walletShare =
+    order.walletAppliedCents > 0
+      ? Math.min(
+          order.walletAppliedCents,
+          Math.round((totalMinor * order.walletAppliedCents) / Math.max(1, order.totalCents)),
+        )
+      : 0;
+  const cardMinor = totalMinor - walletShare;
+  if (walletShare <= 0 || !order.userId) return { totalMinor, cardMinor, walletMinor: 0 };
+  const sale = (await resolveSaleRules(PRODUCT_TYPE_KEY)).values;
+  return { totalMinor, cardMinor, walletMinor: sale.wallet_refundable === false ? 0 : walletShare };
 }
 
 /**
@@ -204,7 +246,9 @@ define({
   // in one atomic claim before the gateway is called. The claim keeps
   // `refundedMinor` as its own record; it just stops being the only one.
   run: async (ctx) => {
-    const amountMinor = claimRefundMinor(ctx);
+    // The CARD's share only (#9: F-097): the store credit's share goes back
+    // through `effect.refund_claim_to_wallet`, from the same split.
+    const { cardMinor: amountMinor } = await claimRefundSplit(ctx);
     if (amountMinor <= 0) return;
 
     // Keyed by the CLAIM (#9: F-096): a second finalisation, or one retried
@@ -342,14 +386,9 @@ define({
     const order = ctx.claim.order;
     if (!order.userId || order.walletAppliedCents <= 0) return;
 
-    const amountMinor = claimRefundMinor(ctx);
-    if (amountMinor <= 0) return;
-
-    // The wallet's share of THIS claim, in proportion to the order's own split.
-    const walletShare = Math.min(
-      order.walletAppliedCents,
-      Math.round((amountMinor * order.walletAppliedCents) / Math.max(1, order.totalCents)),
-    );
+    // The wallet's share of THIS claim, from the split the card's refund read
+    // (#9: F-097), and 0 where the shop does not give store credit back.
+    const { walletMinor: walletShare } = await claimRefundSplit(ctx);
     if (walletShare <= 0) return;
 
     await walletApi.creditInTx(ctx.tx, {
@@ -361,6 +400,10 @@ define({
       // One credit per claim however many times finalisation is replayed.
       idempotencyKey: `wallet-refund:claim:${ctx.claim.id}`,
     });
+    // What the claim gave back is what moved: the card's share, recorded by
+    // `pre.refund_claim`, and this.
+    const card = typeof ctx.patch.refundedMinor === "number" ? ctx.patch.refundedMinor : 0;
+    ctx.patch.refundedMinor = card + walletShare;
   },
 });
 

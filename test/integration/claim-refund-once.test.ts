@@ -19,6 +19,8 @@ const { findOrderById } = await import("../../src/repositories/order/order.repos
 const { resolveRefundAttempt } =
   await import("../../src/services/order/refund-resolution.service.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { bustFeatureStatesCache } = await import("../../src/lib/cache/feature-flags-cache.js");
+const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
 
 import type {
   PaymentProvider,
@@ -201,5 +203,59 @@ describe("a claim's refund leaves once (#9: F-096)", () => {
     expect((await orderRow(order.id)).refundedCents).toBe(6000);
     const done = await claimRow(claim.id);
     expect([done.stateKey, done.refundedMinor]).toEqual(["finalised", 6000]);
+  });
+
+  // --- the card and the wallet share (#9: F-097) -----------------------------
+
+  /** The store credit this order's claims gave back. */
+  const walletCredited = (orderId: string) =>
+    prisma.walletLedgerEntry
+      .findMany({ where: { orderId, kind: "ORDER_REFUND", direction: "CREDIT" } })
+      .then((rows) => rows.reduce((sum, row) => sum + row.amountMinor, 0));
+
+  async function walletRefundable(refundable: boolean) {
+    await prisma.featureFlag.upsert({
+      where: { key: "wallet" },
+      update: { enabled: true },
+      create: { key: "wallet", enabled: true },
+    });
+    await bustFeatureStatesCache();
+    const config = { sale: { enabled: true, values: { wallet_refundable: refundable } } };
+    await prisma.contentType.upsert({
+      where: { key: "product" },
+      update: { config },
+      create: { key: "product", name: "Product", kind: "COLLECTION", config },
+    });
+    await bustSaleRules("product");
+  }
+
+  it("🔴 a return on an order paid by card and store credit gives back what it accepted (F-097)", async () => {
+    // The card was asked for the whole accepted amount and the wallet's share
+    // of the same amount was credited on top: €60 accepted, €72 back.
+    const { order, claim } = await inspectedClaim("ORD-F097-1");
+    await prisma.order.update({ where: { id: order.id }, data: { walletAppliedCents: 4000 } });
+    await walletRefundable(true);
+
+    await finalise(claim.id);
+
+    // 40% of the order was store credit, so 40% of the return is.
+    expect(refunds.map((r) => r.amountMinor)).toEqual([3600]);
+    expect(await walletCredited(order.id)).toBe(2400);
+    expect((await orderRow(order.id)).refundedCents).toBe(3600);
+    expect((await claimRow(claim.id)).refundedMinor).toBe(6000);
+  });
+
+  it("🔴 the wallet's share stays where the shop's rule keeps it, and does not move onto the card (F-097)", async () => {
+    // `wallet_refundable` was asked on an order's reversal only: a claim
+    // credited the wallet whatever the shop had decided.
+    const { order, claim } = await inspectedClaim("ORD-F097-2");
+    await prisma.order.update({ where: { id: order.id }, data: { walletAppliedCents: 4000 } });
+    await walletRefundable(false);
+
+    await finalise(claim.id);
+
+    expect(refunds.map((r) => r.amountMinor)).toEqual([3600]);
+    expect(await walletCredited(order.id)).toBe(0);
+    expect((await claimRow(claim.id)).refundedMinor).toBe(3600);
   });
 });
