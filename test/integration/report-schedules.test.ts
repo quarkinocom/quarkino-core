@@ -48,7 +48,7 @@ const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { defineReport } = await import("../../src/services/reports/define.js");
 const { addTestReports, removeTestReports } =
   await import("../../src/services/reports/registry.js");
-const { scanDueReportSchedules, fireReportSchedule } =
+const { scanDueReportSchedules, fireReportSchedule, createReportSchedule } =
   await import("../../src/services/reports/schedule.service.js");
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
@@ -189,6 +189,100 @@ function makeDue(id: string) {
     data: { nextRunAt: new Date(Date.now() - 60_000) },
   });
 }
+
+/**
+ * F-081: a recipient's right is the one they hold IN THE SCHEDULE'S
+ * ORGANISATION, as a request of theirs would resolve it. A right held at the
+ * root does not reach the figures of an organisation the person is not in.
+ */
+describe("🔒 F-081 — recipients are resolved in the schedule's organisation", () => {
+  async function organizationWithCreator() {
+    const organization = await prisma.organization.create({
+      data: { key: `f081-${process.pid}-${(roleSequence += 1)}`, name: "Branch" },
+    });
+    const creator = await operator(["orders:manage"]);
+    await prisma.membership.create({
+      data: { userId: creator.id, organizationId: organization.id, roleId: creator.roleId },
+    });
+    await invalidateUser(creator.id);
+    return { organization, creator };
+  }
+
+  function writeIn(
+    organizationId: string,
+    who: { id: string },
+    recipientIds: string[],
+    grants: string[],
+  ) {
+    return createReportSchedule(
+      {
+        name: `Branch sales ${(roleSequence += 1)}`,
+        reportKey: SALES.key,
+        filters: {},
+        granularity: null,
+        calendar: null,
+        rangeDays: 7,
+        cadence: "DAILY",
+        sendAtMinute: 7 * 60,
+        dayOfWeek: null,
+        dayOfMonth: null,
+        format: "CSV",
+        anomalyRule: null,
+        recipientIds,
+      },
+      { id: who.id, organizationId, grants },
+    );
+  }
+
+  it("refuses at write a recipient who holds the right but is not a member there", async () => {
+    const { organization, creator } = await organizationWithCreator();
+    const outsider = await operator(["orders:manage"]);
+    const member = await operator(["orders:manage"]);
+    await prisma.membership.create({
+      data: { userId: member.id, organizationId: organization.id, roleId: member.roleId },
+    });
+    await invalidateUser(member.id);
+
+    await expect(
+      writeIn(organization.id, creator, [outsider.id], creator.actor.grants),
+      "the right at the root is not a right in the branch",
+    ).rejects.toMatchObject({ messageKey: "report_schedule.recipient_not_permitted" });
+    // The control: a member holding the same right is accepted.
+    await expect(
+      writeIn(organization.id, creator, [member.id], creator.actor.grants),
+    ).resolves.toMatchObject({ organizationId: organization.id });
+  });
+
+  it("sends nothing, at firing, to a recipient who has left the organisation since", async () => {
+    const { organization, creator } = await organizationWithCreator();
+    const member = await operator(["orders:manage"]);
+    await prisma.membership.create({
+      data: { userId: member.id, organizationId: organization.id, roleId: member.roleId },
+    });
+    await invalidateUser(member.id);
+    const created = await writeIn(
+      organization.id,
+      creator,
+      [creator.id, member.id],
+      creator.actor.grants,
+    );
+
+    await prisma.membership.deleteMany({
+      where: { userId: member.id, organizationId: organization.id },
+    });
+    await invalidateUser(member.id);
+    await makeDue(created.id);
+    const { enqueued } = await sweep();
+    const result = await fireReportSchedule(enqueued[0]!);
+
+    const delivered = notifySpy.mock.calls
+      .filter((call) => call[0] === "report_schedule.delivered")
+      .map((call) => (call[2] as { admin?: string } | undefined)?.admin);
+    expect(delivered, "the member who stayed still receives it").toContain(creator.email);
+    expect(delivered, "the one who left receives nothing").not.toContain(member.email);
+    expect(result.refused).toBe(1);
+  });
+});
 
 /**
  * A report leaves the registry — renamed, retired, behind a feature flag, or

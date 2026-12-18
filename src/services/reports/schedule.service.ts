@@ -4,7 +4,13 @@ import { Prisma } from "../../generated/prisma/client.js";
 import type { ReportScheduleCadence, TransferFormat } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
-import { resolvePermissions } from "../authz/permission-resolver.js";
+import { scopedPermissionsFor } from "../authz/permission-resolver.js";
+import { resolveScopedCapabilities } from "../authz/capability-resolver.js";
+import { resolveMemberships } from "../organization/membership.service.js";
+import {
+  pickActingOrganization,
+  scopedCapabilitiesForContext,
+} from "../organization/acting-organization.js";
 import { orgScopeFor, type OrgScope } from "../authz/scope.js";
 import { notify } from "../notifications/notify.js";
 import { getReportTimeZone, resolvedReportPeriodOptions } from "../settings/report-settings.js";
@@ -229,7 +235,9 @@ async function assertWritable(input: ScheduleInput, actor: ReportActor): Promise
   // account that could not run the report itself may not be sent its figures,
   // which is the half a relation alone would not give.
   for (const recipientId of input.recipientIds) {
-    const grants = await resolvePermissions(recipientId);
+    // In the organisation the schedule is written in (F-081), not wherever the
+    // recipient's rights happen to be held.
+    const grants = await grantsInOrganization(recipientId, actor.organizationId);
     if (!holdsReportPermission(grants, def.permission)) {
       throw new BadRequestError({
         messageKey: "report_schedule.recipient_not_permitted",
@@ -237,6 +245,27 @@ async function assertWritable(input: ScheduleInput, actor: ReportActor): Promise
       });
     }
   }
+}
+
+/**
+ * What an account may do in one organisation (F-081), resolved the way a
+ * request of theirs acting there is: their memberships, that organisation as
+ * the acting one, their capabilities narrowed to it. Empty for somebody who is
+ * not an active member there: a right held at the root is not a right in an
+ * organisation the person does not belong to, and a schedule's figures are
+ * that organisation's.
+ */
+async function grantsInOrganization(userId: string, organizationId: string): Promise<string[]> {
+  const [globalScoped, memberships] = await Promise.all([
+    resolveScopedCapabilities(userId),
+    resolveMemberships(userId),
+  ]);
+  const membership = memberships.find(
+    (candidate) => candidate.organizationId === organizationId && candidate.effective === "ACTIVE",
+  );
+  if (!membership) return [];
+  const acting = pickActingOrganization(membership.organizationKey, memberships);
+  return scopedPermissionsFor(await scopedCapabilitiesForContext(globalScoped, acting));
 }
 
 /** The persisted shape of one schedule's cadence. */
@@ -550,7 +579,7 @@ export async function fireReportSchedule(
   // AC3 — the creator's authority, re-resolved. A schedule whose creator has
   // lost the report's permission is DISABLED and somebody is told, rather than
   // quietly continuing to deliver on their behalf.
-  const creatorGrants = await resolvePermissions(schedule.createdById);
+  const creatorGrants = await grantsInOrganization(schedule.createdById, schedule.organizationId);
   if (!holdsReportPermission(creatorGrants, def.permission)) {
     const reason = `its creator no longer holds ${def.permission}`;
     await writeSchedule(schedule.id, {
@@ -578,7 +607,7 @@ export async function fireReportSchedule(
     // Each recipient's OWN grants, read now. A recipient demoted since the
     // schedule was written receives nothing rather than an aggregate they could
     // not run themselves.
-    const grants = await resolvePermissions(recipient.userId);
+    const grants = await grantsInOrganization(recipient.userId, schedule.organizationId);
     if (!holdsReportPermission(grants, def.permission)) {
       refused += 1;
       problems.push(
@@ -758,7 +787,7 @@ async function evaluateAndAlert(opts: {
     // that produced it. Re-resolved here rather than inherited from the
     // delivery loop above: a recipient refused their file must not be handed
     // the number in a subject line instead.
-    const grants = await resolvePermissions(recipient.userId);
+    const grants = await grantsInOrganization(recipient.userId, schedule.organizationId);
     if (!holdsReportPermission(grants, def.permission)) continue;
     await safeNotify(
       "report_schedule.anomaly",
