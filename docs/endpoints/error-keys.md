@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1397 keys.
+1399 keys.
 
 ## kernel (634)
 
@@ -658,7 +658,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (295)
+## commerce (297)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -838,8 +838,10 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order.already_dispatched`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order.already_paid`                        | 422           | `VALIDATION_FAILED`                                      |
 | `order.already_refunded`                    | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order.cancel_deposit_held`                 | 422           | `VALIDATION_FAILED`                                      |
 | `order.cancel_must_confirm`                 | 422           | `VALIDATION_FAILED`                                      |
 | `order.cancel_not_available`                | 409           | `CONFLICT`                                               |
+| `order.cancel_receipt_waiting`              | 422           | `VALIDATION_FAILED`                                      |
 | `order.invalid_eta`                         | 409           | `CONFLICT`                                               |
 | `order.invalid_status_transition`           | 409           | `CONFLICT`                                               |
 | `order.invoice_after_paid`                  | 409           | `CONFLICT`                                               |

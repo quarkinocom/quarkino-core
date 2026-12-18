@@ -453,6 +453,20 @@ export async function hasOpenPaymentTransactionFor(
 }
 
 /**
+ * Whether a receipt for this record is waiting for an operator (#9: F-104): an
+ * incoming attempt the payer has claimed and nobody has confirmed or refused.
+ */
+export async function hasClaimedPaymentFor(
+  relatedType: string,
+  relatedId: string,
+): Promise<boolean> {
+  const claimed = await prisma.paymentTransaction.count({
+    where: { relatedType, relatedId, direction: "IN", status: "CLAIMED" },
+  });
+  return claimed > 0;
+}
+
+/**
  * The payer withdraws an attempt of their own that is still open (M81 T81.8):
  * the owner and the open status are in the write, so another person's id and
  * a settled attempt both match nothing.

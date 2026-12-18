@@ -24,6 +24,7 @@ import { fulfilLines, plansGrantedByKinds, revokeLines } from "../line-kind-hook
 import { releaseBookingForOrder } from "../../../repositories/shipping/slot.repository.js";
 import { createShipmentForOrder, fetchTrackingForOrder } from "../../shipping/carrier.service.js";
 import { walletApi } from "../../../modules/wallet/public/index.js";
+import { hasClaimedPaymentFor } from "../../../modules/payments/public/index.js";
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
 import { PRODUCT_TYPE_KEY } from "../../catalog/catalog-read.service.js";
 import {
@@ -136,13 +137,24 @@ define({
 define({
   key: "guard.payment_unsettled",
   kind: "guard",
-  description: "No money has settled — what an auto-cancel of an unpaid order needs.",
-  run: (ctx) =>
-    Promise.resolve(
-      ctx.order.paymentStatus === "PAID"
-        ? { ok: false, reasonKey: "order.already_paid" }
-        : { ok: true },
-    ),
+  description:
+    "No money has settled, none has part-arrived, and no receipt is waiting — what an " +
+    "auto-cancel of an unpaid order needs.",
+  // The edge it guards refunds nothing (#9: F-104). It refused PAID only, so an
+  // order with a deposit taken at the desk, or with a transfer whose receipt
+  // is waiting for an operator, was cancelled by the sweep: the deposit kept,
+  // the transfer left with nothing to pay. Both go the way that refunds or
+  // decides the receipt first.
+  run: async (ctx) => {
+    if (ctx.order.paymentStatus === "PAID") return { ok: false, reasonKey: "order.already_paid" };
+    if (ctx.order.paymentStatus === "PARTIALLY_PAID") {
+      return { ok: false, reasonKey: "order.cancel_deposit_held" };
+    }
+    if (await hasClaimedPaymentFor("order", ctx.order.id)) {
+      return { ok: false, reasonKey: "order.cancel_receipt_waiting" };
+    }
+    return { ok: true };
+  },
 });
 
 // --- pre-transaction (the outside world) -----------------------------------
