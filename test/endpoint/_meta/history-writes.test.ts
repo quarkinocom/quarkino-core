@@ -182,6 +182,12 @@ const CORE_EXEMPT: Readonly<Record<string, string>> = {
     'it cost" is actually asked in. Routing it through the generic capture as well would record ' +
     "the same fact twice, in two shapes, which is exactly what D37.4 refuses for the workflow " +
     "next door.",
+  "src/services/cart/reservation-admin.service.ts":
+    "writes a DRAFT order's `expiresAt` when an operator extends one of its holds (#8: F-091): " +
+    "a draft's hold ends when the draft expires, so the draft's end follows the extension. " +
+    "`expiresAt` is not in the Order history registry's tracked fields, a draft is not yet an " +
+    "order (see `order-desk.service.ts` above), and the extension itself is recorded on the " +
+    "hold — its `extensionCount` — and in the endpoint's audit row with the operator's reason.",
   "src/services/order/order-close.service.ts":
     "writes `closedAt` and `closedByAdminId` on an order, and nulls them again on a reopen (M50 " +
     "T50.5a). Neither column is in the Order history registry’s tracked field list, so a " +

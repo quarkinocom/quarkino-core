@@ -1,6 +1,9 @@
 import { contactAddressOf } from "../contact-address.js";
 import { prisma } from "../../../database/prisma.js";
-import { notifyExpiringHolds } from "../../cart/reservation-admin.service.js";
+import {
+  HOLDS_WITH_THEIR_OWN_END,
+  notifyExpiringHolds,
+} from "../../cart/reservation-admin.service.js";
 import {
   defineReminderScanner,
   type DueOccurrence,
@@ -68,11 +71,12 @@ export const holdExpiringScanner = defineReminderScanner({
     return Promise.resolve([]);
   },
   async stillDue(subjectId, now) {
-    const hold = await prisma.reservation.findUnique({
-      where: { id: subjectId },
+    const hold = await prisma.reservation.findFirst({
+      where: { id: subjectId, ...HOLDS_WITH_THEIR_OWN_END },
       select: { status: true, expiresAt: true },
     });
-    if (!hold) return { due: false, reason: "the hold no longer exists" };
+    // A finalised order's hold ends with the order, not on its clock (F-091).
+    if (!hold) return { due: false, reason: "the hold no longer exists or ends with its order" };
     if (hold.status !== "ACTIVE") return { due: false, reason: `the hold is ${hold.status}` };
     if (hold.expiresAt <= now) return { due: false, reason: "the hold has already expired" };
     return { due: true };
