@@ -6085,6 +6085,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "refund_resolution.attempt_unanswered",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "refund_resolution.not_found",
       "unit": "commerce",
       "statuses": [404],
