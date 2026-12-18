@@ -533,6 +533,15 @@ somebody's Tuesday.
 If you are adding a row below and a client now exists, say so in the row. That sentence is the
 difference between the two eras, and this file is the only place it will be recorded.
 
+### Reach checks: a module's capability, a serial's cost, a desk line, a mention (#5: F-233, F-073, F-084, F-034)
+
+| Surface                                                   | Before                                                                                                           | After                                                                                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/roles`, `PUT /admin/roles/{id}/capabilities` | The body's enum listed the core's capabilities only, so a project module's was **400**                           | The enum lists every declared capability; the service decides as before                                                           |
+| `GET /admin/inventory/items/{serial}`                     | `acquisitionCostMinor` for any `inventory.view` holder; several organisations' pieces resolved to the first row  | The cost only with `inventory_cost.view`; the acting organisation's piece, or **409** `inventory.serial_in_several_organizations` |
+| Desk drafts: create, add a line, convert a hold           | An unpublished product was accepted by id from anyone                                                            | **422** `order_desk.piece_not_sellable` without `order_desk.unpublished.create`                                                   |
+| Remark mentions                                           | A disabled, deleted or demoted operator was mentioned; the right was judged in the person's default organisation | Such a handle is plain text; the right is judged in the record's organisation                                                     |
+
 ### A shipping method's `taxClassKey` must name a class that exists (wave 5 — #904)
 
 | Surface                                   | Before                             | After                                   |

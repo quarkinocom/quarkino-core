@@ -73,6 +73,8 @@ export const enInventory: Readonly<Record<string, string>> = {
   "inventory.no_default_location": "This organisation has no default stock location.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------
   "inventory.item_not_found": "That item does not exist.",
+  "inventory.serial_in_several_organizations":
+    "Several organisations hold a piece with that serial. Act as the organisation you mean and ask again.",
   "inventory.serial_taken": "Another item in this shop already has that serial.",
   "inventory.item_state_unchanged": "That item is already in that state.",
   "inventory.item_not_holdable": "That item cannot be held from its current state.",

@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1391 keys.
+1392 keys.
 
 ## kernel (631)
 
@@ -655,303 +655,304 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (293)
+## commerce (294)
 
-| Key                                       | Status        | Code                                                     |
-| ----------------------------------------- | ------------- | -------------------------------------------------------- |
-| `campaign.exists`                         | 409           | `CONFLICT`                                               |
-| `campaign.not_found`                      | 404           | `NOT_FOUND`                                              |
-| `campaign.percent_too_high`               | 422           | `VALIDATION_FAILED`                                      |
-| `cart.currency_mismatch`                  | 422           | `VALIDATION_FAILED`                                      |
-| `cart.empty`                              | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
-| `cart.not_found`                          | 404           | `NOT_FOUND`                                              |
-| `cart.piece_already_in_cart`              | 409           | `CONFLICT`                                               |
-| `cart.piece_no_longer_available`          | 409           | `CONFLICT`                                               |
-| `cart.piece_unavailable_now`              | 409           | `CONFLICT`                                               |
-| `cart.piece_unavailable_to_reserve`       | 409           | `CONFLICT`                                               |
-| `cart.pieces_unavailable_to_reserve`      | 409           | `CONFLICT`                                               |
-| `cart.pricing_disabled`                   | 422           | `VALIDATION_FAILED`                                      |
-| `cart.product_not_found`                  | 404           | `NOT_FOUND`                                              |
-| `cart.reservations_disabled`              | 403           | `FORBIDDEN`                                              |
-| `cart.sale_ended`                         | 409           | `CONFLICT`                                               |
-| `cart.sale_not_started`                   | 409           | `CONFLICT`                                               |
-| `cart.variant_required`                   | 422           | `VALIDATION_FAILED`                                      |
-| `cart.variant_retired`                    | 409           | `CONFLICT`                                               |
-| `checkout.delivery_date_unavailable`      | 400           | `BAD_REQUEST`                                            |
-| `checkout.delivery_fields_invalid`        | 422           | `VALIDATION_FAILED`                                      |
-| `checkout.delivery_form_missing`          | 400           | `BAD_REQUEST`                                            |
-| `checkout.delivery_slot_full`             | 409           | `CONFLICT`                                               |
-| `checkout.delivery_slot_invalid`          | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
-| `checkout.delivery_slot_required`         | 422           | `VALIDATION_FAILED`                                      |
-| `checkout.delivery_window_missing`        | 400           | `BAD_REQUEST`                                            |
-| `checkout.digital_requires_account`       | 400           | `BAD_REQUEST`                                            |
-| `checkout.email_required`                 | 400           | `BAD_REQUEST`                                            |
-| `checkout.order_not_payable`              | 409           | `CONFLICT`                                               |
-| `checkout.piece_unavailable`              | 409           | `CONFLICT`                                               |
-| `checkout.price_changed`                  | 409           | `CONFLICT`                                               |
-| `checkout.shipping_address_required`      | 400           | `BAD_REQUEST`                                            |
-| `checkout.shipping_option_invalid`        | 400           | `BAD_REQUEST`                                            |
-| `checkout.shipping_option_unavailable`    | 400           | `BAD_REQUEST`                                            |
-| `checkout.signin_required`                | 403           | `FORBIDDEN`                                              |
-| `checkout.terms_required`                 | 400           | `BAD_REQUEST`                                            |
-| `claim.cancel_must_confirm`               | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `claim.capability_required`               | 403           | `FORBIDDEN`                                              |
-| `claim.decisions_closed`                  | 409           | `CONFLICT`                                               |
-| `claim.effect_not_registered`             | 500           | `INTERNAL_SERVER_ERROR`                                  |
-| `claim.invalid_transition`                | 409           | `CONFLICT`                                               |
-| `claim.item_already_claimed`              | 409           | `CONFLICT`                                               |
-| `claim.item_already_decided`              | 409           | `CONFLICT`                                               |
-| `claim.item_not_found`                    | 404           | `NOT_FOUND`                                              |
-| `claim.item_undecided`                    | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `claim.line_not_on_order`                 | 404           | `NOT_FOUND`                                              |
-| `claim.no_initial_state`                  | 404           | `NOT_FOUND`                                              |
-| `claim.not_delivered`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `claim.not_eligible`                      | 409           | `CONFLICT`                                               |
-| `claim.not_found`                         | 404           | `NOT_FOUND`                                              |
-| `claim.reason_in_use`                     | 409           | `CONFLICT`                                               |
-| `claim.reason_key_taken`                  | 409           | `CONFLICT`                                               |
-| `claim.reason_not_found`                  | 404           | `NOT_FOUND`                                              |
-| `claim.reason_system`                     | 409           | `CONFLICT`                                               |
-| `claim.reasons_are_the_instances`         | 403           | `FORBIDDEN`                                              |
-| `claim.state_moved`                       | 409           | `CONFLICT`                                               |
-| `claim.state_not_found`                   | 404           | `NOT_FOUND`                                              |
-| `claim.state_retired`                     | 409           | `CONFLICT`                                               |
-| `claim.transition_capability_required`    | 403           | `FORBIDDEN`                                              |
-| `claim.transition_not_manual`             | 403           | `FORBIDDEN`                                              |
-| `claim.transition_not_yours`              | 403           | `FORBIDDEN`                                              |
-| `claim.transition_refused`                | 422           | `VALIDATION_FAILED`                                      |
-| `claim.window_closed`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.already_applied`                  | 422           | `VALIDATION_FAILED`                                      |
-| `coupon.already_used`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.audience_view_not_found`          | 404           | `NOT_FOUND`                                              |
-| `coupon.bulk_code_duplicated`             | 409           | `CONFLICT`                                               |
-| `coupon.bulk_code_exists`                 | 409           | `CONFLICT`                                               |
-| `coupon.code_exists`                      | 409           | `CONFLICT`                                               |
-| `coupon.code_invalid`                     | 422           | `VALIDATION_FAILED`                                      |
-| `coupon.codes_disabled`                   | 422           | `VALIDATION_FAILED`                                      |
-| `coupon.destination_unknown`              | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.expired`                          | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.first_orders_only`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.max_per_cart`                     | 422           | `VALIDATION_FAILED`                                      |
-| `coupon.members_only`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.min_items`                        | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.min_subtotal`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.no_eligible_items`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.no_longer_available`              | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.not_active_yet`                   | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.not_eligible_cart`                | 422           | `VALIDATION_FAILED`                                      |
-| `coupon.not_found`                        | 404           | `NOT_FOUND`                                              |
-| `coupon.not_in_audience`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.not_on_account`                   | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.not_on_order`                     | 409           | `CONFLICT`                                               |
-| `coupon.release_not_a_redemption`         | 409           | `CONFLICT`                                               |
-| `coupon.rulebook_audience_invalid`        | 400           | `BAD_REQUEST`                                            |
-| `coupon.rulebook_audience_missing`        | 400           | `BAD_REQUEST`                                            |
-| `coupon.rulebook_draft_invalid`           | 400           | `BAD_REQUEST`                                            |
-| `coupon.rulebook_not_found`               | 404           | `NOT_FOUND`                                              |
-| `coupon.rulebook_version_immutable`       | 409           | `CONFLICT`                                               |
-| `coupon.rulebook_version_taken`           | 409           | `CONFLICT`                                               |
-| `coupon.rules_governed_by_rulebook`       | 409           | `CONFLICT`                                               |
-| `coupon.signin_to_use`                    | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.usage_limit_reached`              | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.usage_limit_reached_customer`     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.wrong_currency`                   | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.wrong_customer_group`             | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `coupon.wrong_destination`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `customer_group.default_required`         | 409           | `CONFLICT`                                               |
-| `customer_group.exists`                   | 409           | `CONFLICT`                                               |
-| `customer_group.in_use`                   | 409           | `CONFLICT`                                               |
-| `customer_group.not_found`                | 404           | `NOT_FOUND`                                              |
-| `downloads.allowance_spent`               | 409           | `CONFLICT`                                               |
-| `downloads.not_found`                     | 404           | `NOT_FOUND`                                              |
-| `inventory.code_taken`                    | 409           | `CONFLICT`                                               |
-| `inventory.component_cycle`               | 409           | `CONFLICT`                                               |
-| `inventory.component_too_deep`            | 409           | `CONFLICT`                                               |
-| `inventory.cost_correction_needs_receipt` | 409           | `CONFLICT`                                               |
-| `inventory.costing_method_backdated`      | 409           | `CONFLICT`                                               |
-| `inventory.item_cost_disagrees`           | 409           | `CONFLICT`                                               |
-| `inventory.item_not_found`                | 404           | `NOT_FOUND`                                              |
-| `inventory.item_not_holdable`             | 409           | `CONFLICT`                                               |
-| `inventory.item_state_unchanged`          | 409           | `CONFLICT`                                               |
-| `inventory.movement_not_found`            | 404           | `NOT_FOUND`                                              |
-| `inventory.no_default_location`           | 409           | `CONFLICT`                                               |
-| `inventory.option_image_invalid`          | 422           | `VALIDATION_FAILED`                                      |
-| `inventory.option_not_declared`           | 422           | `VALIDATION_FAILED`                                      |
-| `inventory.quantity_not_a_number`         | 400           | `BAD_REQUEST`                                            |
-| `inventory.quantity_not_integer`          | 400           | `BAD_REQUEST`                                            |
-| `inventory.quantity_out_of_range`         | 400           | `BAD_REQUEST`                                            |
-| `inventory.quantity_too_precise`          | 400           | `BAD_REQUEST`                                            |
-| `inventory.reason_in_use`                 | 409           | `CONFLICT`                                               |
-| `inventory.reason_key_immutable`          | 409           | `CONFLICT`                                               |
-| `inventory.reason_key_taken`              | 409           | `CONFLICT`                                               |
-| `inventory.reason_kind_immutable`         | 409           | `CONFLICT`                                               |
-| `inventory.reason_not_found`              | 404           | `NOT_FOUND`                                              |
-| `inventory.reason_system_required`        | 409           | `CONFLICT`                                               |
-| `inventory.serial_not_verified`           | 404           | `NOT_FOUND`                                              |
-| `inventory.serial_taken`                  | 409           | `CONFLICT`                                               |
-| `inventory.stocktake_not_found`           | 404           | `NOT_FOUND`                                              |
-| `inventory.stocktake_not_open`            | 409           | `CONFLICT`                                               |
-| `inventory.unit_concept_mismatch`         | 400           | `BAD_REQUEST`                                            |
-| `inventory.unit_conversion_inexact`       | 400           | `BAD_REQUEST`                                            |
-| `inventory.unit_not_a_variant`            | 409           | `CONFLICT`                                               |
-| `inventory.unit_not_found`                | 404           | `NOT_FOUND`                                              |
-| `inventory.unit_retired`                  | 409           | `CONFLICT`                                               |
-| `inventory.variant_exists`                | 409           | `CONFLICT`                                               |
-| `inventory.variant_in_use`                | 409           | `CONFLICT`                                               |
-| `inventory.variant_limit`                 | 422           | `VALIDATION_FAILED`                                      |
-| `inventory.variant_required`              | 409           | `CONFLICT`                                               |
-| `inventory.variant_too_many_axes`         | 422           | `VALIDATION_FAILED`                                      |
-| `inventory.warranty_not_found`            | 404           | `NOT_FOUND`                                              |
-| `invoice.credit_exceeds_invoice`          | 409           | `CONFLICT`                                               |
-| `invoice.document_not_found`              | 404           | `NOT_FOUND`                                              |
-| `invoice.nothing_left_to_credit`          | 409           | `CONFLICT`                                               |
-| `invoice.snapshot_insufficient`           | 409           | `CONFLICT`                                               |
-| `membership.account_required`             | 403           | `FORBIDDEN`                                              |
-| `membership.already_active_in_category`   | 409           | `CONFLICT`                                               |
-| `membership.auto_renew_needs_card`        | 409           | `CONFLICT`                                               |
-| `membership.category_in_use`              | 409           | `CONFLICT`                                               |
-| `membership.category_key_exists`          | 409           | `CONFLICT`                                               |
-| `membership.category_not_found`           | 404           | `NOT_FOUND`                                              |
-| `membership.entitlement_unknown`          | 422           | `VALIDATION_FAILED`                                      |
-| `membership.mandate_not_chargeable`       | 400           | `BAD_REQUEST`                                            |
-| `membership.mandate_not_found`            | 404           | `NOT_FOUND`                                              |
-| `membership.mandate_setup_incomplete`     | 400           | `BAD_REQUEST`                                            |
-| `membership.mandate_unsupported`          | 400           | `BAD_REQUEST`                                            |
-| `membership.plan_in_use`                  | 409           | `CONFLICT`                                               |
-| `membership.plan_inactive`                | 409           | `CONFLICT`                                               |
-| `membership.plan_key_exists`              | 409           | `CONFLICT`                                               |
-| `membership.plan_not_found`               | 404           | `NOT_FOUND`                                              |
-| `membership.quota_exhausted`              | 409           | `CONFLICT`                                               |
-| `membership.quota_not_metered`            | 409           | `CONFLICT`                                               |
-| `membership.subscription_moved`           | 409           | `CONFLICT`                                               |
-| `membership.subscription_not_found`       | 404           | `NOT_FOUND`                                              |
-| `membership.trial_already_taken`          | 409           | `CONFLICT`                                               |
-| `numbering.period_closed`                 | 409           | `CONFLICT`                                               |
-| `numbering.series_not_found`              | 404           | `NOT_FOUND`                                              |
-| `numbering.series_period_mismatch`        | 409           | `CONFLICT`                                               |
-| `order.already_cancelled`                 | 409           | `CONFLICT`                                               |
-| `order.already_completed`                 | 409           | `CONFLICT`                                               |
-| `order.already_dispatched`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `order.already_paid`                      | 422           | `VALIDATION_FAILED`                                      |
-| `order.already_refunded`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `order.cancel_must_confirm`               | 422           | `VALIDATION_FAILED`                                      |
-| `order.cancel_not_available`              | 409           | `CONFLICT`                                               |
-| `order.invalid_eta`                       | 409           | `CONFLICT`                                               |
-| `order.invalid_status_transition`         | 409           | `CONFLICT`                                               |
-| `order.invoice_after_paid`                | 409           | `CONFLICT`                                               |
-| `order.line_kind_unavailable`             | 503           | `SERVICE_UNAVAILABLE`                                    |
-| `order.line_kind_unknown`                 | 422           | `VALIDATION_FAILED`                                      |
-| `order.not_found`                         | 404           | `NOT_FOUND`                                              |
-| `order.only_paid_refundable`              | 422           | `VALIDATION_FAILED`                                      |
-| `order.state_moved`                       | 409           | `CONFLICT`                                               |
-| `order.state_retired`                     | 409           | `CONFLICT`                                               |
-| `order.transition_capability_required`    | 403           | `FORBIDDEN`                                              |
-| `order.transition_not_manual`             | 403           | `FORBIDDEN`                                              |
-| `order.transition_not_yours`              | 403           | `FORBIDDEN`                                              |
-| `order.transition_refused`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `order_close.already_closed`              | 409           | `CONFLICT`                                               |
-| `order_close.edit_closed`                 | 409           | `CONFLICT`                                               |
-| `order_close.not_closed`                  | 409           | `CONFLICT`                                               |
-| `order_close.not_finished`                | 409           | `CONFLICT`                                               |
-| `order_close.reopen_reason_required`      | 422           | `VALIDATION_FAILED`                                      |
-| `order_close.state_unknown`               | 409           | `CONFLICT`                                               |
-| `order_desk.consent_required`             | 409           | `CONFLICT`                                               |
-| `order_desk.customer_exists`              | 409           | `CONFLICT`                                               |
-| `order_desk.customer_not_found`           | 404           | `NOT_FOUND`                                              |
-| `order_desk.draft_not_found`              | 404           | `NOT_FOUND`                                              |
-| `order_desk.edit_address_frozen`          | 409           | `CONFLICT`                                               |
-| `order_desk.edit_invoiced`                | 409           | `CONFLICT`                                               |
-| `order_desk.edit_lines_frozen`            | 409           | `CONFLICT`                                               |
-| `order_desk.edit_state_unknown`           | 409           | `CONFLICT`                                               |
-| `order_desk.edit_terminal`                | 409           | `CONFLICT`                                               |
-| `order_desk.effective_at_future`          | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.effective_at_invalid`         | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.effective_at_too_old`         | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.email_required`               | 400           | `BAD_REQUEST`                                            |
-| `order_desk.free_line_negative`           | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.free_line_over_bound`         | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.free_line_title_required`     | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.handed_over_at_future`        | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.handed_over_at_invalid`       | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.handed_over_at_too_old`       | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.handover_not_placed`          | 409           | `CONFLICT`                                               |
-| `order_desk.handover_recipient_required`  | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.hold_already_expired`         | 409           | `CONFLICT`                                               |
-| `order_desk.hold_extension_invalid`       | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.hold_extension_over_bound`    | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.hold_not_active`              | 409           | `CONFLICT`                                               |
-| `order_desk.hold_not_found`               | 404           | `NOT_FOUND`                                              |
-| `order_desk.line_not_found`               | 404           | `NOT_FOUND`                                              |
-| `order_desk.line_unavailable`             | 409           | `CONFLICT`                                               |
-| `order_desk.lines_required`               | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
-| `order_desk.not_a_draft`                  | 409           | `CONFLICT`                                               |
-| `order_desk.override_negative`            | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.payment_amount_invalid`       | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.payment_exceeds_owed`         | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.piece_already_on_draft`       | 409           | `CONFLICT`                                               |
-| `order_desk.piece_not_sellable`           | 404, 422      | `NOT_FOUND`, `VALIDATION_FAILED`                         |
-| `order_desk.piece_unavailable`            | 409           | `CONFLICT`                                               |
-| `order_desk.pricing_not_permitted`        | 403           | `FORBIDDEN`                                              |
-| `order_desk.query_too_short`              | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.reason_required`              | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.referrer_unknown`             | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.suppression_not_permitted`    | 403           | `FORBIDDEN`                                              |
-| `order_desk.tax_class_not_applicable`     | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.tax_class_unknown`            | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.version_required`             | 422           | `VALIDATION_FAILED`                                      |
-| `order_desk.version_stale`                | 409           | `CONFLICT`                                               |
-| `order_workflow.duplicate_edge`           | 409           | `CONFLICT`                                               |
-| `order_workflow.effect_wrong_kind`        | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `order_workflow.invalid_category`         | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `order_workflow.invalid_graph`            | 409           | `CONFLICT`                                               |
-| `order_workflow.invalid_key`              | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `order_workflow.multiple_initial_states`  | 409           | `CONFLICT`                                               |
-| `order_workflow.no_initial_state`         | 404, 409      | `CONFLICT`, `NOT_FOUND`                                  |
-| `order_workflow.state_in_use`             | 409           | `CONFLICT`                                               |
-| `order_workflow.state_not_found`          | 404, 409      | `CONFLICT`, `NOT_FOUND`                                  |
-| `order_workflow.transition_not_found`     | 404, 409      | `CONFLICT`, `NOT_FOUND`                                  |
-| `order_workflow.unbacked_meaning`         | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `order_workflow.unknown_capability`       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `order_workflow.unknown_effect`           | 409, 422, 500 | `CONFLICT`, `INTERNAL_SERVER_ERROR`, `VALIDATION_FAILED` |
-| `order_workflow.unreachable_state`        | 409           | `CONFLICT`                                               |
-| `payment_link.not_found`                  | 404           | `NOT_FOUND`                                              |
-| `payment_link.unusable`                   | 404           | `NOT_FOUND`                                              |
-| `price.list_currency_mismatch`            | 422           | `VALIDATION_FAILED`                                      |
-| `price.not_found`                         | 404           | `NOT_FOUND`                                              |
-| `price_list.exists`                       | 409           | `CONFLICT`                                               |
-| `price_list.not_found`                    | 404           | `NOT_FOUND`                                              |
-| `refund_resolution.already_terminal`      | 409           | `CONFLICT`                                               |
-| `refund_resolution.not_found`             | 404           | `NOT_FOUND`                                              |
-| `refund_resolution.note_required`         | 422           | `VALIDATION_FAILED`                                      |
-| `sale_rules.not_enabled`                  | 404           | `NOT_FOUND`                                              |
-| `sale_rules.panel_forbidden`              | 403           | `FORBIDDEN`                                              |
-| `sale_rules.rules_are_the_instances`      | 403           | `FORBIDDEN`                                              |
-| `sale_rules.stale_write`                  | 409           | `CONFLICT`                                               |
-| `shipping.carrier_key_exists`             | 409           | `CONFLICT`                                               |
-| `shipping.carrier_not_found`              | 404           | `NOT_FOUND`                                              |
-| `shipping.carrier_provider_unknown`       | 422           | `VALIDATION_FAILED`                                      |
-| `shipping.inactive`                       | 422           | `VALIDATION_FAILED`                                      |
-| `shipping.method_key_exists`              | 409           | `CONFLICT`                                               |
-| `shipping.method_not_allowed`             | 422           | `VALIDATION_FAILED`                                      |
-| `shipping.method_not_found`               | 404           | `NOT_FOUND`                                              |
-| `shipping.rate_exists`                    | 409           | `CONFLICT`                                               |
-| `shipping.rate_not_found`                 | 404           | `NOT_FOUND`                                              |
-| `shipping.rules_invalid`                  | 422           | `VALIDATION_FAILED`                                      |
-| `shipping.slot_invalid`                   | 422           | `VALIDATION_FAILED`                                      |
-| `shipping.slot_not_found`                 | 404           | `NOT_FOUND`                                              |
-| `shipping.window_invalid`                 | 422           | `VALIDATION_FAILED`                                      |
-| `shipping.zone_not_found`                 | 404           | `NOT_FOUND`                                              |
-| `tax.class_exists`                        | 409           | `CONFLICT`                                               |
-| `tax.class_not_found`                     | 404           | `NOT_FOUND`                                              |
-| `tax.default_class_required`              | 409           | `CONFLICT`                                               |
-| `tax.default_zone_required`               | 409           | `CONFLICT`                                               |
-| `tax.no_default_class`                    | 404           | `NOT_FOUND`                                              |
-| `tax.rate_not_found`                      | 404           | `NOT_FOUND`                                              |
-| `tax.rate_overlap`                        | 409           | `CONFLICT`                                               |
-| `tax.still_referenced`                    | 409           | `CONFLICT`                                               |
-| `tax.zone_exists`                         | 409           | `CONFLICT`                                               |
-| `tax.zone_not_found`                      | 404           | `NOT_FOUND`                                              |
-| `tax.zones_are_the_instances`             | 403           | `FORBIDDEN`                                              |
+| Key                                         | Status        | Code                                                     |
+| ------------------------------------------- | ------------- | -------------------------------------------------------- |
+| `campaign.exists`                           | 409           | `CONFLICT`                                               |
+| `campaign.not_found`                        | 404           | `NOT_FOUND`                                              |
+| `campaign.percent_too_high`                 | 422           | `VALIDATION_FAILED`                                      |
+| `cart.currency_mismatch`                    | 422           | `VALIDATION_FAILED`                                      |
+| `cart.empty`                                | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
+| `cart.not_found`                            | 404           | `NOT_FOUND`                                              |
+| `cart.piece_already_in_cart`                | 409           | `CONFLICT`                                               |
+| `cart.piece_no_longer_available`            | 409           | `CONFLICT`                                               |
+| `cart.piece_unavailable_now`                | 409           | `CONFLICT`                                               |
+| `cart.piece_unavailable_to_reserve`         | 409           | `CONFLICT`                                               |
+| `cart.pieces_unavailable_to_reserve`        | 409           | `CONFLICT`                                               |
+| `cart.pricing_disabled`                     | 422           | `VALIDATION_FAILED`                                      |
+| `cart.product_not_found`                    | 404           | `NOT_FOUND`                                              |
+| `cart.reservations_disabled`                | 403           | `FORBIDDEN`                                              |
+| `cart.sale_ended`                           | 409           | `CONFLICT`                                               |
+| `cart.sale_not_started`                     | 409           | `CONFLICT`                                               |
+| `cart.variant_required`                     | 422           | `VALIDATION_FAILED`                                      |
+| `cart.variant_retired`                      | 409           | `CONFLICT`                                               |
+| `checkout.delivery_date_unavailable`        | 400           | `BAD_REQUEST`                                            |
+| `checkout.delivery_fields_invalid`          | 422           | `VALIDATION_FAILED`                                      |
+| `checkout.delivery_form_missing`            | 400           | `BAD_REQUEST`                                            |
+| `checkout.delivery_slot_full`               | 409           | `CONFLICT`                                               |
+| `checkout.delivery_slot_invalid`            | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
+| `checkout.delivery_slot_required`           | 422           | `VALIDATION_FAILED`                                      |
+| `checkout.delivery_window_missing`          | 400           | `BAD_REQUEST`                                            |
+| `checkout.digital_requires_account`         | 400           | `BAD_REQUEST`                                            |
+| `checkout.email_required`                   | 400           | `BAD_REQUEST`                                            |
+| `checkout.order_not_payable`                | 409           | `CONFLICT`                                               |
+| `checkout.piece_unavailable`                | 409           | `CONFLICT`                                               |
+| `checkout.price_changed`                    | 409           | `CONFLICT`                                               |
+| `checkout.shipping_address_required`        | 400           | `BAD_REQUEST`                                            |
+| `checkout.shipping_option_invalid`          | 400           | `BAD_REQUEST`                                            |
+| `checkout.shipping_option_unavailable`      | 400           | `BAD_REQUEST`                                            |
+| `checkout.signin_required`                  | 403           | `FORBIDDEN`                                              |
+| `checkout.terms_required`                   | 400           | `BAD_REQUEST`                                            |
+| `claim.cancel_must_confirm`                 | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `claim.capability_required`                 | 403           | `FORBIDDEN`                                              |
+| `claim.decisions_closed`                    | 409           | `CONFLICT`                                               |
+| `claim.effect_not_registered`               | 500           | `INTERNAL_SERVER_ERROR`                                  |
+| `claim.invalid_transition`                  | 409           | `CONFLICT`                                               |
+| `claim.item_already_claimed`                | 409           | `CONFLICT`                                               |
+| `claim.item_already_decided`                | 409           | `CONFLICT`                                               |
+| `claim.item_not_found`                      | 404           | `NOT_FOUND`                                              |
+| `claim.item_undecided`                      | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `claim.line_not_on_order`                   | 404           | `NOT_FOUND`                                              |
+| `claim.no_initial_state`                    | 404           | `NOT_FOUND`                                              |
+| `claim.not_delivered`                       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `claim.not_eligible`                        | 409           | `CONFLICT`                                               |
+| `claim.not_found`                           | 404           | `NOT_FOUND`                                              |
+| `claim.reason_in_use`                       | 409           | `CONFLICT`                                               |
+| `claim.reason_key_taken`                    | 409           | `CONFLICT`                                               |
+| `claim.reason_not_found`                    | 404           | `NOT_FOUND`                                              |
+| `claim.reason_system`                       | 409           | `CONFLICT`                                               |
+| `claim.reasons_are_the_instances`           | 403           | `FORBIDDEN`                                              |
+| `claim.state_moved`                         | 409           | `CONFLICT`                                               |
+| `claim.state_not_found`                     | 404           | `NOT_FOUND`                                              |
+| `claim.state_retired`                       | 409           | `CONFLICT`                                               |
+| `claim.transition_capability_required`      | 403           | `FORBIDDEN`                                              |
+| `claim.transition_not_manual`               | 403           | `FORBIDDEN`                                              |
+| `claim.transition_not_yours`                | 403           | `FORBIDDEN`                                              |
+| `claim.transition_refused`                  | 422           | `VALIDATION_FAILED`                                      |
+| `claim.window_closed`                       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.already_applied`                    | 422           | `VALIDATION_FAILED`                                      |
+| `coupon.already_used`                       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.audience_view_not_found`            | 404           | `NOT_FOUND`                                              |
+| `coupon.bulk_code_duplicated`               | 409           | `CONFLICT`                                               |
+| `coupon.bulk_code_exists`                   | 409           | `CONFLICT`                                               |
+| `coupon.code_exists`                        | 409           | `CONFLICT`                                               |
+| `coupon.code_invalid`                       | 422           | `VALIDATION_FAILED`                                      |
+| `coupon.codes_disabled`                     | 422           | `VALIDATION_FAILED`                                      |
+| `coupon.destination_unknown`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.expired`                            | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.first_orders_only`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.max_per_cart`                       | 422           | `VALIDATION_FAILED`                                      |
+| `coupon.members_only`                       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.min_items`                          | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.min_subtotal`                       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.no_eligible_items`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.no_longer_available`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.not_active_yet`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.not_eligible_cart`                  | 422           | `VALIDATION_FAILED`                                      |
+| `coupon.not_found`                          | 404           | `NOT_FOUND`                                              |
+| `coupon.not_in_audience`                    | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.not_on_account`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.not_on_order`                       | 409           | `CONFLICT`                                               |
+| `coupon.release_not_a_redemption`           | 409           | `CONFLICT`                                               |
+| `coupon.rulebook_audience_invalid`          | 400           | `BAD_REQUEST`                                            |
+| `coupon.rulebook_audience_missing`          | 400           | `BAD_REQUEST`                                            |
+| `coupon.rulebook_draft_invalid`             | 400           | `BAD_REQUEST`                                            |
+| `coupon.rulebook_not_found`                 | 404           | `NOT_FOUND`                                              |
+| `coupon.rulebook_version_immutable`         | 409           | `CONFLICT`                                               |
+| `coupon.rulebook_version_taken`             | 409           | `CONFLICT`                                               |
+| `coupon.rules_governed_by_rulebook`         | 409           | `CONFLICT`                                               |
+| `coupon.signin_to_use`                      | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.usage_limit_reached`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.usage_limit_reached_customer`       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.wrong_currency`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.wrong_customer_group`               | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `coupon.wrong_destination`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `customer_group.default_required`           | 409           | `CONFLICT`                                               |
+| `customer_group.exists`                     | 409           | `CONFLICT`                                               |
+| `customer_group.in_use`                     | 409           | `CONFLICT`                                               |
+| `customer_group.not_found`                  | 404           | `NOT_FOUND`                                              |
+| `downloads.allowance_spent`                 | 409           | `CONFLICT`                                               |
+| `downloads.not_found`                       | 404           | `NOT_FOUND`                                              |
+| `inventory.code_taken`                      | 409           | `CONFLICT`                                               |
+| `inventory.component_cycle`                 | 409           | `CONFLICT`                                               |
+| `inventory.component_too_deep`              | 409           | `CONFLICT`                                               |
+| `inventory.cost_correction_needs_receipt`   | 409           | `CONFLICT`                                               |
+| `inventory.costing_method_backdated`        | 409           | `CONFLICT`                                               |
+| `inventory.item_cost_disagrees`             | 409           | `CONFLICT`                                               |
+| `inventory.item_not_found`                  | 404           | `NOT_FOUND`                                              |
+| `inventory.item_not_holdable`               | 409           | `CONFLICT`                                               |
+| `inventory.item_state_unchanged`            | 409           | `CONFLICT`                                               |
+| `inventory.movement_not_found`              | 404           | `NOT_FOUND`                                              |
+| `inventory.no_default_location`             | 409           | `CONFLICT`                                               |
+| `inventory.option_image_invalid`            | 422           | `VALIDATION_FAILED`                                      |
+| `inventory.option_not_declared`             | 422           | `VALIDATION_FAILED`                                      |
+| `inventory.quantity_not_a_number`           | 400           | `BAD_REQUEST`                                            |
+| `inventory.quantity_not_integer`            | 400           | `BAD_REQUEST`                                            |
+| `inventory.quantity_out_of_range`           | 400           | `BAD_REQUEST`                                            |
+| `inventory.quantity_too_precise`            | 400           | `BAD_REQUEST`                                            |
+| `inventory.reason_in_use`                   | 409           | `CONFLICT`                                               |
+| `inventory.reason_key_immutable`            | 409           | `CONFLICT`                                               |
+| `inventory.reason_key_taken`                | 409           | `CONFLICT`                                               |
+| `inventory.reason_kind_immutable`           | 409           | `CONFLICT`                                               |
+| `inventory.reason_not_found`                | 404           | `NOT_FOUND`                                              |
+| `inventory.reason_system_required`          | 409           | `CONFLICT`                                               |
+| `inventory.serial_in_several_organizations` | 409           | `CONFLICT`                                               |
+| `inventory.serial_not_verified`             | 404           | `NOT_FOUND`                                              |
+| `inventory.serial_taken`                    | 409           | `CONFLICT`                                               |
+| `inventory.stocktake_not_found`             | 404           | `NOT_FOUND`                                              |
+| `inventory.stocktake_not_open`              | 409           | `CONFLICT`                                               |
+| `inventory.unit_concept_mismatch`           | 400           | `BAD_REQUEST`                                            |
+| `inventory.unit_conversion_inexact`         | 400           | `BAD_REQUEST`                                            |
+| `inventory.unit_not_a_variant`              | 409           | `CONFLICT`                                               |
+| `inventory.unit_not_found`                  | 404           | `NOT_FOUND`                                              |
+| `inventory.unit_retired`                    | 409           | `CONFLICT`                                               |
+| `inventory.variant_exists`                  | 409           | `CONFLICT`                                               |
+| `inventory.variant_in_use`                  | 409           | `CONFLICT`                                               |
+| `inventory.variant_limit`                   | 422           | `VALIDATION_FAILED`                                      |
+| `inventory.variant_required`                | 409           | `CONFLICT`                                               |
+| `inventory.variant_too_many_axes`           | 422           | `VALIDATION_FAILED`                                      |
+| `inventory.warranty_not_found`              | 404           | `NOT_FOUND`                                              |
+| `invoice.credit_exceeds_invoice`            | 409           | `CONFLICT`                                               |
+| `invoice.document_not_found`                | 404           | `NOT_FOUND`                                              |
+| `invoice.nothing_left_to_credit`            | 409           | `CONFLICT`                                               |
+| `invoice.snapshot_insufficient`             | 409           | `CONFLICT`                                               |
+| `membership.account_required`               | 403           | `FORBIDDEN`                                              |
+| `membership.already_active_in_category`     | 409           | `CONFLICT`                                               |
+| `membership.auto_renew_needs_card`          | 409           | `CONFLICT`                                               |
+| `membership.category_in_use`                | 409           | `CONFLICT`                                               |
+| `membership.category_key_exists`            | 409           | `CONFLICT`                                               |
+| `membership.category_not_found`             | 404           | `NOT_FOUND`                                              |
+| `membership.entitlement_unknown`            | 422           | `VALIDATION_FAILED`                                      |
+| `membership.mandate_not_chargeable`         | 400           | `BAD_REQUEST`                                            |
+| `membership.mandate_not_found`              | 404           | `NOT_FOUND`                                              |
+| `membership.mandate_setup_incomplete`       | 400           | `BAD_REQUEST`                                            |
+| `membership.mandate_unsupported`            | 400           | `BAD_REQUEST`                                            |
+| `membership.plan_in_use`                    | 409           | `CONFLICT`                                               |
+| `membership.plan_inactive`                  | 409           | `CONFLICT`                                               |
+| `membership.plan_key_exists`                | 409           | `CONFLICT`                                               |
+| `membership.plan_not_found`                 | 404           | `NOT_FOUND`                                              |
+| `membership.quota_exhausted`                | 409           | `CONFLICT`                                               |
+| `membership.quota_not_metered`              | 409           | `CONFLICT`                                               |
+| `membership.subscription_moved`             | 409           | `CONFLICT`                                               |
+| `membership.subscription_not_found`         | 404           | `NOT_FOUND`                                              |
+| `membership.trial_already_taken`            | 409           | `CONFLICT`                                               |
+| `numbering.period_closed`                   | 409           | `CONFLICT`                                               |
+| `numbering.series_not_found`                | 404           | `NOT_FOUND`                                              |
+| `numbering.series_period_mismatch`          | 409           | `CONFLICT`                                               |
+| `order.already_cancelled`                   | 409           | `CONFLICT`                                               |
+| `order.already_completed`                   | 409           | `CONFLICT`                                               |
+| `order.already_dispatched`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order.already_paid`                        | 422           | `VALIDATION_FAILED`                                      |
+| `order.already_refunded`                    | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order.cancel_must_confirm`                 | 422           | `VALIDATION_FAILED`                                      |
+| `order.cancel_not_available`                | 409           | `CONFLICT`                                               |
+| `order.invalid_eta`                         | 409           | `CONFLICT`                                               |
+| `order.invalid_status_transition`           | 409           | `CONFLICT`                                               |
+| `order.invoice_after_paid`                  | 409           | `CONFLICT`                                               |
+| `order.line_kind_unavailable`               | 503           | `SERVICE_UNAVAILABLE`                                    |
+| `order.line_kind_unknown`                   | 422           | `VALIDATION_FAILED`                                      |
+| `order.not_found`                           | 404           | `NOT_FOUND`                                              |
+| `order.only_paid_refundable`                | 422           | `VALIDATION_FAILED`                                      |
+| `order.state_moved`                         | 409           | `CONFLICT`                                               |
+| `order.state_retired`                       | 409           | `CONFLICT`                                               |
+| `order.transition_capability_required`      | 403           | `FORBIDDEN`                                              |
+| `order.transition_not_manual`               | 403           | `FORBIDDEN`                                              |
+| `order.transition_not_yours`                | 403           | `FORBIDDEN`                                              |
+| `order.transition_refused`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order_close.already_closed`                | 409           | `CONFLICT`                                               |
+| `order_close.edit_closed`                   | 409           | `CONFLICT`                                               |
+| `order_close.not_closed`                    | 409           | `CONFLICT`                                               |
+| `order_close.not_finished`                  | 409           | `CONFLICT`                                               |
+| `order_close.reopen_reason_required`        | 422           | `VALIDATION_FAILED`                                      |
+| `order_close.state_unknown`                 | 409           | `CONFLICT`                                               |
+| `order_desk.consent_required`               | 409           | `CONFLICT`                                               |
+| `order_desk.customer_exists`                | 409           | `CONFLICT`                                               |
+| `order_desk.customer_not_found`             | 404           | `NOT_FOUND`                                              |
+| `order_desk.draft_not_found`                | 404           | `NOT_FOUND`                                              |
+| `order_desk.edit_address_frozen`            | 409           | `CONFLICT`                                               |
+| `order_desk.edit_invoiced`                  | 409           | `CONFLICT`                                               |
+| `order_desk.edit_lines_frozen`              | 409           | `CONFLICT`                                               |
+| `order_desk.edit_state_unknown`             | 409           | `CONFLICT`                                               |
+| `order_desk.edit_terminal`                  | 409           | `CONFLICT`                                               |
+| `order_desk.effective_at_future`            | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.effective_at_invalid`           | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.effective_at_too_old`           | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.email_required`                 | 400           | `BAD_REQUEST`                                            |
+| `order_desk.free_line_negative`             | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.free_line_over_bound`           | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.free_line_title_required`       | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.handed_over_at_future`          | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.handed_over_at_invalid`         | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.handed_over_at_too_old`         | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.handover_not_placed`            | 409           | `CONFLICT`                                               |
+| `order_desk.handover_recipient_required`    | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.hold_already_expired`           | 409           | `CONFLICT`                                               |
+| `order_desk.hold_extension_invalid`         | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.hold_extension_over_bound`      | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.hold_not_active`                | 409           | `CONFLICT`                                               |
+| `order_desk.hold_not_found`                 | 404           | `NOT_FOUND`                                              |
+| `order_desk.line_not_found`                 | 404           | `NOT_FOUND`                                              |
+| `order_desk.line_unavailable`               | 409           | `CONFLICT`                                               |
+| `order_desk.lines_required`                 | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
+| `order_desk.not_a_draft`                    | 409           | `CONFLICT`                                               |
+| `order_desk.override_negative`              | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.payment_amount_invalid`         | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.payment_exceeds_owed`           | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.piece_already_on_draft`         | 409           | `CONFLICT`                                               |
+| `order_desk.piece_not_sellable`             | 404, 422      | `NOT_FOUND`, `VALIDATION_FAILED`                         |
+| `order_desk.piece_unavailable`              | 409           | `CONFLICT`                                               |
+| `order_desk.pricing_not_permitted`          | 403           | `FORBIDDEN`                                              |
+| `order_desk.query_too_short`                | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.reason_required`                | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.referrer_unknown`               | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.suppression_not_permitted`      | 403           | `FORBIDDEN`                                              |
+| `order_desk.tax_class_not_applicable`       | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.tax_class_unknown`              | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.version_required`               | 422           | `VALIDATION_FAILED`                                      |
+| `order_desk.version_stale`                  | 409           | `CONFLICT`                                               |
+| `order_workflow.duplicate_edge`             | 409           | `CONFLICT`                                               |
+| `order_workflow.effect_wrong_kind`          | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order_workflow.invalid_category`           | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order_workflow.invalid_graph`              | 409           | `CONFLICT`                                               |
+| `order_workflow.invalid_key`                | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order_workflow.multiple_initial_states`    | 409           | `CONFLICT`                                               |
+| `order_workflow.no_initial_state`           | 404, 409      | `CONFLICT`, `NOT_FOUND`                                  |
+| `order_workflow.state_in_use`               | 409           | `CONFLICT`                                               |
+| `order_workflow.state_not_found`            | 404, 409      | `CONFLICT`, `NOT_FOUND`                                  |
+| `order_workflow.transition_not_found`       | 404, 409      | `CONFLICT`, `NOT_FOUND`                                  |
+| `order_workflow.unbacked_meaning`           | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order_workflow.unknown_capability`         | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `order_workflow.unknown_effect`             | 409, 422, 500 | `CONFLICT`, `INTERNAL_SERVER_ERROR`, `VALIDATION_FAILED` |
+| `order_workflow.unreachable_state`          | 409           | `CONFLICT`                                               |
+| `payment_link.not_found`                    | 404           | `NOT_FOUND`                                              |
+| `payment_link.unusable`                     | 404           | `NOT_FOUND`                                              |
+| `price.list_currency_mismatch`              | 422           | `VALIDATION_FAILED`                                      |
+| `price.not_found`                           | 404           | `NOT_FOUND`                                              |
+| `price_list.exists`                         | 409           | `CONFLICT`                                               |
+| `price_list.not_found`                      | 404           | `NOT_FOUND`                                              |
+| `refund_resolution.already_terminal`        | 409           | `CONFLICT`                                               |
+| `refund_resolution.not_found`               | 404           | `NOT_FOUND`                                              |
+| `refund_resolution.note_required`           | 422           | `VALIDATION_FAILED`                                      |
+| `sale_rules.not_enabled`                    | 404           | `NOT_FOUND`                                              |
+| `sale_rules.panel_forbidden`                | 403           | `FORBIDDEN`                                              |
+| `sale_rules.rules_are_the_instances`        | 403           | `FORBIDDEN`                                              |
+| `sale_rules.stale_write`                    | 409           | `CONFLICT`                                               |
+| `shipping.carrier_key_exists`               | 409           | `CONFLICT`                                               |
+| `shipping.carrier_not_found`                | 404           | `NOT_FOUND`                                              |
+| `shipping.carrier_provider_unknown`         | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.inactive`                         | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.method_key_exists`                | 409           | `CONFLICT`                                               |
+| `shipping.method_not_allowed`               | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.method_not_found`                 | 404           | `NOT_FOUND`                                              |
+| `shipping.rate_exists`                      | 409           | `CONFLICT`                                               |
+| `shipping.rate_not_found`                   | 404           | `NOT_FOUND`                                              |
+| `shipping.rules_invalid`                    | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.slot_invalid`                     | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.slot_not_found`                   | 404           | `NOT_FOUND`                                              |
+| `shipping.window_invalid`                   | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.zone_not_found`                   | 404           | `NOT_FOUND`                                              |
+| `tax.class_exists`                          | 409           | `CONFLICT`                                               |
+| `tax.class_not_found`                       | 404           | `NOT_FOUND`                                              |
+| `tax.default_class_required`                | 409           | `CONFLICT`                                               |
+| `tax.default_zone_required`                 | 409           | `CONFLICT`                                               |
+| `tax.no_default_class`                      | 404           | `NOT_FOUND`                                              |
+| `tax.rate_not_found`                        | 404           | `NOT_FOUND`                                              |
+| `tax.rate_overlap`                          | 409           | `CONFLICT`                                               |
+| `tax.still_referenced`                      | 409           | `CONFLICT`                                               |
+| `tax.zone_exists`                           | 409           | `CONFLICT`                                               |
+| `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
+| `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
 ## content (330)
 

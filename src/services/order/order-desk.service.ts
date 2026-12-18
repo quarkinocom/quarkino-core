@@ -122,6 +122,8 @@ export interface CreateDraftInput {
   userId?: string | null;
   email?: string | null;
   lines: DraftLineInput[];
+  /** What the operator may sell beyond the published catalogue (F-084). */
+  seller?: DeskSeller;
   /**
    * The language the SALE is happening in (M39 T39.1h) — the language of the
    * call, not of the operator's panel. A guest desk order has no account to
@@ -223,6 +225,14 @@ async function loadDraftForMutation(
   return order;
 }
 
+/** What the operator building a draft may put on it beyond the published catalogue. */
+export interface DeskSeller {
+  mayAddUnpublished: boolean;
+}
+
+/** An operator who may sell the published catalogue only: the default when nothing says more. */
+const PUBLISHED_ONLY: DeskSeller = { mayAddUnpublished: false };
+
 /** What the desk needs to know about one catalogue entry to put it on a draft. */
 interface ResolvedDraftLine {
   /** Its kind resolved: a piece whose kind's module is off never gets this far. */
@@ -245,6 +255,12 @@ async function resolveDraftLines(
    * an unknown one is — `piece_not_sellable`, naming the id they sent.
    */
   organizationId: string,
+  /**
+   * Whether the operator may sell an unpublished piece (`order_desk.unpublished.create`,
+   * D39.3). The look-up hides one from an operator without it, and the line is
+   * where that right is asked again (F-084): an id typed by hand is no way round it.
+   */
+  seller: DeskSeller,
 ): Promise<ResolvedDraftLine[]> {
   if (lines.length === 0) throw new BadRequestError({ messageKey: "order_desk.lines_required" });
 
@@ -259,7 +275,7 @@ async function resolveDraftLines(
   const chosen: (LineUnit | null)[] = [];
   for (const line of lines) {
     const row = byId.get(line.productEntryId);
-    if (!row || row.deletedAt) {
+    if (!row || row.deletedAt || (row.status !== "PUBLISHED" && !seller.mayAddUnpublished)) {
       throw new ValidationError(
         { productEntryId: "order_desk.piece_not_sellable" },
         { messageKey: "order_desk.piece_not_sellable", params: { reference: line.productEntryId } },
@@ -375,7 +391,11 @@ export async function createDraftOrder(input: CreateDraftInput): Promise<OrderDT
     if (!guestEnabled) throw new ForbiddenError({ messageKey: "checkout.signin_required" });
   }
 
-  const lines = await resolveDraftLines(input.lines, input.organizationId);
+  const lines = await resolveDraftLines(
+    input.lines,
+    input.organizationId,
+    input.seller ?? PUBLISHED_ONLY,
+  );
   const priceCtx = await buildPriceContext({
     typeKey: PRODUCT_TYPE_KEY,
     userId: input.userId ?? null,
@@ -832,9 +852,10 @@ export async function addDraftLine(
   input: DraftLineInput,
   access: OrgReach,
   expectedVersion?: number,
+  seller: DeskSeller = PUBLISHED_ONLY,
 ): Promise<OrderWithDetail> {
   const order = await loadDraftForMutation(orderId, access, expectedVersion);
-  const [resolved] = await resolveDraftLines([input], order.organizationId);
+  const [resolved] = await resolveDraftLines([input], order.organizationId, seller);
   if (!resolved) throw new BadRequestError({ messageKey: "order_desk.lines_required" });
 
   const expiresAt = order.expiresAt ?? new Date(Date.now() + 60 * 60 * 1000);
@@ -2083,6 +2104,7 @@ export async function convertHoldToDraft(
   scope: HoldScope,
   access: OrgReach,
   expectedVersion?: number,
+  seller: DeskSeller = PUBLISHED_ONLY,
 ): Promise<OrderWithDetail> {
   const order = await loadDraftForMutation(orderId, access, expectedVersion);
 
@@ -2118,6 +2140,7 @@ export async function convertHoldToDraft(
   const [resolved] = await resolveDraftLines(
     [{ productEntryId: hold.productEntryId, productUnitId: hold.productUnitId }],
     order.organizationId,
+    seller,
   );
   if (!resolved) {
     throw new NotFoundError({

@@ -99,6 +99,23 @@ export async function assertTargetReadable(
   if (!found) throw new NotFoundError({ messageKey: "remark.target_not_found" });
 }
 
+/** The organisation a remarkable record belongs to, or null for an instance-wide one (an account). */
+export async function organizationOfTarget(target: {
+  targetType: string;
+  targetId: string;
+}): Promise<string | null> {
+  const where = { where: { id: target.targetId }, select: { organizationId: true } } as const;
+  const row =
+    target.targetType === "order"
+      ? await prisma.order.findUnique(where)
+      : target.targetType === "entry"
+        ? await prisma.entry.findUnique(where)
+        : target.targetType === "case"
+          ? await prisma.case.findUnique(where)
+          : null;
+  return row?.organizationId ?? null;
+}
+
 function toDTO(
   row: {
     id: string;

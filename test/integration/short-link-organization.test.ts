@@ -146,9 +146,16 @@ describe("an automatic short link belongs to its entry's organisation (#1006)", 
     }
     expect(minted?.organizationId).toBe(tenant);
 
-    const audit = await prisma.auditLog.findFirstOrThrow({
-      where: { action: "short_link.create", targetId: minted!.id },
-    });
+    // The audit row is written after the link, by the same fire-and-forget
+    // task, so it is waited for too: reading it once raced the write in CI.
+    let audit = null;
+    for (let i = 0; i < 100 && !audit; i += 1) {
+      audit = await prisma.auditLog.findFirst({
+        where: { action: "short_link.create", targetId: minted!.id },
+      });
+      if (!audit) await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    if (!audit) throw new Error("the short link's audit row was never written");
     // No request, so no acting organisation to fall back on: the row names the
     // organisation the link belongs to, or the tenant's own log would miss it.
     expect(audit.organizationId).toBe(tenant);

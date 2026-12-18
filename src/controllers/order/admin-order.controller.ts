@@ -33,6 +33,7 @@ import {
   setLineOverride,
   setOrderAdjustment,
   recordOrderHandover,
+  type DeskSeller,
   type DraftLineInput,
   type DraftShippingInput,
   type FinaliseDraftInput,
@@ -328,6 +329,7 @@ export async function postAdminDraftOrder(
     email: request.body.email ?? null,
     locale: request.body.locale ?? null,
     lines: request.body.lines,
+    seller: deskSeller(request),
   });
   await recordAudit(
     {
@@ -431,6 +433,7 @@ export async function postAdminDraftOrderLine(
     request.body,
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
+    deskSeller(request),
   );
   return reply.code(201).send({ order: toOrderDTO(order) });
 }
@@ -449,6 +452,16 @@ export async function deleteAdminDraftOrderLine(
 }
 
 /* --- the operator's lookup surface (M39 T39.1d) --------------------------- */
+
+/** What this operator may sell from the desk beyond the published catalogue (D39.3, F-084). */
+function deskSeller(request: FastifyRequest): DeskSeller {
+  return {
+    mayAddUnpublished: permissionGranted(
+      request.adminUser!.grants,
+      "order_desk.unpublished.create",
+    ),
+  };
+}
 
 export async function getAdminDeskPieces(
   request: FastifyRequest<{ Querystring: { q: string } }>,

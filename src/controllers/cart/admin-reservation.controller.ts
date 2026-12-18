@@ -9,6 +9,7 @@ import {
   type HoldListQuery,
   type HoldScope,
 } from "../../services/cart/reservation-admin.service.js";
+import { permissionGranted } from "../../services/authz/catalog.js";
 import { convertHoldToDraft } from "../../services/order/order-desk.service.js";
 import { toOrderDTO } from "../../models/order/order.mappers.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
@@ -114,6 +115,12 @@ export async function postAdminConvertHold(
     actor(request, "order_desk.edit"),
     adminAccess(request.adminUser!, "order_desk.edit"),
     Number.isInteger(expected) ? expected : undefined,
+    {
+      mayAddUnpublished: permissionGranted(
+        request.adminUser!.grants,
+        "order_desk.unpublished.create",
+      ),
+    },
   );
   await recordAudit(
     {

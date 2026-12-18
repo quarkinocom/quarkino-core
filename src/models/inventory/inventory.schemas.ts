@@ -175,6 +175,7 @@ export const serialLookupResponseSchema = {
         state: { type: "string" },
         condition: { type: ["string", "null"] },
         acquiredAt: { type: ["string", "null"] },
+        // Absent unless the caller holds `inventory_cost.view` (F-073).
         acquisitionCostMinor: { type: ["integer", "null"] },
         note: { type: ["string", "null"] },
         productUnitId: { type: "string" },

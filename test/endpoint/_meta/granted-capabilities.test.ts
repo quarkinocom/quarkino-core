@@ -145,6 +145,9 @@ function grants(): Grant[] {
  * that had gone wrong.
  */
 const CORE_NOT_A_GRANT: Readonly<Record<string, string>> = {
+  "test/endpoint/roles/role-module-capabilities.test.ts|ghosts:manage":
+    "sent in a role body that the schema must REFUSE: the capability nobody composes, beside the " +
+    "project module's one that it must now accept (F-233).",
   "test/fixtures/modules/metered-lookup/metered-lookup.test.ts|orphans:manage":
     "not granted to anybody: the capability a sidebar item names that NO composed unit " +
     "declares, and the composition is asserted to refuse the item for it (M80 T80.14).",

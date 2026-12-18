@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { adminAccess } from "../../services/authz/admin-access.js";
+import { permissionGranted } from "../../services/authz/catalog.js";
 import {
   createStockReasonForAdmin,
   deleteStockReasonForAdmin,
@@ -114,8 +115,10 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
         summary: "Look one physical piece up by its serial",
         operationId: "getInventoryItemBySerial",
         description:
-          "Everything the instance knows about it, including what it cost and which orders it " +
-          "appears on. Distinct from the PUBLIC verification endpoint, which discloses only " +
+          "Everything the instance knows about it and which orders it appears on. What it cost " +
+          "is included only for a caller holding `inventory_cost.view`. When several " +
+          "organisations in the caller's reach hold the serial, the acting organisation's piece " +
+          "is answered, and without one it is 409. Distinct from the PUBLIC verification endpoint, which discloses only " +
           "what an operator has opted into — the two are separate functions on purpose, " +
           "because one function with a `full` flag is one wrong argument away from publishing " +
           "a margin.",
@@ -129,6 +132,7 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
         item: await lookupSerialForAdmin(
           request.params.serial,
           adminAccess(request.adminUser!, "inventory.view"),
+          { mayReadCost: permissionGranted(request.adminUser!.grants, "inventory_cost.view") },
         ),
       }),
   );
