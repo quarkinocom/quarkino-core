@@ -52,3 +52,9 @@ answered **409** `order_desk.hold_not_active`, and its end and extension count a
 | Scenario                                    | Expected                                        | Test                               |
 | ------------------------------------------- | ----------------------------------------------- | ---------------------------------- |
 | the hold is released between read and write | 409; `expiresAt` and `extensionCount` unchanged | `order-own-holds.test.ts` 🔴 F-124 |
+
+## A hold that ends with its order (#8: F-091)
+
+A finalised order's hold ends when the order is cancelled or sold, not on a date: extending it is
+**409** `order_desk.hold_ends_with_order`. A draft's hold ends when the draft expires, so extending
+it moves the draft's `expiresAt` to the new end. Tested in `order-own-holds.test.ts`.
