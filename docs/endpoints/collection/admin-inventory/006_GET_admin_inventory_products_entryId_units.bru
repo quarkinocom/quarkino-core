@@ -1,12 +1,12 @@
 meta {
-  name: Create a variant of a product
+  name: A product's units, with their stock and thresholds
   type: http
-  seq: 14
+  seq: 6
 }
 
-post {
+get {
   url: {{baseUrl}}/admin/inventory/products/:entryId/units
-  body: json
+  body: none
   auth: none
 }
 
@@ -18,11 +18,7 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
-body:json {
-  {}
-}
-
 docs {
-  POST /admin/inventory/products/{entryId}/units
-  Tier: authenticated-write · Auth: admin
+  GET /admin/inventory/products/{entryId}/units
+  Tier: authenticated-read · Auth: admin
 }

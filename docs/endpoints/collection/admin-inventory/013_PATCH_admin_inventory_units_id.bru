@@ -1,11 +1,11 @@
 meta {
-  name: Record what was counted
+  name: Edit a product unit
   type: http
-  seq: 22
+  seq: 13
 }
 
-put {
-  url: {{baseUrl}}/admin/inventory/stocktakes/:id/counts
+patch {
+  url: {{baseUrl}}/admin/inventory/units/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/inventory/stocktakes/{id}/counts
+  PATCH /admin/inventory/units/{id}
   Tier: authenticated-write · Auth: admin
 }

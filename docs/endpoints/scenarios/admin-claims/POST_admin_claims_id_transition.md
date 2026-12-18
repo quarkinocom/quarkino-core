@@ -122,3 +122,7 @@ rather than the gateway.
 | S9  | `toStateKey` omitted; then an unknown state key; then an unknown field                                   | 400 naming the field; 409 for a state that is not in the graph; 400 for the unknown field                    | validation |
 | S10 | No cookie, then a garbage token                                                                          | 401 both times, and the claim does not move                                                                  | unauth     |
 | S11 | An operator holding `orders:manage` and not `claims:manage`                                              | 403 at the route, before the workflow is consulted                                                           | forbidden  |
+
+## A damaged return comes back before it is written off (#8: F-095)
+
+Finalising a claim that returns a damaged piece books `returned_in` +n and then `written_off` −n, so the ledger shows the piece arriving and leaving. A good return books `returned_in` and nothing else, and puts a sold-out unit back in stock. Tested in `test/integration/claim-effects.test.ts`.

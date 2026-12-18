@@ -95,7 +95,7 @@ export default function adminStocktakeRoutes(fastify: FastifyInstance) {
           "Writes down what the system believes is on the shelf, line by line. Stock goes on " +
           "moving while the count runs; the close takes what moved into account.",
         body: openStocktakeBodySchema,
-        response: { 201: stocktakeResponseSchema, ...errors, 422: errorRef },
+        response: { 201: stocktakeResponseSchema, ...errors, 409: errorRef, 422: errorRef },
       },
     },
     postStocktake,
