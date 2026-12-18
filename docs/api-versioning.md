@@ -741,6 +741,17 @@ usable hint.
 
 **Kept on purpose.** F-080's other half, the reason a CSV through this URL writes in the operator's name, stays as `RUN_ENDPOINT_REASON` records it. A recipient whose reach is narrower than the creator's still gets their own file, built with their own grants; only the alert, which is the creator's figure, is withheld. A schedule's alert is evaluated once, as the creator: a narrower recipient gets none rather than an evaluation of their own, which would need a band history per recipient.
 
+### Catalogue: a rate the column holds, a price list's delete warned, the stale-rate setting read, the waitlist mail kept (#8: F-149, F-150, F-216, F-218, F-219)
+
+| Surface                                   | Before                                                                                                                               | After                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/currencies/{code}/rates`     | Any `rate` with `Number(rate) > 0`: `1e-20` was stored as `0`, `1e20` overflowed the column                                          | A plain positive decimal, non-zero at ten places and under fourteen integer digits, else **422** naming `rate`; stored rounded as the column rounds                   |
+| `DELETE /admin/commerce/price-lists/{id}` | Deleted the list and every price on it, at once                                                                                      | A list holding prices is **409** `price_list.has_prices` naming how many, unless `?force=true`; an empty list is deleted as before; the count goes in the audit entry |
+| The stale exchange-rate alert             | Read `commerce_exchange_rate_stale_days`, which no setting declares                                                                  | Reads `exchange_rate_max_age_days`, the setting the panel offers                                                                                                      |
+| The back-in-stock mail                    | Told once per place, never again after leaving and rejoining; the shop link was the site's name and the unsubscribe link had no host | Told again after a rejoin; both links absolute (`shopUrl`, `leaveUrl`); `unsubscribeToken` is still offered to a customised template                                  |
+
+**Changes of shape.** One: the delete takes an optional `force` query parameter and declares `400`. A client that deletes a price list holding prices must now confirm with `force=true`, which is F-150's decision: the cascade stays, and is said before it is done.
+
 ### A case document is reached only through its own case (#946)
 
 | Surface                                                   | Before | After                                      |
