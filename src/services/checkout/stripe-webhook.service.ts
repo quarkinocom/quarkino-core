@@ -17,6 +17,7 @@ import {
   type UnrecordedGatewayEvent,
 } from "../../modules/payments/public/index.js";
 import { orderAmountDue } from "../order/order-payable-kind.js";
+import { recordGatewayRefundedTotal } from "../order/refund-claim.js";
 import { defineDecorator } from "../decoration/define.js";
 import { logger } from "../../lib/logger.js";
 
@@ -130,6 +131,19 @@ async function onChargeRefunded(event: UnrecordedGatewayEvent): Promise<boolean>
   const order = event.providerRef ? await findOrderByPaymentIntentId(event.providerRef) : null;
   if (!order) return false;
   if (order.paymentStatus === "REFUNDED") return true;
+
+  // 🔴 A PART refunded is not the order refunded (#9: F-103). The notice moved
+  // the whole order to its refunded state, with that state's effects (a
+  // membership ended, downloads revoked), for any amount, because nothing read
+  // the amount. `amount_refunded` is the charge's refunded total so far, and
+  // the charge is the card's part of the order: until that part is back in
+  // full the order stays where it is and the part is recorded. A notice that
+  // names no amount is taken as the whole, as before.
+  const cardCaptured = Math.max(0, order.totalCents - order.walletAppliedCents);
+  if (event.amountMinor !== null && event.amountMinor < cardCaptured) {
+    await recordGatewayRefundedTotal(order.id, event.amountMinor);
+    return true;
+  }
 
   const options = await availableTransitions(order.stateKey, {
     kind: "system",
