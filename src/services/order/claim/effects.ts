@@ -12,6 +12,7 @@ import { walletApi } from "../../../modules/wallet/public/index.js";
 import { refundOrderPayment } from "../refund-claim.js";
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
 import { PRODUCT_TYPE_KEY } from "../../catalog/catalog-read.service.js";
+import { shippingGivenBackByAnotherClaim } from "./claim.repository.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import type { ClaimEffectDefinition } from "./claim-effects.js";
 import type { ClaimEffectContext } from "./claim-types.js";
@@ -73,6 +74,8 @@ export function claimRefundMinor(ctx: ClaimEffectContext): number {
 export interface ClaimRefundSplit {
   /** What the claim gives back in all, before the shop's wallet rule. */
   totalMinor: number;
+  /** The delivery fee inside `totalMinor`, where the reason gives it back. */
+  shippingMinor: number;
   /** The card's share: what the gateway is asked for. */
   cardMinor: number;
   /** The store credit's share, or 0 where the shop does not give it back. */
@@ -94,7 +97,8 @@ export interface ClaimRefundSplit {
  * cannot drift apart.
  */
 export async function claimRefundSplit(ctx: ClaimEffectContext): Promise<ClaimRefundSplit> {
-  const totalMinor = claimRefundMinor(ctx);
+  const shippingMinor = await claimShippingMinor(ctx);
+  const totalMinor = claimRefundMinor(ctx) + shippingMinor;
   const order = ctx.claim.order;
   const walletShare =
     order.walletAppliedCents > 0
@@ -104,9 +108,30 @@ export async function claimRefundSplit(ctx: ClaimEffectContext): Promise<ClaimRe
         )
       : 0;
   const cardMinor = totalMinor - walletShare;
-  if (walletShare <= 0 || !order.userId) return { totalMinor, cardMinor, walletMinor: 0 };
+  if (walletShare <= 0 || !order.userId) {
+    return { totalMinor, shippingMinor, cardMinor, walletMinor: 0 };
+  }
   const sale = (await resolveSaleRules(PRODUCT_TYPE_KEY)).values;
-  return { totalMinor, cardMinor, walletMinor: sale.wallet_refundable === false ? 0 : walletShare };
+  const walletMinor = sale.wallet_refundable === false ? 0 : walletShare;
+  return { totalMinor, shippingMinor, cardMinor, walletMinor };
+}
+
+/**
+ * The delivery fee a claim gives back (#9: F-207): all of it, where the
+ * reason says the fee comes back too (the fault was the shop's) and something
+ * was accepted, and no other claim on the order has already given it back.
+ * `refundsShipping` was stored on the reason and read by nothing.
+ *
+ * ⚠️ Once per order SEQUENTIALLY. Two claims on one order finalised at the
+ * same moment can both find the fee unreturned; the card's part of both is
+ * still bounded, under the order's lock, by what the card took.
+ */
+async function claimShippingMinor(ctx: ClaimEffectContext): Promise<number> {
+  const order = ctx.claim.order;
+  if (!ctx.claim.reason.refundsShipping || order.shippingCents <= 0) return 0;
+  if (claimRefundMinor(ctx) <= 0) return 0;
+  if (await shippingGivenBackByAnotherClaim(order.id, ctx.claim.id)) return 0;
+  return order.shippingCents;
 }
 
 /**

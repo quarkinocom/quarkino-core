@@ -1,3 +1,4 @@
+import { prisma } from "../../../database/prisma.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 
 /**
@@ -41,3 +42,25 @@ export const CLAIM_DETAIL_INCLUDE = {
 // time, and the result is typed as a bare `Claim`.
 const _typeCheck: Prisma.ClaimInclude = CLAIM_DETAIL_INCLUDE;
 void _typeCheck;
+
+/**
+ * Whether another claim on this order already gave the delivery fee back
+ * (#9: F-207): one resolved under a reason that refunds shipping, that gave
+ * anything back at all. The fee comes back once per order, with the first.
+ */
+export async function shippingGivenBackByAnotherClaim(
+  orderId: string,
+  claimId: string,
+): Promise<boolean> {
+  const earlier = await prisma.claim.findFirst({
+    where: {
+      orderId,
+      id: { not: claimId },
+      reason: { refundsShipping: true },
+      state: { category: "RESOLVED" },
+      refundedMinor: { gt: 0 },
+    },
+    select: { id: true },
+  });
+  return earlier !== null;
+}

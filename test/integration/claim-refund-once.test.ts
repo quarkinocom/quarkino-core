@@ -293,4 +293,63 @@ describe("a claim's refund leaves once (#9: F-096)", () => {
     expect((await claimRow(claim.id)).refundedMinor).toBe(3000);
     expect(notifiedRefund()).toEqual(["EUR 30.00"]);
   });
+
+  // --- the shipping fee (#9: F-207) -------------------------------------------
+
+  /** Raise, receive, accept and inspect a claim on one line of the order. */
+  async function inspectedClaimOn(userId: string, orderId: string, lineId: string) {
+    const claim = await raiseClaim(userId, {
+      orderId,
+      reasonKey: "withdrawal",
+      items: [{ orderLineId: lineId, quantity: 1 }],
+    });
+    await transitionClaim(claim.id, "received", { kind: "system", reason: "t" }, {});
+    const stored = await prisma.claim.findUniqueOrThrow({
+      where: { id: claim.id },
+      include: { items: true },
+    });
+    await decideClaimItem(claim.id, {
+      ...inRootOrg,
+      claimItemId: stored.items[0]!.id,
+      outcome: "ACCEPTED",
+      actorId: userId,
+    });
+    await transitionClaim(claim.id, "inspected", { kind: "system", reason: "t" }, {});
+    return claim;
+  }
+
+  it("🔴 a reason that refunds delivery gives the fee back, once per order (F-207)", async () => {
+    // `refundsShipping` was stored on the reason and read by nothing.
+    const { user, order, claim } = await inspectedClaim("ORD-F207-1");
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { shippingCents: 500, totalCents: 10500 },
+    });
+    await prisma.claimReason.update({
+      where: { key: "withdrawal" },
+      data: { refundsShipping: true },
+    });
+
+    await finalise(claim.id);
+    const second = await inspectedClaimOn(user.id, order.id, order.lines[1]!.id);
+    await finalise(second.id);
+
+    // The €60 line and the €5 fee; then the €40 line, and the fee not again.
+    expect(refunds.map((r) => r.amountMinor)).toEqual([6500, 4000]);
+    expect((await claimRow(claim.id)).refundedMinor).toBe(6500);
+    expect((await claimRow(second.id)).refundedMinor).toBe(4000);
+    expect((await orderRow(order.id)).refundedCents).toBe(10500);
+  });
+
+  it("a reason that does not refund delivery keeps the fee (F-207)", async () => {
+    const { order, claim } = await inspectedClaim("ORD-F207-2");
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { shippingCents: 500, totalCents: 10500 },
+    });
+
+    await finalise(claim.id);
+
+    expect(refunds.map((r) => r.amountMinor)).toEqual([6000]);
+  });
 });
