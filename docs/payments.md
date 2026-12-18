@@ -427,7 +427,7 @@ its own language's in the notification templates.
   contract: `startPayment` (begin a payment → a client secret, a redirect, or
   nothing), `resume` (fetch a fresh client secret/status), `cancel` (withdraw a
   started payment at the gateway; a provider that resumes must offer it, #9:
-  F-106), `refund`,
+  F-106; one already withdrawn counts as withdrawn), `refund`,
   `publicConfig` (non-secret browser config), `supportsCurrency`. Payments are
   directional: `IN` (a purchase, a wallet top-up) and `OUT` (a payout).
 - **`registry.ts`** — `getPaymentProvider` / `listPaymentProviders`, over the
