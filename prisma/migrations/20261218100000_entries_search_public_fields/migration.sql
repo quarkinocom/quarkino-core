@@ -1,4 +1,4 @@
--- F-653: the search index holds only what the public may read.
+-- F-654: the search index holds only what the public may read.
 --
 -- `entries.search_vector` was built from every string in `data`, and the public
 -- `/search` snippet from every value of `data`. A field whose assignment names a

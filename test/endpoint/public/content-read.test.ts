@@ -288,7 +288,7 @@ describe("a field that names a read permission (F-053)", () => {
     expect(one.json().fields).not.toHaveProperty("staff_note");
   });
 
-  it("🔴 a word only in the withheld field does not find the entry through ?q= (F-653)", async () => {
+  it("🔴 a word only in the withheld field does not find the entry through ?q= (F-654)", async () => {
     // The list's full-text predicate reads the same `search_vector` as
     // `/search`. A hit is a yes/no answer about a value the reader is refused,
     // asked one word at a time.

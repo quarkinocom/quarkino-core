@@ -442,7 +442,7 @@ describe("what the delete strategy assumes about the schema (#30)", () => {
         // `entries` is one of the widest parents in the schema.
         "entries.entries_drop_user_relations raises=false",
         // Writes: rebuilds the search vectors of the deleted assignment's type
-        // (F-653). An UPDATE of `entries` rows that already exist, never an
+        // (F-654). An UPDATE of `entries` rows that already exist, never an
         // insert, so whichever of the two tables the reset empties first,
         // nothing is left behind.
         "content_type_fields.content_type_fields_search_reindex_del raises=false",

@@ -317,7 +317,7 @@ describe("GET /search/ — one ranked answer over entries and terms", () => {
 });
 
 /**
- * 🔒 F-653 — the index held what the public read withholds.
+ * 🔒 F-654 — the index held what the public read withholds.
  *
  * A field assignment with a `readPermission` is removed from every public entry
  * response (`withheldFromPublic` → `redactUnreadable`). The search index was
@@ -326,7 +326,7 @@ describe("GET /search/ — one ranked answer over entries and terms", () => {
  * refused the field could find the entry by a word that lives only there — an
  * oracle — and read the words around it in the snippet — a plain disclosure.
  */
-describe("GET /search/ — a field the public may not read is not searchable (F-653)", () => {
+describe("GET /search/ — a field the public may not read is not searchable (F-654)", () => {
   /** The world, plus a second TEXT field on the same type, attached last. */
   async function withSecondField(
     world: World,

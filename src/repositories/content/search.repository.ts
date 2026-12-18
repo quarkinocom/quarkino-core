@@ -111,7 +111,7 @@ export async function searchEntriesAndTerms(params: {
   const tw = termWhere(tsquery);
 
   // Entry snippet doc: title + the values of data the public may read + seo meta
-  // description. 🔒 F-653: `content_public_search_data` is the function the
+  // description. 🔒 F-654: `content_public_search_data` is the function the
   // vector's trigger uses, so the excerpt and the match are drawn from the same
   // text, and neither from a field the public read withholds.
   const entryDoc = Prisma.sql`

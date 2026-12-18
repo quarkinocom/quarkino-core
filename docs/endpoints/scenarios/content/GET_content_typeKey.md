@@ -47,7 +47,7 @@ pinned used to skip the role rules: a role-restricted entry and a template were 
 with a storefront key it answered 500. All branches now leave both out and let the storefront
 narrow. Proved in `test/endpoint/public/content-read.test.ts`.
 
-The `?q=` search was the one place the withheld field still answered (F-653): the predicate reads
+The `?q=` search was the one place the withheld field still answered (F-654): the predicate reads
 `entries.search_vector`, which was built from every string in `data`. Absent from the payload, the
 field still decided whether the entry was listed, so a reader could test a guess one word at a time.
 The vector is now built from the fields the public may read, the same rule as the payload (see
@@ -61,7 +61,7 @@ word into the withheld field only, and asserts the readable field still finds th
 | S3  | a real type with nothing published                                                                                            | 200 with an empty list — not a 404                                | list     |
 | S4  | 🔒 a role-restricted entry and a template, read with a filter, a term and a search, with and without a storefront key (F-053) | 200 on every branch; neither entry is listed; no 500              | list     |
 | S5  | 🔒 an entry carrying a field with a `readPermission` (F-053)                                                                  | 200; the field is absent from `data`                              | pii      |
-| S6  | 🔴 `?q=` a word that lives only in a field with a `readPermission` (F-653)                                                    | 200, `entries: []`, `total: 0`; the readable field still finds it | pii      |
+| S6  | 🔴 `?q=` a word that lives only in a field with a `readPermission` (F-654)                                                    | 200, `entries: []`, `total: 0`; the readable field still finds it | pii      |
 
 **Not applicable:** `validation` (paging bounds are the shared list contract's, asserted in
 `_meta/list-pagination-contract`), `round-trip` (read-only), `unauth` and `forbidden` (public),

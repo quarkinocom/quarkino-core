@@ -143,14 +143,14 @@ describe("entries.search_vector (T17.1)", () => {
 });
 
 /**
- * 🔒 F-653 — the vector and the snippet withhold what the public read withholds.
+ * 🔒 F-654 — the vector and the snippet withhold what the public read withholds.
  *
  * The rule has two definitions, because a trigger cannot call TypeScript:
  * `unreadableKeys(specs, PUBLIC_FIELD_ACCESS)` for the read, and the SQL
  * `content_public_withheld_keys(type)` for the index. This runs one corpus
  * through both. A change to either that the other does not follow turns it red.
  */
-describe("content_public_withheld_keys agrees with withheldFromPublic (F-653)", () => {
+describe("content_public_withheld_keys agrees with withheldFromPublic (F-654)", () => {
   async function field(
     typeId: string,
     key: string,

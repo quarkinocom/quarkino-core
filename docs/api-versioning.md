@@ -1402,7 +1402,7 @@ always said, and the field that answers "is this account protected" is named for
 | Creating an entry with `translationOf`             | Any id, in any organisation, was joined                                              | An id outside the caller's reach is **404** `entry.translation_source_not_found`                                                                    |
 | Block create and update, rollback                  | A file was checked against the root organisation's library                           | It is checked against the entry's own organisation: its own files are accepted, the root's alone are refused                                        |
 
-### Search matches and quotes only what the public may read (F-653)
+### Search matches and quotes only what the public may read (F-654)
 
 No shape changes; what a search matches changes. A field whose assignment names a `readPermission`,
 and a computed field that reads one (transitively), are withheld from every public entry read. The

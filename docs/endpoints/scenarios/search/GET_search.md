@@ -45,7 +45,7 @@ each hit become `<mark>` / `</mark>` only afterwards, never the other way round.
 search's own `<mark>`. S10 asserts both payloads and that, once `<mark>` is removed, no `<` or `>`
 is left.
 
-## 🔒 A field the public may not read is neither matched nor quoted (F-653)
+## 🔒 A field the public may not read is neither matched nor quoted (F-654)
 
 A field assignment that names a `readPermission` is removed from every public entry response
 (`withheldFromPublic` → `redactUnreadable`), and so is a computed field that reads one, transitively.
@@ -127,10 +127,10 @@ safe direction and means a member cannot find their own gated content here), `fe
 | S8  | the current ETag, then a different page                                    | 304; `public, max-age=60`; no `Set-Cookie`; a different page is a different validator                                    | happy      |
 | S9  | 🔴 every result, by key set                                                | exactly seven fields, and the entry's row id appears nowhere                                                             | pii        |
 | S10 | 🔒 stored `<img … onerror>` and stored `<script>` (F-058)                  | both snippets still `<mark>` the match; the img tag arrives as `&lt;img …&gt;` and nothing but `<mark>` is markup (#937) | pii        |
-| S11 | 🔴 a word only in a field with a `readPermission` (F-653)                  | 200, `total: 0`, no results; a word in the readable body still finds the entry                                           | pii        |
-| S12 | 🔴 a title match on a short entry that has a withheld field (F-653)        | the snippet marks the title word and carries none of the withheld text                                                   | pii        |
+| S11 | 🔴 a word only in a field with a `readPermission` (F-654)                  | 200, `total: 0`, no results; a word in the readable body still finds the entry                                           | pii        |
+| S12 | 🔴 a title match on a short entry that has a withheld field (F-654)        | the snippet marks the title word and carries none of the withheld text                                                   | pii        |
 | S13 | 🔴 the field restricted after the entry was indexed, then unrestricted     | found, then not found, then found again: the type's vectors are rebuilt both ways                                        | pii        |
-| S14 | 🔴 a computed field whose input is withheld (F-653)                        | neither the input's word nor the computed value's word finds the entry                                                   | pii        |
+| S14 | 🔴 a computed field whose input is withheld (F-654)                        | neither the input's word nor the computed value's word finds the entry                                                   | pii        |
 
 ## Sabotage
 
