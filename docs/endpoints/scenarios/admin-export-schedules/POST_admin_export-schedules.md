@@ -55,16 +55,24 @@ no reason, so the refusal is about the columns rather than about the field being
 Whether the set identifies people is **decided by the gate** from the resolved columns, never asserted
 by the caller — so `includesPersonal` cannot be a flag somebody sets.
 
-| #   | Given / When                                                      | Then                                                          | Class        |
-| --- | ----------------------------------------------------------------- | ------------------------------------------------------------- | ------------ |
-| S1  | a personal column set, then an impersonal one                     | 201 twice; resolved keys on the row, no preset reference      | round-trip   |
-| S2  | eleven malformed fields, an unknown key, a missing required       | 400 naming the field in `details.fields`; nothing written     | validation   |
-| S3  | a destination in another organisation; one the caller may not see | 404 and 403 — different answers, asserted together            | notfound     |
-| S4  | personal columns with no reason, then impersonal with none        | 400, then 201                                                 | validation   |
-| S5  | the same file to the same bucket; the same signature elsewhere    | 409 naming the first; 201 in another organisation             | conflict     |
-| S6  | the kill switch off, then on                                      | 400 saying which switch; 201 once it is back                  | feature-gate |
-| S14 | no credential                                                     | 401, and nothing written                                      | unauth       |
-| S15 | `?locale=fa`, `?bogus=1`, `?page=2`                               | all accepted — no querystring schema here; the BODY is closed | contract     |
+**The other way too (F-247).** A reason on an impersonal set was saved, and the firing hands the
+stored reason to the manual export's gate, which refuses a reason nobody needs: the schedule failed at
+every firing. The save now goes through that same gate (`resolveExportReason`), so `S4b` is a 400
+`transfer.reason_not_required` at once, and a blank reason is stored as none. A row saved before the
+fix is not sent its reason at firing ("a schedule saved before F-247 with a needless reason still
+delivers", in the firing suite).
+
+| #   | Given / When                                                      | Then                                                                                 | Class        |
+| --- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------ |
+| S1  | a personal column set, then an impersonal one                     | 201 twice; resolved keys on the row, no preset reference                             | round-trip   |
+| S2  | eleven malformed fields, an unknown key, a missing required       | 400 naming the field in `details.fields`; nothing written                            | validation   |
+| S3  | a destination in another organisation; one the caller may not see | 404 and 403 — different answers, asserted together                                   | notfound     |
+| S4  | personal columns with no reason, then impersonal with none        | 400, then 201                                                                        | validation   |
+| S4b | 🔴 impersonal columns with a reason; then a blank one             | 400 `transfer.reason_not_required`, nothing written; then 201 with no reason (F-247) | validation   |
+| S5  | the same file to the same bucket; the same signature elsewhere    | 409 naming the first; 201 in another organisation                                    | conflict     |
+| S6  | the kill switch off, then on                                      | 400 saying which switch; 201 once it is back                                         | feature-gate |
+| S14 | no credential                                                     | 401, and nothing written                                                             | unauth       |
+| S15 | `?locale=fa`, `?bogus=1`, `?page=2`                               | all accepted — no querystring schema here; the BODY is closed                        | contract     |
 
 **Not applicable:** `forbidden` in its own row — the 403 is half of `S3`, where it earns its place by
 being contrasted with the 404. `ownership` — a schedule belongs to an organisation and to an exporter
@@ -87,6 +95,7 @@ They are covered in `test/integration/export-schedules.test.ts` and are **not** 
 | 7 — a failed delivery retries and notifies after three                   | `when the far end is down`                                                      |
 | 8 — the kill switch stops firings and says so                            | `the kill switch`                                                               |
 | 9 — minutes past midnight in the reporting timezone                      | `counts the time from midnight in the REPORTING timezone`                       |
+| F-248 — the firing builds its own file; no worker is given it            | `builds the file itself, so a worker taking the queued job cannot win it`       |
 
 The endpoint half of AC 2 and AC 3 — that the surface **shows** why a schedule stopped — is `S8` on
 the read.
