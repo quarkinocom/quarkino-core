@@ -3,7 +3,7 @@ import type { RefundRefSource } from "../../generated/prisma/enums.js";
 import { prisma } from "../../database/prisma.js";
 import { appendOrderEvent } from "../../repositories/order/order.repository.js";
 import { logger } from "../../lib/logger.js";
-import { AppError } from "../../utils/app-error.js";
+import { AppError, ConflictError } from "../../utils/app-error.js";
 import { allocateRefund, type RefundAllocation } from "../checkout/order-money.js";
 import {
   DEFAULT_PAYMENT_PROVIDER,
@@ -182,6 +182,18 @@ export async function claimOrderRefund(
     // too — the same transition serves both — and simply has nothing to do.
     if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return null;
 
+    // 🔒 Nothing more while a refund was sent and never answered (#9: F-099).
+    // Its claim stands (see `refundOrderPayment`), so a second press found
+    // nothing left to claim, answered "nothing to refund", and the transition
+    // it ran in moved the order to refunded on nobody's knowledge that money
+    // had moved. The attempt is resolved first, by a person who found out.
+    const unanswered = await tx.orderRefundAttempt.count({
+      where: { orderId, outcome: "ERROR" },
+    });
+    if (unanswered > 0) {
+      throw new ConflictError({ messageKey: "refund_resolution.attempt_unanswered" });
+    }
+
     const allocation = allocateRefundForOrder(order, requestedMinor);
     if (allocation.amountMinor === 0) return null;
 
@@ -221,7 +233,7 @@ export async function claimOrderRefund(
     // `FOR UPDATE`: claims for one order are serialised, and the key embeds the
     // order id, so two orders can never contend for one key.
     const open = await tx.orderRefundAttempt.findFirst({
-      where: { idempotencyKey, outcome: { not: "FAILED" } },
+      where: { orderId, idempotencyKey, outcome: { not: "FAILED" } },
       select: { id: true },
     });
     const attempt =
@@ -404,7 +416,10 @@ async function answerAttempt(
       // happened to it, because the entire point of #678 is that nobody has.
       data: {
         outcome,
-        answeredAt: new Date(),
+        // Only an ANSWER is stamped (#9: F-100): an ERROR is the gateway's
+        // silence, and `answeredAt` beside a later `resolvedAt` is the pair the
+        // schema calls impossible.
+        ...(outcome === "ERROR" ? {} : { answeredAt: new Date() }),
         failureReason: failureReason ?? null,
         ...(reference ? referenceColumns(reference) : {}),
       },

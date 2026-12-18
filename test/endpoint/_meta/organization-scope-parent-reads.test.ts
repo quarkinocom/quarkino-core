@@ -373,17 +373,6 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
   // own third note, and the shape that produced #692's `requireClaim` and
   // M57's entry importer. Each entry names the function that enforces the
   // binding, so removing that function re-opens the question here.
-  // The same class, reached from the other direction: the binding is not a
-  // parent id the caller compares afterwards but a KEY whose content carries
-  // the parent. `refundIdempotencyKey` mints `refund:order:<orderId>:<before>:
-  // <amount>`, so a lookup by that key can only find attempts against that one
-  // order — and the read runs inside that order's `FOR UPDATE`, which is what
-  // makes "claims for one order are serialised" true rather than hoped for.
-  // Named here because deleting `refundIdempotencyKey`, or minting the key from
-  // anything else, re-opens the question — which is exactly what #705 is.
-  "src/services/order/refund-claim.ts → claimOrderRefund":
-    "bounded by the CONTENT of the idempotency key: `refundIdempotencyKey` embeds the order id, " +
-    "and the read runs inside that order's `FOR UPDATE`.",
 
   "src/repositories/content/entry-block.repository.ts → findBlockById":
     "bound by `requireBlockOfEntry` / `requireContainerBlock`, which compare `parentEntryId` " +

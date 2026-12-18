@@ -50,6 +50,12 @@ The case the old constant could not express. A piece does not become authentic b
 passed, and its provenance can be in question before it ever arrives. So `authenticity` is accepted
 on an **undelivered** order, and `withdrawal` on the same order is refused with `claim.not_delivered`.
 
+It still needs a **sale** (#9: F-127). Before, the reason answered before the order's state was asked,
+so `authenticity` was accepted on an order nobody had paid, and on one already cancelled or refunded.
+The state is now asked first: an unpaid order is **409** `claim.order_not_paid`, a cancelled or
+refunded one `claim.not_eligible`, and a paid order on its way or delivered is accepted. S3's order
+is paid and not delivered (`test/integration/claims.test.ts` asserts every category).
+
 S3 asserts both halves in one test, because either alone is satisfied by a service that answers the
 same thing to everything.
 
@@ -109,6 +115,24 @@ lines needs to say which. A claim the customer **withdrew** does not hold the it
 already-claimed query excludes cancelled claims, so the line is free again. S8 asserts both in
 sequence, which is also the only way to tell the rule from a service that simply refuses second
 claims.
+
+### 🔴 What is counted is the quantity, not the line (#9: F-126)
+
+The rule used to look at the line: any claim on it that was not cancelled closed it, whole. A return
+of one pair of socks out of three left the other two unreturnable, and a **refused** return closed
+the line for good, so a customer whose withdrawal was refused could never ask again under a reason
+that fits. Under the same order lock it now counts, per line, what is still coming back:
+
+| An earlier item is                              | It counts             |
+| ----------------------------------------------- | --------------------- |
+| undecided, on a claim raised or being processed | the quantity asked    |
+| accepted                                        | the quantity accepted |
+| refused, or on a claim rejected or cancelled    | nothing               |
+
+Asking for more than is left is **409** `claim.quantity_exceeds_unclaimed`, with `item` and
+`remaining`; nothing left keeps `claim.item_already_claimed`. Asserted in
+`test/integration/claims.test.ts` (F-126): one, then one, then two refused with one left, then the
+first rejected and two accepted.
 
 ## Scenarios
 

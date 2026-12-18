@@ -437,6 +437,12 @@ describe("POST /me/orders/{id}/claims — raising a return against specific line
     // been delivered for its authenticity to be in question.
     const actor = await asUser(app);
     const undelivered = await orderFor(actor.id, actor.email);
+    // Paid and not yet delivered: an unwindowed reason still needs a sale
+    // (#9: F-127), and this is the order it is meant for.
+    await prisma.order.update({
+      where: { id: undelivered.id },
+      data: { stateKey: "paid", paymentStatus: "PAID" },
+    });
 
     const windowed = await raise(actor.cookie, undelivered.id, {
       reasonKey: "withdrawal",

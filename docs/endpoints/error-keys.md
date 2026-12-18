@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1407 keys.
+1410 keys.
 
 ## kernel (634)
 
@@ -658,7 +658,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (305)
+## commerce (308)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -709,8 +709,10 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `claim.line_not_on_order`                   | 404           | `NOT_FOUND`                                              |
 | `claim.no_initial_state`                    | 404           | `NOT_FOUND`                                              |
 | `claim.not_delivered`                       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `claim.not_eligible`                        | 409           | `CONFLICT`                                               |
+| `claim.not_eligible`                        | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `claim.not_found`                           | 404           | `NOT_FOUND`                                              |
+| `claim.order_not_paid`                      | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `claim.quantity_exceeds_unclaimed`          | 409           | `CONFLICT`                                               |
 | `claim.reason_in_use`                       | 409           | `CONFLICT`                                               |
 | `claim.reason_key_taken`                    | 409           | `CONFLICT`                                               |
 | `claim.reason_not_found`                    | 404           | `NOT_FOUND`                                              |
@@ -936,6 +938,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `price_list.has_prices`                     | 409           | `CONFLICT`                                               |
 | `price_list.not_found`                      | 404           | `NOT_FOUND`                                              |
 | `refund_resolution.already_terminal`        | 409           | `CONFLICT`                                               |
+| `refund_resolution.attempt_unanswered`      | 409           | `CONFLICT`                                               |
 | `refund_resolution.not_found`               | 404           | `NOT_FOUND`                                              |
 | `refund_resolution.note_required`           | 422           | `VALIDATION_FAILED`                                      |
 | `sale_rules.not_enabled`                    | 404           | `NOT_FOUND`                                              |

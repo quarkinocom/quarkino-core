@@ -908,6 +908,19 @@ to issue links for them.
 
 **No client exists** — see the preamble to this section.
 
+### Claims and refunds: an unanswered refund holds the order, and a return counts quantities (#9: F-099, F-100, F-126, F-127)
+
+| Surface                                                                        | Before                                                                                                                    | After                                                                                                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A move that refunds (`POST /admin/orders/{id}/refund`, a transition, a cancel) | With a refund left `ERROR`, a second press claimed nothing, answered "nothing to refund", and the order moved to refunded | **409** `refund_resolution.attempt_unanswered` until the attempt is resolved at `POST /admin/refund-attempts/{id}/resolve`; the order does not move |
+| `GET /admin/refund-attempts`                                                   | An `ERROR` row carried `answeredAt`                                                                                       | `answeredAt` is null on an `ERROR` row: the gateway never answered. Rows written before keep their value                                            |
+| `POST /me/orders/{id}/claims`, `POST /admin/claims`                            | Any claim not cancelled closed its whole line, a refused one included                                                     | Counted by quantity still coming back; more than is left is **409** `claim.quantity_exceeds_unclaimed` (`item`, `remaining`)                        |
+| `POST /me/orders/{id}/claims`, `POST /admin/claims`                            | A reason without a window (`authenticity`) was accepted on an unpaid, cancelled or refunded order                         | **409** `claim.order_not_paid` for an unpaid order, `claim.not_eligible` for an ended one                                                           |
+
+**Changes of shape.** None: three new error keys, on 409s the routes already declared. The rest is
+a change of meaning, which `spec:diff` cannot see: a second claim on a line is now accepted where
+it was refused, and `answeredAt` is null where it used to be set.
+
 ### The role flip answers with the grants, and now outranks (#817)
 
 | Surface                        | Before                     | After                                      |

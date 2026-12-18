@@ -233,6 +233,49 @@ describe("order refund attempts (#667)", () => {
     expect(unanswered).toHaveLength(1);
   });
 
+  it("🔴 refuses a second press while a refund was sent and never answered (F-099)", async () => {
+    // The unanswered claim stands, so a second press found nothing left to
+    // claim, answered "nothing to refund", and the transition it ran in moved
+    // the order to refunded — on nobody's knowledge that money had moved.
+    const order = await paidOrder();
+    const timeout = new TypeError("fetch failed");
+    (timeout as { cause?: unknown }).cause = { code: "UND_ERR_CONNECT_TIMEOUT" };
+    refundError = timeout;
+    await expect(refundOrderPayment(order.id)).rejects.toThrow("fetch failed");
+
+    refundError = null;
+    await expect(refundOrderPayment(order.id)).rejects.toMatchObject({
+      messageKey: "refund_resolution.attempt_unanswered",
+    });
+    expect(refunds, "the gateway is asked once").toHaveLength(1);
+    expect(await attemptsFor(order.id)).toHaveLength(1);
+  });
+
+  it("🔴 an unanswered attempt is not stamped as answered (F-100)", async () => {
+    // `answeredAt` means the gateway told us and `resolvedAt` that a person
+    // decided; the schema calls both at once impossible, and an ERROR row
+    // carried `answeredAt` from the moment it failed.
+    const order = await paidOrder();
+    const timeout = new TypeError("fetch failed");
+    (timeout as { cause?: unknown }).cause = { code: "UND_ERR_CONNECT_TIMEOUT" };
+    refundError = timeout;
+    await expect(refundOrderPayment(order.id)).rejects.toThrow("fetch failed");
+    const [unanswered] = await attemptsFor(order.id);
+    expect([unanswered!.outcome, unanswered!.answeredAt]).toEqual(["ERROR", null]);
+
+    // A refusal and a success are answers, and keep their stamp.
+    const refused = await paidOrder();
+    refundError = new Error("card_declined");
+    await expect(refundOrderPayment(refused.id)).rejects.toThrow("card_declined");
+    const paid = await paidOrder();
+    refundError = null;
+    await refundOrderPayment(paid.id);
+    for (const id of [refused.id, paid.id]) {
+      const [row] = await attemptsFor(id);
+      expect(row!.answeredAt, row!.outcome).not.toBeNull();
+    }
+  });
+
   it("leaves the row PENDING when the process dies between the commit and the answer", async () => {
     const order = await paidOrder();
     // A crash is not an exception — nothing runs after it. Claiming and never
