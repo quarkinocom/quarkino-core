@@ -8,8 +8,19 @@ vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
-const { reserveManyAtomic, reserveManyForOrder, releaseHoldById, sellPieceToOrder } =
-  await import("../../src/repositories/cart/reservation.repository.js");
+const {
+  holdCartForCheckout,
+  releaseOrderReservationForProduct,
+  reserveManyAtomic,
+  reserveManyForOrder,
+  releaseHoldById,
+  sellPieceToOrder,
+  settleOrderSaleReturned,
+} = await import("../../src/repositories/cart/reservation.repository.js");
+const { addLineToOrder, removeLineFromOrder } =
+  await import("../../src/services/order/order-edit.service.js");
+const { adjustUnitStock } = await import("../../src/services/inventory/stock-adjust.service.js");
+const { rootAccess, rootReach } = await import("../helpers/access.js");
 const { ensureImplicitUnit } =
   await import("../../src/repositories/catalog/product-unit.repository.js");
 
@@ -223,5 +234,131 @@ describe("a counted unit (#8: F-092)", () => {
     });
     expect(await states()).toEqual(["AVAILABLE", "AVAILABLE", "AVAILABLE"]);
     expect((await unit(u.id)).quantity).toBe(3);
+  });
+
+  it("🔴 checkout holds the line's quantity beside another cart's hold, and refuses more than is free", async () => {
+    const { entry, unit: u } = await countedProduct(5);
+    const [a, b] = await Promise.all([1, 2].map(() => prisma.cart.create({ data: {} })));
+    const three = [{ productEntryId: entry.id, quantity: 3 }];
+
+    expect(await holdCartForCheckout(three, a!.id, LATER(), true)).toBeNull();
+    // Two left free: three more is refused, two is held.
+    expect(await holdCartForCheckout(three, b!.id, LATER(), true)).toBe(entry.id);
+    expect(
+      await holdCartForCheckout([{ productEntryId: entry.id, quantity: 2 }], b!.id, LATER(), true),
+    ).toBeNull();
+    expect((await unit(u.id)).availability).toBe("reserved");
+  });
+
+  it("🔴 two carts after three of five at once: one holds them, the other is refused", async () => {
+    const { entry } = await countedProduct(5);
+    const [a, b] = await Promise.all([1, 2].map(() => prisma.cart.create({ data: {} })));
+    const three = [{ productEntryId: entry.id, quantity: 3 }];
+    const results = await Promise.all(
+      [a!, b!].map((cart) => reserveManyAtomic(three, cart.id, LATER())),
+    );
+    expect(results.filter((r) => r === null)).toHaveLength(1);
+    expect(await prisma.reservation.count({ where: { status: "ACTIVE" } })).toBe(1);
+  });
+
+  it("🔴 removing a draft line lets go of its quantity and leaves the draft's other line held", async () => {
+    const { entry, unit: u } = await countedProduct(5);
+    const draft = await orderOf(entry.id, 2);
+    const piece = { productEntryId: entry.id, quantity: 2 };
+    expect(
+      await reserveManyForOrder([piece, { ...piece, quantity: 1 }], draft.id, LATER()),
+    ).toBeNull();
+
+    expect(await releaseOrderReservationForProduct(draft.id, piece)).toBe(true);
+    const left = await prisma.reservation.findMany({
+      where: { orderId: draft.id, status: "ACTIVE" },
+    });
+    expect(left.reduce((sum, h) => sum + h.quantity, 0)).toBe(1);
+    expect((await unit(u.id)).availability).toBe("in_stock");
+  });
+
+  it("🔴 a line added to a paid order sells its quantity, and removing it brings that back", async () => {
+    const { entry, unit: u } = await countedProduct(6);
+    const order = await orderOf(entry.id, 1);
+    await transitionOrder(order.id, "paid", SYSTEM);
+    expect((await unit(u.id)).quantity).toBe(5);
+
+    await addLineToOrder(
+      order.id,
+      {
+        productEntryId: entry.id,
+        title: "Counted",
+        unitPriceCents: 1000,
+        quantity: 3,
+        kind: "PHYSICAL",
+      },
+      rootReach(),
+    );
+    expect((await unit(u.id)).quantity).toBe(2);
+
+    const added = await prisma.orderLine.findFirstOrThrow({
+      where: { orderId: order.id, quantity: 3 },
+    });
+    await removeLineFromOrder(order.id, added.id, rootReach());
+    expect(await unit(u.id)).toMatchObject({ quantity: 5, availability: "in_stock" });
+  });
+
+  it("🔴 the stop-sell threshold and a retired unit refuse a hold of a counted unit", async () => {
+    const { entry, unit: u } = await countedProduct(5);
+    await prisma.productUnit.update({ where: { id: u.id }, data: { stopSellThreshold: 2 } });
+    const cart = await prisma.cart.create({ data: {} });
+    // Five, kept at two: three may go, four may not.
+    expect(
+      await reserveManyAtomic([{ productEntryId: entry.id, quantity: 4 }], cart.id, LATER()),
+    ).toBe(entry.id);
+    expect(
+      await reserveManyAtomic([{ productEntryId: entry.id, quantity: 3 }], cart.id, LATER()),
+    ).toBeNull();
+
+    const retired = await countedProduct(5);
+    await prisma.productUnit.update({
+      where: { id: retired.unit.id },
+      data: { retiredAt: new Date() },
+    });
+    const other = await prisma.cart.create({ data: {} });
+    expect(
+      await reserveManyAtomic(
+        [{ productEntryId: retired.entry.id, quantity: 1 }],
+        other.id,
+        LATER(),
+      ),
+    ).toBe(retired.entry.id);
+  });
+
+  it("🔴 what a claim brought back is not given back again when the order is cancelled", async () => {
+    const { entry, unit: u } = await countedProduct(5);
+    const order = await orderOf(entry.id, 3);
+    await transitionOrder(order.id, "paid", SYSTEM);
+    expect((await unit(u.id)).quantity).toBe(2);
+
+    // A claim accepted two of the three and booked them back (its own movement).
+    await prisma.$transaction(async (tx) => {
+      await tx.productUnit.update({ where: { id: u.id }, data: { quantity: { increment: 2 } } });
+      await settleOrderSaleReturned(tx, order.id, u.id, 2);
+    });
+
+    await transitionOrder(order.id, "cancelled", SYSTEM, {
+      confirm: true,
+      skipEffectKeys: ["pre.refund_payment"],
+    });
+    expect((await unit(u.id)).quantity).toBe(5);
+  });
+
+  it("🔴 a delivery to a fully held unit puts it back on offer", async () => {
+    const { entry, unit: u } = await countedProduct(2);
+    const cart = await prisma.cart.create({ data: {} });
+    expect(
+      await reserveManyAtomic([{ productEntryId: entry.id, quantity: 2 }], cart.id, LATER()),
+    ).toBeNull();
+    expect((await unit(u.id)).availability).toBe("reserved");
+
+    const actor = await prisma.user.create({ data: { email: `stock-${seq}@x.com` } });
+    await adjustUnitStock(u.id, { quantity: 3, reasonKey: "delivery" }, rootAccess(), actor.id);
+    expect(await unit(u.id)).toMatchObject({ quantity: 5, availability: "in_stock" });
   });
 });

@@ -4,6 +4,7 @@ import { NotFoundError, ValidationError } from "../../utils/app-error.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { whereForOrg } from "../authz/scope.js";
 import { projectToSisters } from "../../repositories/catalog/product-unit.repository.js";
+import { settleCountedAvailability } from "../../repositories/cart/reservation.repository.js";
 import { recordMovement } from "./ledger.js";
 import { toUnitView, UNIT_VIEW, type UnitView } from "./unit-admin.service.js";
 
@@ -104,6 +105,16 @@ export async function settleAvailability(
   },
 ): Promise<void> {
   if (unit.retiredAt !== null) return;
+  // A unit that counts a quantity has holds that count too (#8: F-092): its
+  // availability follows from both, by the rule its holds and sales use.
+  const counted = await tx.productUnit.findUnique({
+    where: { id: unit.id },
+    select: { tracksQuantity: true },
+  });
+  if (counted?.tracksQuantity) {
+    await settleCountedAvailability(tx, unit.id);
+    return;
+  }
   const next =
     unit.quantity > 0 && unit.availability === "sold"
       ? "in_stock"

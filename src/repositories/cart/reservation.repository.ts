@@ -224,6 +224,19 @@ async function settleCountedUnit(tx: Prisma.TransactionClient, unitId: string): 
 }
 
 /**
+ * A counted unit's availability, worked out again after its count moved by a
+ * delivery, an adjustment or a stocktake (#8: F-092): the same rule the holds
+ * and sales use, so a fully held unit that receives goods is offered again.
+ */
+export async function settleCountedAvailability(
+  tx: Prisma.TransactionClient,
+  unitId: string,
+): Promise<void> {
+  await lockCountedUnit(tx, unitId);
+  await settleCountedUnit(tx, unitId);
+}
+
+/**
  * Holds `quantity` of a counted unit, locked and counted. Returns the hold, or
  * null when that many are not free.
  */
@@ -254,6 +267,23 @@ async function holdCounted(
   });
   await settleCountedUnit(tx, unitId);
   return created;
+}
+
+/**
+ * Takes a counted unit's lock before its holds are touched, so a release and a
+ * sale of the same unit take their locks in the same order (#8: F-092). A
+ * one-of-one piece is guarded by its own conditional update and needs none.
+ */
+async function lockIfCounted(
+  tx: Prisma.TransactionClient,
+  unitIds: readonly string[],
+): Promise<void> {
+  const counted = await tx.productUnit.findMany({
+    where: { id: { in: [...new Set(unitIds)] }, tracksQuantity: true },
+    select: { id: true },
+    orderBy: { id: "asc" },
+  });
+  for (const unit of counted) await lockCountedUnit(tx, unit.id);
 }
 
 /**
@@ -413,11 +443,12 @@ export function reserveProduct(
 export function releaseProduct(ref: PieceRef, client?: Prisma.TransactionClient): Promise<boolean> {
   const piece = pieceOf(ref);
   return inTransaction(client, async (tx) => {
+    const unit = await unitOf(tx, piece);
+    await lockIfCounted(tx, [unit.id]);
     const { count } = await tx.reservation.updateMany({
       where: { ...holdsOf(piece), status: "ACTIVE" },
       data: { status: "RELEASED", releasedAt: new Date() },
     });
-    const unit = await unitOf(tx, piece);
     // A release must still reach a piece whose product has since been
     // soft-deleted: the hold is going either way, and leaving the unit
     // `reserved` for ever would be the worse of the two wrongs.
@@ -505,7 +536,8 @@ export function restockSoldProduct(
       if (locked.availability !== "sold") return false;
       await recordMovement(tx, {
         productUnitId: unit.id,
-        quantity: countOf(piece),
+        // One: what such a sale took, whatever the line said.
+        quantity: 1,
         kind: "returned_in",
         reasonKey: "sale_cancelled",
         documentType: "reservation",
@@ -789,6 +821,10 @@ export async function releaseOrderReservations(
       select: { productEntryId: true, productUnitId: true },
     });
     if (held.length === 0) return 0;
+    await lockIfCounted(
+      tx,
+      held.flatMap((hold) => (hold.productUnitId ? [hold.productUnitId] : [])),
+    );
     await tx.reservation.updateMany({
       where: { orderId, status: "ACTIVE" },
       data: { status: "RELEASED", releasedAt: new Date() },
@@ -953,6 +989,7 @@ export function releaseHoldById(
       select: { productUnitId: true },
     });
     if (!hold) return false;
+    await lockIfCounted(tx, [hold.productUnitId]);
     const { count } = await tx.reservation.updateMany({
       where: { id: holdId, status: "ACTIVE" },
       data: { status: "RELEASED", releasedAt: new Date() },
@@ -970,8 +1007,7 @@ export function releaseHoldById(
  * The order's own ACTIVE hold is consumed when it has one. Without one, only a
  * piece on the shelf may be sold: a one-of-one piece somebody else holds is
  * theirs, and taking it was how a late payment bought a piece that was gone.
- * A counted unit held by several carts still sells from the count, as before
- * (its quantity is #8's F-092).
+ * A counted unit sells the line's quantity from its count ({@link sellCounted}).
  *
  * Every sale leaves a CONSUMED hold naming the order, also when it consumed
  * none, so the order can later give back what IT sold and nothing else.
@@ -1153,6 +1189,39 @@ async function restockUnit(
   });
 }
 
+/**
+ * Records that `quantity` of what an order bought of a unit came back by
+ * another road, a claim, in the caller's transaction (#8: F-092). The claim
+ * books the goods back itself; this takes them off the order's sale rows,
+ * newest first, so a later cancellation, return or line removal does not give
+ * them back a second time.
+ */
+export async function settleOrderSaleReturned(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  unitId: string,
+  quantity: number,
+): Promise<void> {
+  const rows = await tx.reservation.findMany({
+    where: { orderId, productUnitId: unitId, status: "CONSUMED" },
+    select: { id: true, quantity: true },
+    orderBy: { createdAt: "desc" },
+  });
+  let left = quantity;
+  for (const row of rows) {
+    if (left <= 0) break;
+    const back = Math.min(row.quantity, left);
+    await tx.reservation.update({
+      where: { id: row.id },
+      data:
+        back < row.quantity
+          ? { quantity: { decrement: back } }
+          : { status: "RELEASED", releasedAt: new Date() },
+    });
+    left -= back;
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Selling and giving back a counted unit (#8: F-092)                         */
 /* -------------------------------------------------------------------------- */
@@ -1193,6 +1262,9 @@ async function sellCounted(
     covered += take;
   }
   const need = wanted - covered;
+  // Never below nothing on the shelf: a count corrected down after the holds
+  // were taken can leave them promising more than is there.
+  if (unit.quantity - wanted < 0) return false;
   if (need > 0) {
     const heldByOthers = await heldOf(
       tx,
@@ -1223,7 +1295,10 @@ async function sellCounted(
       where: { id: hold.id, status: "ACTIVE" },
       data: { status: "CONSUMED", releasedAt: now },
     });
-    if (count === 0) return false;
+    // Every path that ends a counted unit's hold takes the unit's lock first,
+    // and this sale holds it: a hold read above cannot have ended since. Were
+    // it to, a refusal now would leave what was already consumed committed.
+    if (count === 0) throw new Error(`hold ${hold.id} ended under the unit's lock`);
     rows.push({ id: hold.id, quantity: hold.quantity });
   }
   if (need > 0) rows.push(await consumedRow(tx, orderId, piece, unitId, need, now));
