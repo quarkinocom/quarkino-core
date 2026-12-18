@@ -37,7 +37,7 @@ import {
 } from "./anomaly.js";
 import { validateFilters } from "./filters.js";
 import { holdsReportPermission } from "./permission.js";
-import { requireReport } from "./report.service.js";
+import { requireReport, resolveScope } from "./report.service.js";
 import { getReport } from "./registry.js";
 import { requestReportExport, runReportExport } from "./report-export.service.js";
 import { nextRunAfter, scheduledWindow, type CadenceSpec } from "./schedule-cadence.js";
@@ -789,6 +789,19 @@ async function evaluateAndAlert(opts: {
     // the number in a subject line instead.
     const grants = await grantsInOrganization(recipient.userId, schedule.organizationId);
     if (!holdsReportPermission(grants, def.permission)) continue;
+    // 🔒 F-082: and only a figure their own run would reach. Their file, built
+    // with their own grants, still went out above; the creator's total does not.
+    const creatorActor = {
+      id: schedule.createdById,
+      organizationId: schedule.organizationId,
+      grants: [...opts.creatorGrants],
+    };
+    const recipientActor = {
+      id: recipient.userId,
+      organizationId: schedule.organizationId,
+      grants,
+    };
+    if (!reachesCreatorsFigure(def, creatorActor, recipientActor)) continue;
     await safeNotify(
       "report_schedule.anomaly",
       {
@@ -815,6 +828,37 @@ async function evaluateAndAlert(opts: {
     );
   }
   return evaluation.outcome;
+}
+
+/**
+ * Whether a recipient's run of this report reaches at least as far as the
+ * creator's (F-082): every row the creator's figure counted, in every
+ * organisation it counted them in. The alert is evaluated once, as the
+ * creator, so it is the creator's figure; somebody whose own run is narrower
+ * (an `:own` grant, or one organisation where the creator spans all of them)
+ * would be told a total they could not produce. A recipient whose grants give
+ * no reach at all is refused by the narrowing itself.
+ */
+function reachesCreatorsFigure(
+  def: ReportDefinition,
+  creator: ReportActor,
+  recipient: ReportActor,
+): boolean {
+  let theirs;
+  let mine;
+  try {
+    theirs = resolveScope(def, creator);
+    mine = resolveScope(def, recipient);
+  } catch {
+    return false;
+  }
+  if (!theirs || !mine) return theirs === mine; // an unscoped report narrows nobody
+  const rows =
+    theirs.scope === "all"
+      ? mine.scope === "all"
+      : mine.scope === "all" || recipient.id === creator.id;
+  const organisations = theirs.orgScope !== "all_orgs" || mine.orgScope === "all_orgs";
+  return rows && organisations;
 }
 
 /** Write the outcome onto the run row and hand it back. */
