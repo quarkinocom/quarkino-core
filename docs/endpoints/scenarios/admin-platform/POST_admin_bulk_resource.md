@@ -130,3 +130,14 @@ a validation pass recorded as an action is a log reporting work nobody did.
 | S6  | validation   | 400 — an action this resource does not declare                         |
 | S7  | validation   | 400 — over the cap, refused whole rather than truncated                |
 | S8  | unauth       | 401 — no cookie, nothing moves                                         |
+
+## A fault's own text stays in the log (#7: F-083)
+
+A record that fails because the code refused it (an `AppError`) keeps its own sentence and key in
+`results`. Anything else, a database driver's error included, is a fault: its text is logged and
+never returned or stored. The row says `"Something went wrong."` with `errorKey:
+"INTERNAL_SERVER_ERROR"`, in the response and in the batch's audit row alike.
+
+| Scenario                                      | Expected                                                                                                                                 | Test                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| one id faults, one is unknown, one is applied | 200; the fault's row is generic, the unknown id keeps its key; no driver text in the body or the audit row; the faulted record unchanged | `bulk.test.ts` 🔴 F-083 |

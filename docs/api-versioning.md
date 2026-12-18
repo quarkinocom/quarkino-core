@@ -352,6 +352,15 @@ label, and a reviewer six months on has no way to find them.
 `UNASSIGNED_BY_DEFAULT`, since no role holds one. An actor holding `instance:manage` is now answered
 201 or 200 for one. Every other actor is answered as before.
 
+### A bulk result no longer carries a fault's text, and a sale-rules diff names `enabled` (#7: F-083, F-043)
+
+| Surface                                        | Before                                      | After                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/bulk/{resource}`, a failed record | `error` was any exception's message         | a refusal keeps its sentence and key; a fault is `"Something went wrong."`, `errorKey: "INTERNAL_SERVER_ERROR"` |
+| `PUT /admin/content-types/{key}/sale-rules`    | the audit diff and alert left out `enabled` | `{ key: "enabled", panel: "enabled", from, to }` when it changes                                                |
+
+No shape changed; a client that showed `error` now shows a generic sentence for a fault.
+
 ### The wallet reads publish whether the counter and the ledger agree (wave 5 — #943)
 
 | Surface                                                | Before                                         | After                                    |
