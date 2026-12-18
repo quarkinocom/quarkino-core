@@ -1310,6 +1310,21 @@ always said, and the field that answers "is this account protected" is named for
 | Creating an entry with `translationOf`             | Any id, in any organisation, was joined                                              | An id outside the caller's reach is **404** `entry.translation_source_not_found`                                                                    |
 | Block create and update, rollback                  | A file was checked against the root organisation's library                           | It is checked against the entry's own organisation: its own files are accepted, the root's alone are refused                                        |
 
+### An order acts on its own holds only (#8: F-090, F-091, F-124)
+
+| Surface                                             | Before                                               | After                                                                                          |
+| --------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Cancelling or abandoning an order                   | released any hold on its pieces, another buyer's too | releases the order's own holds                                                                 |
+| A payment for an order that no longer holds a piece | sold the piece, taking it from whoever held it       | the order is paid; the piece stays with its holder; an order event `stock_unavailable_at_sale` |
+| A sale with no hold                                 | left no record of which order it went to             | a `CONSUMED` hold names the order                                                              |
+| Cancelling a paid order, removing a line            | restocked the piece's last sold item, any order's    | gives back what that order sold or holds                                                       |
+| A hold under an order (draft or unpaid)             | released by the sweep at its own end                 | ends with the order: draft expiry, cancellation or sale                                        |
+| `POST /admin/reservations/{id}/extend`              | extended a hold released in between                  | **409** `order_desk.hold_not_active`                                                           |
+| `POST /admin/reservations/{id}/release`             | released every hold on the piece                     | releases that hold                                                                             |
+
+No shape changed. An operator reads the new order event in the order's history and refunds or
+finds the piece.
+
 ### `POST /auth/password` accepts the answer to its own challenge (#841)
 
 | Surface               | Change                                                  | Rule                              |

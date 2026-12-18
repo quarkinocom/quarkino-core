@@ -342,13 +342,17 @@ export function restockSoldProduct(
  */
 export async function releaseExpiredReservations(now: Date = new Date()): Promise<number> {
   const expired = await prisma.reservation.findMany({
-    where: { status: "ACTIVE", expiresAt: { lte: now } },
-    select: { productEntryId: true, productUnitId: true },
+    // A hold under an order ends with the order, never on its own clock
+    // (F-091): a draft's expiry and an unpaid order's cancellation release it,
+    // and until then the order is still somebody's and so is the piece.
+    where: { status: "ACTIVE", expiresAt: { lte: now }, orderId: null },
+    select: { id: true },
   });
   let released = 0;
-  // By the hold's own unit: an expired hold on one size frees that size.
+  // By the hold's own id (F-090): releasing by piece freed whichever hold the
+  // piece carried, which by then could be somebody else's.
   for (const r of expired) {
-    if (await releaseProduct(r)) released++;
+    if (await releaseHoldById(r.id)) released++;
   }
   return released;
 }
@@ -683,4 +687,219 @@ export async function reassignActiveReservations(
     data: { cartId: toCartId },
   });
   return count;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  An order's own holds (#8: F-090)                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Whether any ACTIVE hold is left on a unit. A counted unit may be held by
+ * several carts at once, so letting one of them go must not put the unit back
+ * on the shelf while the others still hold it.
+ */
+async function unitStillHeld(tx: Prisma.TransactionClient, unitId: string): Promise<boolean> {
+  const left = await tx.reservation.count({ where: { productUnitId: unitId, status: "ACTIVE" } });
+  return left > 0;
+}
+
+/**
+ * Lets ONE hold go, by its id: the hold the caller has in its hand, never
+ * whichever hold the piece happens to carry.
+ *
+ * Releasing by piece is what freed another buyer's hold when an expired one
+ * was swept or an operator let one go (F-090). The guard is the hold's own id
+ * and status, so a hold that was sold or released in between is left alone.
+ */
+export function releaseHoldById(
+  holdId: string,
+  client?: Prisma.TransactionClient,
+): Promise<boolean> {
+  return inTransaction(client, async (tx) => {
+    const hold = await tx.reservation.findUnique({
+      where: { id: holdId },
+      select: { productUnitId: true },
+    });
+    if (!hold) return false;
+    const { count } = await tx.reservation.updateMany({
+      where: { id: holdId, status: "ACTIVE" },
+      data: { status: "RELEASED", releasedAt: new Date() },
+    });
+    if (count === 0) return false;
+    if (!(await unitStillHeld(tx, hold.productUnitId))) {
+      await moveUnitAvailability(tx, hold.productUnitId, ["reserved"], "in_stock", {
+        requireLiveEntry: false,
+      });
+    }
+    await reportsChangedForUnit(tx, hold.productUnitId);
+    return true;
+  });
+}
+
+/**
+ * Sells one line's piece to ONE order (F-090).
+ *
+ * The order's own ACTIVE hold is consumed when it has one. Without one, only a
+ * piece on the shelf may be sold: a one-of-one piece somebody else holds is
+ * theirs, and taking it was how a late payment bought a piece that was gone.
+ * A counted unit held by several carts still sells from the count, as before
+ * (its quantity is #8's F-092).
+ *
+ * Every sale leaves a CONSUMED hold naming the order, also when it consumed
+ * none, so the order can later give back what IT sold and nothing else.
+ *
+ * Returns false, writing nothing, when the piece cannot be sold to this order.
+ */
+export function sellPieceToOrder(
+  orderId: string,
+  ref: PieceRef,
+  client?: Prisma.TransactionClient,
+): Promise<boolean> {
+  const piece = pieceOf(ref);
+  return inTransaction(client, async (tx) => {
+    const unit = await unitOf(tx, piece);
+    const own = await tx.reservation.findFirst({
+      where: { orderId, productUnitId: unit.id, status: "ACTIVE" },
+      select: { id: true, inventoryItemId: true },
+      orderBy: { createdAt: "asc" },
+    });
+    if (own) {
+      const { count } = await tx.reservation.updateMany({
+        where: { id: own.id, status: "ACTIVE" },
+        data: { status: "CONSUMED", releasedAt: new Date() },
+      });
+      if (count === 0) return false;
+    }
+    const from = own || !unit.exclusive ? ["in_stock", "reserved"] : ["in_stock"];
+    if (!(await moveUnitAvailability(tx, unit.id, from, "sold"))) {
+      // The hold consumed above is rolled back with the caller's transaction;
+      // without one of our own, undo it here.
+      if (own) {
+        await tx.reservation.update({
+          where: { id: own.id },
+          data: { status: "ACTIVE", releasedAt: null },
+        });
+      }
+      return false;
+    }
+
+    // The specific piece, for a serial-tracked unit: the one this order held,
+    // else the oldest on the shelf (M38 T38.2b).
+    const item =
+      own?.inventoryItemId ??
+      (
+        await tx.inventoryItem.findFirst({
+          where: { productUnitId: unit.id, state: "AVAILABLE" },
+          orderBy: [{ acquiredAt: "asc" }, { createdAt: "asc" }],
+          select: { id: true },
+        })
+      )?.id ??
+      null;
+    if (item) {
+      await tx.inventoryItem.update({ where: { id: item }, data: { state: "SOLD" } });
+    }
+    await recordMovement(tx, {
+      productUnitId: unit.id,
+      inventoryItemId: item,
+      quantity: -1,
+      kind: "sold_out",
+      reasonKey: "sale",
+      documentType: "reservation",
+    });
+    if (own) {
+      if (item && !own.inventoryItemId) {
+        await tx.reservation.update({ where: { id: own.id }, data: { inventoryItemId: item } });
+      }
+    } else {
+      await tx.reservation.create({
+        data: {
+          productEntryId: piece.productEntryId,
+          productUnitId: unit.id,
+          exclusive: unit.exclusive,
+          orderId,
+          inventoryItemId: item,
+          status: "CONSUMED",
+          expiresAt: new Date(),
+          releasedAt: new Date(),
+        },
+      });
+    }
+    return true;
+  });
+}
+
+/**
+ * Gives back what ONE order holds or sold of a piece (F-090): a sale it made is
+ * restocked, a hold it keeps is released. Nothing another order holds or sold
+ * is touched.
+ *
+ * An order sold before sales were recorded against it has no row to go by;
+ * for that order only, the piece's own sold state is restocked as before.
+ */
+export function returnOrderPiece(
+  orderId: string,
+  ref: PieceRef,
+  client?: Prisma.TransactionClient,
+): Promise<"restocked" | "released" | "nothing"> {
+  const piece = pieceOf(ref);
+  return inTransaction(client, async (tx) => {
+    const unit = await unitOf(tx, piece);
+    const rows = await tx.reservation.findMany({
+      where: { orderId, productUnitId: unit.id, status: { in: ["ACTIVE", "CONSUMED"] } },
+      select: { id: true, status: true, inventoryItemId: true },
+      orderBy: { createdAt: "desc" },
+    });
+    const sold = rows.find((row) => row.status === "CONSUMED");
+    if (sold) {
+      const { count } = await tx.reservation.updateMany({
+        where: { id: sold.id, status: "CONSUMED" },
+        data: { status: "RELEASED", releasedAt: new Date() },
+      });
+      if (count === 0) return "nothing";
+      await restockUnit(tx, unit.id, sold.inventoryItemId);
+      return "restocked";
+    }
+    const held = rows.find((row) => row.status === "ACTIVE");
+    if (held) return (await releaseHoldById(held.id, tx)) ? "released" : "nothing";
+
+    // A sale from before the sale was recorded against the order.
+    const anyRow = await tx.reservation.count({ where: { orderId, productUnitId: unit.id } });
+    if (anyRow === 0) {
+      return (await restockSoldProduct(piece, tx)) ? "restocked" : "nothing";
+    }
+    return "nothing";
+  });
+}
+
+/** Puts a sold unit back on the shelf, with the piece that was sold where it is known. */
+async function restockUnit(
+  tx: Prisma.TransactionClient,
+  unitId: string,
+  knownItemId: string | null,
+): Promise<void> {
+  if (!(await moveUnitAvailability(tx, unitId, ["sold"], "in_stock"))) return;
+  const itemId =
+    knownItemId ??
+    (
+      await tx.inventoryItem.findFirst({
+        where: { productUnitId: unitId, state: "SOLD" },
+        orderBy: { updatedAt: "desc" },
+        select: { id: true },
+      })
+    )?.id ??
+    null;
+  if (itemId) {
+    await tx.inventoryItem.updateMany({
+      where: { id: itemId, state: "SOLD" },
+      data: { state: "AVAILABLE" },
+    });
+  }
+  await recordMovement(tx, {
+    productUnitId: unitId,
+    inventoryItemId: itemId,
+    quantity: 1,
+    kind: "returned_in",
+    reasonKey: "sale_cancelled",
+    documentType: "reservation",
+  });
 }

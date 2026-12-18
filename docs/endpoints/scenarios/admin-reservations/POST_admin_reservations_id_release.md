@@ -40,3 +40,8 @@ something that somebody else freed an hour ago.
 | S5  | no cookie; a garbage token; `orders:manage` | 401, 401, 403                                         | unauth + forbidden |
 
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.
+
+## The hold named, never the piece's (#8: F-090)
+
+The release acts on the hold by its id. Releasing by piece let go of whichever hold the piece
+carried. For a counted unit, the unit goes back on the shelf only when no other hold is left on it.
