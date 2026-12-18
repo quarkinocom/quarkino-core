@@ -280,7 +280,11 @@ export async function createOrderFromCart(
     `${piece.productEntryId}:${piece.productUnitId ?? ""}`;
   const requiredPieces = view.lines
     .filter((l) => l.lineKind.holdsStock)
-    .map((l) => ({ productEntryId: l.productId, productUnitId: l.productUnitId }));
+    .map((l) => ({
+      productEntryId: l.productId,
+      productUnitId: l.productUnitId,
+      quantity: l.quantity,
+    }));
   const unavailable = await holdCartForCheckout(
     requiredPieces,
     cart.id,

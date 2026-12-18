@@ -97,7 +97,11 @@ export async function reserveCart(cart: CartWithLines): Promise<ResolvedBasket> 
   const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
   const unavailable = await reserveManyAtomic(
     // Each line's own unit (M79 T79.5): holding size M does not hold size L.
-    holdable.map((l) => ({ productEntryId: l.productId, productUnitId: l.productUnitId })),
+    holdable.map((l) => ({
+      productEntryId: l.productId,
+      productUnitId: l.productUnitId,
+      quantity: l.quantity,
+    })),
     cart.id,
     expiresAt,
   );

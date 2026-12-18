@@ -364,6 +364,8 @@ const draftLineKey = (productEntryId: string, variantId: string | null): string 
 const pieceOfLine = (line: ResolvedDraftLine) => ({
   productEntryId: line.composition.productEntryId!,
   productUnitId: line.productUnitId,
+  // How many of a counted unit the draft holds (#8: F-092).
+  quantity: line.composition.quantity,
 });
 
 /**
@@ -912,7 +914,12 @@ async function recomputeOrUndo(
 
 async function dropDraftLine(
   orderId: string,
-  line: { id: string; productEntryId: string | null; productUnitId: string | null },
+  line: {
+    id: string;
+    productEntryId: string | null;
+    productUnitId: string | null;
+    quantity: number;
+  },
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     if (line.productEntryId) {
@@ -921,7 +928,11 @@ async function dropDraftLine(
       // alone would free a hold another cart legitimately owns.
       await releaseOrderReservationForProduct(
         orderId,
-        { productEntryId: line.productEntryId, productUnitId: line.productUnitId },
+        {
+          productEntryId: line.productEntryId,
+          productUnitId: line.productUnitId,
+          quantity: line.quantity,
+        },
         tx,
       );
     }
