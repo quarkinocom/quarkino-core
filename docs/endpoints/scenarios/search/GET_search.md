@@ -45,6 +45,42 @@ each hit become `<mark>` / `</mark>` only afterwards, never the other way round.
 search's own `<mark>`. S10 asserts both payloads and that, once `<mark>` is removed, no `<` or `>`
 is left.
 
+## 🔒 A field the public may not read is neither matched nor quoted (F-653)
+
+A field assignment that names a `readPermission` is removed from every public entry response
+(`withheldFromPublic` → `redactUnreadable`), and so is a computed field that reads one, transitively.
+The search did not know about either. The vector's trigger indexed every string in `data`, and the
+snippet was `ts_headline` over every value of `data`, so on `main` a public search for a word that
+lived only in the withheld field found the entry, and a title match on a short entry quoted the field
+whole:
+
+```json
+{ "title": "Sapphire guide", "snippet": "<mark>Sapphire</mark> guide short wholesale cost forty" }
+```
+
+Now one SQL function, `content_public_withheld_keys(content_type_id)`, says which keys the public may
+not read, and `content_public_search_data` removes them. The vector's trigger and the snippet both
+call it, so the match and the excerpt are drawn from the same text.
+
+**Two definitions of one rule, kept equal by a test.** A trigger cannot call TypeScript, so the rule
+exists twice: `unreadableKeys(specs, PUBLIC_FIELD_ACCESS)` and the SQL function. S8 in
+`test/integration/search-entry-vector.test.ts` runs one corpus through both (a read permission, a
+write permission alone, a computation over each, and a computation over a computation declared before
+its input). The SQL reads every `field` key at any depth of `computed`, a superset of what
+`parseComputation` accepts, so a malformed computation is withheld from the index and shown by the
+read: the safe direction.
+
+**What restricting a field does to entries already written.** The vector is rebuilt on an entry
+write, and restricting a field is a write to the type's field assignment. Without more, every entry
+written before the restriction stays findable by it until someone edits it. A trigger on
+`content_type_fields` rebuilds the type's vectors, in the same transaction, when a read permission or
+a computation is set, changed or removed. It is synchronous on purpose: a worker job would leave a
+window in which the read withholds the field and the search still matches it. S13 restricts the
+field after the entry exists, then lifts the restriction, and asserts both directions.
+
+The admin search and the admin entry list share the vector, so they no longer match a restricted
+field either, for any operator. That is recorded in `docs/api-versioning.md`.
+
 ## An unusable query is refused in two different layers, and the distinction matters
 
 | `q`         | refused by                              | code                                     |
@@ -91,10 +127,18 @@ safe direction and means a member cannot find their own gated content here), `fe
 | S8  | the current ETag, then a different page                                    | 304; `public, max-age=60`; no `Set-Cookie`; a different page is a different validator                                    | happy      |
 | S9  | 🔴 every result, by key set                                                | exactly seven fields, and the entry's row id appears nowhere                                                             | pii        |
 | S10 | 🔒 stored `<img … onerror>` and stored `<script>` (F-058)                  | both snippets still `<mark>` the match; the img tag arrives as `&lt;img …&gt;` and nothing but `<mark>` is markup (#937) | pii        |
+| S11 | 🔴 a word only in a field with a `readPermission` (F-653)                  | 200, `total: 0`, no results; a word in the readable body still finds the entry                                           | pii        |
+| S12 | 🔴 a title match on a short entry that has a withheld field (F-653)        | the snippet marks the title word and carries none of the withheld text                                                   | pii        |
+| S13 | 🔴 the field restricted after the entry was indexed, then unrestricted     | found, then not found, then found again: the type's vectors are rebuilt both ways                                        | pii        |
+| S14 | 🔴 a computed field whose input is withheld (F-653)                        | neither the input's word nor the computed value's word finds the entry                                                   | pii        |
 
 ## Sabotage
 
 Anchors asserted unique, restored with `git checkout --` on the explicit path:
 
 - `ORDER BY rank DESC` → `ASC` → S1 red;
-- the empty-query throw disabled → S4 red.
+- the empty-query throw disabled → S4 red;
+- the snippet built from `e.data` again → S12 red;
+- `content_type_fields_search_reindex_upd` disabled → S13 red;
+- the closure loop removed from `content_public_withheld_keys` → S14 red, and the parity test S8 red
+  naming the missing keys.
