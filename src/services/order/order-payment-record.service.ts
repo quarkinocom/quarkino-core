@@ -136,6 +136,17 @@ export async function recordOrderPayment(
     }
     const paidCents = await recomputePaidCents(orderId);
     const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
+    // The first request recorded the money and then failed to move the order
+    // (F-109): the row is committed before the move, so a refused or crashed
+    // transition left the order unpaid with its money on the ledger, and the
+    // retry — the only thing the operator can do — returned here without
+    // driving anything. A replay finishes what the first request started.
+    if (status === "PAID" && order.paymentStatus !== "PAID") {
+      await assertMayDriveOrderToPaid(orderId, operatorActor);
+      await driveOrderToPaid(orderId, operatorActor, "Payment recorded at the desk.");
+    } else if (status !== "PAID" && order.paymentStatus !== status) {
+      await updateOrder(orderId, { paymentStatus: status });
+    }
     return { transactionId: already.id, paidCents, status };
   }
 
@@ -159,12 +170,11 @@ export async function recordOrderPayment(
 
   // 🔒 If this payment SETTLES the order, ask now whether the operator may make
   // the move it will drive (#987) — before the ledger row exists. A refusal
-  // afterwards leaves money recorded against an order that never moved, and the
-  // idempotency key above means the retry returns the stranded row rather than
-  // driving it. A deposit drives nothing and is asked nothing: `amountCents`
-  // has already been clamped to `owed`, so equality is exactly "this finishes
-  // it", and refusing a part payment for a capability it never needs would be
-  // the opposite error.
+  // afterwards leaves money recorded against an order that never moved (a
+  // replay now drives it, F-109, but only for an operator who may). A deposit
+  // drives nothing and is asked nothing: `amountCents` has already been clamped
+  // to `owed`, so equality is exactly "this finishes it", and refusing a part
+  // payment for a capability it never needs would be the opposite error.
   if (input.amountCents === owed) await assertMayDriveOrderToPaid(orderId, operatorActor);
 
   const effectiveAt = input.effectiveAt ? new Date(input.effectiveAt) : new Date();

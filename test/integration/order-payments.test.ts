@@ -24,6 +24,25 @@ vi.mock("../../src/lib/stripe/stripe.js", async (importOriginal) => ({
   ...mockStripe,
 }));
 
+// A pass-through, so one test can make the settling move fail once (F-109).
+const settlement = vi.hoisted(() => ({ failNext: false }));
+vi.mock("../../src/services/order/order-payment-settlement.service.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../src/services/order/order-payment-settlement.service.js")
+    >();
+  return {
+    ...actual,
+    driveOrderToPaid: async (...args: Parameters<typeof actual.driveOrderToPaid>) => {
+      if (settlement.failNext) {
+        settlement.failNext = false;
+        throw new Error("the move to paid failed");
+      }
+      return actual.driveOrderToPaid(...args);
+    },
+  };
+});
+
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
@@ -624,5 +643,23 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     expect(reused.statusCode).toBe(409);
     expect(reused.json().error.key).toBe("order_payment.key_reused");
     expect(await transactionsOf(other.id)).toBe(0);
+  });
+
+  it("🔴 a replay re-drives the move a failed first request left undone (F-109)", async () => {
+    const order = await makeOrder();
+    const body = { amountCents: 120000, method: "cash", idempotencyKey: "desk-strand" };
+    settlement.failNext = true;
+    const first = await record(order.id, body);
+    expect(first.statusCode, "the premise: the move failed after the row").toBe(500);
+    const stranded = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(stranded.paymentStatus).not.toBe("PAID");
+    expect(await transactionsOf(order.id)).toBe(1);
+
+    const retry = await record(order.id, body);
+    expect(retry.statusCode).toBe(201);
+    expect(retry.json().status).toBe("PAID");
+    const settled = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect([settled.paymentStatus, settled.stateKey]).toEqual(["PAID", "paid"]);
+    expect(await transactionsOf(order.id), "the money is recorded once").toBe(1);
   });
 });
