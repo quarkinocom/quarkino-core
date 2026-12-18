@@ -315,3 +315,126 @@ describe("GET /search/ — one ranked answer over entries and terms", () => {
     expect(withImg.snippet).toContain("&lt;img src=x onerror=alert(1)&gt;");
   });
 });
+
+/**
+ * 🔒 F-654 — the index held what the public read withholds.
+ *
+ * A field assignment with a `readPermission` is removed from every public entry
+ * response (`withheldFromPublic` → `redactUnreadable`). The search index was
+ * built by a trigger over EVERY string in `data`, and the snippet by
+ * `ts_headline` over every value of `data`, so the same public reader who is
+ * refused the field could find the entry by a word that lives only there — an
+ * oracle — and read the words around it in the snippet — a plain disclosure.
+ */
+describe("GET /search/ — a field the public may not read is not searchable (F-654)", () => {
+  /** The world, plus a second TEXT field on the same type, attached last. */
+  async function withSecondField(
+    world: World,
+    opts: { readPermission?: string; computed?: Prisma.InputJsonValue } = {},
+  ) {
+    const key = `note-${uid()}`;
+    const def = await prisma.contentFieldDefinition.create({
+      data: { key, label: "Note", type: "TEXT" },
+    });
+    await prisma.contentTypeField.create({
+      data: {
+        contentTypeId: world.contentTypeId,
+        fieldId: def.id,
+        sortOrder: 1,
+        readPermission: opts.readPermission ?? null,
+        ...(opts.computed !== undefined ? { computed: opts.computed } : {}),
+      },
+    });
+    return key;
+  }
+
+  async function entryWith(world: World, title: string, data: Record<string, string>) {
+    return prisma.entry.create({
+      data: {
+        contentTypeId: world.contentTypeId,
+        title,
+        slug: `${title.toLowerCase().replace(/\W+/g, "-").slice(0, 20)}-${uid()}`,
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+        data: data as Prisma.InputJsonObject,
+      },
+    });
+  }
+
+  it("🔴 S11 — a word that lives only in a withheld field finds nothing", async () => {
+    const world = await seedWorld();
+    const secret = await withSecondField(world, { readPermission: "content.edit" });
+    await entryWith(world, "Quarterly plan", {
+      [world.bodyKey]: "an ordinary public paragraph",
+      [secret]: "zirconium margin is negotiable",
+    });
+
+    const hidden = (await get("/search/?q=zirconium")).json() as Body;
+    expect(hidden, "the withheld field must not be an oracle").toMatchObject({
+      total: 0,
+      results: [],
+    });
+    // The control: the same entry is still found by its public text.
+    const open = (await get("/search/?q=ordinary")).json() as Body;
+    expect(open.results.map((r) => r.title)).toEqual(["Quarterly plan"]);
+  });
+
+  it("🔴 S12 — a title match's snippet carries none of the withheld text", async () => {
+    // A short entry: the whole document fits in one fragment, so a snippet
+    // drawn from every value of `data` reads the withheld one out verbatim.
+    const world = await seedWorld();
+    const secret = await withSecondField(world, { readPermission: "content.edit" });
+    await entryWith(world, "Sapphire guide", {
+      [world.bodyKey]: "short",
+      [secret]: "wholesale cost forty",
+    });
+
+    const body = (await get("/search/?q=sapphire")).json() as Body;
+    expect(body.results).toHaveLength(1);
+    expect(body.results[0]!.snippet).toMatch(/<mark>Sapphire<\/mark>/);
+    expect(JSON.stringify(body)).not.toMatch(/wholesale|forty/);
+  });
+
+  it("🔴 S13 — an entry indexed before its field was restricted stops matching", async () => {
+    // The trigger runs on an ENTRY write. Restricting a field is a write to the
+    // type's assignment, so without a rebuild every entry written earlier keeps
+    // the word in its vector for as long as nobody edits it.
+    const world = await seedWorld();
+    const secret = await withSecondField(world);
+    await entryWith(world, "Quarterly plan", { [world.bodyKey]: "public", [secret]: "zirconium" });
+    expect(((await get("/search/?q=zirconium")).json() as Body).total).toBe(1);
+
+    await prisma.contentTypeField.updateMany({
+      where: { contentTypeId: world.contentTypeId, field: { key: secret } },
+      data: { readPermission: "content.edit" },
+    });
+    expect(((await get("/search/?q=zirconium")).json() as Body).total).toBe(0);
+
+    // …and lifting the restriction makes it findable again: the rebuild runs
+    // both ways, so it is not merely a delete.
+    await prisma.contentTypeField.updateMany({
+      where: { contentTypeId: world.contentTypeId, field: { key: secret } },
+      data: { readPermission: null },
+    });
+    expect(((await get("/search/?q=zirconium")).json() as Body).total).toBe(1);
+  });
+
+  it("🔴 S14 — a computed field derived from a withheld one is withheld too", async () => {
+    // `unreadableKeys` closes over computations (M58 T58.5 AC 5): a field
+    // computed from a withheld input is an oracle for it, and the public read
+    // drops it. Its stored value is in `data`, so the index must drop it too.
+    const world = await seedWorld();
+    const secret = await withSecondField(world, { readPermission: "content.edit" });
+    const derived = await withSecondField(world, {
+      computed: { op: "concat", args: [{ field: secret }, " band"] },
+    });
+    await entryWith(world, "Quarterly plan", {
+      [world.bodyKey]: "public",
+      [secret]: "zirconium",
+      [derived]: "zirconium band",
+    });
+
+    expect(((await get("/search/?q=zirconium")).json() as Body).total).toBe(0);
+    expect(((await get("/search/?q=band")).json() as Body).total).toBe(0);
+  });
+});

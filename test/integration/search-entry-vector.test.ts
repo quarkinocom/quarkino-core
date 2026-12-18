@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
+import { findContentTypeById } from "../../src/repositories/content/content-type.repository.js";
+import { resolveFields } from "../../src/services/content/entry-mappers.js";
+import { withheldFromPublic } from "../../src/services/content/entry-field-access.js";
+import type { Prisma } from "../../src/generated/prisma/client.js";
 
 // T17.1 — proves the entries.search_vector trigger, weighting, GIN, and backfill
 // against a real Postgres. The column is Unsupported in Prisma, so every read is
@@ -135,5 +139,97 @@ describe("entries.search_vector (T17.1)", () => {
     expect(await matches(en.id, "run", "english")).toBe(true);
     expect(await matches(fa.id, "running", "simple")).toBe(true);
     expect(await matches(fa.id, "run", "simple")).toBe(false);
+  });
+});
+
+/**
+ * 🔒 F-654 — the vector and the snippet withhold what the public read withholds.
+ *
+ * The rule has two definitions, because a trigger cannot call TypeScript:
+ * `unreadableKeys(specs, PUBLIC_FIELD_ACCESS)` for the read, and the SQL
+ * `content_public_withheld_keys(type)` for the index. This runs one corpus
+ * through both. A change to either that the other does not follow turns it red.
+ */
+describe("content_public_withheld_keys agrees with withheldFromPublic (F-654)", () => {
+  async function field(
+    typeId: string,
+    key: string,
+    sortOrder: number,
+    over: { readPermission?: string; writePermission?: string; computed?: Prisma.InputJsonValue },
+  ) {
+    const def = await prisma.contentFieldDefinition.create({
+      data: { key, label: key, type: "TEXT" },
+    });
+    await prisma.contentTypeField.create({
+      data: {
+        contentTypeId: typeId,
+        fieldId: def.id,
+        sortOrder,
+        readPermission: over.readPermission ?? null,
+        writePermission: over.writePermission ?? null,
+        ...(over.computed !== undefined ? { computed: over.computed } : {}),
+      },
+    });
+  }
+
+  async function sqlWithheld(typeId: string): Promise<string[]> {
+    const rows = await prisma.$queryRaw<{ keys: string[] }[]>`
+      SELECT content_public_withheld_keys(${typeId}) AS keys
+    `;
+    return [...(rows[0]?.keys ?? [])].sort();
+  }
+
+  async function tsWithheld(typeId: string): Promise<string[]> {
+    const type = await findContentTypeById(typeId);
+    return [...withheldFromPublic(resolveFields(type!))].sort();
+  }
+
+  it("S8: the same keys, for a corpus of every way a field becomes withheld", async () => {
+    const type = await makeType("ledger");
+    let n = 0;
+    const add = (key: string, over: Parameters<typeof field>[3] = {}) =>
+      field(type.id, key, n++, over);
+    await add("plain");
+    await add("secret", { readPermission: "content.edit" });
+    // A write permission alone says nothing about the public read.
+    await add("write_only", { writePermission: "content.edit" });
+    await add("from_plain", { computed: { op: "concat", args: [{ field: "plain" }, " x"] } });
+    await add("from_secret", { computed: { op: "concat", args: [{ field: "secret" }] } });
+    // Transitive: a computation over a computation over the withheld field,
+    // declared BEFORE the field it reads, so a single pass would miss it.
+    await add("nested", {
+      computed: { op: "coalesce", args: [{ op: "concat", args: [{ field: "chain" }] }, "y"] },
+    });
+    await add("chain", { computed: { op: "concat", args: [{ field: "from_secret" }] } });
+    await add("from_write_only", { computed: { op: "concat", args: [{ field: "write_only" }] } });
+
+    const expected = ["chain", "from_secret", "nested", "secret"];
+    expect(await tsWithheld(type.id)).toEqual(expected);
+    expect(await sqlWithheld(type.id)).toEqual(expected);
+  });
+
+  it("S9: a type that withholds nothing has nothing removed, in both", async () => {
+    const type = await makeType("open");
+    await field(type.id, "a", 0, {});
+    await field(type.id, "b", 1, { computed: { op: "concat", args: [{ field: "a" }] } });
+    expect(await tsWithheld(type.id)).toEqual([]);
+    expect(await sqlWithheld(type.id)).toEqual([]);
+  });
+
+  it("S10: the vector keeps the readable field and drops the withheld one", async () => {
+    const type = await makeType("article");
+    await field(type.id, "body", 0, {});
+    await field(type.id, "secret", 1, { readPermission: "content.edit" });
+    const entry = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        title: "Plan",
+        slug: "plan",
+        data: { body: "quasar", secret: "zirconium" },
+      },
+    });
+    expect(await matches(entry.id, "quasar")).toBe(true);
+    expect(await matches(entry.id, "zirconium")).toBe(false);
+    expect(await vectorText(entry.id)).not.toContain("zirconium");
   });
 });

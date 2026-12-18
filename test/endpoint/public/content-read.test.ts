@@ -287,6 +287,26 @@ describe("a field that names a read permission (F-053)", () => {
     expect(one.body).not.toContain("OPERATOR-ONLY");
     expect(one.json().fields).not.toHaveProperty("staff_note");
   });
+
+  it("🔴 a word only in the withheld field does not find the entry through ?q= (F-654)", async () => {
+    // The list's full-text predicate reads the same `search_vector` as
+    // `/search`. A hit is a yes/no answer about a value the reader is refused,
+    // asked one word at a time.
+    const note = await createContentField({ key: "staff_note", label: "Note", type: "TEXT" });
+    await attach(landingId, note.id, 2);
+    await prisma.contentTypeField.updateMany({
+      where: { contentTypeId: landingId, fieldId: note.id },
+      data: { readPermission: "content.edit" },
+    });
+    await entry("with-note", { data: { headline: "Open", staff_note: "zirconium" } });
+
+    const hidden = await get("/content/landing?q=zirconium");
+    expect(hidden.statusCode).toBe(200);
+    expect(hidden.json()).toMatchObject({ entries: [], total: 0 });
+    // The control: the readable field still finds it.
+    const open = await get("/content/landing?q=open");
+    expect(open.json().entries.map((e: { slug: string }) => e.slug)).toEqual(["with-note"]);
+  });
 });
 
 describe("a role-restricted entry or a template on the public list (F-053)", () => {

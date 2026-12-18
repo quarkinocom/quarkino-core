@@ -1424,6 +1424,27 @@ always said, and the field that answers "is this account protected" is named for
 | Creating an entry with `translationOf`             | Any id, in any organisation, was joined                                              | An id outside the caller's reach is **404** `entry.translation_source_not_found`                                                                    |
 | Block create and update, rollback                  | A file was checked against the root organisation's library                           | It is checked against the entry's own organisation: its own files are accepted, the root's alone are refused                                        |
 
+### Search matches and quotes only what the public may read (F-654)
+
+No shape changes; what a search matches changes. A field whose assignment names a `readPermission`,
+and a computed field that reads one (transitively), are withheld from every public entry read. The
+search index (`entries.search_vector`) and the `/search` snippet were built from every value of
+`data`, so the same reader could find an entry by a word in the withheld field and read it in the
+snippet.
+
+| Surface                                                     | Before                                                           | After                                                                                |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `GET /search/`                                              | matched every string in `data`; `snippet` drawn from every value | matches and quotes only the fields the public may read                               |
+| `GET /content/{typeKey}?q=`                                 | matched every string in `data`                                   | matches only the fields the public may read                                          |
+| Admin search (entries) and the entry list's search          | matched every string in `data`, for every operator               | the same index, so a restricted field is matched for no operator, whatever they hold |
+| Setting or lifting a field's read permission or computation | the type's existing entries kept their old vectors until edited  | the type's vectors are rebuilt in the same transaction                               |
+
+**`spec:diff` cannot see this.** The admin half is a loss of recall, accepted rather than given a
+second, per-permission index: an operator who may read a restricted field opens the entry to see it,
+and one who may not is no longer told by the search that it holds a word. The migration rebuilds the
+vectors of every type that withholds or computes anything; see
+`docs/upgrade-notes/search-index-public-fields.md`.
+
 ### A counted unit is held and sold by quantity (#8: F-092)
 
 No shape changes; what a counted unit (`tracksQuantity`) does changes.
