@@ -19,6 +19,8 @@ vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
+const { reserveManyForOrder } =
+  await import("../../src/repositories/cart/reservation.repository.js");
 
 // T6.6 — Stripe webhook: signature verification, idempotency, paid → sold.
 
@@ -69,7 +71,7 @@ describe("stripe webhook (T6.6)", () => {
         title: "Bag",
         slug: `bag-${Math.random().toString(36).slice(2)}`,
         status: "PUBLISHED",
-        data: { price_cents: 120000, availability: "reserved" },
+        data: { price_cents: 120000, availability: "in_stock" },
       },
     });
   }
@@ -92,6 +94,11 @@ describe("stripe webhook (T6.6)", () => {
       ...over,
     });
     await prisma.order.update({ where: { id: order.id }, data: { paymentIntentId: "pi_1" } });
+    // The order's own hold (#8: F-090): a piece merely marked reserved belongs
+    // to no order, and an order acts only on what it holds.
+    expect(
+      await reserveManyForOrder([product.id], order.id, new Date(Date.now() + 3_600_000)),
+    ).toBeNull();
     return { order, productId: product.id };
   }
 

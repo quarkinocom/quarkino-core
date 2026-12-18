@@ -223,9 +223,9 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
   // The `fire*Schedule` pair is the same shape one step removed: the run id is
   // a QUEUE JOB's payload, not a caller's parameter, so there is no caller to
   // be narrowed by.
-  "src/repositories/cart/reservation.repository.ts → releaseExpiredReservations":
-    "the expiry sweep, bounded by `expiresAt <= now`. A hold expires on its own clock, not on " +
-    "a tenant's.",
+  "src/repositories/cart/reservation.repository.ts → releaseHoldById":
+    "lets go of ONE hold by its id (#8: F-090): an id the expiry sweep read itself, or one an " +
+    "operator's `loadActiveHold` resolved in their organisation. Narrower than any parent.",
   "src/services/cart/reservation-admin.service.ts → notifyExpiringHolds":
     "the notification half of the same sweep.",
   // Keyed by the member that reads, since #1320: a scanner's `scan`, `stillDue`

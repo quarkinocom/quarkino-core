@@ -510,8 +510,9 @@ export async function assignOrderNumber(
 export function appendOrderEvent(
   orderId: string,
   input: { type: string; message?: string | null; metadata?: Prisma.InputJsonValue },
+  client: Prisma.TransactionClient = prisma,
 ) {
-  return prisma.orderEvent.create({
+  return client.orderEvent.create({
     data: {
       orderId,
       type: input.type,

@@ -98,6 +98,14 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "conditional",
     why: "Same `moveUnitAvailability` claim, in the other direction (sold → in_stock).",
   },
+  "src/repositories/cart/reservation.repository.ts::sellPieceToOrder::inventoryItem.update": {
+    kind: "conditional",
+    why: "After the claim: the order's own hold is consumed by a guarded `updateMany` on its id and status, and the unit by `moveUnitAvailability`; either losing returns false before this write (#8: F-090).",
+  },
+  "src/repositories/cart/reservation.repository.ts::sellPieceToOrder::reservation.update": {
+    kind: "conditional",
+    why: "Both writes are on the order's own hold after its guarded `updateMany` was won: one puts it back when the unit's claim is lost, the other records the piece sold (#8: F-090).",
+  },
   "src/services/invoice/render.service.ts::runDocumentRender::legalDocumentRender.update": {
     kind: "conditional",
     why: "The model answer in this file: `updateMany({ where: { id, status: { in: ['PENDING','FAILED'] } } })` and `claimed.count === 0` returns. Everything after is post-claim.",
