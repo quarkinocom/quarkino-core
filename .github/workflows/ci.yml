@@ -77,6 +77,12 @@ jobs:
             *,gate-override::spec-diff,*) ALLOW="--accepted-by=false-positive" ;;
             *) ALLOW="" ;;
           esac
+          # Before the first final release nothing is built on the core, so a
+          # breaking change needs no label: the owner's decision, recorded in
+          # docs/api-versioning.md ("Before 1.0.0"). The list is still printed.
+          if [ -z "$ALLOW" ] && ! git tag -l 'v*' | grep -Eq '^v[1-9][0-9]*\.[0-9]+\.[0-9]+$'; then
+            ALLOW="--accepted-by=breaking-change"
+          fi
           npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
 
   tests:

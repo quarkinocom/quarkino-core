@@ -4,6 +4,15 @@ There is a gate on every merge request that compares the API contract this branc
 the one on `main`, and fails if the branch takes something away. This page is what to do when it
 fails.
 
+## Before 1.0.0
+
+Until `v1.0.0` is released no product is built on the core, so nothing can break. The owner's
+decision is that no change carries the `breaking-change` label (or a `!`/`BREAKING CHANGE` marker)
+before then. While the repository has no final release tag (`vN.N.N`, N ≥ 1; a pre-release such as
+`v1.0.0-rc.1` does not count), CI runs the contract check accepting a breaking change on its own:
+the list is still printed, and every change of meaning is still recorded on this page. From the
+first final release on, the rules below hold in full.
+
 ## What just happened
 
 CI printed something like:
