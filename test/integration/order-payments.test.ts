@@ -679,4 +679,29 @@ describe("assisted-sale payment (M39 T39.5)", () => {
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paidCents).toBe(0);
     }
   });
+
+  it("🔴 a payment dated in the future, or before the backdating window, is refused (F-111)", async () => {
+    const order = await makeOrder();
+    const day = 24 * 60 * 60 * 1000;
+    for (const [when, key] of [
+      [new Date(Date.now() + day), "order_payment.effective_at_future"],
+      [new Date(Date.now() - 31 * day), "order_payment.effective_at_too_old"],
+    ] as const) {
+      const res = await record(order.id, {
+        amountCents: 40000,
+        method: "cash",
+        effectiveAt: when.toISOString(),
+      });
+      expect(res.statusCode).toBe(422);
+      expect(res.json().error.details.fields.effectiveAt).toBeTruthy();
+      expect(res.json().error.key, when.toISOString()).toBe(key);
+    }
+    expect(await transactionsOf(order.id)).toBe(0);
+
+    const inside = new Date(Date.now() - 29 * day).toISOString();
+    expect(
+      (await record(order.id, { amountCents: 40000, method: "cash", effectiveAt: inside }))
+        .statusCode,
+    ).toBe(201);
+  });
 });

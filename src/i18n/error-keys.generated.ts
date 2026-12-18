@@ -908,6 +908,8 @@ export const ERROR_KEYS: readonly string[] = [
   "order_desk.tax_class_unknown",
   "order_desk.version_required",
   "order_desk.version_stale",
+  "order_payment.effective_at_future",
+  "order_payment.effective_at_too_old",
   "order_payment.key_reused",
   "order_payment.order_draft",
   "order_payment.order_ended",

@@ -8,6 +8,8 @@ import { payableCentsOf } from "../checkout/payment-link.service.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
 import { DRAFT_STATE_KEY } from "./order-desk.service.js";
+import { getOrderBackdateMaxDays } from "../commerce/commerce-settings.js";
+import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 
 /**
  * Money that arrived somewhere other than the gateway (M39 T39.5c, T39.5d).
@@ -202,6 +204,7 @@ export async function recordOrderPayment(
       { messageKey: "order_desk.effective_at_invalid" },
     );
   }
+  await assertPaymentDateInWindow(effectiveAt);
 
   // The unique index on `idempotencyKey` is the other half of the guard above:
   // two genuinely simultaneous requests both miss the read and one loses here.
@@ -291,4 +294,30 @@ export async function reconcilePaidCents(): Promise<
     }
   }
   return drift;
+}
+
+/**
+ * When the money arrived, bounded as the desk bounds a sale's date (F-111).
+ *
+ * The date is the operator's word and lands on the ledger as `confirmedAt`,
+ * which is what period reports and the order's close read. Unbounded, a typo
+ * of a year moved money into a period that was settled long ago, and a date
+ * next month recorded money that has not arrived. The window is the SAME
+ * setting the desk's backdating reads (`order_backdate_max_days`), so one shop
+ * has one answer to "how far back may a person date something".
+ */
+async function assertPaymentDateInWindow(when: Date, now: Date = new Date()): Promise<void> {
+  if (when.getTime() > now.getTime()) {
+    throw new ValidationError(
+      { effectiveAt: "order_payment.effective_at_future" },
+      { messageKey: "order_payment.effective_at_future" },
+    );
+  }
+  const maxDays = await getOrderBackdateMaxDays(PRODUCT_TYPE_KEY);
+  if ((now.getTime() - when.getTime()) / (24 * 60 * 60 * 1000) > maxDays) {
+    throw new ValidationError(
+      { effectiveAt: "order_payment.effective_at_too_old" },
+      { messageKey: "order_payment.effective_at_too_old", params: { maxDays } },
+    );
+  }
 }

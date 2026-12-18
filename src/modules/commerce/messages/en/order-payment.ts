@@ -13,4 +13,7 @@ export const enOrderPayment = {
     "This order is still a draft. Finalise it before recording money against it.",
   "order_payment.order_ended":
     "This order has ended ({state}), so money can no longer be recorded against it.",
+  "order_payment.effective_at_future": "A payment cannot have arrived in the future.",
+  "order_payment.effective_at_too_old":
+    "This shop allows dating a payment back by at most {maxDays} days.",
 } as const;
