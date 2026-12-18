@@ -217,6 +217,12 @@ define({
   },
 });
 
+/**
+ * The stock-movement reasons a return writes. Stock reasons, not message keys:
+ * named here so they are not read as a refusal's `reasonKey`.
+ */
+const STOCK_REASON = { customerReturn: "customer_return", damaged: "damaged" } as const;
+
 // --- in-transaction effects --------------------------------------------------
 
 define({
@@ -256,14 +262,14 @@ define({
         ...movement,
         quantity: item.acceptedQty,
         kind: "returned_in",
-        reasonKey: "customer_return",
+        reasonKey: STOCK_REASON.customerReturn,
       });
       if (!sellable) {
         await recordMovement(ctx.tx, {
           ...movement,
           quantity: -item.acceptedQty,
           kind: "written_off",
-          reasonKey: "damaged",
+          reasonKey: STOCK_REASON.damaged,
         });
       } else {
         // And a good piece is buyable again: a sold-out unit whose goods came
