@@ -126,3 +126,31 @@ rather than the gateway.
 ## A damaged return comes back before it is written off (#8: F-095)
 
 Finalising a claim that returns a damaged piece books `returned_in` +n and then `written_off` −n, so the ledger shows the piece arriving and leaving. A good return books `returned_in` and nothing else, and puts a sold-out unit back in stock. Tested in `test/integration/claim-effects.test.ts`.
+
+## Finalising a return: the money leaves once, splits once, and is recorded as it moved (#9: F-096, F-097, F-098, F-207)
+
+`→ finalised` runs `pre.refund_claim` before the claim's state is claimed, and four things about the
+money it moves changed. Each is asserted in `test/integration/claim-refund-once.test.ts`, which
+counts what reached the gateway.
+
+- **Once (F-096).** The refund was keyed by what the order had refunded before it, so a second
+  finalisation (a second operator, a double click, a retry after an in-transaction effect failed)
+  derived another key and paid what was left of the card part as well. It is now keyed by the
+  claim and looked up under the order's row lock before anything is allocated: a paid refund is
+  answered from with nothing sent, one still at the gateway is **409**
+  `refund_resolution.attempt_in_flight`, an unanswered one is the F-099 refusal, and a refused one
+  is tried again. The state is still claimed after the refund, not before: a state claimed first
+  would stay moved with no money sent whenever the gateway then refused.
+- **Split once (F-097).** The card was asked for the whole accepted amount and the wallet's share
+  of the same amount was credited on top. The amount now splits in the order's own proportion, and
+  both halves read the one split. The wallet's share obeys `wallet_refundable`, as an order's own
+  reversal does; where the shop keeps it, it is not moved onto the card.
+- **Recorded as it moved (F-098).** `refundedMinor` is what the card refund allocated plus what the
+  wallet was credited, and 0 where nothing moved (an unpaid order, a rejected claim). It used to be
+  the accepted amount on every way out. The `claim.finalised` notification's `formattedRefund`
+  reads the stored amount.
+- **The delivery fee (F-207).** A reason with `refundsShipping` gives the order's delivery fee back
+  with the first claim that gives anything back, once per order, split like the rest. Two claims
+  of one order finalised at the same moment can both find the fee unreturned; the card's part
+  stays bounded by what the card took. The credit note still credits the returned lines only: a
+  credit note has no shipping component yet.
