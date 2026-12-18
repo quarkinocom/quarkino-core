@@ -209,7 +209,7 @@ async function treeChain(typeId: string, links: [string, EntryOpts?][]) {
 // The climb by reference field
 // ---------------------------------------------------------------------------
 
-describe("F-653 breadcrumb: a members-only parent, climbed by reference", () => {
+describe("GET /content/{typeKey}/{slug}/breadcrumb — F-653: a members-only parent, climbed by reference", () => {
   const url = (slug: string) => `/content/guide/${slug}/breadcrumb`;
   const seed = async () =>
     referenceChain((await climbingType("guide")).id, [
@@ -248,7 +248,7 @@ describe("F-653 breadcrumb: a members-only parent, climbed by reference", () => 
   });
 });
 
-describe("F-653 breadcrumb: a parent in another organisation, climbed by reference", () => {
+describe("GET /content/{typeKey}/{slug}/breadcrumb — F-653: a parent in another organisation, climbed by reference", () => {
   const url = (slug: string) => `/content/guide/${slug}/breadcrumb`;
   // The admin write path resolves a reference id without narrowing it by
   // organisation (`contentValidationContext`), so a beta operator can point a
@@ -274,7 +274,7 @@ describe("F-653 breadcrumb: a parent in another organisation, climbed by referen
   });
 });
 
-describe("F-653 breadcrumb: ?via climbs above the named ancestor through the same gate", () => {
+describe("GET /content/{typeKey}/{slug}/breadcrumb — F-653: ?via climbs above the named ancestor through the same gate", () => {
   const url = "/content/guide/page/breadcrumb?via=guide:hub";
   const seed = async () => {
     const type = await climbingType("guide");
@@ -301,7 +301,7 @@ describe("F-653 breadcrumb: ?via climbs above the named ancestor through the sam
 // The tree
 // ---------------------------------------------------------------------------
 
-describe("F-653 breadcrumb: a members-only parent in the entry tree", () => {
+describe("GET /content/{typeKey}/{slug}/breadcrumb — F-653: a members-only parent in the entry tree", () => {
   const url = (slug: string) => `/content/docs/${slug}/breadcrumb`;
   const seed = async () =>
     treeChain((await treeType("docs")).id, [
@@ -332,7 +332,7 @@ describe("F-653 breadcrumb: a members-only parent in the entry tree", () => {
 // The composed page carries the same trail
 // ---------------------------------------------------------------------------
 
-describe("F-653 composed page: the breadcrumbs it carries pass the same gate", () => {
+describe("GET /content/{typeKey}/{slug}/page — F-653: the breadcrumbs it carries pass the same gate", () => {
   // The composed page is cached in Redis, which the database reset does not
   // clear: a type key of its own per test keeps an earlier run's page out.
   let typeKey: string;
