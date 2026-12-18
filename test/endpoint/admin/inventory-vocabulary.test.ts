@@ -1019,3 +1019,106 @@ describe("GET /admin/inventory/items/{serial} — what a piece cost, and whose p
     expect(await prisma.inventoryItem.count({ where: { serial: "SN-AMBIG" } })).toBe(2);
   });
 });
+
+describe("GET /admin/inventory/items/{serial}/warranty — the registration on one piece (F-215)", () => {
+  const url = (serial: string) => `/admin/inventory/items/${serial}/warranty`;
+
+  /** A registration on `itemId`, with the order that proves the purchase. */
+  async function register(itemId: string, organizationId = ROOT_ORGANIZATION_ID) {
+    const order = await prisma.order.create({
+      data: {
+        organizationId,
+        orderNumber: `O-${uid()}`,
+        email: "owner@example.com",
+        stateKey: "processing",
+        currency: "EUR",
+        paidAt: new Date("2025-07-01T00:00:00.000Z"),
+        subtotalCents: 1,
+        totalCents: 1,
+        netCents: 1,
+        vatCents: 0,
+      },
+    });
+    return prisma.warrantyRegistration.create({
+      data: {
+        organizationId,
+        inventoryItemId: itemId,
+        orderId: order.id,
+        email: "owner@example.com",
+        startsAt: new Date("2025-07-01T00:00:00.000Z"),
+        endsAt: new Date("2027-07-01T00:00:00.000Z"),
+        months: 24,
+      },
+    });
+  }
+
+  it("🔴 F-215 S1 200 — the shop sees the registration, equal to the row", async () => {
+    const admin = await operator();
+    const item = await piece({ serial: "SN-WARRANTY" });
+    const row = await register(item.id);
+    const res = await get(url("SN-WARRANTY"), admin.cookie);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    const stored = await prisma.warrantyRegistration.findUniqueOrThrow({ where: { id: row.id } });
+    expect(res.json()).toEqual({
+      warranty: {
+        id: stored.id,
+        email: stored.email,
+        orderId: stored.orderId,
+        startsAt: stored.startsAt.toISOString(),
+        endsAt: stored.endsAt.toISOString(),
+        months: stored.months,
+        registeredAt: stored.registeredAt.toISOString(),
+      },
+    });
+  });
+
+  it("S2 404 inventory.warranty_not_found — a piece nobody registered", async () => {
+    const admin = await operator();
+    await piece({ serial: "SN-UNREGISTERED" });
+    const res = await get(url("SN-UNREGISTERED"), admin.cookie);
+    expectError(res, 404, "NOT_FOUND");
+    // The catalogue line of `inventory.warranty_not_found`: the piece IS found, the registration is not.
+    expect(res.body).toContain("No warranty is registered for that piece.");
+  });
+
+  it("S3 404 — a serial nobody holds", async () => {
+    const admin = await operator();
+    expectError(await get(url("SN-NEVER"), admin.cookie), 404, "NOT_FOUND");
+  });
+
+  it("S4 400 — a serial over the declared bound", async () => {
+    const admin = await operator();
+    expectValidationError(await get(url("x".repeat(129)), admin.cookie));
+  });
+
+  it("S5 404 🔒 — another organisation's piece is the answer an unknown serial gets", async () => {
+    const mine = await prisma.organization.create({ data: { key: `mine-${uid()}`, name: "Mine" } });
+    const theirs = await prisma.organization.create({
+      data: { key: `theirs-${uid()}`, name: "Theirs" },
+    });
+    await syncReference(stockLocations);
+    const item = await piece({ serial: "SN-THEIRS", organizationId: theirs.id });
+    await register(item.id, theirs.id);
+    const actor = await asOperatorIn(app, mine, ["settings:manage"]);
+    const headers = { "x-organization": mine.key };
+    const foreign = await req("GET", url("SN-THEIRS"), actor.cookie, undefined, headers);
+    const unknown = await req("GET", url("SN-NOBODY"), actor.cookie, undefined, headers);
+    expectError(foreign, 404, "NOT_FOUND");
+    expectError(unknown, 404, "NOT_FOUND");
+    // Byte-identical once the serial each echoes is set aside.
+    expect(foreign.body.replaceAll("SN-THEIRS", "SN-X")).toBe(
+      unknown.body.replaceAll("SN-NOBODY", "SN-X"),
+    );
+    expect(foreign.body).not.toContain("owner@example.com");
+  });
+
+  it("S6 403 then 401 — the capability, then the session", async () => {
+    const item = await piece({ serial: "SN-WGUARDED" });
+    await register(item.id);
+    const withoutIt = await asAdminWithout(app, "settings:manage");
+    const customer = await asUser(app);
+    expectError(await get(url("SN-WGUARDED"), withoutIt.cookie), 403, "FORBIDDEN");
+    expect((await get(url("SN-WGUARDED"), customer.cookie)).statusCode).toBe(403);
+    expectError(await get(url("SN-WGUARDED"), asGuest().cookie), 401, "UNAUTHORIZED");
+  });
+});

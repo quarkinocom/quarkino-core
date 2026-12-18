@@ -10,6 +10,7 @@ import {
   type StockReasonBody,
 } from "../../services/inventory/reason-admin.service.js";
 import { lookupSerialForAdmin } from "../../services/inventory/verification.js";
+import { warrantyForSerial } from "../../services/inventory/warranty.service.js";
 import {
   getProductUnits,
   patchProductUnit,
@@ -27,6 +28,7 @@ import type { OptionMediaBody } from "../../services/inventory/option-media.serv
 import {
   createStockReasonBodySchema,
   serialLookupResponseSchema,
+  adminWarrantyResponseSchema,
   serialParamsSchema,
   movementKindListResponseSchema,
   stockReasonIdParamsSchema,
@@ -133,6 +135,33 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
           request.params.serial,
           adminAccess(request.adminUser!, "inventory.view"),
           { mayReadCost: permissionGranted(request.adminUser!.grants, "inventory_cost.view") },
+        ),
+      }),
+  );
+
+  fastify.get<{ Params: { serial: string } }>(
+    "/items/:serial/warranty",
+    {
+      onRequest: read,
+      schema: {
+        tags: [tag],
+        summary: "The warranty registered on one piece",
+        operationId: "getInventoryItemWarranty",
+        description:
+          "Who registered the piece's warranty, against which order, and the period it covers. " +
+          "The piece is found as `GET /admin/inventory/items/{serial}` finds it, inside the " +
+          "caller's reach; a piece with no registration is 404 `inventory.warranty_not_found`, " +
+          "and a serial outside the caller's reach is 404 as well.",
+        security: sec,
+        params: serialParamsSchema,
+        response: { 200: adminWarrantyResponseSchema, 400: errorRef, ...errors },
+      },
+    },
+    async (request, reply) =>
+      reply.code(200).send({
+        warranty: await warrantyForSerial(
+          request.params.serial,
+          adminAccess(request.adminUser!, "inventory.view"),
         ),
       }),
   );

@@ -95,23 +95,43 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
     throw new ValidationError({ productUnitIds: "inventory.stocktake_too_many" });
   }
 
-  const stocktake = await prisma.stocktake.create({
-    data: {
-      organizationId: input.organizationId,
-      stockLocationId: input.stockLocationId ?? null,
-      openedById: input.actorId ?? null,
-      note: input.note ?? null,
-      lines: {
-        create: units.map((unit) => ({
-          productUnitId: unit.id,
-          expectedAtSnapshot: unit.quantity,
-          snapshotAt,
-        })),
+  // One open count per unit (#8: F-094). Two open counts of one shelf both
+  // correct the same difference when the second was taken before the first
+  // closed, so a unit already on an open count is refused here. The lock makes
+  // the check and the write one step for the organisation: two counts opened
+  // at once would otherwise both find the other not there yet.
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`stocktake:${input.organizationId}`}))`;
+    const overlap = await tx.stocktakeLine.findFirst({
+      where: {
+        productUnitId: { in: units.map((unit) => unit.id) },
+        stocktake: { state: "OPEN", organizationId: input.organizationId },
       },
-    },
-    select: { id: true },
+      select: { stocktakeId: true },
+    });
+    if (overlap) {
+      throw new ConflictError({
+        messageKey: "inventory.stocktake_unit_already_counted",
+        params: { stocktakeId: overlap.stocktakeId },
+      });
+    }
+    return tx.stocktake.create({
+      data: {
+        organizationId: input.organizationId,
+        stockLocationId: input.stockLocationId ?? null,
+        openedById: input.actorId ?? null,
+        note: input.note ?? null,
+        lines: {
+          create: units.map((unit) => ({
+            productUnitId: unit.id,
+            expectedAtSnapshot: unit.quantity,
+            snapshotAt,
+          })),
+        },
+      },
+      select: { id: true },
+    });
   });
-  return stocktake;
 }
 
 /** Record what a counter found. Idempotent per line; a recount replaces it. */

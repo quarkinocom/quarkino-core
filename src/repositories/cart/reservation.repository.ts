@@ -112,6 +112,17 @@ async function moveUnitAvailability(
 }
 
 /**
+ * Puts a sold-out unit back on the shelf after goods came back to it, in the
+ * caller's transaction (#8: F-095). The movement that brought them back is the
+ * caller's; this is the availability that has to follow it, or a returned
+ * piece sits in stock that nobody can buy. A unit that is not `sold` is left
+ * as it is.
+ */
+export function returnUnitToShelf(tx: Prisma.TransactionClient, unitId: string): Promise<boolean> {
+  return moveUnitAvailability(tx, unitId, ["sold"], "in_stock", { requireLiveEntry: false });
+}
+
+/**
  * What is held, sold or put back: a product, and the unit of it when the caller
  * knows which (M79 T79.5).
  *

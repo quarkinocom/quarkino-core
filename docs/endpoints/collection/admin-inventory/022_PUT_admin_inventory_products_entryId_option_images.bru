@@ -1,12 +1,12 @@
 meta {
-  name: The images of each value of a product's options
+  name: Set the images of one value of a product's option
   type: http
-  seq: 4
+  seq: 22
 }
 
-get {
+put {
   url: {{baseUrl}}/admin/inventory/products/:entryId/option-images
-  body: none
+  body: json
   auth: none
 }
 
@@ -18,7 +18,11 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
+body:json {
+  {}
+}
+
 docs {
-  GET /admin/inventory/products/{entryId}/option-images
-  Tier: authenticated-read · Auth: admin
+  PUT /admin/inventory/products/{entryId}/option-images
+  Tier: authenticated-write · Auth: admin
 }
