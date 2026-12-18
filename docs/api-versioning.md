@@ -352,6 +352,15 @@ label, and a reviewer six months on has no way to find them.
 `UNASSIGNED_BY_DEFAULT`, since no role holds one. An actor holding `instance:manage` is now answered
 201 or 200 for one. Every other actor is answered as before.
 
+### A bulk result no longer carries a fault's text, and a sale-rules diff names `enabled` (#7: F-083, F-043)
+
+| Surface                                        | Before                                      | After                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/bulk/{resource}`, a failed record | `error` was any exception's message         | a refusal keeps its sentence and key; a fault is `"Something went wrong."`, `errorKey: "INTERNAL_SERVER_ERROR"` |
+| `PUT /admin/content-types/{key}/sale-rules`    | the audit diff and alert left out `enabled` | `{ key: "enabled", panel: "enabled", from, to }` when it changes                                                |
+
+No shape changed; a client that showed `error` now shows a generic sentence for a fault.
+
 ### The wallet reads publish whether the counter and the ledger agree (wave 5 — #943)
 
 | Surface                                                | Before                                         | After                                    |
@@ -541,15 +550,6 @@ difference between the two eras, and this file is the only place it will be reco
 | `GET /admin/inventory/items/{serial}`                     | `acquisitionCostMinor` for any `inventory.view` holder; several organisations' pieces resolved to the first row  | The cost only with `inventory_cost.view`; the acting organisation's piece, or **409** `inventory.serial_in_several_organizations` |
 | Desk drafts: create, add a line, convert a hold           | An unpublished product was accepted by id from anyone                                                            | **422** `order_desk.piece_not_sellable` without `order_desk.unpublished.create`                                                   |
 | Remark mentions                                           | A disabled, deleted or demoted operator was mentioned; the right was judged in the person's default organisation | Such a handle is plain text; the right is judged in the record's organisation                                                     |
-
-### A bulk result no longer carries a fault's text, and a sale-rules diff names `enabled` (#7: F-083, F-043)
-
-| Surface                                        | Before                                      | After                                                                                                           |
-| ---------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `POST /admin/bulk/{resource}`, a failed record | `error` was any exception's message         | a refusal keeps its sentence and key; a fault is `"Something went wrong."`, `errorKey: "INTERNAL_SERVER_ERROR"` |
-| `PUT /admin/content-types/{key}/sale-rules`    | the audit diff and alert left out `enabled` | `{ key: "enabled", panel: "enabled", from, to }` when it changes                                                |
-
-No shape changed; a client that showed `error` now shows a generic sentence for a fault.
 
 ### A shipping method's `taxClassKey` must name a class that exists (wave 5 — #904)
 
