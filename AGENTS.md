@@ -21,7 +21,7 @@ core adds modules in a fork without editing core files: [`docs/handbook/`](docs/
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | How to design, code, test, review and ship  | The skills in `.claude/skills/<name>/SKILL.md` (index below). Any agent can read them as plain Markdown.                          |
 | What each endpoint does, for whom, in order | [`docs/journeys/`](docs/journeys/README.md): all 895 operations as user journeys                                                  |
-| What is broken today                        | [`docs/journeys/FINDINGS.md`](docs/journeys/FINDINGS.md): 652 findings, ranked S1–S5, with an order of work                       |
+| What is broken today                        | [`docs/journeys/FINDINGS.md`](docs/journeys/FINDINGS.md): 653 findings, ranked S1–S5, with an order of work                       |
 | Endpoint scenarios, inventory, performance  | `docs/endpoints/` (generated parts are checked by the gate; never hand-edit a generated file)                                     |
 | Decisions and their reasons                 | `docs/decisions/` (ADRs), and `docs/*.md` per area (authorization, privacy, retention, payments, realtime, upgrade, install, ...) |
 | The admin panel's contract                  | [`docs/admin-panel/`](docs/admin-panel/README.md)                                                                                 |

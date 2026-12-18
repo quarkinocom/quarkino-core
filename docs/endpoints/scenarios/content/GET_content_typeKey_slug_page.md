@@ -33,14 +33,24 @@ and leaves this one **green**: the composed page refuses on its own. Which means
 possible, and a fallback introduced here would undo the refusal the detail route makes without any
 test on that route noticing.
 
-| #   | Given / When                                | Then                                                                     | Class    |
-| --- | ------------------------------------------- | ------------------------------------------------------------------------ | -------- |
-| S18 | a published entry                           | 200 with the entry composed                                              | happy    |
-| S19 | a draft                                     | 404 — a visitor does not get a composed draft                            | notfound |
-| S20 | 🔴 `?locale=fa` with no Persian translation | 404 with `Content-Language: fa`, through this route's own refusal — AC 1 | locale   |
+## 🔒 Its breadcrumbs name only the parents the reader may read (F-653)
+
+The page's `breadcrumbs` are the breadcrumb route's trail, and they pass the same gate for the same
+reader: a members-only parent, or one in another organisation than the storefront's, cuts the
+trail where it sits. The page is cached per audience and storefront, and that is the reader the
+trail is built for, so a member's trail is never served to a guest. The entry itself is not read a
+second time for the trail: the page has already decided it, and may be serving its teaser. Proved in
+`test/endpoint/public/breadcrumb-hidden-parent.test.ts`.
+
+| #   | Given / When                                                                                 | Then                                                                          | Class        |
+| --- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------ |
+| S18 | a published entry                                                                            | 200 with the entry composed                                                   | happy        |
+| S19 | a draft                                                                                      | 404 — a visitor does not get a composed draft                                 | notfound     |
+| S20 | 🔴 `?locale=fa` with no Persian translation                                                  | 404 with `Content-Language: fa`, through this route's own refusal — AC 1      | locale       |
+| S21 | 🔒 a page under a members-only parent, as a guest, then a member, then a guest again (F-653) | the page alone; the whole trail; the page alone, not the member's cached page | feature-gate |
 
 **Not applicable:** `validation` (a type key and a slug), `round-trip` (read-only), `unauth` (the
 auth is optional and its absence is an ordinary read), `forbidden` (a gated block is omitted rather
 than refused — asserted where the entitlement fixture lives), `conflict`, `ownership`, `list`,
-`feature-gate`, `pii` (the entry projection's leak assertion is on the detail route), `ratelimit`
+`pii` (the entry projection's leak assertion is on the detail route), `ratelimit`
 (app default).

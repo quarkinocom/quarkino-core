@@ -1229,11 +1229,40 @@ export async function findReadableEntry(
 ) {
   const entry = await findEntryBySlug(contentTypeId, slug, locale, { publishedOnly: true });
   if (!entry) return null;
-  if (reader.storefront && entry.organizationId !== reader.storefront) return null;
-  const entitlements = await resolveEntitlements(reader.userId, {
-    organizationId: entry.organizationId,
-  });
-  return isVisible(entry, entitlements) ? entry : null;
+  return (await entryReaderCheck(reader)(entry)) ? entry : null;
+}
+
+/** What {@link entryReaderCheck} reads of a published row. */
+export interface ReadableRow {
+  organizationId: string;
+  data: unknown;
+  publishedAt?: Date | null;
+}
+
+/**
+ * The second half of {@link findReadableEntry}, for rows a caller has already
+ * loaded as published and unrestricted: in the storefront's organisation, and
+ * not gated by an entitlement the reader lacks.
+ *
+ * One function for several rows of one request (F-653): a breadcrumb asks it
+ * of every parent it is about to name. Entitlements are resolved once per
+ * organisation, because they are narrowed by it and a trail almost always
+ * stays in one.
+ */
+export function entryReaderCheck(reader: EntryReader): (row: ReadableRow) => Promise<boolean> {
+  const byOrganization = new Map<
+    string,
+    Promise<Awaited<ReturnType<typeof resolveEntitlements>>>
+  >();
+  return async (row) => {
+    if (reader.storefront && row.organizationId !== reader.storefront) return false;
+    let entitlements = byOrganization.get(row.organizationId);
+    if (!entitlements) {
+      entitlements = resolveEntitlements(reader.userId, { organizationId: row.organizationId });
+      byOrganization.set(row.organizationId, entitlements);
+    }
+    return isVisible(row, await entitlements);
+  };
 }
 
 /**
