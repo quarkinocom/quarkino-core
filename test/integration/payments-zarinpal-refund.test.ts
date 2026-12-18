@@ -238,9 +238,13 @@ describe("the claim mechanism, against a provider that is not Stripe (AC 5)", ()
     );
 
     // The retry therefore allocates nothing and never reaches the gateway —
-    // which is the property, not the error message.
+    // which is the property, not the error message. Since #9 (F-099) it says
+    // so: a silent "nothing to refund" let the move it ran in mark the order
+    // refunded on nobody's knowledge that the money had left.
     nextError = null;
-    expect(await refundOrderPayment(order.id)).toBeNull();
+    await expect(refundOrderPayment(order.id)).rejects.toMatchObject({
+      messageKey: "refund_resolution.attempt_unanswered",
+    });
     expect(seen, "the gateway was asked once, for money that may already have left").toHaveLength(
       1,
     );
