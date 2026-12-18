@@ -117,6 +117,8 @@ export const enInventory: Readonly<Record<string, string>> = {
   // --- stocktake (M67 T67.4) -------------------------------------------------
   "inventory.stocktake_nothing_to_count": "There is nothing to count here.",
   "inventory.stocktake_too_many": "A count holds at most 5000 units. Count in parts.",
+  "inventory.stocktake_unit_already_counted":
+    "Some of these units are already on an open count ({stocktakeId}). Close or abandon it first, or count other units.",
   "inventory.stocktake_not_found": "No such stocktake.",
   "inventory.stocktake_not_open": "This stocktake is already closed.",
   "inventory.stocktake_count_invalid":
