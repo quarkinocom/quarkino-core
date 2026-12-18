@@ -275,6 +275,34 @@ describe("a waiter who buys leaves the list", () => {
   });
 });
 
+describe("a waiter who leaves and comes back, and the mail they get", () => {
+  it("🔴 is told again after leaving and rejoining (F-218)", async () => {
+    const { unitId } = await counted("glove", 0);
+    await join(unitId, "again@example.test");
+    await deliver(unitId, 1);
+    await sweep();
+    expect(await told()).toEqual(["again@example.test"]);
+
+    // They leave, the piece is still there, and they ask again: rejoining
+    // clears the earlier notification on purpose, so they are owed a mail.
+    const row = await prisma.stockWaitlistEntry.findFirstOrThrow({
+      where: { email: "again@example.test" },
+    });
+    const left = await app.inject({
+      method: "GET",
+      url: `/inventory/waitlist/unsubscribe/${row.unsubscribeToken}`,
+    });
+    expect(left.statusCode).toBe(200);
+    await join(unitId, "again@example.test");
+    await sweep();
+
+    expect(await told(), "a second mail, not the first one's key").toEqual([
+      "again@example.test",
+      "again@example.test",
+    ]);
+  });
+});
+
 describe("the sweep is a schedule of the module that sells the stock", () => {
   it("runs on commerce's schedule, stopped by the catalogue's switch", () => {
     const schedule = MODULES.units

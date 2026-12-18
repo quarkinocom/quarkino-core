@@ -309,7 +309,11 @@ export async function notifyWaitlistForUnit(
         // The language the promise was made in, resolved at JOIN time.
         locale: waiter.locale,
         user: waiter.email,
-        dedupeKey: `waitlist:${waiter.id}`,
+        // The moment as well as the place (F-218). The place alone made the
+        // first mail's key every later one's, so somebody who left and came
+        // back was owed a mail the delivery layer then dropped as a repeat.
+        // One sweep stamps one moment, so a retried sweep is still deduped.
+        dedupeKey: `waitlist:${waiter.id}:${now.toISOString()}`,
       },
     );
   }
