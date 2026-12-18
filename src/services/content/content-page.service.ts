@@ -192,7 +192,14 @@ async function assembleAndCache(
     userId,
     storefront,
   );
-  const breadcrumb = await getBreadcrumb(typeKey, slug, { locale: opts.locale });
+  // The parents pass the same reader's gate as the entry (F-653). The reader is
+  // the one the cache key was built from — the audience and the storefront —
+  // so a member's trail is never filed under a guest's key.
+  const breadcrumb = await getBreadcrumb(typeKey, slug, {
+    locale: opts.locale,
+    reader: { userId, storefront },
+    entryAlreadyRead: true,
+  });
   const reverse = await getAllReverseRelations(type, entry.id, undefined, storefront);
   const specs = await getSpecSheetForEntry(entry.id, type.id, locale);
 

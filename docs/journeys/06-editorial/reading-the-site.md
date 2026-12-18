@@ -245,6 +245,8 @@ that case's next save (`15-data-support`). **Can it be taken back.** Not a write
    Fixed: the tree's trail is cut at the hole now, as the climb is (F-396).
 7. **Found:** specs, compare, trail, case form and reverse list do not look at entitlements, and all
    but reverse not at the storefront's shop. Checked.
+   The trail's parents had the same hole after F-054 gated its entry: a members-only parent, or one
+   in another organisation, was named to a reader who could not open it (F-653, fixed).
 8. **Found:** src/services/content/content-read.service.ts:672 (`getPublishedEntryByUrl`) never gives
    a teaser. Checked.
 9. **Found:** docs/endpoints/scenarios/content/GET_content_typeKey_slug_case-form.md S3 still says a

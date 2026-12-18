@@ -1052,6 +1052,9 @@ export interface BreadcrumbNodeRow {
   title: string;
   slug: string;
   data: unknown;
+  /** The reader's gate needs both (F-653): the storefront's organisation, and the grace rule's date. */
+  organizationId: string;
+  publishedAt: Date | null;
 }
 
 /** Load one entry as a breadcrumb node (id + type key + title/slug + data). */
@@ -1071,6 +1074,8 @@ export async function findBreadcrumbNode(
       title: true,
       slug: true,
       data: true,
+      organizationId: true,
+      publishedAt: true,
       contentType: { select: { key: true } },
     },
   });
@@ -1082,6 +1087,8 @@ export async function findBreadcrumbNode(
         title: row.title,
         slug: row.slug,
         data: row.data,
+        organizationId: row.organizationId,
+        publishedAt: row.publishedAt,
       }
     : null;
 }
@@ -1110,6 +1117,8 @@ export async function findBreadcrumbNodes(
       title: true,
       slug: true,
       data: true,
+      organizationId: true,
+      publishedAt: true,
       contentType: { select: { key: true } },
     },
   });
@@ -1120,6 +1129,8 @@ export async function findBreadcrumbNodes(
     title: row.title,
     slug: row.slug,
     data: row.data,
+    organizationId: row.organizationId,
+    publishedAt: row.publishedAt,
   }));
 }
 

@@ -341,15 +341,23 @@ export const GATED_READ_PATHS = [
   // F-054 — one entry, named by type and slug, on a surface beside its page.
   // `findReadableEntry` is the one resolver (published, role, storefront,
   // entitlement); each surface below must read its entry through it, so a new
-  // one that reaches for `findEntryBySlug` alone fails this list.
+  // one that reaches for `findEntryBySlug` alone fails this list. Its storefront
+  // and entitlement half is `entryReaderCheck`, which a trail also applies to
+  // every parent it names (F-653).
   {
     key: "content.one-entry",
     file: "src/services/content/content-read.service.ts",
-    applies: ["return isVisible(entry, entitlements) ? entry : null;"],
+    applies: ["return isVisible(row, await entitlements);"],
+  },
+  {
+    key: "content.breadcrumb",
+    file: "src/services/content/content-breadcrumb.service.ts",
+    // The entry through `findReadableEntry`, and each parent through
+    // `entryReaderCheck`: a trail prints its parents' titles.
+    applies: ["findReadableEntry(", "entryReaderCheck("],
   },
   ...[
     ["content.reaction", "src/services/content/entry-reaction.service.ts"],
-    ["content.breadcrumb", "src/services/content/content-breadcrumb.service.ts"],
     ["content.reverse", "src/services/content/content-reverse.service.ts"],
     ["content.album-lead", "src/services/content/album-lead.service.ts"],
     ["spec.sheet", "src/services/spec/spec-read.service.ts"],

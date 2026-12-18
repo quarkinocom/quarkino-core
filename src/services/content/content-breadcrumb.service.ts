@@ -1,4 +1,9 @@
-import { findReadableEntry, type EntryReader } from "./content-read.service.js";
+import {
+  entryReaderCheck,
+  findReadableEntry,
+  type EntryReader,
+  type ReadableRow,
+} from "./content-read.service.js";
 import {
   findContentTypeById,
   findContentTypeByKey,
@@ -34,7 +39,13 @@ import { ancestorsOf as entryAncestorsOf, hierarchyConfigFor } from "./entry-hie
  *     actually references.
  *   - `?via=term:<taxonomyKey>/<slug>`: use the taxonomy term breadcrumb (T13).
  *
- * Trails are published-only, cycle-safe, and depth-bounded.
+ * Trails are published-only, cycle-safe, and depth-bounded. With a reader, every
+ * parent also passes the reader's gate (F-653): a trail names only entries the
+ * reader could open. Walking up from the entry, the first parent that fails —
+ * a draft, a deleted row, a role-restricted row, a members-only row, another
+ * storefront's row — CUTS the trail: the nodes below it stay, and it and
+ * everything above it go. A hidden parent's title is never in the answer, and
+ * neither is the title of anything it hangs from.
  */
 
 const MAX_BREADCRUMB_DEPTH = 8;
@@ -55,13 +66,24 @@ export interface BreadcrumbOptions {
   via?: string;
   locale?: string;
   /**
-   * The public reader (F-054): the entry, and a `via` ancestor, must be ones
-   * they may read. Absent only for a caller that has already decided the
-   * entry is readable — the composed page reads it first, and may be serving
-   * its teaser — or that is an editor's preview.
+   * The public reader (F-054, F-653): the entry, a `via` ancestor, and every
+   * parent the trail names must be ones they may read. Absent only for an
+   * editor's preview, whose parents are filtered to published and unrestricted
+   * rows and no further.
    */
   reader?: EntryReader;
+  /**
+   * The caller has already decided the entry itself — the composed page reads
+   * it first, and may be serving its teaser to a reader the gate refuses — so
+   * only the parents pass the reader's gate here.
+   */
+  entryAlreadyRead?: boolean;
 }
+
+/** May the trail name this (published, unrestricted) parent? Always, without a reader. */
+type ParentCheck = (row: ReadableRow) => Promise<boolean>;
+
+const ANY_PARENT: ParentCheck = () => Promise.resolve(true);
 
 /** The published entry, through the reader's gate when there is a reader. */
 function findTrailEntry(typeId: string, slug: string, locale: string, reader?: EntryReader) {
@@ -83,9 +105,10 @@ function primaryParentField(config: ContentTypeConfig): string | undefined {
 
 /**
  * Climb from `startId` up the primary-parent chain, root-first and INCLUDING the
- * start node. Stops at a draft/deleted ancestor, a cycle, or the depth cap.
+ * start node. Stops at a draft/deleted ancestor, one the reader may not read, a
+ * cycle, or the depth cap.
  */
-async function climbEntries(startId: string): Promise<BreadcrumbNode[]> {
+async function climbEntries(startId: string, mayName: ParentCheck): Promise<BreadcrumbNode[]> {
   const typeCache = new Map<string, Awaited<ReturnType<typeof findContentTypeById>>>();
   const getType = async (id: string) => {
     if (!typeCache.has(id)) typeCache.set(id, await findContentTypeById(id));
@@ -99,7 +122,8 @@ async function climbEntries(startId: string): Promise<BreadcrumbNode[]> {
     if (seen.has(currentId)) break; // cycle
     seen.add(currentId);
     const node = await findBreadcrumbNode(currentId, { publishedOnly: true });
-    if (!node) break; // draft / deleted ancestor → stop the trail here
+    if (!node) break; // draft / deleted / restricted ancestor → stop the trail here
+    if (!(await mayName(node))) break; // members-only / another storefront's → the same
     nodes.unshift({ kind: "entry", key: node.typeKey, slug: node.slug, title: node.title });
 
     const type = await getType(node.contentTypeId);
@@ -116,11 +140,14 @@ async function climbEntries(startId: string): Promise<BreadcrumbNode[]> {
  * ONE query for the whole chain rather than the per-row climb `climbEntries`
  * does — which is the difference the materialised path buys, and the reason
  * this is a separate function rather than a flag on the old one. An ancestor
- * that is draft or deleted TRUNCATES the trail from that point up, exactly as
- * the climb does: an unpublished hub must not name itself in a public
- * breadcrumb, and the descendant below it stays reachable.
+ * that is draft, deleted, or not the reader's to read TRUNCATES the trail from
+ * that point up, exactly as the climb does: a hidden hub must not name itself
+ * in a breadcrumb, and the descendants below it stay (F-396).
  */
-async function breadcrumbNodesFor(ancestorIds: string[]): Promise<BreadcrumbNode[]> {
+async function breadcrumbNodesFor(
+  ancestorIds: string[],
+  mayName: ParentCheck,
+): Promise<BreadcrumbNode[]> {
   if (ancestorIds.length === 0) return [];
   const rows = await findBreadcrumbNodes(ancestorIds, { publishedOnly: true });
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -131,7 +158,7 @@ async function breadcrumbNodesFor(ancestorIds: string[]): Promise<BreadcrumbNode
     const row = byId.get(id);
     // Truncate rather than skip: a trail with a hole in it claims a parentage
     // that is not there, and a shorter trail is the honest answer.
-    if (!row) break;
+    if (!row || !(await mayName(row))) break;
     out.unshift({ kind: "entry", key: row.typeKey, slug: row.slug, title: row.title });
   }
   return out;
@@ -145,9 +172,15 @@ export async function getBreadcrumb(
   const locale = opts.locale ?? "en";
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
-  const entry = await findTrailEntry(type.id, slug, locale, opts.reader);
+  const entry = await findTrailEntry(
+    type.id,
+    slug,
+    locale,
+    opts.entryAlreadyRead ? undefined : opts.reader,
+  );
   if (!entry) throw new NotFoundError({ messageKey: "content.not_found" });
   const self: BreadcrumbNode = { kind: "entry", key: typeKey, slug, title: entry.title };
+  const mayName = opts.reader ? entryReaderCheck(opts.reader) : ANY_PARENT;
 
   // --- default: the entry's own ancestor chain ------------------------------
   if (!opts.via) {
@@ -159,13 +192,17 @@ export async function getBreadcrumb(
     const hierarchy = hierarchyConfigFor(type.config);
     if (hierarchy.enabled) {
       const ancestors = await entryAncestorsOf(entry.id);
-      const nodes = await breadcrumbNodesFor(ancestors.map((a) => a.id));
+      const nodes = await breadcrumbNodesFor(
+        ancestors.map((a) => a.id),
+        mayName,
+      );
       return { trail: [...nodes, self] };
     }
 
     const field = primaryParentField(readContentTypeConfig(type.config));
     const parentId = field ? asRecord(entry.data)[field] : undefined;
-    const ancestors = typeof parentId === "string" && parentId ? await climbEntries(parentId) : [];
+    const ancestors =
+      typeof parentId === "string" && parentId ? await climbEntries(parentId, mayName) : [];
     return { trail: [...ancestors, self] };
   }
 
@@ -214,6 +251,6 @@ export async function getBreadcrumb(
     throw new BadRequestError({ messageKey: "content.breadcrumb_no_ancestor_ref" });
   }
 
-  const ancestorTrail = await climbEntries(ancestor.id);
+  const ancestorTrail = await climbEntries(ancestor.id, mayName);
   return { trail: [...ancestorTrail, self] };
 }

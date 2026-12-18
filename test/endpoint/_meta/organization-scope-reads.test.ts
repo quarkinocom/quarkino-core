@@ -731,7 +731,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "resolves the ancestor ids ALREADY carried in the node's own path. The ids are not new " +
     "information — the caller's row contains them — and the rows come back as positions rather " +
     "than as content. What the public actually SEES of them is decided by the breadcrumb, which " +
-    "is published-only.",
+    "names only published parents that pass the reader's gate, storefront included (F-653).",
   "entry-hierarchy.service.ts → descendantsOf":
     "the other direction of the same chain, by indexed prefix, and the same shape of answer.",
   "entry-hierarchy.service.ts → reparentChildrenToGrandparent":
@@ -755,7 +755,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "entry.repository.ts → findBreadcrumbNodes":
     "the batched form of `findBreadcrumbNode`, which is the read a breadcrumb has always made. " +
     "Same rows, same `publishedOnly` gate, same public-visibility filter — one query for the " +
-    "chain instead of one per level (M44 T44.5b).",
+    "chain instead of one per level (M44 T44.5b). The organisation is applied per row after it, " +
+    "by `entryReaderCheck`, against the reader's storefront (F-653).",
 
   // --- the read that resolves a SISTER of a row already authorised ----------
   "machine-origin.service.ts → sourcesFor":
@@ -1110,7 +1111,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "entry.repository.ts → findPublishedGroupIdBySlug": "a public storefront read.",
   "entry.repository.ts → findPublishedGroupIdByUrlEncode": "a public storefront read.",
   "entry.repository.ts → findPublishedEntrySummaries": "a public storefront read.",
-  "entry.repository.ts → findBreadcrumbNode": "the public breadcrumb trail.",
+  "entry.repository.ts → findBreadcrumbNode":
+    "the public breadcrumb trail; each parent then passes `entryReaderCheck`, which applies the " +
+    "reader's storefront (F-653).",
   "entry.repository.ts → findSisters": "the public locale switcher.",
   "entry.repository.ts → findSisterInLocale":
     "addressed by `translation_group_id` and a locale, not by an organisation. A sisterhood group " +

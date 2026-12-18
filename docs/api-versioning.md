@@ -1266,6 +1266,28 @@ contract check accepts a breaking change on its own (see "Before 1.0.0" at the h
 a field a client needs back is one line there. `newsletter:view` is unassigned by default: no system
 role holds it, so nothing changes for an existing role.
 
+### A trail names only the parents its reader may read (#6: F-653; #14: F-396)
+
+| Surface                                                       | Before                                                                                                   | Now                                                                                                                                    |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /content/{typeKey}/{slug}/breadcrumb`, default and `via` | a parent was named when published and not restricted to a role, whatever its entitlement or organisation | a parent is named only when the reader could open it: also in the storefront's organisation, and not gated by an entitlement they lack |
+| `GET /content/{typeKey}/{slug}/page`, `breadcrumbs`           | the same, for every reader                                                                               | the same rule as the breadcrumb, for the reader the page is cached for                                                                 |
+| A tree type's trail with a draft or deleted ancestor          | no parents at all, only the entry                                                                        | the parents below the hole                                                                                                             |
+
+**The rule.** Walking up from the entry, the first parent the reader may not read cuts the trail:
+the parents below it stay, and it and everything above it go. A draft, deleted or role-restricted
+parent was already cut this way by the climb by reference field; a members-only parent and one in
+another organisation were named, title and slug, to a reader whose request for that parent is a 404. The tree's trail did not cut at a hole but emptied (F-396); it cuts now, as the climb does.
+
+**Changes of shape.** None; spec:diff is silent. This is a change of meaning: a trail may be shorter
+than before for a guest, a non-member, or a storefront, and a tree trail with a hole may be longer.
+
+**For the maintainer.** The gate is `entryReaderCheck` in `src/services/content/content-read.service.ts`,
+the same check `findReadableEntry` makes for the entry itself. The editor's preview has no reader
+and keeps the published-and-unrestricted filter for parents. A cross-organisation parent can only
+come from a reference field: the tree refuses one at write (`entry.parent_wrong_organization`), but
+the reference validator resolves an id from any organisation.
+
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 
 | Surface                            | Status                                     | Rule                    |
