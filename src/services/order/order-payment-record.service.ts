@@ -154,6 +154,10 @@ export async function recordOrderPayment(
     return { transactionId: already.id, paidCents, status };
   }
 
+  // A closed order belongs to a settled period (F-112): nothing about it moves
+  // until it is reopened, and money is the first thing that must not.
+  if (order.closedAt) throw new ConflictError({ messageKey: "order_payment.order_closed" });
+
   // What the order IS decides whether money may land on it (F-108). A draft has
   // not been finalised — no stock is held and no move to paid exists from it —
   // and an order that has ended (delivered, cancelled, refunded) has no paid

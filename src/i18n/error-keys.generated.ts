@@ -911,6 +911,7 @@ export const ERROR_KEYS: readonly string[] = [
   "order_payment.effective_at_future",
   "order_payment.effective_at_too_old",
   "order_payment.key_reused",
+  "order_payment.order_closed",
   "order_payment.order_draft",
   "order_payment.order_ended",
   "order_workflow.duplicate_edge",

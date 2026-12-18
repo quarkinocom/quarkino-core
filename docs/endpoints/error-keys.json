@@ -5455,6 +5455,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order_payment.order_closed",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_payment.order_draft",
       "unit": "commerce",
       "statuses": [409],

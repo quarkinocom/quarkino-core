@@ -704,4 +704,13 @@ describe("assisted-sale payment (M39 T39.5)", () => {
         .statusCode,
     ).toBe(201);
   });
+
+  it("🔴 a closed order takes no recorded money (F-112)", async () => {
+    const order = await makeOrder();
+    await prisma.order.update({ where: { id: order.id }, data: { closedAt: new Date() } });
+    const res = await record(order.id, { amountCents: 40000, method: "cash" });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.key).toBe("order_payment.order_closed");
+    expect(await transactionsOf(order.id)).toBe(0);
+  });
 });

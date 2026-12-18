@@ -8,4 +8,6 @@ export const faOrderPayment = {
   "order_payment.effective_at_future": "پرداخت نمی‌تواند در آینده رسیده باشد.",
   "order_payment.effective_at_too_old":
     "این فروشگاه حداکثر {maxDays} روز عقب‌بردن تاریخ پرداخت را می‌پذیرد.",
+  "order_payment.order_closed":
+    "این سفارش بسته شده و به یک دورهٔ تسویه‌شده تعلق دارد. پیش از جابه‌جایی پول، آن را بازگشایی کنید.",
 } as const;

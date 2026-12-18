@@ -16,4 +16,6 @@ export const enOrderPayment = {
   "order_payment.effective_at_future": "A payment cannot have arrived in the future.",
   "order_payment.effective_at_too_old":
     "This shop allows dating a payment back by at most {maxDays} days.",
+  "order_payment.order_closed":
+    "This order is closed and belongs to a settled period. Reopen it before money moves on it.",
 } as const;
