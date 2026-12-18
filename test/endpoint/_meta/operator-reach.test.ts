@@ -376,6 +376,18 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "reads the expiry of the order a hold belongs to, by the hold's own `orderId`, after `loadActiveHold` read the hold through `holdOrgWhere` in the operator's organisation (#8: F-091).",
   },
+  "reservation.repository.ts → settleCountedUnit": {
+    control: "access-check",
+    via: ["findOrderInOrganization", "holdOrgWhere", "findProductEntriesByIdsInOrganization"],
+    reason:
+      "sets one counted unit's availability from its count and holds, after a hold or a sale of an draft, order or hold resolved, or a piece `findProductEntriesByIdsInOrganization` resolved in the order's organisation, in the operator's organisation changed them (#8: F-092).",
+  },
+  "reservation.repository.ts → afterHoldsEnded": {
+    control: "access-check",
+    via: ["findOrderInOrganization", "holdOrgWhere", "findProductEntriesByIdsInOrganization"],
+    reason:
+      "reads whether the unit of a hold that just ended counts a quantity; the hold belonged to an order or was itself resolved in the operator's organisation (#8: F-092).",
+  },
   "reservation.repository.ts → restockUnit": {
     control: "access-check",
     via: "findOrderInOrganization",
