@@ -360,6 +360,74 @@ describe("🔴 F-194 — a price lands on the entry the reference names in ITS t
     expect(result.counts).toEqual({ created: 0, updated: 1, skipped: 0, failed: 0 });
     expect(await amounts()).toEqual({ "f194_a/en/only-one": 7000 });
   });
+
+  /** An entry with a price, in an organisation of its own. */
+  async function twinIn(organizationId: string, typeKey: string, locale: string, slug: string) {
+    const type = await prisma.contentType.upsert({
+      where: { key: typeKey },
+      update: {},
+      create: { key: typeKey, name: typeKey, kind: "COLLECTION" },
+    });
+    const entry = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        title: `${slug} ${locale}`,
+        slug,
+        locale,
+        organizationId,
+        status: "PUBLISHED",
+        data: {},
+      },
+    });
+    await prisma.entryPrice.create({
+      data: { entryId: entry.id, currencyCode: "EUR", amountMinor: 1000 },
+    });
+    return entry;
+  }
+
+  const legacyCsv = (...rows: string[]) =>
+    Buffer.from(
+      `reference,productUnit,priceList,currency,amountMinor,compareAtMinor,validFrom,validTo\r\n${rows.join("\r\n")}\r\n`,
+    );
+
+  it("🔴 F-194 — a twin in another organisation does not make a legacy row ambiguous", async () => {
+    const who = await operator(["content:manage"]);
+    await currency("EUR", 2);
+    const other = await prisma.organization.create({
+      data: { name: "Other shop", key: `f194-other-${process.pid}` },
+    });
+    const mine = await twinIn(ROOT_ORGANIZATION_ID, "f194_a", "en", "shared-slug");
+    // Same slug and language; the unique key spans the type, so theirs sits in another type.
+    const theirs = await twinIn(other.id, "f194_b", "en", "shared-slug");
+
+    const { preview, result } = await importPrices(who, legacyCsv("shared-slug,,,EUR,7000,,,"));
+
+    expect(JSON.stringify(preview.samples)).not.toContain(
+      "transfer.import.price.ambiguous_reference",
+    );
+    expect(preview.counts).toEqual({ create: 0, update: 1, skip: 0, error: 0 });
+    expect(result.counts).toEqual({ created: 0, updated: 1, skipped: 0, failed: 0 });
+    const mineAfter = await prisma.entryPrice.findFirstOrThrow({ where: { entryId: mine.id } });
+    expect(mineAfter.amountMinor).toBe(7000);
+    const theirsAfter = await prisma.entryPrice.findMany({ where: { entryId: theirs.id } });
+    expect(theirsAfter.map((row) => row.amountMinor)).toEqual([1000]);
+  });
+
+  it("F-194 — a twin only in another organisation is still out of scope", async () => {
+    const who = await operator(["content:manage"]);
+    await currency("EUR", 2);
+    const other = await prisma.organization.create({
+      data: { name: "Other shop", key: `f194-only-${process.pid}` },
+    });
+    const theirs = await twinIn(other.id, "f194_a", "en", "only-theirs");
+
+    const { result } = await importPrices(who, legacyCsv("only-theirs,,,EUR,7000,,,"));
+
+    expect(result.counts).toEqual({ created: 0, updated: 0, skipped: 0, failed: 1 });
+    expect(result.failures[0]!.errors[0]!.key).toBe("transfer.import.row.out_of_scope");
+    const after = await prisma.entryPrice.findMany({ where: { entryId: theirs.id } });
+    expect(after.map((row) => row.amountMinor)).toEqual([1000]);
+  });
 });
 
 describe("AC3 — bad rows are reported per row with a keyed reason", () => {
