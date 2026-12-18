@@ -16504,8 +16504,18 @@
     },
     "/admin/commerce/price-lists/{id}": {
       "delete": {
+        "description": "A list that still holds prices is refused with 409 `price_list.has_prices`, naming how many; `force=true` deletes it and its prices, and the count is recorded in the audit log. An empty list is deleted without `force`.",
         "operationId": "deletePriceList",
         "parameters": [
+          {
+            "in": "query",
+            "name": "force",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -16519,6 +16529,16 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "401": {
             "content": {
@@ -166204,6 +166224,7 @@
     "price.list_currency_mismatch",
     "price.not_found",
     "price_list.exists",
+    "price_list.has_prices",
     "price_list.not_found",
     "privacy.requests_instance_only",
     "profile_field.config_invalid",

@@ -3,7 +3,9 @@ import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { reportsChanged } from "../reports/invalidation.js";
-import { resolveSettingValue } from "../settings/setting-resolution.js";
+import { organizationById, resolveSettingValue } from "../settings/setting-resolution.js";
+import { getStorefrontUrl } from "../settings/storefront-url.js";
+import { apiBaseUrl } from "../notifications/api-base-url.js";
 import { notify } from "../notifications/notify.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 
@@ -253,6 +255,7 @@ export async function notifyWaitlistForUnit(
       stopSellThreshold: true,
       code: true,
       translationGroupId: true,
+      organizationId: true,
     },
   });
   const available = unit ? forSale(unit) : 0;
@@ -290,6 +293,11 @@ export async function notifyWaitlistForUnit(
   if (queue.length === 0) return 0;
 
   const title = await productTitleFor(unit.translationGroupId);
+  // Absolute, because a mail is read away from the site (F-219): the shop is
+  // the storefront this unit's organisation answers on, and the way off the
+  // list is this API's own route.
+  const shopUrl = await getStorefrontUrl(organizationById(unit.organizationId));
+  const api = apiBaseUrl();
 
   for (const waiter of queue) {
     // Stamped BEFORE the send, so a notifier that throws cannot leave a waiter
@@ -303,13 +311,20 @@ export async function notifyWaitlistForUnit(
       "inventory.back_in_stock",
       {
         product: title ?? unit.code ?? unit.id,
+        shopUrl,
+        leaveUrl: `${api}/inventory/waitlist/unsubscribe/${waiter.unsubscribeToken}`,
+        // Kept for a template an operator customised before the URLs existed.
         unsubscribeToken: waiter.unsubscribeToken,
       },
       {
         // The language the promise was made in, resolved at JOIN time.
         locale: waiter.locale,
         user: waiter.email,
-        dedupeKey: `waitlist:${waiter.id}`,
+        // The moment as well as the place (F-218). The place alone made the
+        // first mail's key every later one's, so somebody who left and came
+        // back was owed a mail the delivery layer then dropped as a repeat.
+        // One sweep stamps one moment, so a retried sweep is still deduped.
+        dedupeKey: `waitlist:${waiter.id}:${now.toISOString()}`,
       },
     );
   }

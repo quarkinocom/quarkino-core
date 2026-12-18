@@ -85,6 +85,35 @@ describe("commerce ops-alert sweep (T29.18)", () => {
     expect(notifyMock.notify).not.toHaveBeenCalled();
   });
 
+  it("🔴 moves with the declared setting, both ways (F-216)", async () => {
+    // `exchange_rate_max_age_days` is the setting the panel offers ("Warn when
+    // a rate is older than (days)"). The alert read another key nobody can set,
+    // so changing it moved nothing.
+    async function maxAge(days: number): Promise<void> {
+      await prisma.setting.upsert({
+        where: { key: "exchange_rate_max_age_days" },
+        create: {
+          key: "exchange_rate_max_age_days",
+          group: "commerce",
+          label: "Warn when a rate is older than (days)",
+          type: "NUMBER",
+          value: days,
+        },
+        update: { value: days },
+      });
+    }
+    await enable("commerce_exchange_rate_stale_alert");
+
+    await recordRate(5); // fresh under the default seven days
+    await maxAge(3);
+    expect((await runCommerceOpsAlerts(NOW)).staleRates, "three days: five is stale").toBe(1);
+
+    await prisma.exchangeRate.deleteMany();
+    await recordRate(10); // stale under the default seven days
+    await maxAge(14);
+    expect((await runCommerceOpsAlerts(NOW)).staleRates, "fourteen days: ten is fresh").toBe(0);
+  });
+
   it("is silent when the alert is off (opt-in, default)", async () => {
     await recordRate(30); // very stale, but the alert was never switched on
 

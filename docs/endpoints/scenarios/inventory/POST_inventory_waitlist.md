@@ -69,6 +69,20 @@ where to write, and they stay independent.
 **An expired or rotten token is a guest, not a 401** (S2b) — that is what `authenticateOptional` means,
 and it is the regression this change could have introduced.
 
+## The mail it promises — F-218, F-219
+
+A join is a promise to be told. Two things kept it from being kept:
+
+- **Told once, never again.** Rejoining after leaving clears the earlier notification on purpose,
+  but the delivery key was the place alone (`waitlist:<id>`), so the second mail had the first one's
+  key and the delivery layer dropped it as a repeat. The key now carries the moment the sweep told
+  them; one sweep is still one mail (`test/integration/waitlist-restock.test.ts`, "F-218").
+- **Two broken links.** The shop link's address was the site's NAME, and the unsubscribe link a path
+  with no host. The mail now carries `shopUrl` (the storefront the unit's organisation answers on)
+  and `leaveUrl` (this API's own unsubscribe route), both absolute; the test follows the second and
+  sees the row unsubscribed ("F-219"). A template an operator customised before keeps its own text,
+  and can use the two new variables.
+
 ## Not applicable
 
 `unauth` and `forbidden` (public by design), `conflict` (a repeat join is deliberately a 202, not a 409 —

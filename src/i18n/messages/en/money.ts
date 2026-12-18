@@ -19,7 +19,8 @@ export const enMoney: Readonly<Record<string, string>> = {
   "currency.no_default": "No default currency is configured.",
   "currency.invalid_code": "A currency code is three upper-case letters (ISO 4217).",
   "currency.invalid_minor_unit": "Minor unit must be a whole number between 0 and 8.",
-  "currency.invalid_rate": "A rate must be a positive number.",
+  "currency.invalid_rate":
+    "A rate is a positive decimal such as 1.0856: at least 0.0000000001, and at most 14 digits before the point.",
   "currency.invalid_effective_at": "The effective date is not a valid date.",
   "currency.rate_same_pair": "A currency cannot have a rate against itself.",
   "currency.already_exists": "Currency “{code}” already exists.",

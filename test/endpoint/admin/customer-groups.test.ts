@@ -574,6 +574,42 @@ describe("DELETE /admin/commerce/price-lists/{id} — removing a price list", ()
     expectError(await request("DELETE", "/price-lists/any", undefined, GUEST), 401);
   });
 
+  it("🔴 refuses a list that still holds prices, with their count, unless `force` (F-150)", async () => {
+    await makeList();
+    const id = (await prisma.priceList.findFirstOrThrow({ where: { key: "wholesale-eur" } })).id;
+    const type = await prisma.contentType.create({
+      data: { key: "product", name: "Products", kind: "COLLECTION", isRoutable: true },
+    });
+    for (const slug of ["bag-one", "bag-two"]) {
+      const entry = await prisma.entry.create({
+        data: {
+          contentTypeId: type.id,
+          title: slug,
+          slug,
+          urlEncode: slug,
+          locale: "en",
+          data: {},
+        },
+      });
+      await prisma.entryPrice.create({
+        data: { entryId: entry.id, currencyCode: "EUR", priceListId: id, amountMinor: 9_000 },
+      });
+    }
+
+    // The prices go with the list (an FK cascade, on purpose): a delete that
+    // takes two prices with it is said before it is done, as a group in use is.
+    const refused = await request("DELETE", `/price-lists/${id}`);
+    const envelope = expectError(refused, 409, "CONFLICT");
+    expect(envelope.key).toBe("price_list.has_prices");
+    expect(envelope.message).toContain("2");
+    await expectPersisted("priceList", { id }, {});
+    expect(await prisma.entryPrice.count({ where: { priceListId: id } })).toBe(2);
+
+    expect((await request("DELETE", `/price-lists/${id}?force=true`)).statusCode).toBe(204);
+    await expectGone("priceList", { id });
+    expect(await prisma.entryPrice.count({ where: { priceListId: id } })).toBe(0);
+  });
+
   it("🔴 403 for users:manage, and the list survives", async () => {
     await makeList();
     const id = (await prisma.priceList.findFirstOrThrow({ where: { key: "wholesale-eur" } })).id;

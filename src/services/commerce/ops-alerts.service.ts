@@ -1,7 +1,5 @@
-import {
-  EXCHANGE_RATE_STALE_DAYS_DEFAULT,
-  TAX_RATE_EXPIRING_DAYS_DEFAULT,
-} from "../../config/constants.js";
+import { TAX_RATE_EXPIRING_DAYS_DEFAULT } from "../../config/constants.js";
+import { rateMaxAgeDays } from "../currency/rates/refresh.service.js";
 import { findLatestExchangeRate } from "../../repositories/currency/currency.repository.js";
 import {
   countSuccessorRates,
@@ -9,7 +7,6 @@ import {
 } from "../../repositories/commerce/tax.repository.js";
 import { getDefaultCurrency, listActiveCurrencies } from "../currency/currency.service.js";
 import {
-  EXCHANGE_RATE_STALE_DAYS_KEY,
   TAX_RATE_EXPIRING_DAYS_KEY,
   getAlertWindowDays,
   isExchangeRateStaleAlertEnabled,
@@ -68,10 +65,8 @@ async function sweepStaleRates(now: Date): Promise<number> {
   const base = await getDefaultCurrency().catch(() => null);
   if (!base) return 0; // nothing to convert from
 
-  const windowDays = await getAlertWindowDays(
-    EXCHANGE_RATE_STALE_DAYS_KEY,
-    EXCHANGE_RATE_STALE_DAYS_DEFAULT,
-  );
+  // The declared setting, read where the staleness check reads it (F-216).
+  const windowDays = await rateMaxAgeDays();
   const threshold = new Date(now.getTime() - windowDays * DAY_MS);
 
   let alerted = 0;

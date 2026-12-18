@@ -366,8 +366,10 @@ export const WALLET_TOP_UP_REFUND_RECHECK_INTERVAL_MS = 24 * 60 * 60_000;
  */
 export const CONTENT_ENGAGEMENT_INTERVAL_MS = 15 * 60_000;
 
-/** T29.18 default thresholds (owner-tunable via settings). */
-export const EXCHANGE_RATE_STALE_DAYS_DEFAULT = 7;
+/**
+ * T29.18 default thresholds (owner-tunable via settings). The stale-rate one is
+ * `DEFAULT_RATE_MAX_AGE_DAYS`, beside the setting it defaults (F-216).
+ */
 export const TAX_RATE_EXPIRING_DAYS_DEFAULT = 30;
 
 /**

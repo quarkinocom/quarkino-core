@@ -143,6 +143,10 @@ const UNDERIVABLE_PARENT_LINK: Record<string, string> = {
  * two is how a defect acquires the appearance of a design.
  */
 const DELIBERATELY_UNNARROWED: Record<string, string> = {
+  "src/repositories/commerce/customer-group.repository.ts → countPriceListPrices":
+    "the count a price list's delete is refused with (F-150). A price list is the instance's, " +
+    "and its delete cascades to its prices in EVERY organisation; a count narrowed to the acting " +
+    "one would understate what the delete takes, which is the one thing the refusal is for.",
   "src/services/privacy/deferred-erasure.service.ts → heldBy":
     "the scheduled erasure asks which credit notes hold ONE document by their key, so it takes them " +
     "first. It acts for nobody's organisation: a postponed erasure is the instance's obligation to a " +

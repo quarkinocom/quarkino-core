@@ -57,15 +57,16 @@ stands. S3 asserts the timestamp does not move, which is the difference between 
 decision), `ownership` (the token IS the authorisation), `feature-gate`, `locale`, `pii` (the body is
 `{"ok":true}`).
 
-| #   | Given / When                                 | Then                                                                                         | Class              |
-| --- | -------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
-| S1  | a real token from a waitlist join            | 200 `{ ok: true }`; the row carries `unsubscribedAt`                                         | happy · round-trip |
-| S2  | a token that never existed                   | 200 — identical body, and no row anywhere was touched                                        | security           |
-| S3  | the same real token twice                    | 200 both times, and the first timestamp is unchanged                                         | edge · round-trip  |
-| S4  | a token belonging to somebody else's entry   | 200 and only THAT entry is unsubscribed — the token names one row, not an address            | round-trip         |
-| S5  | an unsubscribed address rejoining            | the row is revived — one missed notification, not a lost subscription                        | round-trip         |
-| S6  | a token of 129 characters                    | 400 `REQUEST_VALIDATION` in the envelope — the declared 128 is the real bound (#1035 · #876) | validation         |
-| S7  | 21 requests from one address inside a minute | the 21st is 429 `RATE_LIMITED` in the standard envelope                                      | ratelimit          |
+| #   | Given / When                                     | Then                                                                                                                     | Class              |
+| --- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| S1  | a real token from a waitlist join                | 200 `{ ok: true }`; the row carries `unsubscribedAt`                                                                     | happy · round-trip |
+| S2  | a token that never existed                       | 200 — identical body, and no row anywhere was touched                                                                    | security           |
+| S3  | the same real token twice                        | 200 both times, and the first timestamp is unchanged                                                                     | edge · round-trip  |
+| S4  | a token belonging to somebody else's entry       | 200 and only THAT entry is unsubscribed — the token names one row, not an address                                        | round-trip         |
+| S5  | an unsubscribed address rejoining                | the row is revived — one missed notification, not a lost subscription                                                    | round-trip         |
+| S5b | 🔴 the link as the back-in-stock mail renders it | an absolute address of this route, which unsubscribes when followed; and a rejoin is mailed again (**F-219**, **F-218**) | round-trip         |
+| S6  | a token of 129 characters                        | 400 `REQUEST_VALIDATION` in the envelope — the declared 128 is the real bound (#1035 · #876)                             | validation         |
+| S7  | 21 requests from one address inside a minute     | the 21st is 429 `RATE_LIMITED` in the standard envelope                                                                  | ratelimit          |
 
 ## 🔴 S2 is unfalsifiable by looking at the response, so it looks at the table
 
