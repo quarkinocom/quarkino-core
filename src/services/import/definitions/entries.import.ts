@@ -279,8 +279,6 @@ interface RowPlan {
   /** The validated, merged `Entry.data`. */
   data: Record<string, unknown>;
   title: string | undefined;
-  status: EntryStatusValue | undefined;
-  publishedAt: Date | null | undefined;
   sortOrder: number | undefined;
 }
 
@@ -378,16 +376,11 @@ async function planRow(
     return { plan: null, errors };
   }
 
-  const status = text(values, "status").toUpperCase();
   return {
     plan: {
       type,
       data: outcome.values,
       ...(absent(values, "title") ? {} : { title: text(values, "title") }),
-      ...(absent(values, "status") || !isStatus(status) ? {} : { status }),
-      ...(absent(values, "publishedAt")
-        ? {}
-        : { publishedAt: new Date(String(values.publishedAt)) }),
       ...(absent(values, "sortOrder") ? {} : { sortOrder: Number(values.sortOrder) }),
     } as RowPlan,
     errors: [],
@@ -455,7 +448,7 @@ export const entriesImport = defineImporter(
     label: "Content entries",
     description:
       "Entries of ONE content type, matched on type, locale and slug. The identity tuple and the " +
-      "public URL key are read-only; the type's own fields are writable, with taxonomy and " +
+      "public URL key are read-only, and so are the status and the publish date (publish in the panel); the type's own fields are writable, with taxonomy and " +
       "reference cells carrying slugs rather than ids. It never creates a content type, a term or " +
       "a field, and it cannot reach specs, prices, blocks or assets — the paired export emits no " +
       "column for any of them.",
@@ -464,7 +457,11 @@ export const entriesImport = defineImporter(
     // file of entries out is not being allowed to put one back.
     permission: "content_types.edit",
     model: "Entry",
-    readOnly: ["typeKey", "slug", "locale", "urlEncode", "parentSlug"],
+    // `status` and `publishedAt` too (F-077): publishing is `content_types.publish`'s
+    // act and passes the type's publishing steps, and a file under
+    // `content_types.edit` wrote the state straight to the row. The panel's
+    // publish, one entry or many, is the way to change them.
+    readOnly: ["typeKey", "slug", "locale", "urlEncode", "parentSlug", "status", "publishedAt"],
     // An entry's columns are its type's, so the column set cannot be resolved
     // without knowing which type (T57.4a).
     columnParams: ["typeKey"],
@@ -492,16 +489,8 @@ export const entriesImport = defineImporter(
 
         const changes: Prisma.EntryUpdateInput = {};
         if (plan.title !== undefined && plan.title !== current.title) changes.title = plan.title;
-        if (plan.status !== undefined && plan.status !== current.status)
-          changes.status = plan.status;
         if (plan.sortOrder !== undefined && plan.sortOrder !== current.sortOrder) {
           changes.sortOrder = plan.sortOrder;
-        }
-        if (
-          plan.publishedAt !== undefined &&
-          plan.publishedAt?.getTime() !== current.publishedAt?.getTime()
-        ) {
-          changes.publishedAt = plan.publishedAt;
         }
         if (JSON.stringify(plan.data) !== JSON.stringify(current.data ?? {})) {
           changes.data = plan.data as Prisma.InputJsonValue;
@@ -512,17 +501,6 @@ export const entriesImport = defineImporter(
         // and AC1 asks that an unmodified export re-import to zero changes.
         if (Object.keys(changes).length === 0) {
           return { action: "skip", recordId: existing.id, model: "Entry" };
-        }
-
-        // Publishing sets the date if it was never set. The editor does the same;
-        // an entry that is PUBLISHED with a null `publishedAt` sorts and renders
-        // as though it were never published.
-        if (
-          changes.status === "PUBLISHED" &&
-          current.publishedAt === null &&
-          !changes.publishedAt
-        ) {
-          changes.publishedAt = context.now;
         }
 
         await context.tx.entry.update({ where: { id: existing.id }, data: changes });
@@ -544,11 +522,8 @@ export const entriesImport = defineImporter(
           // two entries' public URLs — and the collision would surface as a
           // constraint violation on whichever row happened to be second.
           urlEncode: buildUrlKey(title),
-          ...(plan.status ? { status: plan.status } : {}),
+          // A new entry is a draft, whatever the file says (F-077).
           ...(plan.sortOrder === undefined ? {} : { sortOrder: plan.sortOrder }),
-          ...(plan.publishedAt === undefined || plan.publishedAt === null
-            ? {}
-            : { publishedAt: plan.publishedAt }),
           // `translationGroupId` is left to its default, which mints a fresh cuid
           // — a singleton group, which is exactly what an imported entry with no
           // stated sisters is. Linking translations is the editor's act.
