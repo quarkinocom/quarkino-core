@@ -449,6 +449,41 @@ describe("PUT /admin/content-types/{key}/sale-rules — writing the rules", () =
     expect(JSON.stringify(form.json())).toContain("IT");
   });
 
+  it("🔴 F-043 — switching the type into and out of being a shop is in the audit diff", async () => {
+    await makeType();
+    const changesOf = async () => {
+      const rows = await prisma.auditLog.findMany({
+        where: { action: "sale_rules.update" },
+        orderBy: { createdAt: "asc" },
+      });
+      return rows.map((r) => (r.metadata as { changes: unknown[] }).changes);
+    };
+
+    expect(
+      (await request("PUT", "/admin/content-types/product/sale-rules", { enabled: true }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await request("PUT", "/admin/content-types/product/sale-rules", { enabled: true }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await request("PUT", "/admin/content-types/product/sale-rules", { enabled: false }))
+        .statusCode,
+    ).toBe(200);
+
+    const enabledEntry = { key: "enabled", panel: "enabled" };
+    expect(await changesOf()).toEqual([
+      [{ ...enabledEntry, from: false, to: true }],
+      // Saved again with the same answer: nothing changed, nothing is claimed.
+      [],
+      [{ ...enabledEntry, from: true, to: false }],
+    ]);
+    // The row's state agrees with the last diff.
+    const type = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
+    expect((type.config as { sale?: { enabled: boolean } }).sale?.enabled).toBe(false);
+  });
+
   it("404s for a content type that does not exist", async () => {
     expectError(
       await request("PUT", "/admin/content-types/nope/sale-rules", { enabled: true }),

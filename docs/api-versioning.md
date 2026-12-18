@@ -542,6 +542,15 @@ difference between the two eras, and this file is the only place it will be reco
 | Desk drafts: create, add a line, convert a hold           | An unpublished product was accepted by id from anyone                                                            | **422** `order_desk.piece_not_sellable` without `order_desk.unpublished.create`                                                   |
 | Remark mentions                                           | A disabled, deleted or demoted operator was mentioned; the right was judged in the person's default organisation | Such a handle is plain text; the right is judged in the record's organisation                                                     |
 
+### A bulk result no longer carries a fault's text, and a sale-rules diff names `enabled` (#7: F-083, F-043)
+
+| Surface                                        | Before                                      | After                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/bulk/{resource}`, a failed record | `error` was any exception's message         | a refusal keeps its sentence and key; a fault is `"Something went wrong."`, `errorKey: "INTERNAL_SERVER_ERROR"` |
+| `PUT /admin/content-types/{key}/sale-rules`    | the audit diff and alert left out `enabled` | `{ key: "enabled", panel: "enabled", from, to }` when it changes                                                |
+
+No shape changed; a client that showed `error` now shows a generic sentence for a fault.
+
 ### A shipping method's `taxClassKey` must name a class that exists (wave 5 — #904)
 
 | Surface                                   | Before                             | After                                   |

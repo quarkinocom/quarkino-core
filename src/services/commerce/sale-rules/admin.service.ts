@@ -186,6 +186,13 @@ export async function saveSaleRulesForAdmin(
       from: resolved.values[key] ?? null,
       to: value,
     }));
+  // Switching the type into or out of being a shop is the largest change this
+  // endpoint makes, so it is in the audit diff and the alert like any value
+  // (F-043). It has no panel of its own; it is named by its own key.
+  const wasEnabled = stored.enabled;
+  if (body.enabled !== undefined && body.enabled !== wasEnabled) {
+    changes.unshift({ key: "enabled", panel: "enabled", from: wasEnabled, to: body.enabled });
+  }
 
   const updated = await updateContentType(type.id, {
     config: nextConfig as unknown as Prisma.InputJsonValue,
