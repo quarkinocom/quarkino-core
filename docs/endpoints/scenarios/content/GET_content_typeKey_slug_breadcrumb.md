@@ -40,6 +40,14 @@ A draft is a 404, not a trail ending at its parent. The breadcrumb walks publish
 draft in the middle of a chain shortens the trail rather than exposing itself — the same rule the
 detail route applies, reached from a different query.
 
+## A hole cuts the trail; it does not empty it (F-396)
+
+Walking up from the entry, the first parent that is not there to name — a draft, a deleted row —
+ends the trail: the nodes below it stay, and it and everything above it go. The climb by reference
+field always did this. The tree's trail did not: one draft anywhere in the chain returned an empty
+chain, so a leaf under a published section under a draft hub lost its section as well. Both paths
+now cut at the hole. Proved by S20 in `test/endpoint/public/content-read.test.ts`.
+
 ## 🔒 A members-only entry, or another storefront's, is a 404 here (F-054)
 
 The breadcrumb reads the entry through the same gate the entry's own page uses
@@ -55,6 +63,7 @@ too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest
 | S17 | a draft, and an unknown slug                                                               | 404 for both                                      | notfound     |
 | S18 | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                    | notfound     |
 | S19 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront | feature-gate |
+| S20 | a tree chain root → draft → section → leaf, read at the leaf (F-396)                       | 200; the trail is section, leaf                   | happy        |
 
 **Not applicable:** `validation` (`?via` is validated by its own schema and asserted where its
 grammar lives; an unmatched slug is S17's 404), `round-trip` (read-only), `unauth` and `forbidden`

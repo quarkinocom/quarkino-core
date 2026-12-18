@@ -271,7 +271,8 @@ describe("T44.5b — the path, the queries it buys, and the breadcrumb", () => {
     await prisma.entry.update({ where: { id: chain[0]!.id }, data: { status: "DRAFT" } });
 
     const { trail } = await getBreadcrumb("page", "draft-2");
-    expect(trail.map((n) => n.slug)).toEqual(["draft-2"]);
+    // Cut AT the draft, not emptied (F-396): the published parent below it stays.
+    expect(trail.map((n) => n.slug)).toEqual(["draft-1", "draft-2"]);
   });
 
   it("composes a URL from the chain, and writes redirects when the chain moves", async () => {

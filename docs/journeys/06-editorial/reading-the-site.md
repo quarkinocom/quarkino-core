@@ -196,7 +196,7 @@ below.
 | `via` badly written                           | 400 `content.breadcrumb_via_term_invalid` or `…_via_type_invalid`                               | The page should fall back to the default | Ask without `via`                |
 | `via` names something unknown or inactive     | 400 `…_via_taxonomy_unknown`, `…_via_term_unknown`, `…_via_type_unknown`, `…_via_entry_unknown` | The same                                 | The same                         |
 | `via` is real, but this entry is not under it | 400 `content.breadcrumb_not_classified` or `content.breadcrumb_no_ancestor_ref`                 | The same: a stale link                   | The same                         |
-| An ancestor in the tree is a draft            | 200 with the entry alone                                                                        | The whole trail is gone                  | An editor publishes the ancestor |
+| An ancestor in the tree is a draft            | 200; the trail stops below the draft (F-396, fixed)                                             | The draft and what is above it are gone  | An editor publishes the ancestor |
 | Relation not declared                         | 404 `content.relation_not_found`                                                                | Hide the block                           |                                  |
 | Nothing refers here                           | 200, empty                                                                                      | Hide the block                           |                                  |
 | Members-only entries in the list              | 200, they are named                                                                             | A title that answers 404 when opened     | Sign in                          |
@@ -242,6 +242,7 @@ that case's next save (`15-data-support`). **Can it be taken back.** Not a write
    to an hour. Checked for the two named; price as part of the stored page is checked.
 6. **Found:** src/services/content/content-breadcrumb.service.ts:117 returns an empty trail for the
    whole chain where its comment, and `climbEntries` beside it, cut the trail at the hole. Checked.
+   Fixed: the tree's trail is cut at the hole now, as the climb is (F-396).
 7. **Found:** specs, compare, trail, case form and reverse list do not look at entitlements, and all
    but reverse not at the storefront's shop. Checked.
 8. **Found:** src/services/content/content-read.service.ts:672 (`getPublishedEntryByUrl`) never gives

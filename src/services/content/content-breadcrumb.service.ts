@@ -111,7 +111,7 @@ async function climbEntries(startId: string): Promise<BreadcrumbNode[]> {
 }
 
 /**
- * The breadcrumb nodes for a list of ancestor ids, in order, published only.
+ * The breadcrumb nodes for a list of ancestor ids, root first, published only.
  *
  * ONE query for the whole chain rather than the per-row climb `climbEntries`
  * does — which is the difference the materialised path buys, and the reason
@@ -125,12 +125,14 @@ async function breadcrumbNodesFor(ancestorIds: string[]): Promise<BreadcrumbNode
   const rows = await findBreadcrumbNodes(ancestorIds, { publishedOnly: true });
   const byId = new Map(rows.map((row) => [row.id, row]));
   const out: BreadcrumbNode[] = [];
-  for (const id of ancestorIds) {
+  // From the nearest parent up, as the climb walks, so the cut keeps the nodes
+  // below the hole and drops the hole and everything above it (F-396).
+  for (const id of [...ancestorIds].reverse()) {
     const row = byId.get(id);
     // Truncate rather than skip: a trail with a hole in it claims a parentage
     // that is not there, and a shorter trail is the honest answer.
-    if (!row) return [];
-    out.push({ kind: "entry", key: row.typeKey, slug: row.slug, title: row.title });
+    if (!row) break;
+    out.unshift({ kind: "entry", key: row.typeKey, slug: row.slug, title: row.title });
   }
   return out;
 }
