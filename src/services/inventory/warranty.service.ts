@@ -1,3 +1,5 @@
+import { lookupSerialForAdmin } from "./verification.js";
+import type { OrgReach } from "../authz/org-reach.js";
 import { prisma } from "../../database/prisma.js";
 import { NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { countAndCheck } from "../security/degradable-counter.js";
@@ -253,4 +255,15 @@ export async function warrantyOrThrow(inventoryItemId: string) {
   const row = await findWarrantyForAdmin(inventoryItemId);
   if (!row) throw new NotFoundError({ messageKey: "inventory.warranty_not_found" });
   return row;
+}
+
+/**
+ * The warranty registered on one of the operator's own pieces, by its serial
+ * (#8: F-215). The piece is found the way the serial lookup finds it, inside
+ * the operator's reach, so a registration on another organisation's piece is
+ * the same 404 as a serial nobody holds.
+ */
+export async function warrantyForSerial(serial: string, reach: OrgReach) {
+  const item = await lookupSerialForAdmin(serial, reach, { mayReadCost: false });
+  return warrantyOrThrow(item.id);
 }

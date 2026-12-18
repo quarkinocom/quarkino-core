@@ -51544,6 +51544,154 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/inventory/items/{serial}/warranty": {
+      "get": {
+        "description": "Who registered the piece's warranty, against which order, and the period it covers. The piece is found as `GET /admin/inventory/items/{serial}` finds it, inside the caller's reach; a piece with no registration is 404 `inventory.warranty_not_found`, and a serial outside the caller's reach is 404 as well.",
+        "operationId": "getInventoryItemWarranty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "serial",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "warranty": {
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "endsAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "months": {
+                          "type": "integer"
+                        },
+                        "orderId": {
+                          "type": "string"
+                        },
+                        "registeredAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "startsAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "email",
+                        "orderId",
+                        "startsAt",
+                        "endsAt",
+                        "months",
+                        "registeredAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "warranty"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The warranty registered on one piece",
+        "tags": [
+          "admin-inventory"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "inventory.view",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/inventory/kinds": {
       "get": {
         "description": "The six kinds are code, not data: an unbounded kind vocabulary makes reporting meaningless. Each declares the direction its quantity must take.",
@@ -53487,6 +53635,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -165908,6 +166066,7 @@
     "inventory.serial_taken",
     "inventory.stocktake_not_found",
     "inventory.stocktake_not_open",
+    "inventory.stocktake_unit_already_counted",
     "inventory.unit_concept_mismatch",
     "inventory.unit_conversion_inexact",
     "inventory.unit_not_a_variant",

@@ -1740,7 +1740,14 @@ export const BUNDLES: BundleDef[] = [
     areas: ["admin-inventory", "inventory"],
     // A product's units and their thresholds (#1280) are T30.205's: they share
     // the file and not the scenario class, and would take this to twelve.
-    exclude: ["/admin/inventory/products", "/admin/inventory/units", "/admin/inventory/stocktakes"],
+    // `/items/{serial}/warranty` (#8: F-215) is T30.205's: this bundle sits at the
+    // ten-endpoint cap, and the registration read shares the file, not the class.
+    exclude: [
+      "/admin/inventory/products",
+      "/admin/inventory/units",
+      "/admin/inventory/stocktakes",
+      "/admin/inventory/items/{serial}/warranty",
+    ],
     routes: ["src/routes/admin/inventory.routes.ts", "src/routes/inventory/verification.routes.ts"],
     focus:
       "The kinds and reasons every stock movement is filed under (M38 T38.3a). The bundle exists to hold one distinction to its word: kinds are CODE and reasons are DATA. An operator must be able to tell 'damaged' from 'lost' without a deploy, and must not be able to invent a seventh kind — because an unbounded kind vocabulary makes 'how much did we write off this quarter' unanswerable.",
@@ -3401,7 +3408,11 @@ export const BUNDLES: BundleDef[] = [
     phase: 3,
     effort: "S",
     areas: ["admin-inventory"],
-    include: ["/admin/inventory/products", "/admin/inventory/units"],
+    include: [
+      "/admin/inventory/products",
+      "/admin/inventory/units",
+      "/admin/inventory/items/{serial}/warranty",
+    ],
     routes: ["src/routes/admin/inventory.routes.ts", "src/routes/admin/stocktakes.routes.ts"],
     focus:
       "A unit's low-stock and stop-sell thresholds (M38 T38.4a, #1280). The scenario class is A NUMBER THAT ARMS SOMETHING: each write is asserted at what it arms — the low-stock alert fires, the sale is refused — because a stored number nothing reads is the state the issue was.",

@@ -190,8 +190,14 @@ describe("POST /admin/inventory/stocktakes", () => {
     });
     expect(stocktake.openedBy).not.toBeNull();
     expect(await audited(stocktake.id)).toEqual([["stocktake.opened", { lines: 2 }]]);
-    const named = await ask("POST", BASE, counter, { productUnitIds: [one.id] });
+    // A unit on an open count is refused a second one (#8: F-094), so the
+    // narrowed count names a unit the first did not snapshot.
+    const later = await aUnit(3);
+    const named = await ask("POST", BASE, counter, { productUnitIds: [later.id] });
     expect(named.json().stocktake.lines).toBe(1);
+    const again = await ask("POST", BASE, counter, { productUnitIds: [one.id] });
+    expect(again.statusCode).toBe(409);
+    expect(again.body).toContain("inventory.stocktake_unit_already_counted");
   });
 
   it("S3 S4 S5 S6 refuses a count of nothing, and whoever may not open one", async () => {
