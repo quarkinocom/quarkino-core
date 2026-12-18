@@ -207,7 +207,13 @@ define({
     const amountMinor = claimRefundMinor(ctx);
     if (amountMinor <= 0) return;
 
-    const paid = await refundOrderPayment(ctx.claim.orderId, amountMinor);
+    // Keyed by the CLAIM (#9: F-096): a second finalisation, or one retried
+    // after an effect below failed, answers from this refund instead of
+    // paying what is left of the card part as well. The key is looked up
+    // under the order's row lock, before anything is allocated.
+    const paid = await refundOrderPayment(ctx.claim.orderId, amountMinor, {
+      key: `refund:claim:${ctx.claim.id}`,
+    });
     // Null means there was nothing to take back — an unsettled payment, or a
     // balance already fully returned. Neither is a refund, so neither is
     // recorded as one.

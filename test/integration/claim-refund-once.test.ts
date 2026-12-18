@@ -1,0 +1,205 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockQueues = vi.hoisted(() => ({ transactionalEmailQueue: { add: vi.fn() } }));
+vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
+const notifyMock = vi.hoisted(() => ({ notify: vi.fn() }));
+vi.mock("../../src/services/notifications/notify.js", () => notifyMock);
+
+const { prisma, resetDatabase, seedClaimWorkflowForTest, seedOrderWorkflowForTest } =
+  await import("../helpers/db.js");
+const { makeFiscalOrder, seedSellerIdentity } = await import("../helpers/fiscal.js");
+const { addTestPaymentProvider, removeTestPaymentProvider } =
+  await import("../../src/services/payments/providers/registry.js");
+const { raiseClaim, decideClaimItem } =
+  await import("../../src/services/order/claim/claim.service.js");
+const { transitionClaim } =
+  await import("../../src/services/order/claim/claim-transition.service.js");
+const { issueInvoiceForOrder } = await import("../../src/services/invoice/invoice.service.js");
+const { findOrderById } = await import("../../src/repositories/order/order.repository.js");
+const { resolveRefundAttempt } =
+  await import("../../src/services/order/refund-resolution.service.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+
+import type {
+  PaymentProvider,
+  PaymentRefundInput,
+} from "../../src/services/payments/providers/types.js";
+import { composeFirstParty } from "../helpers/composition.js";
+
+await composeFirstParty();
+
+const inRootOrg = { organizationId: ROOT_ORGANIZATION_ID, orgScope: "own_org" as const };
+
+/**
+ * A claim's refund leaves once, however its finalisation is pressed (#9: F-096).
+ *
+ * `pre.refund_claim` runs before the claim's state is claimed, and its refund
+ * was keyed by what the order had refunded BEFORE it. A second finalisation —
+ * a second operator, a double click, a retry after an effect failed — found
+ * the first refund already counted, derived a different key, and paid what was
+ * left of the card part as well. The refund is now keyed by the claim.
+ *
+ * What reached the gateway is counted, as the #573 tests count it: reading the
+ * records proves nothing when both of them are internally consistent.
+ */
+describe("a claim's refund leaves once (#9: F-096)", () => {
+  let refunds: PaymentRefundInput[] = [];
+  /** Holds the gateway's answer until the test lets go. */
+  let gate: Promise<void> | null = null;
+  /** The next call dies the way a timeout does: the money may have left. */
+  let silenceNext = false;
+
+  const fake: PaymentProvider = {
+    key: "fake",
+    label: "Fake gateway",
+    startPayment: () =>
+      Promise.resolve({ kind: "none" as const, providerRef: "pi", status: "succeeded" }),
+    refund: async (input) => {
+      refunds.push(input);
+      if (gate) await gate;
+      if (silenceNext) {
+        silenceNext = false;
+        const timeout = new TypeError("fetch failed");
+        (timeout as { cause?: unknown }).cause = { code: "UND_ERR_CONNECT_TIMEOUT" };
+        throw timeout;
+      }
+      return { kind: "gateway" as const, ref: `re_${refunds.length}` };
+    },
+  };
+
+  beforeEach(async () => {
+    await resetDatabase();
+    await seedOrderWorkflowForTest();
+    await seedClaimWorkflowForTest();
+    await seedSellerIdentity();
+    await prisma.currency.create({
+      data: { code: "EUR", name: "Euro", symbol: "€", minorUnit: 2, isDefault: true },
+    });
+    refunds = [];
+    gate = null;
+    silenceNext = false;
+    addTestPaymentProvider(fake);
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    removeTestPaymentProvider("fake");
+  });
+
+  /** A €100 card order of €60 and €40, the €60 line claimed, inspected and accepted. */
+  async function inspectedClaim(number: string) {
+    const user = await prisma.user.create({ data: { email: `${number}@example.test` } });
+    const made = await makeFiscalOrder({
+      number,
+      userId: user.id,
+      email: `${number}@example.test`,
+      lines: [
+        { title: "Tote", unitPriceMinor: 60_00, netMinor: 49_18, taxMinor: 10_82 },
+        { title: "Strap", unitPriceMinor: 40_00, netMinor: 32_79, taxMinor: 7_21 },
+      ],
+    });
+    await prisma.order.update({
+      where: { id: made.id },
+      data: { stateKey: "delivered", paymentProviderKey: "fake" },
+    });
+    await prisma.orderEvent.create({ data: { orderId: made.id, type: "delivered" } });
+    const order = (await findOrderById(made.id))!;
+    await prisma.$transaction((tx) => issueInvoiceForOrder(tx, order));
+    const claim = await raiseClaim(user.id, {
+      orderId: order.id,
+      reasonKey: "withdrawal",
+      items: [{ orderLineId: order.lines[0]!.id, quantity: 1 }],
+    });
+    await transitionClaim(claim.id, "received", { kind: "system", reason: "t" }, {});
+    const stored = await prisma.claim.findUniqueOrThrow({
+      where: { id: claim.id },
+      include: { items: true },
+    });
+    await decideClaimItem(claim.id, {
+      ...inRootOrg,
+      claimItemId: stored.items[0]!.id,
+      outcome: "ACCEPTED",
+      actorId: user.id,
+    });
+    await transitionClaim(claim.id, "inspected", { kind: "system", reason: "t" }, {});
+    return { user, order, claim };
+  }
+
+  const finalise = (claimId: string) =>
+    transitionClaim(claimId, "finalised", { kind: "system", reason: "t" }, {});
+  const orderRow = (id: string) => prisma.order.findUniqueOrThrow({ where: { id } });
+  const claimRow = (id: string) => prisma.claim.findUniqueOrThrow({ where: { id } });
+
+  it("🔴 a second finalisation while the first is at the gateway pays nothing", async () => {
+    const { order, claim } = await inspectedClaim("ORD-F096-1");
+    let letGo!: () => void;
+    gate = new Promise<void>((resolve) => (letGo = resolve));
+
+    const first = finalise(claim.id);
+    // The first is now at the gateway, its refund claimed and its state not.
+    await vi.waitFor(() => expect(refunds).toHaveLength(1));
+    const second = finalise(claim.id);
+    // Whatever the second does, it does before the first is let go.
+    const secondSettled = await Promise.race([
+      second.then(
+        () => "resolved",
+        (error: unknown) => error,
+      ),
+      new Promise((resolve) => setTimeout(() => resolve("pending"), 1000)),
+    ]);
+    letGo();
+    await first;
+
+    expect(secondSettled).toMatchObject({ messageKey: "refund_resolution.attempt_in_flight" });
+    expect(
+      refunds.map((r) => r.amountMinor),
+      "the gateway is asked once",
+    ).toEqual([6000]);
+    expect((await orderRow(order.id)).refundedCents).toBe(6000);
+    expect((await claimRow(claim.id)).stateKey).toBe("finalised");
+  });
+
+  it("🔴 a finalisation retried after an effect failed does not refund again", async () => {
+    const { order, claim } = await inspectedClaim("ORD-F096-2");
+    // The refund succeeds, then the transaction fails: the wallet's currency
+    // is gone, so the wallet share cannot be credited.
+    await prisma.order.update({ where: { id: order.id }, data: { walletAppliedCents: 2000 } });
+    await prisma.currency.delete({ where: { code: "EUR" } });
+    await expect(finalise(claim.id)).rejects.toThrow();
+    expect(refunds).toHaveLength(1);
+    expect((await claimRow(claim.id)).stateKey).toBe("inspected");
+
+    await prisma.currency.create({
+      data: { code: "EUR", name: "Euro", symbol: "€", minorUnit: 2, isDefault: true },
+    });
+    await finalise(claim.id);
+
+    expect(refunds, "the retry answers from the first refund").toHaveLength(1);
+    const after = await orderRow(order.id);
+    expect(after.refundedCents).toBe(refunds[0]!.amountMinor);
+    expect((await claimRow(claim.id)).stateKey).toBe("finalised");
+  });
+
+  it("🔴 a refund resolved as paid is not paid again when the claim is finalised", async () => {
+    const { user, order, claim } = await inspectedClaim("ORD-F096-3");
+    silenceNext = true;
+    await expect(finalise(claim.id)).rejects.toThrow("fetch failed");
+    const [attempt] = await prisma.orderRefundAttempt.findMany({ where: { orderId: order.id } });
+    expect(attempt!.outcome).toBe("ERROR");
+
+    // The operator finds the money on the statement.
+    await resolveRefundAttempt({
+      ...inRootOrg,
+      attemptId: attempt!.id,
+      outcome: "SUCCEEDED",
+      note: "On the statement.",
+      actorId: user.id,
+    });
+    await finalise(claim.id);
+
+    expect(refunds, "the gateway is not asked again").toHaveLength(1);
+    expect((await orderRow(order.id)).refundedCents).toBe(6000);
+    const done = await claimRow(claim.id);
+    expect([done.stateKey, done.refundedMinor]).toEqual(["finalised", 6000]);
+  });
+});

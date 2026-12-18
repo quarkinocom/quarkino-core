@@ -1019,6 +1019,7 @@ export const ERROR_KEYS: readonly string[] = [
   "reference.has_incoming",
   "reference.publish_unpublished_refs",
   "refund_resolution.already_terminal",
+  "refund_resolution.attempt_in_flight",
   "refund_resolution.attempt_unanswered",
   "refund_resolution.not_found",
   "refund_resolution.note_required",
