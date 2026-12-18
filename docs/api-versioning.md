@@ -1335,6 +1335,21 @@ always said, and the field that answers "is this account protected" is named for
 | Creating an entry with `translationOf`             | Any id, in any organisation, was joined                                              | An id outside the caller's reach is **404** `entry.translation_source_not_found`                                                                    |
 | Block create and update, rollback                  | A file was checked against the root organisation's library                           | It is checked against the entry's own organisation: its own files are accepted, the root's alone are refused                                        |
 
+### A counted unit is held and sold by quantity (#8: F-092)
+
+No shape changes; what a counted unit (`tracksQuantity`) does changes.
+
+| Surface                                          | Before                                                  | After                                                                        |
+| ------------------------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A hold on a counted unit (cart, checkout, draft) | took the whole unit off sale; a second cart was refused | holds the line's quantity; refused only when fewer are free                  |
+| A sale of a counted line                         | wrote −1 and sold the unit out, whatever the line said  | writes the line's quantity; sold out only when the count reaches nothing     |
+| A cancellation, return or line removal           | +1                                                      | the line's quantity, and for serials the same pieces                         |
+| A counted unit's `availability`                  | moved like a single piece                               | `sold` at nothing, `reserved` when all that is left is held, else `in_stock` |
+| `GET /admin/reservations`, `quantity`            | always 1                                                | what the hold keeps                                                          |
+
+A counted unit the old code left `sold` or `reserved` while stock remained is set right by its next
+movement, hold or release; no migration rewrites it.
+
 ### Stocktakes, returns and warranties (#8: F-094, F-095, F-215)
 
 | Surface                                        | Before                                             | After                                                       |
