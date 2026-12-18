@@ -5124,6 +5124,16 @@ endpoints:
     featureFlag: —
     dependsOn: []
     settings: []
+  - id: GET /admin/inventory/items/{serial}/warranty
+    method: GET
+    path: /admin/inventory/items/{serial}/warranty
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/inventory/items/{serial}
+    settings: []
   - id: GET /admin/inventory/kinds
     method: GET
     path: /admin/inventory/kinds

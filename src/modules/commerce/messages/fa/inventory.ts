@@ -103,6 +103,8 @@ export const faInventory: Readonly<Record<string, string>> = {
   // --- stocktake (M67 T67.4) -------------------------------------------------
   "inventory.stocktake_nothing_to_count": "چیزی برای شمارش وجود ندارد.",
   "inventory.stocktake_too_many": "یک شمارش حداکثر ۵۰۰۰ واحد دارد. در چند بخش بشمارید.",
+  "inventory.stocktake_unit_already_counted":
+    "برخی از این واحدها در یک شمارش باز دیگر هستند ({stocktakeId}). ابتدا آن را ببندید یا رها کنید، یا واحدهای دیگری را بشمارید.",
   "inventory.stocktake_not_found": "چنین شمارش موجودی‌ای وجود ندارد.",
   "inventory.stocktake_not_open": "این شمارش موجودی بسته شده است.",
   "inventory.stocktake_count_invalid": "تعداد شمرده‌شده عددی صحیح است و منفی نمی‌شود.",

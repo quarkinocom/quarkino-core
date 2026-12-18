@@ -696,10 +696,12 @@ describe("an unscoped read an operator can reach says how the operator is kept i
   });
 
   it("does not let the inline-handler blind spot grow in silence", () => {
-    // 45 when this was written. An inline arrow has no name to walk from, so
+    // 45 when this was written, 46 with `GET /admin/inventory/items/{serial}/warranty`
+    // (#8: F-215), whose handler is inline like its sibling's and reaches the
+    // operator's scope through `adminAccess(...)` in the service call. An inline arrow has no name to walk from, so
     // every one is a route this rule cannot see; the ceiling makes adding one a
     // decision rather than a drift.
-    expect(m.inline).toBeLessThanOrEqual(45);
+    expect(m.inline).toBeLessThanOrEqual(46);
   });
 
   /** The row that governs a finding: the route's own, else the exemption's. */

@@ -3871,6 +3871,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.stocktake_unit_already_counted",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "inventory.unit_concept_mismatch",
       "unit": "commerce",
       "statuses": [400],

@@ -1,0 +1,24 @@
+meta {
+  name: The warranty registered on one piece
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/inventory/items/:serial/warranty
+  body: none
+  auth: none
+}
+
+params:path {
+  serial: replace-me-serial
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/inventory/items/{serial}/warranty
+  Tier: authenticated-read · Auth: admin
+}

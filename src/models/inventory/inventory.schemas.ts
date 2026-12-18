@@ -471,3 +471,24 @@ export const stockAdjustBodySchema = {
   },
   examples: [{ quantity: 5, reasonKey: "delivery", note: "Delivery note 4471." }],
 } as const;
+
+/** `GET /admin/inventory/items/{serial}/warranty` (#8: F-215). */
+export const adminWarrantyResponseSchema = {
+  type: "object",
+  required: ["warranty"],
+  properties: {
+    warranty: {
+      type: "object",
+      required: ["id", "email", "orderId", "startsAt", "endsAt", "months", "registeredAt"],
+      properties: {
+        id: { type: "string" },
+        email: { type: "string" },
+        orderId: { type: "string" },
+        startsAt: { type: "string", format: "date-time" },
+        endsAt: { type: "string", format: "date-time" },
+        months: { type: "integer" },
+        registeredAt: { type: "string", format: "date-time" },
+      },
+    },
+  },
+} as const;

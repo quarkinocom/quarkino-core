@@ -1,11 +1,11 @@
 meta {
-  name: Rename or reorder a stock-movement reason
+  name: Record what was counted
   type: http
-  seq: 11
+  seq: 23
 }
 
-patch {
-  url: {{baseUrl}}/admin/inventory/reasons/:id
+put {
+  url: {{baseUrl}}/admin/inventory/stocktakes/:id/counts
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/inventory/reasons/{id}
+  PUT /admin/inventory/stocktakes/{id}/counts
   Tier: authenticated-write · Auth: admin
 }

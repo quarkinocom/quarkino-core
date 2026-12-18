@@ -795,6 +795,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.serial_taken`                    | 409           | `CONFLICT`                                               |
 | `inventory.stocktake_not_found`             | 404           | `NOT_FOUND`                                              |
 | `inventory.stocktake_not_open`              | 409           | `CONFLICT`                                               |
+| `inventory.stocktake_unit_already_counted`  | 409           | `CONFLICT`                                               |
 | `inventory.unit_concept_mismatch`           | 400           | `BAD_REQUEST`                                            |
 | `inventory.unit_conversion_inexact`         | 400           | `BAD_REQUEST`                                            |
 | `inventory.unit_not_a_variant`              | 409           | `CONFLICT`                                               |

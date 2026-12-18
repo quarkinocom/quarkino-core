@@ -1335,6 +1335,15 @@ always said, and the field that answers "is this account protected" is named for
 | Creating an entry with `translationOf`             | Any id, in any organisation, was joined                                              | An id outside the caller's reach is **404** `entry.translation_source_not_found`                                                                    |
 | Block create and update, rollback                  | A file was checked against the root organisation's library                           | It is checked against the entry's own organisation: its own files are accepted, the root's alone are refused                                        |
 
+### Stocktakes, returns and warranties (#8: F-094, F-095, F-215)
+
+| Surface                                        | Before                                             | After                                                       |
+| ---------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
+| `POST /admin/inventory/stocktakes`             | a unit could be on two open counts                 | **409** `inventory.stocktake_unit_already_counted`          |
+| A claim finalised with a damaged item          | one `written_off` movement: the stock fell twice   | `returned_in` then `written_off`: the ledger nets to nought |
+| A claim finalised with a good item             | the movement was written, the unit stayed sold out | the unit is back `in_stock`                                 |
+| `GET /admin/inventory/items/{serial}/warranty` | —                                                  | new: the registration on one piece, behind `inventory.view` |
+
 ### An order acts on its own holds only (#8: F-090, F-091, F-124)
 
 | Surface                                             | Before                                               | After                                                                                          |
