@@ -39,7 +39,11 @@ import { validateFilters } from "./filters.js";
 import { holdsReportPermission } from "./permission.js";
 import { requireReport, resolveScope } from "./report.service.js";
 import { getReport } from "./registry.js";
-import { requestReportExport, runReportExport } from "./report-export.service.js";
+import {
+  impersonalColumnKeys,
+  requestReportExport,
+  runReportExport,
+} from "./report-export.service.js";
 import { nextRunAfter, scheduledWindow, type CadenceSpec } from "./schedule-cadence.js";
 import { windowBounds } from "./period.js";
 import { allReports, reportsForGrants } from "./registry.js";
@@ -626,10 +630,12 @@ export async function fireReportSchedule(
           ...(schedule.calendar ? { calendar: schedule.calendar as ReportCalendar } : {}),
           filters: schedule.filters as Record<string, unknown>,
           format: schedule.format.toLowerCase() as "csv" | "xlsx",
-          // The columns this recipient may see. A schedule does not choose
-          // columns: it would then be a stored request for a personal
-          // disclosure with a reason typed once, months ago, by somebody else.
-          columns: null,
+          // The columns that disclose nobody, for every recipient (F-256). A
+          // schedule does not choose columns: it would then be a stored request
+          // for a personal disclosure with a reason typed once, months ago, by
+          // somebody else. "What this recipient may see" was refused outright
+          // for a recipient holding the personal right, for want of that reason.
+          columns: impersonalColumnKeys(def),
           reason: null,
           requestedIp: null,
         },

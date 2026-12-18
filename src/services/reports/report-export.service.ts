@@ -32,7 +32,12 @@ import {
   visibleColumns,
   type PreparedRun,
 } from "./report.service.js";
-import type { ReportColumn, ReportColumnType, ReportRow } from "./types.js";
+import type {
+  ReportColumn,
+  ReportColumnType,
+  ReportDefinition,
+  ReportRow,
+} from "./types.js";
 
 /**
  * Exporting a report through M42's engine (M43 T43.3d).
@@ -155,6 +160,18 @@ export function toExportColumn(reportKey: string, column: ReportColumn): ExportC
  */
 function disclosesPerson(report: ReportColumn, exported: ExportColumn): boolean {
   return report.personal === true || columnIsPersonal(exported);
+}
+
+/**
+ * The keys of this report's columns that disclose nobody (F-256): what a
+ * request that cannot state a reason may ask for. A schedule is such a request:
+ * "every column this caller may see" includes the personal ones for somebody
+ * who holds their right, and those need a reason typed for this export.
+ */
+export function impersonalColumnKeys(def: ReportDefinition): string[] {
+  return def.columns
+    .filter((column) => !disclosesPerson(column, toExportColumn(def.key, column)))
+    .map((column) => column.key);
 }
 
 /** What was asked for, recorded on the job so the run reproduces it exactly. */

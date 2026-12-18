@@ -95,14 +95,43 @@ const PEOPLE = defineReport({
   run: () => Promise.resolve({ rows: [{ customers: 9 }] }),
 });
 
+/**
+ * A report with a personal column behind its own permission (F-256): the
+ * schedule must deliver it without that column, to anybody, and not refuse the
+ * one recipient who happens to hold the column's right.
+ */
+const NAMED = defineReport({
+  key: "test.schedule_named",
+  label: "Scheduled named customers",
+  category: "people",
+  permission: "users.report",
+  personalColumnPermission: "users.personal.export",
+  filterSchema: { type: "object", additionalProperties: false, properties: {} },
+  defaultRangeDays: 7,
+  granularities: ["day"],
+  cachePolicy: { dataset: "orders", openPeriodTtlSeconds: 60 },
+  scope: { kind: "unscoped", reason: "a synthetic report for the schedule tests." },
+  columns: [
+    { key: "customers", label: "Customers", type: "integer" },
+    {
+      key: "email",
+      label: "Email",
+      type: "text",
+      personal: true,
+      source: { model: "User", column: "email" },
+    },
+  ],
+  run: () => Promise.resolve({ rows: [{ customers: 9, email: "named@customers.test" }] }),
+});
+
 beforeAll(async () => {
   app = await buildApp();
   await app.ready();
-  addTestReports([SALES, PEOPLE]);
+  addTestReports([SALES, PEOPLE, NAMED]);
 });
 
 afterAll(async () => {
-  removeTestReports([SALES.key, PEOPLE.key]);
+  removeTestReports([SALES.key, PEOPLE.key, NAMED.key]);
   await app.close();
 });
 
@@ -281,6 +310,31 @@ describe("🔒 F-081 — recipients are resolved in the schedule's organisation"
     expect(delivered, "the member who stayed still receives it").toContain(creator.email);
     expect(delivered, "the one who left receives nothing").not.toContain(member.email);
     expect(result.refused).toBe(1);
+  });
+});
+
+describe("F-256 — a schedule leaves personal columns out, for everybody", () => {
+  it("delivers to a recipient who holds the personal-column right, without the column", async () => {
+    const who = await operator(["users:manage", "personal_data:export"]);
+    const created = await post(who.cookie, body({ reportKey: NAMED.key, recipientIds: [who.id] }));
+    expect(created.statusCode, created.body.slice(0, 200)).toBe(201);
+    await makeDue(created.json().schedule.id);
+    const { enqueued } = await sweep();
+    const result = await fireReportSchedule(enqueued[0]!);
+
+    expect(
+      result,
+      "the right to see a column is not a reason the schedule can state",
+    ).toMatchObject({
+      status: "SENT",
+      delivered: 1,
+      refused: 0,
+    });
+    const file = [...objects.values()].map((bytes) => bytes.toString("utf8")).join("\n");
+    expect(file).toContain("Customers");
+    expect(file, "no personal column in a file nobody asked for with a reason").not.toContain(
+      "named@customers.test",
+    );
   });
 });
 
