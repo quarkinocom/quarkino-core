@@ -82,6 +82,8 @@ const { withRequestContext } = await import("../../src/lib/request-context.js");
 const { composeUnits } = await import("../../src/modules/composition.js");
 const { selectModules } = await import("../../src/modules/selection.js");
 const { listSchedulesFor } = await import("../../src/services/export/schedule.service.js");
+const { markTransferRunning } =
+  await import("../../src/repositories/transfer/transfer-job.repository.js");
 
 let app: FastifyInstance;
 
@@ -295,6 +297,31 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       expect(job.columnKeys).toEqual(["email", "firstName"]);
       // AC4: the stated purpose reaches the job, not only the schedule row.
       expect(job.reason).toBe("the nightly archive the finance team reconciles");
+    });
+
+    it("🔴 builds the file itself, so a worker taking the queued job cannot win it (F-248)", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      await customer("raced@people.test");
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+      // The worker, live: it claims a queued job the moment it is queued and is
+      // still building when the firing reaches its own run. A rendezvous, not a
+      // delay: the claim is taken inside the `add` itself.
+      const add = (queues.transferRunQueue as { add: ReturnType<typeof vi.fn> }).add;
+      add.mockClear();
+      add.mockImplementation(async (_name: string, data: { jobId: string }) => {
+        await markTransferRunning(data.jobId, new Date());
+      });
+
+      try {
+        const { result } = await fire(created.id);
+        expect(result, "the firing's own run built the file").toMatchObject({
+          status: "DELIVERED",
+        });
+        expect(add, "and nothing else was asked to build it").not.toHaveBeenCalled();
+      } finally {
+        add.mockReset();
+      }
     });
 
     it("hands the driver the file, under a key naming the schedule and the day (AC8)", async () => {

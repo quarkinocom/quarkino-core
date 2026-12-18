@@ -11,7 +11,7 @@ import {
   updateTransferJob,
 } from "../../repositories/transfer/transfer-job.repository.js";
 import { DEFAULT_BATCH_SIZE } from "../export/build-file.js";
-import { fileTtlDays } from "../export/export.service.js";
+import { fileTtlDays, type RequestExportOptions } from "../export/export.service.js";
 import { columnIsPersonal } from "../export/personal-columns.js";
 import { resolveExportReason, type ExportActor } from "../export/gate.js";
 import { buildAndStoreTransferFile, type RunTransferResult } from "../export/run-file.js";
@@ -255,6 +255,7 @@ export async function requestReportExport(
   input: RequestReportExportInput,
   actor: ExportActor,
   now: Date = new Date(),
+  options: RequestExportOptions = {},
 ): Promise<TransferJob> {
   const prepared = await prepareRun(
     {
@@ -341,7 +342,10 @@ export async function requestReportExport(
     });
   }
 
-  await transferRunQueue.add("run", { jobId: job.id }, { jobId: job.id });
+  // Not queued for a caller that builds it now (F-248): see RequestExportOptions.
+  if (options.enqueue !== false) {
+    await transferRunQueue.add("run", { jobId: job.id }, { jobId: job.id });
+  }
   return job;
 }
 

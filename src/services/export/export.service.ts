@@ -111,6 +111,16 @@ export function requireExporter(key: string): ExporterDefinition {
 }
 
 /**
+ * How a request is built. A caller that builds the file itself, in the same
+ * call, says so: the job is then not queued, because a worker that took it
+ * would claim it first and the caller's own run would find it already taken
+ * (F-248). A scheduled firing is that caller.
+ */
+export interface RequestExportOptions {
+  enqueue?: boolean;
+}
+
+/**
  * Accept an export request and queue it.
  *
  * Every gate runs HERE, before the job row exists, so a refused request leaves
@@ -120,6 +130,7 @@ export function requireExporter(key: string): ExporterDefinition {
 export async function requestExport(
   input: RequestExportInput,
   actor: ExportActor,
+  options: RequestExportOptions = {},
 ): Promise<TransferJob> {
   const definition = requireExporter(input.definitionKey);
 
@@ -215,7 +226,9 @@ export async function requestExport(
   // The payload is the job id and nothing else: no filters, no grants, no rows.
   // A queued job sits in Redis for the length of its retention, and everything
   // it needs is on a row that is already scoped and audited.
-  await transferRunQueue.add("run", { jobId: job.id }, { jobId: job.id });
+  if (options.enqueue !== false) {
+    await transferRunQueue.add("run", { jobId: job.id }, { jobId: job.id });
+  }
   return job;
 }
 

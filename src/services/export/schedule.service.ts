@@ -523,6 +523,9 @@ export async function fireExportSchedule(
         requestedIp: null,
       },
       actorOf(creator),
+      // Built on the next line, by this firing; queued as well, a worker could
+      // claim it first and this run would find no file (F-248).
+      { enqueue: false },
     );
     await runExport(job.id, actorOf(creator), storage, now);
 
