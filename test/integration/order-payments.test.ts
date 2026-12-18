@@ -735,4 +735,33 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     expect((await land(link.token)).statusCode).toBe(404);
     expect(await prisma.paymentTransaction.count({ where: { relatedId: live.id } })).toBe(0);
   });
+
+  it("🔴 a link paid through a redirect gateway says where to send the payer (F-206)", async () => {
+    const { addTestPaymentProvider, removeTestPaymentProvider } =
+      await import("../../src/services/payments/providers/registry.js");
+    const { fixtureRedirectProvider, REDIRECT_PROVIDER_KEY, fixtureGateway } =
+      await import("../fixtures/payments/providers.js");
+    addTestPaymentProvider(fixtureRedirectProvider);
+    fixtureGateway.reset();
+    try {
+      await prisma.setting.create({
+        data: {
+          key: "payments_default_provider",
+          group: "payments",
+          label: "Default payment provider",
+          type: "TEXT",
+          value: REDIRECT_PROVIDER_KEY,
+        },
+      });
+      const order = await makeOrder();
+      const link = await mintPaymentLink(order.id, rootReach(), { adminUserId: adminId });
+
+      const res = await land(link.token);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().redirectUrl).toMatch(/^https:\/\/gateway\.example\.test\/pay\/fxr_/);
+      expect(fixtureGateway.starts).toBe(1);
+    } finally {
+      removeTestPaymentProvider(REDIRECT_PROVIDER_KEY);
+    }
+  });
 });
