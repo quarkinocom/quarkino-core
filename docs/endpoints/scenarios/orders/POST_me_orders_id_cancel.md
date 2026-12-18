@@ -102,3 +102,11 @@ which S8 also asserts. The defect is the sentence, and only the sentence.
 **Not applicable:** `forbidden` (no capability to lack), `list`, `feature-gate` (not gated),
 `ratelimit` (the `authenticated-write` tier default, no bespoke ceiling), `pii` (the response is the
 customer's own order, covered by `GET /me/orders/{id}` S7–S8 on the identical projection).
+
+## Money part-arrived, or a receipt waiting — #9 (F-104)
+
+The customer's cancel and the 48-hour sweep take the same `cancel_unpaid` edge, which refunds
+nothing, and its guard refused only `PAID`. It now also refuses `PARTIALLY_PAID`
+(`order.cancel_deposit_held`) and an order with a receipt waiting for an operator
+(`order.cancel_receipt_waiting`), so both go the way that refunds or decides the receipt first. Held
+for the sweep in `test/integration/coupon-redemption-lifecycle.test.ts`.

@@ -114,3 +114,17 @@ the payment was written), it makes that move, once, and takes the mark off. A th
 nothing. A payment that was refused (`FAILED`, `CANCELLED`) is still `409 payment.not_confirmable`:
 an operator's confirmation reopens nothing. Held in `test/integration/payment-follow-up.test.ts`
 and `test/integration/payment-settle-late.test.ts`.
+
+## What a confirmation may settle, and where the order then points — #9 (F-102, F-169)
+
+Both are held in `test/integration/payments-offline.test.ts`.
+
+- **An outgoing attempt is refused (F-169):** `409 payment.outgoing_not_confirmable`, and the row
+  stays `PENDING`. The desk confirms money that arrived; an `OUT` row is a refund on its way back and
+  is settled by that refund's own answer. Confirming it recorded money leaving that nobody had sent.
+  Whether an online gateway's attempt may be confirmed by hand is unchanged: `docs/payments.md`
+  records it as the desk's override, and that half is the owner's decision.
+- **The order names the attempt that paid it (F-102).** Every start mirrors its provider and
+  reference onto the order, so a transfer started first and a card started after left the order
+  naming the card. Confirming the transfer now writes the transfer's provider and reference, and a
+  refund reaches it rather than a card nobody charged.

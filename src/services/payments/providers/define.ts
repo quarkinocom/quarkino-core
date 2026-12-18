@@ -24,6 +24,7 @@ const OPTIONAL_METHODS = [
   "revokeMandate",
   "supportsCurrency",
   "resume",
+  "cancel",
   "completeReturn",
   "publicConfig",
 ] as const;

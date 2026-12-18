@@ -5059,6 +5059,12 @@
       "codes": ["CONFLICT", "VALIDATION_FAILED"]
     },
     {
+      "key": "order.cancel_deposit_held",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "order.cancel_must_confirm",
       "unit": "commerce",
       "statuses": [422],
@@ -5069,6 +5075,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order.cancel_receipt_waiting",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "order.invalid_eta",
@@ -5738,6 +5750,12 @@
     },
     {
       "key": "payment.not_rejectable",
+      "unit": "payments",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "payment.outgoing_not_confirmable",
       "unit": "payments",
       "statuses": [409],
       "codes": ["CONFLICT"]

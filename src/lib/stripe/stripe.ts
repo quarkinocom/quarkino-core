@@ -260,6 +260,15 @@ export async function detachPaymentMethod(paymentMethodId: string): Promise<void
   await stripeRequest("POST", `/payment_methods/${paymentMethodId}/detach`, {});
 }
 
+/**
+ * Cancels a payment intent, so its client secret can no longer pay (#9: F-106).
+ * Stripe refuses an intent that has succeeded or is processing, and the refusal
+ * is thrown: a payment already being taken is not withdrawn behind its back.
+ */
+export async function cancelPaymentIntent(id: string): Promise<void> {
+  await stripeRequest("POST", `/payment_intents/${id}/cancel`, {});
+}
+
 export async function retrievePaymentIntent(id: string): Promise<StripePaymentIntent> {
   const json = await stripeRequest("GET", `/payment_intents/${id}`);
   return {
