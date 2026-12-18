@@ -312,6 +312,31 @@ describe("recurring exports", () => {
       expect(accepted.statusCode).toBe(201);
     });
 
+    it("S4b — 🔴 an impersonal column set with a reason is refused at save, not at every firing (F-247)", async () => {
+      const who = await operator(OWNER);
+      const target = await destinationRow();
+
+      // The firing passes the stored reason to the same gate a manual export
+      // uses, which refuses a reason nobody needs. Saved, the schedule failed at
+      // every firing; refused here, the operator is told once, now.
+      const refused = await post(who.cookie, target.id, {
+        columns: ["status", "locale"],
+        reason: "for the archive",
+      });
+      const envelope = expectError(refused, 400, "BAD_REQUEST");
+      expect(envelope.key).toBe("transfer.reason_not_required");
+      expect(await prisma.exportSchedule.count()).toBe(0);
+
+      // Blank is no reason, as the manual export reads it.
+      const blank = await post(who.cookie, target.id, {
+        columns: ["status", "locale"],
+        reason: "   ",
+      });
+      expect(blank.statusCode).toBe(201);
+      const row = await prisma.exportSchedule.findFirstOrThrow();
+      expect(row.reason, "a blank reason is stored as none").toBeNull();
+    });
+
     it("S5 — the same file to the same bucket is a 409 naming the first", async () => {
       const who = await operator(OWNER);
       const target = await destinationRow();

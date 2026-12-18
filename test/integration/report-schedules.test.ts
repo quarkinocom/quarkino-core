@@ -53,6 +53,8 @@ const { scanDueReportSchedules, fireReportSchedule, createReportSchedule } =
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { markTransferRunning } =
+  await import("../../src/repositories/transfer/transfer-job.repository.js");
 
 let app: FastifyInstance;
 
@@ -335,6 +337,31 @@ describe("F-256 — a schedule leaves personal columns out, for everybody", () =
     expect(file, "no personal column in a file nobody asked for with a reason").not.toContain(
       "named@customers.test",
     );
+  });
+});
+
+describe("F-248 — a firing builds its own file", () => {
+  it("🔴 delivers when the worker takes the queued job first", async () => {
+    const who = await operator(["users:manage"]);
+    const created = await post(who.cookie, body({ reportKey: NAMED.key, recipientIds: [who.id] }));
+    expect(created.statusCode, created.body.slice(0, 200)).toBe(201);
+    await makeDue(created.json().schedule.id);
+    const { enqueued } = await sweep();
+    // The worker claims the job inside the `add`, and the collection token
+    // goes to whoever built the file: a firing that lost the claim had no link.
+    const add = (queues.transferRunQueue as { add: ReturnType<typeof vi.fn> }).add;
+    add.mockClear();
+    add.mockImplementation(async (_name: string, data: { jobId: string }) => {
+      await markTransferRunning(data.jobId, new Date());
+    });
+
+    try {
+      const result = await fireReportSchedule(enqueued[0]!);
+      expect(result).toMatchObject({ status: "SENT", delivered: 1, refused: 0 });
+      expect(add, "the transfer queue was not asked to build it too").not.toHaveBeenCalled();
+    } finally {
+      add.mockReset();
+    }
   });
 });
 

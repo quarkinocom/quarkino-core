@@ -641,6 +641,10 @@ export async function fireReportSchedule(
         },
         actor,
         now,
+        // Built on the next line, by this firing, which is also the one that
+        // receives the collection link; a worker that won the claim would keep
+        // it (F-248).
+        { enqueue: false },
       );
       const built = await runReportExport(job.id, actor, undefined, now);
       if (built.status !== "READY" || !built.token) {

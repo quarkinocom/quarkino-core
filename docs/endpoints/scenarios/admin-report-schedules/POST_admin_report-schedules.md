@@ -134,6 +134,15 @@ to a recipient whose own run reaches at least as far (**F-082**): not an `:own` 
 who sees every row, not one organisation under a creator who sees all of them. Such a recipient still
 receives their own file (`test/integration/report-anomaly-alerts.test.ts`, "F-082").
 
+## A firing builds its own file — F-248
+
+The firing asked for the export the way a person does, which also queued it, and then built it
+itself. A live worker could claim the job first; the firing's run then found it taken, and the
+collection link goes only to whoever built the file, so the recipient was counted refused. The
+firing now asks without queuing (`enqueue: false`), as the export schedule's does
+(`test/integration/report-schedules.test.ts`, "F-248", where the worker claims the job inside the
+queue's `add`).
+
 ## Cross-references, not copies
 
 `test/integration/report-schedules.test.ts` (705 lines) owns the semantics of every acceptance

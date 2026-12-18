@@ -19,6 +19,8 @@ perf:
 - **Auth:** admin · **Permission:** none beyond being an administrator; the binding is
   `requestedById`
 - **Test:** `test/endpoint/admin/exports.test.ts`
+- **See also:** `GET /admin/exports/jobs/{id}/download`, the same file by its job, for the export the
+  worker built: the token reaches only the runner that built the file (F-249).
 
 ## The link is the operator's, not the file's
 
@@ -58,11 +60,10 @@ The expiry is allowed to differ and must: an operator whose link has aged out ne
 is gone rather than that they are looking at the wrong thing.
 
 There is a fifth branch in `resolveDownload` — a job with a token that is not `READY` — and it is
-unreachable. `tokenHash`, `objectKey` and `expiresAt` are written in the same update that sets
-`READY`, so no row can hold a token without being ready. It is also checked **after** the expiry
-branch, so were such a row ever produced it would answer "expired" rather than the generic refusal,
-which is the opposite of what the criterion asks for. Recorded rather than filed, because no writer
-can produce the state.
+unreachable here. `tokenHash`, `objectKey` and `expiresAt` are written in the same update that sets
+`READY`, so no row can hold a token without being ready. It became reachable through
+`GET /admin/exports/jobs/{id}/download` (F-249), which reaches a job by id, so since then it is
+checked **before** the expiry branch: a queued job has no expiry yet, and is refused, not "expired".
 
 ## The file is an attachment, and never cached
 

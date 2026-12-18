@@ -8,6 +8,8 @@ import {
   requestExport,
   requireOwnTransferJob,
   resolveDownload,
+  resolveDownloadByJob,
+  type ResolvedDownload,
 } from "../../services/export/export.service.js";
 import { exporterCatalog } from "../../services/export/registry.js";
 import { exportQuotaStatus } from "../../services/export/quota.js";
@@ -196,7 +198,21 @@ export async function downloadExport(
   request: FastifyRequest<{ Params: { token: string } }>,
   reply: FastifyReply,
 ) {
-  const resolved = await resolveDownload(request.params.token, actorFrom(request));
+  return sendDownload(reply, await resolveDownload(request.params.token, actorFrom(request)));
+}
+
+/**
+ * Collect a finished export by its job id, for its requester (F-249): the way
+ * the panel collects the file the worker built, which no token reached.
+ */
+export async function downloadExportJob(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return sendDownload(reply, await resolveDownloadByJob(request.params.id, actorFrom(request)));
+}
+
+async function sendDownload(reply: FastifyReply, resolved: ResolvedDownload) {
   const object = await getMediaStorage().getObject(resolved.objectKey);
 
   // Always an attachment, never inline. A CSV rendered in the browser is a
