@@ -177,6 +177,8 @@ export const CLAIM_TRANSITIONS: ClaimTransitionSeed[] = [
     preEffectKeys: ["pre.refund_claim"],
     effectKeys: [
       "effect.restock_accepted",
+      // What the returned lines granted goes with them (#9: F-195).
+      "effect.revoke_returned_lines",
       "effect.issue_credit_note",
       "effect.refund_claim_to_wallet",
       "effect.record_resolved",

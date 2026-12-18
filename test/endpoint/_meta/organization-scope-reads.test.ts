@@ -477,7 +477,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "stronger there — the caller has already run `assertMayActOnOrder`, so it is proven entitled " +
     "to act on this order, and nothing about a plan is served: the answer is used as a boolean. " +
     "Narrowing by a wrong organisation would make `wantsMandate` false, so the failure direction " +
-    "is a card NOT stored, never one stored that should not have been.",
+    "is a card NOT stored, never one stored that should not have been. " +
+    "FOURTH CALLER, #9 (F-195): the claim's `effect.revoke_returned_lines` asks it which plans " +
+    "the RETURNED lines bought, to end only those. The lines are the claim's own order's, which " +
+    "the transition resolved through the claim's scoped read; the same reason as the order's own " +
+    "effect, and the failure direction of a wrong narrowing is a membership NOT ended.",
   "subscription.service.ts → nextCharge":
     "reads the product that prices the CALLER'S OWN membership (M48 T48.4c AC1), to show them " +
     "what they are about to be charged. The subscription was already narrowed by ownership in " +
@@ -1594,6 +1598,11 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // M81 T81.8: what an order owes, read for its payer, and the re-read after
     // a gateway's decline. Never an operator's read.
     "src/services/order/order-payable-kind.ts",
+    // #9 (F-195): the claim's own order, re-read whole by the effect that
+    // takes back what its returned lines granted. The claim was resolved
+    // through its scoped read before the transition ran. Never an operator's
+    // read of an order by id.
+    "src/services/order/claim/effects.ts",
   ],
 
   // --- #972: every exemption with more than one caller, not only the ones
@@ -1638,6 +1647,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   "subscription.service.ts → plansOnOrder": [
     "src/services/checkout/checkout.service.ts",
     "src/services/checkout/payment.service.ts",
+    "src/services/order/claim/effects.ts",
     "src/services/order/workflow/effects.ts",
   ],
   "invalidation.ts → reportsChangedForUnit": [

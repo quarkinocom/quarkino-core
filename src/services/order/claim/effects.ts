@@ -13,6 +13,10 @@ import { refundOrderPayment } from "../refund-claim.js";
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
 import { PRODUCT_TYPE_KEY } from "../../catalog/catalog-read.service.js";
 import { shippingGivenBackByAnotherClaim } from "./claim.repository.js";
+import { revokeDownloadsForOrder } from "../order-downloads.service.js";
+import { plansGrantedByKinds, revokeLines } from "../line-kind-hooks.js";
+import { endSubscriptionsForOrder, plansOnOrder } from "../../membership/subscription.service.js";
+import { findOrderById } from "../../../repositories/order/order.repository.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import type { ClaimEffectDefinition } from "./claim-effects.js";
 import type { ClaimEffectContext } from "./claim-types.js";
@@ -401,6 +405,54 @@ define({
       reasonKey: `claim.reason.${ctx.claim.reasonKey}`,
       ...(ctx.claim.note ? { reasonNote: ctx.claim.note } : {}),
     });
+  },
+});
+
+define({
+  key: "effect.revoke_returned_lines",
+  kind: "effect",
+  description:
+    "Takes back what the returned lines granted: their downloads, the memberships only they bought, and what their kind delivered.",
+  // A claim that paid back a file or a membership left the downloads working
+  // and the membership running (#9: F-195): `effect.revoke_downloads` and
+  // `effect.cancel_subscription` hang on the ORDER's moves, and a return moves
+  // only its own lines. This ends what those lines granted and nothing else —
+  // a file bought on another line of the same order keeps working.
+  //
+  // A line any of whose quantity was accepted is taken back whole: a grant or
+  // a membership is one per line, and cannot be returned in part. In the
+  // transaction, like the order's own revocation: if the move rolls back, the
+  // customer keeps what they are still paying for.
+  run: async (ctx) => {
+    if (!ctx.tx) return;
+    const returned = [...new Set(acceptedItems(ctx).map((item) => item.orderLineId))];
+    if (returned.length === 0) return;
+    // The claim's own order, which the transition resolved through the
+    // claim's scoped read; its lines are not changed by this move.
+    const order = await findOrderById(ctx.claim.orderId);
+    if (!order) return;
+
+    await revokeDownloadsForOrder(order.id, `claim:${ctx.claim.id}`, ctx.tx, returned);
+    await revokeLines(order, ctx.tx, returned);
+
+    // The memberships the returned lines bought, less any a line still kept
+    // buys too: the customer paid for that one and still has it.
+    const kept = order.lines.filter((line) => !returned.includes(line.id)).map((line) => line.id);
+    const plansOf = async (lineIds: string[]) =>
+      new Set(
+        [
+          ...(await plansOnOrder(
+            ctx.tx!,
+            order.lines.filter((line) => lineIds.includes(line.id)),
+          )),
+          ...(await plansGrantedByKinds(ctx.tx!, order, lineIds)),
+        ].map((plan) => plan.id),
+      );
+    const stillBought = await plansOf(kept);
+    const ending = [...(await plansOf(returned))].filter((id) => !stillBought.has(id));
+    if (ending.length > 0) {
+      await endSubscriptionsForOrder(ctx.tx, order.id, new Date(), ending);
+    }
   },
 });
 
