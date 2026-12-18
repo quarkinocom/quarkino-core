@@ -418,4 +418,36 @@ describe("offline payments (T29.25b)", () => {
       { methodKey: "bank", status: "PENDING" },
     ]);
   });
+
+  it("🔴 an outgoing attempt is not confirmed at the receipt desk (F-169)", async () => {
+    // The desk confirms money that ARRIVED: a receipt is checked and the
+    // payment is settled. An OUT row (a refund on its way back) went through
+    // the same confirm, so a person's word recorded money leaving that nobody
+    // sent, and the order's paidCents fell by it.
+    const admin = await adminCookie("SUPER_ADMIN");
+    const { order } = await makePendingOrder("out@x.com");
+    const out = await prisma.paymentTransaction.create({
+      data: {
+        providerKey: "offline",
+        direction: "OUT",
+        amountMinor: 5000,
+        currencyCode: "EUR",
+        status: "PENDING",
+        relatedType: "order",
+        relatedId: order.id,
+      },
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: `/admin/payments/transactions/${out.id}/confirm`,
+      headers: { cookie: admin },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.key).toBe("payment.outgoing_not_confirmable");
+    const after = await prisma.paymentTransaction.findUniqueOrThrow({ where: { id: out.id } });
+    expect(after.status).toBe("PENDING");
+    const untouched = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect([untouched.paymentStatus, untouched.stateKey]).toEqual(["PENDING", "pending_payment"]);
+  });
 });

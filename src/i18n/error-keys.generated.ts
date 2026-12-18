@@ -950,6 +950,7 @@ export const ERROR_KEYS: readonly string[] = [
   "payment.not_claimable",
   "payment.not_confirmable",
   "payment.not_rejectable",
+  "payment.outgoing_not_confirmable",
   "payment.provider_unknown",
   "payment.receipt_asset_not_found",
   "payment.receipt_required",

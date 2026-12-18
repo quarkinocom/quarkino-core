@@ -5689,6 +5689,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "payment.outgoing_not_confirmable",
+      "unit": "payments",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "payment.provider_unknown",
       "unit": "payments",
       "statuses": [404, 422, 503],

@@ -766,6 +766,12 @@ async function confirmInReach(
   if (current.status === "FAILED" || current.status === "CANCELLED") {
     throw new ConflictError({ messageKey: "payment.not_confirmable" });
   }
+  // The desk confirms money that ARRIVED (#9: F-169). An outgoing attempt is a
+  // refund on its way back and is settled by that refund's own answer; through
+  // here an operator's word recorded money leaving that nobody had sent.
+  if (current.direction === "OUT") {
+    throw new ConflictError({ messageKey: "payment.outgoing_not_confirmable" });
+  }
 
   // 🔒 BEFORE the settle, not after it (#987). The refusal has to land while
   // nothing has been written: settling the attempt and then refusing the move
