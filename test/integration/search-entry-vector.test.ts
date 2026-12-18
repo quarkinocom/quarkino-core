@@ -157,7 +157,9 @@ describe("content_public_withheld_keys agrees with withheldFromPublic (F-653)", 
     sortOrder: number,
     over: { readPermission?: string; writePermission?: string; computed?: Prisma.InputJsonValue },
   ) {
-    const def = await prisma.contentFieldDefinition.create({ data: { key, label: key, type: "TEXT" } });
+    const def = await prisma.contentFieldDefinition.create({
+      data: { key, label: key, type: "TEXT" },
+    });
     await prisma.contentTypeField.create({
       data: {
         contentTypeId: typeId,
