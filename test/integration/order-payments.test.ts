@@ -662,4 +662,21 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     expect([settled.paymentStatus, settled.stateKey]).toEqual(["PAID", "paid"]);
     expect(await transactionsOf(order.id), "the money is recorded once").toBe(1);
   });
+
+  it("🔴 a draft and an order that has ended take no recorded money (F-108)", async () => {
+    for (const [stateKey, key] of [
+      ["draft", "order_payment.order_draft"],
+      ["cancelled", "order_payment.order_ended"],
+      ["refunded", "order_payment.order_ended"],
+      ["delivered", "order_payment.order_ended"],
+    ] as const) {
+      const order = await makeOrder();
+      await prisma.order.update({ where: { id: order.id }, data: { stateKey } });
+      const res = await record(order.id, { amountCents: 40000, method: "cash" });
+      expect([stateKey, res.statusCode]).toEqual([stateKey, 409]);
+      expect(res.json().error.key).toBe(key);
+      expect(await transactionsOf(order.id), stateKey).toBe(0);
+      expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paidCents).toBe(0);
+    }
+  });
 });

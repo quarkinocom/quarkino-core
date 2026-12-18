@@ -6,6 +6,8 @@ import { assertMayDriveOrderToPaid, driveOrderToPaid } from "./order-payment-set
 import type { TransitionActor } from "./workflow/types.js";
 import { payableCentsOf } from "../checkout/payment-link.service.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { resolveOrderState } from "./workflow/workflow.service.js";
+import { DRAFT_STATE_KEY } from "./order-desk.service.js";
 
 /**
  * Money that arrived somewhere other than the gateway (M39 T39.5c, T39.5d).
@@ -148,6 +150,22 @@ export async function recordOrderPayment(
       await updateOrder(orderId, { paymentStatus: status });
     }
     return { transactionId: already.id, paidCents, status };
+  }
+
+  // What the order IS decides whether money may land on it (F-108). A draft has
+  // not been finalised — no stock is held and no move to paid exists from it —
+  // and an order that has ended (delivered, cancelled, refunded) has no paid
+  // state to go to either: the money was recorded, the move came back
+  // `no_paid_state`, and this caller dropped that answer.
+  if (order.stateKey === DRAFT_STATE_KEY) {
+    throw new ConflictError({ messageKey: "order_payment.order_draft" });
+  }
+  const state = await resolveOrderState(order.stateKey);
+  if (!state || state.isTerminal) {
+    throw new ConflictError({
+      messageKey: "order_payment.order_ended",
+      params: { state: order.stateKey },
+    });
   }
 
   if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) {

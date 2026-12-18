@@ -2,4 +2,7 @@
 export const faOrderPayment = {
   "order_payment.key_reused":
     "این کلید یکتایی پیش‌تر برای پرداختی روی سفارش دیگری به کار رفته است. کلید تازه‌ای بفرستید.",
+  "order_payment.order_draft": "این سفارش هنوز پیش‌نویس است. پیش از ثبت پول، آن را نهایی کنید.",
+  "order_payment.order_ended":
+    "این سفارش به پایان رسیده است ({state})، پس دیگر پولی برای آن ثبت نمی‌شود.",
 } as const;
