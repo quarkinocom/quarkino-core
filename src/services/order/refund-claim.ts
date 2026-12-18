@@ -105,6 +105,23 @@ export interface RefundClaim {
    * the row, because the only thing the caller does with it is answer it.
    */
   attemptId: string;
+  /**
+   * The refund this caller's key names had already been paid (#9: F-096): this
+   * is that attempt, presented again, and nothing is to be sent. Only a caller
+   * that passes its own key can see it.
+   */
+  alreadyPaid: boolean;
+}
+
+/** What a caller that refunds something of its own names it by (#9: F-096). */
+export interface RefundOptions {
+  /**
+   * The refund's own key, for a caller that may run more than once for the
+   * same money: a claim finalised twice, or again after an effect failed. An
+   * attempt under it that was paid is answered from, one still at the gateway
+   * is refused, and a refused one is tried again under the same key.
+   */
+  key?: string;
 }
 
 /**
@@ -169,6 +186,7 @@ export function refundIdempotencyKey(
 export async function claimOrderRefund(
   orderId: string,
   requestedMinor?: number,
+  options: RefundOptions = {},
 ): Promise<RefundClaim | null> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
@@ -180,6 +198,54 @@ export async function claimOrderRefund(
     if (!order) return null;
     // Only a settled payment is refundable. An unpaid cancellation reaches here
     // too — the same transition serves both — and simply has nothing to do.
+    // 🔒 A refund with a key of its own is looked up FIRST, before anything is
+    // allocated (#9: F-096). It used to be keyed by what the order had refunded
+    // before it, so a claim finalised a second time — a second operator, a
+    // double click, a retry after an effect failed — found its own first refund
+    // counted, derived another key, and paid what was left of the card part.
+    // Asked before whether the order is still paid: a claim that took the
+    // whole card part back is answered by the gateway's refund notice, which
+    // marks the order refunded, and a retry must still find its own refund.
+    if (options.key) {
+      const earlier = await tx.orderRefundAttempt.findFirst({
+        where: { orderId, idempotencyKey: options.key, outcome: { not: "FAILED" } },
+        select: {
+          id: true,
+          outcome: true,
+          amountMinor: true,
+          refundedBeforeMinor: true,
+          providerKey: true,
+          providerRef: true,
+          currencyCode: true,
+        },
+      });
+      if (earlier?.outcome === "PENDING") {
+        // Still at the gateway, for the first caller: its answer decides. One
+        // whose process died there never answers, and is resolved by a person
+        // (`POST /admin/refund-attempts/{id}/resolve` takes a PENDING row).
+        throw new ConflictError({ messageKey: "refund_resolution.attempt_in_flight" });
+      }
+      if (earlier?.outcome === "SUCCEEDED") {
+        return {
+          orderId,
+          // The same figures the first call allocated from: what the order had
+          // refunded before it, and the amount it sent.
+          allocation: allocateRefundForOrder(
+            { ...order, refundedCents: earlier.refundedBeforeMinor },
+            earlier.amountMinor,
+          ),
+          refundedBeforeMinor: earlier.refundedBeforeMinor,
+          providerKey: earlier.providerKey,
+          providerRef: earlier.providerRef,
+          currencyCode: earlier.currencyCode,
+          idempotencyKey: options.key,
+          attemptId: earlier.id,
+          alreadyPaid: true,
+        };
+      }
+      // An ERROR is the unanswered attempt refused below.
+    }
+
     if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return null;
 
     // 🔒 Nothing more while a refund was sent and never answered (#9: F-099).
@@ -206,11 +272,8 @@ export async function claimOrderRefund(
     });
 
     const providerKey = order.paymentProviderKey ?? DEFAULT_PAYMENT_PROVIDER;
-    const idempotencyKey = refundIdempotencyKey(
-      orderId,
-      order.refundedCents,
-      allocation.amountMinor,
-    );
+    const idempotencyKey =
+      options.key ?? refundIdempotencyKey(orderId, order.refundedCents, allocation.amountMinor);
 
     // 🔒 THE ATTEMPT IS WRITTEN HERE, INSIDE THE LOCK, BEFORE THE GATEWAY CALL
     // (#667 AC1). Same transaction as the increment, so the two can never
@@ -261,6 +324,7 @@ export async function claimOrderRefund(
       currencyCode: order.currency,
       idempotencyKey,
       attemptId: attempt.id,
+      alreadyPaid: false,
     };
   });
 }
@@ -451,9 +515,12 @@ async function answerAttempt(
 export async function refundOrderPayment(
   orderId: string,
   requestedMinor?: number,
+  options: RefundOptions = {},
 ): Promise<RefundClaim | null> {
-  const claim = await claimOrderRefund(orderId, requestedMinor);
+  const claim = await claimOrderRefund(orderId, requestedMinor, options);
   if (!claim) return null;
+  // Paid by an earlier call under the same key: nothing is sent again.
+  if (claim.alreadyPaid) return claim;
 
   let reference: RefundReference | undefined;
   try {

@@ -88,7 +88,18 @@ export const stripePaymentProvider: PaymentProvider = {
   },
 
   async cancel(providerRef: string): Promise<void> {
-    await cancelPaymentIntent(providerRef);
+    try {
+      await cancelPaymentIntent(providerRef);
+    } catch (error) {
+      // Stripe refuses to cancel an intent it has already cancelled: a cancel
+      // that went through, then a ledger write that did not, leaves exactly
+      // that, and refusing again would leave the order unpayable by card. Its
+      // own word decides: cancelled is the outcome asked for, anything else
+      // (the payment is being taken) is the refusal it was.
+      const intent = await retrievePaymentIntent(providerRef);
+      if (intent.status === "canceled") return;
+      throw error;
+    }
   },
 
   async refund(input: PaymentRefundInput): Promise<RefundReference> {

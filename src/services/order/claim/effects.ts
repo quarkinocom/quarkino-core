@@ -13,6 +13,13 @@ import {
 import { findInvoiceForOrder, type StoredDocument } from "../../invoice/invoice.service.js";
 import { walletApi } from "../../../modules/wallet/public/index.js";
 import { refundOrderPayment } from "../refund-claim.js";
+import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
+import { PRODUCT_TYPE_KEY } from "../../catalog/catalog-read.service.js";
+import { shippingGivenBackByAnotherClaim } from "./claim.repository.js";
+import { revokeDownloadsForOrder } from "../order-downloads.service.js";
+import { plansGrantedByKinds, revokeLines } from "../line-kind-hooks.js";
+import { endSubscriptionsForOrder, plansOnOrder } from "../../membership/subscription.service.js";
+import { findOrderById } from "../../../repositories/order/order.repository.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import type { ClaimEffectDefinition } from "./claim-effects.js";
 import type { ClaimEffectContext } from "./claim-types.js";
@@ -68,6 +75,70 @@ export function claimRefundMinor(ctx: ClaimEffectContext): number {
     total += Math.round((item.lineGrossMinor * accepted) / ordered);
   }
   return total;
+}
+
+/** A claim's money, split between the card and the store credit (#9: F-097). */
+export interface ClaimRefundSplit {
+  /** What the claim gives back in all, before the shop's wallet rule. */
+  totalMinor: number;
+  /** The delivery fee inside `totalMinor`, where the reason gives it back. */
+  shippingMinor: number;
+  /** The card's share: what the gateway is asked for. */
+  cardMinor: number;
+  /** The store credit's share, or 0 where the shop does not give it back. */
+  walletMinor: number;
+}
+
+/**
+ * Splits the claim's amount ONCE, in the order's own proportion, so the card
+ * and the store credit together give back what was accepted (#9: F-097).
+ *
+ * The card used to be asked for the whole accepted amount and the wallet's
+ * share of the same amount was credited on top: €60 accepted on an order paid
+ * 40% by store credit gave back €72. The wallet's share obeys the shop's rule,
+ * as an order's own reversal does (`effect.refund_to_wallet`): where
+ * `wallet_refundable` is false it is not given back, and it is NOT moved onto
+ * the card, which never took it.
+ *
+ * Both effects that move the money read this one function, so the two halves
+ * cannot drift apart.
+ */
+export async function claimRefundSplit(ctx: ClaimEffectContext): Promise<ClaimRefundSplit> {
+  const shippingMinor = await claimShippingMinor(ctx);
+  const totalMinor = claimRefundMinor(ctx) + shippingMinor;
+  const order = ctx.claim.order;
+  const walletShare =
+    order.walletAppliedCents > 0
+      ? Math.min(
+          order.walletAppliedCents,
+          Math.round((totalMinor * order.walletAppliedCents) / Math.max(1, order.totalCents)),
+        )
+      : 0;
+  const cardMinor = totalMinor - walletShare;
+  if (walletShare <= 0 || !order.userId) {
+    return { totalMinor, shippingMinor, cardMinor, walletMinor: 0 };
+  }
+  const sale = (await resolveSaleRules(PRODUCT_TYPE_KEY)).values;
+  const walletMinor = sale.wallet_refundable === false ? 0 : walletShare;
+  return { totalMinor, shippingMinor, cardMinor, walletMinor };
+}
+
+/**
+ * The delivery fee a claim gives back (#9: F-207): all of it, where the
+ * reason says the fee comes back too (the fault was the shop's) and something
+ * was accepted, and no other claim on the order has already given it back.
+ * `refundsShipping` was stored on the reason and read by nothing.
+ *
+ * ⚠️ Once per order SEQUENTIALLY. Two claims on one order finalised at the
+ * same moment can both find the fee unreturned; the card's part of both is
+ * still bounded, under the order's lock, by what the card took.
+ */
+async function claimShippingMinor(ctx: ClaimEffectContext): Promise<number> {
+  const order = ctx.claim.order;
+  if (!ctx.claim.reason.refundsShipping || order.shippingCents <= 0) return 0;
+  if (claimRefundMinor(ctx) <= 0) return 0;
+  if (await shippingGivenBackByAnotherClaim(order.id, ctx.claim.id)) return 0;
+  return order.shippingCents;
 }
 
 /**
@@ -207,16 +278,26 @@ define({
   // in one atomic claim before the gateway is called. The claim keeps
   // `refundedMinor` as its own record; it just stops being the only one.
   run: async (ctx) => {
-    const amountMinor = claimRefundMinor(ctx);
+    // The CARD's share only (#9: F-097): the store credit's share goes back
+    // through `effect.refund_claim_to_wallet`, from the same split.
+    const { cardMinor: amountMinor } = await claimRefundSplit(ctx);
     if (amountMinor <= 0) return;
 
-    const paid = await refundOrderPayment(ctx.claim.orderId, amountMinor);
+    // Keyed by the CLAIM (#9: F-096): a second finalisation, or one retried
+    // after an effect below failed, answers from this refund instead of
+    // paying what is left of the card part as well. The key is looked up
+    // under the order's row lock, before anything is allocated.
+    const paid = await refundOrderPayment(ctx.claim.orderId, amountMinor, {
+      key: `refund:claim:${ctx.claim.id}`,
+    });
     // Null means there was nothing to take back — an unsettled payment, or a
     // balance already fully returned. Neither is a refund, so neither is
     // recorded as one.
     if (!paid) return;
 
-    ctx.patch.refundedMinor = amountMinor;
+    // What the refund ALLOCATED (#9: F-098), which the order's lock clamps to
+    // what is left of the card's part — not what was asked for.
+    ctx.patch.refundedMinor = paid.allocation.amountMinor;
   },
 });
 
@@ -335,6 +416,54 @@ define({
 });
 
 define({
+  key: "effect.revoke_returned_lines",
+  kind: "effect",
+  description:
+    "Takes back what the returned lines granted: their downloads, the memberships only they bought, and what their kind delivered.",
+  // A claim that paid back a file or a membership left the downloads working
+  // and the membership running (#9: F-195): `effect.revoke_downloads` and
+  // `effect.cancel_subscription` hang on the ORDER's moves, and a return moves
+  // only its own lines. This ends what those lines granted and nothing else —
+  // a file bought on another line of the same order keeps working.
+  //
+  // A line any of whose quantity was accepted is taken back whole: a grant or
+  // a membership is one per line, and cannot be returned in part. In the
+  // transaction, like the order's own revocation: if the move rolls back, the
+  // customer keeps what they are still paying for.
+  run: async (ctx) => {
+    if (!ctx.tx) return;
+    const returned = [...new Set(acceptedItems(ctx).map((item) => item.orderLineId))];
+    if (returned.length === 0) return;
+    // The claim's own order, which the transition resolved through the
+    // claim's scoped read; its lines are not changed by this move.
+    const order = await findOrderById(ctx.claim.orderId);
+    if (!order) return;
+
+    await revokeDownloadsForOrder(order.id, `claim:${ctx.claim.id}`, ctx.tx, returned);
+    await revokeLines(order, ctx.tx, returned);
+
+    // The memberships the returned lines bought, less any a line still kept
+    // buys too: the customer paid for that one and still has it.
+    const kept = order.lines.filter((line) => !returned.includes(line.id)).map((line) => line.id);
+    const plansOf = async (lineIds: string[]) =>
+      new Set(
+        [
+          ...(await plansOnOrder(
+            ctx.tx!,
+            order.lines.filter((line) => lineIds.includes(line.id)),
+          )),
+          ...(await plansGrantedByKinds(ctx.tx!, order, lineIds)),
+        ].map((plan) => plan.id),
+      );
+    const stillBought = await plansOf(kept);
+    const ending = [...(await plansOf(returned))].filter((id) => !stillBought.has(id));
+    if (ending.length > 0) {
+      await endSubscriptionsForOrder(ctx.tx, order.id, new Date(), ending);
+    }
+  },
+});
+
+define({
   key: "effect.refund_claim_to_wallet",
   kind: "effect",
   description: "Returns the wallet-paid share of a claim as store credit (idempotent).",
@@ -343,14 +472,9 @@ define({
     const order = ctx.claim.order;
     if (!order.userId || order.walletAppliedCents <= 0) return;
 
-    const amountMinor = claimRefundMinor(ctx);
-    if (amountMinor <= 0) return;
-
-    // The wallet's share of THIS claim, in proportion to the order's own split.
-    const walletShare = Math.min(
-      order.walletAppliedCents,
-      Math.round((amountMinor * order.walletAppliedCents) / Math.max(1, order.totalCents)),
-    );
+    // The wallet's share of THIS claim, from the split the card's refund read
+    // (#9: F-097), and 0 where the shop does not give store credit back.
+    const { walletMinor: walletShare } = await claimRefundSplit(ctx);
     if (walletShare <= 0) return;
 
     await walletApi.creditInTx(ctx.tx, {
@@ -362,6 +486,10 @@ define({
       // One credit per claim however many times finalisation is replayed.
       idempotencyKey: `wallet-refund:claim:${ctx.claim.id}`,
     });
+    // What the claim gave back is what moved: the card's share, recorded by
+    // `pre.refund_claim`, and this.
+    const card = typeof ctx.patch.refundedMinor === "number" ? ctx.patch.refundedMinor : 0;
+    ctx.patch.refundedMinor = card + walletShare;
   },
 });
 
@@ -381,7 +509,11 @@ define({
   description: "Stamps when the claim was resolved, and what it returned.",
   run: (ctx) => {
     ctx.patch.resolvedAt = new Date();
-    if (ctx.patch.refundedMinor === undefined) ctx.patch.refundedMinor = claimRefundMinor(ctx);
+    // What MOVED, as the effects that moved it recorded it (#9: F-098), and
+    // nothing where nothing did: an unpaid order, a rejected claim, a
+    // workflow without a refund. The accepted amount was written on every way
+    // out, so a claim on an order nobody paid said it had given €60 back.
+    if (ctx.patch.refundedMinor === undefined) ctx.patch.refundedMinor = 0;
     return Promise.resolve();
   },
 });
@@ -418,7 +550,9 @@ define({
         stateKey: ctx.toState.key,
         reasonName: ctx.claim.reason.name,
         rejectionReason: rejected,
-        formattedRefund: `${ctx.claim.order.currency} ${(claimRefundMinor(ctx) / 100).toFixed(2)}`,
+        // What the claim recorded as given back (#9: F-098), not what was
+        // accepted: the customer is told what reached them.
+        formattedRefund: `${ctx.claim.order.currency} ${(ctx.claim.refundedMinor / 100).toFixed(2)}`,
       },
       {
         user: ctx.claim.email,

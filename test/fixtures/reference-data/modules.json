@@ -182,6 +182,7 @@
       "allowCustomer": false,
       "effectKeys": [
         "effect.restock_accepted",
+        "effect.revoke_returned_lines",
         "effect.issue_credit_note",
         "effect.refund_claim_to_wallet",
         "effect.record_resolved"

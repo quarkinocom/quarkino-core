@@ -140,8 +140,10 @@ export async function revokeDownloadsForOrder(
   orderId: string,
   reason: string,
   tx?: Prisma.TransactionClient,
+  /** Only these lines' grants, for a return of part of the order (#9: F-195). */
+  orderLineIds?: readonly string[],
 ): Promise<number> {
-  const revoked = await revokeOrderGrants(orderId, reason, tx);
+  const revoked = await revokeOrderGrants(orderId, reason, tx, orderLineIds);
   if (revoked > 0) {
     logger.info({ orderId, reason, revoked }, "download grants revoked");
   }

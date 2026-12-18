@@ -118,9 +118,15 @@ export async function revokeOrderGrants(
   orderId: string,
   reason: string,
   tx?: Prisma.TransactionClient,
+  /** Only the grants these lines delivered (#9: F-195); every one when omitted. */
+  orderLineIds?: readonly string[],
 ): Promise<number> {
   const res = await (tx ?? prisma).downloadGrant.updateMany({
-    where: { orderId, revokedAt: null },
+    where: {
+      orderId,
+      revokedAt: null,
+      ...(orderLineIds ? { orderLineId: { in: [...orderLineIds] } } : {}),
+    },
     data: { revokedAt: new Date(), revokeReason: reason },
   });
   return res.count;
