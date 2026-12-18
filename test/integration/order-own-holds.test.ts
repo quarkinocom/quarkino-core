@@ -11,6 +11,7 @@ const { transitionOrder } = await import("../../src/services/order/workflow/tran
 const { reserveManyForOrder, reserveProduct, releaseExpiredReservations } =
   await import("../../src/repositories/cart/reservation.repository.js");
 const { extendHold } = await import("../../src/services/cart/reservation-admin.service.js");
+const { registerWarranty } = await import("../../src/services/inventory/warranty.service.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 
 await composeFirstParty();
@@ -166,6 +167,38 @@ describe("an order's own holds (#8)", () => {
     await transitionOrder(a.id, "cancelled", SYSTEM, { confirm: true });
     expect((await holdsOf(a.id)).map((h) => h.status)).toEqual(["RELEASED"]);
     expect((await unitOf(orderPiece.id)).availability).toBe("in_stock");
+  });
+
+  it("🔴 F-214 — a sold serial is named on its line, so its warranty can be registered", async () => {
+    const piece = await makePiece();
+    const a = await makeOrder(piece.id, { email: "owner@x.com" });
+    expect(await reserveManyForOrder([piece.id], a.id, LATER())).toBeNull();
+    const unit = await unitOf(piece.id);
+    const item = await prisma.inventoryItem.create({
+      data: {
+        productUnitId: unit.id,
+        organizationId: unit.organizationId,
+        serial: `SN-F214-${seq}`,
+        state: "AVAILABLE",
+      },
+    });
+
+    await transitionOrder(a.id, "paid", SYSTEM);
+
+    const [line] = await prisma.orderLine.findMany({ where: { orderId: a.id } });
+    expect(line!.inventoryItemId).toBe(item.id);
+    const paid = await prisma.order.findUniqueOrThrow({ where: { id: a.id } });
+    await expect(
+      registerWarranty({
+        organizationId: paid.organizationId,
+        serial: item.serial,
+        orderReference: paid.orderNumber!,
+        email: "owner@x.com",
+      }),
+    ).resolves.toMatchObject({ serial: item.serial });
+    expect(await prisma.warrantyRegistration.count({ where: { inventoryItemId: item.id } })).toBe(
+      1,
+    );
   });
 
   it("🔴 F-124 — a hold released between the read and the write is not extended", async () => {

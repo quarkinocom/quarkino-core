@@ -786,6 +786,25 @@ export function sellPieceToOrder(
       null;
     if (item) {
       await tx.inventoryItem.update({ where: { id: item }, data: { state: "SOLD" } });
+      // And the order's line names the piece it sold (#8: F-214): a warranty
+      // is registered against the line, a claim restocks the line's piece,
+      // and nothing wrote it, so neither could ever find one. The first line
+      // of this unit on the order that names no piece yet.
+      const line = await tx.orderLine.findFirst({
+        where: {
+          orderId,
+          inventoryItemId: null,
+          OR: [
+            { productUnitId: unit.id },
+            { productUnitId: null, productEntryId: piece.productEntryId },
+          ],
+        },
+        orderBy: { id: "asc" },
+        select: { id: true },
+      });
+      if (line) {
+        await tx.orderLine.update({ where: { id: line.id }, data: { inventoryItemId: item } });
+      }
     }
     await recordMovement(tx, {
       productUnitId: unit.id,
