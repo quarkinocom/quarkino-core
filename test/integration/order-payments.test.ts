@@ -829,4 +829,22 @@ describe("assisted-sale payment (M39 T39.5)", () => {
       removeTestPaymentProvider(REDIRECT_PROVIDER_KEY);
     }
   });
+
+  it("🔴 a replay on an order that has since ended writes nothing to it (F-109)", async () => {
+    // The replay answers before any state is asked, and it re-derived the
+    // payment status from the ledger: a deposit replayed after the order was
+    // refunded turned REFUNDED back into PARTIALLY_PAID.
+    const order = await makeOrder();
+    const body = { amountCents: 40000, method: "cash", idempotencyKey: "desk-ended" };
+    expect((await record(order.id, body)).statusCode).toBe(201);
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { stateKey: "refunded", paymentStatus: "REFUNDED" },
+    });
+
+    const replay = await record(order.id, body);
+    expect(replay.statusCode).toBe(201);
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect([after.stateKey, after.paymentStatus]).toEqual(["refunded", "REFUNDED"]);
+  });
 });
