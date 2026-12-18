@@ -1321,15 +1321,6 @@ always said, and the field that answers "is this account protected" is named for
 | Creating an entry with `translationOf`             | Any id, in any organisation, was joined                                              | An id outside the caller's reach is **404** `entry.translation_source_not_found`                                                                    |
 | Block create and update, rollback                  | A file was checked against the root organisation's library                           | It is checked against the entry's own organisation: its own files are accepted, the root's alone are refused                                        |
 
-### A sale names its piece, and a finalised order's hold has no date of its own (#8: F-214, F-091, F-093)
-
-| Surface                                                          | Before                                                  | After                                                         |
-| ---------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------- |
-| A serial-tracked sale                                            | the order line named no piece: a warranty never matched | the line's `inventoryItemId` is the piece sold                |
-| `POST /admin/reservations/{id}/extend`, a finalised order's hold | extended a date nothing acted on                        | **409** `order_desk.hold_ends_with_order`                     |
-| `POST /admin/reservations/{id}/extend`, a draft's hold           | the draft could expire before the extended hold         | the draft's `expiresAt` moves with the hold                   |
-| The expiring-hold notice                                         | announced a finalised order's hold                      | only holds that end on their own date: a cart's and a draft's |
-
 ### An order acts on its own holds only (#8: F-090, F-091, F-124)
 
 | Surface                                             | Before                                               | After                                                                                          |
@@ -1344,6 +1335,15 @@ always said, and the field that answers "is this account protected" is named for
 
 No shape changed. An operator reads the new order event in the order's history and refunds or
 finds the piece.
+
+### A sale names its piece, and a finalised order's hold has no date of its own (#8: F-214, F-091, F-093)
+
+| Surface                                                          | Before                                                  | After                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------- |
+| A serial-tracked sale                                            | the order line named no piece: a warranty never matched | the line's `inventoryItemId` is the piece sold                |
+| `POST /admin/reservations/{id}/extend`, a finalised order's hold | extended a date nothing acted on                        | **409** `order_desk.hold_ends_with_order`                     |
+| `POST /admin/reservations/{id}/extend`, a draft's hold           | the draft could expire before the extended hold         | the draft's `expiresAt` moves with the hold                   |
+| The expiring-hold notice                                         | announced a finalised order's hold                      | only holds that end on their own date: a cart's and a draft's |
 
 ### `POST /auth/password` accepts the answer to its own challenge (#841)
 
