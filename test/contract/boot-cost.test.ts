@@ -171,7 +171,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/i18n/glossary": 5,
   "/admin/i18n/review": 4,
   "/admin/i18n/translation-memory": 2,
-  "/admin/imports": 6,
+  "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   "/admin/inventory": 22,
   "/admin/labels": 7,
@@ -328,7 +328,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1246 T7: + its event catalogue.
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
-  kernel: 355,
+  kernel: 356,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

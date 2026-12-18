@@ -230,6 +230,45 @@ describe("AC2 — counts and a bounded sample of each category", () => {
   });
 });
 
+describe("🔴 F-079 — a preview is recorded only on a job that has not started", () => {
+  it("🔴 refuses to mint a token for a RUNNING, READY or FAILED job, and leaves it as it was", async () => {
+    const importer = buildImporter();
+    const parsed = await parseImportFile(FILE, "csv", importer);
+    const summary = await previewImport(importer, parsed, { scope, now: new Date() });
+
+    for (const status of ["RUNNING", "READY", "FAILED"] as const) {
+      await prisma.transferJob.update({
+        where: { id: jobId },
+        data: { status, previewTokenHash: null, previewExpiresAt: null },
+      });
+
+      // The service itself, not the route: the route's own check is a courtesy
+      // and this write is what holds against a preview racing an apply.
+      await expect(recordPreview(jobId, summary, new Date()), status).rejects.toMatchObject({
+        statusCode: 409,
+        messageKey: "transfer.import.preview.not_previewable",
+      });
+
+      const row = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+      expect(row.status, `${status} is left alone`).toBe(status);
+      expect(row.previewTokenHash, `${status} gets no token`).toBeNull();
+      expect(row.previewExpiresAt).toBeNull();
+    }
+  });
+
+  it("still records on a QUEUED job and on a PREVIEWED one (a re-preview)", async () => {
+    const importer = buildImporter();
+    const parsed = await parseImportFile(FILE, "csv", importer);
+    const summary = await previewImport(importer, parsed, { scope, now: new Date() });
+
+    const first = await recordPreview(jobId, summary, new Date());
+    const second = await recordPreview(jobId, summary, new Date());
+    expect(second.previewToken).not.toBe(first.previewToken);
+    const row = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(row.status).toBe("PREVIEWED");
+  });
+});
+
 describe("AC3 and AC4 — the confirmation nonce", () => {
   it("accepts the token it minted", async () => {
     const importer = buildImporter();

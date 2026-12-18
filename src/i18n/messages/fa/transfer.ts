@@ -131,6 +131,8 @@ export const faTransfer: Readonly<Record<string, string>> = {
   // --- the preview (T42.2b) -------------------------------------------------
   "transfer.import.preview.not_previewed":
     "این درون‌بری پیش‌نمایش نشده است، یا پیش‌نمایش آن پیش‌تر استفاده شده.",
+  "transfer.import.preview.not_previewable":
+    "این درون‌بری در حال اجراست یا تمام شده، پس دیگر نمی‌توان آن را پیش‌نمایش کرد. برای درون‌بری تازه، پرونده را دوباره بارگذاری کنید.",
   "transfer.import.preview.expired":
     "این پیش‌نمایش منقضی شده است. ممکن است داده‌ها از آن زمان تغییر کرده باشند؛ پیش از اعمال، پرونده را دوباره پیش‌نمایش کنید.",
   "transfer.import.preview.token_mismatch": "این تأیید برای این درون‌بری معتبر نیست.",
@@ -168,6 +170,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
     "حالت همه‌یا‌هیچ حداکثر {detail} سطر را یک‌جا اعمال می‌کند، چون کل پرونده را در یک تراکنش پایگاه‌داده نگه می‌دارد. پرونده را تقسیم کنید، یا در حالت بیشینهٔ‌ممکن اعمال کنید و سطرهای ناموفق را اصلاح کنید.",
 
   // --- the failure report (T42.2d) ------------------------------------------
+  "transfer.import.report.none": "این درون‌بری سطر ناموفقی برای گزارش ندارد.",
   "transfer.import.report.reason_column": "علت وارد نشدن این سطر",
   "transfer.import.report.row_reason": "{column}: {message}",
   "transfer.import.report.truncated":
@@ -181,6 +184,8 @@ export const faTransfer: Readonly<Record<string, string>> = {
     "«{value}» عدد صحیحی از کوچک‌ترین واحد این ارز نیست. قیمت‌ها عدد صحیح‌اند — برای ۱۲٫۵۰ در ارزی با دو رقم اعشار بنویسید ۱۲۵۰ و در ارزی بدون اعشار بنویسید ۱۲۵۰.",
   "transfer.import.price.compare_at_below_amount":
     "قیمت «پیش‌از» {value} از قیمتی که روی آن خط خورده کمتر است؛ این یعنی تخفیف منفی.",
+  "transfer.import.price.ambiguous_reference":
+    "شناسهٔ «{value}» به بیش از یک مطلب اشاره می‌کند. ستون‌های نوع محتوا و زبان را برای این سطر پر کنید.",
   "transfer.import.price.unknown_reference": "محصولی با شناسهٔ «{value}» وجود ندارد.",
   "transfer.import.price.unknown_unit": "واحد محصولی با کد «{value}» وجود ندارد.",
   "transfer.import.unit.unknown_reference": "محصولی با مرجع «{value}» وجود ندارد.",

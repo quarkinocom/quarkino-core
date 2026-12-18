@@ -169,6 +169,8 @@ export const enTransfer: Readonly<Record<string, string>> = {
   // --- the preview (T42.2b) -------------------------------------------------
   "transfer.import.preview.not_previewed":
     "That import has not been previewed, or its preview has already been used.",
+  "transfer.import.preview.not_previewable":
+    "That import is running or has finished, so it can no longer be previewed. Upload the file again to start a new import.",
   "transfer.import.preview.expired":
     "That preview has expired. The data may have changed since it was taken — preview the file again before applying it.",
   "transfer.import.preview.token_mismatch": "That confirmation is not valid for this import.",
@@ -215,6 +217,7 @@ export const enTransfer: Readonly<Record<string, string>> = {
   // The report is the operator's OWN file with one column added, so these are
   // the only strings in it that we wrote. Everything else on a line came out of
   // their upload, which is AC5.
+  "transfer.import.report.none": "That import has no failed rows to report.",
   "transfer.import.report.reason_column": "Why this row was not imported",
   "transfer.import.report.row_reason": "{column}: {message}",
   "transfer.import.report.truncated":
@@ -228,6 +231,8 @@ export const enTransfer: Readonly<Record<string, string>> = {
     "“{value}” is not a whole number of this currency's smallest unit. Prices are integers — 1250 for 12.50 in a currency with two decimals, and 1250 for 1250 in one with none.",
   "transfer.import.price.compare_at_below_amount":
     "The “was” price {value} is below the price it is struck through against, which would be a discount of a negative amount.",
+  "transfer.import.price.ambiguous_reference":
+    "The reference “{value}” names more than one entry. Fill in the content type and language columns for this row.",
   "transfer.import.price.unknown_reference": "There is no product with the reference “{value}”.",
   "transfer.import.price.unknown_unit": "There is no product unit with the code “{value}”.",
   "transfer.import.unit.unknown_reference": "There is no product with the reference “{value}”.",

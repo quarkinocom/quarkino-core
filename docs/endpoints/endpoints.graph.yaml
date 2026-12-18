@@ -5070,6 +5070,17 @@ endpoints:
       - POST /admin/imports/jobs/{id}/preview
       - POST /admin/auth/login
     settings: []
+  - id: GET /admin/imports/jobs/{id}/failures
+    method: GET
+    path: /admin/imports/jobs/{id}/failures
+    tier: 4
+    area: admin-imports
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/imports/jobs/{id}/apply
+      - POST /admin/auth/login
+    settings: []
   - id: POST /admin/imports/jobs/{id}/preview
     method: POST
     path: /admin/imports/jobs/{id}/preview
