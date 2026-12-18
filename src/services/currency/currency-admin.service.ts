@@ -21,6 +21,7 @@ import {
   exchangeRateListContract,
 } from "../../models/currency/currency.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 /**
@@ -174,6 +175,29 @@ export interface RateWriteBody {
   effectiveAt?: string;
 }
 
+/**
+ * A rate the column stores as given, or null (F-149).
+ *
+ * `exchange_rates.rate` is Decimal(24,10): ten places and fourteen integer
+ * digits. `Number(rate) > 0` admitted `1e-20`, which the column rounds to 0 and
+ * every conversion then multiplies by, and `1e20`, which overflows it. So a
+ * rate is a plain positive decimal, non-zero once rounded to ten places, with
+ * at most fourteen digits before the point.
+ */
+const PLAIN_DECIMAL = /^\d+(\.\d+)?$/;
+const RATE_SCALE = 10;
+const RATE_INTEGER_LIMIT = new Prisma.Decimal(10).pow(14);
+
+export function storableRate(rate: string): string | null {
+  if (!PLAIN_DECIMAL.test(rate)) return null;
+  const rounded = new Prisma.Decimal(rate).toDecimalPlaces(
+    RATE_SCALE,
+    Prisma.Decimal.ROUND_HALF_UP,
+  );
+  if (rounded.isZero() || rounded.gte(RATE_INTEGER_LIMIT)) return null;
+  return rounded.toFixed();
+}
+
 /** Record a manual rate observation (append-only). */
 export async function createRateForAdmin(fromCode: string, body: RateWriteBody) {
   const from = assertCode(fromCode);
@@ -189,8 +213,8 @@ export async function createRateForAdmin(fromCode: string, body: RateWriteBody) 
       throw new NotFoundError({ messageKey: "currency.not_found", params: { code } });
     }
   }
-  const numeric = Number(body.rate);
-  if (!Number.isFinite(numeric) || numeric <= 0) {
+  const rate = storableRate(body.rate);
+  if (rate === null) {
     throw new ValidationError(
       { rate: "currency.invalid_rate" },
       { messageKey: "validation.failed" },
@@ -203,7 +227,7 @@ export async function createRateForAdmin(fromCode: string, body: RateWriteBody) 
       { messageKey: "validation.failed" },
     );
   }
-  return recordExchangeRate({ fromCode: from, toCode: to, rate: body.rate, effectiveAt });
+  return recordExchangeRate({ fromCode: from, toCode: to, rate, effectiveAt });
 }
 
 /** Rate history for a base currency, newest first. */
