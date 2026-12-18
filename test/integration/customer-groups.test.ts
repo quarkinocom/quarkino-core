@@ -589,7 +589,8 @@ describe("customer groups & price lists (M29 T29.10)", () => {
       const list = await prisma.priceList.findFirstOrThrow();
       const response = await app.inject({
         method: "DELETE",
-        url: `/admin/commerce/price-lists/${list.id}`,
+        // A list holding prices is deleted only when the operator says so (F-150).
+        url: `/admin/commerce/price-lists/${list.id}?force=true`,
         headers: { cookie: adminCookie },
       });
       expect(response.statusCode).toBe(204);

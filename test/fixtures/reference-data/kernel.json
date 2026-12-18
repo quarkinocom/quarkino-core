@@ -3707,7 +3707,7 @@
     },
     "inventory.back_in_stock:email:USER:en": {
       "audience": "USER",
-      "body": "<p><strong>{{product}}</strong> is available again — you asked us to let you know.</p><p>Stock is limited and we have told only as many people as we have pieces, so it is worth being quick.</p><p><a href=\"{{siteName}}\">Visit the shop</a> — or <a href=\"/inventory/waitlist/unsubscribe/{{unsubscribeToken}}\">stop these emails</a>.</p>",
+      "body": "<p><strong>{{product}}</strong> is available again — you asked us to let you know.</p><p>Stock is limited and we have told only as many people as we have pieces, so it is worth being quick.</p><p><a href=\"{{shopUrl}}\">Visit {{siteName}}</a> — or <a href=\"{{leaveUrl}}\">stop these emails</a>.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "inventory.back_in_stock",

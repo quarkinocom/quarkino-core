@@ -16504,8 +16504,18 @@
     },
     "/admin/commerce/price-lists/{id}": {
       "delete": {
+        "description": "A list that still holds prices is refused with 409 `price_list.has_prices`, naming how many; `force=true` deletes it and its prices, and the count is recorded in the audit log. An empty list is deleted without `force`.",
         "operationId": "deletePriceList",
         "parameters": [
+          {
+            "in": "query",
+            "name": "force",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -16519,6 +16529,16 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "401": {
             "content": {
@@ -80952,7 +80972,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
-        "description": "The token comes back ONCE and is unrecoverable afterwards: the database holds only its hash, which is the difference between a leaked backup and a leaked backup that also empties the order book. Bound to the order's payable amount at mint — an operator who edits the order afterwards would otherwise collect the wrong sum and never know.",
+        "description": "The token comes back ONCE and is unrecoverable afterwards: the database holds only its hash, which is the difference between a leaked backup and a leaked backup that also empties the order book. Bound to the order's payable amount at mint — an operator who edits the order afterwards would otherwise collect the wrong sum and never know. A draft is refused with 409 `order_payment.order_draft`: it has no move to paid, so its money would have nowhere to go.",
         "operationId": "mintOrderPaymentLink",
         "parameters": [
           {
@@ -81057,6 +81077,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -135131,6 +135161,9 @@
                     },
                     "publishableKey": {
                       "type": "string"
+                    },
+                    "redirectUrl": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -166136,6 +166169,12 @@
     "order_desk.tax_class_unknown",
     "order_desk.version_required",
     "order_desk.version_stale",
+    "order_payment.effective_at_future",
+    "order_payment.effective_at_too_old",
+    "order_payment.key_reused",
+    "order_payment.order_closed",
+    "order_payment.order_draft",
+    "order_payment.order_ended",
     "order_workflow.duplicate_edge",
     "order_workflow.effect_wrong_kind",
     "order_workflow.invalid_category",
@@ -166204,6 +166243,7 @@
     "price.list_currency_mismatch",
     "price.not_found",
     "price_list.exists",
+    "price_list.has_prices",
     "price_list.not_found",
     "privacy.requests_instance_only",
     "profile_field.config_invalid",
