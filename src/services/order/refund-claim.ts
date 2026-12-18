@@ -365,7 +365,10 @@ async function answerAttempt(
       // happened to it, because the entire point of #678 is that nobody has.
       data: {
         outcome,
-        answeredAt: new Date(),
+        // Only an ANSWER is stamped (#9: F-100): an ERROR is the gateway's
+        // silence, and `answeredAt` beside a later `resolvedAt` is the pair the
+        // schema calls impossible.
+        ...(outcome === "ERROR" ? {} : { answeredAt: new Date() }),
         failureReason: failureReason ?? null,
         ...(reference ? referenceColumns(reference) : {}),
       },
