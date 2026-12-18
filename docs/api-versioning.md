@@ -804,6 +804,20 @@ before the single-use token is consumed, so a mistyped case id costs a request r
 
 **No client exists** — see the preamble to this section.
 
+### Money recorded at the desk, and the payment link: what each may now refuse (#9: F-107 to F-112, F-206)
+
+| Surface                                          | Before                                                                                                                       | After                                                                                                                                                              |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/orders/{id}/payments`, no key       | The key defaulted to order + amount + method, so a second equal instalment was answered 201 with the first one's row         | Each request with no `idempotencyKey` records a payment of its own. A client that wants double-click safety sends a key                                            |
+| `POST /admin/orders/{id}/payments`, a key        | A key spent on another order answered 201 with THAT order's transaction; a replay after a failed move to paid returned early | **409** `order_payment.key_reused` for a key of another order. A replay on the same order drives the move the first request left undone                            |
+| `POST /admin/orders/{id}/payments`, state        | A draft, a delivered, cancelled or refunded order, and a closed one, took recorded money                                     | **409** `order_payment.order_draft`, `order_payment.order_ended` or `order_payment.order_closed`, and nothing is written                                           |
+| `POST /admin/orders/{id}/payments`, date         | `effectiveAt` was any date                                                                                                   | **422** `order_payment.effective_at_future` or `order_payment.effective_at_too_old`, bounded by the desk's own `order_backdate_max_days`                           |
+| `POST /admin/orders/{id}/coupons/{code}/release` | A closed order's code was released and its total raised                                                                      | **409** `order_payment.order_closed`                                                                                                                               |
+| `POST /admin/orders/{id}/payment-links`          | A draft got a link the payer could pay                                                                                       | **409** `order_payment.order_draft` (now declared on the route); a link whose order went back to a draft is the indistinguishable 404 of `POST /checkout/pay-link` |
+| `POST /checkout/pay-link`                        | For a redirect gateway the 200 had an empty `clientSecret` and nothing else                                                  | The 200 carries `redirectUrl`, optional, present when the gateway finishes on its own page                                                                         |
+
+**Changes of shape.** `redirectUrl` is a new optional response property of `POST /checkout/pay-link`; `POST /admin/orders/{id}/payment-links` declares 409. The rest are new refusals on statuses the routes already declared, and a change of meaning for a request with no key, which `spec:diff` cannot see.
+
 ### Order numbers carry entropy (#875)
 
 | Surface               | Before            | After                            |
