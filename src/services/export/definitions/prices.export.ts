@@ -59,6 +59,21 @@ export const PRICE_COLUMNS: ExportColumn[] = [
     // `EntryPrice` row's own id is deliberately absent from the file.
     source: { model: "Entry", column: "slug" },
   },
+  // The type and the language the reference is unique in (F-194): a slug is
+  // unique per (type, language), so the reference alone could name a sister in
+  // another language or an entry of another type, and a price could land on it.
+  {
+    key: "typeKey",
+    label: "Content type",
+    type: "text",
+    source: { model: "ContentType", column: "key" },
+  },
+  {
+    key: "locale",
+    label: "Language",
+    type: "text",
+    source: { model: "Entry", column: "locale" },
+  },
   {
     key: "productUnit",
     label: "Unit reference",
@@ -148,7 +163,11 @@ export const pricesExport = defineExporter({
   page: async (context, after) => {
     const rows = await prisma.entryPrice.findMany({
       where: priceWhere(context.filters, context.scope.where),
-      include: { entry: true, priceList: true, productUnit: true },
+      include: {
+        entry: { include: { contentType: { select: { key: true } } } },
+        priceList: true,
+        productUnit: true,
+      },
       orderBy: { id: "asc" },
       ...(after === null ? {} : { cursor: { id: after }, skip: 1 }),
       take: context.batchSize,
@@ -156,6 +175,8 @@ export const pricesExport = defineExporter({
 
     const out: ExportRow[] = rows.map((price) => ({
       reference: price.entry.slug,
+      typeKey: price.entry.contentType.key,
+      locale: price.entry.locale,
       productUnit: price.productUnit?.code ?? "",
       priceList: price.priceList?.key ?? "",
       currency: price.currencyCode,

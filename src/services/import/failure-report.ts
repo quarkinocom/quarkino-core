@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
@@ -294,4 +297,33 @@ export async function loadFailureReport(job: FailureReportJob): Promise<FailureR
     truncated: job.rowErrorsTruncated,
     failedCount: job.failedCount ?? stored.length,
   };
+}
+
+/**
+ * The failure report as a file, ready to send (F-252).
+ *
+ * The rows were stored at the end of every run and `loadFailureReport` read
+ * them back, but nothing rendered them, so an operator told "eleven rows
+ * failed" had no way to see which. The report is the upload's own format: a
+ * spreadsheet comes back as a spreadsheet, and anything else as CSV, which is
+ * what a JSONL file's rows read as in a spreadsheet anyway.
+ *
+ * Null when there is nothing to report: a job that stored no failed rows.
+ */
+export async function buildFailureReport(
+  job: FailureReportJob & { format: string },
+  importer: ResolvedImporter,
+  locale: string,
+): Promise<{ bytes: Buffer; format: "csv" | "xlsx" } | null> {
+  const input = await loadFailureReport(job);
+  if (!input) return null;
+  const format = job.format === "XLSX" ? "xlsx" : "csv";
+  const scratch = await mkdtemp(join(tmpdir(), "qc-failures-"));
+  const path = join(scratch, `failures.${format}`);
+  try {
+    await writeFailureReport(path, format, failureReportRows(input, importer, locale));
+    return { bytes: await readFile(path), format };
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 }

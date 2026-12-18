@@ -9,7 +9,7 @@
 
 ## What was wrong
 
-Before M49, limits were added where somebody had thought of them: **896 endpoints, every
+Before M49, limits were added where somebody had thought of them: **897 endpoints, every
 one keyed by IP, 60 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
@@ -23,7 +23,7 @@ instance's quota from a handful of addresses.
 | Tier | Limit | Keyed by | Endpoints | Why |
 | --- | --- | --- | --- | --- |
 | `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 108 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
-| `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 311 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
+| `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 312 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
 | `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 449 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
 | `metered` | 30 / 1 hour | actor | 22 | Each call spends money or a provider quota. Strict by design: the cost of being wrong here is a bill, not a slow page. |
 | `webhook` | `RATE_LIMIT_MAX` / 1 minute | ip | 6 | A provider retries, and dropping a retry loses an event we were paid for. Keyed by address because the signature is not verifiable before the body is parsed. |
@@ -105,7 +105,7 @@ already thought hardest about.
 
 ## Dispositions
 
-**None.** The pass over all 896 endpoints found no unprotected endpoint. The tier is
+**None.** The pass over all 897 endpoints found no unprotected endpoint. The tier is
 derived rather than declared, so an endpoint cannot arrive without one; the only routes not tiered are
 the ones below, which run a stricter limiter of their own.
 
@@ -626,6 +626,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `POST /admin/imports/{key}` | admin | `authenticated-write` | route | route-managed |  |  |
 | `GET /admin/imports/{key}/template` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/imports/jobs/{id}/apply` | admin | `authenticated-write` | route | route-managed |  |  |
+| `GET /admin/imports/jobs/{id}/failures` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/imports/jobs/{id}/preview` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/imports/jobs/{id}/records` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/inventory/items/{serial}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |

@@ -79,6 +79,9 @@ const DEFAULT_IS_CORRECT: Readonly<Record<string, string>> = {
     "a rendered invoice PDF, generated here under its own key (M42); no upload policy is involved",
   "services/export/retention.ts":
     "export bundles this system generated, purged on their own policy",
+  "services/import/retention.ts":
+    "the file an operator uploaded to an import, stored under the import job's own key and never " +
+    "an Asset; deleted on the export files' window (F-078)",
   "services/export/export.service.ts": "the export bundle it just generated, under its own key",
   "services/export/schedule.service.ts": "a scheduled export's bundle, same objects as above",
   "services/privacy/data-export.service.ts":

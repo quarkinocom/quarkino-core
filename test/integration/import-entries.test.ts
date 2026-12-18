@@ -525,49 +525,83 @@ describe("what it writes, when it is allowed to", () => {
     expect(created.translationGroupId).toBeTruthy();
   });
 
-  it("publishes, sets publishedAt, and records the change in history", async () => {
+  it("🔴 F-077 — a file cannot publish an entry, unpublish one or set its date", async () => {
     const who = await operator(["content:manage"]);
     const type = await contentType(TYPE, [{ key: "body", label: "Body", type: "TEXT" }]);
     await entry(type.id, "draft-piece", { article_body: "x" }, { status: "DRAFT" });
+    const live = await entry(
+      type.id,
+      "live-piece",
+      { article_body: "x" },
+      { status: "PUBLISHED", publishedAt: new Date("2020-01-01T00:00:00.000Z") },
+    );
 
     const csv = await csvFor(who, [
       {
         typeKey: TYPE,
         slug: "draft-piece",
         locale: "en",
-        title: "draft-piece",
+        title: "A new title",
         status: "PUBLISHED",
+        publishedAt: "2031-05-05",
         "field:article_body": "x",
+      },
+      {
+        typeKey: TYPE,
+        slug: "live-piece",
+        locale: "en",
+        title: "live-piece",
+        status: "DRAFT",
+        publishedAt: "2031-05-05",
+        "field:article_body": "x",
+      },
+      {
+        typeKey: TYPE,
+        slug: "fresh-piece",
+        locale: "en",
+        title: "Fresh",
+        status: "PUBLISHED",
+        publishedAt: "2031-05-05",
+        "field:article_body": "y",
       },
     ]);
     const { applied } = await runImport(csv, who);
-    expect(applied.counts).toMatchObject({ updated: 1, failed: 0 });
+    expect(applied.counts, JSON.stringify(applied.failures)).toMatchObject({
+      created: 1,
+      updated: 1,
+      failed: 0,
+    });
 
-    const stored = await prisma.entry.findFirstOrThrow({ where: { slug: "draft-piece" } });
-    expect(stored.status).toBe("PUBLISHED");
-    // An entry that is PUBLISHED with a null date sorts and renders as though
-    // it were never published, so the date is set the way the editor sets it.
-    expect(stored.publishedAt).not.toBeNull();
+    // The other columns still apply (the title changed) and the state did not.
+    const draft = await prisma.entry.findFirstOrThrow({ where: { slug: "draft-piece" } });
+    expect(draft.title).toBe("A new title");
+    expect(draft.status, "a file does not publish").toBe("DRAFT");
+    expect(draft.publishedAt).toBeNull();
+
+    const stillLive = await prisma.entry.findFirstOrThrow({ where: { id: live.id } });
+    expect(stillLive.status, "a file does not unpublish").toBe("PUBLISHED");
+    expect(stillLive.publishedAt?.toISOString()).toBe("2020-01-01T00:00:00.000Z");
+
+    const created = await prisma.entry.findFirstOrThrow({ where: { slug: "fresh-piece" } });
+    expect(created.status, "a created entry is a draft whatever the file says").toBe("DRAFT");
+    expect(created.publishedAt).toBeNull();
   });
 
-  it("cannot publish a TEMPLATE through a file either — the row fails and the template stands", async () => {
+  it("🔴 F-077 — the importer declares status and publishedAt read-only", async () => {
+    const who = await operator(["content:manage"]);
+    await contentType(TYPE, [{ key: "body", label: "Body", type: "TEXT" }]);
+    const importer = await resolved(who);
+    const readOnly = importer.columns.filter((column) => column.readOnly).map((c) => c.key);
+    expect(readOnly).toEqual(expect.arrayContaining(["status", "publishedAt"]));
+  });
+
+  it("leaves a TEMPLATE alone when the file says PUBLISHED, and the row does not fail", async () => {
     const who = await operator(["content:manage"]);
     const type = await contentType(TYPE, [{ key: "body", label: "Body", type: "TEXT" }]);
     await entry(type.id, "starter", { article_body: "x" }, { status: "DRAFT", isTemplate: true });
 
-    /*
-     * The re-check #860 asks for, from the surface nobody was looking at.
-     *
-     * `publishEntry` calls itself the one place `status: "PUBLISHED"` is
-     * written and refuses a template by name; this importer is a second place,
-     * and it knows nothing about templates. What holds is the floor —
-     * `entries_template_never_published` — and this asserts the floor rather
-     * than assuming it: the row is reported as a failure the operator can find
-     * by number, and the template is still a draft template afterwards.
-     *
-     * 🔴 The report says the write failed, not WHICH rule refused it. That is
-     * the honest state of this path and it is recorded rather than dressed up.
-     */
+    // The row used to be refused by `entries_template_never_published`; with
+    // the state read-only there is nothing to refuse and nothing to write.
     const csv = await csvFor(who, [
       {
         typeKey: TYPE,
@@ -578,20 +612,8 @@ describe("what it writes, when it is allowed to", () => {
         "field:article_body": "x",
       },
     ]);
-    /*
-     * `applyImport` in BEST_EFFORT, not `runImport`, and the mode matters:
-     * best-effort gives every row its own transaction and catches a failed
-     * write per row. The preview and the all-or-nothing mode do neither, so on
-     * this same file they throw — that is #1090, asserted on its own below.
-     */
-    const importer = await resolved(who);
-    const parsed = await parseImportFile(csv, "csv", importer);
-    const applied = await applyImport(importer, parsed, contextFor(who), { mode: "best_effort" });
-
-    expect(applied.counts).toMatchObject({ updated: 0, failed: 1 });
-    expect(applied.failures.flatMap((one) => one.errors.map((e) => e.key))).toEqual([
-      "transfer.import.row.write_failed",
-    ]);
+    const { applied } = await runImport(csv, who);
+    expect(applied.counts).toMatchObject({ updated: 0, failed: 0 });
     const stored = await prisma.entry.findFirstOrThrow({ where: { slug: "starter" } });
     expect(stored.status).toBe("DRAFT");
     expect(stored.isTemplate).toBe(true);
@@ -599,12 +621,12 @@ describe("what it writes, when it is allowed to", () => {
 
   it("survives one unwritable row and still describes the other nine (#1090)", async () => {
     const who = await operator(["content:manage"]);
-    const type = await contentType(TYPE, [{ key: "body", label: "Body", type: "TEXT" }]);
-    await entry(type.id, "starter", { article_body: "x" }, { status: "DRAFT", isTemplate: true });
+    await contentType(TYPE, [{ key: "body", label: "Body", type: "TEXT" }]);
 
     /*
-     * File row 4 is the unwritable one — it publishes a TEMPLATE, which a CHECK
-     * constraint refuses — and rows 5-11 sit after it deliberately. Row numbers
+     * File row 4 is the unwritable one — its sort order is out of range for the
+     * column, which the database refuses (it used to publish a TEMPLATE, until
+     * the status became read-only, F-077) — and rows 5-11 sit after it deliberately. Row numbers
      * are the FILE's, so the header is row 1 and the first data row is row 2.
      *
      * 🔴 They are the assertion. A plain `try/catch` would pass rows 1-3 and
@@ -615,10 +637,10 @@ describe("what it writes, when it is allowed to", () => {
      */
     const rows = Array.from({ length: 10 }, (_, index) => ({
       typeKey: TYPE,
-      slug: index === 2 ? "starter" : `row-${index + 1}`,
+      slug: `row-${index + 1}`,
       locale: "en",
       title: `row ${index + 1}`,
-      status: "PUBLISHED",
+      ...(index === 2 ? { sortOrder: "99999999999" } : {}),
       "field:article_body": "x",
     }));
     const csv = await csvFor(who, rows);
@@ -660,8 +682,7 @@ describe("what it writes, when it is allowed to", () => {
 
   it("tells a schema refusal from a service refusal, in both phases (#1090)", async () => {
     const who = await operator(["content:manage"]);
-    const type = await contentType(TYPE, [{ key: "body", label: "Body", type: "TEXT" }]);
-    await entry(type.id, "starter", { article_body: "x" }, { status: "DRAFT", isTemplate: true });
+    await contentType(TYPE, [{ key: "body", label: "Body", type: "TEXT" }]);
 
     /*
      * AC4. The two failures a row can suffer are not the same failure, and the
@@ -671,8 +692,8 @@ describe("what it writes, when it is allowed to", () => {
      * both `PrismaClientKnownRequestError` — so the engine asks the database.
      *
      * File row 3 throws out of the definition's own `apply`, which is what a
-     * rule the importer could not anticipate looks like. Row 4 publishes the
-     * template and is refused by the CHECK constraint. Rows 2 and 5 prove
+     * rule the importer could not anticipate looks like. Row 4 carries a sort
+     * order the column cannot hold and is refused by the database. Rows 2 and 5 prove
      * neither poisoned the rest.
      */
     const real = await resolved(who);
@@ -686,12 +707,12 @@ describe("what it writes, when it is allowed to", () => {
 
     const csv = await csvFor(
       who,
-      ["ok-1", "boom", "starter", "ok-4"].map((slug, index) => ({
+      ["ok-1", "boom", "overflow", "ok-4"].map((slug, index) => ({
         typeKey: TYPE,
         slug,
         locale: "en",
         title: `row ${index + 1}`,
-        status: "PUBLISHED",
+        ...(slug === "overflow" ? { sortOrder: "99999999999" } : {}),
         "field:article_body": "x",
       })),
     );
@@ -814,11 +835,10 @@ describe("the engine records the change, not the definition", () => {
         // the engine. `Entry.data` is deliberately absent from
         // `history/registry.ts` — `EntryVersion` already snapshots the whole
         // entry for rollback, and this table answers the different question of
-        // which FIELD changed. So the row changes `title` and `status`, and the
+        // which FIELD changed. So the row changes `title`, and the
         // first version of this test, which moved only `data`, correctly
         // recorded nothing.
         title: "Tracked, renamed",
-        status: "PUBLISHED",
         "field:article_body": "after",
       },
     ]);

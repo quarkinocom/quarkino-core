@@ -171,7 +171,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/i18n/glossary": 5,
   "/admin/i18n/review": 4,
   "/admin/i18n/translation-memory": 2,
-  "/admin/imports": 6,
+  "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   "/admin/inventory": 22,
   "/admin/labels": 7,

@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import {
   applyImportJob,
   createImportJob,
+  downloadImportFailures,
   downloadImportTemplate,
   listImporters,
   listJobTouchedRecords,
@@ -206,6 +207,8 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // F-079: a job that is running or has finished cannot be previewed.
+          409: errorRef,
         },
       },
     },
@@ -279,5 +282,44 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
       },
     },
     listJobTouchedRecords,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/jobs/:id/failures",
+    {
+      schema: {
+        tags,
+        summary: "The rows one import refused, as a file to correct and upload again",
+        operationId: "downloadImportFailures",
+        description:
+          "The operator's own upload, in its own header, with one column added that says why " +
+          "each row was refused. Only the failed rows are in it, so correcting them and " +
+          "uploading the file again imports what was refused. A spreadsheet upload comes back " +
+          "as XLSX and any other as CSV. Past the stored bound a first line says the report is " +
+          "incomplete. The caller's own job only, and only while they may still run its " +
+          "importer; a job with no failed rows is a 404.",
+        security: [secured],
+        params: {
+          type: "object",
+          required: ["id"],
+          properties: { id: { type: "string" } },
+        },
+        response: {
+          200: {
+            description: "The failure report, as an attachment.",
+            content: {
+              "text/csv": { schema: { type: "string" } },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                schema: { type: "string" },
+              },
+            },
+          },
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    downloadImportFailures,
   );
 }
