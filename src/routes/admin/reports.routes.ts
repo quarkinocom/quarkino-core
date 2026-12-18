@@ -242,7 +242,8 @@ export default function adminReportRoutes(fastify: FastifyInstance) {
           "otherwise 202 with the export job to poll at `/admin/exports/jobs/:id` — there is no " +
           "report-specific renderer, and the file carries the columns\u2019 labels as headers." +
           " An export that failed answers 500 naming the job, and one cancelled answers 409: " +
-          "neither leaves a file to poll for.",
+          "neither leaves a file to poll for. `format=csv` is counted as the file it is: 30 an " +
+          "hour per operator, then 429 with `Retry-After`; the JSON read is not counted.",
         security: [secured],
         params: {
           type: "object",
@@ -259,6 +260,7 @@ export default function adminReportRoutes(fastify: FastifyInstance) {
           403: errorRef,
           404: errorRef,
           409: errorRef,
+          429: errorRef,
         },
       },
     },

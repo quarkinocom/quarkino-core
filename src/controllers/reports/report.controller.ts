@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { BadRequestError, LimitReachedError, NotFoundError } from "../../utils/app-error.js";
 import { coerceQueryFilters } from "../../services/reports/filters.js";
 import { runDrillThrough, type DrillThroughInput } from "../../services/reports/drill-through.js";
 import {
@@ -14,6 +14,8 @@ import { allReports, reportsForGrants, toCatalogItem } from "../../services/repo
 import { getMediaStorage } from "../../lib/storage/s3-storage.js";
 import { refuseUnproducedJob, waitForTransferJob } from "../../services/export/inline-wait.js";
 import { SPREADSHEET_ENCODINGS } from "../../lib/spreadsheet/index.js";
+import { hit } from "../../services/limits/limits.js";
+import { RATE_LIMIT_TIERS } from "../../config/rate-limit-tiers.js";
 import {
   requestReportExport,
   runReportExport,
@@ -513,6 +515,18 @@ export async function getReportRun(
  * more use to an investigator than a box a human types "export" into. Exactly
  * the argument M42 recorded for the submissions endpoint.
  */
+/**
+ * The CSV branch's own budget (F-080): `POST /admin/reports/{key}/export`'s
+ * file, through the GET, at the metered tier's numbers.
+ */
+export const REPORT_CSV_LIMIT = {
+  limit: RATE_LIMIT_TIERS.metered.max,
+  windowSeconds: 60 * 60,
+} as const;
+
+/** One count per operator, as the metered tier keys by actor. */
+export const reportCsvLimitKey = (actorId: string): string => `reports:csv:${actorId}`;
+
 const RUN_ENDPOINT_REASON =
   "Requested through GET /admin/reports/:key?format=csv, which returns the report as a file " +
   "and does not offer a column choice.";
@@ -531,6 +545,14 @@ async function runCsvExport(
   prepared: Awaited<ReturnType<typeof prepareRun>>,
   actor: ReportActor,
 ) {
+  // 🔒 Counted as the file it is (F-080). The tier is chosen per route, and
+  // this route's JSON read must stay a read, so the CSV branch keeps its own
+  // count at the metered tier's numbers, per operator.
+  const budget = await hit(reportCsvLimitKey(actor.id), REPORT_CSV_LIMIT);
+  if (!budget.allowed) {
+    throw new LimitReachedError(budget.retryAfterSeconds, { messageKey: "report.csv_too_often" });
+  }
+
   const job = await requestReportExport(
     {
       key: prepared.def.key,

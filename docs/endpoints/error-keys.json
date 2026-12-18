@@ -6085,6 +6085,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "report.csv_too_often",
+      "unit": "kernel",
+      "statuses": [429],
+      "codes": ["RATE_LIMITED"]
+    },
+    {
       "key": "report.drill_through_cell_incomplete",
       "unit": "kernel",
       "statuses": [400],
