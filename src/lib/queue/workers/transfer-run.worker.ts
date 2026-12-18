@@ -9,6 +9,7 @@ import {
   reportKeyOfTransfer,
   runReportExport,
 } from "../../../services/reports/report-export.service.js";
+import { purgeExpiredImportInputs } from "../../../services/import/retention.js";
 import { purgeExpiredExportFiles } from "../../../services/export/retention.js";
 
 /**
@@ -84,6 +85,8 @@ export function startTransferRunWorker(): Worker {
     async (job) => {
       if (job.name === "sweep") {
         await purgeExpiredExportFiles();
+        // The uploads of imports, on the same window (F-078).
+        await purgeExpiredImportInputs();
         return;
       }
       await runTransferJob(job.data);

@@ -74,12 +74,21 @@ green the day the spend becomes a conditional write taken before the apply.
 | S5  | No `previewToken`; a token that was never minted                                              | 400 `REQUEST_VALIDATION` naming the field; 400; nothing applied                                                                                                                    | validation |
 | S6  | 🔴 Another operator's job, presented with a token that is genuinely valid for it              | 404, byte-identical to an id that never existed, and nothing applied — holding a valid token for somebody else's job changes nothing                                               | ownership  |
 | S7  | No session; a signed-in customer                                                              | 401; 403                                                                                                                                                                           | unauth     |
+| S8  | 🔴 An operator whose grant was revoked after the preview applies with the valid token (F-075) | 404 `transfer.unknown_definition`; the job is still `PREVIEWED` with the same token hash and expiry, nothing written; once the right is back the SAME token applies 200            | forbidden  |
 
 **Not applicable.** `forbidden` — a job that is not yours is S6's 404. `notfound` is folded into S6.
 `feature-gate` — not behind a flag. `locale` — failures travel as message keys. `list` — a single
 result object. `pii` — the response carries counts. `ratelimit` — bounded at twelve per minute per
 operator, looser than the upload because it cannot be used to feed the parser; asserted on the upload
 document, which shares the key generator.
+
+## The right is asked again, before the token is spent (F-075)
+
+`runnableImporter` runs before `checkPreview` and before the claim, so a caller who may no longer
+run the import cannot use up the preview. `S8` proves it in the row (status, hash and expiry
+unchanged) and by the same token applying once the grant returns. A run the engine refuses (a file
+past the all-or-nothing bound) is an `ApplyRefused`, now an `AppError`: 400 with its message key
+instead of 500 (F-250, `test/integration/import-apply.test.ts`).
 
 ## Perf
 

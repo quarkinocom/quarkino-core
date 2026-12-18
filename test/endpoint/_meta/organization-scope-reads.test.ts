@@ -355,6 +355,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "narrowing it would mean picking one and silently leaving everybody else's copies of " +
     "personal data sitting in storage past their expiry.",
 
+  "transfer-job.repository.ts → findExpiredImportInputs":
+    "the sweep over the files operators uploaded to an import (F-078), the other half of the " +
+    "export-file sweep above and for the same reason: it runs from a WORKER on a timer with no " +
+    "request and no acting organisation, and it must see every organisation by construction, " +
+    "or the uploads of every organisation but one would stay in storage for ever.",
+
   "scanners.ts → hasPurchased":
     "answers 'has this ADDRESS bought before', which decides whether a marketing reminder may " +
     "lawfully reach them. Somebody who bought from two organisations on one instance is a " +
@@ -532,16 +538,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   // than skipping and it is the decision the message catalogue already records;
   // it discloses the existence of a reference the operator typed, and nothing
   // about the record behind it.
-  "prices.import.ts → findPrice":
-    "reads the entry by slug across the instance and then COMPARES its organisation with the " +
-    "caller's, answering `out_of_scope` — which the engine refuses. The narrowing is the " +
-    "comparison, and it has to be, because a narrowed read would report the reference missing " +
-    "and an importer that cannot find a product creates one.",
-  "prices.import.ts → validatePriceRow":
-    "existence checks behind the row's column errors, on the same slug the matcher then decides " +
-    "on. They exist to say WHICH column is wrong; the organisation boundary is applied one step " +
-    "later by `findPrice`, so a reference in another organisation is refused rather than " +
-    "reported as unknown.",
   "prices.import.ts → unitOfProduct":
     "reads a unit only inside the row's own product — its translation group — whose organisation " +
     "`findPrice` has already compared with the caller's. That is narrower than the organisation, " +

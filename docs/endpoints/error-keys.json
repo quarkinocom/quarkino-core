@@ -7231,6 +7231,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "transfer.import.preview.not_previewable",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "transfer.import.preview.not_previewed",
       "unit": "kernel",
       "statuses": [400],
@@ -7241,6 +7247,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "transfer.import.report.none",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
     },
     {
       "key": "transfer.inline_export_cancelled",

@@ -95,21 +95,58 @@ function unitOfProduct(
   });
 }
 
+/**
+ * The entry a row's reference names, read inside the type and the language the
+ * row gives (F-194).
+ *
+ * A slug is unique per (type, language) only. A file exported before those two
+ * columns existed still imports when its reference names one entry; one that
+ * names several is refused as ambiguous rather than priced at whichever came
+ * first.
+ */
+async function entryOfReference(
+  values: Record<string, ImportValue>,
+  context: ImportRunContext,
+): Promise<
+  | { kind: "found"; entry: { id: string; organizationId: string; translationGroupId: string } }
+  | { kind: "none" }
+  | { kind: "ambiguous" }
+> {
+  const slug = text(values, "reference");
+  if (!slug) return { kind: "none" };
+  const typeKey = text(values, "typeKey");
+  const locale = text(values, "locale");
+  const all = await context.tx.entry.findMany({
+    where: {
+      slug,
+      ...(typeKey ? { contentType: { key: typeKey } } : {}),
+      ...(locale ? { locale } : {}),
+    },
+    select: { id: true, organizationId: true, translationGroupId: true },
+  });
+  if (all.length === 0) return { kind: "none" };
+  // Ambiguity is judged inside the caller's reach: twins elsewhere are not
+  // theirs to be told about. With none inside it, the first one found is
+  // returned and the caller's scope check answers `out_of_scope` as before.
+  const scopeOrg = (context.scope.where as { organizationId?: string }).organizationId;
+  const reachable = scopeOrg ? all.filter((entry) => entry.organizationId === scopeOrg) : all;
+  if (reachable.length > 1) return { kind: "ambiguous" };
+  return { kind: "found", entry: reachable[0] ?? all[0]! };
+}
+
 async function findPrice(
   values: Record<string, ImportValue>,
   context: ImportRunContext,
 ): Promise<MatchResult> {
-  const slug = text(values, "reference");
   const scopeWhere = context.scope.where as { organizationId?: string };
 
   // Deliberately UNSCOPED, then compared. Looking only inside the operator's
   // organisation would answer "not found" for somebody else's product, and
   // "not found" is what makes an importer create a second one.
-  const entry = await context.tx.entry.findFirst({
-    where: { slug },
-    select: { id: true, organizationId: true, translationGroupId: true },
-  });
-  if (!entry) return { kind: "none" };
+  const found = await entryOfReference(values, context);
+  // An ambiguous reference is reported by `validateRow`; it is never matched.
+  if (found.kind !== "found") return { kind: "none" };
+  const entry = found.entry;
   if (scopeWhere.organizationId && entry.organizationId !== scopeWhere.organizationId) {
     return { kind: "out_of_scope" };
   }
@@ -198,13 +235,15 @@ async function validatePriceRow(
   }
 
   const reference = text(values, "reference");
-  const entry = reference
-    ? await context.tx.entry.findFirst({
-        where: { slug: reference },
-        select: { id: true, translationGroupId: true },
-      })
-    : null;
-  if (!entry) {
+  const found = await entryOfReference(values, context);
+  const entry = found.kind === "found" ? found.entry : null;
+  if (found.kind === "ambiguous") {
+    errors.push({
+      column: "reference",
+      key: "transfer.import.price.ambiguous_reference",
+      value: reference,
+    });
+  } else if (!entry) {
     errors.push({
       column: "reference",
       key: "transfer.import.price.unknown_reference",
@@ -487,7 +526,7 @@ export const pricesImport = defineImporter(
     model: "EntryPrice",
     // The identity tuple. `EntryPrice` is unique on exactly these four, so a
     // writable one would let a corrected file move a price to another product.
-    readOnly: ["reference", "productUnit", "priceList", "currency"],
+    readOnly: ["reference", "typeKey", "locale", "productUnit", "priceList", "currency"],
     match: { columns: ["reference", "productUnit", "priceList", "currency"], find: findPrice },
     validateRow: validatePriceRow,
     previewEffect: pricePreviewEffect,
