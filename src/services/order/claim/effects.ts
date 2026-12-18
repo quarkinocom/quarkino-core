@@ -263,7 +263,9 @@ define({
     // recorded as one.
     if (!paid) return;
 
-    ctx.patch.refundedMinor = amountMinor;
+    // What the refund ALLOCATED (#9: F-098), which the order's lock clamps to
+    // what is left of the card's part — not what was asked for.
+    ctx.patch.refundedMinor = paid.allocation.amountMinor;
   },
 });
 
@@ -423,7 +425,11 @@ define({
   description: "Stamps when the claim was resolved, and what it returned.",
   run: (ctx) => {
     ctx.patch.resolvedAt = new Date();
-    if (ctx.patch.refundedMinor === undefined) ctx.patch.refundedMinor = claimRefundMinor(ctx);
+    // What MOVED, as the effects that moved it recorded it (#9: F-098), and
+    // nothing where nothing did: an unpaid order, a rejected claim, a
+    // workflow without a refund. The accepted amount was written on every way
+    // out, so a claim on an order nobody paid said it had given €60 back.
+    if (ctx.patch.refundedMinor === undefined) ctx.patch.refundedMinor = 0;
     return Promise.resolve();
   },
 });
@@ -460,7 +466,9 @@ define({
         stateKey: ctx.toState.key,
         reasonName: ctx.claim.reason.name,
         rejectionReason: rejected,
-        formattedRefund: `${ctx.claim.order.currency} ${(claimRefundMinor(ctx) / 100).toFixed(2)}`,
+        // What the claim recorded as given back (#9: F-098), not what was
+        // accepted: the customer is told what reached them.
+        formattedRefund: `${ctx.claim.order.currency} ${(ctx.claim.refundedMinor / 100).toFixed(2)}`,
       },
       {
         user: ctx.claim.email,

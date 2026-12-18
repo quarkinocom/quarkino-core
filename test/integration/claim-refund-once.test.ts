@@ -258,4 +258,39 @@ describe("a claim's refund leaves once (#9: F-096)", () => {
     expect(await walletCredited(order.id)).toBe(0);
     expect((await claimRow(claim.id)).refundedMinor).toBe(3600);
   });
+
+  // --- what the claim says it gave back (#9: F-098) ---------------------------
+
+  /** The `formattedRefund` the finalisation's notification carried. */
+  const notifiedRefund = () =>
+    notifyMock.notify.mock.calls
+      .filter(([event]) => event === "claim.finalised")
+      .map(([, params]) => (params as { formattedRefund: string }).formattedRefund);
+
+  it("🔴 a claim on an order nobody paid says it gave back nothing (F-098)", async () => {
+    // `refundedMinor` was written from the accepted amount on every way out,
+    // so a claim on an unpaid order said €60 was refunded, and told the
+    // customer so, with nothing sent anywhere.
+    const { order, claim } = await inspectedClaim("ORD-F098-1");
+    await prisma.order.update({ where: { id: order.id }, data: { paymentStatus: "PENDING" } });
+
+    await finalise(claim.id);
+
+    expect(refunds).toHaveLength(0);
+    expect((await claimRow(claim.id)).refundedMinor).toBe(0);
+    expect(notifiedRefund()).toEqual(["EUR 0.00"]);
+  });
+
+  it("🔴 a claim records what the card refund allocated, not what it asked for (F-098)", async () => {
+    // €70 of the card was already given back, so €30 is all the claim's €60
+    // can still take from it.
+    const { order, claim } = await inspectedClaim("ORD-F098-2");
+    await prisma.order.update({ where: { id: order.id }, data: { refundedCents: 7000 } });
+
+    await finalise(claim.id);
+
+    expect(refunds.map((r) => r.amountMinor)).toEqual([3000]);
+    expect((await claimRow(claim.id)).refundedMinor).toBe(3000);
+    expect(notifiedRefund()).toEqual(["EUR 30.00"]);
+  });
 });
