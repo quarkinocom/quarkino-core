@@ -370,12 +370,6 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "stock moves for a piece on a draft, order or hold resolved in scope, or one just resolved in the ORDER's organisation by `findProductEntriesByIdsInOrganization` — the check #1115 added where a product id arrives in a request. Since M79 T79.4 an entry save reaches it too, for a product sold by variant: the save puts the product's availability back to what its units say, for the entry `findEntryInOrganization` resolved in the operator's organisation.",
   },
-  "reservation.repository.ts → sellPieceToOrder": {
-    control: "access-check",
-    via: "findProductEntriesByIdsInOrganization",
-    reason:
-      "sells to the order the piece `addLineToOrder` has just resolved in the ORDER's organisation, and only a piece that order holds or that is on the shelf (#8: F-090).",
-  },
   "reservation.repository.ts → restockUnit": {
     control: "access-check",
     via: "findOrderInOrganization",
