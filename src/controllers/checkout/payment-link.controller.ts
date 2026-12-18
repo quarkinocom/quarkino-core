@@ -73,5 +73,9 @@ export async function postPaymentLinkLanding(
       currency: order.currency,
       clientSecret: session.clientSecret,
       publishableKey: session.publishableKey,
+      // A redirect gateway finishes on its own page (F-206): without its URL
+      // the payer holding a link had nowhere to go, and the link was useless
+      // on any instance whose gateway is a bank's.
+      ...(session.redirectUrl ? { redirectUrl: session.redirectUrl } : {}),
     });
 }

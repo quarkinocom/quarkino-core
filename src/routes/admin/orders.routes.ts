@@ -909,7 +909,8 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "its hash, which is the difference between a leaked backup and a leaked backup that " +
           "also empties the order book. Bound to the order's payable amount at mint — an " +
           "operator who edits the order afterwards would otherwise collect the wrong sum and " +
-          "never know.",
+          "never know. A draft is refused with 409 `order_payment.order_draft`: it has no move " +
+          "to paid, so its money would have nowhere to go.",
         security: sec,
         params: orderIdParamsSchema,
         body: paymentLinkMintBodySchema,
@@ -919,6 +920,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
         },
       },
     },
