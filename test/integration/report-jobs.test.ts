@@ -37,6 +37,7 @@ const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/c
 const { QUEUE_PRIORITY, readRunRecord, writeRunRecord } =
   await import("../../src/services/reports/report-jobs.js");
 const { runReportJob } = await import("../../src/lib/queue/workers/report-run.worker.js");
+const { createRedisConnection } = await import("../../src/lib/queue/connection.js");
 
 let app: FastifyInstance;
 const runs = { heavy: 0, light: 0, exploding: 0 };
@@ -183,6 +184,57 @@ describe("T43.1d — heavy reports as jobs", () => {
     expect(again.json().cache.cached).toBe(true);
     expect(mockQueues.reportRunQueue.add).not.toHaveBeenCalled();
     expect(runs.heavy).toBe(1);
+  });
+
+  it("🔴 F-255: an answer that has expired is computed again, through the poll and through a new request", async () => {
+    const admin = await asAdmin(app, ["orders:manage"]);
+    const handle = (await run(admin.cookie, heavy.key)).json().handle.id as string;
+    const first = mockQueues.reportRunQueue.add.mock.calls[0]!;
+    await runReportJob(first[1] as Parameters<typeof runReportJob>[0]);
+    expect(runs.heavy).toBe(1);
+
+    // The answer's TTL runs out; the run record, which lives longer, stays.
+    const landed = await readRunRecord(handle);
+    expect(landed?.status).toBe("ready");
+    const redis = createRedisConnection();
+    try {
+      expect(
+        await redis.del(landed!.cacheKey),
+        "the answer was cached under the record's key",
+      ).toBe(1);
+    } finally {
+      redis.disconnect();
+    }
+    mockQueues.reportRunQueue.add.mockClear();
+
+    const poll = () =>
+      app.inject({
+        method: "GET",
+        url: `/admin/reports/runs/${handle}`,
+        headers: { cookie: admin.cookie },
+      });
+    const polled = await poll();
+    expect(polled.json(), "not ready: there is no answer to serve").toMatchObject({
+      status: "queued",
+    });
+    expect(
+      mockQueues.reportRunQueue.add,
+      "and queued for real: a job exists to produce one",
+    ).toHaveBeenCalledTimes(1);
+    const second = mockQueues.reportRunQueue.add.mock.calls[0]!;
+    expect(second[2].jobId, "a new job id: the queue keeps a finished job's for a day").not.toBe(
+      first[2].jobId,
+    );
+
+    // A fresh request for the same thing joins that job rather than answering ready.
+    const asked = await run(admin.cookie, heavy.key);
+    expect(asked.statusCode).toBe(202);
+    expect(asked.json().handle).toMatchObject({ id: handle, status: "queued" });
+    expect(mockQueues.reportRunQueue.add).toHaveBeenCalledTimes(1);
+
+    await runReportJob(second[1] as Parameters<typeof runReportJob>[0]);
+    expect(runs.heavy, "computed again").toBe(2);
+    expect((await poll()).json()).toMatchObject({ status: "ready", result: { rows: [{ n: 42 }] } });
   });
 
   it("AC4: a failed run is visible to the requester with its reason", async () => {

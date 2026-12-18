@@ -285,22 +285,7 @@ export async function runReportEndpoint(
     // Heavy, and not already answered. The handle is a hash of the cache key,
     // so a second operator asking the same question right now joins this job
     // rather than starting another (T43.1d AC2).
-    const job: ReportRunJob = {
-      handleId: handleIdFor(prepared.cacheKey),
-      key: prepared.def.key,
-      fromDay: prepared.window.fromDay,
-      toDay: prepared.window.toDay,
-      granularity: prepared.granularity,
-      calendar: prepared.period.calendar,
-      filters: prepared.filters,
-      actorId: actor.id,
-      organizationId: actor.organizationId,
-    };
-    const record = await enqueueRun(
-      job,
-      prepared.cacheKey,
-      prepared.def.queuePriority ?? DEFAULT_QUEUE_PRIORITY,
-    );
+    const record = await queuePrepared(prepared, actor);
     return reply.code(202).send({
       handle: {
         id: record.id,
@@ -457,6 +442,25 @@ function coerceQueryFiltersFor(key: string, raw: Record<string, unknown>): Recor
   return def ? coerceQueryFilters(def, raw) : raw;
 }
 
+/**
+ * Queue (or join) the run that answers this prepared question: the job is the
+ * same whether a request starts it or a poll finds its answer gone (F-255).
+ */
+function queuePrepared(prepared: Awaited<ReturnType<typeof prepareRun>>, actor: ReportActor) {
+  const job: ReportRunJob = {
+    handleId: handleIdFor(prepared.cacheKey),
+    key: prepared.def.key,
+    fromDay: prepared.window.fromDay,
+    toDay: prepared.window.toDay,
+    granularity: prepared.granularity,
+    calendar: prepared.period.calendar,
+    filters: prepared.filters,
+    actorId: actor.id,
+    organizationId: actor.organizationId,
+  };
+  return enqueueRun(job, prepared.cacheKey, prepared.def.queuePriority ?? DEFAULT_QUEUE_PRIORITY);
+}
+
 export async function getReportRun(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
@@ -494,13 +498,27 @@ export async function getReportRun(
   // into the SAME cache an inline run reads, which is what makes the third
   // request for it an ordinary hit rather than a third job.
   const result = await servePrepared(prepared, new Date());
-  return reply.code(200).send({
-    id: record.id,
-    key: record.key,
-    status: result ? "ready" : "queued",
-    ...(result ? { result } : {}),
-  });
+  if (result) {
+    return reply.code(200).send({ id: record.id, key: record.key, status: "ready", result });
+  }
+  // 🔴 F-255: ready, and the answer has gone (its TTL is shorter than the
+  // record's). "queued" used to be said here with nothing queued, for ever;
+  // now it is computed again, and the answer is true.
+  const restarted = await queuePrepared(prepared, actor);
+  return reply.code(200).send({ id: restarted.id, key: restarted.key, status: restarted.status });
 }
+
+/**
+ * The CSV branch's own budget (F-080): `POST /admin/reports/{key}/export`'s
+ * file, through the GET, at the metered tier's numbers.
+ */
+export const REPORT_CSV_LIMIT = {
+  limit: RATE_LIMIT_TIERS.metered.max,
+  windowSeconds: 60 * 60,
+} as const;
+
+/** One count per operator, as the metered tier keys by actor. */
+export const reportCsvLimitKey = (actorId: string): string => `reports:csv:${actorId}`;
 
 /**
  * Why a CSV taken from this URL states a reason nobody typed.
@@ -515,18 +533,6 @@ export async function getReportRun(
  * more use to an investigator than a box a human types "export" into. Exactly
  * the argument M42 recorded for the submissions endpoint.
  */
-/**
- * The CSV branch's own budget (F-080): `POST /admin/reports/{key}/export`'s
- * file, through the GET, at the metered tier's numbers.
- */
-export const REPORT_CSV_LIMIT = {
-  limit: RATE_LIMIT_TIERS.metered.max,
-  windowSeconds: 60 * 60,
-} as const;
-
-/** One count per operator, as the metered tier keys by actor. */
-export const reportCsvLimitKey = (actorId: string): string => `reports:csv:${actorId}`;
-
 const RUN_ENDPOINT_REASON =
   "Requested through GET /admin/reports/:key?format=csv, which returns the report as a file " +
   "and does not offer a column choice.";
