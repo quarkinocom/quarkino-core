@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
+import { ConflictError } from "../../utils/app-error.js";
+import { IMPORT_TRANSACTION_OPTIONS } from "./apply.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { ResolvedImporter } from "./define.js";
 import type { ParsedFile } from "./parse-file.js";
@@ -190,7 +192,7 @@ export async function previewImport(
 
       // Always. The transaction exists to be undone.
       throw new PreviewRollback({ rows, counts, ...(effect ? { effect } : {}) });
-    });
+    }, IMPORT_TRANSACTION_OPTIONS);
   } catch (error) {
     if (!(error instanceof PreviewRollback)) throw error;
     outcome = error.outcome;
@@ -314,6 +316,9 @@ function sample(rows: readonly PreviewRow[], action: PreviewRow["action"]): Prev
  * the token names the job the preview ran on, and the job names its own upload.
  * There is no way to present this token beside a different file.
  */
+/** The states an import may be previewed in: uploaded, or previewed and not yet applied. */
+export const PREVIEWABLE = ["QUEUED", "PREVIEWED"] as const;
+
 export async function recordPreview(
   jobId: string,
   summary: PreviewSummary,
@@ -322,8 +327,11 @@ export async function recordPreview(
   const previewToken = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + PREVIEW_TTL_MS);
 
-  await prisma.transferJob.update({
-    where: { id: jobId },
+  // Only a job that has not started may be previewed (F-079). The state is in
+  // the WHERE, so a preview racing an apply loses to it rather than minting a
+  // fresh token for a second apply to run beside the first.
+  const recorded = await prisma.transferJob.updateMany({
+    where: { id: jobId, status: { in: [...PREVIEWABLE] } },
     data: {
       status: "PREVIEWED",
       previewTokenHash: hashPreviewToken(previewToken),
@@ -339,6 +347,9 @@ export async function recordPreview(
       finishedAt: now,
     },
   });
+  if (recorded.count === 0) {
+    throw new ConflictError({ messageKey: "transfer.import.preview.not_previewable" });
+  }
 
   return { summary, previewToken, expiresAt };
 }

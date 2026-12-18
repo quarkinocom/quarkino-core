@@ -50290,6 +50290,83 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/imports/jobs/{id}/failures": {
+      "get": {
+        "description": "The operator's own upload, in its own header, with one column added that says why each row was refused. Only the failed rows are in it, so correcting them and uploading the file again imports what was refused. A spreadsheet upload comes back as XLSX and any other as CSV. Past the stored bound a first line says the report is incomplete. The caller's own job only, and only while they may still run its importer; a job with no failed rows is a 404.",
+        "operationId": "downloadImportFailures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The failure report, as an attachment."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The rows one import refused, as a file to correct and upload again",
+        "tags": [
+          "admin-imports"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/imports/jobs/{id}/preview": {
       "post": {
         "description": "Runs the whole decision — match, scope, per-row validation — inside a transaction that is ALWAYS rolled back, so a preview cannot write even if a definition's own code would. Returns counts, a bounded sample of each category, and a one-time token that confirms the apply. The token is returned once and only its hash is kept.",
@@ -50714,6 +50791,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -166242,8 +166329,10 @@
     "transfer.import.file.purged",
     "transfer.import.params_malformed",
     "transfer.import.preview.expired",
+    "transfer.import.preview.not_previewable",
     "transfer.import.preview.not_previewed",
     "transfer.import.preview.token_mismatch",
+    "transfer.import.report.none",
     "transfer.inline_export_cancelled",
     "transfer.inline_export_failed",
     "transfer.invalid_filter",

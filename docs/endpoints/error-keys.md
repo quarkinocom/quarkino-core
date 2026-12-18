@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1392 keys.
+1394 keys.
 
-## kernel (631)
+## kernel (633)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -528,8 +528,10 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `transfer.import.file.purged`                        | 400      | `BAD_REQUEST`                             |
 | `transfer.import.params_malformed`                   | 400      | `BAD_REQUEST`                             |
 | `transfer.import.preview.expired`                    | 400      | `BAD_REQUEST`                             |
+| `transfer.import.preview.not_previewable`            | 409      | `CONFLICT`                                |
 | `transfer.import.preview.not_previewed`              | 400      | `BAD_REQUEST`                             |
 | `transfer.import.preview.token_mismatch`             | 400      | `BAD_REQUEST`                             |
+| `transfer.import.report.none`                        | 404      | `NOT_FOUND`                               |
 | `transfer.inline_export_cancelled`                   | 409      | `CONFLICT`                                |
 | `transfer.inline_export_failed`                      | 500      | `INTERNAL_SERVER_ERROR`                   |
 | `transfer.invalid_filter`                            | 400      | `BAD_REQUEST`                             |
