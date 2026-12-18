@@ -198,13 +198,14 @@ export async function claimOrderRefund(
     if (!order) return null;
     // Only a settled payment is refundable. An unpaid cancellation reaches here
     // too — the same transition serves both — and simply has nothing to do.
-    if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return null;
-
     // 🔒 A refund with a key of its own is looked up FIRST, before anything is
     // allocated (#9: F-096). It used to be keyed by what the order had refunded
     // before it, so a claim finalised a second time — a second operator, a
     // double click, a retry after an effect failed — found its own first refund
     // counted, derived another key, and paid what was left of the card part.
+    // Asked before whether the order is still paid: a claim that took the
+    // whole card part back is answered by the gateway's refund notice, which
+    // marks the order refunded, and a retry must still find its own refund.
     if (options.key) {
       const earlier = await tx.orderRefundAttempt.findFirst({
         where: { orderId, idempotencyKey: options.key, outcome: { not: "FAILED" } },
@@ -219,7 +220,9 @@ export async function claimOrderRefund(
         },
       });
       if (earlier?.outcome === "PENDING") {
-        // Still at the gateway, for the first caller: its answer decides.
+        // Still at the gateway, for the first caller: its answer decides. One
+        // whose process died there never answers, and is resolved by a person
+        // (`POST /admin/refund-attempts/{id}/resolve` takes a PENDING row).
         throw new ConflictError({ messageKey: "refund_resolution.attempt_in_flight" });
       }
       if (earlier?.outcome === "SUCCEEDED") {
@@ -240,8 +243,10 @@ export async function claimOrderRefund(
           alreadyPaid: true,
         };
       }
-      // An ERROR is the unanswered attempt refused just below.
+      // An ERROR is the unanswered attempt refused below.
     }
+
+    if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return null;
 
     // 🔒 Nothing more while a refund was sent and never answered (#9: F-099).
     // Its claim stands (see `refundOrderPayment`), so a second press found

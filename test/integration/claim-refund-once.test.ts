@@ -182,6 +182,27 @@ describe("a claim's refund leaves once (#9: F-096)", () => {
     expect((await claimRow(claim.id)).stateKey).toBe("finalised");
   });
 
+  it("🔴 a retry finds its refund even after the gateway's notice marked the order refunded", async () => {
+    // A claim that takes the whole card part back is answered by the
+    // gateway's refund notice, which moves the order to REFUNDED. A retried
+    // finalisation then asked "is this order paid?" before it asked for its
+    // own refund, got no, and recorded nothing given back.
+    const { order, claim } = await inspectedClaim("ORD-F096-4");
+    await prisma.order.update({ where: { id: order.id }, data: { walletAppliedCents: 2000 } });
+    await prisma.currency.delete({ where: { code: "EUR" } });
+    await expect(finalise(claim.id)).rejects.toThrow();
+    await prisma.order.update({ where: { id: order.id }, data: { paymentStatus: "REFUNDED" } });
+    await prisma.currency.create({
+      data: { code: "EUR", name: "Euro", symbol: "€", minorUnit: 2, isDefault: true },
+    });
+
+    await finalise(claim.id);
+
+    expect(refunds).toHaveLength(1);
+    // The card's €48 and the store credit's €12.
+    expect((await claimRow(claim.id)).refundedMinor).toBe(6000);
+  });
+
   it("🔴 a refund resolved as paid is not paid again when the claim is finalised", async () => {
     const { user, order, claim } = await inspectedClaim("ORD-F096-3");
     silenceNext = true;

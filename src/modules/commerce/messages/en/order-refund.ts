@@ -21,7 +21,7 @@ export const enOrderRefund = {
   "refund_resolution.already_terminal":
     "This attempt was already settled as {outcome}. Resolving is for a refund nobody heard back about, not a way to restate one that was answered.",
   "refund_resolution.attempt_in_flight":
-    "A refund for this is already at the payment provider. Wait for its answer before trying again.",
+    "A refund for this is already at the payment provider. Wait for its answer; if none comes, find out what happened to it and resolve that attempt before trying again.",
   "refund_resolution.attempt_unanswered":
     "A refund for this order was sent and never answered. Find out what happened to it and resolve that attempt before refunding again.",
 } as const;
