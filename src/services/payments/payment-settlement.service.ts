@@ -282,6 +282,7 @@ export async function settle(
     confirmed = {
       transactionId: current.id,
       providerKey: current.providerKey,
+      providerRef: current.providerRef ?? null,
       amountMinor: current.amountMinor,
       currencyCode: current.currencyCode,
       confirmedBy: (evidence as ConfirmationEvidence).by,

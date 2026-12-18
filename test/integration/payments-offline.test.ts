@@ -314,4 +314,61 @@ describe("offline payments (T29.25b)", () => {
     });
     expect(denied.statusCode).toBe(403);
   });
+
+  it("🔴 the order points at the attempt that was PAID, so a refund reaches it (F-102)", async () => {
+    // Each start mirrors its provider and reference onto the order, and
+    // nothing mirrored the one that was confirmed: a transfer started first and
+    // a card started after it left the order naming the card, the transfer was
+    // confirmed, and the refund went to a card nobody charged.
+    const admin = await adminCookie("SUPER_ADMIN");
+    await makeOfflineMethod(admin);
+    const { cookie, order } = await makePendingOrder("two-attempts@x.com");
+    const transfer = await app.inject({
+      method: "POST",
+      url: `/checkout/${order.id}/offline-payment`,
+      headers: { cookie },
+      payload: { paymentMethodKey: "bank" },
+    });
+    const transferId = transfer.json().payment.transactionId as string;
+
+    mockStripe.createPaymentIntent.mockResolvedValue({
+      id: "pi_never_charged",
+      clientSecret: "pi_never_charged_secret",
+      status: "requires_payment_method",
+    });
+    const card = await app.inject({
+      method: "POST",
+      url: `/checkout/${order.id}/pay`,
+      headers: { cookie },
+    });
+    expect(card.statusCode, card.body).toBe(200);
+    expect(
+      (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentIntentId,
+      "the premise: the later card attempt is the one the order names",
+    ).toBe("pi_never_charged");
+
+    const confirm = await app.inject({
+      method: "POST",
+      url: `/admin/payments/transactions/${transferId}/confirm`,
+      headers: { cookie: admin },
+    });
+    expect(confirm.statusCode, confirm.body).toBe(200);
+
+    const paid = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(paid.paymentStatus).toBe("PAID");
+    expect([paid.paymentProviderKey, paid.paymentIntentId]).toEqual([
+      "offline",
+      `offline:${transferId}`,
+    ]);
+
+    await app.inject({
+      method: "POST",
+      url: `/admin/orders/${order.id}/refund`,
+      headers: { cookie: admin },
+    });
+    expect(
+      mockStripe.refundPaymentIntent,
+      "a refund of a transfer reached the card",
+    ).not.toHaveBeenCalled();
+  });
 });
