@@ -1661,6 +1661,7 @@ No entries yet.
 | `pre.refund_claim`              | commerce |
 | `effect.restock_accepted`       | commerce |
 | `effect.issue_credit_note`      | commerce |
+| `effect.revoke_returned_lines`  | commerce |
 | `effect.refund_claim_to_wallet` | commerce |
 | `effect.record_received`        | commerce |
 | `effect.record_resolved`        | commerce |

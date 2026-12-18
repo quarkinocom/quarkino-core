@@ -29,9 +29,13 @@ function asKindOrder(order: OrderWithDetail): KindOrder {
 }
 
 /** The order's lines, by the kind each was sold under, in the order's line order. */
-function linesByKind(order: OrderWithDetail): Map<LineKind, KindLine[]> {
+function linesByKind(
+  order: Pick<OrderWithDetail, "lines">,
+  lineIds?: readonly string[],
+): Map<LineKind, KindLine[]> {
   const groups = new Map<LineKind, KindLine[]>();
   for (const line of order.lines) {
+    if (lineIds && !lineIds.includes(line.id)) continue;
     const kind = requireLineKind(line.kind);
     groups.set(kind, [...(groups.get(kind) ?? []), asKindLine(line)]);
   }
@@ -65,8 +69,10 @@ export async function fulfilLines(order: OrderWithDetail): Promise<void> {
 export async function revokeLines(
   order: OrderWithDetail,
   tx: Prisma.TransactionClient,
+  /** Only these lines, for a return of part of the order (#9: F-195). */
+  lineIds?: readonly string[],
 ): Promise<void> {
-  for (const [kind, lines] of linesByKind(order)) {
+  for (const [kind, lines] of linesByKind(order, lineIds)) {
     if (kind.revoke) await kind.revoke(lines, asKindOrder(order), tx);
   }
 }
@@ -82,9 +88,11 @@ export async function revokeLines(
 export async function plansGrantedByKinds(
   tx: Prisma.TransactionClient,
   order: OrderWithDetail,
+  /** Only what these lines confer (#9: F-195). */
+  lineIds?: readonly string[],
 ): Promise<{ id: string }[]> {
   const keys = new Set<string>();
-  for (const [kind, lines] of linesByKind(order)) {
+  for (const [kind, lines] of linesByKind(order, lineIds)) {
     if (!kind.grants) continue;
     for (const line of lines) for (const key of kind.grants(line)) keys.add(key);
   }

@@ -119,3 +119,9 @@ secret was handed out for the whole order. An open attempt whose amount differs 
 now closed (`CANCELLED`, source `order-pay:amount-changed`) and a new one is started for the balance.
 An attempt for the amount still owed is resumed as before. Reproduced before the fix: the old
 intent's secret came back after a deposit.
+
+The old intent is cancelled at the gateway first, so its secret can pay nothing; a gateway's
+confirmation would otherwise reopen the closed attempt. A gateway that refuses the cancel because
+the payment is being taken throws, and nothing is closed. An intent Stripe has **already**
+cancelled (a cancel that went through, then a ledger write that did not) counts as cancelled: Stripe
+refuses to cancel it again, and taking that refusal at its word left the order unpayable by card.

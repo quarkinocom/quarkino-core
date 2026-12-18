@@ -666,6 +666,73 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     ]);
   });
 
+  it("🔴 an intent already cancelled at the gateway does not leave the order unpayable (F-106)", async () => {
+    // A cancel that went through at Stripe and a ledger write that then
+    // failed leave the attempt PENDING under an intent Stripe has cancelled.
+    // Every later pay cancelled again, Stripe refused an intent already
+    // cancelled, and the order could not be paid by card at all.
+    const { startPaymentForOrder } = await import("../../src/services/checkout/payment.service.js");
+    let n = 0;
+    mockStripe.createPaymentIntent.mockImplementation(async () => {
+      n += 1;
+      return {
+        id: `pi_attempt_${n}`,
+        clientSecret: `pi_attempt_${n}_secret`,
+        status: "requires_payment_method",
+      };
+    });
+    mockStripe.retrievePaymentIntent.mockImplementation(async (id: string) => ({
+      id,
+      clientSecret: `${id}_secret`,
+      status: "canceled",
+    }));
+    mockStripe.cancelPaymentIntent.mockRejectedValueOnce(
+      new Error("You cannot cancel this PaymentIntent because it has a status of canceled."),
+    );
+    const order = await makeOrder();
+    await startPaymentForOrder(order.id, null, true);
+    expect((await record(order.id, { amountCents: 40000, method: "cash" })).statusCode).toBe(201);
+
+    const second = await startPaymentForOrder(order.id, null, true);
+
+    expect(second.clientSecret).toBe("pi_attempt_2_secret");
+    const first = await prisma.paymentTransaction.findFirstOrThrow({
+      where: { providerRef: "pi_attempt_1" },
+    });
+    expect(first.status).toBe("CANCELLED");
+  });
+
+  it("a cancel the gateway refuses for an intent still live closes nothing (F-106)", async () => {
+    const { startPaymentForOrder } = await import("../../src/services/checkout/payment.service.js");
+    let n = 0;
+    mockStripe.createPaymentIntent.mockImplementation(async () => {
+      n += 1;
+      return {
+        id: `pi_attempt_${n}`,
+        clientSecret: `pi_attempt_${n}_secret`,
+        status: "requires_payment_method",
+      };
+    });
+    mockStripe.retrievePaymentIntent.mockImplementation(async (id: string) => ({
+      id,
+      clientSecret: `${id}_secret`,
+      status: "processing",
+    }));
+    mockStripe.cancelPaymentIntent.mockRejectedValueOnce(
+      new Error("You cannot cancel this PaymentIntent because it has a status of processing."),
+    );
+    const order = await makeOrder();
+    await startPaymentForOrder(order.id, null, true);
+    expect((await record(order.id, { amountCents: 40000, method: "cash" })).statusCode).toBe(201);
+
+    await expect(startPaymentForOrder(order.id, null, true)).rejects.toThrow("processing");
+    const first = await prisma.paymentTransaction.findFirstOrThrow({
+      where: { providerRef: "pi_attempt_1" },
+    });
+    expect(first.status).toBe("PENDING");
+    expect(mockStripe.createPaymentIntent).toHaveBeenCalledTimes(1);
+  });
+
   it("an attempt for what is still owed is resumed, as before (F-106)", async () => {
     const { startPaymentForOrder } = await import("../../src/services/checkout/payment.service.js");
     mockStripe.retrievePaymentIntent.mockImplementation(async (id: string) => ({

@@ -469,9 +469,15 @@ export async function endSubscriptionsForOrder(
   tx: MembershipClient,
   orderId: string,
   at: Date = new Date(),
+  /** Only these plans, for a return of part of the order (#9: F-195). */
+  planIds?: readonly string[],
 ): Promise<number> {
   const rows = await tx.subscription.findMany({
-    where: { orderId, status: { in: ["ACTIVE", "PENDING"] } },
+    where: {
+      orderId,
+      status: { in: ["ACTIVE", "PENDING"] },
+      ...(planIds ? { planId: { in: [...planIds] } } : {}),
+    },
     include: SUBSCRIPTION_INCLUDE,
   });
   for (const before of rows) {
