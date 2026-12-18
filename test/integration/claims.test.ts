@@ -347,6 +347,30 @@ describe("reason rules and eligibility (M40 T40.1b)", () => {
     expect(claimEligibility(order, reason, "COMPLETED").ok).toBe(false);
   });
 
+  it("🔴 a reason without a window still needs an order that was sold (F-127)", async () => {
+    // A reason with no deadline answered before the order's state was asked,
+    // so an authenticity claim could be raised on an order never paid, or one
+    // already cancelled or refunded.
+    const { order } = await orderDeliveredAt("ORD-D00P", null);
+    const reason = await prisma.claimReason.findUniqueOrThrow({ where: { key: "authenticity" } });
+
+    expect(claimEligibility(order, reason, "PENDING")).toMatchObject({
+      ok: false,
+      reasonKey: "claim.order_not_paid",
+    });
+    for (const ended of ["CANCELLED", "REFUNDED"]) {
+      expect(claimEligibility(order, reason, ended), ended).toMatchObject({
+        ok: false,
+        reasonKey: "claim.not_eligible",
+      });
+    }
+    expect(claimEligibility(order, reason, undefined).ok).toBe(false);
+    // Paid and on its way, or delivered: no delivery is needed for this one.
+    for (const sold of ["PROCESSING", "COMPLETED"]) {
+      expect(claimEligibility(order, reason, sold), sold).toEqual({ ok: true, deadlineAt: null });
+    }
+  });
+
   // --- AC5: evidence ---------------------------------------------------------
 
   it("refuses a claim under a reason that requires evidence when none is attached", async () => {

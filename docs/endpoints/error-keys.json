@@ -1359,14 +1359,20 @@
     {
       "key": "claim.not_eligible",
       "unit": "commerce",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"]
     },
     {
       "key": "claim.not_found",
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "claim.order_not_paid",
+      "unit": "commerce",
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"]
     },
     {
       "key": "claim.quantity_exceeds_unclaimed",

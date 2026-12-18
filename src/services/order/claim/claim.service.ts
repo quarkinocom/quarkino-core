@@ -139,6 +139,16 @@ export function claimEligibility(
     // No deadline at all. An authenticity claim does not expire because a
     // fortnight passed, and it does not require delivery either — a piece can
     // be found to be wrong before it ever arrives.
+    //
+    // It still needs a SALE (#9: F-127): the state is asked first. An order
+    // nobody paid has nothing to give back, and one already cancelled or
+    // refunded has given it back.
+    if (orderCategory === "PENDING") {
+      return { ok: false, deadlineAt: null, reasonKey: "claim.order_not_paid" };
+    }
+    if (orderCategory !== "PROCESSING" && orderCategory !== "COMPLETED") {
+      return { ok: false, deadlineAt: null, reasonKey: "claim.not_eligible" };
+    }
     return { ok: true, deadlineAt: null };
   }
 

@@ -42,6 +42,7 @@ export const faInvoicing: Readonly<Record<string, string>> = {
   "claim.item_already_claimed": "«{item}» هم‌اکنون در مرجوعی بازِ دیگری از این سفارش است.",
   "claim.quantity_exceeds_unclaimed":
     "از «{item}» تنها {remaining} عدد را هنوز می‌توان مرجوع کرد؛ باقی آن پیش‌تر در درخواست مرجوعی است.",
+  "claim.order_not_paid": "این سفارش هنوز پرداخت نشده است، پس فعلاً چیزی برای درخواست روی آن نیست.",
   "claim.item_already_decided":
     "«{item}» پیش‌تر با نتیجهٔ {outcome} تعیین تکلیف شده است. تصمیم دوباره، انبار یا بازپرداخت را دو بار انجام می‌دهد.",
   "claim.item_undecided":
