@@ -194,3 +194,39 @@ export function findCompletedExportsSince(params: {
     select: { rowCount: true, definitionKey: true },
   });
 }
+
+/**
+ * The import uploads that are due to be deleted (F-078, D42.7).
+ *
+ * The same window as a generated file, measured from the job's terminal state:
+ * `finishedAt` is set when it is applied, fails, or is previewed, so an
+ * abandoned preview is collected a window after the preview. A job that was
+ * uploaded and never previewed has no `finishedAt` and is measured from its
+ * creation. A RUNNING apply is never touched: it is reading the file.
+ */
+export function findExpiredImportInputs(cutoff: Date, take: number): Promise<TransferJob[]> {
+  return prisma.transferJob.findMany({
+    where: {
+      inputObjectKey: { not: null },
+      inputPurgedAt: null,
+      status: { not: "RUNNING" },
+      OR: [{ finishedAt: { lt: cutoff } }, { finishedAt: null, createdAt: { lt: cutoff } }],
+    },
+    orderBy: { createdAt: "asc" },
+    take,
+  });
+}
+
+/**
+ * Record that the upload is gone and the row is not.
+ *
+ * The key and the size are cleared; the header row and the file name stay,
+ * because the failure report is built from the header (it is column names, not
+ * data) and the row is the audit fact that an import happened.
+ */
+export function markImportInputPurged(id: string, at: Date) {
+  return prisma.transferJob.updateMany({
+    where: { id, inputPurgedAt: null },
+    data: { inputObjectKey: null, inputSizeBytes: null, inputPurgedAt: at },
+  });
+}
