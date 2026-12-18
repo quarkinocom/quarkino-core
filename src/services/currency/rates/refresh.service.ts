@@ -93,6 +93,17 @@ export interface StaleRatePair {
 }
 
 /**
+ * How old a rate may be before it is stale, from the one declared setting,
+ * `exchange_rate_max_age_days` (F-216). The ops alert and this check read it
+ * here; the alert used to read a key no setting declares, so the value the
+ * panel offers moved nothing.
+ */
+export async function rateMaxAgeDays(): Promise<number> {
+  const configured = await resolveSettingValue(RATE_MAX_AGE_DAYS_KEY);
+  return typeof configured === "number" && configured > 0 ? configured : DEFAULT_RATE_MAX_AGE_DAYS;
+}
+
+/**
  * Which active pairs have no rate newer than `maxAgeDays` — the input to the
  * ops alert and to suppressing a misleading storefront conversion.
  */
@@ -100,10 +111,7 @@ export async function findStaleRatePairs(
   maxAgeDays?: number,
   now = new Date(),
 ): Promise<StaleRatePair[]> {
-  const configured = await resolveSettingValue(RATE_MAX_AGE_DAYS_KEY);
-  const days =
-    maxAgeDays ??
-    (typeof configured === "number" && configured > 0 ? configured : DEFAULT_RATE_MAX_AGE_DAYS);
+  const days = maxAgeDays ?? (await rateMaxAgeDays());
   const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
   const currencies = await listCurrencies(true);
