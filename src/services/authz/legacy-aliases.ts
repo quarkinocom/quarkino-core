@@ -202,6 +202,9 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
   // M81 T81.10: the deposits of every wallet, read. The resource declares
   // `view` and `list`, so READ_ONLY intersects down to them.
   "wallet_deposits:view": { resources: ["wallet_deposits"], actions: READ_ONLY },
+  // F-061: the subscribers, looked up and listed. Named actions rather than
+  // READ_ONLY, which carries `export`: the export is what this grant withholds.
+  "newsletter:view": { resources: ["newsletter"], actions: ["view", "list", "search"] },
   // M81 T81.13: the service clients and their keys. The resource declares
   // `view`, `list`, `create` and `edit`, so MANAGE intersects down to them.
   "service_clients:manage": { resources: ["service_clients"], actions: MANAGE },

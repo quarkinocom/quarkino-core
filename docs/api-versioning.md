@@ -4,6 +4,15 @@ There is a gate on every merge request that compares the API contract this branc
 the one on `main`, and fails if the branch takes something away. This page is what to do when it
 fails.
 
+## Before 1.0.0
+
+Until `v1.0.0` is released no product is built on the core, so nothing can break. The owner's
+decision is that no change carries the `breaking-change` label (or a `!`/`BREAKING CHANGE` marker)
+before then. While the repository has no final release tag (`vN.N.N`, N ≥ 1; a pre-release such as
+`v1.0.0-rc.1` does not count), CI runs the contract check accepting a breaking change on its own:
+the list is still printed, and every change of meaning is still recorded on this page. From the
+first final release on, the rules below hold in full.
+
 ## What just happened
 
 CI printed something like:
@@ -1211,6 +1220,24 @@ everywhere; there is no record of which session made it.
 
 **For the maintainer.** A guest who sends a form gets no thank-you mail at all (F-059): the address
 was typed by whoever sent it, and a thank-you was a way to mail anybody.
+
+### The customer's order and the subscriber file: two narrowings spec:diff calls breaking (#6: F-061, F-065)
+
+| Surface                                                                                                                         | Before                                                     | Now                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /orders/lookup`, `GET /me/orders/`, `GET /me/orders/{id}`, `POST /me/orders/{id}/cancel`, `POST /me/orders/{id}/withdraw` | the order row as stored, operator ids and reasons included | an allow-list: no `closedByAdminId`, `createdByAdminId`, `priceLockedBy`, `referrerUserId`, `manualDiscountReason`, `suppressionReason`; a line has no `reason` or `overrideReason` |
+| `GET /admin/newsletter/subscribers/export`                                                                                      | asked `newsletter.list`                                    | asks `newsletter.export`; the new capability `newsletter:view` reads the list without it                                                                                            |
+
+**Changes of shape.** The customer's order loses eight fields it should never have carried; a client
+that displayed one of them was displaying an operator's note to its subject. The admin's
+`capabilities[]` may now hold `newsletter:view`, which spec:diff counts as a new value in a response
+enum. Both are reported as breaking (43 removed response properties, 3 enum values added). They land
+without the `breaking-change` label: before 1.0.0 is released nothing is built on the core, so the
+contract check accepts a breaking change on its own (see "Before 1.0.0" at the head of this file).
+
+**For the maintainer.** The customer's allow-list is in `src/models/order/customer-order.fields.ts`;
+a field a client needs back is one line there. `newsletter:view` is unassigned by default: no system
+role holds it, so nothing changes for an existing role.
 
 ### A revoked session is refused on its next request, not fifteen minutes later (#864)
 
