@@ -17,6 +17,8 @@
 export const enReport: Readonly<Record<string, string>> = {
   // --- the registry ---------------------------------------------------------
   "report.unknown_report": "There is no report called “{key}”.",
+  "report.csv_too_often":
+    "You have downloaded too many report files in the last hour. Please try again later.",
 
   // --- the window (T62.3, #405) ---------------------------------------------
   "report.window_date_invalid":

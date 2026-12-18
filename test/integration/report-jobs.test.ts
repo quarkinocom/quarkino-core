@@ -32,7 +32,8 @@ const { asAdmin } = await import("../helpers/actors.js");
 const { defineReport } = await import("../../src/services/reports/define.js");
 const { addTestReports, removeTestReports } =
   await import("../../src/services/reports/registry.js");
-const { invalidateReportDataset } = await import("../../src/services/reports/report-cache.js");
+const { invalidateReportDataset, getCachedReport, setCachedReport } =
+  await import("../../src/services/reports/report-cache.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { QUEUE_PRIORITY, readRunRecord, writeRunRecord } =
   await import("../../src/services/reports/report-jobs.js");
@@ -183,6 +184,54 @@ describe("T43.1d — heavy reports as jobs", () => {
     expect(again.json().cache.cached).toBe(true);
     expect(mockQueues.reportRunQueue.add).not.toHaveBeenCalled();
     expect(runs.heavy).toBe(1);
+  });
+
+  it("🔴 F-255: an answer that has expired is computed again, through the poll and through a new request", async () => {
+    const admin = await asAdmin(app, ["orders:manage"]);
+    const handle = (await run(admin.cookie, heavy.key)).json().handle.id as string;
+    const first = mockQueues.reportRunQueue.add.mock.calls[0]!;
+    await runReportJob(first[1] as Parameters<typeof runReportJob>[0]);
+    expect(runs.heavy).toBe(1);
+
+    // The answer's TTL runs out; the run record, which lives longer, stays.
+    // Re-stored with a one-second TTL and waited out: a real expiry.
+    const landed = await readRunRecord(handle);
+    expect(landed?.status).toBe("ready");
+    const answer = await getCachedReport(landed!.cacheKey);
+    expect(answer, "the answer was cached under the record's key").not.toBeNull();
+    await setCachedReport(landed!.cacheKey, answer!, 1);
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    expect(await getCachedReport(landed!.cacheKey)).toBeNull();
+    mockQueues.reportRunQueue.add.mockClear();
+
+    const poll = () =>
+      app.inject({
+        method: "GET",
+        url: `/admin/reports/runs/${handle}`,
+        headers: { cookie: admin.cookie },
+      });
+    const polled = await poll();
+    expect(polled.json(), "not ready: there is no answer to serve").toMatchObject({
+      status: "queued",
+    });
+    expect(
+      mockQueues.reportRunQueue.add,
+      "and queued for real: a job exists to produce one",
+    ).toHaveBeenCalledTimes(1);
+    const second = mockQueues.reportRunQueue.add.mock.calls[0]!;
+    expect(second[2].jobId, "a new job id: the queue keeps a finished job's for a day").not.toBe(
+      first[2].jobId,
+    );
+
+    // A fresh request for the same thing joins that job rather than answering ready.
+    const asked = await run(admin.cookie, heavy.key);
+    expect(asked.statusCode).toBe(202);
+    expect(asked.json().handle).toMatchObject({ id: handle, status: "queued" });
+    expect(mockQueues.reportRunQueue.add).toHaveBeenCalledTimes(1);
+
+    await runReportJob(second[1] as Parameters<typeof runReportJob>[0]);
+    expect(runs.heavy, "computed again").toBe(2);
+    expect((await poll()).json()).toMatchObject({ status: "ready", result: { rows: [{ n: 42 }] } });
   });
 
   it("AC4: a failed run is visible to the requester with its reason", async () => {

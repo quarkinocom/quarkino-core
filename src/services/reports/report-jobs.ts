@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Redis } from "ioredis";
 import { createRedisConnection } from "../../lib/queue/connection.js";
 import { reportRunQueue } from "../../lib/queue/queues.js";
@@ -132,9 +132,10 @@ export async function readRunRecord(id: string): Promise<ReportRunRecord | null>
  * the same screen at the same instant is the case the AC is about. Exactly one
  * caller gets the claim and enqueues; the other reads the record it wrote.
  *
- * BullMQ's `jobId` deduplication is the second line — a duplicate `add` with an
- * existing id is a no-op — but relying on it alone would mean the property held
- * because of a library's behaviour rather than because this code arranged it.
+ * It is the only line. BullMQ's `jobId` deduplication was a second one until
+ * F-255: a duplicate `add` with an existing id is a no-op, and the queue keeps a
+ * finished job's id for a day, so the same id also refused the handle's next,
+ * legitimate run. Each claim now names its own job.
  *
  * Returns false when somebody else already holds the handle, and true (with no
  * Redis at all) when there is nothing to race against.
@@ -214,9 +215,13 @@ export async function enqueueRun(
   priority: number = DEFAULT_QUEUE_PRIORITY,
 ): Promise<ReportRunRecord> {
   const existing = await readRunRecord(job.handleId);
-  // A run already queued, running or ready is the answer. Only a FAILED one is
-  // started again, so a transient failure does not become permanent.
-  if (existing && existing.status !== "failed") return existing;
+  // A run already queued or running is the answer. A FAILED one is started
+  // again, so a transient failure does not become permanent; and so is a READY
+  // one (F-255): every caller reaches here having found no answer to serve, so
+  // a ready record outlived its answer and records nothing any more.
+  if (existing && (existing.status === "queued" || existing.status === "running")) {
+    return existing;
+  }
   if (existing) await clearRunRecord(job.handleId);
   const record: ReportRunRecord = {
     id: job.handleId,
@@ -236,6 +241,10 @@ export async function enqueueRun(
   if (!(await claimRunRecord(record))) {
     return (await readRunRecord(job.handleId)) ?? record;
   }
-  await reportRunQueue.add("run", job, { jobId: job.handleId, priority });
+  // A job id per claim, not the handle alone (F-255): the queue keeps a
+  // finished job for a day, and an `add` under its id is then a silent no-op,
+  // so the second run of a handle would never start. The claim above is what
+  // keeps one job per handle at a time.
+  await reportRunQueue.add("run", job, { jobId: `${job.handleId}-${randomUUID()}`, priority });
   return record;
 }

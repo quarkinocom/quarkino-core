@@ -78,6 +78,7 @@ const { invalidateReportDataset } = await import("../../src/services/reports/rep
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { Prisma } = await import("../../src/generated/prisma/client.js");
 
 let app: FastifyInstance;
 
@@ -121,14 +122,42 @@ const UNWATCHABLE = defineReport({
   run: () => Promise.resolve({ rows: [{ figure: 1 }], meta: { figure: 1 } }),
 });
 
+/**
+ * WATCHED, narrowed on an operator-owner column (F-082): an `:own` grant sees
+ * only its own rows, so its figure is not the one an unscoped creator sees.
+ * `run` stands in for the narrowing by answering 1 to an `:own` caller.
+ */
+const OWNED = defineReport({
+  key: "test.anomaly_owned",
+  label: "Watched, per owner",
+  category: "commerce",
+  permission: "orders.report",
+  filterSchema: { type: "object", additionalProperties: false, properties: {} },
+  defaultRangeDays: 7,
+  granularities: ["day"],
+  cachePolicy: { dataset: "orders", openPeriodTtlSeconds: 60 },
+  scope: {
+    kind: "scoped",
+    permission: "orders.report",
+    owner: { field: "authorId", column: Prisma.raw('"author_id"') },
+  },
+  alertMetrics: ["figure"],
+  columns: [{ key: "figure", label: "Figure", type: "integer" }],
+  run: (ctx): Promise<ReportResult> => {
+    const value = ctx.scope?.scope === "own" ? 1 : figures.get(ctx.window.fromDay);
+    const meta: Record<string, ReportCell> = value === undefined ? {} : { figure: value };
+    return Promise.resolve({ rows: value === undefined ? [] : [{ figure: value }], meta });
+  },
+});
+
 beforeAll(async () => {
   app = await buildApp();
   await app.ready();
-  addTestReports([WATCHED, UNWATCHABLE]);
+  addTestReports([WATCHED, UNWATCHABLE, OWNED]);
 });
 
 afterAll(async () => {
-  removeTestReports([WATCHED.key, UNWATCHABLE.key]);
+  removeTestReports([WATCHED.key, UNWATCHABLE.key, OWNED.key]);
   await app.close();
 });
 
@@ -578,6 +607,36 @@ describe("🔒 an alert reaches only somebody who could run the report (AC 7)", 
     // is not. Asserting only the absence would pass if nobody were told at all.
     expect(told).toContain(creator.email);
     expect(told).not.toContain(recipient.email);
+  });
+});
+
+describe("🔒 F-082 — an alert carries the figure only to somebody whose figure it is", () => {
+  it("does not send the creator's whole-shop figure to a recipient whose grant is :own", async () => {
+    const creator = await operator();
+    const narrow = await operator();
+    // The same capability, granted `:own`: the recipient may run the report,
+    // over their own rows only.
+    await prisma.roleCapability.updateMany({
+      where: { roleId: narrow.roleId },
+      data: { scope: "own" },
+    });
+    await invalidateUser(narrow.id);
+    const { current, previous } = await windowsFor(new Date());
+    await setFigure(previous, 100);
+    await setFigure(current, 40);
+
+    const created = await schedule(creator, {
+      reportKey: OWNED.key,
+      recipientIds: [creator.id, narrow.id],
+    });
+    const run = await fire(created.id);
+    expect(run.anomalyOutcome).toBe("ALERTED");
+
+    const told = anomalyCalls().map((call) => call[2]?.admin);
+    // Both directions: the creator, whose figure it is, is told; the narrower
+    // recipient is not handed a total their own run would never show them.
+    expect(told).toContain(creator.email);
+    expect(told, "a figure wider than the recipient's own reach").not.toContain(narrow.email);
   });
 });
 
