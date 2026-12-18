@@ -525,6 +525,7 @@ describe("M37 T37.5b — the purge registry", () => {
     // its erasure hatch, or `stock_movements` gaining one, moves a row here
     // long before anybody reclassifies a model.
     expect(classified).toEqual([
+      ["content_type_fields", "none"],
       ["entries", "none"],
       ["legal_document_lines", "conditional"],
       ["legal_documents", "conditional"],
