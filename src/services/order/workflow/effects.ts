@@ -1,11 +1,14 @@
+import type { Prisma } from "../../../generated/prisma/client.js";
 import { logger } from "../../../lib/logger.js";
+import { appendOrderEvent } from "../../../repositories/order/order.repository.js";
 import {
-  markProductSold,
-  releaseProduct,
-  restockSoldProduct,
+  releaseOrderReservations,
+  returnOrderPiece,
+  sellPieceToOrder,
   type Piece,
 } from "../../../repositories/cart/reservation.repository.js";
 import { ensureImplicitUnit } from "../../../repositories/catalog/product-unit.repository.js";
+import { prisma } from "../../../database/prisma.js";
 import { incrementCouponUsageByCode } from "../../../repositories/coupon/coupon.repository.js";
 import { markWaitlistPurchased } from "../../inventory/waitlist.js";
 import {
@@ -30,7 +33,6 @@ import {
   subscriptionForOrderPlan,
 } from "../../membership/subscription.service.js";
 import { authoriseMandate, providerSupportsMandates } from "../../membership/mandate.service.js";
-import { prisma } from "../../../database/prisma.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import { localizedOrderStateName } from "./state-label.js";
 import type { OrderEffectContext, OrderEffectDefinition } from "./types.js";
@@ -207,7 +209,30 @@ define({
     "Commits every piece on the order: in_stock|reserved → sold, and takes the buyer off " +
     "each one's back-in-stock waitlist.",
   run: async (ctx) => {
-    for (const id of pieces(ctx)) await markProductSold(id, ctx.tx);
+    // This order's own pieces only (F-090). A piece it no longer holds and that
+    // is not on the shelf belongs to somebody else now, and is left with them.
+    // The order still moves: this is the edge money arrives on, and refusing
+    // it would leave a captured payment with no paid order behind it. What it
+    // could not take is written on the order for an operator to settle.
+    const missing: Piece[] = [];
+    for (const piece of pieces(ctx)) {
+      if (!(await sellPieceToOrder(ctx.order.id, piece, ctx.tx))) missing.push(piece);
+    }
+    if (missing.length > 0) {
+      logger.error(
+        { orderId: ctx.order.id, missing },
+        "an order settled without the pieces it no longer held",
+      );
+      await appendOrderEvent(
+        ctx.order.id,
+        {
+          type: "stock_unavailable_at_sale",
+          message: "Some pieces were no longer available when the order was paid.",
+          metadata: { pieces: missing } as unknown as Prisma.InputJsonValue,
+        },
+        ctx.tx,
+      );
+    }
     // The purchase a waitlist is waiting for (M38 T38.6a AC8, #1278), in the
     // sale's own transaction: bought and still waiting are never both true.
     const buyer = { email: ctx.order.email, userId: ctx.order.userId };
@@ -256,8 +281,10 @@ define({
   key: "effect.release_reservations",
   kind: "effect",
   description: "Returns held (unsold) pieces to stock: reserved → in_stock.",
+  // The order's own holds, by the order (F-090): a release by piece freed
+  // whichever hold the piece carried, another buyer's included.
   run: async (ctx) => {
-    for (const id of pieces(ctx)) await releaseProduct(id, ctx.tx);
+    await releaseOrderReservations(ctx.order.id, ctx.tx);
   },
 });
 
@@ -266,7 +293,7 @@ define({
   kind: "effect",
   description: "Returns SOLD pieces to stock after a reversal: sold → in_stock.",
   run: async (ctx) => {
-    for (const id of pieces(ctx)) await restockSoldProduct(id, ctx.tx);
+    for (const piece of pieces(ctx)) await returnOrderPiece(ctx.order.id, piece, ctx.tx);
   },
 });
 
@@ -274,12 +301,10 @@ define({
   key: "effect.return_stock",
   kind: "effect",
   description: "Returns the pieces however they are held — sold if paid, reserved if not.",
+  // Decided by what THIS order holds or sold of each piece (F-090), not by its
+  // payment status: a sale is restocked, a hold is released.
   run: async (ctx) => {
-    const wasPaid = ctx.order.paymentStatus === "PAID";
-    for (const id of pieces(ctx)) {
-      if (wasPaid) await restockSoldProduct(id, ctx.tx);
-      else await releaseProduct(id, ctx.tx);
-    }
+    for (const piece of pieces(ctx)) await returnOrderPiece(ctx.order.id, piece, ctx.tx);
   },
 });
 

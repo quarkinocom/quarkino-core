@@ -844,6 +844,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "picks the specific piece being sold, narrowed by the UNIT — which is narrower than an organisation. See the state-machine note below.",
   "reservation.repository.ts → restockSoldProduct":
     "puts the specific piece back, narrowed by the UNIT. See the state-machine note below.",
+  "reservation.repository.ts → sellPieceToOrder":
+    "picks the specific piece sold to one order, narrowed by the UNIT (#8: F-090). See the state-machine note below.",
+  "reservation.repository.ts → restockUnit":
+    "puts back the piece one order sold, by the id its consumed hold recorded, else narrowed by the UNIT (#8: F-090).",
 
   // --- serial-tracked items (M38 T38.2a) -------------------------------------
   //
@@ -1639,14 +1643,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/admin-bulk/entries.bulk.ts",
     "src/services/content/entry-translation.service.ts",
   ],
-  "reservation.repository.ts → markProductSold": [
+  "reservation.repository.ts → sellPieceToOrder": [
+    // #8 (F-090): the sale effect, for the lines of the order being paid, and
+    // a line added to an order `loadEditableOrder` resolved in scope.
     "src/services/order/order-edit.service.ts",
-    "src/services/order/workflow/effects.ts",
-  ],
-  "reservation.repository.ts → restockSoldProduct": [
-    // #1350: the piece of a line taken off an order `loadEditableOrder` resolved in scope.
-    "src/services/order/order-edit.service.ts",
-    // The cancel and return effects, for the lines of the order being moved.
     "src/services/order/workflow/effects.ts",
   ],
   "product-unit.repository.ts → projectToSisters": [

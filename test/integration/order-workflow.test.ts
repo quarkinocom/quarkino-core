@@ -16,6 +16,8 @@ vi.mock("../../src/lib/stripe/stripe.js", () => mockStripe);
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
+const { reserveManyForOrder } =
+  await import("../../src/repositories/cart/reservation.repository.js");
 const { transitionOrder, availableTransitions } =
   await import("../../src/services/order/workflow/transition.service.js");
 const { loadOrderWorkflow, bustWorkflowCache, validateWorkflowGraph } =
@@ -366,10 +368,10 @@ describe("order workflow (T29.13)", () => {
         where: { id: stale.id },
         data: { updatedAt: new Date(Date.now() - 60 * 60 * 1000) },
       });
-      await prisma.entry.update({
-        where: { id: pieceId },
-        data: { data: { price_cents: 120000, availability: "reserved" } },
-      });
+      // The order's own hold (#8: F-090), not a piece merely marked reserved.
+      expect(
+        await reserveManyForOrder([pieceId], stale.id, new Date(Date.now() + 3_600_000)),
+      ).toBeNull();
 
       expect(await runDueAutoTransitions()).toMatchObject({ moved: 1 });
       expect((await prisma.order.findUnique({ where: { id: stale.id } }))?.stateKey).toBe(

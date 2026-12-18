@@ -22,6 +22,8 @@ const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest, seedClaimWorkflowForTest } =
   await import("../helpers/db.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
+const { reserveManyForOrder } =
+  await import("../../src/repositories/cart/reservation.repository.js");
 
 // T6.9 — guarded customer cancellation + 14-day right of withdrawal.
 
@@ -118,8 +120,13 @@ describe("customer cancellation + withdrawal (T6.9)", () => {
   });
 
   it("cancels a pending order: releases the hold, no refund, emails the customer", async () => {
-    const p = await makeProduct("bag", "reserved");
+    const p = await makeProduct("bag", "in_stock");
     const order = await orderFor(userId, p.id);
+    // The order's own hold (#8: F-090): a piece merely marked reserved belongs
+    // to no order, and an order acts only on what it holds.
+    expect(
+      await reserveManyForOrder([p.id], order.id, new Date(Date.now() + 3_600_000)),
+    ).toBeNull();
 
     const res = await app.inject({
       method: "POST",

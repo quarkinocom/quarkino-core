@@ -370,11 +370,23 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "stock moves for a piece on a draft, order or hold resolved in scope, or one just resolved in the ORDER's organisation by `findProductEntriesByIdsInOrganization` — the check #1115 added where a product id arrives in a request. Since M79 T79.4 an entry save reaches it too, for a product sold by variant: the save puts the product's availability back to what its units say, for the entry `findEntryInOrganization` resolved in the operator's organisation.",
   },
-  "reservation.repository.ts → markProductSold": {
+  "reservation.repository.ts → sellPieceToOrder": {
     control: "access-check",
     via: "findProductEntriesByIdsInOrganization",
     reason:
-      "marks SOLD the piece `addLineToOrder` has just resolved in the ORDER's organisation. It marked any id the body named until #1115, with nothing read at all.",
+      "sells to the order the piece `addLineToOrder` has just resolved in the ORDER's organisation, and only a piece that order holds or that is on the shelf (#8: F-090).",
+  },
+  "reservation.repository.ts → restockUnit": {
+    control: "access-check",
+    via: "findOrderInOrganization",
+    reason:
+      "puts back what an order `loadEditableOrder` resolved in the operator's organisation sold, by its own consumed hold (#8: F-090).",
+  },
+  "src/repositories/cart/reservation.repository.ts → releaseHoldById": {
+    control: "access-check",
+    via: ["findOrderInOrganization", "holdOrgWhere"],
+    reason:
+      "lets go of one hold by its id: a hold of an order `loadEditableOrder` resolved in scope, or one `loadActiveHold` read through `holdOrgWhere` in the operator's organisation (#8: F-090).",
   },
   "reservation.repository.ts → restockSoldProduct": {
     control: "access-check",
