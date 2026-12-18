@@ -376,11 +376,30 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "reads the expiry of the order a hold belongs to, by the hold's own `orderId`, after `loadActiveHold` read the hold through `holdOrgWhere` in the operator's organisation (#8: F-091).",
   },
+  "reservation.repository.ts → lockIfCounted": {
+    control: "access-check",
+    via: ["findOrderInOrganization", "holdOrgWhere"],
+    reason:
+      "locks the counted units of holds being released: an order's or a hold's resolved in the operator's organisation (#8: F-092).",
+  },
+  "stock-adjust.service.ts → settleAvailability": {
+    control: "access-check",
+    via: ["stocktakeInOrganization"],
+    reason:
+      "sets the availability of the units on a stocktake `stocktakeInOrganization` found in the operator's organisation (#8: F-092).",
+  },
   "reservation.repository.ts → settleCountedUnit": {
     control: "access-check",
-    via: ["findOrderInOrganization", "holdOrgWhere", "findProductEntriesByIdsInOrganization"],
+    via: [
+      "findOrderInOrganization",
+      "holdOrgWhere",
+      "findProductEntriesByIdsInOrganization",
+      // A stocktake's close settles the units of a count found in the
+      // operator's organisation (D5 of #1470).
+      "stocktakeInOrganization",
+    ],
     reason:
-      "sets one counted unit's availability from its count and holds, after a hold or a sale of an draft, order or hold resolved, or a piece `findProductEntriesByIdsInOrganization` resolved in the order's organisation, in the operator's organisation changed them (#8: F-092).",
+      "sets one counted unit's availability from its count and holds, after a hold, a sale or a count changed them: of a draft, order or hold resolved in the operator's organisation, a piece `findProductEntriesByIdsInOrganization` resolved in the order's, or a stocktake `stocktakeInOrganization` found in the operator's (#8: F-092).",
   },
   "reservation.repository.ts → afterHoldsEnded": {
     control: "access-check",

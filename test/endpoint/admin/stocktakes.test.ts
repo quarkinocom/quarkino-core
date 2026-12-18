@@ -368,6 +368,17 @@ describe("POST /admin/inventory/stocktakes/{id}/complete", () => {
     const gone = await aUnit(3);
     const found = await aUnit(0);
     const held = await aUnit(2);
+    // A real hold of the two, which is what keeps a counted unit `reserved`
+    // (#8: F-092).
+    const hold = await prisma.reservation.create({
+      data: {
+        productEntryId: held.entryId,
+        productUnitId: held.id,
+        exclusive: false,
+        quantity: 2,
+        expiresAt: new Date(Date.now() + 3_600_000),
+      },
+    });
     await prisma.productUnit.update({ where: { id: held.id }, data: { availability: "reserved" } });
     const id = await opened();
     await count(id, [
@@ -378,8 +389,12 @@ describe("POST /admin/inventory/stocktakes/{id}/complete", () => {
     expect((await complete(id)).statusCode).toBe(200);
     expect(await unitNow(gone.id)).toMatchObject({ quantity: 0, availability: "sold" });
     expect(await unitNow(found.id)).toMatchObject({ quantity: 4, availability: "in_stock" });
-    // A hold ends by its own path.
-    expect(await unitNow(held.id)).toMatchObject({ quantity: 0, availability: "reserved" });
+    // Nothing is left for the hold to keep, so the unit is sold out; the hold
+    // itself ends by its own path.
+    expect(await unitNow(held.id)).toMatchObject({ quantity: 0, availability: "sold" });
+    expect((await prisma.reservation.findUniqueOrThrow({ where: { id: hold.id } })).status).toBe(
+      "ACTIVE",
+    );
     const entry = await prisma.entry.findUniqueOrThrow({ where: { id: found.entryId } });
     expect(entry.data).toMatchObject({ availability: "in_stock" });
   });

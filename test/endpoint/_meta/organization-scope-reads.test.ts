@@ -122,6 +122,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "authorised upstream — and this is a comparison rather than a listing. The stock-movement " +
     "IMPORT (#758) names no item at all: it refuses a new row carrying a serial before the " +
     "ledger is called, so from that caller the read never happens.",
+  "stock-adjust.service.ts → settleAvailability":
+    "reads whether one unit, addressed by id, counts a quantity, after `adjustUnitStock` resolved it with `whereForOrg` or a stocktake's close took it from that document's own lines (#8: F-092).",
   "stocktake.service.ts → openStocktake":
     "snapshots the units of one explicit organisation; the id is in the `where`.",
   "stocktake.service.ts → recordCount":
@@ -895,6 +897,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "reads whether one unit, addressed by the id of the claim line's unit the caller resolved, counts a quantity (#8: F-092). See the note above.",
   "reservation.repository.ts → takeOut":
     "reads the oldest pieces on the shelf of one unit, addressed by id, inside the transaction selling that unit to an order (#8: F-092). See the note above.",
+  "reservation.repository.ts → lockIfCounted":
+    "locks the counted units among the ones a release is about to free, addressed by the ids of holds the caller already has in its hand (#8: F-092). See the note above.",
   "reservation.repository.ts → unitOf":
     "resolves the unit of a product the caller already authorised: the one the caller names, checked against that product's own group, or the product's own. See the note above.",
   "product-unit.repository.ts → findUnitsForLines":
