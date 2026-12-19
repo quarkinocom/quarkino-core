@@ -118,6 +118,27 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 - An issue's checklist is edited by reading its body to a file and writing it back: write it back
   only if the read succeeded and the file is not empty, or a dropped connection empties the issue.
 
+**2026-12-19.**
+
+- **Node.js 26 and the latest dependencies, before 1.0.0** (#81, the maintainer's decision; it
+  supersedes backlog issue 1459, which planned it for after 1.0). Every dependency is on its latest
+  stable release except TypeScript 7 (typescript-eslint supports below 6.1) and Prisma 8 (release
+  candidate only). Two breakages the upgrade brought, both fixed with it: web-push 4 has no default
+  export (the API did not start under Node, while Vitest hid it;
+  `test/unit/release/entry-graphs-load.test.ts` now loads the app and the worker in plain Node),
+  and Prisma 7.10 names a partial unique index without its columns (a duplicate variant answered
+  500; `isUniqueViolationOn` callers match the index name first). `vendor/` (the invoice
+  renderer) comes from `node scripts/vendor/renderer.mjs`; without it the renderer's tests fail.
+- **Post-quantum TLS** (#82): the install guide's reverse-proxy section. Nothing in the code needed
+  changing; Node 26's outbound calls already use X25519MLKEM768.
+- **Product work recorded, not started** (the maintainer will say when): roadmap #80 with #63 to
+  #79 (Saman gateway, catalogue filter and sorts, address pin, phone-only checkout bug, order SMS,
+  partners, quotes, deposits, operator-priced shipping, product finder, edit-order payment status
+  bug). Decided on the issues: migrated users sign in by mobile and one-time code, keeping no old
+  password (#67); a partner is a user with a partner role and a client-side portal, no admin access
+  (#70, #71); a quote is an order in quote states (#75); the product finder uses content fields
+  only for now (#78).
+
 The four the admin panel will meet first: an operator cannot cancel an order (F-199); a panel
 export can never be collected; file scans and link checks are never queued (F-196 to F-198); a
 counted unit is sold as one (F-092, fixed in #56).
@@ -126,7 +147,6 @@ counted unit is sold as one (F-092, fixed in #56).
 
 - **1.0.0 final** (the backlog issues still say 2.0.0 final, from the private line): round 2 of #22,
   with the release work of #19 and the panel endpoints of #20.
-- **Node.js 26** for the minor after 1.0 (backlog issue 1459, which says 2.1: the private line's number).
 - **Later, by product decision**: 64-bit money columns, a workflow engine, core packaging, a second
   Iranian gateway, an MCP server, an external security audit.
 - The `IDEA-*` files in the backlog are ideas that were triaged and parked; do not reopen without a
