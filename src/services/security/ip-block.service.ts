@@ -128,29 +128,48 @@ export async function recordAbuseFailure(observation: AbuseObservation): Promise
     update: { count: { increment: 1 } },
   });
 
-  // Already blocked for this action: counting is enough, and re-blocking on
-  // every subsequent request would inflate the offence count into a duration
-  // nobody chose.
-  if (await hasActiveBlockForHash(addressHash, observation.action)) return null;
+  // The check and the insert are one step per address (#84). Two failures that
+  // cross the threshold together would otherwise both see no block and both
+  // write one, and the duplicate would count as an extra offence: the next
+  // block would then last longer than the schedule says.
+  const block = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ip-block:${addressHash}`}))`;
 
-  const forThisAction = await failureCount(addressHash, observation.action, policy.windowMinutes);
-  const acrossActions = await failureCount(addressHash, null, CROSS_ACTION_WINDOW_MINUTES);
+    // Already blocked for this action: counting is enough, and re-blocking on
+    // every subsequent request would inflate the offence count into a duration
+    // nobody chose.
+    if (await hasActiveBlockForHash(tx, addressHash, observation.action)) return null;
 
-  const trippedAction = forThisAction >= policy.threshold;
-  // AC2, and the whole point of the task: the aggregate catches what every
-  // individual threshold was designed to miss.
-  const trippedAggregate = acrossActions >= CROSS_ACTION_THRESHOLD;
-  if (!trippedAction && !trippedAggregate) return null;
+    const forThisAction = await failureCount(
+      tx,
+      addressHash,
+      observation.action,
+      policy.windowMinutes,
+    );
+    const acrossActions = await failureCount(tx, addressHash, null, CROSS_ACTION_WINDOW_MINUTES);
 
-  return createAutomaticBlock({
-    addressHash,
-    // A cross-action trip blocks EVERY action, because the evidence is that the
-    // address is hostile rather than that one endpoint is being abused.
-    action: trippedAggregate && !trippedAction ? ALL_ACTIONS : observation.action,
-    reason: trippedAggregate && !trippedAction ? "abuse.cross_action" : "abuse.threshold",
-    policyKey: observation.action,
-    observed: trippedAggregate && !trippedAction ? acrossActions : forThisAction,
+    const trippedAction = forThisAction >= policy.threshold;
+    // AC2, and the whole point of the task: the aggregate catches what every
+    // individual threshold was designed to miss.
+    const trippedAggregate = acrossActions >= CROSS_ACTION_THRESHOLD;
+    if (!trippedAction && !trippedAggregate) return null;
+
+    return insertAutomaticBlock(tx, {
+      addressHash,
+      // A cross-action trip blocks EVERY action, because the evidence is that
+      // the address is hostile rather than that one endpoint is being abused.
+      action: trippedAggregate && !trippedAction ? ALL_ACTIONS : observation.action,
+      reason: trippedAggregate && !trippedAction ? "abuse.cross_action" : "abuse.threshold",
+      policyKey: observation.action,
+      observed: trippedAggregate && !trippedAction ? acrossActions : forThisAction,
+    });
   });
+  if (!block) return null;
+
+  // Told after the commit: an alert or an audit row must never describe a
+  // block that was rolled back, nor hold the lock while a notification sends.
+  await announceAutomaticBlock(block);
+  return block.id;
 }
 
 /**
@@ -161,12 +180,13 @@ export async function recordAbuseFailure(observation: AbuseObservation): Promise
  * even if a policy's window were somehow longer (AC4).
  */
 async function failureCount(
+  tx: Prisma.TransactionClient,
   addressHash: string,
   action: string | null,
   windowMinutes: number,
 ): Promise<number> {
   const since = minutesAgo(Math.min(windowMinutes, FAILURE_DECAY_MINUTES));
-  const result = await prisma.abuseCounter.aggregate({
+  const result = await tx.abuseCounter.aggregate({
     _sum: { count: true },
     where: {
       addressHash,
@@ -230,25 +250,37 @@ export function suppressedOpsAlerts(): number {
   return suppressedSinceLastAlert;
 }
 
-/** Create the block, at the escalated duration for this address's history. */
-async function createAutomaticBlock(input: {
+interface AutomaticBlock {
+  id: string;
   addressHash: string;
   action: string;
   reason: string;
-  policyKey: string;
-  observed: number;
-}): Promise<string> {
+  offence: number;
+  minutes: number;
+}
+
+/** Write the block, at the escalated duration for this address's history. */
+async function insertAutomaticBlock(
+  tx: Prisma.TransactionClient,
+  input: {
+    addressHash: string;
+    action: string;
+    reason: string;
+    policyKey: string;
+    observed: number;
+  },
+): Promise<AutomaticBlock> {
   const policy = sensitiveActionPolicy(input.policyKey)!;
 
   // The offence count is carried forward from PREVIOUS blocks, expired ones
   // included — that is what makes the escalation mean anything. An attacker who
   // waits out a block and comes back is on their second offence, not their
   // first (AC3).
-  const previous = await prisma.ipBlock.count({ where: { addressHash: input.addressHash } });
+  const previous = await tx.ipBlock.count({ where: { addressHash: input.addressHash } });
   const offence = previous + 1;
   const minutes = blockMinutesFor(policy, offence);
 
-  const block = await prisma.ipBlock.create({
+  const block = await tx.ipBlock.create({
     data: {
       addressHash: input.addressHash,
       action: input.action,
@@ -260,32 +292,42 @@ async function createAutomaticBlock(input: {
     },
   });
 
-  logger.warn(
-    { action: input.action, reason: input.reason, offence, minutes, blockId: block.id },
-    "abuse control blocked an address",
-  );
-  await alertOps({
+  return {
+    id: block.id,
+    addressHash: input.addressHash,
     action: input.action,
     reason: input.reason,
     offence,
     minutes,
-    addressHash: input.addressHash,
-  });
+  };
+}
+
+/** Log, alert ops and audit a block that has been committed. */
+async function announceAutomaticBlock(block: AutomaticBlock): Promise<void> {
+  const { id, addressHash, action, reason, offence, minutes } = block;
+  logger.warn(
+    { action, reason, offence, minutes, blockId: id },
+    "abuse control blocked an address",
+  );
+  await alertOps({ action, reason, offence, minutes, addressHash });
   await recordAudit({
     actorId: null,
     action: AuditAction.IpBlockCreate,
     targetType: AuditTargetType.IpBlock,
-    targetId: block.id,
+    targetId: id,
     // The HASH is recorded, never the address. An auditor can correlate rows
     // without the log becoming the address book the table refuses to be.
-    metadata: { action: input.action, reason: input.reason, offence, minutes },
+    metadata: { action, reason, offence, minutes },
   });
-  return block.id;
 }
 
 /** Whether a hash has a live block covering this action. */
-async function hasActiveBlockForHash(addressHash: string, action: string): Promise<boolean> {
-  const found = await prisma.ipBlock.findFirst({
+async function hasActiveBlockForHash(
+  tx: Prisma.TransactionClient,
+  addressHash: string,
+  action: string,
+): Promise<boolean> {
+  const found = await tx.ipBlock.findFirst({
     where: {
       addressHash,
       liftedAt: null,
