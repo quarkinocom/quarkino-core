@@ -77,7 +77,7 @@ variables:
   NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: "60000"
   NPM_CONFIG_MAXSOCKETS: "10"
 
-# The node jobs. `node:24`, the image the core's own merge-request jobs use:
+# The node jobs. `node:26`, the image the core's own merge-request jobs use:
 # the core's `ci-node` image adds the invoice renderer's tools, which only the
 # core's integration suite reads, and the project gate does not run it.
 #
@@ -85,7 +85,7 @@ variables:
 # `DATABASE_URL` set and never connects; the jobs that carry the services
 # below connect to them.
 .project_node:
-  image: node:24
+  image: node:26
   variables:
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres

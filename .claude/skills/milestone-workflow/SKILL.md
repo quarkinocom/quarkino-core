@@ -19,7 +19,7 @@ The entry point for ALL work. Follow it every time.
 ## Step 2 — Build each sub-task (test-first)
 Follow **red → green → refactor**:
 1. Write a failing test first (mandatory for bugfixes and core/foundation logic). Enumerate scenarios first — see the `testing` skill; for any endpoint work also follow `endpoint-testing` (per-endpoint tests + round-trip verification).
-2. Implement per the `architecture`, `code-standards`, `response-contract`, and (for user-facing text/data) `i18n` skills (layered, thin services, typed errors, Node 24, no `any`, validated input, standard error envelope, nothing hardcoded).
+2. Implement per the `architecture`, `code-standards`, `response-contract`, and (for user-facing text/data) `i18n` skills (layered, thin services, typed errors, Node 26, no `any`, validated input, standard error envelope, nothing hardcoded).
 3. Make it green; refactor for clarity; keep functions/services small.
 
 ## Step 3 — Review through the personas

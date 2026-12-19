@@ -96,9 +96,9 @@ under `dependencies` at an exact version, and installed by `npm run project:deps
 is only below another of the core's packages (not named in the core's `package.json`) may be
 declared; one the core names may not ([the guide, step 1](../building-a-project.md#1-the-projects-repository)).
 
-- [ ] **Node 24 and Docker** on the machine (`node --version` prints `v24`; `docker --version`
+- [ ] **Node 26 and Docker** on the machine (`node --version` prints `v26`; `docker --version`
       answers). The version is pinned in `.nvmrc`. With no Node installed, install
-      [nvm](https://github.com/nvm-sh/nvm) (or any installer of Node 24 from nodejs.org), open a new
+      [nvm](https://github.com/nvm-sh/nvm) (or any installer of Node 26 from nodejs.org), open a new
       shell, and run `nvm install` in the checkout, which reads `.nvmrc`; `nvm use` picks it on
       later days. An older Node makes `npm ci` fail in ways that do not name Node.
 - [ ] Run it on your machine. PostgreSQL listens on 5435 and Redis on 6385. When another stack holds
@@ -155,7 +155,7 @@ The template's jobs ask a runner for these, and nothing more:
 
 | Job                                               | Needs                                                                                                                                                                                     |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check`, `gate:*`, `contract`                     | a Docker (or Kubernetes) executor that pulls `node:24` and starts the service containers `postgres:17-alpine` and `redis:7-alpine` beside the job                                         |
+| `check`, `gate:*`, `contract`                     | a Docker (or Kubernetes) executor that pulls `node:26` and starts the service containers `postgres:17-alpine` and `redis:7-alpine` beside the job                                         |
 | `ci_images`, `project_image` (the default branch) | a Docker daemon the job reaches: the runner mounts the host's `/var/run/docker.sock` into the job. The template starts no daemon of its own, so a runner that is not privileged is enough |
 | every job                                         | a way to pull images and `npm ci`: the public registries, or the mirror `NPM_CONFIG_REGISTRY` names                                                                                       |
 

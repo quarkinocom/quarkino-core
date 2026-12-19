@@ -9,6 +9,6 @@
 #
 # The version is a whole number because the registry's cleanup policy keeps
 # such a tag for good and removes every other after 14 days (D-005 §8).
-node 1 d3313523e7592a27ec76570d9ea3ef04e004e87619ad6bcbb10ebc0e933d62d9
+node 2 1aa42d401ae4f0afc939734761e446df4ac45efa9895371180fad873c7e0fc87
 docker 1 bea2bc66636a4aff7f9d497ab771371cc38548b1557ccd3f475de9ad046d2f6a
 sign 1 e2b39216dad3ea33643ff69b4b1e2ab28af3de7bdfdc100d6a5ccf73d2f595d2

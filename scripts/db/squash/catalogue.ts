@@ -6,7 +6,7 @@ import type pg from "pg";
  *
  * Read through the catalogue and its `pg_get_*def` functions, never from
  * `pg_dump`, so the comparison runs wherever Node and a Postgres connection
- * do: the host, and CI's `node:24` image, which has no `pg_dump` (AC11). Every
+ * do: the host, and CI's `node:26` image, which has no `pg_dump` (AC11). Every
  * object is keyed by its name and carries its DEFINITION, so an object that
  * changed under the same name is a difference (AC9), not a match.
  *

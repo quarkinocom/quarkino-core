@@ -6,7 +6,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-lc",
-        "source ~/.nvm/nvm.sh && nvm use 24 >/dev/null && PORT=4202 exec npx tsx watch src/server.ts"
+        "source ~/.nvm/nvm.sh && nvm use 26 >/dev/null && PORT=4202 exec npx tsx watch src/server.ts"
       ],
       "port": 4202
     }
