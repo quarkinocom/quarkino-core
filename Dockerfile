@@ -3,7 +3,7 @@
 # simple (one stage, full deps): the Prisma CLI in the image is what `install`
 # and `upgrade` apply migrations with (docs/data-lifecycle.md). The compose
 # bundle in deploy/compose runs it.
-FROM node:24-bookworm-slim AS app
+FROM node:26-trixie-slim AS app
 
 WORKDIR /app
 

@@ -9,7 +9,7 @@
 [![CI](https://github.com/quarkinocom/quarkino-core/actions/workflows/ci.yml/badge.svg)](https://github.com/quarkinocom/quarkino-core/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/quarkinocom/quarkino-core?include_prereleases&sort=semver)](https://github.com/quarkinocom/quarkino-core/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-![Node.js 24](https://img.shields.io/badge/node-24-339933.svg)
+![Node.js 26](https://img.shields.io/badge/node-26-339933.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)
 
 </div>
@@ -171,7 +171,7 @@ balancer.
 
 ## Prerequisites
 
-- **Node.js 24.** Pinned in `.nvmrc`; `nvm use` in the checkout picks it up. Your shell
+- **Node.js 26.** Pinned in `.nvmrc`; `nvm use` in the checkout picks it up. Your shell
   default is very likely older, and the failure it produces is not obviously about Node —
   so do this first rather than when something breaks.
 - **Docker**, for local PostgreSQL and Redis. Your own instances work equally well; the
@@ -411,7 +411,7 @@ on the default branch's image, with the demonstration data. Why there is one, an
 suite cannot stand in for, is in
 **[`docs/milestones/stage-environment-decision.md`](docs/milestones/stage-environment-decision.md)** (#529).
 
-- `Dockerfile` — single Node 24 image that runs the server, the worker and the `quarkino` command.
+- `Dockerfile` — single Node 26 image that runs the server, the worker and the `quarkino` command.
 - `deploy/compose/docker-compose.yml` — an instance; `docker-compose.stage.yml` beside it, the stage's override.
 - `docker-compose.yml` — local Postgres + Redis only (development).
 

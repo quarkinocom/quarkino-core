@@ -129,12 +129,25 @@ function variantOptionValues(
   };
 }
 
-/** Which of the two identity rules refused the write, as the caller's 409. */
+/**
+ * Which of the two identity rules refused the write, as the caller's 409.
+ *
+ * Both rules are partial unique indexes, matched by their NAMES first. Prisma 7.10's driver
+ * adapter reports a partial index by its name alone, with no columns, so a match on the column
+ * `option_signature` stopped seeing the combination rule and a duplicate variant answered 500.
+ * The column needles stay for the shape that lists columns.
+ */
 export function identityRefusal(error: unknown): never {
-  if (isUniqueViolationOn(error, "option_signature")) {
+  if (
+    isUniqueViolationOn(error, "product_units_one_live_combination") ||
+    isUniqueViolationOn(error, "option_signature")
+  ) {
     throw new ConflictError({ messageKey: "inventory.variant_exists" });
   }
-  if (isUniqueViolationOn(error, "code")) {
+  if (
+    isUniqueViolationOn(error, "product_units_one_live_code") ||
+    isUniqueViolationOn(error, "code")
+  ) {
     throw new ConflictError({ messageKey: "inventory.code_taken" });
   }
   throw error;

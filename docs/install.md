@@ -157,6 +157,42 @@ certificate and installs its renewal; the domain's A record must point at the ho
 To publish the API without a proxy, set `QUARKINO_BIND_ADDRESS` and `QUARKINO_HTTP_PORT`, and set
 `TRUST_PROXY=false`.
 
+### Post-quantum key exchange
+
+Traffic recorded today can be decrypted later, once a large enough quantum computer exists ("harvest
+now, decrypt later"). The hybrid key exchange `X25519MLKEM768` (X25519 together with ML-KEM-768,
+FIPS 203) closes that for TLS 1.3, and current Chrome, Firefox, Edge and Safari offer it.
+
+TLS ends at the proxy, not in the API, so the proxy decides. Nginx offers the hybrid group when all
+three hold:
+
+1. **It is linked against OpenSSL 3.5 or later.** `nginx -V` names the version it was built with.
+   Debian 12 and Ubuntu 24.04 ship OpenSSL 3.0, which has no ML-KEM; Debian 13 ships 3.5.
+2. **`ssl_ecdh_curve` is either absent or lists `X25519MLKEM768` first.** Absent, OpenSSL's default
+   list applies, and on 3.5 it starts with the hybrid group. A list that names only classical
+   curves (`X25519:prime256v1:secp384r1`) replaces that default and silently removes it; `nginx -t`
+   still passes. To be explicit:
+
+   ```nginx
+   ssl_protocols TLSv1.2 TLSv1.3;
+   ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+   ```
+
+3. **TLS 1.3 is enabled.** The hybrid group does not exist in TLS 1.2.
+
+To check, add `$ssl_curve` to the access log format and read a browser's request: it says
+`X25519MLKEM768`. From a shell with OpenSSL 3.5:
+`openssl s_client -connect <api-domain>:443 -groups X25519MLKEM768 </dev/null` connects only if the
+proxy offers it.
+
+Behind a CDN that terminates TLS, the visitor's leg is the CDN's; the CDN-to-origin leg is this
+proxy's, under the same three conditions.
+
+The rest needs nothing. The API's own outbound calls (payment gateways, object storage, push, the
+mail relay) already offer the hybrid group: Node.js 26 carries OpenSSL 3.5. What the instance
+stores is encrypted or hashed with AES-256-GCM (the secret box), HMAC-SHA-256, HS256 tokens and
+argon2id, which a quantum computer does not break at these sizes.
+
 ## What to back up
 
 | What         | How                                                                                                                                                                     |

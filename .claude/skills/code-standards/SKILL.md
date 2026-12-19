@@ -6,7 +6,7 @@ description: TypeScript/Node coding standards for this backend — runtime versi
 # Code Standards
 
 ## Runtime & language
-- **Node 24 (per `.nvmrc`)** for all project code. Don't use APIs unavailable in Node 24.
+- **Node 26 (per `.nvmrc`)** for all project code. Don't use APIs unavailable in Node 26.
 - **TypeScript strict mode. No `any`** — use `unknown` + narrowing, generics, or precise types. Avoid non-null `!` unless provably safe (comment why). No implicit `any` in params/returns.
 - Match the project's `tsconfig`/module system; the build is `tsc` → `dist/` (dev runs via `tsx`).
 

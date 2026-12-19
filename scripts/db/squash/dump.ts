@@ -4,7 +4,7 @@ import { assertSquashDatabase } from "./guard.js";
 
 /**
  * `pg_dump --schema-only` of a squash database, run inside the Postgres
- * container through `docker exec` (M73 T73.5): the host and CI's `node:24`
+ * container through `docker exec` (M73 T73.5): the host and CI's `node:26`
  * image have no `pg_dump`, and the container's matches the server. It connects
  * over the container's own socket, so no password crosses a command line.
  *

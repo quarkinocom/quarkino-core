@@ -21,7 +21,7 @@ Read this whole file before your first tool call.
 
 ## 0. Orientation
 
-**Every Bash call needs `export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"` in front of it.**
+**Every Bash call needs `export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"` in front of it.**
 Your shell is not a login shell, `node`/`npm`/`npx` are not on PATH, and it does not persist between
 calls — each Bash invocation is a fresh shell. This is the first thing that bites, every time.
 
@@ -109,7 +109,7 @@ Other sessions are working in this repository right now. A git checkout has one 
 sharing it corrupts both.
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
+export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
 cd <repo>
 scripts/worktree/new.sh $2 <ISSUE> <bundle-slug>      # e.g. scripts/worktree/new.sh 1 622 t30.53
 ```
@@ -213,7 +213,7 @@ survives a compaction. Stage explicit paths — never `git add -A`.
 ## 4. The fast check — and not the gate
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
+export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
 npm run typecheck \
   && npx vitest run test/endpoint/<area> \
   && npx vitest run test/endpoint/_meta/ \

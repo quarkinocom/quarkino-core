@@ -15,13 +15,13 @@
 # script used to refuse on exactly the half that is cheap to lose.
 set -euo pipefail
 
-# The repo pins Node 24 (.nvmrc) but a login shell may expose an older system
+# The repo pins Node 26 (.nvmrc) but a login shell may expose an older system
 # node. `db.mjs` uses `pg` from node_modules and fails obscurely with
 # MODULE_NOT_FOUND under an old runtime — which is exactly how this bit once,
 # leaving worktree databases behind after the worktree itself was gone.
 if [ -s "$HOME/.nvm/nvm.sh" ]; then
   # shellcheck disable=SC1091
-  . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1 && nvm use 24 >/dev/null 2>&1 || true
+  . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1 && nvm use 26 >/dev/null 2>&1 || true
 fi
 
 die() { echo "error: $*" >&2; exit 1; }

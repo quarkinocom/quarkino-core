@@ -1,5 +1,7 @@
 # Upgrade the runtime to Node.js 26 (LTS) for 2.1
 
+> **Done in [#81](https://github.com/quarkinocom/quarkino-core/issues/81)** (2026-12-19), before 1.0.0 rather than after, by the maintainer's decision. Kept as the record of the plan.
+
 > Carried over from the previous tracker: issue 1459, opened 2026-11-07. Labels: area::devops, area::platform, area::tooling, effort::M, persona::devops, persona::docs, persona::dx, persona::qa, priority::medium, type::task.
 
 > **Target release:** 2.1.0, after 2.0.0 final · **Effort:** M (about half a day of work, plus one full pipeline round) · **Self-contained:** this issue is written so a fresh session can do it with no other context.

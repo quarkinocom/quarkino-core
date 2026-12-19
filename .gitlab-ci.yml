@@ -125,11 +125,11 @@ ci_images:
 
 # --- Test stage -------------------------------------------------------------
 # Debian-based node image (not alpine) so the native deps (argon2, sharp) load
-# from prebuilt binaries without an apk toolchain: `node:24` with pdftotext and
+# from prebuilt binaries without an apk toolchain: `node:26` with pdftotext and
 # unzip in it (`ci/node.Dockerfile`).
 test_job:
   stage: test
-  image: $CI_REGISTRY_IMAGE/ci-node:1
+  image: $CI_REGISTRY_IMAGE/ci-node:2
   # Sharded across four jobs, because raising the ceiling did not work and could
   # not have.
   #
@@ -392,7 +392,7 @@ test_job:
 # in a minute instead of after the suite.
 release:hygiene:
   stage: test
-  image: node:24
+  image: node:26
   tags:
     - international
   needs: []
@@ -412,7 +412,7 @@ release:hygiene:
 # registry, and the gate needs no network. The document is kept for two weeks.
 sbom:
   stage: test
-  image: node:24
+  image: node:26
   tags:
     - international
   needs: []
@@ -452,7 +452,7 @@ sbom:
 # GitLab's release API.
 spec:release:
   stage: test
-  image: node:24
+  image: node:26
   tags:
     - international
   needs: []
@@ -649,12 +649,12 @@ build_and_push_job:
   #
   # This is also what finally fixes the base-image pull. dind ran its own daemon
   # and never read the host's /etc/docker/daemon.json, which is why the registry
-  # mirror configured there never reached `node:24-bookworm-slim`. Talking to the
+  # mirror configured there never reached `node:26-trixie-slim`. Talking to the
   # host daemon means the host's mirror applies, and the explicit
   # `--registry-mirror` flag that dind needed is gone with it.
   #
   # Pinned rather than `docker:cli`, matching how everything else here is pinned
-  # (node:24, postgres:17-alpine). Client API 1.49 against the host's 1.55 is
+  # (node:26, postgres:17-alpine). Client API 1.49 against the host's 1.55 is
   # comfortably above its stated minimum of 1.40. Alpine's Node (22.23 on
   # 2026-09-29) runs the script: it strips the types itself, and the script
   # imports nothing but Node's own modules. git reads the release tags. Both
@@ -840,7 +840,7 @@ deploy_stage_tag:
 # `*.*.x` allow a push to no one, and `v*` tags only to Maintainers.
 release:
   stage: release
-  image: node:24
+  image: node:26
   tags:
     - international
   needs:

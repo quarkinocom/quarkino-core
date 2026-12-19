@@ -156,6 +156,6 @@ test with a comment linking it. **Never change another milestone's behaviour to 
 - Never commit `.claude/**` or `tools/project-mcp/knowledge/99-notes.md`.
 - Stage explicit paths. Never `git add -A` on a dirty tree.
 - Conventional Commits, one coherent unit per commit, each passing the gate on its own.
-- Node 24. Every Bash call starts with
-  `export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"` — the shell is not a login shell and
+- Node 26. Every Bash call starts with
+  `export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"` — the shell is not a login shell and
   `node` is otherwise not on PATH.
