@@ -38,7 +38,7 @@ does not describe the image:
 - the image is built with one `npm ci` and keeps every development dependency (the Prisma CLI,
   which `install` and `upgrade` apply migrations with, TypeScript, tsx and the rest; see the
   `Dockerfile`);
-- the operating system's packages of `node:24-bookworm-slim`, and the renderer's Typst and fonts.
+- the operating system's packages of `node:26-trixie-slim`, and the renderer's Typst and fonts.
 
 An SBOM of the image, from the image, would cover both. It is not made today: see the decisions
 below.

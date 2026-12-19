@@ -361,7 +361,7 @@ export async function verifyWebAuthnAssertion(
         id: credential.credentialId,
         publicKey: new Uint8Array(Buffer.from(credential.publicKey, "base64")),
         counter: Number(credential.counter),
-        transports: parseTransports(credential.transports) as never,
+        transports: parseTransports(credential.transports),
       },
     });
   } catch {
