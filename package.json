@@ -4,7 +4,7 @@
   "description": "Quarkino Core — a headless, white-label product core (Fastify + TypeScript + Prisma)",
   "type": "module",
   "engines": {
-    "node": ">=26.0.0"
+    "node": ">=26.13.0"
   },
   "main": "dist/server.js",
   "bin": {

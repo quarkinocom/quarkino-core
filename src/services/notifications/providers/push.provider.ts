@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { decryptSecret } from "../../../lib/crypto/secret-box.js";
 import { BadRequestError } from "../../../utils/app-error.js";
 import {
