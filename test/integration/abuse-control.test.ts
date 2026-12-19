@@ -106,6 +106,25 @@ describe("abuse control", () => {
     expect(minutes).toBeLessThanOrEqual(policy.escalation.minutes[0]!);
   });
 
+  it("🔴 #84: failures crossing the threshold together create one block, not one each", async () => {
+    const policy = sensitiveActionPolicy("commerce.payment_attempt")!;
+    await fail("commerce.payment_attempt", policy.threshold - 1);
+
+    // Every one of these sees the threshold crossed. Without a lock each also
+    // sees no block yet, and each writes one: a duplicate that the next block
+    // would count as an extra offence.
+    const created = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        blocks.recordAbuseFailure({ address: ATTACKER, action: "commerce.payment_attempt" }),
+      ),
+    );
+
+    expect(created.filter((id) => id !== null)).toHaveLength(1);
+    const all = await prisma.ipBlock.findMany();
+    expect(all).toHaveLength(1);
+    expect(all[0]!.offenceCount).toBe(1);
+  });
+
   // ---------------------------------------------------------------------------
   // T47.3b AC2 — THE POINT OF THE TASK. Distributed just under every single
   // threshold, and still caught.
