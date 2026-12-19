@@ -58,13 +58,15 @@ describe("the combination and the code, among a product's live units", () => {
     ]);
     expect(outcomes.map((outcome) => outcome.status).sort()).toEqual(["fulfilled", "rejected"]);
     const refused = outcomes.find((outcome) => outcome.status === "rejected");
-    expect((refused as PromiseRejectedResult).reason).toEqual(violation("translation_group_id"));
+    expect((refused as PromiseRejectedResult).reason).toEqual(
+      violation("product_units_one_live_combination"),
+    );
     expect(await prisma.productUnit.count({ where: { translationGroupId: group } })).toBe(1);
 
     // The same values in another key order are the same combination.
     await expect(
       prisma.productUnit.create({ data: unit({ group, options: { colour: "black", size: "M" } }) }),
-    ).rejects.toEqual(violation("translation_group_id"));
+    ).rejects.toEqual(violation("product_units_one_live_combination"));
     // Another product's unit may hold it.
     await prisma.productUnit.create({ data: unit({ group: `tg-${uid()}`, options }) });
   });
@@ -91,7 +93,7 @@ describe("the combination and the code, among a product's live units", () => {
     await prisma.productUnit.create({ data: unit({ group: `tg-${uid()}`, code: "SKU-1" }) });
     await expect(
       prisma.productUnit.create({ data: unit({ group: `tg-${uid()}`, code: "SKU-1" }) }),
-    ).rejects.toEqual(violation("code"));
+    ).rejects.toEqual(violation("product_units_one_live_code"));
 
     const other = await prisma.organization.create({
       data: { key: `other-${uid()}`, name: "Other" },
@@ -116,7 +118,7 @@ describe("the combination and the code, among a product's live units", () => {
     expect(implicit).toMatchObject({ optionSignature: "", retiredAt: null, isImplicit: true });
     expect(optionSignature({})).toBe("");
     await expect(prisma.productUnit.create({ data: unit({ group }) })).rejects.toEqual(
-      violation("translation_group_id"),
+      violation("product_units_one_live_combination"),
     );
   });
 });

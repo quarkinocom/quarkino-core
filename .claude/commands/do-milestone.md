@@ -15,7 +15,7 @@ Read this whole file before your first tool call.
 
 ## 0. Orientation
 
-**Every Bash call needs `export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"` in front of it.**
+**Every Bash call needs `export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"` in front of it.**
 Your shell is not a login shell, `node`/`npm`/`npx` are not on PATH, and it does not persist between
 calls — each Bash invocation is a fresh shell. This is the first thing that bites, every time.
 
@@ -51,7 +51,7 @@ sub-task issues. Do not go looking for an epic, and above all do not infer its n
 "Claim it" below for what that cost.
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
+export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
 node scripts/gitlab/issue-status.mjs show $1        # every issue in the milestone, with its status
 ```
 
@@ -129,7 +129,7 @@ report answers. With twenty-seven modified files it is "what were these".
 ## 1. Claim it — before the worktree, before the first edit
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
+export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
 node scripts/gitlab/issue-status.mjs doing $1
 ```
 
@@ -166,7 +166,7 @@ Other sessions are working in this repository right now. A git checkout has one 
 index; sharing it corrupts both.
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
+export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
 cd <repo>
 WT_MODE=feature WT_BRANCH=feat/<milestone-slug> scripts/worktree/new.sh <n> <any-issue-iid>
 ```
@@ -243,7 +243,7 @@ second way of doing something.
 ## 4. The gate — local, and authoritative
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
+export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
 TEST_WORKERS=5 npm run gate > /tmp/gate-$1.log 2>&1; echo "EXIT=$?"
 npm run gate -- --list        # what it is about to run, and where each step runs
 ```
@@ -376,7 +376,7 @@ answer *when you looked*; it is not a default.
 ## 6. Push, open the merge request — and then stop
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
+export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
 git fetch origin && git rebase origin/main
 ```
 
@@ -464,7 +464,7 @@ happened.** A procedure that is not written where the work happens is a procedur
 After merging a milestone's merge request:
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
+export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
 
 # 1. The closing references actually EXECUTED. GitLab drops the tail of a long
 #    list (#699), so this is measured, never assumed. `verify` reads each issue's

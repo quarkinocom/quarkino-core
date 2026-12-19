@@ -124,8 +124,7 @@ export const faCommon: Readonly<Record<string, string>> = {
   "documents.version_not_found": "این نسخه از سند وجود ندارد.",
   "documents.key_taken": "سندی با این کلید از قبل وجود دارد.",
   "documents.version_conflict": "هم‌زمان نسخهٔ دیگری افزوده شد. دوباره تلاش کنید.",
-  "documents.version_published":
-    "نسخهٔ منتشرشده قابل تغییر نیست. به‌جای آن نسخهٔ تازه‌ای بیفزایید.",
+  "documents.version_published": "نسخهٔ منتشرشده قابل تغییر نیست. به‌جای آن نسخهٔ تازه‌ای بیفزایید.",
   "documents.version_not_current": "این نسخهٔ جاری سند نیست. نسخهٔ جاری {version} است.",
   "documents.acceptance_required": "ابتدا باید نسخهٔ جاری یک سند را بپذیرید.",
   "documents.acceptance_required_at_registration":

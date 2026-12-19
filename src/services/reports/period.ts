@@ -25,7 +25,7 @@
  *
  * ## Implementation
  *
- * `Intl` with a `timeZone` and a `calendar`, which Node 24's full ICU already
+ * `Intl` with a `timeZone` and a `calendar`, which Node 26's full ICU already
  * ships — no dependency, and the DST rules are the platform's rather than ours.
  * Formatters are memoised because a report walks every settled order in the
  * window and constructing one per row is the expensive part.

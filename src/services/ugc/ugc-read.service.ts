@@ -225,7 +225,7 @@ export async function getPublicReviews(
             opts.viewerId,
           )
         : {};
-      const items = reviews.map((r) => toPublicItem(r as RawPost, myReactions));
+      const items = reviews.map((r) => toPublicItem(r, myReactions));
       return { items, summary: { ...summaryAgg, breakdown }, total, page, pageSize };
     },
   );
