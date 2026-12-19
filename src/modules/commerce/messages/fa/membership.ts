@@ -4,8 +4,7 @@ export const faMembership: Readonly<Record<string, string>> = {
   "membership.key_malformed":
     "کلید می‌تواند شامل حروف کوچک انگلیسی، رقم، خط تیره و زیرخط باشد و باید بین ۲ تا ۶۴ نویسه باشد.",
   "membership.name_required": "یک نام وارد کنید.",
-  "membership.volume_type_required":
-    "مشخص کنید این طرح بر پایهٔ مدت است، بر پایهٔ سهمیه، یا هر دو.",
+  "membership.volume_type_required": "مشخص کنید این طرح بر پایهٔ مدت است، بر پایهٔ سهمیه، یا هر دو.",
 
   "membership.term_required": "طرحی که بر پایهٔ مدت است، هم به واحد زمان نیاز دارد و هم به تعداد.",
   "membership.term_not_allowed":

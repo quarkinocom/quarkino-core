@@ -32,12 +32,16 @@ function loadUnderNode(entry: string): string {
   } catch (error) {
     const stderr = (error as { stderr?: string }).stderr ?? "";
     const reason = stderr.split("\n").find((line) => /Error/.test(line)) ?? stderr;
-    throw new Error(`${entry} does not load under Node: ${reason.trim()}`);
+    throw new Error(`${entry} does not load under Node: ${reason.trim()}`, { cause: error });
   }
 }
 
 describe("the entry graphs load under Node, outside Vitest's module interop", () => {
-  it.each(["src/app.ts", "src/worker.ts"])("%s loads", (entry) => {
-    expect(loadUnderNode(entry)).toContain("loaded");
-  }, 90_000);
+  it.each(["src/app.ts", "src/worker.ts"])(
+    "%s loads",
+    (entry) => {
+      expect(loadUnderNode(entry)).toContain("loaded");
+    },
+    90_000,
+  );
 });

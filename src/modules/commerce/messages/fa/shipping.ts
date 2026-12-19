@@ -33,8 +33,7 @@ export const faShipping: Readonly<Record<string, string>> = {
   "shipping.unavailable": "این روش ارسال برای سفارش شما در دسترس نیست.",
   "shipping.no_rate": "برای این مقصد نرخی تنظیم نشده است.",
   // هزینه‌ای به ارزی که نرخ تبدیلی به ارز سفارش ندارد (#1087).
-  "shipping.rate_not_convertible":
-    "هزینهٔ این روش به {currency} تعیین شده و فعلاً قابل تبدیل نیست.",
+  "shipping.rate_not_convertible": "هزینهٔ این روش به {currency} تعیین شده و فعلاً قابل تبدیل نیست.",
   "shipping.unknown_rule": "این روش قانون ناشناخته‌ای دارد و قابل محاسبه نیست.",
   "shipping.member_free": "ارسال رایگان، همراه با عضویت شما.",
   "shipping.gate_destination": "این روش به مقصد شما ارسال نمی‌کند.",
