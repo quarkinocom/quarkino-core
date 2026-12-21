@@ -116,6 +116,8 @@ export interface ListEntriesQuery extends ListQueryInput {
   status?: EntryStatus;
   /** Templates only, real entries only, or (absent) both — M52 T52.8 AC 7. */
   isTemplate?: boolean;
+  /** Entries written in one language (#93). */
+  locale?: string;
   q?: string;
   /** The trash: deleted entries only, or live and deleted together (#1103). */
   deleted?: "only" | "include";

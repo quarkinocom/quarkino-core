@@ -138,6 +138,8 @@ export const ADMIN_ENTRY_FILTER_PROPERTIES = {
    * never mentions is a feature nobody adopts.
    */
   isTemplate: { type: "boolean" },
+  /** Entries written in one language (#93). */
+  locale: { type: "string", minLength: 2, maxLength: 10 },
   q: { type: "string" },
   /**
    * The trash (#1103). `only` lists soft-deleted entries and nothing else,

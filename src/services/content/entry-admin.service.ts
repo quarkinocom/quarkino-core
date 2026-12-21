@@ -210,15 +210,20 @@ export async function listEntriesForAdmin(
     contentTypeId: query.contentTypeId,
     status: query.status,
     q: query.q,
-    // The language `q` searches: the instance's own (F-257), as the panel names none.
-    ...(query.q ? { locale: await localeOrDefault(null) } : {}),
+    // The language `q` searches: the one asked for, else the instance's own (F-257).
+    ...(query.q ? { locale: query.locale ?? (await localeOrDefault(null)) } : {}),
     // The trash (#1103). Its capability is checked by the controller, which
     // holds the grants; here it is a clause like any other.
     ...(query.deleted ? { deleted: query.deleted } : {}),
     // Folded into the contract's `where` rather than passed as its own option:
     // it is a filter on a column like any other, and `listEntries` already
     // applies `filter` to both the page and the `total`.
-    filter: query.isTemplate === undefined ? where : { ...where, isTemplate: query.isTemplate },
+    filter: {
+      ...where,
+      ...(query.isTemplate === undefined ? {} : { isTemplate: query.isTemplate }),
+      // A search already reads one language (below), so the filter is not said twice.
+      ...(query.locale && !query.q ? { locale: query.locale } : {}),
+    },
     // A `?q` search keeps its relevance ordering; anything else takes the
     // contract's, whose default reproduces the order this list already had.
     ...(query.q || pinnedFirst ? {} : { orderBy }),
