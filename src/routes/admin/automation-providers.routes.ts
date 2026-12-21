@@ -16,6 +16,7 @@ import {
   suggestionQualityResponseSchema,
 } from "../../models/automation/automation-provider.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
+import type { AutomationProviderInput } from "../../services/automation/provider-config.service.js";
 
 /**
  * Configuring the external model vendors translation, assist and vision call (F-226), and
@@ -24,7 +25,9 @@ import { errorRef } from "../../models/common.schemas.js";
  * Without a row here every assist action and every translation answers
  * `automation.not_configured`, and until these routes existed the only way to add one was the
  * database. Gated on `settings.*`: a vendor's credentials are instance configuration, and the
- * gate is the one the other instance-level configuration surfaces already use.
+ * gate is the one the other instance-level configuration surfaces already use. Only an operator
+ * acting for the instance is served: the vendors serve every organisation (403
+ * `automation.providers_are_the_instances`).
  */
 export default function adminAutomationProviderRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
@@ -57,7 +60,7 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
     getAutomationProviders,
   );
 
-  fastify.post(
+  fastify.post<{ Body: AutomationProviderInput }>(
     "/providers",
     {
       onRequest: can_create,
@@ -81,10 +84,10 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         },
       },
     },
-    postAutomationProvider as never,
+    postAutomationProvider,
   );
 
-  fastify.patch<{ Params: { id: string } }>(
+  fastify.patch<{ Params: { id: string }; Body: AutomationProviderInput }>(
     "/providers/:id",
     {
       onRequest: can_edit,
@@ -109,7 +112,7 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         },
       },
     },
-    patchAutomationProvider as never,
+    patchAutomationProvider,
   );
 
   fastify.delete<{ Params: { id: string } }>(

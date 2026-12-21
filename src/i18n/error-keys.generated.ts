@@ -130,6 +130,7 @@ export const ERROR_KEYS: readonly string[] = [
   "automation.provider_not_found",
   "automation.provider_unknown",
   "automation.provider_wrong_purpose",
+  "automation.providers_are_the_instances",
   "automation.rate_limited",
   "automation.usage_not_found",
   "block.id_set_mismatch",

@@ -30,6 +30,8 @@ export const enAutomation: Readonly<Record<string, string>> = {
   "automation.rate_limited":
     "Too many model requests in the last hour. Wait, or ask an administrator to raise the limit.",
   // --- the translation job (T45.2c) -----------------------------------------
+  "automation.providers_are_the_instances":
+    "Model vendors serve the whole instance. Only an operator acting for the instance may read or change them.",
   "translation_job.already_active":
     "A translation into {locales} is already queued or running for this page. Wait for it to finish.",
   "translation_job.no_targets":

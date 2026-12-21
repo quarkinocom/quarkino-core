@@ -10,7 +10,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asBareAdmin } = await import("../../helpers/actors.js");
+const { asAdmin, asBareAdmin, asOperatorIn } = await import("../../helpers/actors.js");
 const providers = await import("../../../src/services/automation/providers/index.js");
 const { setFeature } = await import("../../../src/services/features/feature-flags.service.js");
 const { rootAccess } = await import("../../helpers/access.js");
@@ -62,6 +62,28 @@ const body = {
 };
 
 describe("/admin/automation/providers", () => {
+  it("🔒 a company's operator with settings:manage is refused on every route", async () => {
+    const company = await prisma.organization.create({ data: { key: "tenant", name: "Tenant" } });
+    const operator = await asOperatorIn(app, company, ["settings:manage"]);
+    for (const [method, url, payload] of [
+      ["GET", BASE],
+      ["POST", BASE, body],
+      ["PATCH", `${BASE}/any`, { name: "Mine" }],
+      ["DELETE", `${BASE}/any`],
+      ["GET", "/admin/automation/suggestion-quality"],
+    ] as const) {
+      const res = await app.inject({
+        method,
+        url,
+        headers: { ...operator.headers, cookie: operator.cookie },
+        ...(payload ? { payload } : {}),
+      });
+      expect(res.statusCode, `${method} ${url}: ${res.body}`).toBe(403);
+      expect(res.json().error.key).toBe("automation.providers_are_the_instances");
+    }
+    expect(await prisma.automationProvider.count()).toBe(0);
+  });
+
   it("🔴 F-226: a provider configured through the API makes an assist action work", async () => {
     const admin = await asAdmin(app);
     await setFeature("content_automation", true, { id: "system" });

@@ -769,6 +769,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "automation.providers_are_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "automation.rate_limited",
       "unit": "kernel",
       "statuses": [429],
