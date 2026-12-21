@@ -167,6 +167,14 @@ describe("#856 — a passkey is not a one-way door", () => {
     const first = await issueRecoveryCodesIfUnrecoverable(user.id);
     expect(first?.length).toBeGreaterThan(0);
 
+    // The second passkey is written before the call, as the enrolment does.
+    await prisma.webAuthnCredential.create({
+      data: {
+        userId: user.id,
+        credentialId: "cred-second",
+        publicKey: Buffer.from([2]).toString("base64"),
+      },
+    });
     const second = await issueRecoveryCodesIfUnrecoverable(user.id);
     expect(second, "a second enrolment mints nothing").toBeUndefined();
     expect(await countActiveRecoveryCodes(user.id)).toBe(first!.length);
