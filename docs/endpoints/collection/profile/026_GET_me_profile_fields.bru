@@ -1,0 +1,20 @@
+meta {
+  name: The profile fields this account is asked, and which are required
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/me/profile-fields
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/profile-fields
+  Tier: authenticated-read · Auth: user
+}

@@ -751,6 +751,10 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
         plan: { select: { name: true, entitlements: true } },
         usage: { orderBy: { occurredAt: "asc" } },
         chargeAttempts: { orderBy: { attemptedAt: "asc" } },
+        cycles: {
+          orderBy: { cycleNumber: "asc" },
+          include: { document: { select: { documentNumber: true } } },
+        },
       },
       orderBy: { createdAt: "asc" },
     })
@@ -788,6 +792,20 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
       // The gateway's own reason, not a paraphrase — it is what support and
       // the customer's own bank can both act on.
       declineReason: attempt.declineReason,
+    })),
+    // What each period was priced at, and the invoice issued for it (F-159).
+    cycles: row.cycles.map((cycle) => ({
+      cycleNumber: cycle.cycleNumber,
+      status: cycle.status,
+      periodStart: iso(cycle.periodStart),
+      periodEnd: iso(cycle.periodEnd),
+      netMinor: cycle.netMinor,
+      taxMinor: cycle.taxMinor,
+      grossMinor: cycle.grossMinor,
+      currency: cycle.currencyCode,
+      paidAt: iso(cycle.paidAt),
+      invoiceNumber: cycle.document?.documentNumber ?? null,
+      description: (cycle.invoiceBasis as { lineTitle?: string } | null)?.lineTitle ?? null,
     })),
   }));
 

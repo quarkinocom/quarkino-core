@@ -11,6 +11,7 @@ import { bustEntitlements } from "../../lib/cache/entitlement-cache.js";
 import { notify } from "../notifications/notify.js";
 import { logger } from "../../lib/logger.js";
 import { applyCustomerGroup, removeCustomerGroup } from "./grant.service.js";
+import { notifyMandateChanged } from "./member-notices.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { isUniqueViolationOn, isUniqueViolationOnAll } from "../../database/unique-violation.js";
 
@@ -73,6 +74,70 @@ export interface SubscriptionView {
   cancelledAt: Date | null;
   entitlements: string[];
   createdAt: Date;
+  /**
+   * The renewal history, newest last (F-159): one entry per cycle with its
+   * period, amount, status, the number of its invoice and the state and date of
+   * each attempt. Present on a single read and on an operator's list of one
+   * customer's memberships; absent from the lists that would need one query
+   * more per row.
+   */
+  renewals?: RenewalView[];
+}
+
+export interface RenewalView {
+  cycleNumber: number;
+  periodStart: Date;
+  periodEnd: Date;
+  amountMinor: number;
+  netMinor: number;
+  taxMinor: number;
+  currencyCode: string;
+  status: "OPEN" | "PAID" | "FAILED";
+  paidAt: Date | null;
+  /** Null until the invoice is issued. */
+  documentNumber: string | null;
+  /** The state and the date of each try. The provider's own reference is never here. */
+  attempts: {
+    attemptNumber: number;
+    outcome: string;
+    attemptedAt: Date;
+    answeredAt: Date | null;
+  }[];
+}
+
+/** The renewal history of these subscriptions, in one read, by subscription id. */
+export async function renewalsOf(
+  subscriptionIds: readonly string[],
+): Promise<Map<string, RenewalView[]>> {
+  const out = new Map<string, RenewalView[]>(subscriptionIds.map((id) => [id, []]));
+  if (subscriptionIds.length === 0) return out;
+  const rows = await prisma.subscriptionCycle.findMany({
+    where: { subscriptionId: { in: [...subscriptionIds] } },
+    orderBy: [{ subscriptionId: "asc" }, { cycleNumber: "asc" }],
+    include: {
+      document: { select: { documentNumber: true } },
+      attempts: {
+        orderBy: { attemptNumber: "asc" },
+        select: { attemptNumber: true, outcome: true, attemptedAt: true, answeredAt: true },
+      },
+    },
+  });
+  for (const row of rows) {
+    out.get(row.subscriptionId)!.push({
+      cycleNumber: row.cycleNumber,
+      periodStart: row.periodStart,
+      periodEnd: row.periodEnd,
+      amountMinor: row.grossMinor,
+      netMinor: row.netMinor,
+      taxMinor: row.taxMinor,
+      currencyCode: row.currencyCode,
+      status: row.status,
+      paidAt: row.paidAt,
+      documentNumber: row.document?.documentNumber ?? null,
+      attempts: row.attempts,
+    });
+  }
+  return out;
 }
 
 type SubscriptionRow = Prisma.SubscriptionGetPayload<{
@@ -189,7 +254,9 @@ export async function activate(
   // leave a membership behind when the settlement rolled back — access granted
   // for a payment that did not happen.
   if (client) return activateIn(client, input, at);
-  return prisma.$transaction((tx) => activateIn(tx, input, at));
+  const created = await prisma.$transaction((tx) => activateIn(tx, input, at));
+  await bustEntitlements(input.userId);
+  return created;
 }
 
 async function activateIn(
@@ -287,7 +354,9 @@ async function activateIn(
     if (plan.trialOffered && input.source !== "GRANTED") {
       await recordTrial(tx, { userId: input.userId, planId: plan.id, subscriptionId: row.id });
     }
-    await bustEntitlements(input.userId);
+    // The cache is not busted here: this runs inside a transaction that has not
+    // committed, and a read between now and the commit would cache the old
+    // answer. Whoever commits busts it (`activate`, or the effect's afterCommit).
     return { subscription: describeSubscription(row, at) };
   } catch (error) {
     if (isOneActivePerCategoryViolation(error)) {
@@ -406,7 +475,8 @@ export async function readOwnSubscription(
     include: SUBSCRIPTION_INCLUDE,
   });
   if (!row) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
-  return { subscription: describeSubscription(row, at) };
+  const renewals = (await renewalsOf([row.id])).get(row.id) ?? [];
+  return { subscription: { ...describeSubscription(row, at), renewals } };
 }
 
 /** The customer's active subscriptions, for entitlement resolution (T48.2a). */
@@ -550,7 +620,14 @@ export async function sweepSubscriptionLifecycle(
   for (const row of due) {
     const graceDays = row.plan.graceDays ?? (await defaultGraceDays());
     if (graceDays > 0 && row.endsAt) {
-      const graceEndsAt = new Date(row.endsAt.getTime() + graceDays * 86_400_000);
+      const planned = new Date(row.endsAt.getTime() + graceDays * 86_400_000);
+      // A retry already scheduled past the plan's grace keeps the member in it
+      // until that try has been made (F-157).
+      const retryAt = await latestScheduledRetry(row.id);
+      const graceEndsAt =
+        retryAt && retryAt.getTime() + RETRY_ROOM_MS > planned.getTime()
+          ? new Date(retryAt.getTime() + RETRY_ROOM_MS)
+          : planned;
       if (await enterGrace(row.id, row.userId, graceEndsAt)) outcome.enteredGrace += 1;
       continue;
     }
@@ -571,6 +648,43 @@ export async function sweepSubscriptionLifecycle(
   }
 
   return outcome;
+}
+
+/** The room a retry is given after its time: the sweep that makes it may run late. */
+const RETRY_ROOM_MS = 86_400_000;
+
+/** The last renewal try the schedule has set for this subscription, if any. */
+async function latestScheduledRetry(subscriptionId: string): Promise<Date | null> {
+  const row = await prisma.subscriptionChargeAttempt.aggregate({
+    where: { subscriptionId, outcome: { in: ["SOFT_DECLINE", "ERROR"] } },
+    _max: { nextAttemptAt: true },
+  });
+  return row._max.nextAttemptAt;
+}
+
+/**
+ * Keep a member in grace until a scheduled renewal try has been made (F-157).
+ *
+ * The plan's grace is a default and the dunning schedule is configuration; when
+ * the schedule runs past the grace the member would lapse before the last try
+ * and its message. The grace is moved out, never in, and only for a member
+ * already in it: the one not yet there gets it from {@link enterGrace}'s caller.
+ */
+export async function extendGraceForRetry(subscriptionId: string, retryAt: Date): Promise<void> {
+  const until = new Date(retryAt.getTime() + RETRY_ROOM_MS);
+  const before = await prisma.subscription.findUnique({ where: { id: subscriptionId } });
+  if (!before?.graceEndsAt || before.status !== "ACTIVE" || before.graceEndsAt >= until) return;
+  const moved = await prisma.subscription.updateMany({
+    where: { id: subscriptionId, status: "ACTIVE", graceEndsAt: before.graceEndsAt },
+    data: { graceEndsAt: until },
+  });
+  if (moved.count !== 1) return;
+  const after = await prisma.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+  await captureChange(prisma, HistoryTargetType.Subscription, {
+    before: trackedSubscription(before),
+    after: trackedSubscription(after),
+  });
+  await bustEntitlements(before.userId);
 }
 
 /**
@@ -638,7 +752,7 @@ async function releasePlanCustomerGroup(subscriptionId: string): Promise<void> {
 export const GRACE_DAYS_SETTING_KEY = "membership_grace_days";
 export const DEFAULT_GRACE_DAYS = 14;
 
-async function defaultGraceDays(): Promise<number> {
+export async function defaultGraceDays(): Promise<number> {
   const value = await resolveSettingValue(GRACE_DAYS_SETTING_KEY);
   return typeof value === "number" && Number.isInteger(value) && value >= 0
     ? value
@@ -738,6 +852,7 @@ export async function setAutoRenew(
     where: { id: subscriptionId, userId },
     select: {
       id: true,
+      status: true,
       endsAt: true,
       mandateId: true,
       autoRenew: true,
@@ -750,6 +865,14 @@ export async function setAutoRenew(
     },
   });
   if (!row) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
+
+  // Turning it ON needs a membership that is still running (F-526): an ended one
+  // would be set to renew and be picked up by nothing, and the customer told
+  // "yes". Turning it OFF stays allowed on any status, so a membership that
+  // ended while still marked to renew can be put right.
+  if (autoRenew && row.status !== "ACTIVE") {
+    throw new ConflictError({ messageKey: "membership.not_active" });
+  }
 
   // Turning it ON needs something CHARGEABLE. `mandateId` non-null is the floor
   // — the check constraint refuses the row below that anyway, and this is the
@@ -782,60 +905,53 @@ export async function setAutoRenew(
 }
 
 /**
- * What the customer is about to be charged, and when (AC1).
+ * Put one of the customer's stored cards on a membership (F-154).
  *
- * The card is described exactly as the PROVIDER described it, never assembled
- * here — see `PaymentMandate`. Null when nothing will be charged, which is the
- * honest answer for a membership that does not renew itself rather than a
- * fabricated "next charge" date.
+ * Replacing a card detaches every membership that used the old one, and the only
+ * writer of the pointer was the purchase that created the membership, so
+ * renewal could never be switched on again. This is the second writer, and it
+ * is only a pointer: whether the membership renews is still the customer's
+ * separate consent, given at `setAutoRenew`. A membership already renewing on
+ * another card is moved to this one with its renewal left as it is, which is
+ * how a customer swaps cards without a gap, and why removing the replaced card
+ * afterwards no longer switches renewal off.
+ *
+ * Both ids are the caller's own and a miss on either is the same 404 as one
+ * that does not exist. The card has to be ACTIVE and the membership ACTIVE.
  */
-export interface NextChargeView {
-  chargeAt: Date | null;
-  amountMinor: number | null;
-  currencyCode: string | null;
-  card: { brand: string | null; last4: string | null } | null;
-}
-
-export async function nextCharge(
+export async function attachMandate(
   userId: string,
   subscriptionId: string,
-): Promise<{ nextCharge: NextChargeView }> {
-  const row = await prisma.subscription.findFirst({
+  mandateId: string,
+): Promise<{ subscription: SubscriptionView }> {
+  const subscription = await prisma.subscription.findFirst({
     where: { id: subscriptionId, userId },
-    select: {
-      endsAt: true,
-      autoRenew: true,
-      mandate: { select: { displayBrand: true, displayLast4: true, status: true } },
-      plan: { select: { productEntryId: true } },
-    },
+    select: { id: true, status: true },
   });
-  if (!row) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
-
-  if (!row.autoRenew || !row.mandate || row.mandate.status !== "ACTIVE") {
-    return {
-      nextCharge: { chargeAt: null, amountMinor: null, currencyCode: null, card: null },
-    };
+  if (!subscription) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
+  const mandate = await prisma.paymentMandate.findFirst({
+    where: { id: mandateId, userId },
+    select: { id: true, status: true },
+  });
+  if (!mandate) throw new NotFoundError({ messageKey: "membership.mandate_not_found" });
+  if (subscription.status !== "ACTIVE") {
+    throw new ConflictError({ messageKey: "membership.not_active" });
   }
-
-  // The price is read from the catalogue NOW rather than snapshotted, because
-  // that is what the renewal will actually charge (T48.4b AC8) — a figure shown
-  // here that differed from the one taken would be worse than showing none.
-  const price = row.plan.productEntryId
-    ? await prisma.entry.findUnique({
-        where: { id: row.plan.productEntryId },
-        select: { data: true },
-      })
-    : null;
-  const data = (price?.data ?? null) as Record<string, unknown> | null;
-  const cents = data?.["price_cents"];
-  const currency = data?.["currency"];
-
-  return {
-    nextCharge: {
-      chargeAt: row.endsAt,
-      amountMinor: typeof cents === "number" ? cents : null,
-      currencyCode: typeof currency === "string" ? currency : "EUR",
-      card: { brand: row.mandate.displayBrand, last4: row.mandate.displayLast4 },
-    },
-  };
+  if (mandate.status !== "ACTIVE") {
+    throw new ConflictError({ messageKey: "membership.mandate_not_chargeable" });
+  }
+  // The status is in the write, so a membership that ended between the read and
+  // here takes no card.
+  const moved = await prisma.subscription.updateMany({
+    where: { id: subscription.id, userId, status: "ACTIVE" },
+    data: { mandateId: mandate.id },
+  });
+  if (moved.count !== 1) throw new ConflictError({ messageKey: "membership.not_active" });
+  const row = await prisma.subscription.findUniqueOrThrow({
+    where: { id: subscription.id },
+    include: SUBSCRIPTION_INCLUDE,
+  });
+  // The member hears that a card now stands behind this membership (F-234).
+  await notifyMandateChanged(mandate.id, `attached:${subscription.id}`);
+  return { subscription: describeSubscription(row) };
 }

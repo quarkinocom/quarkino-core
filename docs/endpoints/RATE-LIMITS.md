@@ -9,8 +9,8 @@
 
 ## What was wrong
 
-Before M49, limits were added where somebody had thought of them: **912 endpoints, every
-one keyed by IP, 60 with a limit of their own, and no per-actor
+Before M49, limits were added where somebody had thought of them: **911 endpoints, every
+one keyed by IP, 62 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
 one colleague's bulk edit throttles everybody, while one authenticated account can spend the whole
@@ -23,8 +23,8 @@ instance's quota from a handful of addresses.
 | Tier | Limit | Keyed by | Endpoints | Why |
 | --- | --- | --- | --- | --- |
 | `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 108 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
-| `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 321 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
-| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 455 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
+| `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 318 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
+| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 457 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
 | `metered` | 30 / 1 hour | actor | 22 | Each call spends money or a provider quota. Strict by design: the cost of being wrong here is a bill, not a slow page. |
 | `webhook` | `RATE_LIMIT_MAX` / 1 minute | ip | 6 | A provider retries, and dropping a retry loses an event we were paid for. Keyed by address because the signature is not verifiable before the body is parsed. |
 | `service` | 300 / 1 minute | client | 0 | A machine calls faster than a person and is one known party. Keyed by the client its key proved; an operator sets a client's own number. |
@@ -42,7 +42,7 @@ asserts — an endpoint cannot be added without one.
 
 A route may set its own `config.rateLimit`. The effective limit is the **stricter** of the two,
 compared as a rate rather than as a raw `max` — `5 / 10 minutes` and `10 / minute` cannot be
-compared by their first number. These 54 are kept because they are stricter than the
+compared by their first number. These 56 are kept because they are stricter than the
 tier they sit in; a tier that overwrote them would silently loosen exactly the endpoints somebody had
 already thought hardest about.
 
@@ -75,6 +75,8 @@ already thought hardest about.
 | `POST /me/data-export` | `metered` | 5 / 1 hour | 0.08 |
 | `GET /me/data-export/{token}/download` | `authenticated-read` | 20 / 1 hour | 0.33 |
 | `POST /me/documents/{key}/accept` | `authenticated-write` | 30 / 10 minutes | 3.00 |
+| `POST /me/memberships/{id}/card` | `authenticated-write` | 20 / 1 minute | 20.00 |
+| `GET /me/memberships/{id}/renewals/{cycleNumber}/invoice` | `authenticated-read` | 30 / 10 minutes | 3.00 |
 | `POST /me/orders/{id}/claims/evidence` | `authenticated-write` | 20 / 10 minutes | 2.00 |
 | `GET /me/orders/{id}/documents/{documentId}/pdf` | `authenticated-read` | 30 / 10 minutes | 3.00 |
 | `POST /me/payment-cards` | `authenticated-write` | 10 / 1 minute | 10.00 |
@@ -105,7 +107,7 @@ already thought hardest about.
 
 ## Dispositions
 
-**None.** The pass over all 912 endpoints found no unprotected endpoint. The tier is
+**None.** The pass over all 911 endpoints found no unprotected endpoint. The tier is
 derived rather than declared, so an endpoint cannot arrive without one; the only routes not tiered are
 the ones below, which run a stricter limiter of their own.
 
@@ -254,7 +256,9 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /me/memberships` | user | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /me/memberships/{id}` | user | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /me/memberships/{id}/auto-renew` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `POST /me/memberships/{id}/card` | user | `authenticated-write` | actor | 20 / 1 minute (bespoke) |  |  |
 | `GET /me/memberships/{id}/next-charge` | user | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
+| `GET /me/memberships/{id}/renewals/{cycleNumber}/invoice` | user | `authenticated-read` | actor | 30 / 10 minutes (bespoke) | yes |  |
 | `GET /me/notification-preferences` | user | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /me/notification-preferences` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /me/notifications` | user | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -448,6 +452,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/commerce/customers/{userId}/memberships` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/commerce/customers/{userId}/memberships` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/revoke` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/commerce/groups` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/commerce/groups` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `PATCH /admin/commerce/groups/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
@@ -655,7 +660,6 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/inventory/stocktakes/{id}/lines` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/inventory/units` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/inventory/units/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
-| `GET /admin/inventory/units/{id}/movements` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/inventory/units/{id}/movements` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /admin/inventory/units/{id}/retire` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `PATCH /admin/inventory/units/{id}/thresholds` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
@@ -902,7 +906,6 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `DELETE /admin/shipping/carriers/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/shipping/methods` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/shipping/methods` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
-| `GET /admin/shipping/methods/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/shipping/methods/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/shipping/methods/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/shipping/methods/{methodId}/availability` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -913,14 +916,12 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `DELETE /admin/shipping/methods/{methodId}/window` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/shipping/rates` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/shipping/rates` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
-| `GET /admin/shipping/rates/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/shipping/rates/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/shipping/rates/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `PATCH /admin/shipping/slots/{slotId}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/shipping/slots/{slotId}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/shipping/zones` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/shipping/zones` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
-| `GET /admin/shipping/zones/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/shipping/zones/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/shipping/zones/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/spec-forms/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |

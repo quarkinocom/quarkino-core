@@ -31,6 +31,8 @@ await composeFirstParty();
  *   - a capability grants no entitlement and an entitlement grants no
  *     capability (AC5).
  */
+const DAY = 86_400_000;
+
 describe("entitlement resolution (M48 T48.2a)", () => {
   const actor = {
     id: "admin_1",
@@ -180,6 +182,62 @@ describe("entitlement resolution (M48 T48.2a)", () => {
     await activate({ userId, planId, source: "PURCHASED", startsAt });
     expect(
       (await resolveEntitlements(userId, { at: new Date("2026-05-01T00:00:00Z") })).keys.size,
+    ).toBe(0);
+  });
+
+  // --- F-524: the grace is derived when the sweep has not written it ---------
+
+  it("🔴 F-524: just past the end, before any sweep, the member is still in grace", async () => {
+    const { subscription } = await activate({ userId, planId, source: "PURCHASED" });
+    const endsAt = new Date("2027-01-01T00:00:00Z");
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: { startsAt: new Date("2026-01-01T00:00:00Z"), endsAt, graceEndsAt: null },
+    });
+    await bustEntitlements(userId);
+
+    const hourPast = await resolveEntitlements(userId, {
+      at: new Date(endsAt.getTime() + 3_600_000),
+    });
+    expect(hourPast.keys.has("content.read"), "an hour of no access at every renewal").toBe(true);
+    expect(hourPast.inGrace).toBe(true);
+    expect(hourPast.graceBoundary?.toISOString()).toBe(endsAt.toISOString());
+
+    // The default grace is 14 days: the day after it ends the access ends too.
+    const after = await resolveEntitlements(userId, {
+      at: new Date(endsAt.getTime() + 14 * 86_400_000 + 3_600_000),
+    });
+    expect(after.keys.size).toBe(0);
+  });
+
+  it("F-524: the plan's own grace wins over the default", async () => {
+    const { subscription } = await activate({ userId, planId, source: "PURCHASED" });
+    const endsAt = new Date("2027-01-01T00:00:00Z");
+    await prisma.membershipPlan.update({ where: { id: planId }, data: { graceDays: 2 } });
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: { startsAt: new Date("2026-01-01T00:00:00Z"), endsAt, graceEndsAt: null },
+    });
+    await bustEntitlements(userId);
+    expect(
+      (await resolveEntitlements(userId, { at: new Date(endsAt.getTime() + DAY) })).keys.size,
+    ).toBe(2);
+    expect(
+      (await resolveEntitlements(userId, { at: new Date(endsAt.getTime() + 3 * DAY) })).keys.size,
+    ).toBe(0);
+  });
+
+  it("F-524: no grace at all when the plan says zero", async () => {
+    const { subscription } = await activate({ userId, planId, source: "PURCHASED" });
+    const endsAt = new Date("2027-01-01T00:00:00Z");
+    await prisma.membershipPlan.update({ where: { id: planId }, data: { graceDays: 0 } });
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: { startsAt: new Date("2026-01-01T00:00:00Z"), endsAt, graceEndsAt: null },
+    });
+    await bustEntitlements(userId);
+    expect(
+      (await resolveEntitlements(userId, { at: new Date(endsAt.getTime() + 1000) })).keys.size,
     ).toBe(0);
   });
 

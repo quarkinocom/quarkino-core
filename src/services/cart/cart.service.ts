@@ -1,3 +1,4 @@
+import { assertMembershipsPurchasable } from "../membership/purchasable.service.js";
 import { releaseCartHolds } from "../../repositories/cart/reservation.repository.js";
 import {
   addCartLine,
@@ -93,6 +94,14 @@ export async function addLineToCart(
   // kind: a season is about selling, not about stock, and a downloadable guide
   // sold only in December is exactly the case the feature is for.
   await assertOnSale(productEntryId);
+  // A membership that cannot be sold to this buyer is refused here, where they
+  // can still choose another, and not after they have paid (F-153, F-161).
+  await assertMembershipsPurchasable({
+    userId: cart.userId,
+    lines: [productEntryId, ...cart.lines.map((l) => l.productEntryId)].map((id) => ({
+      productEntryId: id,
+    })),
+  });
 
   // The price comes through the M29 T29.9 seam, so an authored per-currency
   // price beats the raw field and a type that does not sell cannot be bought.

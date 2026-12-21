@@ -6,7 +6,7 @@ import {
   type CachedSubscriptionRow,
 } from "../../lib/cache/entitlement-cache.js";
 import { isEntitlementKey } from "./entitlement-registry.js";
-import { isInGrace } from "./subscription.service.js";
+import { defaultGraceDays, isInGrace } from "./subscription.service.js";
 
 /**
  * Is this person entitled to this? (M48 T48.2a)
@@ -111,9 +111,10 @@ export async function resolveEntitlements(
   // entry per person serves every organisation. A key per (person,
   // organisation) would multiply the entries and, worse, make the un-narrowed
   // read a different key that could go stale separately from the narrowed ones.
-  const rows = query.organizationId
+  const narrowed = query.organizationId
     ? all.filter((row) => row.plan.organizationId === query.organizationId)
     : all;
+  const rows = await withDerivedGrace(narrowed, at);
 
   const keys = new Set<string>();
   for (const row of rows) {
@@ -182,8 +183,41 @@ type ActiveRow = {
    * first" one rule instead of two that can disagree.
    */
   quotaRemaining: number | null;
-  plan: { entitlements: string[]; organizationId: string; quotaAmount: number | null };
+  plan: {
+    entitlements: string[];
+    organizationId: string;
+    quotaAmount: number | null;
+    /** The plan's own grace, in days; null follows the instance's default. */
+    graceDays?: number | null;
+  };
 };
+
+/**
+ * The grace a row has earned though no sweep has written it yet (F-524).
+ *
+ * The sweep that sets `graceEndsAt` runs hourly, so for up to an hour after a
+ * term ended a member was neither inside it nor in grace: no access at every
+ * renewal that had not yet been charged. The plan's own grace (or the
+ * instance's default) is derived from the end here, the same sum the sweep
+ * makes, so the answer does not depend on when the worker last ran. A written
+ * `graceEndsAt` always wins.
+ */
+async function withDerivedGrace(rows: ActiveRow[], at: Date): Promise<ActiveRow[]> {
+  const needs = (row: ActiveRow) =>
+    row.endsAt !== null && row.graceEndsAt === null && at > row.endsAt;
+  if (!rows.some(needs)) return rows;
+  const fallback = await defaultGraceDays();
+  return rows.map((row) =>
+    needs(row)
+      ? {
+          ...row,
+          graceEndsAt: new Date(
+            row.endsAt!.getTime() + (row.plan.graceDays ?? fallback) * 86_400_000,
+          ),
+        }
+      : row,
+  );
+}
 
 function toCache(row: ActiveRow): CachedSubscriptionRow {
   return {
@@ -191,6 +225,7 @@ function toCache(row: ActiveRow): CachedSubscriptionRow {
     organizationId: row.plan.organizationId,
     quotaRemaining: row.quotaRemaining,
     quotaAmount: row.plan.quotaAmount,
+    graceDays: row.plan.graceDays ?? null,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt?.toISOString() ?? null,
     graceEndsAt: row.graceEndsAt?.toISOString() ?? null,
@@ -209,6 +244,7 @@ function fromCache(row: CachedSubscriptionRow): ActiveRow {
       entitlements: row.entitlements,
       organizationId: row.organizationId,
       quotaAmount: row.quotaAmount,
+      graceDays: row.graceDays ?? null,
     },
   };
 }
@@ -222,7 +258,9 @@ async function activeRowsFor(userId: string): Promise<ActiveRow[]> {
       endsAt: true,
       graceEndsAt: true,
       quotaRemaining: true,
-      plan: { select: { entitlements: true, organizationId: true, quotaAmount: true } },
+      plan: {
+        select: { entitlements: true, organizationId: true, quotaAmount: true, graceDays: true },
+      },
     },
   });
 }

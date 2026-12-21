@@ -44,7 +44,9 @@ export const faMembership: Readonly<Record<string, string>> = {
   "membership.subscription_moved":
     "وضعیت این عضویت همین حالا عوض شد. صفحه را تازه کنید و دوباره تلاش کنید.",
   "membership.plan_inactive": "این طرح دیگر ارائه نمی‌شود.",
-  "membership.trial_already_taken": "شما پیش‌تر از دوره‌ی آزمایشی این طرح استفاده کرده‌اید.",
+  "membership.plan_not_on_sale":
+    "یکی از عضویت‌های سبد شما دیگر به فروش نمی‌رسد. برای ادامه آن را حذف کنید.",
+  "membership.quantity_must_be_one": "عضویت را باید تک‌تک خرید.",
   "membership.grant_reason_required":
     "دلیل اعطای این عضویت را بنویسید. این دلیل به مشتری نشان داده می‌شود و در سابقه می‌ماند.",
   "membership.already_active_in_category":
@@ -53,6 +55,7 @@ export const faMembership: Readonly<Record<string, string>> = {
   // --- the stored mandate (T48.4a) ------------------------------------------
   "membership.mandate_unsupported":
     "روش پرداخت {provider} نمی‌تواند کارت را برای تمدید خودکار ذخیره کند. روش دیگری انتخاب کنید یا هر دوره خودتان عضویت را تمدید کنید.",
+  "membership.not_active": "این عضویت فعال نیست.",
   "membership.mandate_not_found": "چنین کارت ذخیره‌شده‌ای وجود ندارد.",
   "membership.mandate_not_chargeable":
     "این کارت ذخیره‌شده دیگر قابل برداشت نیست. برای ادامهٔ تمدید، کارت تازه‌ای اضافه کنید.",
