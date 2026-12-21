@@ -17,7 +17,7 @@ import {
   setMarketingConsent,
 } from "../../../../repositories/user/user.repository.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../../../../utils/crypto.js";
-import { buildUnsubscribeToken, readUnsubscribeToken } from "./consent-record.js";
+import { buildUnsubscribeToken, readUnsubscribeToken } from "./unsubscribe-token.js";
 
 /** Builds the public one-click unsubscribe link for an email footer. */
 function unsubscribeUrl(baseUrl: string, rawToken: string): string {
