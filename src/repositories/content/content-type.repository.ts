@@ -235,7 +235,7 @@ export function mergeContentTypeSale(
     const stored = isJsonObject(whole.sale) ? whole.sale : {};
     const storedValues = isJsonObject(stored.values) ? stored.values : {};
     const sale = {
-      enabled: change.enabled ?? stored.enabled === true,
+      enabled: change.enabled !== undefined ? change.enabled : stored.enabled === true,
       values: { ...storedValues, ...change.values },
     };
     return tx.contentType.update({

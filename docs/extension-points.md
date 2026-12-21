@@ -1119,7 +1119,6 @@ No entries yet.
 | `authz.cross_organization_read`        | kernel |
 | `content.item_field_removed`           | kernel |
 | `content.field_key_renamed`            | kernel |
-| `content.field_option_removed`         | kernel |
 | `assist.invoked`                       | kernel |
 | `assist.accepted`                      | kernel |
 | `translation_review.approved`          | kernel |
@@ -1398,6 +1397,7 @@ No entries yet.
 | `account.passkey.add`                  | kernel |
 | `account.passkey.remove`               | kernel |
 | `user.phone_change`                    | kernel |
+| `content.field_option_removed`         | kernel |
 
 ## `clientScopes`
 

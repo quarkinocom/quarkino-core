@@ -39,6 +39,8 @@ import { isUniqueViolation } from "../../database/unique-violation.js";
 import { patchedValue } from "../../utils/patch.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { bustPageDependency } from "./content-page.service.js";
+import { bustSaleRulesCache } from "../../lib/cache/sale-rules-cache.js";
+import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { bustCatalogFacets } from "../../lib/cache/catalog-facets-cache.js";
 
 function asJson(config: ContentFieldConfig | null): Prisma.InputJsonValue | null {
@@ -524,7 +526,12 @@ export async function editContentFieldDef(
       });
     }
     await bustTypesAttaching(updated.id);
-    for (const typeId of retargeted) await bustPageDependency("content_type", typeId);
+    for (const typeId of retargeted) {
+      await bustPageDependency("content_type", typeId);
+      // A type's config is the top of the sale-rule chain: its cache embeds it.
+      const type = await findContentTypeById(typeId);
+      if (type) await bustSaleRulesCache(type.key);
+    }
     return toContentFieldDTO(updated);
   } catch (error) {
     if (isUniqueViolation(error)) {

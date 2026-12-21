@@ -47,9 +47,6 @@ export const AuditAction = {
   /// and chose it. `entriesMoved` is in the metadata because "a rename was
   /// forced" says nothing about how much it touched.
   ContentFieldKeyRenamed: "content.field_key_renamed",
-  /// F-175 — an option was removed from a content field while entries still held
-  /// it. Only recorded on the FORCED path; the values stay in the entries.
-  ContentFieldOptionRemoved: "content.field_option_removed",
   /// M45 T45.3d — an assist action was invoked. One entry per invocation,
   /// recording the actor, the action, the target and what it cost. The FIELD
   /// NAMES sent are recorded and their values are not: the audit log has a
@@ -659,6 +656,9 @@ export const AuditAction = {
   AccountPasskeyRemove: "account.passkey.remove",
   /** An operator moved or removed an account's phone (F-068); `{ from, to }`. */
   UserPhoneChange: "user.phone_change",
+  /// F-175 — an option was removed from a content field while entries still held
+  /// it. Only recorded on the FORCED path; the values stay in the entries.
+  ContentFieldOptionRemoved: "content.field_option_removed",
 } as const;
 
 /**
