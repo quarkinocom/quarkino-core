@@ -131,13 +131,14 @@ export const orderUnpaidScanner = defineReminderScanner({
     const dueBefore = new Date(now.getTime() - offsetMinutes * 60_000);
     // Cancelled is what the state's CATEGORY says, never a key: a shop's own
     // `called_off` is as cancelled as the built-in one (F-244).
+    // An ENTRY state is a draft at the desk: the customer has no order yet.
     const orders = await prisma.$queryRaw<{ id: string; createdAt: Date }[]>(Prisma.sql`
       SELECT o.id, o.created_at AS "createdAt"
         FROM orders o
        WHERE o.payment_status = 'PENDING'
          AND o.notifications_suppressed = false
          AND o.created_at <= ${dueBefore}
-         AND o.state_key NOT IN (SELECT s.key FROM order_states s WHERE s.category = 'CANCELLED')
+         AND o.state_key NOT IN (SELECT s.key FROM order_states s WHERE s.category = 'CANCELLED' OR s.is_entry)
          AND ${unclaimed(Prisma.sql`o.id`, "order", reminderKey, offsetMinutes)}
        ORDER BY o.created_at ASC
        LIMIT ${limit}
@@ -179,8 +180,9 @@ export const orderUnpaidScanner = defineReminderScanner({
     // state's category is what says so, and a state the shop retired says nothing.
     const state = await prisma.orderState.findUnique({
       where: { key: order.stateKey },
-      select: { category: true },
+      select: { category: true, isEntry: true },
     });
+    if (state?.isEntry) return { due: false, reason: "the order is still a draft" };
     if (state?.category === "CANCELLED") return { due: false, reason: "the order was cancelled" };
     // The whole point of the re-check: a payment that landed after the job was
     // queued must stop the message, and the payment path cancelling is an

@@ -152,6 +152,19 @@ describe("the reminder scan and its deferrals", () => {
     });
   });
 
+  it("🔴 a desk draft is not an order yet, so nobody is reminded to pay it", async () => {
+    await reminder();
+    await prisma.orderState.create({
+      data: { key: "being_built", name: "Being built", category: "PENDING", isEntry: true },
+    });
+    const draft = await unpaidOrder(3, { stateKey: "being_built" });
+
+    expect(await scanDueReminders()).toMatchObject({ claimed: 0 });
+    // The desk hands it over: from here it is an order, and it is unpaid.
+    await prisma.order.update({ where: { id: draft.id }, data: { stateKey: "pending_payment" } });
+    expect(await scanDueReminders()).toMatchObject({ claimed: 1 });
+  });
+
   describe("more old subjects than the batch (F-237)", () => {
     it("🔴 F-237: still finds the new order once the oldest are claimed", async () => {
       await reminder({ batchLimit: 2 });
