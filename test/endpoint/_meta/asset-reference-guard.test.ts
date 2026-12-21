@@ -74,6 +74,18 @@ const ASSET_READS: Record<string, Classification> = {
     reason:
       "a FILE value on an unauthenticated submission — the id comes straight off the request (#910)",
   },
+  "src/services/form/form-submission-admin.service.ts::toDetail": {
+    trust: "internal",
+    reason:
+      "resolves the assets a stored lead's FILE answers name, narrowed to the lead's organisation; " +
+      "the ids come from the row the submit flow wrote after `assetReferenceRefusal`, never a request (F-222)",
+  },
+  "src/services/form/form-submission-admin.service.ts::openSubmissionFile": {
+    trust: "internal",
+    reason:
+      "the operator names a LEAD and an asset id, and the id is accepted only if it is one of that " +
+      "lead's own FILE answers, in the operator's organisation, before anything is read (F-222)",
+  },
   "src/services/ugc/ugc-post.service.ts::resolveAttachment": {
     trust: "guarded",
     reason: "a comment's attachmentAssetId, from a member or a guest (#898)",
@@ -239,7 +251,8 @@ const ASSET_READS: Record<string, Classification> = {
 };
 
 const SRC = join(process.cwd(), "src");
-const READ_CALL = /\b(findAssetById|findAssetsByIds|findAssetByIdForOrg)\s*\(/;
+const READ_CALL =
+  /\b(findAssetById|findAssetsByIds|findAssetByIdForOrg|findAssetsByIdsForOrg)\s*\(/;
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

@@ -1,11 +1,11 @@
 meta {
-  name: One wallet with its recent history
+  name: One top-up (deposit) of any wallet
   type: http
-  seq: 17
+  seq: 14
 }
 
 get {
-  url: {{baseUrl}}/admin/wallets/:id
+  url: {{baseUrl}}/admin/wallet/deposits/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/wallets/{id}
+  GET /admin/wallet/deposits/{id}
   Tier: authenticated-read · Auth: admin
 }

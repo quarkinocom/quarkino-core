@@ -288,13 +288,13 @@ describe("GET /admin/submissions/{id} — one lead with its answers and thread",
     const res = await send("GET", `${BASE}${submission.id}`, admin.cookie);
     expect(res.statusCode, res.body.slice(0, 160)).toBe(200);
     const body = res.json().submission as {
-      values: { key: string; label: string; type: string; value: unknown }[];
+      values: { key: string; label: string; type: string; value: unknown; file?: unknown }[];
     };
     // The label and type are the ones captured at submit time, not the form's
     // current ones — that is what the snapshot is for.
     expect(body.values).toEqual([
       { key: "email", label: "Email", type: "EMAIL", value: "jane@example.test" },
-      { key: "doc", label: "Document", type: "FILE", value: "asset_abc123" },
+      { key: "doc", label: "Document", type: "FILE", value: "asset_abc123", file: null },
     ]);
   });
 

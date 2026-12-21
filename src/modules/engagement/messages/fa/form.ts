@@ -5,6 +5,7 @@ export const faForm: Readonly<Record<string, string>> = {
   "form.form_not_found": "فرم یافت نشد.",
   "form.this_form_has_no_such_file": "این فرم چنین فیلد فایلی ندارد.",
   "form.an_email_address_is_required_to": "برای ارسال این فرم یک آدرس ایمیل الزامی است.",
+  "form.submission_file_not_found": "فایل پیوست‌شده به این دریافتی پیدا نشد.",
   "form.submission_not_found": "ارسال یافت نشد.",
   "form.field_not_found": "فیلد یافت نشد.",
   "form.a_field_with_that_key_already": "فیلدی با این کلید از قبل وجود دارد.",

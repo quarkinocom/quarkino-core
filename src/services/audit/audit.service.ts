@@ -665,6 +665,8 @@ export const AuditAction = {
   /// F-175 — an option was removed from a content field while entries still held
   /// it. Only recorded on the FORCED path; the values stay in the entries.
   ContentFieldOptionRemoved: "content.field_option_removed",
+  /** An operator opened a file a visitor attached to a lead (F-222). */
+  FormSubmissionFileDownloaded: "form_submission.file_downloaded",
 } as const;
 
 /**

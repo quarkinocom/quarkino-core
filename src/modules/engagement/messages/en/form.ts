@@ -5,6 +5,7 @@ export const enForm: Readonly<Record<string, string>> = {
   "form.form_not_found": "Form not found.",
   "form.this_form_has_no_such_file": "This form has no such file field.",
   "form.an_email_address_is_required_to": "An email address is required to submit this form.",
+  "form.submission_file_not_found": "Submission file not found.",
   "form.submission_not_found": "Submission not found.",
   "form.field_not_found": "Field not found.",
   "form.a_field_with_that_key_already": "A field with that key already exists.",

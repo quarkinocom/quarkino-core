@@ -1,11 +1,11 @@
 meta {
-  name: Open a named wallet for a customer
+  name: Create a field definition
   type: http
-  seq: 35
+  seq: 32
 }
 
 post {
-  url: {{baseUrl}}/admin/wallets/
+  url: {{baseUrl}}/admin/form-fields/
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/wallets/
+  POST /admin/form-fields/
   Tier: authenticated-write · Auth: admin
 }

@@ -174,7 +174,9 @@ export function systemPolicies(
       allowedMimeTypes: [...FORM_FILE_MIME],
       allowedExtensions: [],
       allowedKinds: ["IMAGE", "RAW"],
-      isPrivate: false,
+      // 🔒 Private (F-222). What a visitor attaches to a form is theirs and often a
+      // person's papers; the lead's own download is how an operator opens it.
+      isPrivate: true,
       renditionSet: DEFAULT_RENDITION_SET,
       fa: { name: "بارگذاری فایل فرم", description: "فایل‌هایی که از فیلد فایلِ یک فرم می‌آیند." },
     },

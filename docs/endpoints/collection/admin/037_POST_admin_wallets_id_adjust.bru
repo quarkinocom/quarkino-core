@@ -1,11 +1,11 @@
 meta {
-  name: Reply to a submission (saved + emailed to the submitter)
+  name: Credit or debit a wallet (reason required, audited)
   type: http
-  seq: 33
+  seq: 37
 }
 
 post {
-  url: {{baseUrl}}/admin/submissions/:id/replies
+  url: {{baseUrl}}/admin/wallets/:id/adjust
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/submissions/{id}/replies
+  POST /admin/wallets/{id}/adjust
   Tier: authenticated-write · Auth: admin
 }
