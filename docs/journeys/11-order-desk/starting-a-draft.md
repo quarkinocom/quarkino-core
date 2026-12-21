@@ -61,7 +61,7 @@ flowchart TD
 | Its kind's module is off                                  | 503                                                       | —                                                    | The owner                                                                            |
 | Somebody holds it                                         | 409 `order_desk.piece_unavailable`                        | Names the raw product id at this door                | See [holds](holds.md): convert or release                                            |
 | The same piece on two lines                               | 409 `order_desk.piece_unavailable`                        | The second one finds it held by the first            | One line with a quantity (but see Seen as a product 5)                               |
-| The shop requires customer fields                         | 422 `validation.failed` per field                         | "Field required", and there is no field in this form | **Dead end**, see Seen as a product 1                                                |
+| The shop requires customer fields                         | 201: they are asked at finalising, 422 per field          | —                                                    | Fill them in with the address                                                        |
 | Digital piece for a guest, shop demands an account        | 400 `checkout.digital_requires_account`                   | —                                                    | Account                                                                              |
 | Second click                                              | 409 on the held piece (free or service lines: two drafts) | —                                                    | Find the first draft in the list                                                     |
 | Network lost after 201                                    | Nothing heard                                             | The piece is now held                                | Look in the order list for `DRAFT-`, newest first                                    |
@@ -98,7 +98,7 @@ flowchart TD
 
 **Where they are.** The order list, with the draft in it.
 
-1. `GET /admin/orders/drafts/{id}` → the draft, **re-priced at this moment**: catalogue prices follow a campaign that began at noon (unless the price lock is on), a code that no longer applies is gone, a piece that was sold is flagged.
+1. `GET /admin/orders/drafts/{id}` → the draft, **re-priced at this moment**: catalogue prices follow a campaign that began at noon (unless the price lock is on), a code that no longer applies is gone and named in `couponsDropped`, a piece that was sold is flagged.
 2. The page compares with what it showed and says what moved. The version did not move, so an edit prepared before lunch still goes through.
 
 **Result.** The stored draft has the new figures. It is a read that writes.
@@ -144,7 +144,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** with the sale rule `customer_required_fields` set, no draft can be opened: the draft is composed before any address can be given and the required fields are checked against an empty address (src/services/order/order-composition.ts:323). The desk is closed for that shop.
+1. **Fixed (F-125):** the fields a shop requires are asked when the draft is finalised, not when it is opened.
 2. **Found (checked):** `GET …/drafts/{id}` re-composes and may answer 400 or 422, so a bad shipping choice locks the operator out of the page where it would be changed; `PUT …/shipping` with a null method recovers it, if the page still knows the version.
 3. **Found (checked):** the first prices are resolved for nobody (`userId: null`, src/services/order/order-desk.service.ts:291), so a customer of a price group is quoted the public price at creation and another one at the next read. A phone quote given in between is wrong.
 4. **Found (checked):** giving up releases by **piece**, not by the draft's own hold: `effect.release_reservations` calls `releaseProduct` (src/services/order/workflow/effects.ts:260), which releases every active hold on that piece (src/repositories/cart/reservation.repository.ts:214). If this draft's hold had lapsed and a shopper took the piece, abandoning the draft frees the shopper's piece. `releaseOrderReservations`, which is bound to the order, exists and has no caller (src/repositories/cart/reservation.repository.ts:538).

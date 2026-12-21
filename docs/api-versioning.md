@@ -370,6 +370,21 @@ label, and a reviewer six months on has no way to find them.
 
 No shape changed; a client that showed `error` now shows a generic sentence for a fault.
 
+### A draft order changes whole or not at all (#10: F-116 to F-122, F-125, F-204)
+
+Before 1.0.0, so free. The shapes only grow; what a client sees change:
+
+- Every answer with a draft order (`/admin/orders/drafts/{id}` and its changes, and
+  `/admin/reservations/{id}/convert`) carries `couponsDropped` beside `order`: the codes this request
+  took off, each with its reason, as the cart does.
+- A refused change no longer moves the version. A client that re-read after every refusal still works.
+- `PUT …/adjustment` takes `percent` or `amountCents`, exactly one: 422 `order_desk.adjustment_one_of`.
+- `POST …/finalise` answers 409 `order_desk.coupon_lost` when a code stopped applying since the last
+  read, instead of going on at the higher total.
+- `PATCH /admin/orders/{id}/status` on a draft answers 409 `order_desk.finalise_required` for anything
+  but giving it up.
+- The customer fields a shop requires are asked at finalising, no longer at opening.
+
 ### The wallet reads publish whether the counter and the ledger agree (wave 5 — #943)
 
 | Surface                                                | Before                                         | After                                    |
