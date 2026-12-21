@@ -198,10 +198,9 @@ and none of the sheet's needs to be; composed pages keep the old labels.
 
 ## Seen as a product
 
-1. **Found:** switching a key off is not reversible in practice: the next save of an entry's sheet
-   deletes the answer (details in [spec-forms.md](spec-forms.md), 1 and 2)
-   [src/repositories/spec/spec.repository.ts:404; src/services/spec/entry-spec.service.ts:110]. The
-   scenario for PATCH of a key says the stored value survives.
+1. **Fixed (F-179):** switching a key off is reversible: a save of an entry's sheet no longer deletes
+   the answers of keys outside the current sheet (details in [spec-forms.md](spec-forms.md), 1). The
+   read still returns those retired values and sending them back is refused (spec-forms.md, 2).
 2. **Found:** translating a section answers `keys: []`, the untruth repaired in its update twin
    [src/services/spec/spec-admin.service.ts:532; compare :202]. The scenario records it as it is.
 3. **Found:** translating a key writes label and unit before judging the options [spec-admin.service.ts:559,
@@ -209,8 +208,9 @@ and none of the sheet's needs to be; composed pages keep the old labels.
 4. **Found:** a unit's translation is ignored when the base unit is empty
    [src/services/spec/spec-read.service.ts:242], while the write accepts it. The form's description
    next door is handled the other way, on purpose.
-5. **Found:** removing members of a GROUP key is not counted against answers, neither here nor through
-   the set [spec-admin.service.ts:413]; content fields ask.
+5. **Fixed (F-174, F-176):** removing members of a GROUP key is counted against answers, at any level:
+   409 `spec.subfield_has_values`, with no force. A set edit that removes a member a product sheet answers
+   is a 409 `field_set.member_has_values` too, and `force` keeps the answers and audits it.
 6. **Found:** a GROUP key without members is accepted: the check returns early when `subFields` is
    absent [spec-admin.service.ts:86].
 7. **Found:** the answer does not carry the key's `fieldSetKey`

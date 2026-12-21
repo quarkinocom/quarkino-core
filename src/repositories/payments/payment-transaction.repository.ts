@@ -26,20 +26,26 @@ export interface CreatePaymentTransactionInput {
   idempotencyKey?: string | null;
 }
 
-/** `PAY-<year>-<6-digit seq>` — a human, unguessable-enough code for receipts. */
+/**
+ * `PAY-<year>-<6-digit number>` — a human code for receipts (F-167).
+ *
+ * The number comes from a database sequence, so two attempts started together
+ * cannot take the same one: it was a count of the year's codes plus one, and a
+ * lost race gave up after five tries. A sequence does not roll back, so a failed
+ * create leaves a gap, which a receipt code does not mind. It does not restart
+ * with the year; the migration that made it starts it above every code issued.
+ */
 async function nextTrackingCode(): Promise<string> {
-  const prefix = `PAY-${new Date().getFullYear()}-`;
-  const count = await prisma.paymentTransaction.count({
-    where: { trackingCode: { startsWith: prefix } },
-  });
-  return `${prefix}${String(count + 1).padStart(6, "0")}`;
+  const [row] = await prisma.$queryRaw<
+    { n: bigint }[]
+  >`SELECT nextval('payment_transactions_tracking_seq') AS n`;
+  return `PAY-${new Date().getFullYear()}-${String(row!.n).padStart(6, "0")}`;
 }
 
 /**
  * Create a transaction, or return the existing one carrying the same
  * `idempotencyKey` — so a retried "start payment" produces exactly one attempt.
- * Every row gets a `trackingCode`; a count-based sequence can collide under
- * concurrency, so a lost race on it simply retries with the next number.
+ * Every row gets a `trackingCode` from the sequence, so no two collide.
  */
 /**
  * How many inbound attempts this order has already had (#734).
@@ -114,12 +120,24 @@ export async function createPaymentTransaction(
         });
         if (row) return row;
       }
-      // Two rows minted the same tracking number at once — take the next one.
+      // A code somebody wrote by hand, past the sequence: take the next number.
       if (isUniqueViolationOn(error, "tracking_code")) continue;
       throw error;
     }
   }
   throw new Error("could not allocate a unique payment tracking code");
+}
+
+/** A payment method's key changed: the attempts made through it follow (F-168). */
+export async function renameMethodKeyInTx(
+  tx: Prisma.TransactionClient,
+  fromKey: string,
+  toKey: string,
+): Promise<void> {
+  await tx.paymentTransaction.updateMany({
+    where: { methodKey: fromKey },
+    data: { methodKey: toKey },
+  });
 }
 
 /** Record the gateway's own reference once the payment has been started. */

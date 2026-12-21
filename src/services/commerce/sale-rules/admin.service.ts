@@ -1,14 +1,9 @@
 import type {} from "../../../generated/prisma/enums.js";
-import type { Prisma } from "../../../generated/prisma/client.js";
 import {
   findContentTypeByKey,
-  updateContentType,
+  mergeContentTypeSale,
 } from "../../../repositories/content/content-type.repository.js";
-import {
-  readContentTypeConfig,
-  type ContentTypeConfig,
-  type SaleRuleValue,
-} from "../../../models/content/content-relations.config.js";
+import { readContentTypeConfig } from "../../../models/content/content-relations.config.js";
 import { hasCapability, type CapabilitySet } from "../../authz/capabilities.js";
 import { getFeatureStates } from "../../features/feature-flags.service.js";
 import { resolveMessage } from "../../../i18n/message-catalog.js";
@@ -140,7 +135,8 @@ export async function getSaleRulesForAdmin(
 /**
  * PUT — validate, normalize and persist a PARTIAL patch. Only the submitted keys
  * change; every other stored rule (and every other `config` block) survives
- * untouched, so two admins editing different panels never overwrite each other.
+ * untouched, so two admins editing different panels never overwrite each other
+ * (F-177: the merge happens in the write, under the row's lock).
  */
 export async function saveSaleRulesForAdmin(
   typeKey: string,
@@ -172,11 +168,6 @@ export async function saveSaleRulesForAdmin(
 
   const config = readContentTypeConfig(type.config);
   const stored = config.sale ?? { enabled: false, values: {} };
-  const nextValues: Record<string, SaleRuleValue> = { ...stored.values, ...patch };
-  const nextConfig: ContentTypeConfig = {
-    ...config,
-    sale: { enabled: body.enabled ?? stored.enabled, values: nextValues },
-  };
 
   const changes: SaleRuleChange[] = Object.entries(patch)
     .filter(([key, value]) => resolved.values[key] !== value)
@@ -194,9 +185,16 @@ export async function saveSaleRulesForAdmin(
     changes.unshift({ key: "enabled", panel: "enabled", from: wasEnabled, to: body.enabled });
   }
 
-  const updated = await updateContentType(type.id, {
-    config: nextConfig as unknown as Prisma.InputJsonValue,
+  // Only the `sale` section is written, merged into what the row holds now and
+  // under the row's lock, with the token judged there too (F-177): a config save
+  // that landed since the read above is neither lost nor undone.
+  const updated = await mergeContentTypeSale(type.id, {
+    ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
+    values: patch,
+    ...(body.updatedAt ? { expectedUpdatedAt: body.updatedAt } : {}),
   });
+  if (updated === "stale") throw new ConflictError({ messageKey: "sale_rules.stale_write" });
+  if (updated === null) throw new NotFoundError({ messageKey: "content.type_not_found" });
   await bustSaleRulesCache(updated.key);
 
   return { view: await getSaleRulesForAdmin(typeKey, actor), changes };

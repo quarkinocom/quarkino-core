@@ -149,9 +149,9 @@ that leads nowhere; its members stay.
 1. **Found:** a set edit refreshes no composed page and no facet, while editing the field itself does
    [src/services/content/field-set.service.ts:298 against
    src/services/content/content-field-admin.service.ts:452].
-2. **Found:** removing a member counts values of content fields and bound groups, never of spec keys:
-   `specKeys` is read for the surface check and the rewrite only
-   [field-set.service.ts:190, :205, :280]. Answers on product sheets are orphaned without a question.
+2. **Fixed (F-176):** removing a member counts the answers on product sheets as well as the values of
+   content fields and bound groups: refused with the count, and with `force` the answers stay and the
+   audit row names `spec.<key>.<member>`.
 3. **Found:** the audit row of a forced removal says the target is a content field and gives it the
    **set's** id [field-set.service.ts:304].
 4. **Found:** a definition whose type was changed away from GROUP, ALBUM or GALLERY is skipped by the

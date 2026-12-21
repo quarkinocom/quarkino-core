@@ -10,7 +10,12 @@ import { WalletEntryKind } from "../../generated/prisma/client.js";
 import { walletEntryKind } from "../../modules/wallet/public/entry-kinds.js";
 import { WALLET_ENTRY_APPENDED, WALLET_HOLD_EXPIRED } from "../../modules/wallet/public/events.js";
 import { emit } from "../../services/events/emit.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../../utils/app-error.js";
 import { signedAmount } from "../../services/wallet/ledger.js";
 import { assertWalletAmountFits } from "../../services/wallet/amount-ceiling.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -678,6 +683,13 @@ export interface TransferInput {
   reason?: string | null;
   adminId?: string | null;
   idempotencyKey?: string | null;
+  /**
+   * Refuse, under the wallets' locks, when either wallet is not ACTIVE (F-166).
+   * A customer's own move sets it: the status the service read before the lock
+   * is not the status the lock protects, and a freeze that landed in between
+   * would otherwise be passed.
+   */
+  requireActive?: boolean;
 }
 
 export interface TransferResult {
@@ -719,6 +731,9 @@ export function transfer(input: TransferInput): Promise<TransferResult> {
       tx.wallet.findUnique({ where: { id: input.toWalletId } }),
     ]);
     if (!from || !to) throw new NotFoundError({ messageKey: "wallet.not_found" });
+    if (input.requireActive && (from.status !== "ACTIVE" || to.status !== "ACTIVE")) {
+      throw new ValidationError({ walletId: "wallet.frozen" }, { messageKey: "wallet.frozen" });
+    }
     if (from.currencyCode !== to.currencyCode) {
       throw new ConflictError({ messageKey: "wallet.currency_mismatch" });
     }
@@ -846,6 +861,8 @@ export interface ConvertInput {
   reason?: string | null;
   adminId?: string | null;
   idempotencyKey?: string | null;
+  /** As on {@link TransferInput}: both wallets must be ACTIVE, checked under the locks (F-166). */
+  requireActive?: boolean;
 }
 
 /**
@@ -881,6 +898,9 @@ export function convertBetweenWallets(input: ConvertInput): Promise<TransferResu
       tx.wallet.findUnique({ where: { id: input.toWalletId } }),
     ]);
     if (!from || !to) throw new NotFoundError({ messageKey: "wallet.not_found" });
+    if (input.requireActive && (from.status !== "ACTIVE" || to.status !== "ACTIVE")) {
+      throw new ValidationError({ walletId: "wallet.frozen" }, { messageKey: "wallet.frozen" });
+    }
     if (from.currencyCode === to.currencyCode) {
       // Same currency is a plain transfer; a conversion must cross currencies.
       throw new ConflictError({ messageKey: "wallet.currency_mismatch" });
@@ -995,13 +1015,23 @@ export function findHoldByIdempotencyKey(
   return db.walletHold.findUnique({ where: { idempotencyKey } });
 }
 
+/** The ledger entry written under an idempotency key, if any. */
+export function findLedgerEntryByKey(idempotencyKey: string): Promise<WalletLedgerEntry | null> {
+  return prisma.walletLedgerEntry.findUnique({ where: { idempotencyKey } });
+}
+
 export function findWalletById(walletId: string): Promise<Wallet | null> {
   return prisma.wallet.findUnique({ where: { id: walletId } });
 }
 
 /** Freeze or reactivate a wallet (M29 T29.17f). A frozen wallet takes no spend. */
 export function setWalletStatus(walletId: string, status: "ACTIVE" | "FROZEN"): Promise<Wallet> {
-  return prisma.wallet.update({ where: { id: walletId }, data: { status } });
+  // Under the wallet's lock, as every move of its money is (F-166): a freeze waits
+  // for the move in flight and every move after it sees the freeze.
+  return prisma.$transaction(async (tx) => {
+    await lockWallet(tx, walletId);
+    return tx.wallet.update({ where: { id: walletId }, data: { status } });
+  });
 }
 
 export function listWalletsForUser(userId: string): Promise<Wallet[]> {

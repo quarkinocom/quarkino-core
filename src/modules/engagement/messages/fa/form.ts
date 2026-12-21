@@ -9,6 +9,7 @@ export const faForm: Readonly<Record<string, string>> = {
   "form.field_not_found": "فیلد یافت نشد.",
   "form.a_field_with_that_key_already": "فیلدی با این کلید از قبل وجود دارد.",
   "form.a_field_can_only_be_added": "یک فیلد فقط یک‌بار می‌تواند به یک فرم اضافه شود.",
+  "form.field_inactive": "پرسش «{key}» غیرفعال است و نمی‌توان آن را به فرم افزود.",
   "form.one_or_more_field_ids_do": "یک یا چند شناسهٔ فیلد وجود ندارد.",
   "form.a_form_with_that_slug_already": "فرمی با این اسلاگ از قبل وجود دارد.",
   "form.field_in_use":

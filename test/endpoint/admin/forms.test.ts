@@ -352,6 +352,51 @@ describe("POST /admin/forms/ — creating a form and composing its fields", () =
     );
   });
 
+  it("🔴 F-229 201 — an omitted `required` takes the question's requiredByDefault; a sent one wins", async () => {
+    const admin = await editor();
+    const mandatory = await makeField({ label: "Mandatory", requiredByDefault: true });
+    const sent = await makeField({ label: "Sent", requiredByDefault: true });
+    const plain = await makeField({ label: "Plain" });
+    const res = await send("POST", BASE, admin.cookie, {
+      slug: "defaults",
+      title: "Defaults",
+      fields: [
+        { fieldId: mandatory.id },
+        { fieldId: sent.id, required: false },
+        { fieldId: plain.id },
+      ],
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(201);
+    const formId = res.json().form.id as string;
+    await expectPersisted("formField", { formId, fieldId: mandatory.id }, { required: true });
+    await expectPersisted("formField", { formId, fieldId: sent.id }, { required: false });
+    await expectPersisted("formField", { formId, fieldId: plain.id }, { required: false });
+  });
+
+  it("🔴 F-229 422 — a deactivated question cannot be added; one the form already has stays", async () => {
+    const admin = await editor();
+    const retired = await makeField({ label: "Retired", isActive: false });
+    const live = await makeField({ label: "Live" });
+
+    const refused = await send("POST", BASE, admin.cookie, {
+      slug: "no-retired",
+      title: "No retired",
+      fields: [{ fieldId: retired.id }],
+    });
+    expect(expectError(refused, 422, "VALIDATION_FAILED").key).toBe("form.field_inactive");
+    await expectRowCount("form", { slug: "no-retired" }, 0);
+
+    // A form that already carries a question later retired still saves.
+    const form = await makeForm({
+      fields: { create: [{ fieldId: retired.id, sortOrder: 0, required: false }] },
+    });
+    const kept = await send("PATCH", `${BASE}${form.id}`, admin.cookie, {
+      fields: [{ fieldId: retired.id }, { fieldId: live.id }],
+    });
+    expect(kept.statusCode, kept.body.slice(0, 200)).toBe(200);
+    await expectRowCount("formField", { formId: form.id }, 2);
+  });
+
   it("S2 201 — a form with an ordered field set persists one assignment per field", async () => {
     const admin = await editor();
     const one = await makeField({ label: "One" });

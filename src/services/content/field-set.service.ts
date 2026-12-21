@@ -19,6 +19,7 @@ import {
   findContentFieldsUsingSet,
   findSpecKeysUsingSet,
 } from "../../repositories/content/field-set-usage.repository.js";
+import { countSpecValuesHoldingItemMember } from "../../repositories/spec/spec.repository.js";
 import { countEntriesHoldingItemField } from "../../repositories/content/content-field.repository.js";
 import { countAttachmentsHoldingMetadata } from "../../repositories/media/attachment.repository.js";
 import { groupsBoundTo } from "../media/attachments/groups.js";
@@ -220,6 +221,24 @@ export async function updateFieldSetForAdmin(
         });
       }
       destructive.push(`${owner.key}.${memberKey}`);
+    }
+  }
+
+  // F-176: a spec key that carries the set holds its answers in `spec_values`,
+  // one list of items per entry. The loop above walked content fields only, so a
+  // member removed from a set a product sheet uses took the answers with it,
+  // without a count and without a force.
+  for (const specKey of specKeys) {
+    for (const memberKey of change.removed) {
+      const affected = await countSpecValuesHoldingItemMember(specKey.id, [memberKey]);
+      if (affected === 0) continue;
+      if (!body.force) {
+        throw new ConflictError({
+          messageKey: "field_set.member_has_values",
+          params: { member: memberKey, field: specKey.key, count: affected },
+        });
+      }
+      destructive.push(`spec.${specKey.key}.${memberKey}`);
     }
   }
 

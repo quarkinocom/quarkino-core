@@ -305,7 +305,10 @@ export async function removeField(id: string, reach: OrgReach): Promise<void> {
  * every fieldId exists and none is listed twice, and defaults order to the
  * array position when not given.
  */
-async function buildAssignments(fields: FormFieldAssignmentInput[]): Promise<AssignmentRow[]> {
+async function buildAssignments(
+  fields: FormFieldAssignmentInput[],
+  alreadyOnForm: ReadonlySet<string> = new Set(),
+): Promise<AssignmentRow[]> {
   if (fields.length === 0) {
     return [];
   }
@@ -327,6 +330,18 @@ async function buildAssignments(fields: FormFieldAssignmentInput[]): Promise<Ass
     );
   }
 
+  // F-229: a retired question is not offered for choosing and cannot be added.
+  // One the form already has is allowed to stay: this payload REPLACES the
+  // whole set, so refusing it would make a form unsaveable the day somebody
+  // retires one of its questions.
+  const inactive = found.find((d) => !d.isActive && !alreadyOnForm.has(d.id));
+  if (inactive) {
+    throw new ValidationError(
+      { fields: "form.field_inactive" },
+      { messageKey: "form.field_inactive", params: { key: inactive.key } },
+    );
+  }
+
   // 🔴 T58.2 AC 5 — the whole field set arrives in one payload here, so this is
   // the moment the condition graph can be checked at all: a condition naming a
   // field the form does not have, naming itself, or closing a cycle is refused
@@ -338,9 +353,11 @@ async function buildAssignments(fields: FormFieldAssignmentInput[]): Promise<Ass
     "fields",
   );
 
+  // F-229: left unsaid, `required` is what the question itself says it is.
+  const requiredByDefault = new Map(found.map((d) => [d.id, d.requiredByDefault]));
   return fields.map((f, index) => ({
     fieldId: f.fieldId,
-    required: f.required ?? false,
+    required: f.required ?? requiredByDefault.get(f.fieldId) ?? false,
     sortOrder: f.sortOrder ?? index,
     labelOverride: f.labelOverride ?? null,
     visibleWhen: f.visibleWhen ?? null,
@@ -425,7 +442,10 @@ export async function editForm(
   if (!existing) {
     throw new NotFoundError({ messageKey: "form.form_not_found" });
   }
-  const assignments = body.fields !== undefined ? await buildAssignments(body.fields) : undefined;
+  const assignments =
+    body.fields !== undefined
+      ? await buildAssignments(body.fields, new Set(existing.fields.map((a) => a.fieldId)))
+      : undefined;
   try {
     const updated = await updateForm(
       id,

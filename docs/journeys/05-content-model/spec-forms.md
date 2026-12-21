@@ -149,11 +149,10 @@ _unverified_.
 
 ## Seen as a product
 
-1. **Found:** answers do not survive what the documents call reversible. Saving an entry's sheet
-   deletes **all** its values and writes back only those of active keys of the sheet that applies now
-   [src/repositories/spec/spec.repository.ts:404]. So the next save after a key, a group or the form is
-   retired, or after the entry moves to another category, destroys the old answers without a word. The
-   scenario for PATCH says "the values stay on the rows waiting for it to come back".
+1. **Fixed (F-179):** answers survive what the documents call reversible. Saving an entry's sheet
+   replaces only the values of the keys of the sheet that applies now; the answer of a key, a group or
+   a form that was retired, or of the sheet the entry had before it moved to another category, stays on
+   its row and is back when the key is. The scenario for PATCH was right.
 2. **Found:** the same read hands out what its write refuses: the entry's sheet returns the values of
    **every** row [src/services/spec/entry-spec.service.ts:61], retired keys included, and sending it
    back answers 400 `spec.value_key_not_in_form` (:110). The editor cannot save until the panel strips

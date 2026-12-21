@@ -243,9 +243,6 @@ const SAFE: Record<string, string> = {
     '`{ type: "boolean" }` in both schemas — there is no clearing a flag. It is read against ' +
     "the stored `storageTarget` so a patch arriving as either half of the private-on-public " +
     "pair is caught.",
-  "src/services/commerce/sale-rules/admin.service.ts::saveSaleRulesForAdmin::stored.enabled":
-    "A boolean with no null in `saleRulesBodySchema`; the module switch has two states and " +
-    "omitting it means 'leave it as it is'.",
   "src/services/membership/plan.service.ts::updatePlan::current.volumeType":
     "An enum (`TIME`/`QUOTA`/`BOTH`) listed without null. It decides which of the plan's volume " +
     "fields are required, so it is read from the merged plan on purpose.",

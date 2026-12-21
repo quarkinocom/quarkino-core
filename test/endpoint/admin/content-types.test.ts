@@ -26,7 +26,7 @@ const { asAdmin, asAdminWithCapability, asOperatorIn, asUser } =
   await import("../../helpers/actors.js");
 const { expectError, expectValidationError, expectFieldValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
-const { expectPersisted, expectGone } = await import("../../helpers/round-trip.js");
+const { expectPersisted, expectGone, expectRowCount } = await import("../../helpers/round-trip.js");
 
 let app: FastifyInstance;
 
@@ -633,6 +633,59 @@ describe("PATCH /admin/content-types/{id} — everything except the two things t
 // ---------------------------------------------------------------------------
 
 describe("POST /admin/content-types/{id}/fields — the best-guarded write in the bundle", () => {
+  it("🔴 F-229 — an omitted `required` takes the definition's requiredByDefault; a sent one wins", async () => {
+    const { cookie } = await asAdmin(app);
+    const typeId = await makeType(cookie);
+    const mandatory = await app.inject({
+      method: "POST",
+      url: "/admin/content-fields",
+      headers: { cookie },
+      payload: { key: "must_have", label: "Must", type: "TEXT", requiredByDefault: true },
+    });
+    const mandatoryId = mandatory.json().field.id as string;
+    const other = await app.inject({
+      method: "POST",
+      url: "/admin/content-fields",
+      headers: { cookie },
+      payload: { key: "must_too", label: "Must too", type: "TEXT", requiredByDefault: true },
+    });
+    const otherId = other.json().field.id as string;
+
+    expect((await attach({ cookie }, typeId, { fieldId: mandatoryId })).statusCode).toBe(200);
+    await expectPersisted(
+      "contentTypeField",
+      { contentTypeId: typeId, fieldId: mandatoryId },
+      { required: true },
+    );
+    expect(
+      (await attach({ cookie }, typeId, { fieldId: otherId, required: false })).statusCode,
+    ).toBe(200);
+    await expectPersisted(
+      "contentTypeField",
+      { contentTypeId: typeId, fieldId: otherId },
+      { required: false },
+    );
+  });
+
+  it("🔴 F-229 — a deactivated definition cannot be attached, and is named by the 422", async () => {
+    const { cookie } = await asAdmin(app);
+    const typeId = await makeType(cookie);
+    const fieldId = await makeField(cookie, "retired_one");
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: `/admin/content-fields/${fieldId}/deactivate`,
+          headers: { cookie },
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const res = await attach({ cookie }, typeId, { fieldId });
+    expect(expectError(res, 422, "VALIDATION_FAILED").key).toBe("content.field_inactive");
+    await expectRowCount("contentTypeField", { contentTypeId: typeId }, 0);
+  });
+
   it("S1/S2 attaches two fields, appending each after the last", async () => {
     const { cookie } = await asAdmin(app);
     const typeId = await makeType(cookie);

@@ -16,6 +16,7 @@ export const faConfig: Readonly<Record<string, string>> = {
     "config.hierarchy.composedUrls باید true یا false باشد.",
   "config.hierarchy_urls_need_hierarchy":
     "وقتی سلسله‌مراتب خاموش است، config.hierarchy.composedUrls چیزی برای ساختن ندارد.",
+  "config.auto_short_link_not_boolean": "config.autoShortLink باید true یا false باشد.",
   "config.config_layout_must_be_an_object": 'config.layout باید یک شیء با کلید "enabled" باشد.',
   "config.config_ugc_must_be_an_object": "config.ugc باید یک شیء باشد.",
   "config.config_ugc_maxdepth_must_be_an": "config.ugc.maxDepth باید یک عدد صحیح ۱ تا ۵ باشد.",

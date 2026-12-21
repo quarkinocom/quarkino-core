@@ -15,6 +15,9 @@ export const enSpec: Readonly<Record<string, string>> = {
     "A new order must list every group of this form, each exactly once.",
   "spec.a_select_multiselect_key_requires_at":
     "A SELECT/MULTISELECT key requires at least one option.",
+  "spec.subfield_has_values":
+    'Removing "{field}" would leave {count} stored item(s) holding an answer nothing declares any ' +
+    "more. Clear it from those entries first.",
   "spec.option_has_values":
     "Removing {options} would leave {count} stored value(s) holding an option this key no longer " +
     "offers — the entries would render it publicly and could no longer be saved. Clear it from " +

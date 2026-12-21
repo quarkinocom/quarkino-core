@@ -324,6 +324,13 @@ export interface ContentTypeConfig {
    * form on write.
    */
   specFormKey?: string;
+  /**
+   * Mint a short link for every entry of this type when it is created (M47
+   * T47.2a). A section of its own since F-178: it used to be read by the
+   * short-link service and known to neither the normaliser nor the reader, so
+   * the API could not set it and any config or sale-rule save erased it.
+   */
+  autoShortLink?: boolean;
 }
 
 const KEY_RE = /^[a-z][a-z0-9_-]*$/i;
@@ -405,6 +412,9 @@ export function readContentTypeConfig(value: unknown): ContentTypeConfig {
   }
   if (typeof value.specFormKey === "string") {
     out.specFormKey = value.specFormKey;
+  }
+  if (typeof value.autoShortLink === "boolean") {
+    out.autoShortLink = value.autoShortLink;
   }
   if (isObject(value.case) && typeof value.case.enabled === "boolean") {
     out.case = readCaseConfig(value.case);
@@ -695,6 +705,15 @@ export function normalizeContentTypeConfig(input: unknown): ContentTypeConfig {
         refuse("config.specFormKey", "config.spec_form_key_invalid", { key: specFormKey });
       }
       out.specFormKey = specFormKey;
+    }
+  });
+
+  section(() => {
+    if (input.autoShortLink !== undefined && input.autoShortLink !== null) {
+      if (typeof input.autoShortLink !== "boolean") {
+        refuse("config.autoShortLink", "config.auto_short_link_not_boolean");
+      }
+      out.autoShortLink = input.autoShortLink;
     }
   });
 
