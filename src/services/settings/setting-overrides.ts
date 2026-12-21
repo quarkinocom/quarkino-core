@@ -281,9 +281,6 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
   visit_aggregation_batch_days:
     "how many days one aggregation run folds: a job parameter of the one nightly job, not a " +
     "preference (F-217).",
-  visit_trending_window_days:
-    'how far back "trending" looks, bounded by the instance-wide visit retention, and read for ' +
-    "the instance whichever organisation asks (F-217).",
   translation_review_required:
     "an editorial safety bar over the publish gate (M61 T61.7 AC 4). Per-tenant it would let one " +
     "tenant's off-switch publish unreviewed machine text while the instance believes review is " +
