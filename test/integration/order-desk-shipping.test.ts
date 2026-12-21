@@ -288,6 +288,23 @@ describe("draft address, shipping and coupons (M39 T39.1f)", () => {
     expect(after.couponCode).toBeNull();
   });
 
+  it("🔴 F-136: a free delivery code makes a draft's delivery free", async () => {
+    const draft = await openDraft(100000);
+    await setAddress(draft.id, { address });
+    const chosen = await setShipping(draft.id, { shippingMethodId: methodId });
+    expect(chosen.json().order.shippingCents).toBe(1500);
+    await makeCoupon({
+      data: { code: "SHIPFREE", isActive: true, rules: [{ type: "FREE_SHIPPING", config: {} }] },
+    });
+    const res = await app.inject({
+      method: "POST",
+      url: `/admin/orders/drafts/${draft.id}/coupons`,
+      headers: await M(draft.id),
+      payload: { code: "SHIPFREE" },
+    });
+    expect(res.json().order).toMatchObject({ shippingCents: 0, totalCents: 100000 });
+  });
+
   it("AC6 — more codes than the shop allows is refused", async () => {
     const draft = await openDraft(100000);
     for (const code of ["ONE", "TWO"]) {

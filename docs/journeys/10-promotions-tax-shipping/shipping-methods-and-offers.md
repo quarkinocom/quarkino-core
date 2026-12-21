@@ -95,9 +95,9 @@ flowchart TD
 
 ### J3. Remove a method
 
-1. `DELETE /admin/shipping/methods/{id}` → `204`.
+1. `DELETE /admin/shipping/methods/{id}` → `204`, or `409` `shipping.method_booked` while a delivery is still to come on one of its slots: switch the method off instead (F-147).
 
-**Result.** Gone: the method, **its rates in every zone, its calendar, its slots and every seat booked in them**, for orders still to be delivered too. Orders keep title, courier and delivery date; `deliverySlotId` on them points at nothing.
+**Result.** Gone: the method, **its rates in every zone, its calendar, its slots and the past seats booked in them**. Orders keep title, courier and delivery date; `deliverySlotId` on them points at nothing.
 
 **If, and else.**
 
@@ -151,9 +151,9 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/order/order-composition.ts:390 gives every line `collectionIds: []`. At an order, `category_allow` refuses everything and `category_deny` refuses nothing [src/services/shipping/rules/gates.ts:111-131]. Both category rules are unusable, and the first one shows a method it will then refuse.
-2. **Found (checked):** src/services/shipping/rules/rates.ts:121 and :131: a basket above the last bounded tier costs 0. The heaviest parcel is the free one.
-3. **Found (checked):** src/services/shipping/shipping.service.ts:424-428: the cut uses the smallest `maxOffers` of **any** method on **all** home offers, and the order's own working-out passes through it as well, so one method's limit of 1 makes every later method impossible to order, with `checkout.shipping_option_unavailable`.
+1. **Fixed (F-141):** an order asks a method's category rules with the categories its products are filed under.
+2. **Fixed (F-142):** a basket above the last bounded tier pays that tier.
+3. **Fixed (F-143):** `maxOffers` limits the offers of its own method only.
 4. **Found (checked):** src/services/order/order-composition.ts:414 takes the first offer with the chosen method's id; a method that a carrier turns into several services cannot be chosen by service.
 5. **Found (checked):** src/controllers/shipping/shipping.controller.ts:10: the public question carries no lines, no sum, no buyer, no currency and no division. It is right by design that a shared answer knows no person; but there is then **no** route at all that quotes a real basket before the order is made.
 6. **Found (checked):** src/services/shipping/shipping.service.ts (`allowedMethodIds`): a dead id keeps the allow-list non-empty (J3).

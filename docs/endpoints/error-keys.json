@@ -6757,6 +6757,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "shipping.method_booked",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "shipping.method_key_exists",
       "unit": "commerce",
       "statuses": [409],
@@ -6791,6 +6797,12 @@
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "shipping.slot_booked",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "shipping.slot_invalid",

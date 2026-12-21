@@ -66,6 +66,12 @@ model Order {
   /// to those.
   guestTokenHash String? @map("guest_token_hash")
 
+  /// The basket this order was placed from (F-130), whose bought lines go when
+  /// it is paid. Not a foreign key: a basket is merged and deleted long before
+  /// its orders are. Null for an order the desk made, and for one from before
+  /// this column.
+  cartId String? @map("cart_id")
+
   /// The order's state, as a KEY into `order_states` (M29 T29.13). Deliberately
   /// NOT a foreign key: an owner who retires a state must not strand the orders
   /// that are sitting in it. They keep the key, read fine, and simply have no

@@ -95,6 +95,8 @@ export interface PreviewRulebookBody {
   lines: {
     productId?: string;
     unitPriceMinor: number;
+    /** How many of it; one when left out. */
+    quantity?: number;
     brandId?: string | null;
     collectionIds?: string[];
   }[];
@@ -328,7 +330,8 @@ export async function previewRulebookForAdmin(
     // because a scope rule filters BY product. A synthetic one matches nothing,
     // which is the honest answer for "some item at this price".
     productId: line.productId ?? `${PREVIEW_CUSTOMER_ID}-line-${index}`,
-    unitPriceCents: line.unitPriceMinor,
+    unitPriceCents: line.unitPriceMinor * (line.quantity ?? 1),
+    quantity: line.quantity ?? 1,
     brandId: line.brandId ?? null,
     collectionIds: line.collectionIds ?? [],
   }));

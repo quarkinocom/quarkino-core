@@ -770,6 +770,7 @@ async function planDraft(order: DraftState) {
     lines,
     discountMinor: couponPart + requestedDiscountOf(order),
     couponCodes: discounts.applied.map((applied) => applied.couponCode),
+    freeShipping: discounts.freeShipping,
     shipping: draftShippingOf(order),
     // A draft may not have chosen a courier yet; finalisation re-composes with
     // the requirement back on, so the gate has moved in time, not away.
@@ -1395,6 +1396,7 @@ export async function finaliseDraftOrder(
     lines,
     discountMinor: couponPart + requestedDiscountOf(order),
     couponCodes: discounts.applied.map((applied) => applied.couponCode),
+    freeShipping: discounts.freeShipping,
     discretionary: discretionaryPricingOf(order, cataloguePrice),
     shipping: draftShippingOf(order),
   });

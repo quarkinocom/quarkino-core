@@ -87,12 +87,15 @@ function itemCount(ctx: ShippingQuoteContext): number {
   return ctx.lines.reduce((n, l) => n + l.quantity, 0);
 }
 
-/** The tier whose upper bound covers `value` (open-ended top band wins last). */
+/**
+ * The tier whose upper bound covers `value`; past every bound, the last one
+ * (F-142). A list with no open top band used to charge nothing above it.
+ */
 function tierFor(tiers: Tier[], value: number): Tier | null {
   for (const tier of tiers) {
     if (tier.upTo === null || value <= tier.upTo) return tier;
   }
-  return null;
+  return tiers.at(-1) ?? null;
 }
 
 /** The rates this file defines, each held to its kind as it is listed (M72 T72.4). */

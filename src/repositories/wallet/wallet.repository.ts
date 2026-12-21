@@ -446,6 +446,8 @@ export function placeHold(input: PlaceHoldInput): Promise<PlaceHoldResult> {
 export async function releaseHoldInTx(
   tx: Prisma.TransactionClient,
   holdId: string,
+  /** Leave a hold whose expiry was taken off: its owner resolves it. */
+  options: { unlessKept?: boolean } = {},
 ): Promise<WalletHold> {
   const hold = await tx.walletHold.findUnique({ where: { id: holdId } });
   if (!hold) throw new NotFoundError({ messageKey: "wallet.hold_not_found" });
@@ -455,7 +457,11 @@ export async function releaseHoldInTx(
   // waited — and then wrote anyway, re-stamping `resolvedAt` to its own time and
   // returning the stale row as though it had released the hold.
   await tx.walletHold.updateMany({
-    where: { id: holdId, status: "ACTIVE" },
+    where: {
+      id: holdId,
+      status: "ACTIVE",
+      ...(options.unlessKept ? { expiresAt: { not: null } } : {}),
+    },
     data: { status: "RELEASED", resolvedAt: new Date() },
   });
   // Idiom D's read-back, and it is also the honest answer: the row as it stands,

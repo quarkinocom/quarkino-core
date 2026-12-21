@@ -5,7 +5,7 @@ import {
 } from "../../../repositories/commerce/customer-tax-profile.repository.js";
 import { ValidationError } from "../../../utils/app-error.js";
 import { patchedValue } from "../../../utils/patch.js";
-import { maskVatId } from "./vat-id.js";
+import { maskVatId, validateVatIdFormat } from "./vat-id.js";
 import { validateVatId } from "./vat-id-validator.js";
 import type { BuyerTaxStatus, VatIdRecord, VatIdValidationSource } from "./treatment.js";
 
@@ -178,6 +178,14 @@ export async function saveCustomerTaxProfile(
         vatIdValidationSource: null,
         vatIdRegisteredName: null,
       });
+    } else if (
+      options.revalidate !== true &&
+      existing?.vatId === validateVatIdFormat(trimmed).normalized &&
+      existing?.vatIdValidatedAt != null
+    ) {
+      // The number on file, sent back with the rest of the form (F-145). What was
+      // found out about it stands: checking it again replaced an operator's own
+      // confirmation, and the person was charged VAT again.
     } else {
       const record = await validateVatId(trimmed, { at, force: options.revalidate === true });
       if (!record.valid && record.source === "format" && !record.unverified) {

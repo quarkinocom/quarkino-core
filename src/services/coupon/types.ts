@@ -17,7 +17,10 @@ export interface CouponRule {
 /** One cart line, reduced to what a coupon rule can reason about. */
 export interface CouponLine {
   productId: string;
+  /** The whole line, at its quantity. */
   unitPriceCents: number;
+  /** How many pieces the line is (F-138). */
+  quantity: number;
   brandId: string | null;
   collectionIds: string[];
 }

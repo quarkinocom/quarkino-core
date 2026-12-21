@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1420 keys.
+1422 keys.
 
 ## kernel (635)
 
@@ -659,7 +659,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (317)
+## commerce (319)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -959,12 +959,14 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `shipping.carrier_not_found`                | 404           | `NOT_FOUND`                                              |
 | `shipping.carrier_provider_unknown`         | 422           | `VALIDATION_FAILED`                                      |
 | `shipping.inactive`                         | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.method_booked`                    | 409           | `CONFLICT`                                               |
 | `shipping.method_key_exists`                | 409           | `CONFLICT`                                               |
 | `shipping.method_not_allowed`               | 422           | `VALIDATION_FAILED`                                      |
 | `shipping.method_not_found`                 | 404           | `NOT_FOUND`                                              |
 | `shipping.rate_exists`                      | 409           | `CONFLICT`                                               |
 | `shipping.rate_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `shipping.rules_invalid`                    | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.slot_booked`                      | 409           | `CONFLICT`                                               |
 | `shipping.slot_invalid`                     | 422           | `VALIDATION_FAILED`                                      |
 | `shipping.slot_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `shipping.window_invalid`                   | 422           | `VALIDATION_FAILED`                                      |

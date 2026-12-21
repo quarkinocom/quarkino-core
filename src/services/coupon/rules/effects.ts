@@ -153,12 +153,18 @@ couponRule({
     const group = buy + get;
     if (group <= 0 || get <= 0) return {};
 
-    // Discount the cheapest `get` items in each complete group.
-    const prices = ctx.eligibleLines.map((l) => l.unitPriceCents).sort((a, b) => a - b);
-    const discountedCount = Math.floor(prices.length / group) * get;
+    // Discount the cheapest `get` pieces in each complete group. Pieces and not
+    // lines (F-138): a line carries its whole price and how many it is.
+    const lines = [...ctx.eligibleLines].sort(
+      (a, b) => a.unitPriceCents / a.quantity - b.unitPriceCents / b.quantity,
+    );
+    const pieces = lines.reduce((sum, line) => sum + line.quantity, 0);
+    let left = Math.floor(pieces / group) * get;
     let discountCents = 0;
-    for (let i = 0; i < discountedCount; i++) {
-      discountCents += pct(prices[i]!, discountPercent);
+    for (const line of lines) {
+      const taken = Math.min(left, line.quantity);
+      discountCents += pct((line.unitPriceCents * taken) / line.quantity, discountPercent);
+      left -= taken;
     }
     return { discountCents };
   },

@@ -42,7 +42,8 @@ couponRule({
   config: { count: { kind: "int", required: true, min: 1 } },
   evaluate: (config, ctx) => {
     const count = readInt(config, "count") ?? 0;
-    return ctx.lines.length >= count
+    // Pieces and not lines (F-138): three of one thing are three items.
+    return ctx.lines.reduce((sum, line) => sum + line.quantity, 0) >= count
       ? { ok: true }
       : { ok: false, reasonKey: "coupon.min_items", reasonParams: { count } };
   },

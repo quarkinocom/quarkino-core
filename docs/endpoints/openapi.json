@@ -22664,6 +22664,12 @@
                           "maxLength": 64,
                           "type": "string"
                         },
+                        "quantity": {
+                          "description": "How many of it; one when left out.",
+                          "maximum": 100,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
                         "unitPriceMinor": {
                           "maximum": 10000000000,
                           "minimum": 0,
@@ -105198,6 +105204,16 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -107087,6 +107103,7 @@
     },
     "/admin/shipping/slots/{slotId}": {
       "delete": {
+        "description": "Refused with 409 while an order is booked on it for today or later. Switch the slot off to stop new bookings.",
         "operationId": "deleteShippingSlot",
         "parameters": [
           {
@@ -107123,6 +107140,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -167685,12 +167712,14 @@
     "shipping.carrier_not_found",
     "shipping.carrier_provider_unknown",
     "shipping.inactive",
+    "shipping.method_booked",
     "shipping.method_key_exists",
     "shipping.method_not_allowed",
     "shipping.method_not_found",
     "shipping.rate_exists",
     "shipping.rate_not_found",
     "shipping.rules_invalid",
+    "shipping.slot_booked",
     "shipping.slot_invalid",
     "shipping.slot_not_found",
     "shipping.window_invalid",
