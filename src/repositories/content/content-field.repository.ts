@@ -264,7 +264,7 @@ export async function followFieldKeyRename(
         inherits !== null &&
         (inherits as { fieldKey?: unknown }).fieldKey === oldKey
       ) {
-        next.inheritsFrom = { ...(inherits as object), fieldKey: newKey };
+        next.inheritsFrom = { ...inherits, fieldKey: newKey };
         changed = true;
       }
       if (next.breadcrumbParentField === oldKey) {
