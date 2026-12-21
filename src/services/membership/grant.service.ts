@@ -245,7 +245,7 @@ export async function recordUsage(
     const limit = Math.floor((balance.allowance * percent) / 100);
     const wasAbove = (before.quotaRemaining ?? balance.allowance) > limit;
     if (wasAbove && balance.remaining <= limit) {
-      const period = (row.endsAt ?? row.startsAt).toISOString().slice(0, 10);
+      const period = (row.endsAt === null ? row.startsAt : row.endsAt).toISOString().slice(0, 10);
       try {
         await notify(
           "membership.allowance_low",

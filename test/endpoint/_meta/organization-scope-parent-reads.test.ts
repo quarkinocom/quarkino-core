@@ -274,6 +274,10 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "the same, with the ops notice for a failure, reached with that id.",
   "src/services/membership/subscription.service.ts → attachMandate":
     "the CUSTOMER's own `/me` route: the membership and the card are both read with the caller's own user id in the same query, which is a tighter bound than an organisation, and a customer has no acting organisation.",
+  "src/services/membership/member-notices.ts → notifyNewMember":
+    "the notice to operators about a purchase, reached with the id of the subscription the settlement has just written.",
+  "src/services/membership/renewal.service.ts → announceUpcomingCharges":
+    "the renewal sweep's notice ahead of a charge: every organisation's renewing memberships, bounded and ordered, as the sweep's own scan is.",
   "src/services/membership/repurchase.service.ts → applyMembershipPurchase":
     "reads the one subscription it has just locked by the buyer's user and the plan's category, by that id: the row is the buyer's own.",
   "src/services/membership/cycle.service.ts → issueMissingCycleInvoices":
