@@ -1,7 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { ContentFieldType } from "../../generated/prisma/enums.js";
-import { optionSignature } from "../../services/inventory/options.js";
+import { optionSignature } from "../../utils/option-signature.js";
 import { itemMemberJsonPath } from "../../services/fields/capabilities/repeatable.js";
 
 /**
