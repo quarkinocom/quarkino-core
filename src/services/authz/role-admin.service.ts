@@ -4,6 +4,7 @@ import { prisma } from "../../database/prisma.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { isDeveloperCapability, type Capability } from "./capabilities.js";
+import type { GrantScope } from "./actions.js";
 import {
   capabilityOwners,
   composedCapabilities,
@@ -25,6 +26,7 @@ import {
   administratorFloorTransaction,
   lockAdministratorFloor,
   countFloorHolders,
+  assertMayChangeGrants,
   assertMayGrant,
   assertNotSystemRole,
   assertOutranks,
@@ -235,9 +237,12 @@ export async function createRoleForAdmin(
   assertNoDuplicateCapabilities(capabilities);
 
   const actor = await resolveActorAuthority(actorId);
-  // The BARE names: authority is about what a role may do, never how far it
-  // reaches (#989).
-  assertMayGrant(actor, bareCapabilities(capabilities));
+  // A new role adds every grant it carries, scope included (F-304).
+  assertMayChangeGrants(
+    actor,
+    new Map(),
+    capabilities.map((raw) => parseScopedCapability(raw)),
+  );
   // The level a role is CREATED at is the same escalation wearing a different
   // verb: without this an actor mints a role above themselves and takes it.
   assertOutranks(actor, body.level ?? 0, key);
@@ -319,7 +324,15 @@ export async function setRoleCapabilities(
 
   const actor = await resolveActorAuthority(actorId);
   assertOutranks(actor, existing.level, existing.key);
-  assertMayGrant(actor, bareCapabilities(capabilities));
+  // Only what the change ADDS is judged against what the operator holds: a
+  // grant the role already has and keeps is not theirs to have (F-304).
+  assertMayChangeGrants(
+    actor,
+    new Map(
+      existing.capabilities.map((c) => [c.capability, (c.scope as GrantScope | null) ?? null]),
+    ),
+    capabilities.map((raw) => parseScopedCapability(raw)),
+  );
 
   // As the view reads them, so the audit's before and after name one list.
   const before = existing.capabilities
