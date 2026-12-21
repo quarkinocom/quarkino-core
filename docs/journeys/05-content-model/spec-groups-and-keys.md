@@ -198,10 +198,9 @@ and none of the sheet's needs to be; composed pages keep the old labels.
 
 ## Seen as a product
 
-1. **Found:** switching a key off is not reversible in practice: the next save of an entry's sheet
-   deletes the answer (details in [spec-forms.md](spec-forms.md), 1 and 2)
-   [src/repositories/spec/spec.repository.ts:404; src/services/spec/entry-spec.service.ts:110]. The
-   scenario for PATCH of a key says the stored value survives.
+1. **Fixed (F-179):** switching a key off is reversible: a save of an entry's sheet no longer deletes
+   the answers of keys outside the current sheet (details in [spec-forms.md](spec-forms.md), 1). The
+   read still returns those retired values and sending them back is refused (spec-forms.md, 2).
 2. **Found:** translating a section answers `keys: []`, the untruth repaired in its update twin
    [src/services/spec/spec-admin.service.ts:532; compare :202]. The scenario records it as it is.
 3. **Found:** translating a key writes label and unit before judging the options [spec-admin.service.ts:559,

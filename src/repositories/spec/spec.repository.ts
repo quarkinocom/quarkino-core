@@ -407,7 +407,7 @@ export interface SpecValueInput {
 
 /**
  * Replace an entry's spec data atomically: upsert its `EntrySpec` (the resolved
- * form + disable-lists) and swap its `SpecValue` set (delete-all + recreate). A
+ * form + disable-lists) and swap the `SpecValue` set of the current sheet's keys (delete + recreate). A
  * mid-write failure rolls back, leaving the previous values intact.
  */
 export function replaceEntrySpecValues(params: {
@@ -415,16 +415,23 @@ export function replaceEntrySpecValues(params: {
   specFormId: string | null;
   disabledGroupIds: string[];
   disabledKeyIds: string[];
+  /**
+   * The keys of the sheet that applies NOW (F-179). Only the values of these are
+   * swapped: the answer of a key that was retired, or that belongs to the sheet
+   * the entry had before its category changed, is not part of this save and
+   * waits where it is for the key or the category to come back.
+   */
+  currentKeyIds: string[];
   values: SpecValueInput[];
 }) {
-  const { entryId, specFormId, disabledGroupIds, disabledKeyIds, values } = params;
+  const { entryId, specFormId, disabledGroupIds, disabledKeyIds, currentKeyIds, values } = params;
   return prisma.$transaction(async (tx) => {
     await tx.entrySpec.upsert({
       where: { entryId },
       create: { entryId, specFormId, disabledGroupIds, disabledKeyIds },
       update: { specFormId, disabledGroupIds, disabledKeyIds },
     });
-    await tx.specValue.deleteMany({ where: { entryId } });
+    await tx.specValue.deleteMany({ where: { entryId, specKeyId: { in: currentKeyIds } } });
     if (values.length > 0) {
       await tx.specValue.createMany({
         data: values.map((v) => ({ entryId, specKeyId: v.specKeyId, value: v.value })),

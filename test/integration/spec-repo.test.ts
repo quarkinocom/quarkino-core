@@ -116,6 +116,7 @@ describe("specs repository (T15.1)", () => {
       specFormId: form.id,
       disabledGroupIds: [],
       disabledKeyIds: [],
+      currentKeyIds: [size.id],
       values: [{ specKeyId: size.id, value: 6.1 }],
     });
     expect(await prisma.specValue.count({ where: { entryId: entry.id } })).toBe(1);
@@ -136,6 +137,7 @@ describe("specs repository (T15.1)", () => {
       specFormId: form.id,
       disabledGroupIds: [],
       disabledKeyIds: [],
+      currentKeyIds: [size.id],
       values: [{ specKeyId: size.id, value: 6.7 }],
     });
     await prisma.entry.delete({ where: { id: entry.id } });
@@ -152,6 +154,7 @@ describe("specs repository (T15.1)", () => {
       specFormId: form.id,
       disabledGroupIds: [display.id],
       disabledKeyIds: [cap.id],
+      currentKeyIds: [size.id, cap.id],
       values: [
         { specKeyId: size.id, value: 6.1 },
         { specKeyId: cap.id, value: 5000 },
@@ -168,6 +171,7 @@ describe("specs repository (T15.1)", () => {
       specFormId: form.id,
       disabledGroupIds: [],
       disabledKeyIds: [],
+      currentKeyIds: [size.id, cap.id],
       values: [{ specKeyId: size.id, value: 6.9 }],
     });
     spec = await findEntrySpec(entry.id);
@@ -189,6 +193,7 @@ describe("specs repository (T15.1)", () => {
         specFormId: form.id,
         disabledGroupIds: [],
         disabledKeyIds: [],
+        currentKeyIds: [size.id],
         values: [{ specKeyId: size.id, value: 6.1 }],
       });
     }
