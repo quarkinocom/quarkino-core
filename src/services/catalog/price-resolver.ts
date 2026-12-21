@@ -264,15 +264,14 @@ function resolveBeforeCampaigns(
   const own = pick(authored, ctx.currency.code, null, ctx.at, ctx.productUnitId);
   if (own) return fromAuthored(own, ctx.currency, "authored", ctx);
 
-  const base = readBasePrice(data);
-  if (base.amountMinor === null) {
-    // No base price, but maybe a price list / authored row in the BASE currency
-    // (the shop authors everything and never fills `price_cents`).
-    const baseAuthored =
-      (ctx.priceListId
-        ? pick(authored, ctx.baseCurrency.code, ctx.priceListId, ctx.at, ctx.productUnitId)
-        : undefined) ?? pick(authored, ctx.baseCurrency.code, null, ctx.at, ctx.productUnitId);
-    if (!baseAuthored) return null;
+  // 3. The same two in the BASE currency, before the shelf price is converted
+  // (F-148): a buyer with a price list who switched currency was shown the
+  // retail price, converted, and lost the price their list gives them.
+  const baseAuthored =
+    (ctx.priceListId
+      ? pick(authored, ctx.baseCurrency.code, ctx.priceListId, ctx.at, ctx.productUnitId)
+      : undefined) ?? pick(authored, ctx.baseCurrency.code, null, ctx.at, ctx.productUnitId);
+  if (baseAuthored) {
     return convertOrKeep(
       Money.of(baseAuthored.amountMinor, ctx.baseCurrency),
       baseAuthored.compareAtMinor,
@@ -280,7 +279,10 @@ function resolveBeforeCampaigns(
     );
   }
 
-  // 3/4. The base price, converted when we can and asked to, else as it stands.
+  const base = readBasePrice(data);
+  if (base.amountMinor === null) return null;
+
+  // 4. The base price, converted when we can and asked to, else as it stands.
   return convertOrKeep(Money.of(base.amountMinor, ctx.baseCurrency), base.compareAtMinor, ctx);
 }
 

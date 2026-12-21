@@ -6570,6 +6570,17 @@ endpoints:
     featureFlag: —
     dependsOn: []
     settings: []
+  - id: POST /admin/orders/{id}/payments/returns
+    method: POST
+    path: /admin/orders/{id}/payments/returns
+    tier: 4
+    area: admin-orders
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/orders/{id}/payments
+    settings:
+      - order_backdate_max_days
   - id: POST /admin/orders/{id}/refund
     method: POST
     path: /admin/orders/{id}/refund

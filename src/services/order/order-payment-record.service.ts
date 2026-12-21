@@ -211,14 +211,7 @@ export async function recordOrderPayment(
   // payment for a capability it never needs would be the opposite error.
   if (input.amountCents === owed) await assertMayDriveOrderToPaid(orderId, operatorActor);
 
-  const effectiveAt = input.effectiveAt ? new Date(input.effectiveAt) : new Date();
-  if (Number.isNaN(effectiveAt.getTime())) {
-    throw new ValidationError(
-      { effectiveAt: "order_desk.effective_at_invalid" },
-      { messageKey: "order_desk.effective_at_invalid" },
-    );
-  }
-  await assertPaymentDateInWindow(effectiveAt);
+  const effectiveAt = await parsePaymentDate(input.effectiveAt);
 
   // The unique index on `idempotencyKey` is the other half of the guard above:
   // two genuinely simultaneous requests both miss the read and one loses here.
@@ -308,6 +301,19 @@ export async function reconcilePaidCents(): Promise<
     }
   }
   return drift;
+}
+
+/** The date an operator gives a movement of money, or now; refused outside the window. */
+export async function parsePaymentDate(value: string | null | undefined): Promise<Date> {
+  const when = value ? new Date(value) : new Date();
+  if (Number.isNaN(when.getTime())) {
+    throw new ValidationError(
+      { effectiveAt: "order_desk.effective_at_invalid" },
+      { messageKey: "order_desk.effective_at_invalid" },
+    );
+  }
+  await assertPaymentDateInWindow(when);
+  return when;
 }
 
 /**

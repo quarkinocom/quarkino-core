@@ -148,6 +148,25 @@ describe("what a tracked message looks like, and what an excluded one does not",
     expect(html).not.toContain('href="https://shop.test/orders/1"');
   });
 
+  it("🔴 F-243: stores a link with two parameters as the address it is, not as the HTML spells it", async () => {
+    await enableTracking();
+    // As HTML writes an `&` in an attribute, which is also how an interpolated
+    // variable arrives (the renderer escapes it).
+    await prisma.notificationTemplate.updateMany({
+      where: { eventKey: "order.confirmation", channelKind: "email", audience: "USER" },
+      data: {
+        body: '<p><a href="https://shop.test/orders/1?utm_source=mail&amp;ref=a&#38;q=%26x&#x26;z=&quot;1">go</a></p>',
+      },
+    });
+    await recipient();
+
+    const { delivery } = await sendOne();
+
+    expect(delivery.trackedLinks).toEqual([
+      'https://shop.test/orders/1?utm_source=mail&ref=a&q=%26x&z="1',
+    ]);
+  });
+
   it("🔒 gives an excluded recipient no pixel and unrewritten links (D51.3.3)", async () => {
     await enableTracking();
     await templateWithLink();

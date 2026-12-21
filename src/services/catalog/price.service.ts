@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { findLatestExchangeRate } from "../../repositories/currency/currency.repository.js";
 import { findEntryPricesForEntries } from "../../repositories/catalog/entry-price.repository.js";
 import {
@@ -87,7 +88,12 @@ export async function buildPriceContext(input: PriceContextInput = {}): Promise<
 
   // Campaigns in force right now, read ONCE — resolution itself is pure, so a
   // page of cards costs this single query however many entries it has (AC9).
-  const campaigns = values.campaigns_enabled === false ? [] : await findActiveCampaigns(at);
+  // None at all while the feature is off (F-139): it closes the campaigns'
+  // screens, and a sale nobody can reach to stop went on.
+  const campaigns =
+    values.campaigns_enabled === false || !(await isFeatureEnabled("coupons"))
+      ? []
+      : await findActiveCampaigns(at);
 
   let rate: PriceContext["rate"] = null;
   if (currency.code !== baseCurrency.code) {

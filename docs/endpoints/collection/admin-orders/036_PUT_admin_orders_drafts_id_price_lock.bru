@@ -1,11 +1,11 @@
 meta {
-  name: Put one more piece on a draft
+  name: Freeze, or unfreeze, the operator's quoted prices
   type: http
-  seq: 29
+  seq: 36
 }
 
-post {
-  url: {{baseUrl}}/admin/orders/drafts/:id/lines
+put {
+  url: {{baseUrl}}/admin/orders/drafts/:id/price-lock
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/drafts/{id}/lines
+  PUT /admin/orders/drafts/{id}/price-lock
   Tier: authenticated-write · Auth: admin
 }

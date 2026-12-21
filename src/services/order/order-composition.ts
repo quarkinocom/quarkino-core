@@ -1,5 +1,6 @@
 import type { DeliveryType, ShippingMethod } from "../../generated/prisma/client.js";
 import {
+  findOutgoingReferences,
   findProductEntriesByIds,
   type ProductEntryRow,
 } from "../../repositories/cart/cart.repository.js";
@@ -147,6 +148,8 @@ export interface OrderCompositionInput {
   /** Everything already taken off by codes and campaigns, in minor units. */
   discountMinor: number;
   couponCodes: string[];
+  /** One of the codes pays the delivery (F-136): the chosen method costs nothing. */
+  freeShipping?: boolean;
   /** Which rulebook version each code was redeemed under (M55 T55.4b, #687). */
   couponVersions?: CouponRedemptionBasis[];
   /**
@@ -320,7 +323,14 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
   // --- required customer details (M29 T29.16 AC8) ----------------------------
   // The shop can insist on fields beyond the address core; a missing one comes
   // back per-field so the storefront can point at it, and the order is refused.
-  assertRequiredCustomerFields(saleValues.customer_required_fields, selection.address ?? undefined);
+  // Not asked of a draft (F-125), which is opened before anybody has an address
+  // to type: finalisation composes with the requirement on and asks it then.
+  if (input.requireShippingSelection !== false) {
+    assertRequiredCustomerFields(
+      saleValues.customer_required_fields,
+      selection.address ?? undefined,
+    );
+  }
 
   // Entries are loaded once, up front: their weights feed the shipping quote
   // (T29.21) and their references the order lines. A line with no catalogue
@@ -379,6 +389,15 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
 
     // Quote the CHOSEN method against the real destination and basket. The fee
     // is always recomputed here, never taken from the request (AC10).
+    // What each product is filed under, as a code's scope reads it (F-141): the
+    // category rules were asked about lines with no category at all.
+    const collections = new Map<string, string[]>();
+    for (const edge of await findOutgoingReferences([...entries.keys()])) {
+      collections.set(edge.fromEntryId, [
+        ...(collections.get(edge.fromEntryId) ?? []),
+        edge.toEntryId,
+      ]);
+    }
     const shippingLines = input.lines
       .filter((_line, index) => kinds[index]!.requiresShipping)
       .map((line) =>
@@ -387,7 +406,7 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
           quantity: line.quantity,
           unitPriceMinor: line.unitPriceMinor,
           kind: line.kind,
-          collectionIds: [],
+          collectionIds: collections.get(line.productEntryId ?? "") ?? [],
           data: (line.productEntryId ? entries.get(line.productEntryId)?.data : null) ?? null,
         }),
       );
@@ -415,12 +434,12 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
     if (!chosen) {
       throw new BadRequestError({ messageKey: "checkout.shipping_option_unavailable" });
     }
-    shippingCents = chosen.amountMinor;
+    shippingCents = input.freeShipping ? 0 : chosen.amountMinor;
     shippingDecision = {
       methodKey: chosen.methodKey,
       zoneKey: chosen.zoneKey,
       appliedRules: chosen.appliedRules,
-      amountMinor: chosen.amountMinor,
+      amountMinor: shippingCents,
       ...(chosen.taxClassKey ? { taxClassKey: chosen.taxClassKey } : {}),
     };
 

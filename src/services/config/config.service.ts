@@ -2,6 +2,8 @@ import { getPublicSettings } from "../settings/settings.service.js";
 import { enabledPublicFeatures } from "../features/feature-flags.service.js";
 import { getPublicCurrencies } from "../currency/currency-names.service.js";
 import { getDefaultCurrency } from "../currency/currency.service.js";
+import { isFeatureEnabled } from "../features/feature-state.js";
+import { listActiveChannelsOfTypes } from "../../repositories/notifications/notification.repository.js";
 import type { SettingValue } from "../../models/settings/setting.types.js";
 import {
   clientPolicyFor,
@@ -52,10 +54,21 @@ export interface ClientConfig extends ClientPolicy {
   id: string;
 }
 
+/**
+ * What a browser needs to subscribe to web push (F-241): the VAPID PUBLIC key
+ * of the active push channel, and nothing else of it. The private key and the
+ * contact subject never leave the channel's config.
+ */
+export interface PushConfig {
+  /** Null while no web push channel is active or the feature is off. */
+  vapidPublicKey: string | null;
+}
+
 export interface PublicConfig {
   features: string[];
   branding: BrandingTheme;
   commerce: CommerceConfig;
+  push: PushConfig;
   settings: Record<string, Record<string, SettingValue>>;
   /**
    * The versions and the store URL for the caller's `X-Client-Id` (M80
@@ -109,6 +122,7 @@ export async function getPublicConfig(
     features,
     branding,
     commerce: { defaultCurrency: defaultCurrencyCode, currencies },
+    push: { vapidPublicKey: await vapidPublicKey() },
     settings,
     client: clientId && policy ? { id: clientId, ...policy } : null,
     maintenance: notice ? { message: notice } : null,
@@ -124,4 +138,12 @@ async function resolveDefaultCurrencyCode(): Promise<string | null> {
     // storefront simply has no money surface yet.
     return null;
   }
+}
+
+/** The public key of the instance's active web push channel, or null. */
+async function vapidPublicKey(): Promise<string | null> {
+  if (!(await isFeatureEnabled("web_push_notifications"))) return null;
+  const [channel] = await listActiveChannelsOfTypes(["WEB_PUSH"]);
+  const key = (channel?.config as { publicKey?: unknown } | null | undefined)?.publicKey;
+  return typeof key === "string" && key.trim() ? key.trim() : null;
 }

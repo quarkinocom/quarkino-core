@@ -536,11 +536,10 @@ describe("DELETE /admin/shipping/slots/{slotId} — the destructive one", () => 
     expect((await get(`/admin/shipping/methods/${m.id}/slots`, admin.cookie)).json().total).toBe(0);
   });
 
-  it("🔴 S2 — the bookings cascade away; the customer's promised date does not", async () => {
-    // Issue AC 3. `SlotBooking.slot` is onDelete: Cascade, so every booking on
-    // this slot is destroyed with no confirmation, no soft delete and no history
-    // on this model. What survives is `Order.deliveryDate`, a plain column on the
-    // order — the promise made to the customer. `Order.deliverySlotId` is a bare
+  it("🔴 S2 — refused while a delivery is to come; then only the order's date is left", async () => {
+    // F-147. `SlotBooking.slot` is onDelete: Cascade, so a slot somebody waits
+    // for stays. Once the seat is given back the slot goes with its bookings, and
+    // what survives is `Order.deliveryDate`, a plain column on the order. `Order.deliverySlotId` is a bare
     // String with no relation, so it is left pointing at nothing; inert, because
     // only draft re-selection dereferences it.
     const admin = await asAdmin(app);
@@ -557,6 +556,12 @@ describe("DELETE /admin/shipping/slots/{slotId} — the destructive one", () => 
       bookSlotAtomic(tx, { slotId: slot.id, slotDate: FUTURE_DATE, orderId: customer.id }),
     );
 
+    const refused = await del(`/admin/shipping/slots/${slot.id}`, admin.cookie);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.code).toBe("CONFLICT");
+    expect(await prisma.slotBooking.count({ where: { orderId: customer.id } })).toBe(1);
+
+    await prisma.slotBooking.updateMany({ data: { status: "RELEASED" } });
     expect((await del(`/admin/shipping/slots/${slot.id}`, admin.cookie)).statusCode).toBe(204);
 
     expect(await prisma.slotBooking.count({ where: { orderId: customer.id } })).toBe(0);

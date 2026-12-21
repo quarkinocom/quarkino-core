@@ -1,11 +1,11 @@
 meta {
-  name: Correct where an existing order is going
+  name: Put a line on a draft that came from nobody's catalogue
   type: http
-  seq: 31
+  seq: 29
 }
 
-put {
-  url: {{baseUrl}}/admin/orders/:id/address
+post {
+  url: {{baseUrl}}/admin/orders/drafts/:id/free-lines
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/{id}/address
+  POST /admin/orders/drafts/{id}/free-lines
   Tier: authenticated-write · Auth: admin
 }

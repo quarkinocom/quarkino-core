@@ -71,13 +71,13 @@ stateDiagram-v2
 1. They remove the piece that made the total large enough. The answer, or the next `GET /cart/`, has the code in `couponsDropped` with a sentence, and the row is gone.
 2. They put the piece back. The code does not return by itself.
 
-**If, and else.** The promotion was changed: the frozen rules still hold. The frozen rules cannot be read: the rules of now are used (`fallback`). The code was switched off: dropped, because being active is not frozen. The limit was lowered: the surplus goes. The codes were merged at sign-in: their frozen version is lost and they follow the rules of now. At the checkout a code's last use may have gone to another buyer: 409, the order is not made ([checkout](checkout.md)).
+**If, and else.** The promotion was changed: the frozen rules still hold. The frozen rules cannot be read: the rules of now are used (`fallback`). The code was switched off: dropped, because being active is not frozen. The limit was lowered: the surplus goes. The codes were merged at sign-in: they keep the rules they were entered under. At the checkout a code's last use may have gone to another buyer: 409, the order is not made ([checkout](checkout.md)).
 
 **Order and time.** The drop is written by a read and told once.
 
 ## Seen as a product
 
-1. **A merged code should keep the promise it was entered under.** checked. **Found:** `src/repositories/cart/cart.repository.ts:290` copies a code without its rulebook version.
+1. **Fixed (F-132):** a code merged at sign-in keeps the rules it was entered under.
 2. **The scenario document of entering a code says the `coupons` switch does not reach it and measures 200.** The code now gates it. **Found:** `docs/endpoints/scenarios/cart/POST_cart_coupon.md` ("The `coupons` feature does not reach this endpoint") against `src/routes/cart/cart.routes.ts`.
 3. Guessing is limited only by the general ceiling: a stricter limit for codes is cheap.
 4. A dropped code could come back when its reason goes.

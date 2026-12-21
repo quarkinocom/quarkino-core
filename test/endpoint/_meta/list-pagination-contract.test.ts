@@ -47,6 +47,10 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // #10 (F-117): one draft order, with the codes this request took off it.
+  // `couponsDropped` is bounded by the codes one order may carry.
+  draftOrderResponseSchema:
+    "one draft order with the codes the request took off it, bounded by the codes an order may carry; not a list view",
   // #1470 D7: one tax zone, one tax rate. `countryCodes` and `components` are
   // the parts of the one row, not rows; the zones and rates are paged by their lists.
   taxZoneSchema: "one tax zone with its own country, region and postcode lists; not a list view",

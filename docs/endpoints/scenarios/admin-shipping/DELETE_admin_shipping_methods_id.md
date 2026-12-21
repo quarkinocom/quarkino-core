@@ -56,6 +56,7 @@ raw rejection without needing an interleaving to occur, so the evidence does not
 | S6  | 🔴 the repository's `deleteMethod` on an id already gone        | rejects with Prisma `P2025` — the raw error #842 lets escape, proved without a race       | conflict           |
 | S7  | any successful delete                                           | one audit row: `shipping.delete`, `targetType: "shipping"`, `metadata.resource: "method"` | round-trip         |
 | S8  | no cookie; an admin without `shipping:manage`; a customer       | 401, 403, 403 — and the method still exists after all three                               | unauth + forbidden |
+| S9  | 🔴 a method whose slot has a live booking for today or later    | 409 `shipping.method_booked`; the method, the slot and the booking stay (F-147)           | conflict           |
 
 **Not applicable:** `validation` (an id is the only input), `list`, `ownership`, `feature-gate`,
 `locale`, `pii`, `ratelimit`.

@@ -6,9 +6,12 @@ import {
 } from "../../repositories/order/order.repository.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import { decrementCouponUsageByCode } from "../../repositories/coupon/coupon.repository.js";
-import { releaseRedemptionForOrderCode } from "../../repositories/coupon/redemption.repository.js";
+import {
+  listLiveRedemptionsForOrder,
+  releaseRedemptionForOrderCode,
+} from "../../repositories/coupon/redemption.repository.js";
 import { DRAFT_STATE_KEY } from "../order/order-desk.service.js";
-import { captureChange } from "../history/capture.js";
+import { lockPlacedOrder, rewriteOrderMoney } from "../order/order-recompose.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 
 /**
@@ -56,6 +59,10 @@ import { ConflictError, NotFoundError } from "../../utils/app-error.js";
  * is a separate, explicit act. That is the rule the whole edit surface is built
  * around and this is not the place to break it.
  *
+ * An order with an INVOICE is refused, as every other change of its amount is
+ * (F-113): the document states the discounted total, and a release would leave
+ * the order disagreeing with it.
+ *
  * ## Concurrency (AC 4)
  *
  * The ORDER's row lock, still, and not the rulebook's — which looks like an
@@ -84,6 +91,28 @@ export interface CouponReleaseResult {
  */
 function couponShareOf(order: { discountCents: number; manualDiscountCents: number }): number {
   return Math.max(0, order.discountCents - order.manualDiscountCents);
+}
+
+/**
+ * What ONE code took off.
+ *
+ * The last code left takes everything that is the codes'. With others beside
+ * it, only the amount its claim recorded can say; a claim older than that
+ * column cannot, and guessing would put a wrong total on a placed order.
+ */
+function shareOf(
+  order: { discountCents: number; manualDiscountCents: number },
+  recordedMinor: number | null,
+  others: number,
+  code: string,
+): number {
+  const ofCodes = couponShareOf(order);
+  if (others === 0) return ofCodes;
+  if (recordedMinor === null) {
+    throw new ConflictError({ messageKey: "coupon.release_share_unknown", params: { code } });
+  }
+  // A line removed since may have cut the discount below what was recorded.
+  return Math.min(recordedMinor, ofCodes);
 }
 
 export async function releaseOrderCoupon(
@@ -121,48 +150,50 @@ export async function releaseOrderCoupon(
     // 🔒 THE WHOLE DECISION IS INSIDE THE LOCK, including the read the
     // arithmetic is computed from — a read taken before it is the stale
     // snapshot #573 was.
-    await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
-
-    // The WHOLE row, not the three columns the arithmetic needs: the change
-    // record below diffs before against after, and a partial `before` would
-    // report every unselected column as having changed to its own value.
-    const order = await tx.order.findUnique({ where: { id: orderId } });
+    const order = await lockPlacedOrder(tx, orderId);
     if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
     // A closed order belongs to a settled period (F-112). Putting the code's
     // discount back raises what the customer owes, so money moves; read here,
     // under the lock, so a close that lands first is seen.
     if (order.closedAt) throw new ConflictError({ messageKey: "order_payment.order_closed" });
-    // The loser of a race lands here: the winner already nulled it. Not an
-    // error — the requested end state is the state — but it must not decrement
-    // a second time.
-    if (order.couponCode === null) return 0;
-    if (order.couponCode.toUpperCase() !== wanted) {
+
+    // Every code the order carries (F-113). The ledger has them all; the
+    // order's own column names the first, and is all there is on an order whose
+    // code was deleted before it was claimed.
+    const claims = await listLiveRedemptionsForOrder(orderId, tx);
+    const first = order.couponCode?.toUpperCase() ?? null;
+    const carried = [
+      ...new Set([...(first ? [first] : []), ...claims.map((claim) => claim.coupon.code)]),
+    ];
+    // The loser of a race lands here: the winner already took the code off. Not
+    // an error — the requested end state is the state — but it must not
+    // decrement a second time.
+    if (carried.length === 0) return 0;
+    if (!carried.includes(wanted)) {
+      const released = await tx.couponRedemption.count({
+        where: { orderId, status: "RELEASED", coupon: { code: wanted } },
+      });
+      if (released > 0) return 0;
       throw new ConflictError({
         messageKey: "coupon.not_on_order",
         params: { code: wanted },
       });
     }
+    if (order.invoiceNumber) throw new ConflictError({ messageKey: "order_desk.edit_invoiced" });
 
-    const share = couponShareOf(order);
-    const updated = await tx.order.update({
-      where: { id: orderId },
-      data: {
-        couponCode: null,
-        // Arithmetic on the frozen figures, not a re-run of the composition
-        // pipeline — the same choice `addLineToOrder` makes, and for the same
-        // reason: an order's stored totals are what its invoice and its refunds
-        // are built on, and recomputing them against today's rules would
-        // rewrite the sale. `subtotalCents` is pre-discount and does not move.
-        discountCents: { decrement: share },
-        totalCents: { increment: share },
-        netCents: { increment: share },
-      },
+    const claim = claims.find((candidate) => candidate.coupon.code === wanted);
+    const remaining = carried.filter((candidate) => candidate !== wanted);
+    const share = shareOf(order, claim?.discountMinor ?? null, remaining.length, wanted);
+
+    // Computed again under the order's FROZEN rules, not today's: its stored
+    // totals are what its invoice and its refunds are built on. The VAT inside
+    // the discount comes back with it, where the whole share used to go to the
+    // net.
+    await rewriteOrderMoney(tx, order, {
+      discountCents: order.discountCents - share,
+      couponCode: remaining[0] ?? null,
+      couponCodes: remaining,
     });
-    // The order's total went UP and its coupon went away. Both are tracked
-    // fields, and "what did this total used to be" is the question a dispute
-    // over a released redemption asks first (M37 T37.1b). Captured on `tx`, so
-    // a release that rolls back leaves no record of having happened.
-    await captureChange(tx, "order", { before: order, after: updated });
     // The ledger row is what the gates actually read (#829, W3.10). In the same
     // transaction as the detach, so the two cannot come apart — the failure
     // this prevents is a released order whose use is still spent, which reads
@@ -171,7 +202,11 @@ export async function releaseOrderCoupon(
     // Keyed on the order AND the code, not on the order alone: an order may
     // carry several codes and this endpoint releases one of them.
     await releaseRedemptionForOrderCode(orderId, wanted, tx);
-    await decrementCouponUsageByCode(wanted, order.organizationId, tx);
+    // The displayed counter rises when the order is paid, so a claim that was
+    // only held never raised it, and taking one off would hide somebody else's.
+    if (claim?.status !== "HELD") {
+      await decrementCouponUsageByCode(wanted, order.organizationId, tx);
+    }
     return share;
   });
 

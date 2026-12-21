@@ -1,11 +1,11 @@
 meta {
-  name: Who gets credit, when the sale happened, and in what language
+  name: Turn a draft into a real order
   type: http
-  seq: 36
+  seq: 28
 }
 
-put {
-  url: {{baseUrl}}/admin/orders/drafts/:id/provenance
+post {
+  url: {{baseUrl}}/admin/orders/drafts/:id/finalise
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/drafts/{id}/provenance
+  POST /admin/orders/drafts/{id}/finalise
   Tier: authenticated-write · Auth: admin
 }

@@ -126,10 +126,6 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "row-lock",
     why: "Every caller holds `pg_advisory_xact_lock` on the wallet, and the balance is re-derived from the ledger INSIDE it — the drift check is what makes the lock load-bearing rather than decorative.",
   },
-  "src/services/coupon/coupon-release.service.ts::releaseOrderCoupon::order.update": {
-    kind: "row-lock",
-    why: "`SELECT … FOR UPDATE` on the order opens the transaction; the coupon decrement and the order write are inside it.",
-  },
   "src/services/membership/renewal.service.ts::attemptRenewal::subscription.update": {
     kind: "row-lock",
     why: '`SELECT "id" FROM "subscriptions" … FOR UPDATE` is taken before the eligibility reads, so every `return { claimed: false }` below it is a decision on locked state.',
@@ -179,14 +175,6 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
       kind: "last-write-wins",
       why: "The only precondition is `isRoot`, which no code path ever changes — a predicate that cannot become false between the read and the write is not a race.",
     },
-  "src/services/order/order-edit.service.ts::addLineToOrder::order.update": {
-    kind: "last-write-wins",
-    why: "The money moves by ATOMIC INCREMENT (`{ increment: addedCents }`), and the `before` the change record uses is re-read inside the transaction that writes — #756 did this deliberately and says so in a comment. Nothing here depends on a value read earlier.",
-  },
-  "src/services/order/order-edit.service.ts::removeLineFromOrder::order.update": {
-    kind: "last-write-wins",
-    why: "Atomic decrements, as `addLineToOrder`. ⚠️ The `lines.length === 1` refusal IS check-then-act — removing the last two lines concurrently passes both — but the line delete is what fails, so the order cannot reach zero lines through this path.",
-  },
 
   // ---- repaired: the sites this branch claimed (W3.17) ----------------------
   //

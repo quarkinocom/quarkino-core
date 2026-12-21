@@ -1,11 +1,11 @@
 meta {
-  name: Silence the customer's copies for this order
+  name: Who gets credit, when the sale happened, and in what language
   type: http
-  seq: 38
+  seq: 37
 }
 
 put {
-  url: {{baseUrl}}/admin/orders/drafts/:id/suppression
+  url: {{baseUrl}}/admin/orders/drafts/:id/provenance
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/drafts/{id}/suppression
+  PUT /admin/orders/drafts/{id}/provenance
   Tier: authenticated-write · Auth: admin
 }

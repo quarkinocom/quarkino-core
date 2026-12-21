@@ -117,6 +117,14 @@ const DECLARED: Readonly<Record<string, string>> = {
     "the order settles is decided by `paymentStatusFor` from the amounts, and the destination " +
     "again comes off the graph. Its reason string already said `operator-recorded-payment` " +
     "while the actor it passed said `system`.",
+  "src/services/order/order-payment-return.service.ts::recordPaymentReturned":
+    "operator — the other direction (#9: F-101). The person recorded that money went BACK; the " +
+    "request names no state. The order moves only when none of its money is left, and to the " +
+    "refunded state the graph offers from where it is.",
+  "src/services/order/order-payment-return.service.ts::refundedStateFrom":
+    "system — a question and not a move: which refunded state the graph offers from here, " +
+    "whoever may take it. The move itself is asked and made as the `operator` above, so a " +
+    "person without its capability is refused and told, and is not told there is no such state.",
 };
 
 function sitesIn(file: string): string[] {

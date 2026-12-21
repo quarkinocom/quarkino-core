@@ -189,7 +189,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/notifications/events": 13,
   "/admin/notifications/reminders": 4,
   "/admin/order-workflow": 5,
-  "/admin/orders": 38,
+  "/admin/orders": 39,
   // M81 T81.8: + the read of a receipt, for the operator who may review the payment.
   "/admin/payments": 10,
   "/admin/profile-fields": 6,
@@ -312,7 +312,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1347: + the two routes of a product's option images.
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
-  commerce: 232,
+  commerce: 233,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 189,

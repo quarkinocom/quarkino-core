@@ -350,12 +350,6 @@ describe("M30 bundle map covers the whole surface", () => {
       // and the SET is the design: there is deliberately no fourth that takes
       // prompt text. Padding it would obscure exactly that.
       "T30.84",
-      // M39 T39.5: minting, listing and revoking a payment link, plus recording
-      // money that arrived elsewhere. Under the floor because the PUBLIC
-      // landing — the fifth endpoint and the reason this surface is
-      // interesting — lives in `checkout.routes.ts`, which belongs to another
-      // lane; its scenario class travels as extra ACs on T30.20 instead.
-      "T30.88",
       // M39 T39.1j: the edit surface on an order that already exists. Four
       // endpoints, and padding them with the workflow ones next door would bury
       // what they exist to test — an edit to a SETTLED financial record, and

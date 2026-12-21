@@ -5,7 +5,7 @@ What is on the order and what it costs: pieces from the catalogue, lines that ar
 ## Who, and what must be true first
 
 - **All of it**: `order_desk.edit` on a live draft of the operator's organisation.
-- **A price, a discount**: the capability `order_discounts:manage` as well. The button should be hidden without it, because asking costs the version (Seen as a product 1).
+- **A price, a discount**: the capability `order_discounts:manage` as well. The button should be hidden without it.
 - Every call carries `If-Match: <version>` from the last answer, and every answer carries the new version.
 - Settings: the two bounds of a free line (by default 500 000 for a unit, 2 000 000 for the line, in minor units).
 
@@ -15,11 +15,11 @@ What is on the order and what it costs: pieces from the catalogue, lines that ar
 flowchart TD
   D["Draft, version n"] --> V{"If-Match is n"}
   V -->|"no"| X["409 order_desk.version_stale"]
-  V -->|"yes: the version becomes n+1"| M["The change"]
-  M -->|"refused"| R["422 or 409, and the version has moved"]
-  M -->|"written"| C["All prices, codes, tax and shipping again"]
-  C -->|"amount too large"| U["Change undone, 422 money.amount_too_large"]
-  C -->|"composed"| N["Draft, version n+1"]
+  V -->|"yes"| M["The change, not written yet"]
+  M -->|"refused"| R["The refusal; still version n"]
+  M --> C["All prices, codes, tax and shipping as they would be"]
+  C -->|"cannot be computed"| R
+  C -->|"computed"| N["Change and money written together, version n+1"]
 ```
 
 ## Journeys
@@ -30,26 +30,26 @@ flowchart TD
 
 1. "Add" with a looked-up piece → `POST /admin/orders/drafts/{id}/lines` `{productEntryId, productUnitId?, quantity}` → 201-shaped draft, version 5. The piece is held until the draft's own expiry. The operator does not choose the price; the catalogue does.
 2. "Remove" on another line → `DELETE /admin/orders/drafts/{id}/lines/{lineId}` → 200, version 6. Only **this draft's** hold on that piece is released.
-3. The page redraws all totals, not only the line: a code may have fallen away, the courier's fee may have changed.
+3. The page redraws all totals, not only the line: the courier's fee may have changed, and a code may have fallen away. A code that did is named in `couponsDropped` `[{code, reason}]`, beside the order.
 
 **Result.** The lines, the holds and every amount agree.
 
 **If, and else.**
 
-| What is different                         | Answer                                                                | What the person sees                                       | What next                                            |
-| ----------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
-| No `If-Match`                             | 400                                                                   | —                                                          | —                                                    |
-| A colleague changed the draft             | 409 `order_desk.version_stale` `{expected, actual}`                   | "Changed by someone else"                                  | Read, show the difference, press again               |
-| Piece held or sold                        | 409 `order_desk.piece_unavailable` with its reference                 | "Held by a customer until 18:00" after a look in the holds | [Holds](holds.md); **the version moved**, read first |
-| Not sellable, size not chosen, module off | 422 `order_desk.piece_not_sellable`, 422 `cart.variant_required`, 503 | —                                                          | As at opening                                        |
-| Last line                                 | 409 `order_desk.lines_required`                                       | —                                                          | Add first, or give the draft up                      |
-| Line is not there                         | 404 `order_desk.line_not_found`                                       | Somebody removed it                                        | Read                                                 |
-| Total over the column's ceiling           | 422 `money.amount_too_large`, line and hold taken back                | —                                                          | Less                                                 |
-| The draft is an order or is dead          | 409 `order_desk.not_a_draft`                                          | —                                                          | [Editing a placed order](editing-a-placed-order.md)  |
-| Second click                              | 409 stale: the first moved the version                                | Not an error to show; read                                 | —                                                    |
-| Network lost                              | —                                                                     | —                                                          | Read; the version tells whether it worked            |
-| Price lock is on                          | The new line takes today's price and is then locked too               | —                                                          | —                                                    |
-| The recompute fails for another reason    | 400 or 422, and **the line stays**                                    | An error, and the line is there after a read               | Fix what was named, often the courier                |
+| What is different                         | Answer                                                                | What the person sees                                       | What next                                           |
+| ----------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
+| No `If-Match`                             | 400                                                                   | —                                                          | —                                                   |
+| A colleague changed the draft             | 409 `order_desk.version_stale` `{expected, actual}`                   | "Changed by someone else"                                  | Read, show the difference, press again              |
+| Piece held or sold                        | 409 `order_desk.piece_unavailable` with its reference                 | "Held by a customer until 18:00" after a look in the holds | [Holds](holds.md)                                   |
+| Not sellable, size not chosen, module off | 422 `order_desk.piece_not_sellable`, 422 `cart.variant_required`, 503 | —                                                          | As at opening                                       |
+| Last line                                 | 409 `order_desk.lines_required`                                       | —                                                          | Add first, or give the draft up                     |
+| Line is not there                         | 404 `order_desk.line_not_found`                                       | Somebody removed it                                        | Read                                                |
+| Total over the column's ceiling           | 422 `money.amount_too_large`, nothing written                         | —                                                          | Less                                                |
+| The draft is an order or is dead          | 409 `order_desk.not_a_draft`                                          | —                                                          | [Editing a placed order](editing-a-placed-order.md) |
+| Second click                              | 409 stale: the first moved the version                                | Not an error to show; read                                 | —                                                   |
+| Network lost                              | —                                                                     | —                                                          | Read; the version tells whether it worked           |
+| Price lock is on                          | The new line takes today's price and is then locked too               | —                                                          | —                                                   |
+| The money cannot be computed              | The refusal, 400 or 422, and nothing is written                       | What stands in the way, often the courier                  | Fix what was named                                  |
 
 **What else changes.** Stock availability, unmet-demand report on a release, change history of the order. No mail, no audit row for a catalogue line.
 
@@ -91,16 +91,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                              | Answer                                                              | What the person sees         | What next       |
-| -------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------- | --------------- |
-| Without `order_discounts:manage`                               | 403 `order_desk.pricing_not_permitted`, **after** the version moved | Their next press is stale    | Read            |
-| No reason, spaces                                              | 400 / 422 `order_desk.reason_required`                              | —                            | —               |
-| Below zero                                                     | 400 / 422 `order_desk.override_negative`                            | —                            | —               |
-| Higher than the catalogue                                      | 200: an agreed price may be more                                    | Both prices                  | —               |
-| Zero                                                           | 200                                                                 | A gift; nothing warns        | —               |
-| Line gone                                                      | 404 `order_desk.line_not_found`                                     | —                            | —               |
-| Ceiling                                                        | 422 `money.amount_too_large`, old price restored                    | —                            | —               |
-| Lock pressed on a draft whose prices moved since the last read | The prices at the moment of the last **write** are kept             | The page may show older ones | Read, then lock |
+| What is different                                              | Answer                                                  | What the person sees         | What next       |
+| -------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------- | --------------- |
+| Without `order_discounts:manage`                               | 403 `order_desk.pricing_not_permitted`                  | —                            | A colleague     |
+| No reason, spaces                                              | 400 / 422 `order_desk.reason_required`                  | —                            | —               |
+| Below zero                                                     | 400 / 422 `order_desk.override_negative`                | —                            | —               |
+| Higher than the catalogue                                      | 200: an agreed price may be more                        | Both prices                  | —               |
+| Zero                                                           | 200                                                     | A gift; nothing warns        | —               |
+| Line gone                                                      | 404 `order_desk.line_not_found`                         | —                            | —               |
+| Ceiling                                                        | 422 `money.amount_too_large`, nothing written           | —                            | —               |
+| Lock pressed on a draft whose prices moved since the last read | The prices at the moment of the last **write** are kept | The page may show older ones | Read, then lock |
 
 **What else changes.** Audit `OrderLineOverride`; the operators' alert `commerce.order.discretionary_discount` for those who asked for it, at most once a minute for the same thing. The lock writes who and when on the draft and **no** audit row. Codes work on the agreed price.
 
@@ -117,16 +117,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                | Answer                                | What the person sees                     | What next                         |
-| -------------------------------- | ------------------------------------- | ---------------------------------------- | --------------------------------- |
-| Both percent and amount          | 200: the percentage is used           | —                                        | The form should send one          |
-| Neither                          | 200: a discount of zero with a reason | —                                        | —                                 |
-| More than the goods              | 200, cut to the goods                 | Total is shipping only, or zero          | —                                 |
-| A line is added afterwards       | The amount stays                      | No longer ten per cent                   | Set it again                      |
-| A line is removed, then put back | The amount was cut and **stays cut**  | A smaller discount than agreed           | Set it again, Seen as a product 3 |
-| Second discount                  | 200, replaces                         | The history and the audit keep the first | —                                 |
-| No permission, no reason, stale  | As J3                                 | —                                        | —                                 |
-| Delete when there is none        | 200                                   | —                                        | —                                 |
+| What is different                | Answer                                                              | What the person sees                     | What next    |
+| -------------------------------- | ------------------------------------------------------------------- | ---------------------------------------- | ------------ |
+| Both percent and amount          | 422 `order_desk.adjustment_one_of`                                  | —                                        | Send one     |
+| Neither                          | 422 `order_desk.adjustment_one_of`                                  | —                                        | Send one     |
+| More than the goods              | 200, cut to the goods                                               | Total is shipping only, or zero          | —            |
+| A line is added afterwards       | The amount stays                                                    | No longer ten per cent                   | Set it again |
+| A line is removed, then put back | Cut to the goods while they are fewer, then the agreed amount again | The agreed discount                      | —            |
+| Second discount                  | 200, replaces                                                       | The history and the audit keep the first | —            |
+| No permission, no reason, stale  | As J3                                                               | —                                        | —            |
+| Delete when there is none        | 200                                                                 | —                                        | —            |
 
 **What else changes.** Audit `OrderAdjustment` with before and after; the same alert. The reason goes into the frozen rules at finalising, so the invoice's history knows it.
 
@@ -134,10 +134,10 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** the version is claimed before anything is asked, permission included: `loadDraftForMutation` comes first and `assertMayPrice` after it (src/services/order/order-desk.service.ts:1703). Every refusal makes the caller's version stale, and a page that does not re-read shows "somebody changed it" when nobody did.
-2. **Found (checked):** percent and amount may both be sent, or neither (src/services/order/order-desk.service.ts:1713).
-3. **Found (checked):** each recompute writes the clamped discount back (src/services/order/order-desk.service.ts:734), so a discount that was once larger than the goods is cut for good, also when the goods grow again.
-4. **Found (checked):** only `money.amount_too_large` undoes a change (src/services/order/order-desk.service.ts:887). After any other failure of the recompute the line is there, the totals are the old ones, and the answer was an error.
+1. **Fixed (F-119):** the version moves with the change. A refusal leaves the one the caller holds good.
+2. **Fixed (F-120):** a discount is a percentage or an amount, exactly one of them.
+3. **Fixed (F-121):** the amount asked for is kept beside the amount taken, and comes back when the goods grow again. A draft from before the change keeps the amount it had.
+4. **Fixed (F-122):** the money is computed before anything is written, so a change that cannot be priced leaves no trace.
 5. The lock is a promise of money and has no audit row.
 6. A free line cannot be edited, and its price is not under the discounts power until it is over the bound. Decide whether a 4 999 free line beside a real piece is an ordinary act.
 7. Per-line tax is computed and stored and not returned; the desk cannot read the customer the VAT of one line.

@@ -243,9 +243,6 @@ export function updateMethod(id: string, data: MethodData) {
     },
   });
 }
-export function deleteMethod(id: string): Promise<boolean> {
-  return deleteIfPresent(prisma.shippingMethod, { id });
-}
 
 export interface RateData {
   methodId: string;

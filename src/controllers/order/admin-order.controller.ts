@@ -43,6 +43,11 @@ import {
   type OrderAdjustmentInput,
   type RecordHandoverInput,
 } from "../../services/order/order-desk.service.js";
+import { sendDraft } from "./draft-answer.js";
+import {
+  recordPaymentReturned,
+  type ReturnPaymentInput,
+} from "../../services/order/order-payment-return.service.js";
 import { notifyDiscretionaryDiscount } from "../../services/order/order-pricing-notify.js";
 import {
   addLineToOrder,
@@ -98,6 +103,7 @@ export async function patchAdminOrderStatus(
       trackingCode?: string | null;
       estimatedDeliveryAt?: string | null;
       note?: string | null;
+      reason?: string | null;
     };
   }>,
   reply: FastifyReply,
@@ -105,7 +111,9 @@ export async function patchAdminOrderStatus(
   const admin = request.adminUser!;
   const order = await advanceOrderStatus(
     request.params.id,
-    request.body,
+    // One order, named in the address, moved by a person: that is the
+    // confirmation a cancel asks for (F-199). The reason comes with it.
+    { ...request.body, confirm: true },
     reach(request, "orders.process"),
     // The NAMED actor (#930). Without one the service defaults to
     // `{ kind: "system" }`, and `permitted()` returns null on that branch
@@ -120,7 +128,10 @@ export async function patchAdminOrderStatus(
       action: AuditAction.OrderStatusChange,
       targetType: AuditTargetType.Order,
       targetId: order.id,
-      metadata: { status: request.body.status },
+      metadata: {
+        status: request.body.status,
+        ...(request.body.reason ? { reason: request.body.reason } : {}),
+      },
     },
     request.log,
   );
@@ -412,7 +423,7 @@ export async function putAdminDraftOrderPriceLock(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 /** The draft an operator is building, re-priced on every read (M39 T39.1c). */
@@ -421,7 +432,7 @@ export async function getAdminDraftOrder(
   reply: FastifyReply,
 ) {
   const order = await recomputeDraft(request.params.id, reach(request, "order_desk.edit"));
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function postAdminDraftOrderLine(
@@ -435,7 +446,7 @@ export async function postAdminDraftOrderLine(
     expectedVersionOf(request),
     deskSeller(request),
   );
-  return reply.code(201).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order, 201);
 }
 
 export async function deleteAdminDraftOrderLine(
@@ -448,7 +459,7 @@ export async function deleteAdminDraftOrderLine(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 /* --- the operator's lookup surface (M39 T39.1d) --------------------------- */
@@ -523,7 +534,7 @@ export async function putAdminDraftOrderAddress(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function putAdminDraftOrderShipping(
@@ -536,7 +547,7 @@ export async function putAdminDraftOrderShipping(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function postAdminDraftOrderCoupon(
@@ -549,7 +560,7 @@ export async function postAdminDraftOrderCoupon(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function deleteAdminDraftOrderCoupon(
@@ -562,7 +573,7 @@ export async function deleteAdminDraftOrderCoupon(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function postAdminFinaliseDraftOrder(
@@ -622,7 +633,7 @@ export async function postAdminDraftOrderFreeLine(
     },
     request.log,
   );
-  return reply.code(201).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order, 201);
 }
 
 /* --- discretionary pricing (M39 T39.3) ------------------------------------ */
@@ -666,7 +677,7 @@ export async function putAdminDraftOrderAdjustment(
     reason: request.body.reason,
     actor: admin.email ?? admin.id,
   });
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function deleteAdminDraftOrderAdjustment(
@@ -696,7 +707,7 @@ export async function deleteAdminDraftOrderAdjustment(
     },
     request.log,
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function putAdminDraftOrderLineOverride(
@@ -745,7 +756,7 @@ export async function putAdminDraftOrderLineOverride(
       actor: admin.email ?? admin.id,
     });
   }
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 /**
@@ -808,7 +819,7 @@ export async function putAdminDraftOrderProvenance(
       request.log,
     );
   }
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function putAdminDraftOrderSuppression(
@@ -840,7 +851,7 @@ export async function putAdminDraftOrderSuppression(
     },
     request.log,
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 /* --- paying an order somebody else built (M39 T39.5) ---------------------- */
@@ -953,6 +964,39 @@ export async function postAdminRecordPayment(
   return reply.code(201).send(result);
 }
 
+/** Money given back by hand (#9: F-101), audited as closely as money received. */
+export async function postAdminReturnPayment(
+  request: FastifyRequest<{ Params: { id: string }; Body: ReturnPaymentInput }>,
+  reply: FastifyReply,
+) {
+  const admin = request.adminUser!;
+  const result = await recordPaymentReturned(
+    request.params.id,
+    reach(request, "order_desk.payments.create"),
+    request.body,
+    { adminUserId: admin.id, capabilities: admin.capabilities },
+  );
+  await recordAudit(
+    {
+      actorId: admin.id,
+      action: AuditAction.OrderPaymentReturned,
+      targetType: AuditTargetType.Order,
+      targetId: request.params.id,
+      metadata: {
+        amountCents: request.body.amountCents,
+        method: request.body.method,
+        reason: request.body.reason,
+        effectiveAt: request.body.effectiveAt ?? null,
+        bankRef: request.body.bankRef ?? null,
+        paidCents: result.paidCents,
+        status: result.status,
+      },
+    },
+    request.log,
+  );
+  return reply.code(201).send(result);
+}
+
 /* --- editing an order that already exists (M39 T39.1j) -------------------- */
 
 export async function getAdminOrderEditPolicy(
@@ -1031,13 +1075,13 @@ export async function deleteAdminOrderLine(
 }
 
 export async function putAdminOrderAddress(
-  request: FastifyRequest<{ Params: { id: string }; Body: { address: AddressSnapshot | null } }>,
+  request: FastifyRequest<{ Params: { id: string }; Body: { address: AddressSnapshot } }>,
   reply: FastifyReply,
 ) {
   const admin = request.adminUser!;
   const order = await setOrderAddress(
     request.params.id,
-    (request.body.address ?? null) as never,
+    request.body.address as never,
     reach(request, "orders.edit"),
   );
   await recordAudit(

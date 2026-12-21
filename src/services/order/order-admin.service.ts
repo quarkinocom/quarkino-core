@@ -75,6 +75,14 @@ export interface AdvanceOrderInput {
   trackingCode?: string | null;
   estimatedDeliveryAt?: string | null;
   note?: string | null;
+  /**
+   * The caller asks for exactly this order to move (F-199), which is what the
+   * cancel moves want to hear. One order's own route says it; a batch does not,
+   * so a selection is never cancelled, and refunded, in one press.
+   */
+  confirm?: boolean;
+  /** Why it is cancelled. The cancel moves ask an operator for it. */
+  reason?: string | null;
 }
 
 /**
@@ -97,9 +105,9 @@ export async function advanceOrderStatus(
   // status transition is not a field edit: it runs the workflow's effects — the
   // customer notification, the stock commitment, the event the shop's own
   // reporting reads — against a shop whose operator did not ask for any of it.
-  if (!(await findOrderInOrganization(orderId, reach))) {
-    throw new NotFoundError({ messageKey: "order.not_found" });
-  }
+  const current = await findOrderInOrganization(orderId, reach);
+  if (!current) throw new NotFoundError({ messageKey: "order.not_found" });
+  await assertNotFinalisedByHand(current.stateKey, input.status);
   if (input.estimatedDeliveryAt) {
     const eta = new Date(input.estimatedDeliveryAt);
     if (Number.isNaN(eta.getTime())) throw new ConflictError({ messageKey: "order.invalid_eta" });
@@ -111,6 +119,8 @@ export async function advanceOrderStatus(
       ? { estimatedDeliveryAt: input.estimatedDeliveryAt }
       : {}),
     ...(input.note !== undefined ? { note: input.note } : {}),
+    ...(input.confirm ? { confirm: true } : {}),
+    ...(input.reason !== undefined ? { reason: input.reason } : {}),
     ...(opts.notifyUser !== undefined ? { notifyUser: opts.notifyUser } : {}),
   };
 
@@ -124,6 +134,23 @@ export async function advanceOrderStatus(
   // everything" is not a default, and the four callers each had a real answer.
   const { order } = await transitionOrder(orderId, input.status, opts.actor, transitionInput);
   return toOrderDTO(order);
+}
+
+/**
+ * A draft becomes an order by being FINALISED, never by a status move (F-118).
+ *
+ * The edge is in the graph and an operator may take it, because finalising takes
+ * it. Taken alone it made an order with no consent, a draft's number, no
+ * delivery slot, no claim on its codes and no frozen rules. Giving a draft up
+ * is a status move like any other.
+ */
+async function assertNotFinalisedByHand(fromKey: string, toKey: string): Promise<void> {
+  const { stateByKey } = await loadOrderWorkflow();
+  if (!stateByKey.get(fromKey)?.isEntry) return;
+  const target = stateByKey.get(toKey);
+  if (target && target.category !== "CANCELLED") {
+    throw new ConflictError({ messageKey: "order_desk.finalise_required" });
+  }
 }
 
 /**

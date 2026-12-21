@@ -99,7 +99,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/modules/commerce/module.ts:163 closes the desk with `coupons` off, and src/services/catalog/price.service.ts:90 asks only `campaigns_enabled`: the sale goes on and nobody can stop it but by the sale rule of each type. Codes were mended so that they stop with the feature [src/services/coupon/coupon-cart.service.ts:458]; campaigns were not.
+1. **Fixed (F-139):** with the `coupons` feature off no campaign discounts anything, as no code does.
 2. **Found (checked):** src/services/catalog/campaign.ts:138-139: an override may raise; a fixed sum may make a thing free; both wear the badge.
 3. **Found (checked):** src/services/commerce/campaign-admin.service.ts:121 asks the rules without a type, so a type's own `campaigns_max_discount_percent` is never read and the limit is 90 everywhere; `campaigns_stackable_default` (src/services/commerce/campaign.panel.ts:28) is read nowhere.
 4. **Found (checked):** src/services/catalog/campaign.ts:123-124, 158-159: stacked per cents multiply without any ceiling.

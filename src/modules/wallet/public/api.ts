@@ -9,6 +9,7 @@ import {
   appendEntryInTx,
   ensureWallet,
   findEntryByIdempotencyKey,
+  sumCreditsForReference,
   findHoldByIdempotencyKey,
   findWalletById,
   listWalletsForUser,
@@ -263,6 +264,22 @@ async function creditInTx(tx: Tx, input: WalletMoveInput): Promise<WalletMove> {
   return { ...result, walletId: wallet.id };
 }
 
+/** What was credited about one record under one kind, but for one key. */
+function creditedForInTx(
+  tx: Tx,
+  input: { reference: WalletMoveInput["reference"]; kind: string; exceptKey?: string },
+): Promise<number> {
+  return sumCreditsForReference(
+    {
+      referenceType: input.reference.type,
+      referenceId: input.reference.id,
+      kind: storedKind(input.kind),
+      ...(input.exceptKey ? { exceptKey: input.exceptKey } : {}),
+    },
+    tx,
+  );
+}
+
 /** The key a charge's refund is written under: one refund per charge, by construction. */
 const refundKey = (chargeKey: string): string => `refund:${chargeKey}`;
 
@@ -431,6 +448,8 @@ export const walletApi = {
   /** Give money: a grant, a top-up a module confirmed, a refund it decides itself. */
   credit: (input: WalletMoveInput): Promise<WalletMove> => own((tx) => creditInTx(tx, input)),
   creditInTx,
+  /** How much was given about one record, so a second giver returns only the rest. */
+  creditedForInTx,
   /** Give back exactly what the charge with that key took: once, however often asked. */
   refundCharge: (input: RefundChargeInput): Promise<WalletMove> =>
     own((tx) => refundChargeInTx(tx, input)),
@@ -446,6 +465,13 @@ export const walletApi = {
   /** Give a hold back. A hold already resolved is left as it is. */
   release: (holdId: string): Promise<WalletHold> => own((tx) => releaseInTx(tx, holdId)),
   releaseInTx,
+  /**
+   * Give back a hold no record has taken onto its own clock (`keepOpenInTx`).
+   * For a caller that shares a hold by key with another run of itself, and must
+   * not release what the other run's record now rests on.
+   */
+  releaseUnlessKept: (holdId: string): Promise<WalletHold> =>
+    own((tx) => releaseHoldInTx(tx, holdId, { unlessKept: true })),
   /**
    * Take a hold onto its owner's clock, in the transaction that writes the
    * record which will resolve it: the hold loses its expiry and the sweep no

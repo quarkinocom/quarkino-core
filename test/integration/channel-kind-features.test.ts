@@ -81,6 +81,7 @@ await composeFirstParty();
 
 const EVENT = "account.phone_change_confirm";
 const PHONE = "+393401234567";
+const OPERATOR = { id: "operator-1", email: "admin@example.com" };
 const OFF = "the sms_notifications feature is off";
 
 const twilio = {
@@ -258,7 +259,7 @@ describe("the admin cannot add a channel of a switched-off kind", () => {
 describe("an operator's test send meets the same switches an ordinary send does", () => {
   it("refuses a test through an SMS gateway, by feature and by kill switch", async () => {
     const channel = await gateway();
-    expect(await testChannelForAdmin(channel.id, PHONE)).toEqual({
+    expect(await testChannelForAdmin(channel.id, OPERATOR)).toEqual({
       ok: false,
       blockedBy: "feature_off",
       error: "notification.test_kind_feature_off",
@@ -266,7 +267,7 @@ describe("an operator's test send meets the same switches an ordinary send does"
 
     await setFeature("sms_notifications", true);
     await throwKillSwitch();
-    expect(await testChannelForAdmin(channel.id, PHONE)).toEqual({
+    expect(await testChannelForAdmin(channel.id, OPERATOR)).toEqual({
       ok: false,
       blockedBy: "kill_switch",
       error: "notification.test_kill_switch",

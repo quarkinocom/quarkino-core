@@ -1,11 +1,11 @@
 meta {
-  name: Freeze, or unfreeze, the operator's quoted prices
+  name: Record money that was given back by hand
   type: http
-  seq: 35
+  seq: 22
 }
 
-put {
-  url: {{baseUrl}}/admin/orders/drafts/:id/price-lock
+post {
+  url: {{baseUrl}}/admin/orders/:id/payments/returns
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/drafts/{id}/price-lock
+  POST /admin/orders/{id}/payments/returns
   Tier: authenticated-write · Auth: admin
 }

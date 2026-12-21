@@ -398,13 +398,19 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         if (quote.available) (isPickup ? pickup : offers).push(buildOffer(quote));
         continue;
       }
+      // The method's own limit on its own services (F-143). It used to be the
+      // smallest limit of ANY method, cutting the whole list: one method's
+      // limit hid the others and made them impossible to order.
+      let listed = 0;
       for (const cq of carrierQuotes) {
+        if (method.maxOffers != null && listed >= method.maxOffers) break;
         const passCtx = {
           ...ctx,
           carrierQuote: { amountMinor: cq.amountMinor, currency: cq.currencyCode },
         };
         const quote = quoteShipping(rules, passCtx, fallback);
         if (!quote.available) continue;
+        listed += 1;
         (isPickup ? pickup : offers).push(
           buildOffer(quote, {
             methodKey: `${method.key}:${cq.serviceKey}`,
@@ -420,10 +426,5 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
     (isPickup ? pickup : offers).push(buildOffer(quote));
   }
 
-  // Cap home offers per the method's own `maxOffers`, or leave uncapped.
-  const cap = methods.reduce<number | null>((min, m) => {
-    if (m.maxOffers == null) return min;
-    return min == null ? m.maxOffers : Math.min(min, m.maxOffers);
-  }, null);
-  return { offers: cap == null ? offers : offers.slice(0, cap), pickup };
+  return { offers, pickup };
 }

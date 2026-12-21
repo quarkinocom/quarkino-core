@@ -181,13 +181,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the before-image of the entry being soft-deleted, read by id inside the delete's own " +
     "transaction so `deletedAt` leaves a change record (#756). The authorisation is the caller's; " +
     "narrowing here would turn a missed row into a fabricated INSERT rather than a refusal.",
-  "order-edit.service.ts → addLineToOrder":
-    "the before-image of the order the line is being added to, read by id inside the transaction " +
-    "the money moves in (#756). It cannot reuse the order `loadEditableOrder` already " +
-    "authorised — that was read outside this transaction and the figures are atomic increments " +
-    "precisely because another writer may have moved them since.",
-  "order-edit.service.ts → removeLineFromOrder":
-    "the same before-image, for the same transaction, on the other half of the same edit.",
+  "order-recompose.ts → lockPlacedOrder":
+    "the order whose lines or code are being changed, read by id under its own row lock so the " +
+    "money is computed from what nobody else can be moving (F-113, F-114). Both callers, the " +
+    "line edits and the coupon release, resolved it in the caller's reach before opening the " +
+    "transaction; narrowing here would turn a missed row into an edit that did nothing.",
   "transition.service.ts → transitionOrder":
     "the before-image of the order changing state, read by id inside the transition's own " +
     "transaction so `stateKey` and `paymentStatus` leave a change record — the question the " +
@@ -370,9 +368,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "which organisation happened to be scanning.",
   // Keyed by the member that reads, since #1320: `scan` is the sweep, and
   // `stillDue` and `message` each re-read one row a reminder already names.
-  "scanners.ts → orderUnpaidScanner.scan":
-    "the scheduled unpaid-order sweep. No request, no acting organisation — narrowing it would " +
-    "mean picking one and silently not reminding anybody else's customers.",
+  "scanners.ts → orderUnpaidScanner.subjectsOf":
+    "every subject of one recipient, read as ids for the frequency cap (F-245), which protects a " +
+    "person's inbox: narrowed, a person written to by two shops would have two allowances. Only " +
+    "a count leaves this read.",
   "scanners.ts → orderUnpaidScanner.stillDue":
     "re-reads the order named by an existing reminder row, by id, before it is sent: the " +
     "reminder is the bound, and it was written by the sweep above.",
@@ -381,10 +380,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "scanners.ts → orderUnpaidScanner.recipient":
     "reads the address on the order the reminder being sent names, by id, to write to it " +
     "(#1330); the reminder is the bound.",
-  "scanners.ts → cartAbandonedScanner.scan":
-    "the scheduled abandoned-basket sweep, for the same reason. (The dormant-customer sweep " +
-    "needs no entry: it reads `User`, which is not organisation-scoped, and reaches orders " +
-    "through a relation filter rather than a read of its own.)",
+  "scanners.ts → cartAbandonedScanner.subjectsOf": "the same count, of the same person's baskets.",
   "scanners.ts → cartAbandonedScanner.stillDue":
     "re-reads the basket named by an existing reminder row, by id; the reminder is the bound.",
   "scanners.ts → cartAbandonedScanner.message":
@@ -976,6 +972,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "directly above: the read must be the locked one. The caller is a verified webhook with no " +
     "organisation to narrow by, and found the order by the gateway's own payment reference.",
 
+  "redemption.repository.ts → listLiveRedemptionsForOrder":
+    "the codes one order still holds, by its id: for the release, which read the order under its " +
+    "lock, and for the paid effect, inside the transition that settles it (F-113).",
   "coupon-release.service.ts → releaseOrderCoupon":
     "reads the order it is releasing the code from, under its own row lock, to decide what the " +
     "code was worth from the value nobody else can be holding (M50 T50.6, #284 AC 4). The same " +
@@ -1019,12 +1018,20 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "unreported, which is the one thing it exists to prevent. It returns order ids and two " +
     "integers — no name, no email, no money that identifies anybody — and it reports rather than " +
     "repairs, so it cannot change another tenant's data either.",
+  "order-payment-return.service.ts → recordPaymentReturned":
+    "the locked re-read of an order the same function has just resolved with " +
+    "`findOrderInOrganization`, inside the caller's reach, and 404s without. Taken by id under " +
+    "the row lock because the amount is decided from it (#573).",
   "order-desk.service.ts → expireStaleDrafts":
     "the scheduled sweep that kills expired drafts (M39 T39.1b). It runs as the SYSTEM on a " +
     "queue, with no acting organisation to narrow by — and narrowing it to one would leave every " +
     "other organisation's forgotten drafts holding their one-of-one pieces for ever, which is " +
     "precisely the failure the sweep exists to prevent. It selects ids and a state key and " +
     "returns a count; nothing crosses a tenant boundary because nothing is returned.",
+  "order-desk.service.ts → claimDraftVersion":
+    "the version of a draft the caller already reached: `loadDraftAt` found it through " +
+    "`findOrderInOrganization` in the same request. It is read by that id, inside the change's " +
+    "own transaction, only to say which version won when the conditional claim did not.",
   "ugc-post.repository.ts → findUgcPostForUser": "the caller's own post.",
   "ugc-post.repository.ts → listUgcPostsForUser": "the caller's own posts.",
 
@@ -1622,6 +1629,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // through its scoped read before the transition ran. Never an operator's
     // read of an order by id.
     "src/services/order/claim/effects.ts",
+    "src/services/order/order-payment-return.service.ts",
   ],
 
   // --- #972: every exemption with more than one caller, not only the ones
@@ -1655,6 +1663,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/order/order-desk.service.ts",
     "src/services/order/workflow/auto-transition.service.ts",
     "src/services/order/order-payment-settlement.service.ts",
+    "src/services/order/order-payment-return.service.ts",
   ],
   "transfer-job.repository.ts → findTransferJobById": [
     "src/lib/queue/workers/transfer-run.worker.ts",
@@ -1682,6 +1691,15 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // #8 (F-090): the sale effect, for the lines of the order being paid, and
     // a line added to an order `loadEditableOrder` resolved in scope.
     "src/services/order/order-edit.service.ts",
+    "src/services/order/workflow/effects.ts",
+  ],
+  // F-113, F-114: a placed order's money, computed again under its lock.
+  "order-recompose.ts → lockPlacedOrder": [
+    "src/services/coupon/coupon-release.service.ts",
+    "src/services/order/order-edit.service.ts",
+  ],
+  "redemption.repository.ts → listLiveRedemptionsForOrder": [
+    "src/services/coupon/coupon-release.service.ts",
     "src/services/order/workflow/effects.ts",
   ],
   "product-unit.repository.ts → projectToSisters": [
@@ -1734,6 +1752,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/order/order-payable-kind.ts",
     "src/services/order/order-payment-record.service.ts",
     "src/services/order/order-payment-settlement.service.ts",
+    "src/services/order/order-payment-return.service.ts",
   ],
   "cart.repository.ts → findCartById": [
     "src/services/cart/cart.service.ts",
