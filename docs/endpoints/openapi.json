@@ -80434,10 +80434,7 @@
                       "zip",
                       "countryCode"
                     ],
-                    "type": [
-                      "object",
-                      "null"
-                    ]
+                    "type": "object"
                   }
                 },
                 "required": [
@@ -80751,6 +80748,26 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -81209,6 +81226,16 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -81326,6 +81353,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -166441,6 +166478,7 @@
     "coupon.not_on_account",
     "coupon.not_on_order",
     "coupon.release_not_a_redemption",
+    "coupon.release_share_unknown",
     "coupon.rulebook_audience_invalid",
     "coupon.rulebook_audience_missing",
     "coupon.rulebook_draft_invalid",
@@ -166875,6 +166913,7 @@
     "order_desk.customer_not_found",
     "order_desk.draft_not_found",
     "order_desk.edit_address_frozen",
+    "order_desk.edit_draft",
     "order_desk.edit_invoiced",
     "order_desk.edit_lines_frozen",
     "order_desk.edit_state_unknown",

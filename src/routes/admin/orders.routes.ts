@@ -42,6 +42,7 @@ import {
 import {
   draftOrderAbandonBodySchema,
   draftOrderCreateBodySchema,
+  correctOrderAddressBodySchema,
   draftOrderAddressBodySchema,
   draftOrderCouponBodySchema,
   draftOrderCouponParamsSchema,
@@ -1064,6 +1065,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           404: errorRef,
           409: errorRef,
           422: errorRef,
+          503: errorRef,
         },
       },
     },
@@ -1087,13 +1089,14 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           404: errorRef,
           409: errorRef,
           422: errorRef,
+          503: errorRef,
         },
       },
     },
     deleteAdminOrderLine,
   );
 
-  fastify.put<{ Params: { id: string }; Body: { address: AddressSnapshot | null } }>(
+  fastify.put<{ Params: { id: string }; Body: { address: AddressSnapshot } }>(
     "/:id/address",
     {
       onRequest: edit,
@@ -1106,7 +1109,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "an address the parcel is not going to is worse than no correction.",
         security: sec,
         params: orderIdParamsSchema,
-        body: draftOrderAddressBodySchema,
+        body: correctOrderAddressBodySchema,
         response: {
           200: orderEditResponseSchema,
           400: errorRef,
@@ -1255,6 +1258,8 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           403: errorRef,
           404: errorRef,
           409: errorRef,
+          422: errorRef,
+          503: errorRef,
         },
       },
     },

@@ -16,7 +16,7 @@ stateDiagram-v2
   Open --> Closed : close, only in a terminal state
   Open --> Closed : daily sweep, n days after the end
   Closed --> Open : reopen, with a reason
-  Open --> Closed : the next sweep, at once again
+  Open --> Closed : daily sweep, n days after the reopen
 ```
 
 ## Journeys
@@ -29,7 +29,7 @@ stateDiagram-v2
 2. From here the edit page is grey with `order_close.edit_closed` ([editing](editing-a-placed-order.md)).
 3. There is no bulk close. A whole month is the sweep's work: the owner sets the number of days and 200 orders a day go at most.
 
-**Result.** Frozen: lines and address. **Not frozen**: the refund and the status moves (a terminal state has none on the seeded graph), the release of a code, a recorded payment, a handover.
+**Result.** Frozen: lines and address. Also the release of a code and a recorded payment. **Not frozen**: the refund and the status moves (a terminal state has none on the seeded graph), a handover.
 
 **If, and else.**
 
@@ -44,7 +44,7 @@ stateDiagram-v2
 
 **What else changes.** Audit `OrderClose` (by the sweep: no person, `automatic: true`, the number of days). No mail; the customer sees nothing.
 
-**Order and time.** The sweep counts from the event of the final state, or from the last change if there is none. It runs while `checkout` is on. **Can it be taken back.** J2.
+**Order and time.** The sweep counts from the event of the final state, or from the last change if there is none, and again from a reopen. It runs while `checkout` is on. **Can it be taken back.** J2.
 
 ### J2. The customer proves that the address on the invoice is wrong
 
@@ -52,30 +52,30 @@ stateDiagram-v2
 
 1. `GET /admin/orders/{id}/reopens` → earlier reopens, oldest first: who, why, when it had been closed.
 2. "Reopen" → `POST /admin/orders/{id}/reopen` `{reason}` → 200, open.
-3. They try to edit, and meet the next door: the state is terminal, so lines and address answer 409 `order_desk.edit_terminal`. What the reopen truly frees is only the flag.
+3. They correct the address: `PUT /admin/orders/{id}/address` → 200. A recorded payment may be corrected again too. The lines stay as they are, 409 `order_desk.edit_terminal`: finished goods and settled money are changed by a return or a refund.
 
 **Result.** Open, and a row with the reason that is never deleted.
 
 **If, and else.**
 
-| What is different                      | Answer                                         | What the person sees | What next                             |
-| -------------------------------------- | ---------------------------------------------- | -------------------- | ------------------------------------- |
-| No reason / spaces                     | 400 / 422 `order_close.reopen_reason_required` | —                    | —                                     |
-| Not closed, second click               | 409 `order_close.not_closed`                   | —                    | —                                     |
-| Without the power                      | 403                                            | No button            | —                                     |
-| Reopens of an unknown or foreign order | 200, empty                                     | "Never reopened"     | Elsewhere it is 404                   |
-| The sweep is on                        | Closed again within a day                      | "It closed itself"   | **Dead end** while the setting stands |
-| Two at the same moment                 | 200 and 200, two rows                          | —                    | —                                     |
+| What is different                      | Answer                                                                | What the person sees | What next                      |
+| -------------------------------------- | --------------------------------------------------------------------- | -------------------- | ------------------------------ |
+| No reason / spaces                     | 400 / 422 `order_close.reopen_reason_required`                        | —                    | —                              |
+| Not closed, second click               | 409 `order_close.not_closed`                                          | —                    | —                              |
+| Without the power                      | 403                                                                   | No button            | —                              |
+| Reopens of an unknown or foreign order | 200, empty                                                            | "Never reopened"     | Elsewhere it is 404            |
+| The sweep is on                        | Closed again when the full number of days has passed since the reopen | "It closed itself"   | Reopen again if it took longer |
+| Two at the same moment                 | 200 and 200, two rows                                                 | —                    | —                              |
 
 **What else changes.** Audit with the reason. No mail. **Order and time.** Above. **Can it be taken back.** Close again; the row stays.
 
 ## Seen as a product
 
-1. **Found (checked):** a reopened order is closed again by the next sweep, since the day it was finished has not moved (src/services/order/order-close-sweep.service.ts:91-93) and reopens are not looked at.
-2. **Found (checked):** reopening a terminal order frees nothing on the edit page: `edit_terminal` follows `edit_closed` (src/services/order/order-edit.service.ts:96, 119), and only terminal orders can be closed (src/services/order/order-close.service.ts). The power has no effect on the seeded graph. Decide what a reopen is for.
+1. **Fixed (F-508):** a reopen starts the window of the sweep again.
+2. **Fixed (F-200):** a reopened order takes a corrected address. Its lines stay closed to edits.
 3. **Found (checked):** the sweep takes the 200 oldest by creation and skips the not yet due **inside** that set (src/services/order/order-close-sweep.service.ts:67-93): orders due behind 200 old ones that finished late wait longer than the setting says.
 4. **Found (checked):** the close is read-then-write, not claimed (src/services/order/order-close.service.ts, `closeOrder`): two closes both answer 200, and a close may overwrite the first one's name.
-5. **Found (checked):** money still moves on a closed order: code release (src/services/coupon/coupon-release.service.ts:114) and recorded payments (src/services/order/order-payment-record.service.ts:106) do not ask. The settled period is not settled.
+5. **Fixed (F-112):** the release of a code and a recorded payment refuse a closed order.
 6. Reopens of a foreign order answer an empty 200 where every other read answers 404.
 7. The list of orders has no "closed" filter and no bulk close.
 8. The handler asks its reach with `orders.close.create`, which is not in the permission catalogue.

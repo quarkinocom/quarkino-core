@@ -464,6 +464,20 @@ const BY_EXEMPTION: Record<string, Row> = {
  * as a comment.
  */
 const OPERATOR_REACHED: Record<string, Row> = {
+  "POST orders.routes.ts /:id/coupons/:code/release → coupon-release.service.ts → releaseOrderCoupon":
+    {
+      control: "access-check",
+      via: "findOrderInOrganization",
+      reason:
+        "the order is resolved in the operator's organisation before the transaction opens, and an order elsewhere is a 404 (#1110). The unscoped read counts that one order's own redemptions, so a second click is told apart from a code the order never had (F-113).",
+    },
+  "POST orders.routes.ts /:id/coupons/:code/release → redemption.repository.ts → listLiveRedemptionsForOrder":
+    {
+      control: "access-check",
+      via: "findOrderInOrganization",
+      reason:
+        "reads the codes of the one order that was just resolved in the operator's organisation, by its id and under its lock (F-113).",
+    },
   "GET fiscal-documents.routes.ts /:id/pdf → src/services/invoice/render.service.ts → findRenderById":
     {
       control: "access-check",

@@ -1031,13 +1031,13 @@ export async function deleteAdminOrderLine(
 }
 
 export async function putAdminOrderAddress(
-  request: FastifyRequest<{ Params: { id: string }; Body: { address: AddressSnapshot | null } }>,
+  request: FastifyRequest<{ Params: { id: string }; Body: { address: AddressSnapshot } }>,
   reply: FastifyReply,
 ) {
   const admin = request.adminUser!;
   const order = await setOrderAddress(
     request.params.id,
-    (request.body.address ?? null) as never,
+    request.body.address as never,
     reach(request, "orders.edit"),
   );
   await recordAudit(

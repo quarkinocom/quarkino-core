@@ -86,13 +86,22 @@ export interface OrderMoneySupply {
   breakdown: TaxComponentAmount[];
 }
 
+/**
+ * What this computation reads of a {@link TaxContext}. Named so the rules an
+ * order froze (`order-recompose.ts`) can stand in for the live ones.
+ */
+export type OrderTaxRules = Pick<
+  TaxContext,
+  "behavior" | "rounding" | "discountTreatment" | "shippingBasis" | "defaultClassKey" | "rates"
+> & { treatment: Pick<TaxContext["treatment"], "zeroRated"> };
+
 export interface ComputeOrderMoneyInput {
   currency: MoneyCurrency;
   lines: OrderMoneyLine[];
   discountMinor: number;
   shippingMinor: number;
   /** Everything tax needs, already resolved (T29.8). Absent ⇒ no tax at all. */
-  taxContext?: TaxContext | null;
+  taxContext?: OrderTaxRules | null;
   /**
    * Per-supply-kind tax contexts (M29 T29.15). A basket holding a handbag and
    * a downloadable guide is supplied in two places at once: the bag where it is
@@ -103,7 +112,7 @@ export interface ComputeOrderMoneyInput {
    * A kind with no entry here falls back to {@link taxContext}, so the ordinary
    * all-physical order takes exactly the single-context path it always did.
    */
-  taxContexts?: Partial<Record<SupplyKind, TaxContext | null>>;
+  taxContexts?: Partial<Record<SupplyKind, OrderTaxRules | null>>;
   /** Overrides the context's basis (a free-shipping coupon, say). */
   shippingBasis?: ShippingTaxBasis;
   /**
@@ -157,7 +166,7 @@ function assertOrderMoneyFits(money: OrderMoney): void {
 
 function computeOrderMoneyUnchecked(input: ComputeOrderMoneyInput): OrderMoney {
   const kindOf = (line: OrderMoneyLine): SupplyKind => line.supplyKind ?? DEFAULT_SUPPLY_KIND;
-  const contextFor = (kind: SupplyKind): TaxContext | null =>
+  const contextFor = (kind: SupplyKind): OrderTaxRules | null =>
     input.taxContexts?.[kind] ?? input.taxContext ?? null;
 
   // Which kinds are actually present, in first-seen order so the line results
@@ -194,7 +203,7 @@ function computeMixedMoney(
   input: ComputeOrderMoneyInput,
   kinds: SupplyKind[],
   kindOf: (line: OrderMoneyLine) => SupplyKind,
-  contextFor: (kind: SupplyKind) => TaxContext | null,
+  contextFor: (kind: SupplyKind) => OrderTaxRules | null,
 ): OrderMoney {
   const currency = input.currency;
   const subtotalMinor = input.lines.reduce((sum, line) => sum + Math.max(0, line.amountMinor), 0);

@@ -819,6 +819,17 @@ export const draftOrderAddressBodySchema = {
   additionalProperties: false,
 } as const;
 
+/**
+ * A placed order's address is corrected, never cleared (F-123): `null` was
+ * accepted, written as "unchanged" and mailed to the customer as a correction.
+ */
+export const correctOrderAddressBodySchema = {
+  type: "object",
+  required: ["address"],
+  properties: { address: { ...addressSnapshotSchema, type: "object" } },
+  additionalProperties: false,
+} as const;
+
 export const draftOrderShippingBodySchema = {
   type: "object",
   required: ["shippingMethodId"],

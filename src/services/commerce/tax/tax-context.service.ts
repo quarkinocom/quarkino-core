@@ -20,7 +20,7 @@ import {
   type BuyerTaxStatus,
   type TaxTreatment,
 } from "./treatment.js";
-import type { TaxAddress, TaxBehavior, TaxRounding } from "./types.js";
+import { orderComponents, type TaxAddress, type TaxBehavior, type TaxRounding } from "./types.js";
 
 /**
  * The assembler (M29 T29.8): rules + addresses + buyer → everything
@@ -83,6 +83,12 @@ export interface TaxSnapshot {
     kind: TaxTreatment["kind"];
     reverseCharge: boolean;
     zeroRatedReason: string | null;
+    /**
+     * A zero-rated sale that kept its tax-inclusive price, by the shop's rule.
+     * Present only when true, and what lets an edited order be computed again
+     * the way it was placed (F-114).
+     */
+    keepsGross?: true;
     noteKey: string | null;
     exemptionReference: string | null;
     reverseChargeDenied: string | null;
@@ -331,7 +337,9 @@ export function buildTaxSnapshot(input: {
 }): TaxSnapshot {
   const rates: TaxSnapshot["rates"] = {};
   for (const [key, components] of Object.entries(input.rates)) {
-    rates[key] = components.map((component) => ({
+    // In the order they APPLY: `priority` is not frozen, and a compound
+    // component computed in another order is another amount.
+    rates[key] = orderComponents(components).map((component) => ({
       key: component.key,
       percent: component.percent,
       compound: component.compound === true,
@@ -357,6 +365,9 @@ export function buildTaxSnapshot(input: {
       kind: input.treatment.kind,
       reverseCharge: input.treatment.reverseCharge,
       zeroRatedReason: input.treatment.zeroRated?.reason ?? null,
+      ...(input.treatment.zeroRated?.backOutInclusivePrice === false
+        ? { keepsGross: true as const }
+        : {}),
       noteKey: input.treatment.noteKey ?? null,
       exemptionReference: input.treatment.exemptionReference ?? null,
       reverseChargeDenied: input.treatment.reverseChargeDenied ?? null,

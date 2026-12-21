@@ -2629,6 +2629,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "coupon.release_share_unknown",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "coupon.rulebook_audience_invalid",
       "unit": "commerce",
       "statuses": [400],
@@ -5228,6 +5234,12 @@
     },
     {
       "key": "order_desk.edit_address_frozen",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_desk.edit_draft",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
