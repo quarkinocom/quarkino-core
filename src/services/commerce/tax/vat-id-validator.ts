@@ -1,5 +1,7 @@
+import { resolveSettingValue } from "../../settings/setting-resolution.js";
 import { logger } from "../../../lib/logger.js";
 import { maskVatId, validateVatIdFormat } from "./vat-id.js";
+import { viesVatIdProvider } from "./vies.provider.js";
 import type { VatIdRecord } from "./treatment.js";
 
 /**
@@ -46,21 +48,29 @@ export const noopVatIdProvider: VatIdProvider = {
   check: () => Promise.reject(new Error("no VAT id provider configured")),
 };
 
-let provider: VatIdProvider = noopVatIdProvider;
+/** The setting that names the registry an instance asks (F-209). */
+export const VAT_ID_PROVIDER_KEY = "vat_id_provider";
 
-/** Install a provider (the VIES one, or a fake in tests). */
+/** Installed over the setting, by a test; null: the setting decides. */
+let installed: VatIdProvider | null = null;
+
+/** Install a provider over the instance's setting (a fake, in tests). */
 export function setVatIdProvider(next: VatIdProvider): void {
-  provider = next;
+  installed = next;
   cache.clear();
 }
 
 export function resetVatIdProvider(): void {
-  provider = noopVatIdProvider;
+  installed = null;
   cache.clear();
 }
 
-export function currentVatIdProvider(): VatIdProvider {
-  return provider;
+/** The registry in force: the instance's setting, unless one was installed over it. */
+export async function currentVatIdProvider(): Promise<VatIdProvider> {
+  if (installed) return installed;
+  return (await resolveSettingValue(VAT_ID_PROVIDER_KEY)) === "vies"
+    ? viesVatIdProvider
+    : noopVatIdProvider;
 }
 
 /** A positive is stable for a day; a negative for a few minutes (ids get issued). */
@@ -122,6 +132,7 @@ export async function validateVatId(
     checksumVerified: format.checksumVerified,
   };
 
+  const provider = await currentVatIdProvider();
   if (provider === noopVatIdProvider) {
     return { ...base, valid: true, source: "format" as const, validatedAt: at, unverified: true };
   }

@@ -375,6 +375,28 @@ describe("M55 T55.4e — authoring is the operator's own view (AC7)", () => {
     expect(updated.audienceViewId).toBe(view.id);
   });
 
+  it("🔴 F-144: the one who publishes need not be the one who wrote it", async () => {
+    const writer = await operator();
+    const publisher = await operator();
+    const view = await savedView(writer.id, { status: "ACTIVE" });
+    const rulebook = await createRulebook({
+      organizationId: ORG,
+      name: `RB-${uid()}`,
+      draftRules: AUDIENCE_RULES as never,
+    });
+    await updateRulebookDraftForAdmin(rulebook.id, { audienceViewId: view.id }, ORG, writer.id);
+
+    const { version } = await publishRulebookForAdmin(rulebook.id, ORG, publisher.id);
+    expect(version.version).toBe(1);
+
+    // A view deleted since the draft is still a refusal, not a promotion for nobody.
+    await prisma.savedView.delete({ where: { id: view.id } });
+    await expect(publishRulebookForAdmin(rulebook.id, ORG, publisher.id)).rejects.toMatchObject({
+      statusCode: 400,
+      messageKey: "coupon.rulebook_audience_missing",
+    });
+  });
+
   it("refuses somebody else's view with the same answer a missing one gives", async () => {
     const mine = await operator();
     const theirs = await operator();

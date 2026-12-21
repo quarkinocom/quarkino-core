@@ -5,6 +5,9 @@ import {
   updateCampaign,
   listCampaignsPage,
 } from "../../repositories/catalog/campaign.repository.js";
+import { listContentTypes } from "../../repositories/content/content-type.repository.js";
+import { listTypeKeysOfEntries } from "../../repositories/content/entry.repository.js";
+import { readContentTypeConfig } from "../../models/content/content-relations.config.js";
 import { findCurrency } from "../currency/currency.service.js";
 import { resolveSaleRules } from "./sale-rules/resolve.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -22,7 +25,7 @@ import { listDateContext } from "../settings/report-settings.js";
  * Administering campaigns (M29 T29.11).
  *
  * The guard that matters most is the discount ceiling: a mistyped `9500`
- * (95%) is refused at write time against the shop's own
+ * (95%) is refused at write time against the type's own
  * `campaigns_max_discount_percent` rule, rather than discovered by a customer
  * paying €6 for a €1,200 bag. The scope guard is the second: a targeted
  * campaign with no targets would silently apply to nothing.
@@ -116,14 +119,40 @@ function parseDate(value: string | null | undefined, field: string): Date | null
   return parsed;
 }
 
-/** The shop's ceiling on a single campaign, as basis points. */
-async function maxDiscountBasisPoints(): Promise<number> {
-  const { values } = await resolveSaleRules();
-  const percent =
+/**
+ * The rules of every type a campaign can reach (F-210). They are set per type,
+ * so a campaign on two types answers to both; one on terms, on a price list or
+ * on everything can reach any type that sells. A campaign that reaches no type
+ * with rules of its own has the panel's defaults.
+ */
+async function rulesInReach(scope: CampaignScope, targets: string[]) {
+  let typeKeys: string[];
+  if (scope === "CONTENT_TYPE") typeKeys = targets;
+  else if (scope === "ENTRY") typeKeys = await listTypeKeysOfEntries(targets);
+  else {
+    typeKeys = (await listContentTypes())
+      .filter((type) => readContentTypeConfig(type.config).sale?.enabled === true)
+      .map((type) => type.key);
+  }
+  if (typeKeys.length === 0) return [(await resolveSaleRules()).values];
+  return Promise.all(typeKeys.map(async (key) => (await resolveSaleRules(key)).values));
+}
+
+/** The lowest ceiling among the types it reaches, as basis points. */
+async function maxDiscountBasisPoints(scope: CampaignScope, targets: string[]): Promise<number> {
+  const percents = (await rulesInReach(scope, targets)).map((values) =>
     typeof values.campaigns_max_discount_percent === "number"
       ? values.campaigns_max_discount_percent
-      : 90;
-  return Math.round(percent * 100);
+      : 90,
+  );
+  return Math.round(Math.min(...percents) * 100);
+}
+
+/** Whether a campaign that does not say stacks: only when every type it reaches says so. */
+async function stackableByDefault(scope: CampaignScope, targets: string[]): Promise<boolean> {
+  return (await rulesInReach(scope, targets)).every(
+    (values) => values.campaigns_stackable_default === true,
+  );
 }
 
 async function validate(body: Partial<CampaignBody>, existing?: Row): Promise<void> {
@@ -131,8 +160,18 @@ async function validate(body: Partial<CampaignBody>, existing?: Row): Promise<vo
   const value = body.value ?? existing?.value ?? 0;
   if (value < 0) throw new ValidationError({ value: "campaign.value_negative" });
 
+  // Judged again only when what it is judged by was sent: a campaign over a
+  // ceiling that was lowered since can still be renamed, ended or switched off.
+  const sized =
+    !existing ||
+    body.value !== undefined ||
+    body.discountKind !== undefined ||
+    body.scope !== undefined ||
+    body.targets !== undefined;
+  const scope = body.scope ?? existing?.scope ?? "ALL";
+  const targets = body.targets ?? existing?.targets ?? [];
   if (kind === "PERCENT") {
-    const max = await maxDiscountBasisPoints();
+    const max = sized ? await maxDiscountBasisPoints(scope, targets) : Infinity;
     if (value > max) {
       throw new ValidationError(
         { value: "campaign.percent_too_high" },
@@ -160,8 +199,6 @@ async function validate(body: Partial<CampaignBody>, existing?: Row): Promise<vo
     }
   }
 
-  const scope = body.scope ?? existing?.scope ?? "ALL";
-  const targets = body.targets ?? existing?.targets ?? [];
   if (SCOPES_NEEDING_TARGETS.includes(scope) && targets.length === 0) {
     throw new ValidationError({ targets: "campaign.targets_required" });
   }
@@ -218,7 +255,8 @@ export async function createCampaignForAdmin(body: CampaignBody): Promise<Campai
         startsAt: parseDate(body.startsAt, "startsAt") ?? null,
         endsAt: parseDate(body.endsAt, "endsAt") ?? null,
         ...(body.priority === undefined ? {} : { priority: body.priority }),
-        ...(body.stackable === undefined ? {} : { stackable: body.stackable }),
+        stackable:
+          body.stackable ?? (await stackableByDefault(body.scope ?? "ALL", body.targets ?? [])),
         ...(body.isActive === undefined ? {} : { isActive: body.isActive }),
         badgeLabel: body.badgeLabel ?? null,
       }),

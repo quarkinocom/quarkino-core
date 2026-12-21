@@ -232,7 +232,7 @@ export async function publishRulebookForAdmin(
   // The audience is DEREFERENCED here and copied onto the version. After this
   // the view may be edited, deleted, or leave with its owner, and this
   // promotion is unchanged (AC2) — which is the whole of D-3.
-  const frozen = await freezeAudience(rulebook.draftAudienceViewId, actorId);
+  const frozen = await freezeAudience(rulebook.draftAudienceViewId);
   if (usesAudience(asRules(rulebook.draftRules)) && !frozen) {
     // A gate with nothing to compare against refuses everybody, so publishing
     // it would ship a promotion nobody can redeem and no error to explain it.
@@ -301,10 +301,15 @@ export async function mintCodesForRulebook(
  * view, on the same rule as the rules themselves: a draft may be half-finished,
  * a published version may not. And a saved view can be edited after it was
  * chosen, so a check at authoring time would be a check of something else.
+ *
+ * Whose view it is was settled when the draft was pointed at it: only its owner
+ * can do that. Asking again of whoever publishes meant a writer and a publisher
+ * could not be two people, which is what the separate right is for (F-144).
  */
-async function freezeAudience(viewId: string | null, actorId: string | null) {
+async function freezeAudience(viewId: string | null) {
   if (!viewId) return null;
-  const view = await assertOwnView(viewId, actorId);
+  const view = await findViewById(viewId);
+  if (!view) throw new NotFoundError({ messageKey: "coupon.audience_view_not_found" });
   const invalid = validateAudienceQuery(view.query);
   if (invalid) {
     throw new BadRequestError({

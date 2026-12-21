@@ -637,6 +637,24 @@ define({
         { orderId: order.id, missing: insufficiency.missing },
         "order settled without an invoice: its frozen snapshot cannot support one",
       );
+      // On the order, and to the people who can put it right (F-135): a log line
+      // is read by neither the shop nor its accountant.
+      await appendOrderEvent(
+        order.id,
+        {
+          type: "invoice_not_issued",
+          message: "The order was paid and no invoice could be issued for it.",
+          metadata: { missing: insufficiency.missing },
+        },
+        ctx.tx,
+      );
+      ctx.afterCommit.push(() =>
+        notify(
+          "order.invoice_not_issued.ops",
+          { orderNumber: order.orderNumber, missing: insufficiency.missing.join(", ") },
+          { dedupeKey: `order.invoice_not_issued.ops-${order.id}` },
+        ),
+      );
       return;
     }
     await issueInvoiceForOrder(ctx.tx, order, { at: paidAt });

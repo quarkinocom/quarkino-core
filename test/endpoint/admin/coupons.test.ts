@@ -1082,6 +1082,8 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
     ["USAGE_LIMIT", { scope: "code" }, /name a maxTotal, a maxPerCustomer, or both/],
     ["BUY_X_GET_Y", { buy: 2, get: 1 }, /discountPercent is required/],
     ["GIFT_WITH_PURCHASE", { minCents: 5000 }, /giftProductId is required/],
+    // F-137: well-formed, and nothing would ever put the gift on an order.
+    ["GIFT_WITH_PURCHASE", { giftProductId: "p9", minCents: 5000 }, /is not added to the order/],
   ];
 
   it("S17 400 — every mistyped, misspelled and self-contradicting config (#828)", async () => {
@@ -1175,7 +1177,6 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
         },
       },
       { type: "BUY_X_GET_Y", config: { buy: 2, get: 1, discountPercent: 100 } },
-      { type: "GIFT_WITH_PURCHASE", config: { giftProductId: "p9", minCents: 5000 } },
     ];
     for (const rule of accepted) {
       const res = await post("/admin/coupons", admin.cookie, {

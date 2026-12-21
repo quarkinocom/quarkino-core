@@ -208,11 +208,6 @@ export const enSaleRules: Readonly<Record<string, string>> = {
     "Off removes every shipping offer and refuses checkout with one.",
   "sale_rules.shipping.allowed_methods": "Allowed methods",
   "sale_rules.shipping.allowed_methods_hint": "Empty allows every enabled method.",
-  "sale_rules.shipping.free_zone": "Free-shipping rule",
-  "sale_rules.shipping.free_zone_hint": "Where shipping is free of charge.",
-  "sale_rules.shipping.free_zone_none": "Nowhere",
-  "sale_rules.shipping.free_zone_eu": "Within the EU",
-  "sale_rules.shipping.free_zone_domestic": "Domestic only",
   // Customer (T29.16)
   "sale_rules.customer.title": "Customer",
   "sale_rules.customer.description": "Who may check out and what they must provide.",

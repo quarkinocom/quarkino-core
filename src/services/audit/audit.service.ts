@@ -665,6 +665,8 @@ export const AuditAction = {
   /// F-175 — an option was removed from a content field while entries still held
   /// it. Only recorded on the FORCED path; the values stay in the entries.
   ContentFieldOptionRemoved: "content.field_option_removed",
+  /** An operator deleted a tax rate (F-213); its name, class and zone are kept here. */
+  TaxRateDelete: "tax_rate.delete",
 } as const;
 
 /**
