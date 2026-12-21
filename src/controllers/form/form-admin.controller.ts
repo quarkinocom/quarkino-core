@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import {
   createField,
   createNewForm,
@@ -70,12 +71,11 @@ export async function deleteFieldById(
 // ---- forms ----
 
 export async function getForms(
-  request: FastifyRequest<{ Querystring: PageRequest }>,
+  request: FastifyRequest<{ Querystring: PageRequest & { label?: string } }>,
   reply: FastifyReply,
 ) {
-  return reply
-    .code(200)
-    .send(await listAllForms(request.query, request.adminUser!.organization.id));
+  const query = await withLabelFilter(request.query, "forms", request.adminUser!.id);
+  return reply.code(200).send(await listAllForms(query, request.adminUser!.organization.id));
 }
 
 export async function postForm(
@@ -91,9 +91,9 @@ export async function getFormById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  return reply
-    .code(200)
-    .send({ form: await getForm(request.params.id, request.adminUser!.organization.id) });
+  const form = await getForm(request.params.id, request.adminUser!.organization.id);
+  const labels = await labelsVisibleOn(request.adminUser!.id, "forms", request.params.id);
+  return reply.code(200).send({ form, labels });
 }
 
 export async function patchForm(

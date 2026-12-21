@@ -308,8 +308,9 @@ export async function countOpenCasesForBadge(organizationId: string): Promise<nu
 export async function listPendingDocumentsForAdminView(
   organizationId: string,
   page: { skip: number; take: number },
+  ids?: readonly string[],
 ) {
-  const { rows, total } = await listPendingDocumentsPage(organizationId, page);
+  const { rows, total } = await listPendingDocumentsPage(organizationId, page, ids);
   return {
     total,
     items: rows.map((row) => ({

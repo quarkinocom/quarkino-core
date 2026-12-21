@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   getSubmission,
   getSubmissionFile,
@@ -73,7 +74,7 @@ export default function adminSubmissionRoutes(fastify: FastifyInstance) {
         security: [{ cookieAuth: [] }],
         params: submissionIdParamsSchema,
         response: {
-          200: submissionDetailResponseSchema,
+          200: withLabelsOnDetail(submissionDetailResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,

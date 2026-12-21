@@ -12,6 +12,8 @@ notes: "One asset, in the shape every media response uses. The focal point is in
 
 # GET /admin/media/{id} — scenarios
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin · **Permission:** `media.view`
 - **Depends on:** `POST /admin/media/`
 - **Test:** `test/endpoint/admin/media-library.test.ts`

@@ -72,11 +72,13 @@ export function countPendingDocuments(organizationId: string): Promise<number> {
 export async function listPendingDocumentsPage(
   organizationId: string,
   page: { skip: number; take: number },
+  ids?: readonly string[],
 ) {
   const where = {
     status: "pending",
     case: { ...whereForOrg("own_org", organizationId) },
-  } as const;
+    ...(ids ? { id: { in: [...ids] } } : {}),
+  };
   const [rows, total] = await Promise.all([
     prisma.caseDocument.findMany({
       where,

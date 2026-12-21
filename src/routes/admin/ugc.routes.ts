@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { labelFilterQueryProperty, withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
   adminUgcDetailSchema,
@@ -26,6 +27,7 @@ const listQuerySchema = {
     entryId: { type: "string" },
     userId: { type: "string" },
     reportedOnly: { type: "boolean" },
+    label: labelFilterQueryProperty,
     page: { type: "integer", minimum: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100 },
   },
@@ -91,7 +93,12 @@ export default function adminUgcRoutes(fastify: FastifyInstance) {
         operationId: "getUgcPost",
         security: [{ cookieAuth: [] }],
         params: idParams,
-        response: { 200: adminUgcDetailSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: withLabelsOnDetail(adminUgcDetailSchema),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
       },
     },
     getUgcDetail,

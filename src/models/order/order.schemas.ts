@@ -1,4 +1,5 @@
 /** Shared JSON schema for an order DTO (checkout + order read APIs). */
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import {
   actorSchema,
   openResponse,
@@ -1091,6 +1092,7 @@ export const orderAdminListQuerySchema = {
   type: "object",
   properties: {
     ...orderListContract.queryProperties,
+    label: labelFilterQueryProperty,
     status: STATE_KEY,
     ...paginationQueryProperties,
   },

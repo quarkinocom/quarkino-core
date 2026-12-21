@@ -1,4 +1,5 @@
 /** Schemas for the customer case API (M22 T22.3). */
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import {
   actorSchema,
   OPEN_REASON,
@@ -48,6 +49,7 @@ export const adminCaseListQuerySchema = {
   additionalProperties: false,
   properties: {
     ...caseListContract.queryProperties,
+    label: labelFilterQueryProperty,
     status: { type: "string", maxLength: 64 },
     contentTypeId: { type: "string", maxLength: 64 },
     assignedToId: { type: "string", maxLength: 64 },
@@ -412,6 +414,6 @@ export const pendingCaseDocumentListSchema = {
 
 export const pendingCaseDocumentQuerySchema = {
   type: "object",
-  properties: { ...paginationQueryProperties },
+  properties: { label: labelFilterQueryProperty, ...paginationQueryProperties },
   additionalProperties: false,
 } as const;

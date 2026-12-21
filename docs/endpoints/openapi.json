@@ -9895,6 +9895,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "status",
             "required": false,
@@ -10099,6 +10110,17 @@
       "get": {
         "operationId": "listPendingCaseDocuments",
         "parameters": [
+          {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
           {
             "description": "1-based page number.",
             "in": "query",
@@ -10348,6 +10370,34 @@
                     },
                     "id": {
                       "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "ownerEmail": {
                       "type": [
@@ -24190,6 +24240,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -24728,6 +24789,34 @@
                         "createdAt"
                       ],
                       "type": "object"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -30457,6 +30546,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "contentTypeId",
             "required": false,
@@ -31050,6 +31150,34 @@
                   "properties": {
                     "entry": {
                       "$ref": "#/components/schemas/Entry"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "type": "object"
@@ -46445,6 +46573,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -47466,6 +47605,34 @@
                         }
                       },
                       "type": "object"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "type": "object"
@@ -63761,6 +63928,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "kind",
             "required": false,
@@ -64847,6 +65025,34 @@
                   "properties": {
                     "asset": {
                       "$ref": "#/components/schemas/Asset"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -77796,6 +78002,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "status",
             "required": false,
@@ -81642,6 +81859,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/AdminOrder"
                     }
@@ -109262,6 +109507,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -109766,6 +110022,34 @@
                         "groups"
                       ],
                       "type": "object"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "type": "object"
@@ -112264,6 +112548,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "formSlug",
             "required": false,
@@ -112450,6 +112745,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "submission": {
                       "properties": {
                         "contactEmail": {
@@ -118530,6 +118853,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -118935,6 +119269,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "taxonomy": {
                       "properties": {
                         "contentTypeKeys": {
@@ -120318,6 +120680,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "page",
             "required": false,
@@ -120918,6 +121291,34 @@
                     },
                     "kind": {
                       "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "likeCount": {
                       "type": "integer"
@@ -123291,6 +123692,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "q",
             "required": false,
@@ -124066,6 +124478,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "user": {
                       "properties": {
                         "addresses": {

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import { ANY_MEDIA, errorRef, fileResponse } from "../../models/common.schemas.js";
 import {
   adminCaseDetailSchema,
@@ -66,7 +67,7 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
   // of the menu item and badge it serves: a GET may not name the write the review
   // asks (`cases.edit`), and the rows say no more than the case list beside it.
   // A static path, so `/:id` below never sees `documents`.
-  fastify.get<{ Querystring: { page?: number; pageSize?: number } }>(
+  fastify.get<{ Querystring: { page?: number; pageSize?: number; label?: string } }>(
     "/documents",
     {
       onRequest: can_list,
@@ -98,7 +99,7 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
         operationId: "getCase",
         security: [{ cookieAuth: [] }],
         response: {
-          200: adminCaseDetailSchema,
+          200: withLabelsOnDetail(adminCaseDetailSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,

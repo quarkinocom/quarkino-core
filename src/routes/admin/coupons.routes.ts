@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   deleteCouponHandler,
   getCouponById,
@@ -82,7 +83,12 @@ export default function adminCouponRoutes(fastify: FastifyInstance) {
         operationId: "getCoupon",
         security: [{ cookieAuth: [] }],
         params: couponIdParamsSchema,
-        response: { 200: couponResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: withLabelsOnDetail(couponResponseSchema),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
       },
     },
     getCouponById,

@@ -1,4 +1,5 @@
 /** JSON schemas for the admin user-management API. Mirror the DTOs in admin-user.types.ts. */
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -154,6 +155,7 @@ export const listUsersQuerySchema = {
   type: "object",
   properties: {
     ...userListContract.queryProperties,
+    label: labelFilterQueryProperty,
     q: { type: "string" },
     role: { type: "string", enum: ["CUSTOMER", "ADMIN"] },
     status: { type: "string", enum: ["ACTIVE", "DISABLED"] },

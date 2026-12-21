@@ -14,6 +14,8 @@ notes: 'The documents waiting for review, across the cases of the acting organis
 
 # GET /admin/cases/documents — scenarios
 
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+
 - **Auth:** admin · **Permission:** `cases.list` (the menu item's and badge's own; deciding still needs `cases.edit`) · **Feature:** `cases`
 - **Test:** `test/endpoint/admin/case-documents-pending.test.ts`
 

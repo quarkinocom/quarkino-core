@@ -12,6 +12,8 @@ notes: "The editor's view of the whole tree — INACTIVE terms included, which i
 
 # GET /admin/taxonomies/{id} — scenarios
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin · **Permission:** `taxonomy.view`
 - **Depends on:** `POST /admin/taxonomies/{id}/terms`
 - **Test:** `test/endpoint/admin/taxonomies-and-terms.test.ts`
