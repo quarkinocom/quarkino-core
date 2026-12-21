@@ -7,6 +7,7 @@ export function createDownloadGrant(data: {
   entryId: string;
   fieldKey: string;
   itemIndex: number;
+  assetId?: string | null;
   email: string;
   name?: string | null;
   formData?: Prisma.InputJsonValue | null;
@@ -19,6 +20,7 @@ export function createDownloadGrant(data: {
       entryId: data.entryId,
       fieldKey: data.fieldKey,
       itemIndex: data.itemIndex,
+      assetId: data.assetId ?? null,
       email: data.email,
       name: data.name ?? null,
       ...(data.formData !== undefined && data.formData !== null ? { formData: data.formData } : {}),
@@ -71,6 +73,7 @@ export async function issueOrderGrant(data: {
   entryId: string;
   fieldKey: string;
   itemIndex: number;
+  assetId?: string | null;
   email: string;
   tokenHash: string;
   expiresAt: Date;
