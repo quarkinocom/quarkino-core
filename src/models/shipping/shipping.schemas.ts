@@ -69,7 +69,14 @@ export const shippingRateListContract = defineListContract({
 export const shippingRateListQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { ...shippingRateListContract.queryProperties, ...paginationQueryProperties },
+  properties: {
+    ...shippingRateListContract.queryProperties,
+    // One row or one column of the grid of methods by zones (#93). An id nobody
+    // has is an empty page, as any other filter that matches nothing.
+    methodId: { type: "string", minLength: 1, maxLength: 64 },
+    zoneId: { type: "string", minLength: 1, maxLength: 64 },
+    ...paginationQueryProperties,
+  },
 } as const;
 
 /** What the delivery slots list can be sorted and bounded by (#544 T544.4). */
@@ -562,6 +569,20 @@ export const updateRateBodySchema = {
 // --- responses -------------------------------------------------------------
 
 export const zoneResponseSchema = { type: "object", properties: { zone: zoneSchema } } as const;
+/** How many rates go with a zone or a method when it is deleted (#93). */
+const ratesCount = {
+  type: "integer",
+  description: "Rates that are deleted with it.",
+} as const;
+
+export const zoneDetailResponseSchema = {
+  type: "object",
+  required: ["zone", "uses"],
+  properties: {
+    zone: zoneSchema,
+    uses: { type: "object", required: ["rates"], properties: { rates: ratesCount } },
+  },
+} as const;
 export const zoneListResponseSchema = {
   type: "object",
   properties: { zones: { type: "array", items: zoneSchema }, ...paginationMetaProperties },
@@ -570,6 +591,27 @@ export const zoneListResponseSchema = {
 export const methodResponseSchema = {
   type: "object",
   properties: { method: methodSchema },
+} as const;
+export const methodDetailResponseSchema = {
+  type: "object",
+  required: ["method", "uses"],
+  properties: {
+    method: methodSchema,
+    uses: {
+      type: "object",
+      required: ["rates", "slots", "upcomingBookings"],
+      properties: {
+        rates: ratesCount,
+        slots: { type: "integer", description: "Delivery slots that are deleted with it." },
+        upcomingBookings: {
+          type: "integer",
+          description:
+            "Deliveries booked for today or later. While there is one, deleting the method is " +
+            "refused with 409 `shipping.method_booked`.",
+        },
+      },
+    },
+  },
 } as const;
 export const methodListResponseSchema = {
   type: "object",

@@ -1640,3 +1640,132 @@ describe("shipping rates — an amount the 32-bit column cannot hold", () => {
     expect(row.amountMinor).toBe(1000);
   });
 });
+
+// ---------------------------------------------------------------------------
+// One record, and one row of the grid (#93)
+// ---------------------------------------------------------------------------
+
+describe("GET /admin/shipping/zones/{id} — one zone, and what goes with it", () => {
+  it("🔴 #93 — answers the list's own row, and how many rates its deletion takes", async () => {
+    const admin = await asAdmin(app);
+    const { zone } = await makeRate(admin.cookie);
+    const res = await get(`/admin/shipping/zones/${zone.id}`, admin.cookie);
+    expect(res.statusCode).toBe(200);
+    const listed = (await get("/admin/shipping/zones", admin.cookie)).json().zones;
+    expect(res.json()).toEqual({ zone: listed[0], uses: { rates: 1 } });
+  });
+
+  it("404 for a zone nobody has, 401 and 403 for whoever may not look", async () => {
+    const admin = await asAdmin(app);
+    const path = `/admin/shipping/zones/${MISSING_ID}`;
+    const missing = await get(path, admin.cookie);
+    expect([missing.statusCode, missing.json().error.key]).toEqual([
+      404,
+      "shipping.zone_not_found",
+    ]);
+    expect((await get(path)).statusCode).toBe(401);
+    const without = await asAdminWithout(app, "shipping:manage");
+    expect((await get(path, without.cookie)).statusCode).toBe(403);
+  });
+});
+
+describe("GET /admin/shipping/methods/{id} — one method, and what goes with it", () => {
+  it("🔴 #93 — answers the list's own row, with its rates, slots and deliveries to come", async () => {
+    const admin = await asAdmin(app);
+    const { method } = await makeRate(admin.cookie);
+    const slot = await prisma.shippingSlot.create({
+      data: { methodId: method.id, startTime: "09:00", endTime: "11:00", capacity: 5 },
+    });
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: `T-${unique()}`,
+        email: "buyer@example.test",
+        subtotalCents: 0,
+        totalCents: 0,
+        netCents: 0,
+        vatCents: 0,
+      },
+    });
+    const earlier = await prisma.order.create({
+      data: {
+        orderNumber: `T-${unique()}`,
+        email: "buyer@example.test",
+        subtotalCents: 0,
+        totalCents: 0,
+        netCents: 0,
+        vatCents: 0,
+      },
+    });
+    await prisma.slotBooking.createMany({
+      data: [
+        { slotId: slot.id, orderId: order.id, slotDate: "2999-01-01" },
+        { slotId: slot.id, orderId: earlier.id, slotDate: "2001-01-01" },
+      ],
+    });
+
+    const res = await get(`/admin/shipping/methods/${method.id}`, admin.cookie);
+    expect(res.statusCode).toBe(200);
+    const listed = (await get("/admin/shipping/methods", admin.cookie)).json().methods;
+    expect(res.json()).toEqual({
+      method: listed[0],
+      uses: { rates: 1, slots: 1, upcomingBookings: 1 },
+    });
+    // The figure says what the deletion does: it is refused while one is waiting.
+    expect((await del(`/admin/shipping/methods/${method.id}`, admin.cookie)).statusCode).toBe(409);
+  });
+
+  it("404 for a method nobody has, 401 and 403 for whoever may not look", async () => {
+    const admin = await asAdmin(app);
+    const path = `/admin/shipping/methods/${MISSING_ID}`;
+    const missing = await get(path, admin.cookie);
+    expect([missing.statusCode, missing.json().error.key]).toEqual([
+      404,
+      "shipping.method_not_found",
+    ]);
+    expect((await get(path)).statusCode).toBe(401);
+    const without = await asAdminWithout(app, "shipping:manage");
+    expect((await get(path, without.cookie)).statusCode).toBe(403);
+  });
+});
+
+describe("GET /admin/shipping/rates/{id} — one fee", () => {
+  it("🔴 #93 — answers the list's own row", async () => {
+    const admin = await asAdmin(app);
+    const { rate } = await makeRate(admin.cookie);
+    const res = await get(`/admin/shipping/rates/${rate.id}`, admin.cookie);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      rate: (await get("/admin/shipping/rates", admin.cookie)).json().rates[0],
+    });
+  });
+
+  it("404 for a rate nobody has, 401 and 403 for whoever may not look", async () => {
+    const admin = await asAdmin(app);
+    const path = `/admin/shipping/rates/${MISSING_ID}`;
+    const missing = await get(path, admin.cookie);
+    expect([missing.statusCode, missing.json().error.key]).toEqual([
+      404,
+      "shipping.rate_not_found",
+    ]);
+    expect((await get(path)).statusCode).toBe(401);
+    const without = await asAdminWithout(app, "shipping:manage");
+    expect((await get(path, without.cookie)).statusCode).toBe(403);
+  });
+});
+
+describe("GET /admin/shipping/rates — one row or one column of the grid", () => {
+  it("🔴 #93 — narrows by method, by zone and by both, and the total with it", async () => {
+    const admin = await asAdmin(app);
+    const first = await makeRate(admin.cookie);
+    const second = await makeRate(admin.cookie);
+    const ids = async (query: string) => {
+      const body = (await get(`/admin/shipping/rates?${query}`, admin.cookie)).json();
+      expect(body.total).toBe(body.rates.length);
+      return body.rates.map((rate: { id: string }) => rate.id);
+    };
+    expect(await ids(`methodId=${first.method.id}`)).toEqual([first.rate.id]);
+    expect(await ids(`zoneId=${second.zone.id}`)).toEqual([second.rate.id]);
+    expect(await ids(`methodId=${first.method.id}&zoneId=${second.zone.id}`)).toEqual([]);
+    expect(await ids(`zoneId=${MISSING_ID}`)).toEqual([]);
+  });
+});

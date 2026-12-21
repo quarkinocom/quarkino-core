@@ -31602,6 +31602,16 @@
           },
           {
             "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "maxLength": 10,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "q",
             "required": false,
             "schema": {
@@ -59127,6 +59137,311 @@
       }
     },
     "/admin/inventory/units/{id}/movements": {
+      "get": {
+        "description": "Every movement of the unit's stock, newest first: the quantity, its reason, who recorded it (null for one the system wrote) and the document that caused it. `balance` is what all of them add up to, whatever the filter.",
+        "operationId": "listProductUnitMovements",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-occurredAt",
+              "enum": [
+                "occurredAt",
+                "-occurredAt",
+                "quantity",
+                "-quantity"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is one of these. Comma-separated, at most 100 — more is a 400 naming the limit, never a silent truncation, and an empty set is a 400 too. Narrows what the caller may already see and never widens it: an id outside their scope yields no row, not a 403.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is NOT one of these. Same limits as `ids`, and subtractive when both are given — an id named in both yields no row.",
+            "in": "query",
+            "name": "notIds",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The calendar the date-range values are expressed in. When present, every supplied `…From`/`…To` must be a date alone (YYYY-MM-DD), read as a civil day in this calendar and bounded in the instance's reporting timezone. Absent, dates are ISO 8601 exactly as documented on each parameter — never inferred from any locale.",
+            "in": "query",
+            "name": "dateCalendar",
+            "required": false,
+            "schema": {
+              "enum": [
+                "gregory",
+                "persian"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `occurredAt` is at or after this instant. ISO 8601 date or date-time; a date alone is UTC midnight. Inclusive.",
+            "in": "query",
+            "name": "occurredFrom",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `occurredAt` is strictly before this instant. ISO 8601 date or date-time; a date alone is UTC midnight. **Exclusive**, so `occurredTo=2026-08-25` ends at the close of 24 August. Half-open ranges tile: two adjacent ranges cover everything once and nothing twice.",
+            "in": "query",
+            "name": "occurredTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the movements filed under this reason.",
+            "in": "query",
+            "name": "reasonKey",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balance": {
+                      "description": "The sum of all the unit's movements.",
+                      "type": "integer"
+                    },
+                    "movements": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "actor": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/Actor"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "documentId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "documentType": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "inventoryItemId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "occurredAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "description": "Positive came in, negative went out.",
+                            "type": "integer"
+                          },
+                          "reason": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "quantity",
+                          "kind",
+                          "reason",
+                          "occurredAt",
+                          "actor",
+                          "note",
+                          "documentType",
+                          "documentId",
+                          "inventoryItemId"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "movements",
+                    "balance",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The stock movements of one unit",
+        "tags": [
+          "admin-inventory"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "inventory.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
       "post": {
         "description": "Records one stock movement for one unit: a delivery, a write-off, a correction. `reasonKey` is one of the shop's declared stock reasons and decides the kind of movement; `quantity` is positive for stock coming in and negative for stock going out, and must go the way the kind allows. A unit with no stock that receives some is put on sale, and one emptied is taken off; a held unit is left as it is. The product then reads as available from its units. 422 for a reason the shop has not declared or has deactivated, one that a sale or a return writes, a quantity of zero or of the wrong sign, and for taking out more than the unit has; 409 when the organisation has no default stock location. The movement records who wrote it. Send an `Idempotency-Key` header and a repeat of this request is answered with the first attempt's status and body, and records nothing.",
         "operationId": "recordProductUnitMovement",
@@ -111020,6 +111335,239 @@
         "x-permission": "shipping.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
+      "get": {
+        "description": "`uses` says what deleting the method takes with it: its rates and its delivery slots, and the deliveries still to come, for which the deletion is refused.",
+        "operationId": "getShippingMethod",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "method": {
+                      "properties": {
+                        "chargesRate": {
+                          "type": "boolean"
+                        },
+                        "courier": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "deliveryType": {
+                          "enum": [
+                            "HOME_DELIVERY",
+                            "PRIVATE_PICKUP",
+                            "DIGITAL"
+                          ],
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "formId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "formResolved": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "maxOffers": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "mediaAssetId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "mediaAssetResolved": {
+                          "type": "boolean"
+                        },
+                        "producesShipment": {
+                          "type": "boolean"
+                        },
+                        "requiresAddress": {
+                          "type": "boolean"
+                        },
+                        "requiresPickupLocation": {
+                          "type": "boolean"
+                        },
+                        "requiresSlot": {
+                          "type": "boolean"
+                        },
+                        "rules": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "config": {
+                                "additionalProperties": true,
+                                "description": "Open by design — each feature reads its own section, validated by that feature on write",
+                                "type": "object"
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "sortOrder": {
+                          "type": "integer"
+                        },
+                        "taxClassKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "taxClassResolved": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "title",
+                        "deliveryType",
+                        "enabled",
+                        "sortOrder"
+                      ],
+                      "type": "object"
+                    },
+                    "uses": {
+                      "properties": {
+                        "rates": {
+                          "description": "Rates that are deleted with it.",
+                          "type": "integer"
+                        },
+                        "slots": {
+                          "description": "Delivery slots that are deleted with it.",
+                          "type": "integer"
+                        },
+                        "upcomingBookings": {
+                          "description": "Deliveries booked for today or later. While there is one, deleting the method is refused with 409 `shipping.method_booked`.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "rates",
+                        "slots",
+                        "upcomingBookings"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "uses"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One shipping method",
+        "tags": [
+          "admin-shipping"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
       "patch": {
         "operationId": "updateShippingMethod",
         "parameters": [
@@ -112448,6 +112996,26 @@
             }
           },
           {
+            "in": "query",
+            "name": "methodId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zoneId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -112835,6 +113403,120 @@
         "x-authorization": "permission",
         "x-permission": "shipping.destroy",
         "x-rate-limit-tier": "authenticated-write"
+      },
+      "get": {
+        "description": "The fee of one method in one zone, with whether its currency can still be quoted.",
+        "operationId": "getShippingRate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "rate": {
+                      "properties": {
+                        "amountMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "currencyCode": {
+                          "type": "string"
+                        },
+                        "currencyQuotable": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "methodId": {
+                          "type": "string"
+                        },
+                        "zoneId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "methodId",
+                        "zoneId",
+                        "amountMinor",
+                        "currencyCode"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One shipping rate",
+        "tags": [
+          "admin-shipping"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
       },
       "patch": {
         "operationId": "updateShippingRate",
@@ -113845,6 +114527,164 @@
         "x-authorization": "permission",
         "x-permission": "shipping.destroy",
         "x-rate-limit-tier": "authenticated-write"
+      },
+      "get": {
+        "description": "`uses.rates` is how many rates are deleted with the zone, for a confirmation to say.",
+        "operationId": "getShippingZone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "uses": {
+                      "properties": {
+                        "rates": {
+                          "description": "Rates that are deleted with it.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "rates"
+                      ],
+                      "type": "object"
+                    },
+                    "zone": {
+                      "properties": {
+                        "countryCodes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "divisionIds": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "matchable": {
+                          "type": "boolean"
+                        },
+                        "matchesUnion": {
+                          "type": "boolean"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "postcodePatterns": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "regionCodes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "sortOrder": {
+                          "type": "integer"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "countryCodes",
+                        "matchesUnion",
+                        "sortOrder"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "zone",
+                    "uses"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One shipping zone",
+        "tags": [
+          "admin-shipping"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
       },
       "patch": {
         "operationId": "updateShippingZone",

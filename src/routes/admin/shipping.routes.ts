@@ -3,8 +3,11 @@ import {
   deleteMethodHandler,
   deleteRateHandler,
   deleteZoneHandler,
+  getMethod,
   getMethods,
+  getRate,
   getRates,
+  getZone,
   getZones,
   patchMethod,
   patchRate,
@@ -31,6 +34,7 @@ import {
   createRateBodySchema,
   createZoneBodySchema,
   idParamsSchema,
+  methodDetailResponseSchema,
   methodListResponseSchema,
   methodResponseSchema,
   rateListResponseSchema,
@@ -38,6 +42,7 @@ import {
   updateMethodBodySchema,
   updateRateBodySchema,
   updateZoneBodySchema,
+  zoneDetailResponseSchema,
   zoneListResponseSchema,
   zoneResponseSchema,
   methodIdParamsSchema,
@@ -177,6 +182,24 @@ export default function adminShippingRoutes(fastify: FastifyInstance) {
     },
     postZone,
   );
+  fastify.get<{ Params: Id }>(
+    "/zones/:id",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: [tag],
+        summary: "One shipping zone",
+        operationId: "getShippingZone",
+        "x-stability": "experimental",
+        description:
+          "`uses.rates` is how many rates are deleted with the zone, for a confirmation to say.",
+        security: sec,
+        params: idParamsSchema,
+        response: { 200: zoneDetailResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    getZone,
+  );
   fastify.patch<{ Params: Id; Body: ZoneBody }>(
     "/zones/:id",
     {
@@ -255,6 +278,25 @@ export default function adminShippingRoutes(fastify: FastifyInstance) {
     },
     postMethod,
   );
+  fastify.get<{ Params: Id }>(
+    "/methods/:id",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: [tag],
+        summary: "One shipping method",
+        operationId: "getShippingMethod",
+        "x-stability": "experimental",
+        description:
+          "`uses` says what deleting the method takes with it: its rates and its delivery slots, " +
+          "and the deliveries still to come, for which the deletion is refused.",
+        security: sec,
+        params: idParamsSchema,
+        response: { 200: methodDetailResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    getMethod,
+  );
   fastify.patch<{ Params: Id; Body: MethodBody }>(
     "/methods/:id",
     {
@@ -302,7 +344,7 @@ export default function adminShippingRoutes(fastify: FastifyInstance) {
   );
 
   // rates
-  fastify.get<{ Querystring: PageRequest }>(
+  fastify.get<{ Querystring: PageRequest & { methodId?: string; zoneId?: string } }>(
     "/rates",
     {
       onRequest: can_list,
@@ -345,6 +387,24 @@ export default function adminShippingRoutes(fastify: FastifyInstance) {
       },
     },
     postRate,
+  );
+  fastify.get<{ Params: Id }>(
+    "/rates/:id",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: [tag],
+        summary: "One shipping rate",
+        operationId: "getShippingRate",
+        "x-stability": "experimental",
+        description:
+          "The fee of one method in one zone, with whether its currency can still be quoted.",
+        security: sec,
+        params: idParamsSchema,
+        response: { 200: rateResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    getRate,
   );
   fastify.patch<{ Params: Id; Body: { amountMinor: number; currencyCode?: string } }>(
     "/rates/:id",

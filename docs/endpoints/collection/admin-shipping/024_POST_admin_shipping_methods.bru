@@ -1,0 +1,24 @@
+meta {
+  name: Create a shipping method
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/admin/shipping/methods
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/shipping/methods
+  Tier: authenticated-write · Auth: admin
+}

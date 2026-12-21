@@ -86,6 +86,10 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/system/extension-points":
     "it describes the module seams, which the 1.x track (M76–M78) is still shaping",
   "GET /admin/inventory/units": STOCK,
+  "GET /admin/inventory/units/{id}/movements": STOCK,
+  "GET /admin/shipping/zones/{id}": PANEL_GAPS,
+  "GET /admin/shipping/methods/{id}": PANEL_GAPS,
+  "GET /admin/shipping/rates/{id}": PANEL_GAPS,
   "GET /admin/inventory/stocktakes": STOCK,
   "POST /admin/inventory/stocktakes": STOCK,
   "GET /admin/inventory/stocktakes/{id}": STOCK,

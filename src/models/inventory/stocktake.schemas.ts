@@ -31,7 +31,76 @@ export const stocktakeLineListContract = defineListContract({
   defaultSort: "createdAt",
 });
 
+/** The movements of one unit, newest first (#93): the answer to "why is this three?". */
+export const unitMovementListContract = defineListContract({
+  model: "StockMovement",
+  sortable: { occurredAt: "occurredAt", quantity: "quantity" },
+  defaultSort: "-occurredAt",
+  dateRanges: ["occurredAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+});
+
 const ID = { type: "string", minLength: 1, maxLength: 64 } as const;
+
+export const unitMovementQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...paginationQueryProperties,
+    ...unitMovementListContract.queryProperties,
+    reasonKey: { ...ID, description: "Only the movements filed under this reason." },
+  },
+} as const;
+
+export const unitMovementListResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["movements", "balance", "total", "page", "pageSize"],
+  properties: {
+    /** What every movement of the unit adds up to, whatever the filter. */
+    balance: { type: "integer", description: "The sum of all the unit's movements." },
+    movements: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "id",
+          "quantity",
+          "kind",
+          "reason",
+          "occurredAt",
+          "actor",
+          "note",
+          "documentType",
+          "documentId",
+          "inventoryItemId",
+        ],
+        properties: {
+          id: { type: "string" },
+          quantity: { type: "integer", description: "Positive came in, negative went out." },
+          kind: { type: "string" },
+          reason: {
+            type: "object",
+            additionalProperties: false,
+            required: ["key", "name"],
+            properties: { key: { type: "string" }, name: { type: "string" } },
+          },
+          occurredAt: { type: "string", format: "date-time" },
+          /** Who recorded it; null for one the system wrote. */
+          actor: { anyOf: [actorSchema, { type: "null" }] },
+          note: { type: ["string", "null"] },
+          /** What caused it, such as `order` and that order's id. */
+          documentType: { type: ["string", "null"] },
+          documentId: { type: ["string", "null"] },
+          /** The piece that moved, for a unit tracked by serial. */
+          inventoryItemId: { type: ["string", "null"] },
+        },
+      },
+    },
+    ...paginationMetaProperties,
+  },
+} as const;
 
 /** The product a unit is of; null when its entry is in the trash. */
 const productSchema = {

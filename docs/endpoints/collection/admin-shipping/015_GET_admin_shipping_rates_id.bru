@@ -1,0 +1,24 @@
+meta {
+  name: One shipping rate
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/admin/shipping/rates/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/shipping/rates/{id}
+  Tier: authenticated-read · Auth: admin
+}
