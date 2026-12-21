@@ -66,6 +66,8 @@ export interface CachedSubscriptionRow {
    * separately from the narrowed ones.
    */
   organizationId: string;
+  /** The plan's own grace in days (F-524); absent in an entry written before it, which means the default. */
+  graceDays?: number | null;
   /** What is left of a metered allowance, and the plan's allowance. Null when unmetered. */
   quotaRemaining: number | null;
   quotaAmount: number | null;
