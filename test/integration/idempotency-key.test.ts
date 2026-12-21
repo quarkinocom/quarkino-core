@@ -375,6 +375,9 @@ describe("who may opt in", () => {
       // failure the route exists to prevent, so a repeat is answered with the
       // first answer and a request with no key is refused before it runs.
       "POST /admin/broadcasts/{id}/send",
+      // #95: a stock movement. Optional: an existing client sends none, and a
+      // delivery repeated after a lost answer is counted once for one that does.
+      "POST /admin/inventory/units/{id}/movements",
       // M81 T81.8: the start of a payment. Optional: a client that sends none
       // opens a new attempt each time, as it would have asked to.
       "POST /me/payments/",
