@@ -187,9 +187,10 @@ provider seen" can be answered, failed calls included. **Order and time, taking 
 
 ## Operations told here
 
-| Operation                                    | Journey | Scenario document                                                                             |
-| -------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `GET /admin/assist/actions`                  | J1      | [scenario](../../endpoints/scenarios/admin-assist/GET_admin_assist_actions.md)                |
-| `POST /admin/assist/actions/{action}/run`    | J1, J4  | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_run.md)    |
-| `POST /admin/assist/actions/{action}/accept` | J2      | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_accept.md) |
-| `POST /admin/assist/suggestions/discard`     | J3      | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_suggestions_discard.md)   |
+| Operation                                    | Journey              | Scenario document                                                                                 |
+| -------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
+| `GET /admin/assist/actions`                  | J1                   | [scenario](../../endpoints/scenarios/admin-assist/GET_admin_assist_actions.md)                    |
+| `POST /admin/assist/actions/{action}/run`    | J1, J4               | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_run.md)        |
+| `POST /admin/assist/actions/{action}/accept` | J2                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_accept.md)     |
+| `POST /admin/assist/suggestions/discard`     | J3                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_suggestions_discard.md)       |
+| `GET /admin/automation/suggestion-quality`   | Seen as a product, 7 | [scenario](../../endpoints/scenarios/admin-automation/GET_admin_automation_suggestion-quality.md) |

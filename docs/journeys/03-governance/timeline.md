@@ -105,7 +105,8 @@ panel's documents and leave the confirm button out.
 
 ## Operations told here
 
-| Operation                                     | Journey | Scenario document                                                                                |
-| --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `GET /admin/timeline/{targetType}/{targetId}` | J1      | [scenario](../../endpoints/scenarios/admin-timeline/GET_admin_timeline_targetType_targetId.md)   |
-| `POST /admin/timeline/nodes/{nodeId}/confirm` | J2      | [scenario](../../endpoints/scenarios/admin-timeline/POST_admin_timeline_nodes_nodeId_confirm.md) |
+| Operation                                            | Journey | Scenario document                                                                                     |
+| ---------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /admin/timeline/{targetType}/{targetId}`        | J1      | [scenario](../../endpoints/scenarios/admin-timeline/GET_admin_timeline_targetType_targetId.md)        |
+| `POST /admin/timeline/nodes/{nodeId}/confirm`        | J2      | [scenario](../../endpoints/scenarios/admin-timeline/POST_admin_timeline_nodes_nodeId_confirm.md)      |
+| `POST /admin/timeline/{targetType}/{targetId}/nodes` | J1      | [scenario](../../endpoints/scenarios/admin-timeline/POST_admin_timeline_targetType_targetId_nodes.md) |

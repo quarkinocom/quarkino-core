@@ -135,3 +135,4 @@ flowchart LR
 | `POST /admin/cases/{id}/documents/{docId}/download-token` | J2      | [scenario](../../endpoints/scenarios/admin-cases/POST_admin_cases_id_documents_docId_download-token.md) |
 | `GET /admin/cases/{id}/documents/{docId}/download`        | J2      | [scenario](../../endpoints/scenarios/admin-cases/GET_admin_cases_id_documents_docId_download.md)        |
 | `PATCH /admin/cases/{id}/documents/{docId}/review`        | J2      | [scenario](../../endpoints/scenarios/admin-cases/PATCH_admin_cases_id_documents_docId_review.md)        |
+| `GET /admin/cases/documents`                              | J2      | [scenario](../../endpoints/scenarios/admin-cases/GET_admin_cases_documents.md)                          |

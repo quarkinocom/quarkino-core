@@ -183,7 +183,8 @@
       "POST /admin/timeline/nodes/{nodeId}/confirm",
       "GET /admin/timeline/{targetType}/{targetId}",
       "GET /me/organizations",
-      "POST /me/organizations/invitations/{token}/accept"
+      "POST /me/organizations/invitations/{token}/accept",
+      "POST /admin/timeline/{targetType}/{targetId}/nodes"
     ]
   },
   "04-instance": {
@@ -253,7 +254,8 @@
       "GET /realtime/ws",
       "GET /reference/countries",
       "GET /reference/countries/{code}/provinces",
-      "GET /settings/"
+      "GET /settings/",
+      "GET /admin/automation/suggestion-quality"
     ]
   },
   "05-content-model": {
@@ -967,7 +969,8 @@
       "DELETE /me/cases/{id}/documents/{docId}",
       "GET /me/cases/{id}/documents/{docId}/download",
       "POST /me/cases/{id}/documents/{docId}/download-token",
-      "POST /me/cases/{id}/submit"
+      "POST /me/cases/{id}/submit",
+      "GET /admin/cases/documents"
     ]
   }
 }
