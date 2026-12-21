@@ -215,8 +215,11 @@ describe("membership renewal repairs (#11)", () => {
   it("🔴 F-155: recording the success and moving the end are one transaction", async () => {
     const real = settingResolution.resolveSettingValue;
     let crashed = false;
+    let reads = 0;
     vi.spyOn(settingResolution, "resolveSettingValue").mockImplementation((key, ...rest) => {
-      if (!crashed && key === "membership_lapse_threshold_days") {
+      // The first read is the cycle's period (before the claim); the second is
+      // the one that moves the end, after the money is taken.
+      if (key === "membership_lapse_threshold_days" && ++reads === 2) {
         crashed = true;
         return Promise.reject(new Error("the process died here"));
       }

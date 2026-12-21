@@ -10,6 +10,7 @@ import { logger } from "../../lib/logger.js";
 import {
   activate,
   describeSubscription,
+  renewalsOf,
   transition,
   type MembershipClient,
   type SubscriptionView,
@@ -255,5 +256,11 @@ export async function listSubscriptionsFor(
     orderBy: [{ createdAt: "desc" }],
     take: 200,
   });
-  return { subscriptions: rows.map((row) => describeSubscription(row)) };
+  const renewals = await renewalsOf(rows.map((row) => row.id));
+  return {
+    subscriptions: rows.map((row) => ({
+      ...describeSubscription(row),
+      renewals: renewals.get(row.id) ?? [],
+    })),
+  };
 }

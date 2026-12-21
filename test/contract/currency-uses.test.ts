@@ -70,6 +70,7 @@ describe("the slot", () => {
     "commerce:commerce.order-refund-attempts",
     "commerce:commerce.legal-documents",
     "commerce:commerce.subscription-charge-attempts",
+    "commerce:commerce.subscription-cycles",
     "commerce:commerce.entry-prices",
     "commerce:commerce.entry-price-history",
     "commerce:commerce.campaigns",
@@ -375,6 +376,25 @@ describe("#1331: every table holding amounts in a currency holds its minor unit"
             amountMinor: 1000,
             currencyCode: "USD",
             idempotencyKey: next(),
+          },
+        }),
+    ],
+    [
+      "SubscriptionCycle",
+      "subscriptionCycles",
+      false,
+      async () =>
+        prisma.subscriptionCycle.create({
+          data: {
+            subscriptionId: (await subscription()).id,
+            cycleNumber: 1,
+            periodKey: "2026-10",
+            periodStart: new Date("2026-10-01T00:00:00Z"),
+            periodEnd: new Date("2026-11-01T00:00:00Z"),
+            netMinor: 1000,
+            taxMinor: 0,
+            grossMinor: 1000,
+            currencyCode: "USD",
           },
         }),
     ],

@@ -296,4 +296,23 @@ export const membershipEvents: NotificationEventDefinition[] = [
       body: "<p>{{customerEmail}}'s {{planName}} renewal failed: {{reason}}.</p>",
     },
   }),
+  defineNotificationEvent({
+    key: "membership.invoice_not_issued.ops",
+    label: "A paid renewal has no invoice (ops)",
+    description:
+      "A membership renewal was charged and its invoice could not be issued (F-159). The " +
+      "renewal stands, because the money was taken; the sweep tries the invoice again, and " +
+      "this tells the operators it needs a look in the meantime.",
+    audience: { admin: true },
+    group: "ops_commerce",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["planName", "customerEmail", "cycleNumber", "reason"],
+    defaults: {
+      subject: "Renewal paid without an invoice: {{planName}}",
+      body:
+        "<p>{{customerEmail}}'s {{planName}} renewal (cycle {{cycleNumber}}) was paid and no " +
+        "invoice could be issued: {{reason}}. It will be tried again.</p>",
+    },
+  }),
 ];

@@ -62,6 +62,14 @@ const PINNED: Readonly<Record<string, string>> = {
   'lib/request-context.ts: return kind === "SERVICE" ? "SYSTEM" : kind;': `${ACTOR}: stored as SYSTEM while the change ledger's vocabulary has no value for a client`,
   'plugins/client-auth.plugin.ts: setRequestActor({ id: verdict.client.id, kind: "SERVICE" });': `${ACTOR}: where a request becomes one`,
   'repositories/audit/audit-log.repository.ts: return actor?.kind === "SERVICE" ? actor.id : undefined;': `${ACTOR}: the audit row names the client`,
+  'services/membership/cycle.service.ts: import { SERVICE_KIND } from "../catalog/product-kind.js";':
+    "a renewal is a service: the line of an invoice whose cycle recorded no kind",
+  "services/membership/cycle.service.ts: kind: basis.lineKind ?? SERVICE_KIND.key,":
+    "a renewal is a service: the line of an invoice whose cycle recorded no kind",
+  'services/membership/renewal.service.ts: import { SERVICE_KIND } from "../catalog/product-kind.js";':
+    "a renewal is a service: the line of a cycle opened from an attempt that predates cycles",
+  "services/membership/renewal.service.ts: lineKind: SERVICE_KIND.key,":
+    "a renewal is a service: the line of a cycle opened from an attempt that predates cycles",
   "services/order/order-desk.service.ts: SERVICE_KIND,":
     "the desk's tax-class probe is a line of the built-in service kind",
   "services/order/order-desk.service.ts: kind: storedKind(SERVICE_KIND.key),":

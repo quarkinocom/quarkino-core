@@ -572,6 +572,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `membership.auto_renew_off`                | commerce   |
 | `membership.new_member.ops`                | commerce   |
 | `membership.renewal_failed.ops`            | commerce   |
+| `membership.invoice_not_issued.ops`        | commerce   |
 | `newsletter.confirm`                       | engagement |
 | `form.submission_ack`                      | engagement |
 | `form.admin_reply`                         | engagement |
@@ -901,6 +902,7 @@ No entries yet.
 | `MembershipPlanCategory`    | commerce   |
 | `Subscription`              | commerce   |
 | `SubscriptionChargeAttempt` | commerce   |
+| `SubscriptionCycle`         | commerce   |
 | `MembershipUsage`           | commerce   |
 | `MembershipTrial`           | commerce   |
 | `Order`                     | commerce   |

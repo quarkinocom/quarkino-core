@@ -243,6 +243,64 @@ export const subscriptionResponseSchema = {
     cancelledAt: { type: ["string", "null"], format: "date-time" },
     entitlements: { type: "array", items: { type: "string" } },
     createdAt: { type: "string", format: "date-time" },
+    /**
+     * The renewal history, newest last (F-159). On a single read and on the
+     * operator's list of one customer's memberships; absent from the lists that
+     * would cost a query more per row.
+     */
+    renewals: {
+      type: "array",
+      items: {
+        type: "object",
+        required: [
+          "cycleNumber",
+          "periodStart",
+          "periodEnd",
+          "amountMinor",
+          "currencyCode",
+          "status",
+          "attempts",
+        ],
+        properties: {
+          cycleNumber: { type: "integer", minimum: 1 },
+          periodStart: { type: "string", format: "date-time" },
+          periodEnd: { type: "string", format: "date-time" },
+          amountMinor: { type: "integer", description: "What was asked, tax included." },
+          netMinor: { type: "integer" },
+          taxMinor: { type: "integer" },
+          currencyCode: { type: "string" },
+          status: { type: "string", enum: ["OPEN", "PAID", "FAILED"] },
+          paidAt: { type: ["string", "null"], format: "date-time" },
+          documentNumber: {
+            type: ["string", "null"],
+            description: "The number of the invoice issued for it; null until it is issued.",
+          },
+          attempts: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["attemptNumber", "outcome", "attemptedAt"],
+              properties: {
+                attemptNumber: { type: "integer", minimum: 1 },
+                outcome: {
+                  type: "string",
+                  enum: [
+                    "PENDING",
+                    "SUCCEEDED",
+                    "SOFT_DECLINE",
+                    "HARD_DECLINE",
+                    "AUTHENTICATION_REQUIRED",
+                    "ERROR",
+                  ],
+                },
+                attemptedAt: { type: "string", format: "date-time" },
+                answeredAt: { type: ["string", "null"], format: "date-time" },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 } as const;
 

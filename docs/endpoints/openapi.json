@@ -15668,6 +15668,109 @@
                           "planName": {
                             "type": "string"
                           },
+                          "renewals": {
+                            "items": {
+                              "properties": {
+                                "amountMinor": {
+                                  "description": "What was asked, tax included.",
+                                  "type": "integer"
+                                },
+                                "attempts": {
+                                  "items": {
+                                    "properties": {
+                                      "answeredAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "attemptNumber": {
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "attemptedAt": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "enum": [
+                                          "PENDING",
+                                          "SUCCEEDED",
+                                          "SOFT_DECLINE",
+                                          "HARD_DECLINE",
+                                          "AUTHENTICATION_REQUIRED",
+                                          "ERROR"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptNumber",
+                                      "outcome",
+                                      "attemptedAt"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "currencyCode": {
+                                  "type": "string"
+                                },
+                                "cycleNumber": {
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "documentNumber": {
+                                  "description": "The number of the invoice issued for it; null until it is issued.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "integer"
+                                },
+                                "paidAt": {
+                                  "format": "date-time",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "periodEnd": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "periodStart": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "OPEN",
+                                    "PAID",
+                                    "FAILED"
+                                  ],
+                                  "type": "string"
+                                },
+                                "taxMinor": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cycleNumber",
+                                "periodStart",
+                                "periodEnd",
+                                "amountMinor",
+                                "currencyCode",
+                                "status",
+                                "attempts"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "source": {
                             "enum": [
                               "PURCHASED",
@@ -15881,6 +15984,109 @@
                         },
                         "planName": {
                           "type": "string"
+                        },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "source": {
                           "enum": [
@@ -16122,6 +16328,109 @@
                         },
                         "planName": {
                           "type": "string"
+                        },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "source": {
                           "enum": [
@@ -67391,6 +67700,109 @@
                           },
                           "planName": {
                             "type": "string"
+                          },
+                          "renewals": {
+                            "items": {
+                              "properties": {
+                                "amountMinor": {
+                                  "description": "What was asked, tax included.",
+                                  "type": "integer"
+                                },
+                                "attempts": {
+                                  "items": {
+                                    "properties": {
+                                      "answeredAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "attemptNumber": {
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "attemptedAt": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "enum": [
+                                          "PENDING",
+                                          "SUCCEEDED",
+                                          "SOFT_DECLINE",
+                                          "HARD_DECLINE",
+                                          "AUTHENTICATION_REQUIRED",
+                                          "ERROR"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptNumber",
+                                      "outcome",
+                                      "attemptedAt"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "currencyCode": {
+                                  "type": "string"
+                                },
+                                "cycleNumber": {
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "documentNumber": {
+                                  "description": "The number of the invoice issued for it; null until it is issued.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "integer"
+                                },
+                                "paidAt": {
+                                  "format": "date-time",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "periodEnd": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "periodStart": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "OPEN",
+                                    "PAID",
+                                    "FAILED"
+                                  ],
+                                  "type": "string"
+                                },
+                                "taxMinor": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cycleNumber",
+                                "periodStart",
+                                "periodEnd",
+                                "amountMinor",
+                                "currencyCode",
+                                "status",
+                                "attempts"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
                           },
                           "source": {
                             "enum": [
@@ -148001,6 +148413,109 @@
                           "planName": {
                             "type": "string"
                           },
+                          "renewals": {
+                            "items": {
+                              "properties": {
+                                "amountMinor": {
+                                  "description": "What was asked, tax included.",
+                                  "type": "integer"
+                                },
+                                "attempts": {
+                                  "items": {
+                                    "properties": {
+                                      "answeredAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "attemptNumber": {
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "attemptedAt": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "enum": [
+                                          "PENDING",
+                                          "SUCCEEDED",
+                                          "SOFT_DECLINE",
+                                          "HARD_DECLINE",
+                                          "AUTHENTICATION_REQUIRED",
+                                          "ERROR"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptNumber",
+                                      "outcome",
+                                      "attemptedAt"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "currencyCode": {
+                                  "type": "string"
+                                },
+                                "cycleNumber": {
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "documentNumber": {
+                                  "description": "The number of the invoice issued for it; null until it is issued.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "integer"
+                                },
+                                "paidAt": {
+                                  "format": "date-time",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "periodEnd": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "periodStart": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "OPEN",
+                                    "PAID",
+                                    "FAILED"
+                                  ],
+                                  "type": "string"
+                                },
+                                "taxMinor": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cycleNumber",
+                                "periodStart",
+                                "periodEnd",
+                                "amountMinor",
+                                "currencyCode",
+                                "status",
+                                "attempts"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "source": {
                             "enum": [
                               "PURCHASED",
@@ -148159,6 +148674,109 @@
                         },
                         "planName": {
                           "type": "string"
+                        },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "source": {
                           "enum": [
@@ -148355,6 +148973,109 @@
                         },
                         "planName": {
                           "type": "string"
+                        },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "source": {
                           "enum": [

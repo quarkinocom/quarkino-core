@@ -1,9 +1,19 @@
 import { contactAddressOf, contactLabelOf } from "../notifications/contact-address.js";
+import { SERVICE_KIND } from "../catalog/product-kind.js";
 import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import type { ChargeAttemptOutcome } from "../../generated/prisma/enums.js";
 import { logger } from "../../lib/logger.js";
 import { notify } from "../notifications/notify.js";
 import { chargeMandate } from "./mandate.service.js";
+import {
+  findCycle,
+  issueCycleInvoiceSafely,
+  issueMissingCycleInvoices,
+  markCycleFailed,
+  markCyclePaid,
+  openCycle,
+} from "./cycle.service.js";
 import { resolveRenewalPrice } from "./renewal-price.js";
 import { refillQuotaIn } from "./quota.service.js";
 import {
@@ -137,6 +147,8 @@ interface ClaimedAttempt {
   gatewayKey: string;
   amountMinor: number;
   currencyCode: string;
+  /** The renewal cycle this try belongs to (F-159). */
+  cycleId: string | null;
 }
 
 /**
@@ -278,6 +290,14 @@ export async function attemptRenewal(
   // is-a-retry-due test and the insert all happen behind it. A second worker
   // blocks, wakes with the first one's attempt already recorded, finds no retry
   // due, and returns without calling anything.
+  // What the renewal would add, for the cycle's record: read before the lock.
+  const window = renewalStart(subscription.endsAt, at, await lapseThresholdDays());
+  const periodEnd = addTerm(
+    window.startsAt,
+    subscription.plan.termUnit,
+    subscription.plan.termCount,
+  );
+
   const claim = await prisma.$transaction(async (tx): Promise<ClaimedAttempt | null> => {
     await tx.$queryRaw`SELECT "id" FROM "subscriptions" WHERE "id" = ${subscriptionId} FOR UPDATE`;
 
@@ -301,6 +321,7 @@ export async function attemptRenewal(
         gatewayKey: last.gatewayKey ?? last.idempotencyKey,
         amountMinor: last.amountMinor,
         currencyCode: last.currencyCode,
+        cycleId: last.cycleId ?? (await findCycle(tx, subscriptionId, periodKey))?.id ?? null,
       };
     }
 
@@ -335,6 +356,19 @@ export async function attemptRenewal(
       return null;
     }
 
+    // The cycle this period is (F-159): opened by the first try, repriced by a
+    // fresh one, and found again by a try that repeats an earlier one.
+    const cycle =
+      replay || !price
+        ? await findCycle(tx, subscriptionId, periodKey)
+        : await openCycle(tx, {
+            subscriptionId,
+            periodKey,
+            periodStart: window.startsAt,
+            periodEnd,
+            price,
+          });
+
     const idempotencyKey = `sub:${subscriptionId}:period:${periodKey}:attempt:${attemptNumber}`;
     const gatewayKey = replay ? (replay.gatewayKey ?? replay.idempotencyKey) : idempotencyKey;
     try {
@@ -347,6 +381,7 @@ export async function attemptRenewal(
           currencyCode: amount.currencyCode,
           mandateId: subscription.mandateId,
           idempotencyKey,
+          ...(cycle ? { cycleId: cycle.id } : {}),
           ...(gatewayKey === idempotencyKey ? {} : { gatewayKey }),
         },
         select: { id: true },
@@ -358,6 +393,7 @@ export async function attemptRenewal(
         gatewayKey,
         amountMinor: amount.amountMinor,
         currencyCode: amount.currencyCode,
+        cycleId: cycle?.id ?? null,
       };
     } catch (error) {
       // The index remains the backstop for anything that reaches here without
@@ -438,6 +474,8 @@ export async function attemptRenewal(
     // A schedule longer than the grace is not cut short (F-157): the grace lasts
     // until the last try the schedule makes.
     if (nextAttemptAt) await extendGraceForRetry(subscriptionId, nextAttemptAt);
+    // Nothing more will be tried: the cycle failed (F-159).
+    if (!nextAttemptAt && claim.cycleId) await markCycleFailed(claim.cycleId);
 
     // A hard decline stops auto-renewal immediately — `chargeMandate` already
     // marked the mandate unusable and detached it from its subscriptions. A
@@ -558,6 +596,16 @@ async function completeRenewal(
       before: trackedSubscription(before),
       after: trackedSubscription(renewed),
     });
+    // The cycle is paid in the same transaction (F-159): for the period that
+    // was actually added, which a restart after a long lapse moves.
+    const cycle = attempt.cycleId
+      ? { id: attempt.cycleId }
+      : await ensureCycleFor(tx, before, attempt);
+    await markCyclePaid(tx, cycle.id, {
+      at,
+      periodStart: window.startsAt,
+      periodEnd: renewedUntil,
+    });
     // The new period's allowance (F-160), in the same transaction and with its
     // ledger row.
     await refillQuotaIn(tx, {
@@ -565,16 +613,56 @@ async function completeRenewal(
       reason: "renewal: the allowance of the new period",
       idempotencyKey: `renewal:${attempt.idempotencyKey}`,
     });
-    return { renewedUntil, userId: before.userId };
+    return { renewedUntil, userId: before.userId, cycleId: cycle.id };
   });
   if (!done) return null;
 
   await bustEntitlements(done.userId);
+  // The paper comes after the money and can never undo it (F-159).
+  await issueCycleInvoiceSafely(done.cycleId);
   // The new END DATE is the fact a member renewing late most wants confirmed:
   // D48.3 extends from the original end, and a customer who does not see that
   // stated assumes they lost the days.
   await notifyRenewal(subscriptionId, "membership.renewed", {});
   return done.renewedUntil;
+}
+
+/**
+ * The cycle of an attempt made before cycles were recorded, opened from what
+ * the attempt itself says: the amount, with no tax split to give.
+ */
+async function ensureCycleFor(
+  tx: Prisma.TransactionClient,
+  subscription: { id: string; endsAt: Date | null },
+  attempt: { id: string; periodKey: string; amountMinor: number; currencyCode: string },
+): Promise<{ id: string }> {
+  const found = await findCycle(tx, subscription.id, attempt.periodKey);
+  const cycle =
+    found ??
+    (await openCycle(tx, {
+      subscriptionId: subscription.id,
+      periodKey: attempt.periodKey,
+      periodStart: subscription.endsAt ?? new Date(),
+      periodEnd: subscription.endsAt ?? new Date(),
+      price: {
+        amountMinor: attempt.amountMinor,
+        netMinor: attempt.amountMinor,
+        taxMinor: 0,
+        currencyCode: attempt.currencyCode,
+        basis: {
+          rulesSnapshot: null,
+          taxBreakdown: [],
+          lineTitle: "Membership",
+          lineKind: SERVICE_KIND.key,
+          taxClassKey: null,
+        },
+      },
+    }));
+  await tx.subscriptionChargeAttempt.update({
+    where: { id: attempt.id },
+    data: { cycleId: cycle.id },
+  });
+  return cycle;
 }
 
 /**
@@ -633,6 +721,8 @@ export async function sweepRenewals(
     if (result.outcome === "SUCCEEDED") summary.succeeded += 1;
     else summary.failed += 1;
   }
+  // Paid cycles whose invoice could not be issued at the time (F-159).
+  await issueMissingCycleInvoices(pageSize);
   return summary;
 }
 

@@ -812,6 +812,15 @@
       "label": "A membership was given to you",
       "smsForm": "either"
     },
+    "membership.invoice_not_issued.ops": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "A membership renewal was charged and its invoice could not be issued (F-159). The renewal stands, because the money was taken; the sweep tries the invoice again, and this tells the operators it needs a look in the meantime.",
+      "isEnabled": true,
+      "key": "membership.invoice_not_issued.ops",
+      "label": "A paid renewal has no invoice (ops)",
+      "smsForm": "either"
+    },
     "membership.mandate_changed": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -981,6 +990,15 @@
       "isEnabled": true,
       "key": "order.handed_to_courier",
       "label": "Order handed to courier",
+      "smsForm": "either"
+    },
+    "order.invoice_not_issued.ops": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "Alerts the ops inbox that an order was paid and its frozen record cannot support an invoice.",
+      "isEnabled": true,
+      "key": "order.invoice_not_issued.ops",
+      "label": "A paid order has no invoice (ops)",
       "smsForm": "either"
     },
     "order.out_for_delivery": {
@@ -2148,6 +2166,14 @@
       "isEnabled": true,
       "position": 0
     },
+    "membership.invoice_not_issued.ops:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "membership.invoice_not_issued.ops",
+      "isEnabled": true,
+      "position": 0
+    },
     "membership.mandate_changed:email:USER:0": {
       "audience": "USER",
       "channel": null,
@@ -2297,6 +2323,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "order.handed_to_courier",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.invoice_not_issued.ops:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "order.invoice_not_issued.ops",
       "isEnabled": true,
       "position": 0
     },
@@ -3878,6 +3912,18 @@
       "patternRef": null,
       "subject": "You have been given {{planName}}"
     },
+    "membership.invoice_not_issued.ops:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>{{customerEmail}}'s {{planName}} renewal (cycle {{cycleNumber}}) was paid and no invoice could be issued: {{reason}}. It will be tried again.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "membership.invoice_not_issued.ops",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Renewal paid without an invoice: {{planName}}"
+    },
     "membership.mandate_changed:email:USER:en": {
       "audience": "USER",
       "body": "<p>Dear {{firstName}},</p><p>Future membership renewals at {{siteName}} will be charged to {{card}}.</p>",
@@ -4117,6 +4163,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Your {{siteName}} order is on its way"
+    },
+    "order.invoice_not_issued.ops:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>Order <strong>{{orderNumber}}</strong> was paid, and no invoice was issued: its record lacks {{missing}}.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "order.invoice_not_issued.ops",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Paid without an invoice — {{orderNumber}}"
     },
     "order.out_for_delivery:email:USER:en": {
       "audience": "USER",
@@ -4980,7 +5038,7 @@
       "isPublic": false,
       "key": "client_versions",
       "label": "Client versions (one per line: id, minimum, recommended, store URL)",
-      "sortOrder": 37,
+      "sortOrder": 38,
       "type": "TEXTAREA",
       "value": ""
     },
@@ -4990,7 +5048,7 @@
       "isPublic": true,
       "key": "consent_doc_version",
       "label": "Current Terms/Privacy version (snapshotted on orders)",
-      "sortOrder": 63,
+      "sortOrder": 64,
       "type": "TEXT",
       "value": "2026-01"
     },
@@ -5051,7 +5109,7 @@
       "isPublic": false,
       "key": "exchange_rate_max_age_days",
       "label": "Warn when a rate is older than (days)",
-      "sortOrder": 36,
+      "sortOrder": 37,
       "type": "NUMBER",
       "value": 7
     },
@@ -5072,7 +5130,7 @@
       "isPublic": false,
       "key": "exchange_rate_provider",
       "label": "Exchange-rate source",
-      "sortOrder": 35,
+      "sortOrder": 36,
       "type": "SELECT",
       "value": "manual"
     },
@@ -5122,7 +5180,7 @@
       "isPublic": false,
       "key": "gated_download_bind_ip",
       "label": "Bind a gated download link to the requester's IP",
-      "sortOrder": 46,
+      "sortOrder": 47,
       "type": "BOOLEAN",
       "value": true
     },
@@ -5132,7 +5190,7 @@
       "isPublic": false,
       "key": "gated_download_ttl_hours",
       "label": "Gated download link lifetime (hours)",
-      "sortOrder": 45,
+      "sortOrder": 46,
       "type": "NUMBER",
       "value": 24
     },
@@ -5152,7 +5210,7 @@
       "isPublic": false,
       "key": "i18n_active_locales",
       "label": "Active locales (JSON array of enabled language codes)",
-      "sortOrder": 73,
+      "sortOrder": 74,
       "type": "TEXT",
       "value": "[\"en\",\"fa\"]"
     },
@@ -5173,7 +5231,7 @@
       "isPublic": false,
       "key": "i18n_default_locale",
       "label": "Default locale (must be one of the active locales)",
-      "sortOrder": 74,
+      "sortOrder": 75,
       "type": "SELECT",
       "value": "en"
     },
@@ -5234,7 +5292,7 @@
       "isPublic": false,
       "key": "instance_display_name",
       "label": "Instance display name (developer/owner only)",
-      "sortOrder": 72,
+      "sortOrder": 73,
       "type": "TEXT",
       "value": "Quarkino Demo"
     },
@@ -5324,7 +5382,7 @@
       "isPublic": false,
       "key": "maintenance_message",
       "label": "Maintenance notice shown by clients (blank = none)",
-      "sortOrder": 38,
+      "sortOrder": 39,
       "type": "TEXT",
       "value": ""
     },
@@ -5334,7 +5392,7 @@
       "isPublic": false,
       "key": "media_scan_enabled",
       "label": "Scan uploaded files for malware before serving them",
-      "sortOrder": 47,
+      "sortOrder": 48,
       "type": "BOOLEAN",
       "value": false
     },
@@ -5344,7 +5402,7 @@
       "isPublic": false,
       "key": "media_scan_host",
       "label": "Virus scanner host (clamd)",
-      "sortOrder": 48,
+      "sortOrder": 49,
       "type": "TEXT",
       "value": "127.0.0.1"
     },
@@ -5354,7 +5412,7 @@
       "isPublic": false,
       "key": "media_scan_port",
       "label": "Virus scanner port (clamd)",
-      "sortOrder": 49,
+      "sortOrder": 50,
       "type": "NUMBER",
       "value": 3310
     },
@@ -5404,7 +5462,7 @@
       "isPublic": false,
       "key": "realtime_heartbeat_seconds",
       "label": "Send a keep-alive on an idle live connection every (seconds, 1 to 120)",
-      "sortOrder": 79,
+      "sortOrder": 80,
       "type": "NUMBER",
       "value": 15
     },
@@ -5414,7 +5472,7 @@
       "isPublic": false,
       "key": "realtime_max_connection_minutes",
       "label": "End a live connection, to be reopened by its client, after (minutes, 1 to 1440)",
-      "sortOrder": 85,
+      "sortOrder": 86,
       "type": "NUMBER",
       "value": 60
     },
@@ -5424,7 +5482,7 @@
       "isPublic": false,
       "key": "realtime_max_connections_per_process",
       "label": "Live connections one API process holds at most (1 to 100000)",
-      "sortOrder": 83,
+      "sortOrder": 84,
       "type": "NUMBER",
       "value": 2000
     },
@@ -5434,7 +5492,7 @@
       "isPublic": false,
       "key": "realtime_max_connections_per_user",
       "label": "Live connections one person may hold at once (1 to 1000)",
-      "sortOrder": 82,
+      "sortOrder": 83,
       "type": "NUMBER",
       "value": 5
     },
@@ -5444,7 +5502,7 @@
       "isPublic": false,
       "key": "realtime_max_topics_per_connection",
       "label": "Topics one live connection may carry (1 to 16)",
-      "sortOrder": 84,
+      "sortOrder": 85,
       "type": "NUMBER",
       "value": 16
     },
@@ -5454,7 +5512,7 @@
       "isPublic": false,
       "key": "realtime_recheck_seconds",
       "label": "Re-check who may read a live connection every (seconds, 1 to 3600)",
-      "sortOrder": 80,
+      "sortOrder": 81,
       "type": "NUMBER",
       "value": 60
     },
@@ -5745,7 +5803,7 @@
       "isPublic": false,
       "key": "upload_grant_daily_limit_per_actor",
       "label": "Direct-upload grants one operator may be issued per day",
-      "sortOrder": 50,
+      "sortOrder": 51,
       "type": "NUMBER",
       "value": 200
     },
@@ -5755,7 +5813,7 @@
       "isPublic": false,
       "key": "upload_grant_daily_limit_per_organization",
       "label": "Direct-upload grants one organisation may be issued per day",
-      "sortOrder": 52,
+      "sortOrder": 53,
       "type": "NUMBER",
       "value": 1000
     },
@@ -5765,7 +5823,7 @@
       "isPublic": false,
       "key": "upload_grant_sweep_grace_hours",
       "label": "Hours past expiry before an unconfirmed upload's object is removed",
-      "sortOrder": 51,
+      "sortOrder": 52,
       "type": "NUMBER",
       "value": 24
     },

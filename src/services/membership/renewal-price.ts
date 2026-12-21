@@ -30,6 +30,20 @@ export interface RenewalPrice {
   netMinor: number;
   taxMinor: number;
   currencyCode: string;
+  /**
+   * What an invoice for this charge needs beyond the amounts, frozen with the
+   * price (F-159): the composed order's rules, the tax split and the line it
+   * prints. JSON, because it is stored on the cycle.
+   */
+  basis: RenewalInvoiceBasis;
+}
+
+export interface RenewalInvoiceBasis {
+  rulesSnapshot: unknown;
+  taxBreakdown: unknown;
+  lineTitle: string;
+  lineKind: string;
+  taxClassKey: string | null;
 }
 
 export interface RenewalPriceInput {
@@ -57,7 +71,7 @@ export async function resolveRenewalPrice(input: RenewalPriceInput): Promise<Ren
   try {
     const entry = await prisma.entry.findUnique({
       where: { id: input.productEntryId },
-      select: { id: true, data: true },
+      select: { id: true, title: true, data: true },
     });
     if (!entry) return null;
     const first = input.firstOrderId
@@ -111,6 +125,13 @@ export async function resolveRenewalPrice(input: RenewalPriceInput): Promise<Ren
       netMinor: composition.money.netMinor,
       taxMinor: composition.money.taxMinor,
       currencyCode: price.currency.code,
+      basis: {
+        rulesSnapshot: composition.rulesSnapshot ?? null,
+        taxBreakdown: composition.money.breakdown,
+        lineTitle: entry.title,
+        lineKind: resolveProductKind(data),
+        taxClassKey: line.taxClassKey,
+      },
     };
   } catch (error) {
     // Not resolvable is an answer, not a crash: the sweep charges nothing and

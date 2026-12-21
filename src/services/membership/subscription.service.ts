@@ -74,6 +74,70 @@ export interface SubscriptionView {
   cancelledAt: Date | null;
   entitlements: string[];
   createdAt: Date;
+  /**
+   * The renewal history, newest last (F-159): one entry per cycle with its
+   * period, amount, status, the number of its invoice and the state and date of
+   * each attempt. Present on a single read and on an operator's list of one
+   * customer's memberships; absent from the lists that would need one query
+   * more per row.
+   */
+  renewals?: RenewalView[];
+}
+
+export interface RenewalView {
+  cycleNumber: number;
+  periodStart: Date;
+  periodEnd: Date;
+  amountMinor: number;
+  netMinor: number;
+  taxMinor: number;
+  currencyCode: string;
+  status: "OPEN" | "PAID" | "FAILED";
+  paidAt: Date | null;
+  /** Null until the invoice is issued. */
+  documentNumber: string | null;
+  /** The state and the date of each try. The provider's own reference is never here. */
+  attempts: {
+    attemptNumber: number;
+    outcome: string;
+    attemptedAt: Date;
+    answeredAt: Date | null;
+  }[];
+}
+
+/** The renewal history of these subscriptions, in one read, by subscription id. */
+export async function renewalsOf(
+  subscriptionIds: readonly string[],
+): Promise<Map<string, RenewalView[]>> {
+  const out = new Map<string, RenewalView[]>(subscriptionIds.map((id) => [id, []]));
+  if (subscriptionIds.length === 0) return out;
+  const rows = await prisma.subscriptionCycle.findMany({
+    where: { subscriptionId: { in: [...subscriptionIds] } },
+    orderBy: [{ subscriptionId: "asc" }, { cycleNumber: "asc" }],
+    include: {
+      document: { select: { documentNumber: true } },
+      attempts: {
+        orderBy: { attemptNumber: "asc" },
+        select: { attemptNumber: true, outcome: true, attemptedAt: true, answeredAt: true },
+      },
+    },
+  });
+  for (const row of rows) {
+    out.get(row.subscriptionId)!.push({
+      cycleNumber: row.cycleNumber,
+      periodStart: row.periodStart,
+      periodEnd: row.periodEnd,
+      amountMinor: row.grossMinor,
+      netMinor: row.netMinor,
+      taxMinor: row.taxMinor,
+      currencyCode: row.currencyCode,
+      status: row.status,
+      paidAt: row.paidAt,
+      documentNumber: row.document?.documentNumber ?? null,
+      attempts: row.attempts,
+    });
+  }
+  return out;
 }
 
 type SubscriptionRow = Prisma.SubscriptionGetPayload<{
@@ -407,7 +471,8 @@ export async function readOwnSubscription(
     include: SUBSCRIPTION_INCLUDE,
   });
   if (!row) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
-  return { subscription: describeSubscription(row, at) };
+  const renewals = (await renewalsOf([row.id])).get(row.id) ?? [];
+  return { subscription: { ...describeSubscription(row, at), renewals } };
 }
 
 /** The customer's active subscriptions, for entitlement resolution (T48.2a). */

@@ -416,6 +416,7 @@ model Subscription {
 
   usage          MembershipUsage[]
   chargeAttempts SubscriptionChargeAttempt[]
+  cycles         SubscriptionCycle[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -688,6 +689,11 @@ model SubscriptionChargeAttempt {
   /// result and nobody is charged twice. Null means `idempotencyKey` (F-155).
   gatewayKey String? @map("gateway_key")
 
+  /// The renewal cycle this attempt is one of the tries for (F-159). Null on an
+  /// attempt made before cycles were recorded.
+  cycleId String?            @map("cycle_id")
+  cycle   SubscriptionCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+
   attemptedAt DateTime  @default(now()) @map("attempted_at")
   answeredAt  DateTime? @map("answered_at")
 
@@ -698,5 +704,95 @@ model SubscriptionChargeAttempt {
   /// The dunning sweep's query: what is due to be retried.
   @@index([outcome, nextAttemptAt])
   @@index([subscriptionId, attemptedAt])
+  @@index([cycleId])
   @@map("subscription_charge_attempts")
+}
+
+enum SubscriptionCycleStatus {
+  /// Being charged: the period is due and no attempt has been paid.
+  OPEN
+  /// Paid. The period was added to the membership in the same transaction.
+  PAID
+  /// The schedule ran out or the card was refused outright. Nothing was paid.
+  FAILED
+
+  @@map("subscription_cycle_status")
+}
+
+/// One renewal cycle of a membership (F-159): a period the member was asked to
+/// pay for again, what it cost, and whether it was paid.
+///
+/// ## Why it is a row of its own
+///
+/// A renewal writes no order: nobody put anything in a cart, and an order built
+/// only to hold an invoice would be a lie in every report that counts orders.
+/// But a charge that leaves no document is money without paper, and a member
+/// asking "what did you charge me in March" had nothing to be shown. The cycle
+/// is the record: its number, its period, its amount, and the one INVOICE that
+/// is issued when it is paid — through the same numbering and the same content
+/// hash as an order's, with no order behind it.
+///
+/// ## What the numbers mean
+///
+/// `cycleNumber` counts the renewals and the re-purchases of the SAME plan of
+/// one membership, 1, 2, ... The first purchase is the membership's own order
+/// and is not a cycle. The attempts that tried to take its money point at it.
+///
+/// ## The money is priced once per try
+///
+/// `netMinor`, `taxMinor` and `grossMinor` are what the latest try asked for,
+/// and `invoiceBasis` freezes the explanation the invoice needs (the composed
+/// order's rules, the tax split, the line it prints) so that an invoice issued
+/// later by the sweep says what the member was charged, not what the rules say
+/// today.
+model SubscriptionCycle {
+  id String @id @default(cuid())
+
+  subscriptionId String       @map("subscription_id")
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  /// 1, 2, ... per subscription.
+  cycleNumber Int @map("cycle_number")
+
+  /// The period being renewed, in the key the attempts use: the ISO date of
+  /// the end that was reached. Null for a cycle opened by a purchase.
+  periodKey String? @map("period_key")
+
+  /// The period this cycle buys. For an OPEN or FAILED cycle it is what the
+  /// renewal would have added.
+  periodStart DateTime @map("period_start")
+  periodEnd   DateTime @map("period_end")
+
+  netMinor     Int    @map("net_minor")
+  taxMinor     Int    @map("tax_minor")
+  grossMinor   Int    @map("gross_minor")
+  currencyCode String @map("currency_code")
+
+  status SubscriptionCycleStatus @default(OPEN)
+  paidAt DateTime?               @map("paid_at")
+
+  /// The order that paid this cycle, when a purchase did (F-153). Unique per
+  /// subscription, so a payment effect that runs twice records one cycle (an
+  /// order may buy two memberships, which is why it is not unique alone).
+  orderId String? @map("order_id")
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  /// The invoice issued when it was paid. Unique: one document per cycle.
+  documentId String?        @unique @map("document_id")
+  document   LegalDocument? @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  /// What the invoice prints beyond the amounts. See the model's note.
+  invoiceBasis Json? @map("invoice_basis")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  attempts SubscriptionChargeAttempt[]
+
+  @@unique([subscriptionId, cycleNumber])
+  @@unique([subscriptionId, periodKey])
+  @@unique([subscriptionId, orderId])
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@map("subscription_cycles")
 }
