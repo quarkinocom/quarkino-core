@@ -132,6 +132,8 @@ export async function transferBetweenWalletsForCustomer(
       toWalletId: input.toWalletId,
       amountMinor: input.amountMinor,
       reason: "wallet transfer",
+      // The check above read the status before the lock; this one is made under it (F-166).
+      requireActive: true,
     });
     const fromAfter = (await getWalletSummary(input.fromWalletId))!;
     const toAfter = (await getWalletSummary(input.toWalletId))!;
@@ -189,6 +191,7 @@ export async function transferBetweenWalletsForCustomer(
     feeMinor,
     exchangeRate: rate.rate.toString(),
     reason: "wallet conversion",
+    requireActive: true,
   });
 
   const fromAfter = (await getWalletSummary(input.fromWalletId))!;
