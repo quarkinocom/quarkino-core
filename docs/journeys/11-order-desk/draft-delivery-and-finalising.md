@@ -155,7 +155,7 @@ flowchart TD
 2. **Found (checked):** the holds are not lengthened at finalising; only the order's own expiry is cleared (src/services/order/order-desk.service.ts:1317). The order outlives its pieces.
 3. **Fixed (F-118):** `PATCH …/status` answers 409 `order_desk.finalise_required` for a draft, whatever state is asked for, except giving it up. That door still cancels a draft without a version.
 4. **Fixed (F-204):** the answers to the courier's questions are kept on the draft and used at every pass.
-5. **Found (checked):** a code's free shipping is computed and dropped: `writeComposition` takes `freeShipping` and never reads it (src/services/order/order-desk.service.ts:775), and finalising ignores it.
+5. **Fixed (F-136):** `planDraft` and `finaliseDraftOrder` pass the code's `freeShipping` to `composeOrder`, which zeroes the shipping fee (src/services/order/order-desk.service.ts:776, 1415; src/services/order/order-composition.ts:455).
 6. **Found (checked):** number, slot and code are committed before the move and the move may refuse (src/services/order/order-desk.service.ts, `transitionOrder` after the transaction of `finaliseDraftOrder`). Put the permission question before the transaction.
 7. **Fixed (F-116):** a finalised line carries the price it was composed with.
 8. **Fixed (F-117):** a code the desk takes off is named with its reason, and finalising stops instead of going on at a higher total.

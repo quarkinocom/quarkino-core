@@ -105,11 +105,11 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found:** a recipient who holds the personal-column right never receives a report that has personal columns. Firing asks for "all columns" with no reason (src/services/reports/schedule.service.ts, `requestReportExport` with `columns: null, reason: null`), which for that person includes the personal ones and is refused with `transfer.reason_required` (src/services/reports/report-export.service.ts). The more a person may see, the less they get. Affects `people.customer_value`. Checked by reading.
-2. **Found:** the same race as export schedules: the job is queued and run inline; if the queue's worker claims it first, `runReportExport` returns without a token and the recipient is counted as refused (src/services/reports/schedule.service.ts:610-620). Checked by reading.
+1. **Fixed (F-256):** a firing asks for the impersonal columns only (`impersonalColumnKeys(def)`) with no reason, so a recipient holding the personal-column right gets the file (src/services/reports/schedule.service.ts).
+2. **Fixed (F-248):** the firing builds the file itself with `enqueue: false`, so a queue worker cannot claim the job first (src/services/reports/schedule.service.ts).
 3. **Found:** the alert promises "You will hear next when it comes back inside" (src/services/notifications/events/report.events.ts, default body) and nothing is sent for `RECOVERED` (src/services/reports/schedule.service.ts, `evaluateAndAlert` returns unless `ALERTED`). Checked.
-4. **Found:** recipients are checked for the right, not for membership of the schedule's organization; the file is built with the schedule's organization and the recipient's rights (src/services/reports/schedule.service.ts, `assertWritable` and the firing loop). Checked by reading; `resolvePermissions` was not traced for a cross-organization account.
-5. **Found:** an alert carries the creator's figure to recipients whose scope is narrower (src/services/reports/schedule.service.ts, `evaluateAndAlert`). Checked.
+4. **Fixed (F-081):** recipients are checked through `grantsInOrganization`, which is empty for anyone who is not an active member of the schedule's organization (src/services/reports/schedule.service.ts).
+5. **Fixed (F-082):** the alert goes only to recipients for whom `reachesCreatorsFigure` holds, so a narrower scope is not sent the creator's figure (src/services/reports/schedule.service.ts, `evaluateAndAlert`).
 6. The link goes to the API itself. A person not signed in gets an error body, not the sign-in page. Checked: the route is under the authenticated admin scope.
 7. No audit for creating, changing or deleting a standing disclosure, while export schedules write it. Checked: no `recordAudit` in the service or controller.
 8. Reasons of runs and of disabling are English sentences and hold recipients' email addresses. Checked.

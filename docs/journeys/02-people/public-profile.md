@@ -96,9 +96,7 @@ theirs; an erasure deals with it by the personal-data map.
 
 ## Seen as a product
 
-1. **Found:** the public read looks at the profile's state and not at the account's
-   (`src/repositories/ugc/public-profile.repository.ts:39`): deactivating somebody for abuse leaves their
-   page and posts up.
+1. **Fixed (F-067):** `findPublicProfileByHandle` (`src/repositories/ugc/public-profile.repository.ts`) requires the account to be `ACTIVE` and not deleted.
 2. Every edit takes the page down, also a hide or a typo. Keep the approved version public until the new
    one is decided. Checked.
 3. A rejection has no reason for the person, though the moderator writes one. Checked: the note is in no

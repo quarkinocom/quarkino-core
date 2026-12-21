@@ -138,13 +138,13 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **A late payment can buy a piece that is gone, and nobody is told.** checked. **Found:** `src/services/order/workflow/effects.ts:210` ignores the `false` of `markProductSold`: an order whose hold lapsed is paid with no piece. If another buyer holds the piece, it is sold from under their hold (`src/repositories/cart/reservation.repository.ts:242`, then `:268` consumes it). Cancelling such an order later puts the other buyer's sold piece back on sale (`:290`).
-2. **The 48 hours should stop for money on its way.** checked. **Found:** `guard.payment_unsettled` (`src/services/order/workflow/effects.ts:135`) refuses only `PAID`: an order with a deposit (`PARTIALLY_PAID`) or with a handed-in receipt is cancelled by the sweep or by the buyer, with no refund of the deposit in `cancel_unpaid`.
-3. **A refused transfer cannot be repeated, and two transfer methods share one attempt.** checked. **Found:** `src/services/checkout/offline-payment.service.ts:138` fixes the key `order-offline:<id>`; `src/services/order/order-payable-kind.ts:200` says the customer should be able to send another.
-4. **A payment link is of no use with a redirect gateway.** checked. **Found:** `src/controllers/checkout/payment-link.controller.ts:74` leaves out `redirectUrl`.
+1. **Fixed (F-090):** `effect.mark_pieces_sold` sells only the order's own pieces (`sellPieceToOrder`), leaves another buyer's hold alone and writes a `stock_unavailable_at_sale` event on the order for what it could not take (`src/services/order/workflow/effects.ts`).
+2. **Fixed (F-104):** `guard.payment_unsettled` also refuses `PARTIALLY_PAID` orders and orders with a claimed receipt waiting, so neither the sweep nor the buyer cancels them without a refund (`src/services/order/workflow/effects.ts`).
+3. **Fixed (F-105):** the offline attempt's key includes the method and the number of closed attempts (`order-offline:<id>:<method>:<n>` in `src/services/checkout/offline-payment.service.ts`), so a refused transfer can be repeated and two methods do not share one attempt.
+4. **Fixed (F-206):** `src/controllers/checkout/payment-link.controller.ts` returns `redirectUrl` when the gateway gives one.
 5. **"Every refusal is the same refusal" has an exception.** checked. **Found:** a cancelled order's link passes `src/services/checkout/payment-link.service.ts:230` (which asks only `PAID`) and meets 409 in `startPaymentForOrder`; the audit row of that use is not written either.
-6. **Resuming an attempt does not ask what is due now.** checked in code, not at a gateway. **Found:** `src/services/checkout/payment.service.ts:115`.
-7. **A refund goes to the attempt that was started last, not to the one that was paid.** checked by reading. **Found:** `src/services/order/order-payable-kind.ts:152` mirrors provider and reference at each start and nothing writes them at confirmation (`:170`). Card form open in one tab, transfer started in another, card paid: a later refund asks the offline provider, which moves nothing and is recorded as succeeded (`src/services/payments/providers/offline.provider.ts:50`).
+6. **Fixed (F-106):** `startPaymentForOrder` compares an open attempt's amount with what is owed now and, when it differs, cancels it and starts a new one for the balance (`src/services/checkout/payment.service.ts`).
+7. **Fixed (F-102):** `afterConfirmed` in `src/services/order/order-payable-kind.ts` writes the paid attempt's provider and reference to the order, so a refund goes to the gateway that was charged.
 8. `GET /checkout/return/{providerKey}` leaves a person on JSON; `/payments/return` already does it right. Which of the two a gateway is given is configuration.
 9. A buyer cannot choose between two online methods here.
 10. `payableCents` of the offline door does not subtract a deposit while the attempt does: `src/services/checkout/offline-payment.service.ts:125`.

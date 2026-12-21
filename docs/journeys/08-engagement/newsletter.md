@@ -145,19 +145,12 @@ writes to them.
    new token, so subscribing again after an expired link or a lost mail sends a new mail (the earlier
    link is replaced, as before). Only a delivery the queue refused is repeated under one key.
    [src/modules/engagement/newsletter/services/newsletter.service.ts; test/endpoint/newsletter/newsletter.test.ts]
-2. **Found:** anybody can undo somebody's objection by typing the address. UNSUBSCRIBED becomes PENDING
-   and the time of leaving is erased; only UNSUBSCRIBED counts as an objection, so reminders to a
-   customer are allowed again and the proof is gone.
-   [src/modules/engagement/newsletter/repositories/newsletter-subscriber.repository.ts:116–123;
-   src/modules/engagement/newsletter/services/consent-record.ts:109; src/services/notifications/consent.ts:91] Checked.
+2. **Fixed (F-060):** subscribing again with an address that objected leaves it UNSUBSCRIBED with its time; only following the mailed link puts it back (`armResubscribeConfirmation` in src/modules/engagement/newsletter/services/newsletter.service.ts).
 3. **Fixed (F-087):** subscribing again, as a stranger or as the owner, keeps the stored way out. The
    unsubscribe link of an earlier confirmation mail still works; the new mail carries the signed link
    that names the subscriber. [newsletter-subscriber.repository.ts; newsletter.service.ts]
-4. **Found:** confirming does not give the consent to an account that has this address, nor link it, where
-   unsubscribing looks the account up. The list says yes and the account says no.
-   [src/modules/engagement/newsletter/services/newsletter.service.ts:140 against :174] Checked.
-5. **Found:** the file is opened by `newsletter.list`; the action `newsletter.export` exists and guards
-   nothing. [src/modules/engagement/newsletter/routes, both operations] Checked by search.
+4. **Fixed (F-086):** `confirmSubscription` in src/modules/engagement/newsletter/services/newsletter.service.ts gives the consent to the account that holds the address (`setMarketingConsent`).
+5. **Fixed (F-061):** `GET /admin/newsletter/subscribers/export` is guarded by `newsletter.export`, the list by `newsletter.list` (src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts).
 6. **Found:** switching the feature off kills the unsubscribe link of mails already delivered.
    [src/modules/engagement/module.ts, the gate on `/newsletter`] Read.
 7. Both links act on a plain GET. Mail scanners open links: they confirm people who never did, and remove

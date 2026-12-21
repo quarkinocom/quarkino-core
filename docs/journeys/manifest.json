@@ -255,7 +255,11 @@
       "GET /reference/countries",
       "GET /reference/countries/{code}/provinces",
       "GET /settings/",
-      "GET /admin/automation/suggestion-quality"
+      "GET /admin/automation/suggestion-quality",
+      "GET /admin/automation/providers",
+      "POST /admin/automation/providers",
+      "PATCH /admin/automation/providers/{id}",
+      "DELETE /admin/automation/providers/{id}"
     ]
   },
   "05-content-model": {
@@ -494,6 +498,7 @@
       "PATCH /admin/submissions/{id}",
       "POST /admin/submissions/{id}/replies",
       "PATCH /admin/submissions/{id}/status",
+      "GET /admin/submissions/{id}/files/{assetId}",
       "GET /admin/ugc/",
       "GET /admin/ugc/profiles",
       "PATCH /admin/ugc/profiles/{userId}/moderate",
@@ -638,6 +643,7 @@
       "POST /admin/tax/rates",
       "GET /admin/tax/rates/{id}",
       "PATCH /admin/tax/rates/{id}",
+      "DELETE /admin/tax/rates/{id}",
       "GET /admin/tax/resolve",
       "POST /admin/tax/vat-id/validate",
       "GET /admin/tax/zones",

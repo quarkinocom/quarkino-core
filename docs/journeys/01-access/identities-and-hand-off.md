@@ -99,8 +99,7 @@ once cannot remove both last ones.
 
 ## Seen as a product
 
-1. **Found:** src/plugins/impersonation-denylist.ts:69. The named list does not hold
-   `DELETE /me/identities/{provider}`, so an ordinary visit may remove a customer's way in.
+1. **Fixed (F-010):** `/me/identities` is in `DENIED_PREFIXES` of `src/plugins/impersonation-denylist.ts`, so an ordinary visit may not remove an identity.
 2. Disconnecting sends no notice and asks no proof, while "safe direction" (the route's own words) holds
    for the account and not for the owner: a thief in an open session can take the owner's only familiar
    door away when an unread email address is also on the account. (checked in code)

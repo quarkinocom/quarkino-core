@@ -142,14 +142,9 @@ feature switches say, so the number at night is a little larger.
 
 ## Seen as a product
 
-1. **Found:** a copy left in BUILDING, by a worker that died, or in PENDING, by a queue that failed after the
-   row was written (`src/services/privacy/data-export.service.ts:172`, `:133`), stops the person for ever with 409. Nothing recovers it, and no operator can.
-2. **Found:** a database failure after the file was stored marks the request FAILED and leaves the file
-   (`src/services/privacy/data-export.service.ts:224`); the sweep takes READY ones only (`:417`), so a whole
-   account's data stays in the store with no end.
-3. **Found:** the mailed link is an API address (`PUBLIC_APP_URL` is this API's own, `src/services/notifications/api-base-url.ts:3`) that needs a session of fifteen minutes' life
-   (`src/services/privacy/data-export.service.ts:219`). Opened the next morning it is a 401 with no page. It
-   should lead to a page of the site that signs in first.
+1. **Fixed (F-258):** `sweepAbandonedExports` (`src/services/privacy/data-export.service.ts`) marks a copy stuck in PENDING or BUILDING as FAILED after `DATA_EXPORT_STALE_MS`, so the person can ask again.
+2. **Fixed (F-071):** a failure after the file was stored removes the file in `src/services/privacy/data-export.service.ts`, and `sweepAbandonedExports` removes a file a failed row still names.
+3. **Fixed (F-259):** the mailed link of a data copy leads to a page of the site, not to the API route (`src/services/privacy/data-export.service.ts`).
 4. **Found:** the sweep tells a collected copy as "not collected before it expired" (`:439`) and empties the
    token, so the second click changes from 410 to 404.
 5. **Found:** the desk shows the stored status and not the one by the clock

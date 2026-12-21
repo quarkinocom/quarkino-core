@@ -114,13 +114,7 @@ right-to-left panel each must be set left-to-right by itself, or `hero_image` an
 
 ## Seen as a product, across the files
 
-1. **Found:** the model is instance-wide everywhere, and the rule that only someone who speaks for
-   the instance may change it is enforced for types, fields and sets only. Taxonomies and terms
-   [src/services/taxonomy/taxonomy-admin.service.ts:63, :77, :88; src/services/taxonomy/term-admin.service.ts:96],
-   spec forms [src/services/spec/spec-admin.service.ts:147], layout templates
-   [src/services/content/layout/layout-template.service.ts:86] and sale rules
-   [src/services/commerce/sale-rules/admin.service.ts:137] take no reach at all. An operator of one
-   company can delete a vocabulary every other company classifies with. Checked.
+1. **Fixed (F-041):** taxonomies and terms, spec forms, layout templates and sale rules now take the caller's reach and refuse a write from one who does not speak for the instance, as types, fields and sets do (`assertSpeaksForTheInstance` in `taxonomy-admin.service.ts`, `term-admin.service.ts`, `spec-admin.service.ts`, `layout-template.service.ts`, `sale-rules/admin.service.ts`).
 2. Most writes to the model leave no audit row: creating, attaching, detaching, reordering,
    deactivating and deleting types and fields, and everything about layout templates, are silent;
    taxonomies, specs and sale rules are audited. Checked in the controllers.

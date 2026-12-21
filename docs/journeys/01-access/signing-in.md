@@ -281,33 +281,14 @@ prefetch of the link confirms it.
 
 ## Seen as a product
 
-1. **Found:** src/services/auth/password-login.ts:223. A challenged sign-in is written as a success
-   before the second step is proved. The run of failures that raised the challenge ends at the newest
-   success, so posting the same password again raises no strong signal and signs in without the code
-   (`evaluateSignals` stops at the first success, src/services/security/sign-in-signals.ts). The
-   administrator's default level is `CHALLENGE`; the same function serves that door.
-2. **Found:** src/services/auth/password-login.ts:172 and :188. Expiry and suspicion are asked only
-   after the second step's early return, so an account with a second step never meets password expiry.
-3. **Found:** src/services/auth/password-login.ts:117 with
-   src/repositories/security/login-attempt.repository.ts:89. A refused try during a lockout is itself a
-   counted failure (reason `locked`), so a person who keeps trying is never let in, and an attacker on a
-   shared address can hold the lock.
-4. **Found:** src/services/auth/google-auth.service.ts:130. A new account by Google does not ask
-   `auth_registration_open`; the code and identity doors do (auth.service.ts:195,
-   identity.service.ts:193). Closed registration still makes accounts.
-5. **Found:** src/services/auth/auth.service.ts:177. The code door writes no login attempt, so the
-   most common sign-in is missing from the history and activity pages, sends no new-device notice, and
-   its wrong codes are not counted for abuse. The Google door's own comment calls that state "worse
-   than no feed".
-6. **Found:** src/controllers/auth/auth.controller.ts:269. `auth_google_enabled = false` hides the
-   button in `GET /auth/config` (src/services/settings/auth-settings.ts:467) but the route asks only
-   `auth_methods`, so it still signs people in.
-7. **Found:** src/services/auth/google-auth.service.ts:251. The first half of a Google sign-in with a
-   second step is recorded as a failure (`twofa_required`), which the lockout, the abuse counter and the
-   failure run count. Five honest sign-ins by Google from one address in the window lock the password door
-   and the second step for that person.
-8. **Found:** src/services/auth/otp.service.ts:172 and :224. The attempt count is read and then raised, so parallel guesses
-   get more than `auth_otp_max_attempts` comparisons. Bounded by ten checks per address.
+1. **Fixed (F-003):** a sign-in challenged as suspicious is recorded as a failure (`risk_challenged`) in `src/services/auth/password-login.ts` and as a success only when the code is answered, so the same password posted again is challenged again.
+2. **Fixed (F-017):** password expiry and the suspicion check are asked before the second-step early return in `src/services/auth/password-login.ts`, so an account with a second step meets both.
+3. **Fixed (F-018):** a try refused during a lockout (reason `locked`) is listed in `NOT_COUNTED_BY_LOCKOUT` in `src/repositories/security/login-attempt.repository.ts`, so `countRecentFailures` does not count it and the lock ends.
+4. **Fixed (F-019):** a new account by Google asks `registrationOpen()` and refuses when registration is closed (`src/services/auth/google-auth.service.ts`).
+5. **Fixed (F-020):** the code door writes its outcomes to the login ledger (`recordOtp` in `verifyOtpAndLogin`, `src/services/auth/auth.service.ts`), so history, the new-device notice and the abuse count see it.
+6. **Fixed (F-021):** `assertMethodEnabled("google")` in `src/services/settings/auth-settings.ts` also reads `auth_google_enabled`, and `postGoogleLogin` calls it, so the route refuses when the switch is off.
+7. **Fixed (F-022):** the first half of a Google sign-in is still recorded as `twofa_required`, but that reason is in `NOT_COUNTED_BY_LOCKOUT` and `NOT_A_WRONG_ANSWER` (`src/repositories/security/login-attempt.repository.ts`), so neither the lockout nor the abuse counter counts it.
+8. **Fixed (F-023):** `verifyOtpFor` counts the try under a lock on the code's row (`tryOtpCode` in `src/services/auth/otp.service.ts`), so parallel guesses cannot exceed `auth_otp_max_attempts`.
 9. **Found:** src/routes/auth/auth.routes.ts:384. The published description of the verify link lists
    fewer statuses than the service returns (`changed` and `unavailable` are not in it).
 10. Open question: registration closed and an unknown identifier leave the person waiting for a code.

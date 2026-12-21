@@ -116,11 +116,8 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/remarks/mentions.ts:95 — the person is found by username with no look at role, status or deletion, and
-   src/services/authz/capability-resolver.ts:142 resolves role assignments for any account. An operator who was blocked or demoted and still has
-   a role row is told, by letter, what is said about a record they may no longer open.
-2. **Found (checked):** src/services/remarks/mentions.ts:138 — a colleague's right is judged in the organisation they would have **with no choice made**,
-   which is root for every member of root. A record of another organisation is therefore never readable to them and nobody is ever told.
+1. **Fixed (F-034):** `resolveMentions` (`src/services/remarks/mentions.ts`) finds only an active, undeleted `ADMIN` account, so a blocked, erased or demoted one is left as plain text.
+2. **Fixed (F-034):** `canRead` in `src/services/remarks/mentions.ts` judges the colleague's right in the record's own organisation (`organizationOfTarget`), not the one they would land in by default.
 3. Deleting is final and unrecorded, while the code says these notes are the account of a decision (checked: no `recordAudit` at
    src/services/remarks/remark.service.ts:332). An operator can remove their own words about a disputed order without a trace.
 4. An edit leaves no earlier text (checked).

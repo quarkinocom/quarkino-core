@@ -157,16 +157,9 @@ sessions and step-ups stay.
 
 ## Seen as a product
 
-1. **Found:** src/services/security/two-factor.service.ts:51 and :69. With the app already on, setup and
-   enable replace the active secret and all recovery codes with no proof of the old factor or password,
-   while turning off and making codes need both. A session left open on a desk is enough to take the
-   second step over; only the notice `auth.2fa_enabled` tells the owner.
-2. **Found:** src/services/security/two-factor.service.ts:171 (`assertSecondFactor`). Neither the code nor the
-   password asked here is counted, locked or limited beyond the ordinary write tier: a hundred guesses a
-   minute per account, unseen in the history. The same password at the sign-in door locks after five.
-3. **Found:** src/services/security/two-factor.service.ts:234. Turning off deletes all recovery codes while
-   passkeys remain. The account still needs a second step at sign-in and has no way back if the key is
-   lost: the state #856 was filed to end.
+1. **Fixed (F-006):** `beginTwoFactorSetup` and `enableTwoFactor` call `assertFactorChangeProven` before replacing the secret and the recovery codes (`src/services/security/two-factor.service.ts`).
+2. **Fixed (F-007):** `assertSecondFactor` counts and limits wrong codes and passwords through `proofFor(...).assertNotLockedOut` and `.failed` (`src/services/security/two-factor.service.ts`, `proof-lockout.ts`).
+3. **Fixed (F-008):** `disableTwoFactor` keeps the recovery codes (`clearTwoFactor` with `keepRecoveryCodes`) while the account still has a passkey (`src/services/security/two-factor.service.ts`).
 4. **Found:** src/services/security/two-factor.service.ts:143. For an account with passkeys only the
    status says `recoveryCodesRemaining: 0` though it was given codes; the page would urge it to make
    new ones.

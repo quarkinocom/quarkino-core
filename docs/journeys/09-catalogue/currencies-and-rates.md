@@ -138,13 +138,8 @@ Orders keep the figure they were placed with.
 1. **Found:** [src/services/currency/currency-admin.service.ts:120-166] an inactive currency may be made the default,
    and one may be created default and inactive: the default is looked for among the active ones only
    [src/services/currency/currency.service.ts:80-87], and the instance has none.
-2. **Found:** [src/services/currency/rates/refresh.service.ts:99] `findStaleRatePairs`, the only reader of the declared
-   setting `exchange_rate_max_age_days` [src/services/settings/setting-specs.ts:400], has no caller. The alert reads
-   another, undeclared one, `commerce_exchange_rate_stale_days`
-   [src/services/commerce/ops-alerts.service.ts:72]. The number an operator can set changes nothing.
-3. **Found:** [src/services/currency/currency-admin.service.ts:192-206] the rate is checked as a number and stored as
-   text in twenty-four digits with ten after the point: one smaller than that passes and is stored as nought, so prices
-   become nought; one too large, or with a space around it, is likely `500`. _Unverified_ by a run.
+2. **Fixed (F-216):** `rateMaxAgeDays` in `src/services/currency/rates/refresh.service.ts` reads the declared `exchange_rate_max_age_days`, and the ops alert (`ops-alerts.service.ts`) uses it, so the setting moves the alert.
+3. **Fixed (F-149):** `storableRate` in `src/services/currency/currency-admin.service.ts` accepts only a plain positive decimal that is non-zero at ten places and under fourteen integer digits, and `createRateForAdmin` refuses the rest.
 4. **Found:** [src/repositories/currency/currency.repository.ts:91-105] the create is an upsert: the loser of a race
    overwrites.
 5. **Found:** the [scenario document of the rates](../../endpoints/scenarios/admin-currencies/POST_admin_currencies_code_rates.md) says that no staleness threshold exists and that a converted price

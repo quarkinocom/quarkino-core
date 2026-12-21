@@ -121,9 +121,7 @@ chose.
 
 ## Seen as a product
 
-1. **Found:** the announcements and questions are read without language, visibility or organisation, and
-   their whole `data` is sent (`src/services/case/me-dashboard.service.ts:125`). An entry restricted to a
-   role (`visibleToRoleIds`) is open here, and so are fields that its public view withholds.
+1. **Fixed (F-053):** `publishedEntriesOfType` (`src/services/case/me-dashboard.service.ts`) reads through the public list read, so role restrictions, language and the public field view apply.
 2. The dashboard (and the percentage) depend on `cases`; a shop without cases has no home call. Checked:
    `src/modules/engagement/module.ts:30`.
 3. One failing part takes the whole page; the admin dashboard marks a widget as failed instead.

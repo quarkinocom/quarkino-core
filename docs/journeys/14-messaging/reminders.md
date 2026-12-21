@@ -82,11 +82,11 @@ stateDiagram-v2
 ## Seen as a product
 
 1. Switching on must ask "from now, or also for the 4 218 that already qualify?" and show that number. Today the operator learns it from complaints.
-2. **Found:** a put-off reminder loses its job: `fireReminder` adds the next one under its own running id, src/services/notifications/reminders/scheduler.ts:230, and the queue drops an id it still has. `redriveStranded` skips a job that is not failed (:153), and completed ones are kept 24 h (src/lib/queue/queues.ts:15). Quiet hours therefore delay a night's reminders by a day, possibly for ever.
-3. **Found:** the scans starve. Each takes the **oldest** `batchLimit` subjects that match (scanners.ts:110, :177, :242), claimed ones included; nothing excludes those already claimed. With 200 old unpaid orders, or 200 old baskets, the same 200 come back at every scan and a new order is never reached. The reminder then looks on and is silent.
-4. **Found:** an order cancelled before it was paid is still reminded. The scan and the re-check read `paymentStatus: PENDING` only (scanners.ts:105); a cancellation changes it only when it was `PAID` (src/services/order/workflow/effects.ts:198), and only a payment cancels pending reminders (order-payment-settlement.service.ts:104).
-5. **Found:** the frequency cap counts by subject, not by person (scheduler.ts:317): three orders of one customer are three subjects with three allowances. The comment above it says recipient.
-6. **Found:** a scanner for memberships about to end exists (`membership_expiring`, scanners.ts) and no reminder row names it (reference-data.ts lists four): it can never be switched on, and the group `membership_reminders` in a person's preferences governs nothing of it.
+2. **Fixed (F-236):** `fireReminder` adds the put-off job under an id that includes the new target time (`reminderJobIdFor(occurrenceId, target)`, reminders/scheduler.ts), so the queue no longer drops it.
+3. **Fixed (F-237):** each scan's own query excludes subjects already claimed (`unclaimed(...)` in the `NOT EXISTS` before the `LIMIT`, reminders/scanners.ts), so a new subject is reached however many old ones exist.
+4. **Fixed (F-244):** the unpaid-order scan and `stillDue` read the order state's category and skip a cancelled or draft order (`orderUnpaidScanner`, reminders/scanners.ts).
+5. **Fixed (F-245):** `overFrequencyCap` (reminders/scheduler.ts) counts the recipient's sends across all of their subjects through each scanner's `subjectsOf`.
+6. **Fixed (F-235):** the reference data has a `membership.expiring` reminder naming the `membership_expiring` trigger (reminders/reference-data.ts), so it can be switched on.
 7. **Found:** "useless when late" is declared in the contract (define.ts:99) and by no scanner.
 8. A basket is reminded once in its life: after a second abandonment months later, the pair (basket, offset) is taken. Where an account keeps one basket, that is one message per customer for ever. The same holds for a dormant customer: once, however often they come back and leave.
 9. The total in the unpaid reminder is always divided by 100 and written "EUR 12.00" (scanners.ts): wrong for a currency without cents, and not localised.

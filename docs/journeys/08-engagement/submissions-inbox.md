@@ -68,6 +68,11 @@ and without the earlier states [src/services/admin/bulk.service.ts:154].
 
 **Can it be taken back.** Any status to any other; read to unread.
 
+**A file the person attached.** `GET /admin/submissions/{id}/files/{assetId}` downloads it as an
+attachment, private upload policy or not. Each request checks the session, `submissions.view`, the
+submission's organisation and that the file is one of this submission's answers; anything else is 404.
+Each download is in the audit log.
+
 ### J2. Answer the person
 
 **Where they are.** In one lead.
@@ -157,11 +162,12 @@ for none.
 
 ## Operations told here
 
-| Operation                                  | Journey | Scenario document                                                                            |
-| ------------------------------------------ | ------- | -------------------------------------------------------------------------------------------- |
-| `GET /admin/submissions/`                  | J1      | [scenario](../../endpoints/scenarios/admin-submissions/GET_admin_submissions.md)             |
-| `GET /admin/submissions/{id}`              | J1, J2  | [scenario](../../endpoints/scenarios/admin-submissions/GET_admin_submissions_id.md)          |
-| `PATCH /admin/submissions/{id}`            | J1      | [scenario](../../endpoints/scenarios/admin-submissions/PATCH_admin_submissions_id.md)        |
-| `PATCH /admin/submissions/{id}/status`     | J1      | [scenario](../../endpoints/scenarios/admin-submissions/PATCH_admin_submissions_id_status.md) |
-| `POST /admin/submissions/{id}/replies`     | J2      | [scenario](../../endpoints/scenarios/admin-submissions/POST_admin_submissions_id_replies.md) |
-| `GET /admin/forms/{id}/submissions/export` | J3      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_forms_id_submissions_export.md)   |
+| Operation                                     | Journey | Scenario document                                                                                 |
+| --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `GET /admin/submissions/`                     | J1      | [scenario](../../endpoints/scenarios/admin-submissions/GET_admin_submissions.md)                  |
+| `GET /admin/submissions/{id}`                 | J1, J2  | [scenario](../../endpoints/scenarios/admin-submissions/GET_admin_submissions_id.md)               |
+| `PATCH /admin/submissions/{id}`               | J1      | [scenario](../../endpoints/scenarios/admin-submissions/PATCH_admin_submissions_id.md)             |
+| `PATCH /admin/submissions/{id}/status`        | J1      | [scenario](../../endpoints/scenarios/admin-submissions/PATCH_admin_submissions_id_status.md)      |
+| `POST /admin/submissions/{id}/replies`        | J2      | [scenario](../../endpoints/scenarios/admin-submissions/POST_admin_submissions_id_replies.md)      |
+| `GET /admin/submissions/{id}/files/{assetId}` | J1      | [scenario](../../endpoints/scenarios/admin-submissions/GET_admin_submissions_id_files_assetId.md) |
+| `GET /admin/forms/{id}/submissions/export`    | J3      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_forms_id_submissions_export.md)        |

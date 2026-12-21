@@ -141,9 +141,7 @@ erasure (_unverified_ whether a restore runbook says so).
 
 ## Seen as a product
 
-1. **Found:** the stored data copies are deleted before the not-found and floor refusals
-   (`src/services/user/admin-user.service.ts:605`, the refusals at 608): a refused erasure destroys the
-   person's copy, and its row still says READY.
+1. **Fixed (F-172):** `deleteUserForAdmin` (`src/services/user/admin-user.service.ts`) reads the stored copies' keys first and removes the files only after the erasure has gone through.
 2. A person cannot close or erase their own account: no operation under `/me` does it. Two app stores
    demand it of an app with accounts. Checked in the list of operations.
 3. Nobody is told: neither of a closing, nor of a reopening, nor of a finished erasure (but for

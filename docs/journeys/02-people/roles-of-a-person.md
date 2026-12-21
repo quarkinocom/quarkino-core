@@ -139,16 +139,9 @@ Empty them first.
 
 ## Seen as a product
 
-1. **Found:** promotion compares no rank (`src/services/user/admin-user.service.ts:485`; the demotion
-   does, at 499). A holder of `users.edit` can promote a demoted senior with a password of their own
-   choice and, signed in as that account, has every key it kept. A second factor that the senior had enrolled stays on the account and stands in
-   the way; without one nothing does.
-2. **Found:** the grant of roles compares levels only (`src/services/authz/role-admin.service.ts:558`),
-   while the rule "nobody grants what they do not hold" (`src/services/authz/guards.ts:125`) is applied
-   to a role's capabilities and not to handing the role out. An operator of level 50 may give an account
-   they made a role of level 40 that carries, for instance, the merge of accounts, which they lack.
-3. **Found:** roles can be read and replaced on an erased account
-   (`src/services/authz/role-admin.service.ts:538` and `:698` do not look at the erasure).
+1. **Fixed (F-025):** `changeUserRoleForAdmin` (`src/services/user/admin-user.service.ts`) calls `assertOutranksEveryRoleOf` before a promotion, as it does before a demotion.
+2. **Fixed (F-026):** `setUserRoles` (`src/services/authz/role-admin.service.ts`) runs `assertMayGrant` over the capabilities of each role newly given.
+3. **Fixed (F-027):** `setUserRoles` and the roles read in `src/services/authz/role-admin.service.ts` answer 404 `user.not_found` for an erased account.
 4. **Found:** an unchanged role writes an audit row of a change
    (`src/controllers/user/admin-user.controller.ts:140`, after the no-op at
    `src/services/user/admin-user.service.ts:480`).

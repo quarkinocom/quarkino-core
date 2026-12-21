@@ -59,18 +59,14 @@ without the sign-ins around it. A row may appear between two pages; the order is
 
 ## Seen as a product
 
-1. **Found:** src/services/auth/auth.service.ts:177 writes no attempt for a code sign-in (see
-   [signing-in.md](signing-in.md#seen-as-a-product)), so the feed is empty exactly for the default door.
-   A feed that says nothing is read as "nothing happened".
+1. **Fixed (F-020):** `verifyOtpAndLogin` records every outcome of the code door in the sign-in ledger (`recordOtp` in `src/services/auth/auth.service.ts`), so the feed, the new-device notice and the abuse count see it.
 2. **Found:** src/services/security/activity-feed.service.ts:136. `actorId = me` is not narrowed to acts
    on me: an operator who closes somebody's account reads "account deactivated" in their own feed, and
    one who ends a customer's session reads that support ended theirs.
 3. Not in the feed: passkeys added and removed, sessions ended by the owner, identities linked and
    removed, contact numbers, a sign-in email changed by the owner, recovery code used. (checked in code:
    the allow-list, src/services/security/activity-feed.service.ts:49-68)
-4. **Found:** src/services/security/activity-feed.service.ts:87 with src/i18n/messages/en/security.ts:17-24. Labels are missing for the reasons `expired`, `twofa_required`, `risk_challenge_failed` and
-   `challenge_reused`; the general sentence is shown, so a half-finished Google sign-in reads as an
-   attack.
+4. **Fixed (F-268):** `src/i18n/messages/en/security.ts` has a label for each of `expired`, `twofa_required`, `risk_challenge_failed` and `challenge_reused`, which `loginKey` in `activity-feed.service.ts` picks.
 5. Open question: should a row lead to "this was not me", one press that ends all sessions and asks for
    a new password?
 

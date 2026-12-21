@@ -157,13 +157,13 @@ picture itself leaves the house.
 **Result, side effects.** A ledger row with the image as its target: "which of our pictures has this
 provider seen" can be answered, failed calls included. **Order and time, taking back.** As J1.
 
+### J5. An operator sets up a model vendor
+
+The operator lists the vendors (`GET /admin/automation/providers`): each row names its adapter, purpose and whether it is on, and its credentials only by field name. Adding one (`POST`) names a registered adapter for translation, assist or vision; credentials are encrypted on write and never returned, and a row can be switched on only once every credential its adapter declares is there. A change (`PATCH /admin/automation/providers/{id}`) keeps a credential that is left out or empty, and switching on checks them again. Removing one (`DELETE`) leaves the usage ledger as it was: its rows keep the vendor's key as a recorded value.
+
 ## Seen as a product
 
-1. **Found:** no operation, command or seed configures a provider. `createProviderForAdmin`,
-   `updateProviderForAdmin`, `listProvidersForAdmin` and `deleteProviderForAdmin`
-   (`src/services/automation/provider-config.service.ts:255-376`) are called from nowhere outside their
-   file. Without a row in the database, every assist action and every translation answers
-   `automation.not_configured`, and the only way in is the database.
+1. **Fixed (F-226):** providers are configured through `GET/POST/PATCH/DELETE` in `src/routes/admin/automation-providers.routes.ts`, which call `provider-config.service.ts`.
 2. **Found:** a provider's failure is a 500 without a reason: `ProviderError` extends `Error`
    (`src/services/automation/providers/types.ts:200`), the run lets it through
    (`src/services/automation/invoke.ts:192-203`), and the error handler knows no such class. A timeout,
@@ -194,3 +194,7 @@ provider seen" can be answered, failed calls included. **Order and time, taking 
 | `POST /admin/assist/actions/{action}/accept` | J2                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_accept.md)     |
 | `POST /admin/assist/suggestions/discard`     | J3                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_suggestions_discard.md)       |
 | `GET /admin/automation/suggestion-quality`   | Seen as a product, 7 | [scenario](../../endpoints/scenarios/admin-automation/GET_admin_automation_suggestion-quality.md) |
+| `GET /admin/automation/providers`            | J5                   | [scenario](../../endpoints/scenarios/admin-automation/GET_admin_automation_providers.md)          |
+| `POST /admin/automation/providers`           | J5                   | [scenario](../../endpoints/scenarios/admin-automation/POST_admin_automation_providers.md)         |
+| `PATCH /admin/automation/providers/{id}`     | J5                   | [scenario](../../endpoints/scenarios/admin-automation/PATCH_admin_automation_providers_id.md)     |
+| `DELETE /admin/automation/providers/{id}`    | J5                   | [scenario](../../endpoints/scenarios/admin-automation/DELETE_admin_automation_providers_id.md)    |

@@ -175,11 +175,7 @@ it cannot be priced, put in a cart or sold.
 
 ## Seen as a product
 
-1. **Found:** no instance check on the write: `saveSaleRulesForAdmin` takes no reach
-   [src/services/commerce/sale-rules/admin.service.ts:137], while the resolver's reasoning is that a
-   type's rule "was written by somebody who could see every tenant"
-   [src/services/commerce/sale-rules/resolve.ts:117]. A tenant's operator with `orders:manage` changes
-   every tenant's payment rules.
+1. **Fixed (F-041):** `saveSaleRulesForAdmin` takes the caller's reach and refuses one who does not speak for the instance (`assertSpeaksForTheInstance` in `src/services/commerce/sale-rules/admin.service.ts`).
 2. **Fixed (F-177):** the sale-rules save writes the `sale` section alone, merged into what the row holds
    now, and the config save keeps the `sale` section the row holds now: both run under the row's lock,
    so a save of one and a save of the other made together keep both changes. The token, when sent, is

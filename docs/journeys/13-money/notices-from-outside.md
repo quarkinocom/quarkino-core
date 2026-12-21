@@ -160,7 +160,7 @@ flowchart TD
 
 1. **Fixed (F-162):** src/controllers/webhooks/stripe-webhook.controller.ts — a claim carries when it was taken and whether the handler finished (`webhook_events.claimed_at`, `handled_at`). A repeat that finds an unfinished claim older than ten minutes retakes it, one at a time; a claim still fresh stays with its holder. The generic payment webhook takes no claim: it settles by provider reference with a conditional write, which is what makes a second handling harmless.
 2. **Fixed (F-163):** a refund of a wallet top-up at the card gateway takes the credit back; see [topping up](topping-up.md). A dispute is not a refund and is not acted on.
-3. **Found (checked):** src/services/checkout/stripe-webhook.service.ts:129 — any refund, also of a small part, moves the whole order to refunded; the amount is not read. A paid membership on that order ends with it.
+3. **Fixed (F-103):** `onChargeRefunded` only records a part refund (`recordGatewayRefundedTotal`) and moves the order to refunded once the card's part is back in full (src/services/checkout/stripe-webhook.service.ts:136-151).
 4. **Fixed (F-164):** src/controllers/webhooks/payment-webhook.controller.ts — a `status` or a `providerRef` that is not text is no word and no reference: 202 and nothing done, as for an unknown word.
 5. **Fixed (F-165):** src/controllers/webhooks/payment-webhook.controller.ts — a notice that names no `bankRef` leaves what the payer gave; a refusal's reason is kept only in the attempt's `reason`.
 6. **Found (checked):** src/services/notifications/receipts.service.ts `applyParkedReceipts` — an older receipt arriving later on its own replaces a newer state, since the applied one is not compared.
