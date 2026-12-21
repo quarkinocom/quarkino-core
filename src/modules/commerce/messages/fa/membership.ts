@@ -55,6 +55,7 @@ export const faMembership: Readonly<Record<string, string>> = {
   // --- the stored mandate (T48.4a) ------------------------------------------
   "membership.mandate_unsupported":
     "روش پرداخت {provider} نمی‌تواند کارت را برای تمدید خودکار ذخیره کند. روش دیگری انتخاب کنید یا هر دوره خودتان عضویت را تمدید کنید.",
+  "membership.not_active": "این عضویت فعال نیست.",
   "membership.mandate_not_found": "چنین کارت ذخیره‌شده‌ای وجود ندارد.",
   "membership.mandate_not_chargeable":
     "این کارت ذخیره‌شده دیگر قابل برداشت نیست. برای ادامهٔ تمدید، کارت تازه‌ای اضافه کنید.",

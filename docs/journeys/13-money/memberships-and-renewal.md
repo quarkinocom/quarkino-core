@@ -24,7 +24,7 @@ stateDiagram-v2
   GRACE --> CANCELLED: "same"
   note right of GRACE
     Stored as ACTIVE with graceEndsAt.
-    Buying again is refused here, after payment.
+    Buying the same plan again extends the term.
   end note
 ```
 
@@ -67,7 +67,7 @@ stateDiagram-v2
 
 1. `GET /me/payment-cards` → brand and last four of each kept card. The token is never shown.
 2. `GET /me/memberships/{id}/next-charge` → all empty: it does not renew.
-3. "Renew automatically" → `POST /me/memberships/{id}/auto-renew` `true` → 200.
+3. "Renew automatically" → `POST /me/memberships/{id}/auto-renew` `true` → 200. After a card was replaced, `POST /me/memberships/{id}/card` first chooses the new one.
 4. `next-charge` again: when (its end), how much (the product's price **now**), which card.
 
 **Result.** At the end, the card is charged.
@@ -183,7 +183,7 @@ stateDiagram-v2
 ## Seen as a product
 
 1. **Fixed (F-153):** buying the same plan again (also in grace) extends the term from its end by the renewal's rule, lapse threshold included, refills the allowance and records a paid cycle carrying the order; a replayed effect does nothing twice. Another plan of the category is refused 409 `membership.already_active_in_category` at the cart add and at checkout, before money. If a race still gets past, the order stays paid, an order event says the membership was not activated and operators get `membership.not_activated.ops`; the payment is never refused. A membership line has quantity 1 (409 `membership.quantity_must_be_one`). A repeat purchase of a trial plan is no longer refused (F-152).
-2. **Found (checked):** src/services/membership/mandate.service.ts:494 and :258; the only writer of a membership's card is src/services/order/workflow/effects.ts:668. Replacing a card stops renewal and nothing can start it again: 409 for good.
+2. **Fixed (F-154):** `POST /me/memberships/{id}/card` puts one of the customer's own ACTIVE cards on one of their ACTIVE memberships (404 for another account's card or membership, 409 for a card that cannot be charged or a membership that is not active). It only chooses the card: renewal is still switched on at `/auto-renew`. A membership already renewing is moved with its renewal left as it was, so removing the card it replaces no longer switches renewal off.
 3. **Fixed (F-155):** the attempt's answer and the new end date are written in one transaction under the subscription's lock. The sweep finishes a charge that was answered `SUCCEEDED` whose end never moved (without charging again), and asks an attempt that never got an answer again, on the same row with the same key, once it is 30 minutes old. After an `ERROR` the next try asks the gateway with that attempt's key and amount (`gatewayKey`), so a charge that was taken but never answered is not taken twice.
 4. **Fixed (F-156):** src/services/membership/renewal.service.ts — a plan with no term (a time plan edited to a metered one) is checked before anything is claimed: nothing is charged, and the row is logged for somebody to look at.
 5. **Fixed (F-157):** the default spacing is 2, 4 and 7 days, so the fourth try falls on day 13 and its final message goes out inside the default grace of 14. A configured schedule that runs past a plan's grace is not cut: the grace is moved out to a day after the last scheduled try.
@@ -208,6 +208,7 @@ stateDiagram-v2
 | `GET /me/memberships`                  | J1      | [scenario](../../endpoints/scenarios/profile/GET_me_memberships.md)                |
 | `GET /me/memberships/{id}`             | J1      | [scenario](../../endpoints/scenarios/profile/GET_me_memberships_id.md)             |
 | `POST /me/memberships/{id}/auto-renew` | J2      | [scenario](../../endpoints/scenarios/profile/POST_me_memberships_id_auto-renew.md) |
+| `POST /me/memberships/{id}/card`       | J2      | [scenario](../../endpoints/scenarios/profile/POST_me_memberships_id_card.md)       |
 | `GET /me/memberships/{id}/next-charge` | J2, J5  | [scenario](../../endpoints/scenarios/profile/GET_me_memberships_id_next-charge.md) |
 | `GET /me/payment-cards`                | J2, J3  | [scenario](../../endpoints/scenarios/profile/GET_me_payment-cards.md)              |
 | `POST /me/payment-cards`               | J3      | [scenario](../../endpoints/scenarios/profile/POST_me_payment-cards.md)             |

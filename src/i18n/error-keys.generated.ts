@@ -754,6 +754,7 @@ export const ERROR_KEYS: readonly string[] = [
   "membership.mandate_not_found",
   "membership.mandate_setup_incomplete",
   "membership.mandate_unsupported",
+  "membership.not_active",
   "membership.plan_in_use",
   "membership.plan_inactive",
   "membership.plan_key_exists",

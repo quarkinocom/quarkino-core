@@ -1,11 +1,11 @@
 meta {
-  name: Record an onboarding step as complete
+  name: Register this browser for push notifications
   type: http
-  seq: 41
+  seq: 50
 }
 
 post {
-  url: {{baseUrl}}/me/onboarding/complete
+  url: {{baseUrl}}/me/push-devices
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/onboarding/complete
+  POST /me/push-devices
   Tier: authenticated-write · Auth: user
 }

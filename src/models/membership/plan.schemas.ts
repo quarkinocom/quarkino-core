@@ -395,6 +395,13 @@ export const autoRenewBodySchema = {
   additionalProperties: false,
 } as const;
 
+export const attachCardBodySchema = {
+  type: "object",
+  required: ["mandateId"],
+  properties: { mandateId: { type: "string", minLength: 1, maxLength: 64 } },
+  additionalProperties: false,
+} as const;
+
 /**
  * Opening a customer-present flow to store a card (#891).
  *

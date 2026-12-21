@@ -272,6 +272,8 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "the invoice of one paid cycle, reached with the id the renewal or the sweep below produced.",
   "src/services/membership/cycle.service.ts → issueCycleInvoiceSafely":
     "the same, with the ops notice for a failure, reached with that id.",
+  "src/services/membership/subscription.service.ts → attachMandate":
+    "the CUSTOMER's own `/me` route: the membership and the card are both read with the caller's own user id in the same query, which is a tighter bound than an organisation, and a customer has no acting organisation.",
   "src/services/membership/repurchase.service.ts → applyMembershipPurchase":
     "reads the one subscription it has just locked by the buyer's user and the plan's category, by that id: the row is the buyer's own.",
   "src/services/membership/cycle.service.ts → issueMissingCycleInvoices":

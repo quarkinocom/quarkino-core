@@ -1,11 +1,11 @@
 meta {
-  name: Add a contact number (the first one becomes the primary)
+  name: Begin storing a card for automatic renewal
   type: http
   seq: 45
 }
 
 post {
-  url: {{baseUrl}}/me/phones/
+  url: {{baseUrl}}/me/payment-cards/setup
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/phones/
+  POST /me/payment-cards/setup
   Tier: authenticated-write · Auth: user
 }

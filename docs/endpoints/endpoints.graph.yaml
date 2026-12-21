@@ -1260,6 +1260,17 @@ endpoints:
     dependsOn:
       - GET /me/memberships
     settings: []
+  - id: POST /me/memberships/{id}/card
+    method: POST
+    path: /me/memberships/{id}/card
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - GET /me/memberships
+      - GET /me/payment-cards
+    settings: []
   - id: GET /me/memberships/{id}/next-charge
     method: GET
     path: /me/memberships/{id}/next-charge

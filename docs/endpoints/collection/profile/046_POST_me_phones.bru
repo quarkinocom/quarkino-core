@@ -1,11 +1,11 @@
 meta {
-  name: Register this browser for push notifications
+  name: Add a contact number (the first one becomes the primary)
   type: http
-  seq: 49
+  seq: 46
 }
 
 post {
-  url: {{baseUrl}}/me/push-devices
+  url: {{baseUrl}}/me/phones/
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/push-devices
+  POST /me/phones/
   Tier: authenticated-write · Auth: user
 }

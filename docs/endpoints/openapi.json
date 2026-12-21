@@ -149176,6 +149176,321 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/me/memberships/{id}/card": {
+      "post": {
+        "description": "Puts one of this account's own ACTIVE cards on one of its ACTIVE memberships. It is only the choice of card: whether the membership renews stays the separate consent given at `/auto-renew`, and a membership already renewing on another card is moved with its renewal left as it was, so the replaced card can be removed afterwards without stopping it. Another account's card or membership is a 404, and an ended membership or a card that can no longer be charged is a 409.",
+        "operationId": "setMyMembershipCard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "mandateId": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "mandateId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "subscription": {
+                      "properties": {
+                        "autoRenew": {
+                          "type": "boolean"
+                        },
+                        "cancelledAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "endsAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "entitlements": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "graceEndsAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "inGrace": {
+                          "type": "boolean"
+                        },
+                        "orderId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "paidAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "planCategoryId": {
+                          "type": "string"
+                        },
+                        "planId": {
+                          "type": "string"
+                        },
+                        "planKey": {
+                          "type": "string"
+                        },
+                        "planName": {
+                          "type": "string"
+                        },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "source": {
+                          "enum": [
+                            "PURCHASED",
+                            "GRANTED"
+                          ],
+                          "type": "string"
+                        },
+                        "startsAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "ACTIVE",
+                            "EXPIRED",
+                            "CANCELLED",
+                            "SUSPENDED"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "planId",
+                        "planKey",
+                        "status",
+                        "inGrace",
+                        "startsAt",
+                        "source"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "subscription"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Choose the stored card this membership renews on",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 20,
+          "timeWindow": "1 minute"
+        },
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/me/memberships/{id}/next-charge": {
       "get": {
         "description": "Null throughout when nothing will be charged — the honest answer for a membership that does not renew itself, rather than a fabricated next date. The card is described exactly as the payment provider describes it; no card number, expiry or security code exists anywhere in this system to describe.",
@@ -169051,6 +169366,7 @@
     "membership.mandate_not_found",
     "membership.mandate_setup_incomplete",
     "membership.mandate_unsupported",
+    "membership.not_active",
     "membership.plan_in_use",
     "membership.plan_inactive",
     "membership.plan_key_exists",

@@ -892,6 +892,56 @@ export async function setAutoRenew(
 }
 
 /**
+ * Put one of the customer's stored cards on a membership (F-154).
+ *
+ * Replacing a card detaches every membership that used the old one, and the only
+ * writer of the pointer was the purchase that created the membership, so
+ * renewal could never be switched on again. This is the second writer, and it
+ * is only a pointer: whether the membership renews is still the customer's
+ * separate consent, given at `setAutoRenew`. A membership already renewing on
+ * another card is moved to this one with its renewal left as it is, which is
+ * how a customer swaps cards without a gap, and why removing the replaced card
+ * afterwards no longer switches renewal off.
+ *
+ * Both ids are the caller's own and a miss on either is the same 404 as one
+ * that does not exist. The card has to be ACTIVE and the membership ACTIVE.
+ */
+export async function attachMandate(
+  userId: string,
+  subscriptionId: string,
+  mandateId: string,
+): Promise<{ subscription: SubscriptionView }> {
+  const subscription = await prisma.subscription.findFirst({
+    where: { id: subscriptionId, userId },
+    select: { id: true, status: true },
+  });
+  if (!subscription) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
+  const mandate = await prisma.paymentMandate.findFirst({
+    where: { id: mandateId, userId },
+    select: { id: true, status: true },
+  });
+  if (!mandate) throw new NotFoundError({ messageKey: "membership.mandate_not_found" });
+  if (subscription.status !== "ACTIVE") {
+    throw new ConflictError({ messageKey: "membership.not_active" });
+  }
+  if (mandate.status !== "ACTIVE") {
+    throw new ConflictError({ messageKey: "membership.mandate_not_chargeable" });
+  }
+  // The status is in the write, so a membership that ended between the read and
+  // here takes no card.
+  const moved = await prisma.subscription.updateMany({
+    where: { id: subscription.id, userId, status: "ACTIVE" },
+    data: { mandateId: mandate.id },
+  });
+  if (moved.count !== 1) throw new ConflictError({ messageKey: "membership.not_active" });
+  const row = await prisma.subscription.findUniqueOrThrow({
+    where: { id: subscription.id },
+    include: SUBSCRIPTION_INCLUDE,
+  });
+  return { subscription: describeSubscription(row) };
+}
+
+/**
  * What the customer is about to be charged, and when (AC1).
  *
  * The card is described exactly as the PROVIDER described it, never assembled

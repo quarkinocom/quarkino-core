@@ -3,7 +3,8 @@ import type { FastifyInstance } from "fastify";
 import { daysFromNow, injectors, makeCard, makeMembership } from "./_membership-fixtures.js";
 
 const { buildApp } = await import("../../../src/app.js");
-const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
+const { seedShop } = await import("../cart/_fixtures.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectValidationError, expectNoPii } = await import("../../helpers/contract.js");
 const { attemptRenewal } = await import("../../../src/services/membership/renewal.service.js");
@@ -52,7 +53,13 @@ beforeAll(async () => {
   http = injectors(app);
 });
 afterAll(async () => app.close());
-beforeEach(async () => resetDatabase());
+// A renewal is priced as checkout prices an order (F-158), and that needs the
+// shop's currency and tax rules and the order workflow.
+beforeEach(async () => {
+  await resetDatabase();
+  await seedShop();
+  await seedOrderWorkflowForTest();
+});
 
 describe("GET /me/memberships — everything this account holds", () => {
   it("S1 200 — a purchased and a granted membership, newest first", async () => {
@@ -214,7 +221,10 @@ describe("GET /me/memberships/{id} — one membership this account holds", () =>
     const viaList = (await http.get("/me/memberships", me.cookie))
       .json()
       .subscriptions.find((s: { id: string }) => s.id === subscription.id);
-    expect(res.json().subscription).toEqual(viaList);
+    // The single read also carries the renewal history (F-159); the list does not.
+    const { renewals, ...single } = res.json().subscription;
+    expect(renewals).toEqual([]);
+    expect(single).toEqual(viaList);
   });
 
   it("S2 🔴 a membership in grace says so here too (#889, AC 3)", async () => {

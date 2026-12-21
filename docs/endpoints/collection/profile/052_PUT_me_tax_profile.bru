@@ -1,17 +1,13 @@
 meta {
-  name: Make a contact number the primary one
+  name: Set my business details and VAT number
   type: http
-  seq: 46
+  seq: 52
 }
 
-post {
-  url: {{baseUrl}}/me/phones/:id/primary
+put {
+  url: {{baseUrl}}/me/tax-profile/
   body: json
   auth: none
-}
-
-params:path {
-  id: replace-me-id
 }
 
 headers {
@@ -23,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/phones/{id}/primary
+  PUT /me/tax-profile/
   Tier: authenticated-write · Auth: user
 }

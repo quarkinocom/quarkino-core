@@ -4491,8 +4491,8 @@
     {
       "key": "membership.mandate_not_chargeable",
       "unit": "commerce",
-      "statuses": [400],
-      "codes": ["BAD_REQUEST"]
+      "statuses": [400, 409],
+      "codes": ["BAD_REQUEST", "CONFLICT"]
     },
     {
       "key": "membership.mandate_not_found",
@@ -4511,6 +4511,12 @@
       "unit": "commerce",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "membership.not_active",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "membership.plan_in_use",

@@ -1,11 +1,11 @@
 meta {
-  name: Set my business details and VAT number
+  name: Create / update my public profile (re-enters moderation)
   type: http
   seq: 51
 }
 
 put {
-  url: {{baseUrl}}/me/tax-profile/
+  url: {{baseUrl}}/me/profile/public
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  PUT /me/tax-profile/
+  PUT /me/profile/public
   Tier: authenticated-write · Auth: user
 }

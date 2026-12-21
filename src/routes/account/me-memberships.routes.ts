@@ -12,8 +12,10 @@ import {
   revokeMandate,
   startMandateSetup,
 } from "../../services/membership/mandate.service.js";
+import { postMyMembershipCard } from "../../controllers/account/me-memberships.controller.js";
 import { resolveDefaultPaymentProviderKey } from "../../modules/payments/public/index.js";
 import {
+  attachCardBodySchema,
   autoRenewBodySchema,
   confirmMandateSetupBodySchema,
   mandateEnvelopeSchema,
@@ -137,6 +139,37 @@ export default function meMembershipRoutes(fastify: FastifyInstance) {
       reply
         .code(200)
         .send(await setAutoRenew(request.user.userId, request.params.id, request.body.autoRenew)),
+  );
+
+  fastify.post<{ Params: { id: string }; Body: { mandateId: string } }>(
+    "/memberships/:id/card",
+    {
+      onRequest: fastify.authenticate,
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      schema: {
+        tags: ["profile"],
+        summary: "Choose the stored card this membership renews on",
+        operationId: "setMyMembershipCard",
+        description:
+          "Puts one of this account's own ACTIVE cards on one of its ACTIVE memberships. It is " +
+          "only the choice of card: whether the membership renews stays the separate consent " +
+          "given at `/auto-renew`, and a membership already renewing on another card is moved " +
+          "with its renewal left as it was, so the replaced card can be removed afterwards " +
+          "without stopping it. Another account's card or membership is a 404, and an ended " +
+          "membership or a card that can no longer be charged is a 409.",
+        security: sec,
+        params: subscriptionIdParamsSchema,
+        body: attachCardBodySchema,
+        response: {
+          200: subscriptionResponseEnvelopeSchema,
+          400: errorRef,
+          401: errorRef,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    postMyMembershipCard,
   );
 
   // --- the stored cards (T48.4c) -------------------------------------------

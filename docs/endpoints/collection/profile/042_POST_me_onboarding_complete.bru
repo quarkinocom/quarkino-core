@@ -1,11 +1,11 @@
 meta {
-  name: Create / update my public profile (re-enters moderation)
+  name: Record an onboarding step as complete
   type: http
-  seq: 50
+  seq: 42
 }
 
-put {
-  url: {{baseUrl}}/me/profile/public
+post {
+  url: {{baseUrl}}/me/onboarding/complete
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  PUT /me/profile/public
+  POST /me/onboarding/complete
   Tier: authenticated-write · Auth: user
 }
