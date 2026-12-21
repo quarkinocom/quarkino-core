@@ -6,10 +6,14 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../utils/app-error.js";
-import { assertResourceAllowed, isAdminResource } from "../admin/admin-resources.js";
-import { assertOwnerReachable } from "./label-owner.js";
+import {
+  ADMIN_RESOURCES,
+  assertResourceAllowed,
+  isAdminResource,
+} from "../admin/admin-resources.js";
+import { assertOwnerReachable, LABEL_OWNER_TYPES } from "./label-owner.js";
 import type { OrgReach } from "../authz/org-reach.js";
-import type { CapabilitySet } from "../authz/capabilities.js";
+import { hasCapability, type CapabilitySet } from "../authz/capabilities.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { labelListContract } from "../../models/labels/label.schemas.js";
@@ -132,8 +136,22 @@ export function usableByOperator(userId: string) {
   };
 }
 
+/**
+ * Reading the vocabulary is for anyone who may APPLY a label on some desk
+ * (F-298): applying one is gated by the owner's own capability, so the set of
+ * capabilities that may list is exactly those of the desks labels go on. A
+ * list gated on `content:manage` alone showed an orders-only operator nothing
+ * to choose from, on the one screen where they choose.
+ */
+function assertMayListLabels(capabilities: CapabilitySet): void {
+  const holdsADesk = LABEL_OWNER_TYPES.some((resource) =>
+    hasCapability(capabilities, ADMIN_RESOURCES[resource]),
+  );
+  if (!holdsADesk) assertResourceAllowed("entries", capabilities);
+}
+
 export async function listLabels(actor: LabelActor, query: ListQueryInput = {}) {
-  assertResourceAllowed("entries", actor.capabilities);
+  assertMayListLabels(actor.capabilities);
   // One `where` for the rows and the count, from the contract — a total
   // computed from a different predicate than the rows is #531's leak.
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;

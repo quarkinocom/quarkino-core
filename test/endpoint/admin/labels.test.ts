@@ -599,6 +599,19 @@ describe("admin labels", () => {
     it("200 — sorted by key, and paged, with the total counting the whole set", async () => {
       const admin = await asAdmin(app);
       for (const key of ["delta", "alpha", "charlie", "bravo"]) {
+    it("🔴 F-298: an operator who may label orders can read the vocabulary they apply", async () => {
+      const admin = await asAdmin(app);
+      await makeLabel(admin.cookie, { key: "chase", name: "Chase" });
+      const ordersOnly = await asAdminWithCapability(app, ["orders:manage"]);
+      const res = await list(ordersOnly.cookie);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().labels.map((l: { key: string }) => l.key)).toEqual(["chase"]);
+
+      // An operator holding no desk that takes labels still has no business here.
+      const none = await asAdminWithCapability(app, ["audit:read" as never]);
+      expect((await list(none.cookie)).statusCode).toBe(403);
+    });
+
         await makeLabel(admin.cookie, { key, name: key });
       }
 
