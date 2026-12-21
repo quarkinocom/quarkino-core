@@ -272,6 +272,8 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "the invoice of one paid cycle, reached with the id the renewal or the sweep below produced.",
   "src/services/membership/cycle.service.ts → issueCycleInvoiceSafely":
     "the same, with the ops notice for a failure, reached with that id.",
+  "src/services/membership/repurchase.service.ts → applyMembershipPurchase":
+    "reads the one subscription it has just locked by the buyer's user and the plan's category, by that id: the row is the buyer's own.",
   "src/services/membership/cycle.service.ts → issueMissingCycleInvoices":
     "the renewal sweep's retry of invoices not yet issued: paid cycles with no document, oldest first, bounded.",
   "src/services/membership/grant.service.ts → notifyGrant":

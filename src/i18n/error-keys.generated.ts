@@ -758,6 +758,8 @@ export const ERROR_KEYS: readonly string[] = [
   "membership.plan_inactive",
   "membership.plan_key_exists",
   "membership.plan_not_found",
+  "membership.plan_not_on_sale",
+  "membership.quantity_must_be_one",
   "membership.quota_exhausted",
   "membership.quota_not_metered",
   "membership.subscription_moved",

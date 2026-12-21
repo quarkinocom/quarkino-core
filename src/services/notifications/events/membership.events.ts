@@ -315,4 +315,24 @@ export const membershipEvents: NotificationEventDefinition[] = [
         "invoice could be issued: {{reason}}. It will be tried again.</p>",
     },
   }),
+  defineNotificationEvent({
+    key: "membership.not_activated.ops",
+    label: "A paid membership was not activated (ops)",
+    description:
+      "An order for a membership was paid and the buyer already holds another plan of its " +
+      "category (F-153), so nothing was activated. The payment stands; this tells the " +
+      "operators it needs a decision: refund it, or move the member.",
+    audience: { admin: true },
+    group: "ops_commerce",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["orderNumber", "customerEmail"],
+    defaults: {
+      subject: "Paid membership not activated: order {{orderNumber}}",
+      body:
+        "<p>Order {{orderNumber}} by {{customerEmail}} was paid for a membership and was not " +
+        "activated: they already hold another plan of that category. Refund it or move the " +
+        "member.</p>",
+    },
+  }),
 ];

@@ -67,6 +67,9 @@ export const enMembership: Readonly<Record<string, string>> = {
   "membership.subscription_moved":
     "This membership changed while you were working on it. Reload and try again.",
   "membership.plan_inactive": "That plan is no longer offered.",
+  "membership.plan_not_on_sale":
+    "A membership in your basket is no longer on sale. Remove it to continue.",
+  "membership.quantity_must_be_one": "A membership is bought one at a time.",
   // Trials (T63.4).
   "membership.grant_reason_required":
     "Say why you are granting this membership. The reason is shown to the customer and kept on the record.",

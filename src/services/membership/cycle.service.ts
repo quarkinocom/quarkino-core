@@ -253,12 +253,14 @@ export async function issueCycleInvoiceSafely(cycleId: string): Promise<void> {
 export async function issueMissingCycleInvoices(limit = 100): Promise<number> {
   const rows = await prisma.subscriptionCycle.findMany({
     where: { status: "PAID", documentId: null },
-    select: { id: true },
+    select: { id: true, orderId: true },
     orderBy: { paidAt: "asc" },
     take: limit,
   });
   let issued = 0;
   for (const row of rows) {
+    // A purchase paid its cycle with an order, which has its own invoice.
+    if (row.orderId) continue;
     await issueCycleInvoiceSafely(row.id);
     const after = await prisma.subscriptionCycle.findUnique({
       where: { id: row.id },

@@ -44,6 +44,9 @@ export const faMembership: Readonly<Record<string, string>> = {
   "membership.subscription_moved":
     "وضعیت این عضویت همین حالا عوض شد. صفحه را تازه کنید و دوباره تلاش کنید.",
   "membership.plan_inactive": "این طرح دیگر ارائه نمی‌شود.",
+  "membership.plan_not_on_sale":
+    "یکی از عضویت‌های سبد شما دیگر به فروش نمی‌رسد. برای ادامه آن را حذف کنید.",
+  "membership.quantity_must_be_one": "عضویت را باید تک‌تک خرید.",
   "membership.grant_reason_required":
     "دلیل اعطای این عضویت را بنویسید. این دلیل به مشتری نشان داده می‌شود و در سابقه می‌ماند.",
   "membership.already_active_in_category":

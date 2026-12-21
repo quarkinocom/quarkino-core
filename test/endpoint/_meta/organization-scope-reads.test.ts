@@ -463,6 +463,14 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "plan id does not come from a caller either — it comes from the order line that was already " +
     "composed under the buyer's organisation, or from an operator's grant that passed a scoped " +
     "check first. Narrowing here would mean choosing an organisation arbitrarily inside a worker.",
+  "purchasable.service.ts → assertMembershipsPurchasable":
+    "answers 'does any entry in this basket price a membership plan, and can it be sold' (F-153, " +
+    "F-161). The entries are the basket's own lines, resolved under the buyer's storefront " +
+    "upstream; the answer is a refusal or nothing, and no plan's data comes back.",
+  "repurchase.service.ts → applyMembershipPurchase":
+    "reads the plan a paid order's line was already matched to, by its id, inside the settlement " +
+    "transaction of that order: the `plansOnOrder` shape, for the same reason. A worker has no " +
+    "acting organisation to narrow by.",
   "subscription.service.ts → plansOnOrder":
     "answers 'which of these catalogue entries price a membership plan' (M48 T48.1c). The " +
     "entries are ALREADY the order's own lines, composed under the buyer's organisation, so the " +
@@ -1663,6 +1671,11 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/export/schedule.service.ts",
     "src/services/reports/report-export.service.ts",
   ],
+  "purchasable.service.ts → assertMembershipsPurchasable": [
+    "src/services/cart/cart.service.ts",
+    "src/services/checkout/checkout.service.ts",
+  ],
+  "repurchase.service.ts → applyMembershipPurchase": ["src/services/order/workflow/effects.ts"],
   "subscription.service.ts → plansOnOrder": [
     "src/services/checkout/checkout.service.ts",
     "src/services/checkout/payment.service.ts",

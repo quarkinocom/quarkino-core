@@ -839,6 +839,15 @@
       "label": "A new member joined",
       "smsForm": "either"
     },
+    "membership.not_activated.ops": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "An order for a membership was paid and the buyer already holds another plan of its category (F-153), so nothing was activated. The payment stands; this tells the operators it needs a decision: refund it, or move the member.",
+      "isEnabled": true,
+      "key": "membership.not_activated.ops",
+      "label": "A paid membership was not activated (ops)",
+      "smsForm": "either"
+    },
     "membership.renewal_failed.ops": {
       "audienceAdmin": true,
       "audienceUser": false,
@@ -2187,6 +2196,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "membership.new_member.ops",
+      "isEnabled": true,
+      "position": 0
+    },
+    "membership.not_activated.ops:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "membership.not_activated.ops",
       "isEnabled": true,
       "position": 0
     },
@@ -3947,6 +3964,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "New member: {{planName}}"
+    },
+    "membership.not_activated.ops:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>Order {{orderNumber}} by {{customerEmail}} was paid for a membership and was not activated: they already hold another plan of that category. Refund it or move the member.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "membership.not_activated.ops",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Paid membership not activated: order {{orderNumber}}"
     },
     "membership.renewal_failed.ops:email:ADMIN:en": {
       "audience": "ADMIN",
