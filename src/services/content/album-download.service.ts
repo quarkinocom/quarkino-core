@@ -97,11 +97,9 @@ export async function resolveAlbumDownload(
     index: req.index,
     token: req.token,
   });
-  let index = req.index;
   let assetId: string | null;
   const place = minted ? items.findIndex((item) => albumItemAssetId(item) === minted.assetId) : -1;
   if (minted && place >= 0) {
-    index = place;
     assetId = minted.assetId;
   } else {
     if (minted && !minted.bought) throw new NotFoundError({ messageKey: "album.not_found" });
@@ -137,7 +135,7 @@ export async function resolveAlbumDownload(
   const purchased = await verifyOrderGrant({
     entryId: entry.id,
     fieldKey: req.fieldKey,
-    index,
+    index: req.index,
     // The grant's own file when it named one, so that a replaced one still opens.
     assetId: minted?.assetId ?? assetId,
     token: req.token,
@@ -177,7 +175,7 @@ export async function resolveAlbumDownload(
     spend = await verifyLeadGrant({
       entryId: entry.id,
       fieldKey: req.fieldKey,
-      index,
+      index: req.index,
       assetId,
       token: req.token,
       ip: req.ip,

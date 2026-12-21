@@ -116,9 +116,8 @@ export interface ConsumeLeadGrantInput {
   fieldKey: string;
   index: number;
   /**
-   * The file the request resolved to (F-186). A grant that recorded its asset is
-   * matched on it and not on the position; one that did not, or a caller that
-   * does not say, is matched by position.
+   * The file the request resolved to (F-186), wherever the album holds it now.
+   * A grant that recorded its asset must name this one as well.
    */
   assetId?: string | null;
   token?: string;
@@ -185,11 +184,15 @@ export async function verifyOrderGrant(input: ConsumeLeadGrantInput): Promise<Gr
   return assertUsable(grant, input.ip);
 }
 
-/** Whether a grant was minted for the item a request resolved to (F-186). */
+/**
+ * Whether a grant was minted for what a request asks (F-186): the address it was
+ * minted with, and the file it names when it named one. A link is good for its
+ * own address only, also where another position holds the same file.
+ */
 function grantIsForItem(grant: DownloadGrant, input: ConsumeLeadGrantInput): boolean {
   if (grant.entryId !== input.entryId || grant.fieldKey !== input.fieldKey) return false;
-  if (grant.assetId !== null && input.assetId) return grant.assetId === input.assetId;
-  return grant.itemIndex === input.index;
+  if (grant.itemIndex !== input.index) return false;
+  return grant.assetId === null || !input.assetId || grant.assetId === input.assetId;
 }
 
 /**
