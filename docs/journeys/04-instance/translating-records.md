@@ -116,21 +116,21 @@ queue, one audit row (`BulkEntriesTranslate`: figures, no text).
 
 **If, and else.**
 
-| What is different                             | Answer                                                                                         | What they see                                   | What next                                                                             |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Nothing ticked, over 200                      | 400 `REQUEST_VALIDATION`                                                                       | —                                               | —                                                                                     |
-| Over the instance's number                    | 400 `translation_bulk.too_many` with it                                                        | "At most 50"                                    | Split                                                                                 |
-| One entry was deleted, or they may not see it | 404 `entry.not_found` for the whole                                                            | —                                               | Reload the list: a partial price would be too low                                     |
-| A language that is off                        | 422 `locale.not_enabled`                                                                       | —                                               | —                                                                                     |
-| No provider                                   | Estimate 200 with `providerConfigured: false` and zeros; start 400 `automation.not_configured` | "Not priced", never "free"                      | **Dead end in the panel**: no operation configures one ([assist](assist.md), Found 1) |
-| Every provider cooling down after failures    | Estimate 200; start 400 `translation_bulk.providers_unavailable`                               | "Later"                                         | Minutes: the breaker's own time                                                       |
-| Everything skipped                            | Start 400 `translation_bulk.nothing_to_do`                                                     | —                                               | `force`, or choose others                                                             |
-| The price or the text moved since             | 409 `translation_bulk.quote_expired` with both figures                                         | "It is now 0.95"                                | Confirm again. Without the two figures nothing is compared                            |
-| More than 30 starts in an hour                | 429                                                                                            | —                                               | The estimate still answers                                                            |
-| The feature `content_automation` is off       | Estimate 200, start **202**                                                                    | A run that ends FAILED a minute later           | Found 4                                                                               |
-| Pressed twice                                 | 202, 202: two runs                                                                             | Two bills                                       | Found 3. Disable the button; no idempotency key is read                               |
-| Network lost after "Start"                    | 202 unseen                                                                                     | No id                                           | **Dead end**: runs are not listed anywhere; the id is in the audit log only           |
-| `force` with versions people wrote            | 202                                                                                            | Their text is replaced, also on published pages | Found 1. Versions of an entry are kept (06-editorial)                                 |
+| What is different                             | Answer                                                                                         | What they see                                                         | What next                                                                             |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Nothing ticked, over 200                      | 400 `REQUEST_VALIDATION`                                                                       | —                                                                     | —                                                                                     |
+| Over the instance's number                    | 400 `translation_bulk.too_many` with it                                                        | "At most 50"                                                          | Split                                                                                 |
+| One entry was deleted, or they may not see it | 404 `entry.not_found` for the whole                                                            | —                                                                     | Reload the list: a partial price would be too low                                     |
+| A language that is off                        | 422 `locale.not_enabled`                                                                       | —                                                                     | —                                                                                     |
+| No provider                                   | Estimate 200 with `providerConfigured: false` and zeros; start 400 `automation.not_configured` | "Not priced", never "free"                                            | **Dead end in the panel**: no operation configures one ([assist](assist.md), Found 1) |
+| Every provider cooling down after failures    | Estimate 200; start 400 `translation_bulk.providers_unavailable`                               | "Later"                                                               | Minutes: the breaker's own time                                                       |
+| Everything skipped                            | Start 400 `translation_bulk.nothing_to_do`                                                     | —                                                                     | `force`, or choose others                                                             |
+| The price or the text moved since             | 409 `translation_bulk.quote_expired` with both figures                                         | "It is now 0.95"                                                      | Confirm again. Without the two figures nothing is compared                            |
+| More than 30 starts in an hour                | 429                                                                                            | —                                                                     | The estimate still answers                                                            |
+| The feature `content_automation` is off       | Estimate 200, start **202**                                                                    | A run that ends FAILED a minute later                                 | Found 4                                                                               |
+| Pressed twice                                 | 202, 202: two runs                                                                             | Two bills                                                             | Found 3. Disable the button; no idempotency key is read                               |
+| Network lost after "Start"                    | 202 unseen                                                                                     | No id                                                                 | **Dead end**: runs are not listed anywhere; the id is in the audit log only           |
+| `force` with versions people wrote            | 202                                                                                            | Their text is replaced; a published page goes back to a draft (F-187) | Found 1. Versions of an entry are kept (06-editorial)                                 |
 
 **What else changes.** Below, as the jobs run. **Order and time.** Jobs are created one by one, then
 queued one by one; a crash between leaves jobs QUEUED that nobody will run (no sweep, checked).
@@ -155,7 +155,7 @@ have not started fail.
 | Another organisation's run, or none | 404 `translation_bulk.not_found` | —                               | —                                                                        |
 | Just started                        | `RUNNING`, never `QUEUED`        | 0 of 9                          | —                                                                        |
 | One failed                          | `PARTIAL`                        | The entry and "failed", not why | The entry's own job record (06-editorial) says why per field             |
-| A job never ends                    | `RUNNING` for ever               | A bar at 8 of 9                 | **Dead end**, Found 2                                                    |
+| A job never ends                    | `FAILED` after an hour (F-188)   | A bar at 8 of 9                 | **Dead end**, Found 2                                                    |
 | They closed the page                | —                                | —                               | An e-mail says when each entry's job is done; keep the id in the browser |
 
 **What else changes.** Nothing: the status is worked out from the jobs at each reading. **Order and
@@ -186,7 +186,7 @@ time.** Two jobs at a time for the instance. **Can it be taken back.** Not appli
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
 | Feature off, hourly limit (60 a person, 600 the instance), no provider | Every language fails with a class; FAILED                                            | E-mail `automation.translation_failed` to the admin audience |
 | The provider dropped a protected word                                  | That field fails `glossary_violation`; the language is not written, the call is paid | The same                                                     |
-| The translated text breaks a rule of the field                         | The save is refused after the call was paid                                          | Nobody: the job stays RUNNING (Found 2)                      |
+| The translated text breaks a rule of the field                         | The save is refused after the call was paid                                          | The job ends FAILED and the operator is told (F-188)         |
 | Another job made the version meanwhile                                 | The creation is refused after the call was paid                                      | Nobody: the same                                             |
 | The entry was deleted meanwhile                                        | FAILED                                                                               | No e-mail (checked: thrown before the announcement)          |
 | The worker is stopped in the middle                                    | The queue runs it again, finds it RUNNING and does nothing                           | Nobody                                                       |
@@ -197,21 +197,17 @@ and time.** As J4. **Can it be taken back.** Delete the draft.
 
 ## Seen as a product
 
-1. **Found:** `force` overwrites a **published** version with machine text and it is public at once.
-   The job writes with `updateEntryForAdmin`, which keeps the entry's status (`src/services/content/translate-job.service.ts:663`), the public read serves that same row (`src/repositories/content/entry.repository.ts:188`; no published copy is kept) and the save rebuilds its pages; the guard "machine output never publishes
-   itself" is asked only on publishing (`src/services/content/entry-admin.service.ts:568`,
-   `content-schedule.service.ts:63`). The page is then not in the review queue either, which lists
-   drafts only (`translation-review.service.ts:71`).
-2. **Found:** a job can stay RUNNING for ever. Creating the version and saving it are outside the
-   `try` (`translate-job.service.ts:645-663`); a refusal there (validation, a slug, a version made
-   meanwhile) is thrown past `finish`. The queue's default of three attempts
-   (`src/lib/queue/queues.ts:11-12`) then runs it again, the claim at line 413 wants QUEUED, finds
-   RUNNING and returns without error: the queue counts it done, the failed list is empty, the run
-   reads RUNNING for good, no e-mail is sent and the call was paid. The same after a killed worker.
-   There is no sweep (checked).
-3. **Found:** two starts of one selection both run: `createTranslationJob` looks for an existing
-   version, not for a job under way (`translate-job.service.ts:176-247`), and no idempotency key is
-   read. Both buy; the second then meets Found 2.
+1. **Fixed (F-187):** a forced run that rewrites a **published** sister takes it back to a draft after the
+   write (the unpublish is audited as a version), so the machine text is in the review queue, which lists
+   drafts with a machine field, and a person publishes it. The page is offline from then until they do.
+   The window between the write and the unpublish is the length of one call. A new sister is a draft.
+2. **Fixed (F-188):** everything after the claim runs under one guard: a throw ends the job FAILED with a
+   `job_error` row, and the error still reaches the queue. A sweep on the content schedule fails jobs
+   RUNNING for over an hour or QUEUED for over a day (`job_stalled`) and sends the failure notice. The
+   units spent by the sister that threw are not on the job's record (the usage ledger has them).
+3. **Fixed (F-189):** `createTranslationJob` checks, under a lock per entry, for a QUEUED or RUNNING job
+   that names one of the requested languages, and refuses with 409 `translation_job.already_active`. A
+   bulk run skips such an entry as `already_running`.
 4. **Found:** the start does not ask whether `content_automation` is on; the check is in the call to
    the provider (`src/services/automation/invoke.ts:102`). The operator sees 202 and later FAILED.
 5. **Found:** `setting` is registered with `settings:manage` and none of its reads asks for the

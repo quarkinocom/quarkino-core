@@ -134,11 +134,9 @@ time.** At once. **Can it be taken back.** Approve.
 
 ## Seen as a product
 
-1. **Found:** machine text on a **published** page never reaches this queue: it lists drafts
-   (`src/services/content/translation-review.service.ts:71`), while a forced translation and an accepted
-   assist suggestion write to published entries ([translating records](translating-records.md), Found 1;
-   [assist](assist.md), Found 3). The page is public, unreviewed and unlisted, and can be neither
-   published again after an unpublish nor found here until then.
+1. **Fixed (F-187) for translation:** a forced translation of a published sister now takes it back to a
+   draft, so it reaches this queue. An accepted assist suggestion still writes to a published entry
+   ([assist](assist.md), Found 3).
 2. **Found (race):** approve carries no version. It reads the draft as it is then and deletes the marks
    by path (`translation-review.service.ts:286`); a job that rewrote the draft after the reviewer opened
    it is approved unseen (read, not reproduced).

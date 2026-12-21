@@ -30,6 +30,8 @@ export const enAutomation: Readonly<Record<string, string>> = {
   "automation.rate_limited":
     "Too many model requests in the last hour. Wait, or ask an administrator to raise the limit.",
   // --- the translation job (T45.2c) -----------------------------------------
+  "translation_job.already_active":
+    "A translation into {locales} is already queued or running for this page. Wait for it to finish.",
   "translation_job.no_targets":
     "There is no locale to translate into — every enabled language already has a version, or none is enabled.",
   "translation_job.not_found": "That translation job was not found.",

@@ -22,6 +22,8 @@ export const faAutomation: Readonly<Record<string, string>> = {
   "automation.rate_limited":
     "در یک ساعت گذشته درخواست‌های بیش از حد به مدل ارسال شده است. صبر کنید یا از مدیر بخواهید سقف را بالا ببرد.",
   // --- the translation job (T45.2c) -----------------------------------------
+  "translation_job.already_active":
+    "یک ترجمه به {locales} برای این صفحه از پیش در صف یا در حال اجراست. تا پایان آن صبر کنید.",
   "translation_job.no_targets":
     "زبانی برای ترجمه وجود ندارد — یا همهٔ زبان‌های فعال نسخه دارند یا هیچ زبانی فعال نیست.",
   "translation_job.not_found": "آن کار ترجمه یافت نشد.",
