@@ -291,6 +291,49 @@ describe("membership renewal repairs (#11)", () => {
     expect(logged.mock.calls.some((call) => String(call[1]).includes("never answered"))).toBe(true);
   });
 
+  it("🔴 F-155: a purchase of the same plan while the renewal was in flight does not swallow the renewal", async () => {
+    await attemptRow("SUCCEEDED", new Date(NOW.getTime() - 5 * MINUTE));
+    const attempt = await prisma.subscriptionChargeAttempt.findFirstOrThrow();
+    const cycle = await prisma.subscriptionCycle.create({
+      data: {
+        subscriptionId: world.subscriptionId,
+        cycleNumber: 1,
+        periodKey: periodKeyFor(world.endsAt),
+        periodStart: world.endsAt,
+        periodEnd: new Date(world.endsAt.getTime() + 30 * DAY),
+        netMinor: 12000,
+        taxMinor: 0,
+        grossMinor: 12000,
+        currencyCode: "EUR",
+      },
+    });
+    await prisma.subscriptionChargeAttempt.update({
+      where: { id: attempt.id },
+      data: { cycleId: cycle.id },
+    });
+    // The member bought the plan again, and the purchase moved the end by a term.
+    const bought = new Date(world.endsAt.getTime() + 30 * DAY);
+    await prisma.subscription.update({
+      where: { id: world.subscriptionId },
+      data: { endsAt: bought },
+    });
+
+    await sweepRenewals(NOW);
+
+    expect(
+      (await endOf()).getTime(),
+      "the renewal was paid and nothing was given for it",
+    ).toBeGreaterThan(bought.getTime());
+    expect(
+      (await prisma.subscriptionCycle.findUniqueOrThrow({ where: { id: cycle.id } })).status,
+    ).toBe("PAID");
+    expect(gateway.charges).toHaveLength(0);
+    // Asked again, the sweep finds nothing left to apply.
+    const after = (await endOf()).getTime();
+    await sweepRenewals(NOW);
+    expect((await endOf()).getTime()).toBe(after);
+  });
+
   it("🔴 F-155: recording the success and moving the end are one transaction", async () => {
     const real = settingResolution.resolveSettingValue;
     let reads = 0;

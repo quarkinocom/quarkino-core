@@ -595,8 +595,21 @@ async function completeRenewal(
       where: { id: subscriptionId },
       include: { plan: { select: { key: true, termUnit: true, termCount: true } } },
     });
-    // Already applied: the end has moved past the period this charge was for.
-    if (!before.endsAt || periodKeyFor(before.endsAt) !== attempt.periodKey) {
+    // Already applied is the CYCLE's answer, not the end date's (F-155): a member
+    // who buys the same plan again while the charge is in flight moves the end
+    // too, and then the money is taken and nothing is given. A paid cycle is
+    // applied; any other is extended from the CURRENT end. An attempt from
+    // before cycles were recorded has only the period key to go by.
+    const cycleRow = attempt.cycleId
+      ? await tx.subscriptionCycle.findUnique({
+          where: { id: attempt.cycleId },
+          select: { status: true },
+        })
+      : null;
+    const applied = cycleRow
+      ? cycleRow.status === "PAID"
+      : !before.endsAt || periodKeyFor(before.endsAt) !== attempt.periodKey;
+    if (applied || !before.endsAt) {
       if (answer) {
         await tx.subscriptionChargeAttempt.update({
           where: { id: attemptId },
@@ -755,23 +768,29 @@ export async function sweepRenewals(
 
   // A charge that was answered SUCCEEDED and never applied (F-155): the period
   // key it was for is still the one the subscription's end names.
-  const unapplied = await prisma.$queryRaw<{ subscription_id: string }[]>`
-    SELECT a."subscription_id"
+  // Asked of the cycle: not paid. The period key is only the question for an
+  // attempt with no cycle, because a purchase that moved the end changes it.
+  const unapplied = await prisma.$queryRaw<{ subscription_id: string; attempt_id: string }[]>`
+    SELECT a."subscription_id", a."id" AS "attempt_id"
       FROM "subscription_charge_attempts" a
       JOIN "subscriptions" s ON s."id" = a."subscription_id"
+      LEFT JOIN "subscription_cycles" c ON c."id" = a."cycle_id"
      WHERE a."outcome" = 'SUCCEEDED'
        AND s."status" = 'ACTIVE'
-       AND a."period_key" = to_char(s."ends_at", 'YYYY-MM-DD')
+       AND (
+         (c."id" IS NOT NULL AND c."status" <> 'PAID')
+         OR (c."id" IS NULL AND a."period_key" = to_char(s."ends_at", 'YYYY-MM-DD'))
+       )
      LIMIT ${pageSize}
   `;
+  for (const row of unapplied) {
+    const renewedUntil = await completeRenewal(row.subscription_id, row.attempt_id, at);
+    if (!renewedUntil) continue;
+    summary.attempted += 1;
+    summary.succeeded += 1;
+  }
 
-  const ids = [
-    ...new Set([
-      ...due.map((d) => d.id),
-      ...retries.map((r) => r.subscriptionId),
-      ...unapplied.map((r) => r.subscription_id),
-    ]),
-  ];
+  const ids = [...new Set([...due.map((d) => d.id), ...retries.map((r) => r.subscriptionId)])];
   for (const id of ids) {
     const result = await attemptRenewal(id, at);
     if (!result.claimed) continue;
