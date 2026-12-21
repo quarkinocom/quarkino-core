@@ -23,7 +23,7 @@ notes: "🔴 #857 — answers enabled:false for an account protected by a passke
 It is the security screen's whole model of the account, in three fields, and the interesting one is
 `recoveryCodesRemaining` — **remaining**, not issued. A count that reported the size of the set handed
 out at enrolment would say ten forever and be wrong precisely when somebody is deciding whether to
-regenerate. S3 asserts it follows the rows by marking one used.
+regenerate. S3 asserts it follows the rows by marking one used. It is the count of unused rows whichever factor the account has: a passkey-only account holds codes too (F-574).
 
 The endpoint is a read and writes nothing, so `round-trip` does not apply; what takes its place is
 that every number here is derived from rows rather than from a column that could drift.
