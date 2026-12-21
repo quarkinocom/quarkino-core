@@ -96,7 +96,7 @@ const versionsOf = async (H: Headers, id: string) =>
     event: string;
   }[];
 
-describe("F-180 — saving an entry keeps the terms no field names", () => {
+describe("PATCH /admin/entries/{id} — F-180: saving an entry keeps the terms no field names", () => {
   it("🔴 F-180: a term set directly survives an update of the entry", async () => {
     const { cookie } = await asAdmin(app);
     const H = { cookie };
@@ -124,7 +124,7 @@ describe("F-180 — saving an entry keeps the terms no field names", () => {
   });
 });
 
-describe("F-183 / F-184 — a rollback behaves like a save of the same data", () => {
+describe("POST /admin/entries/{id}/versions/{versionId}/rollback — F-183, F-184: a rollback behaves like a save of the same data", () => {
   async function twoLocales() {
     const { cookie } = await asAdmin(app);
     const H = { cookie };
@@ -240,7 +240,7 @@ describe("F-183 / F-184 — a rollback behaves like a save of the same data", ()
   });
 });
 
-describe("F-185 — a deleted page is not served from the cache", () => {
+describe("DELETE /admin/entries/{id} — F-185: a deleted page is not served from the cache", () => {
   it("🔴 F-185: a page read between the bust and the delete does not outlive the delete", async () => {
     const { cookie } = await asAdmin(app);
     const H = { cookie };

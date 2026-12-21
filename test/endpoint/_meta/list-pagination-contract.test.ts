@@ -47,6 +47,12 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // #14 (F-226, F-261): the instance's model vendors, and what their answers cost.
+  automationProviderSchema:
+    "one configured vendor with the names of its credential fields; not a list view",
+  automationProviderListResponseSchema:
+    "the ordered route of each purpose, a handful of rows an operator configures by hand and reads whole",
+  suggestionQualityResponseSchema: "one row per declared assist action, a closed set in the code",
   // #10 (F-117): one draft order, with the codes this request took off it.
   // `couponsDropped` is bounded by the codes one order may carry.
   draftOrderResponseSchema:

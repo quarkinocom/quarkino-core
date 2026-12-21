@@ -72,7 +72,7 @@ async function blockType(
   return type;
 }
 
-describe("F-181 — a restricted editor's save keeps the block fields they could not see", () => {
+describe("PATCH /admin/entries/{id}/blocks/{blockId} — F-181: a restricted editor's save keeps the block fields they could not see", () => {
   it("🔴 F-181: a block field behind a permission the editor lacks survives their save", async () => {
     const editor = await asAdminWithCapability(app, ["content:manage"]);
     const entry = await entryOf((await pageType()).id);

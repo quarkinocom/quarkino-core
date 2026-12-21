@@ -1,4 +1,5 @@
 import { USAGE_PURPOSES } from "../../services/automation/usage.service.js";
+import { OPEN_REASON, openResponse } from "../common.schemas.js";
 
 /**
  * The admin surface for configuring an external model vendor (F-226).
@@ -38,7 +39,7 @@ export const automationProviderSchema = {
       type: "integer",
       description: "Place in the purpose's route: 0 is the primary, the rest fall back in order.",
     },
-    settings: { type: "object", additionalProperties: true },
+    settings: openResponse(OPEN_REASON.providerSettings),
     credentialFields: {
       type: "array",
       items: { type: "string" },

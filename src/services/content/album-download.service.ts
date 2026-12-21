@@ -4,7 +4,7 @@ import { findContentTypeByKey } from "../../repositories/content/content-type.re
 import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import { resolveFields } from "./entry-mappers.js";
-import { albumItemAssetId } from "./album-items.js";
+import { albumItemAssetId } from "../../utils/album-item.js";
 import { NotFoundError, UnauthorizedError } from "../../utils/app-error.js";
 import {
   grantAssetOfToken,

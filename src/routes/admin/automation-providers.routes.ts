@@ -19,8 +19,8 @@ import { errorRef } from "../../models/common.schemas.js";
 import type { AutomationProviderInput } from "../../services/automation/provider-config.service.js";
 
 /**
- * Configuring the external model vendors translation, assist and vision call (F-226), and
- * reading what their answers cost (F-261).
+ * Configuring the external model vendors translation, assist and vision call, and
+ * reading what their answers cost (#14).
  *
  * Without a row here every assist action and every translation answers
  * `automation.not_configured`, and until these routes existed the only way to add one was the

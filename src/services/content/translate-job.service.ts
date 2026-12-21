@@ -474,11 +474,11 @@ export async function runTranslationJob(jobId: string): Promise<JobOutcome> {
       },
     });
     if (ended.count > 0) {
-      const page = await prisma.entry.findUnique({
-        where: { id: job.entryId },
-        select: { title: true },
+      const row = await prisma.translationJob.findUnique({
+        where: { id: jobId },
+        select: { entry: { select: { title: true } } },
       });
-      await announce(page?.title ?? "", job.targetLocales, "FAILED", all, written.length);
+      await announce(row?.entry.title ?? "", job.targetLocales, "FAILED", all, written.length);
     }
     throw error;
   }
@@ -922,9 +922,7 @@ export async function sweepStaleTranslationJobs(now = new Date()): Promise<numbe
       where: { id: row.id, status: row.status },
       data: {
         status: "FAILED",
-        results: [
-          { locale: "*", path: "*", ok: false, errorClass: "job_stalled" },
-        ],
+        results: [{ locale: "*", path: "*", ok: false, errorClass: "job_stalled" }],
         finishedAt: now,
       },
     });
