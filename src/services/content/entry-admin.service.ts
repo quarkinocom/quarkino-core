@@ -836,6 +836,11 @@ export async function deleteEntryForAdmin(
   // Bust while the outgoing edges still exist, so the targets' pages refresh.
   await bustContentPagesForEntry(id);
   await softDeleteEntry(id);
+  // And again once the row is gone (F-185): a reader arriving between the bust
+  // above and this delete re-caches the page, and nothing else would clear it
+  // before the TTL. The first bust is still needed, for the edges the removal
+  // below takes away.
+  await bustContentPagesForEntry(id);
   // M52 T52.7 AC 4 — a curated rail points at ONE locale's entry and renders
   // the reader's sister, so deleting the anchor would take the member out of
   // every locale's rail rather than its own. Moved onto a surviving sister
