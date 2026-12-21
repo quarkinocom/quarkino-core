@@ -1000,8 +1000,9 @@ export async function reportDepositGatewayRefund(
         idempotencyKey: `deposit-reversal:${deposit.id}:${target}`,
       });
       const whole = target >= deposit.amountMinor;
-      await tx.walletDeposit.update({
-        where: { id: deposit.id },
+      await tx.walletDeposit.updateMany({
+        // Under the deposit's lock, and still only from what was read.
+        where: { id: deposit.id, status: "PAID", reversedMinor: deposit.reversedMinor },
         data: {
           reversedMinor: target,
           reversalEntryId: reversal.entry.id,

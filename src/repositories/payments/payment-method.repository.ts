@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { renameMethodKeyInTx } from "./payment-transaction.repository.js";
 import type { Prisma, PaymentMethod } from "../../generated/prisma/client.js";
 
 /**
@@ -91,10 +92,7 @@ export function renamePaymentMethod(
   return prisma.$transaction(async (tx) => {
     const updated = await tx.paymentMethod.update({ where: { id }, data });
     if (updated.key !== fromKey) {
-      await tx.paymentTransaction.updateMany({
-        where: { methodKey: fromKey },
-        data: { methodKey: updated.key },
-      });
+      await renameMethodKeyInTx(tx, fromKey, updated.key);
       await tx.walletDeposit.updateMany({
         where: { paymentMethodKey: fromKey },
         data: { paymentMethodKey: updated.key },

@@ -128,6 +128,18 @@ export async function createPaymentTransaction(
   throw new Error("could not allocate a unique payment tracking code");
 }
 
+/** A payment method's key changed: the attempts made through it follow (F-168). */
+export async function renameMethodKeyInTx(
+  tx: Prisma.TransactionClient,
+  fromKey: string,
+  toKey: string,
+): Promise<void> {
+  await tx.paymentTransaction.updateMany({
+    where: { methodKey: fromKey },
+    data: { methodKey: toKey },
+  });
+}
+
 /** Record the gateway's own reference once the payment has been started. */
 export function attachProviderRef(id: string, providerRef: string): Promise<PaymentTransaction> {
   return prisma.paymentTransaction.update({ where: { id }, data: { providerRef } });

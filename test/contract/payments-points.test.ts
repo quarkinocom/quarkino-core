@@ -17,7 +17,6 @@ const { extensionPointCatalogue } = await import("../../src/modules/extension-po
 const { PAYMENTS_UNRECORDED_GATEWAY_EVENT } =
   await import("../../src/modules/payments/public/points.js");
 const { assertDecoratorCallsInner } = await import("../../src/services/decoration/contract.js");
-const { decorated } = await import("../../src/services/decoration/registry.js");
 const { ordersTakeUnrecordedGatewayEvents } =
   await import("../../src/services/checkout/stripe-webhook.service.js");
 const { depositsTakeGatewayRefunds } =
@@ -52,8 +51,6 @@ const wrappers = (composition: ReturnType<typeof compose>) =>
 
 const WITHOUT_A_SHOP = compose("wallet", "payments");
 const WITH_A_SHOP = compose("content", "commerce");
-
-const nobody: Handle = () => Promise.resolve(false);
 
 /**
  * An unpaid order that carries a gateway's reference and has NO attempt in the
