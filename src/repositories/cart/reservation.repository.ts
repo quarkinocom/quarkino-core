@@ -462,6 +462,44 @@ export function releaseProduct(ref: PieceRef, client?: Prisma.TransactionClient)
 }
 
 /**
+ * Ends the holds ONE cart has on a piece (F-128), and leaves everybody else's:
+ * a hold that already moved to an order is no longer the cart's. Without a
+ * unit, every variant the cart holds of the product. Returns how many ended.
+ */
+export function releaseCartHolds(
+  cartId: string,
+  productEntryId: string,
+  productUnitId?: string | null,
+  client?: Prisma.TransactionClient,
+): Promise<number> {
+  return inTransaction(client, async (tx) => {
+    const where = {
+      cartId,
+      productEntryId,
+      status: "ACTIVE" as const,
+      ...(productUnitId ? { productUnitId } : {}),
+    };
+    const holds = await tx.reservation.findMany({
+      where,
+      select: { productUnitId: true },
+      orderBy: { productUnitId: "asc" },
+    });
+    const unitIds = [...new Set(holds.map((hold) => hold.productUnitId))];
+    if (unitIds.length === 0) return 0;
+    await lockIfCounted(tx, unitIds);
+    const { count } = await tx.reservation.updateMany({
+      where,
+      data: { status: "RELEASED", releasedAt: new Date() },
+    });
+    for (const unitId of unitIds) {
+      await afterHoldsEnded(tx, unitId);
+      if (count > 0) await reportsChangedForUnit(tx, unitId);
+    }
+    return count;
+  });
+}
+
+/**
  * Terminal sale transition: flips `in_stock|reserved → sold` (guarded) and marks
  * the active hold CONSUMED. Returns false if the piece was already sold/gone.
  */

@@ -37,6 +37,7 @@ import {
 import { authoriseMandate, providerSupportsMandates } from "../../membership/mandate.service.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import { localizedOrderStateName } from "./state-label.js";
+import { takeOrderOutOfCart } from "../../../repositories/cart/cart.repository.js";
 import { moneyByHand } from "../money-by-hand.js";
 import { storeCreditLeft } from "../store-credit-refund.js";
 import type { OrderEffectContext, OrderEffectDefinition } from "./types.js";
@@ -291,6 +292,10 @@ define({
         },
         ctx.tx,
       );
+    }
+    // The basket it was placed from no longer offers to buy it again (F-130).
+    if (ctx.order.cartId && ctx.tx) {
+      await takeOrderOutOfCart(ctx.order.cartId, ctx.order, ctx.tx);
     }
     // The purchase a waitlist is waiting for (M38 T38.6a AC8, #1278), in the
     // sale's own transaction: bought and still waiting are never both true.

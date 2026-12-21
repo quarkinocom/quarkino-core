@@ -466,6 +466,13 @@ export const walletApi = {
   release: (holdId: string): Promise<WalletHold> => own((tx) => releaseInTx(tx, holdId)),
   releaseInTx,
   /**
+   * Give back a hold no record has taken onto its own clock (`keepOpenInTx`).
+   * For a caller that shares a hold by key with another run of itself, and must
+   * not release what the other run's record now rests on.
+   */
+  releaseUnlessKept: (holdId: string): Promise<WalletHold> =>
+    own((tx) => releaseHoldInTx(tx, holdId, { unlessKept: true })),
+  /**
    * Take a hold onto its owner's clock, in the transaction that writes the
    * record which will resolve it: the hold loses its expiry and the sweep no
    * longer touches it. Until then a hold keeps the expiry it was placed with,

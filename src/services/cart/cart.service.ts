@@ -1,3 +1,4 @@
+import { releaseCartHolds } from "../../repositories/cart/reservation.repository.js";
 import {
   addCartLine,
   findCartById,
@@ -210,6 +211,9 @@ export async function removeLineFromCart(
   productUnitId: string | null = null,
 ): Promise<CartWithLines> {
   await removeCartLine(cart.id, productEntryId, productUnitId);
+  // The basket's own hold goes with the line (F-128). Left behind, it kept the
+  // piece off the shelf until it expired, from the person who held it as well.
+  await releaseCartHolds(cart.id, productEntryId, productUnitId);
   return reload(cart.id);
 }
 

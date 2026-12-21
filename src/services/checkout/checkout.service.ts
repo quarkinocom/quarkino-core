@@ -417,6 +417,7 @@ export async function createOrderFromCart(
   // step at all (AC5). The whole block is skipped when the feature is off (AC9).
   let walletId: string | null = null;
   let walletHoldId: string | null = null;
+  let walletHoldIsOurs = false;
   let walletAppliedCents = 0;
   if (
     userId &&
@@ -442,7 +443,7 @@ export async function createOrderFromCart(
         throw new ConflictError({ messageKey: "wallet.insufficient_funds" });
       }
       {
-        const { hold } = await walletApi.hold(
+        const { hold, created } = await walletApi.hold(
           {
             owner: { userId, walletId: resolved.wallet.id },
             currencyCode: currency.code,
@@ -461,6 +462,7 @@ export async function createOrderFromCart(
         );
         walletId = resolved.wallet.id;
         walletHoldId = hold.id;
+        walletHoldIsOurs = created;
       }
     }
   }
@@ -480,6 +482,7 @@ export async function createOrderFromCart(
         // the guest ALREADY holds, so there is no new artefact to deliver or
         // lose, and only the hash is stored.
         guestTokenHash: userId === null && cart.token ? hashOpaqueToken(cart.token) : null,
+        cartId: cart.id,
         locale: locale ?? null,
         stateKey: composition.stateKey,
         workflowVersion: composition.workflowVersion,
@@ -542,7 +545,11 @@ export async function createOrderFromCart(
   } catch (err) {
     // The order did not come into being (a full delivery slot, a numbering
     // exhaustion). Free the store credit we blocked so it is not stranded.
-    if (walletHoldId) await walletApi.release(walletHoldId).catch(() => {});
+    // Two checkouts of one basket share one hold (F-131): only the one that
+    // placed it gives it back, and not when the other's order has taken it.
+    if (walletHoldId && walletHoldIsOurs) {
+      await walletApi.releaseUnlessKept(walletHoldId).catch(() => {});
+    }
     throw err;
   }
 

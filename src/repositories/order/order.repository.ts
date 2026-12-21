@@ -125,6 +125,8 @@ export interface CreateOrderInput {
    * and null for the order desk, where the operator IS the authorisation.
    */
   guestTokenHash?: string | null;
+  /** The basket the order is placed from, emptied of it when it is paid (F-130). */
+  cartId?: string | null;
   /**
    * The organisation this order is a sale BY (#707).
    *
@@ -228,6 +230,7 @@ export async function createOrder(
             // is at least loud. `updateAdminCredentials` carries the same
             // warning for the same reason.
             guestTokenHash: input.guestTokenHash ?? null,
+            cartId: input.cartId ?? null,
             ...(input.stateKey ? { stateKey: input.stateKey } : {}),
             ...(input.workflowVersion ? { workflowVersion: input.workflowVersion } : {}),
             ...(input.priorityHandling ? { priorityHandling: true } : {}),

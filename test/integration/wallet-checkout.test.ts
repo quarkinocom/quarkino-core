@@ -227,9 +227,50 @@ describe("wallet at checkout (T29.17c)", () => {
     expect(res.statusCode, res.body.slice(0, 300)).toBe(201);
     expect(res.json().order).toMatchObject({ paymentStatus: "PAID", walletAppliedCents: 50000 });
     expect(await availableOf(wallet.id)).toBe(10000);
+    // 🔴 F-130: paid, so the basket no longer offers to buy it again.
+    expect(await prisma.cartLine.count()).toBe(0);
     const holds = await prisma.walletHold.findMany({ orderBy: { createdAt: "asc" } });
     expect(holds.map((hold) => hold.status)).toEqual(["RELEASED", "SETTLED"]);
     expect(holds[1]!.idempotencyKey).toBe(`wallet-hold:cart:${cart.id}:after:${first.id}`);
+  });
+
+  it("🔴 F-131: a checkout that fails leaves the store credit another run of it holds", async () => {
+    const { wallet, cookie } = await makeCustomerWithBalance(120000);
+    await cartWith(cookie, (await makeProduct("bag", 50000)).id);
+    const cart = await prisma.cart.findFirstOrThrow();
+    const checkout = () =>
+      app.inject({
+        method: "POST",
+        url: "/checkout",
+        headers: { cookie },
+        payload: { shippingMethodId: pickupMethodId, consentAccepted: true, useWallet: true },
+      });
+    // The other checkout of this basket placed the hold the two share.
+    const { hold } = await walletRepo.placeHold({
+      walletId: wallet.id,
+      amountMinor: 50000,
+      kind: "ORDER_PAYMENT",
+      idempotencyKey: `wallet-hold:cart:${cart.id}`,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    const statusOf = async (id: string) =>
+      (await prisma.walletHold.findUniqueOrThrow({ where: { id } })).status;
+
+    // This one cannot write its order.
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE orders ADD CONSTRAINT f131 CHECK (email <> 'buyer@x.com')`,
+    );
+    try {
+      expect((await checkout()).statusCode).toBeGreaterThanOrEqual(400);
+    } finally {
+      await prisma.$executeRawUnsafe(`ALTER TABLE orders DROP CONSTRAINT f131`);
+    }
+    expect(await statusOf(hold.id)).toBe("ACTIVE");
+
+    // Nor may the one that placed it give it back once an order rests on it.
+    await prisma.$transaction((tx) => walletRepo.keepHoldInTx(tx, hold.id));
+    await walletApi.releaseUnlessKept(hold.id);
+    expect(await statusOf(hold.id)).toBe("ACTIVE");
   });
 
   /**
