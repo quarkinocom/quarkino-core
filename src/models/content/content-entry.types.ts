@@ -68,6 +68,8 @@ export interface EntryDTO {
   references: EntryReferenceDTO[];
   createdAt: string;
   updatedAt: string;
+  /** `updatedAt` as the token a change sends back (#95). */
+  version: string;
 }
 
 /** One field a machine wrote, and what it was made from. */
@@ -100,6 +102,8 @@ export interface CreateEntryBody {
 }
 
 export interface UpdateEntryBody {
+  /** The version the change is based on (#95). */
+  version?: string;
   title?: string;
   slug?: string;
   data?: Record<string, unknown>;

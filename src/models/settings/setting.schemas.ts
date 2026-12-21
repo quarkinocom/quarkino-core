@@ -2,8 +2,10 @@
 import {
   openResponse,
   openValue,
+  expectedVersionSchema,
   paginationMetaProperties,
   paginationQueryProperties,
+  recordVersionSchema,
 } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 
@@ -55,6 +57,7 @@ export const settingSchema = {
     "overridable",
     "publishable",
     "overridden",
+    "version",
   ],
   properties: {
     key: { type: "string" },
@@ -82,6 +85,8 @@ export const settingSchema = {
      * rather than a guess.
      */
     instanceValue: settingValueSchema,
+    /** Of the answer shown: the override's where there is one, else the instance's (#95). */
+    version: recordVersionSchema,
   },
 } as const;
 
@@ -128,6 +133,7 @@ export const updateSettingBodySchema = {
     config: configSchema,
     isPublic: { type: "boolean" },
     sortOrder: { type: "integer" },
+    version: expectedVersionSchema,
   },
 } as const;
 

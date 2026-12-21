@@ -285,7 +285,7 @@ export const entryIdParamsSchema = {
 
 export const entrySpecViewResponseSchema = {
   type: "object",
-  required: ["formKey", "form", "values", "disabledGroupIds", "disabledKeyIds"],
+  required: ["formKey", "form", "values", "disabledGroupIds", "disabledKeyIds", "version"],
   properties: {
     formKey: { type: ["string", "null"] },
     // `toSpecFormDetail`, the same mapper `GET /admin/spec-forms/{id}` answers
@@ -298,6 +298,8 @@ export const entrySpecViewResponseSchema = {
     },
     disabledGroupIds: { type: "array", items: { type: "string" } },
     disabledKeyIds: { type: "array", items: { type: "string" } },
+    /** The sheet's own version, apart from the entry's; null before its first save (#95). */
+    version: { type: ["string", "null"], format: "date-time" },
   },
 } as const;
 
@@ -307,6 +309,15 @@ export const putEntrySpecBodySchema = {
     values: { type: "object", additionalProperties: true, default: {} },
     disabledGroupIds: { type: "array", items: { type: "string" }, default: [] },
     disabledKeyIds: { type: "array", items: { type: "string" }, default: [] },
+    version: {
+      type: ["string", "null"],
+      format: "date-time",
+      maxLength: 40,
+      description:
+        "The `version` the sheet was read at, null for one never saved. When somebody saved it " +
+        "since, the change is refused with 409 `common.changed_since_read`. Without it, the " +
+        "last save wins.",
+    },
   },
   additionalProperties: false,
 } as const;
