@@ -7,6 +7,7 @@ export function createDownloadGrant(data: {
   entryId: string;
   fieldKey: string;
   itemIndex: number;
+  assetId?: string | null;
   email: string;
   name?: string | null;
   formData?: Prisma.InputJsonValue | null;
@@ -19,6 +20,7 @@ export function createDownloadGrant(data: {
       entryId: data.entryId,
       fieldKey: data.fieldKey,
       itemIndex: data.itemIndex,
+      assetId: data.assetId ?? null,
       email: data.email,
       name: data.name ?? null,
       ...(data.formData !== undefined && data.formData !== null ? { formData: data.formData } : {}),
@@ -71,9 +73,12 @@ export async function issueOrderGrant(data: {
   entryId: string;
   fieldKey: string;
   itemIndex: number;
+  assetId?: string | null;
   email: string;
   tokenHash: string;
   expiresAt: Date;
+  /** When the purchase's window closes; a link asked for later never passes it (F-134). */
+  availableUntil: Date;
   maxUses: number;
   orderId: string;
   orderLineId: string;
@@ -229,7 +234,8 @@ export function findUserEntitlement(userId: string, id: string): Promise<Entitle
  *   - `download_limit` still means what it said, because the allowance is a
  *     property of the PURCHASE and not of the link — resetting `usedCount` here
  *     would make the limit unenforceable by anyone willing to click twice;
- *   - expiry stops being a dead end, which is the whole of AC5.
+ *   - a LINK that expired stops being a dead end, which is the whole of AC5. The
+ *     purchase's own window (`availableUntil`) is not touched (F-134).
  *
  * Guarded in the statement rather than by a read-then-write: an exhausted or
  * revoked grant matches nothing, so two concurrent requests cannot both mint

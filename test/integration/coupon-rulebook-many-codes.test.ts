@@ -354,7 +354,9 @@ describe("M55 T55.4d — what a usage limit counts (AC4, D55.4d-1)", () => {
       currency: "EUR",
       destinationCountry: null,
       destinationDivisionPath: null,
-      lines: [{ productId: "p", unitPriceCents: 10_000, brandId: null, collectionIds: [] }],
+      lines: [
+        { productId: "p", unitPriceCents: 10_000, quantity: 1, brandId: null, collectionIds: [] },
+      ],
       subtotalCents: 10_000,
       customer: null,
       hasPriorOrders: false,

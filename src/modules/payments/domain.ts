@@ -4,6 +4,7 @@ import { stripePaymentProvider } from "../../services/payments/providers/stripe.
 import { zarinpalPaymentProvider } from "../../services/payments/providers/zarinpal.provider.js";
 import { topUpPaidThroughAProvider } from "../../services/payments/wallet-top-up.decorator.js";
 import { depositPaymentsFromTheLedger } from "../../services/payments/wallet-deposit-payments.decorator.js";
+import { depositsTakeGatewayRefunds } from "../../services/payments/wallet-deposit-refund.decorator.js";
 import { paymentsEvents } from "../../services/notifications/events/payments.events.js";
 import { walletDepositKind } from "../../services/payments/wallet-deposit.payable.js";
 import { PAYMENTS_CAPABILITIES } from "./back-office.js";
@@ -24,7 +25,8 @@ export const PAYMENTS_DOMAIN = {
   // provider, which the wallet has none of.
   // M81 T81.10: and how a deposit was paid for, which the wallet's purchase
   // history shows and this module's ledger knows.
-  decorators: [topUpPaidThroughAProvider, depositPaymentsFromTheLedger],
+  decorators: [topUpPaidThroughAProvider, depositPaymentsFromTheLedger, depositsTakeGatewayRefunds],
+  // F-163: and a refund of a top-up's payment, which is the wallet's credit to take back.
   // What a gateway says that names no attempt in the ledger: nobody takes it
   // here, and the shop takes what is about one of its orders.
   decoratables: [PAYMENTS_UNRECORDED_GATEWAY_EVENT],

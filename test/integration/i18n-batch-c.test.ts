@@ -71,7 +71,13 @@ describe("M27 T27.8 — batch C (commerce) is fully message-keyed", () => {
 });
 
 describe("M27 T27.8 — the coupon engine surfaces a localizable reason key + params", () => {
-  const line = () => ({ productId: "p1", unitPriceCents: 5000, brandId: null, collectionIds: [] });
+  const line = () => ({
+    productId: "p1",
+    unitPriceCents: 5000,
+    quantity: 1,
+    brandId: null,
+    collectionIds: [],
+  });
   const ctx = () => ({
     now: new Date(),
     currency: "EUR",

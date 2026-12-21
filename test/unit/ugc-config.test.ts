@@ -81,11 +81,10 @@ describe("normalizeUgcConfig (T24.2)", () => {
   });
 });
 
-describe("resolveUgcConfig — two-level (T24.2)", () => {
+describe("resolveUgcConfig (T24.2)", () => {
   const typeConfig = {
     ugc: normalizeUgcConfig({
       enabled: true,
-      perEntryOverride: false,
       moderation: "manual",
       fields: { text: "required", email: "required" },
     }),
@@ -96,28 +95,16 @@ describe("resolveUgcConfig — two-level (T24.2)", () => {
     expect(resolveUgcConfig({ ugc: { enabled: false } })).toBeNull();
   });
 
-  it("perEntryOverride:false ignores an entry override (type default wins)", () => {
-    const resolved = resolveUgcConfig(typeConfig, { moderation: "auto" });
-    expect(resolved?.moderation).toBe("manual");
+  it("resolves from the type alone", () => {
+    expect(resolveUgcConfig(typeConfig)?.moderation).toBe("manual");
   });
 
-  it("perEntryOverride:true merges only the entry's specified keys", () => {
-    const withOverride = {
-      ugc: normalizeUgcConfig({
-        enabled: true,
-        perEntryOverride: true,
-        moderation: "manual",
-        fields: { text: "required", email: "required" },
-      }),
-    };
-    const resolved = resolveUgcConfig(withOverride, {
-      moderation: "auto",
-      fields: { email: "off" },
-    });
-    expect(resolved?.moderation).toBe("auto"); // overridden
-    expect(resolved?.fields.email).toBe("off"); // single field flipped
-    expect(resolved?.fields.text).toBe("required"); // untouched key kept
-    expect(resolved?.perEntryOverride).toBe(true); // not overridable by an entry
+  it("🔴 F-224: there is no per-entry override — the knob is not part of the config", () => {
+    // `perEntryOverride` was read, validated, stored and shown, and no caller ever
+    // passed an entry's override, so a type that switched it on got nothing.
+    const cfg = normalizeUgcConfig({ enabled: true, perEntryOverride: true });
+    expect(Object.keys(cfg)).not.toContain("perEntryOverride");
+    expect(resolveUgcConfig.length).toBe(1);
   });
 });
 

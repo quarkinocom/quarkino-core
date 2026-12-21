@@ -10,6 +10,7 @@ import {
 } from "../../models/content/content-relations.config.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The UGC configuration layer (M24 T24.2) — the Quark `Commenting`+`Rate`
@@ -20,26 +21,23 @@ import { NotFoundError } from "../../utils/app-error.js";
  */
 
 /**
- * The active UGC config for a type, with an optional per-entry override applied
- * (Quark SETTING_IN_POST — only when the type opts in via `perEntryOverride`).
- * Returns null when the type is not UGC-enabled.
+ * The active UGC config for a type, or null when the type is not UGC-enabled.
+ *
+ * There is no per-entry level (F-224). One was designed (Quark SETTING_IN_POST) and
+ * the merge was written, but an entry has nowhere to store an override and no caller
+ * ever passed one, so a type that switched `perEntryOverride` on got nothing. It was
+ * removed rather than left as a switch that does nothing; a per-entry level would
+ * start from where the override is stored.
  */
-export function resolveUgcConfig(
-  contentTypeConfig: unknown,
-  entryOverride?: unknown,
-): UgcTypeConfig | null {
+export function resolveUgcConfig(contentTypeConfig: unknown): UgcTypeConfig | null {
   const base = readContentTypeConfig(contentTypeConfig).ugc;
   if (!base || !base.enabled) return null;
-  if (!base.perEntryOverride || !isObject(entryOverride)) return base;
-  return overlayUgcConfig(base, entryOverride);
+  return base;
 }
 
 /** Assert a type is UGC-enabled, returning its resolved config (404 otherwise). */
-export function assertUgcEnabled(
-  contentTypeConfig: unknown,
-  entryOverride?: unknown,
-): UgcTypeConfig {
-  const config = resolveUgcConfig(contentTypeConfig, entryOverride);
+export function assertUgcEnabled(contentTypeConfig: unknown): UgcTypeConfig {
+  const config = resolveUgcConfig(contentTypeConfig);
   if (!config) throw new NotFoundError({ messageKey: "ugc.this_content_type_does_not_accept" });
   return config;
 }
@@ -178,7 +176,7 @@ export async function getUgcFormView(
   if (!config) throw new NotFoundError({ messageKey: "ugc.this_content_type_does_not_accept" });
   // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
   // is the same 404 as one that does not exist.
-  const entry = await findReadableEntry(type.id, slug, opts.locale ?? "en", {
+  const entry = await findReadableEntry(type.id, slug, await localeOrDefault(opts.locale), {
     userId: viewer.userId ?? null,
     storefront: opts.storefront ?? null,
   });
@@ -190,63 +188,4 @@ export async function getUgcFormView(
     displayActive: config.displayActive,
     plan: resolveCollectionPlan(config, viewer),
   };
-}
-
-// ---------------------------------------------------------------------
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-/**
- * Overlay a per-entry override onto the type default (tolerant). Only the keys
- * the entry actually specifies win; the sub-objects `fields`/`rating` merge
- * key-by-key so an entry can flip a single field without redeclaring the matrix.
- */
-function overlayUgcConfig(base: UgcTypeConfig, override: Record<string, unknown>): UgcTypeConfig {
-  // Read the override tolerantly against a copy of the base so unspecified keys
-  // keep the base value, then re-apply the base for any key the override omitted.
-  const merged: UgcTypeConfig = {
-    ...base,
-    rating: { ...base.rating },
-    fields: { ...base.fields },
-  };
-
-  const parsed = readUgcConfig({ ...override, enabled: true });
-  const has = (k: string) => Object.prototype.hasOwnProperty.call(override, k);
-
-  if (has("submitActive")) merged.submitActive = parsed.submitActive;
-  if (has("displayActive")) merged.displayActive = parsed.displayActive;
-  if (has("moderation")) merged.moderation = parsed.moderation;
-  if (has("requireLogin")) merged.requireLogin = parsed.requireLogin;
-  if (has("allowGuests")) merged.allowGuests = parsed.allowGuests;
-  if (has("allowUserReplies")) merged.allowUserReplies = parsed.allowUserReplies;
-  if (has("allowPrivate")) merged.allowPrivate = parsed.allowPrivate;
-  if (has("maxDepth")) merged.maxDepth = parsed.maxDepth;
-  if (has("editWindowMinutes")) merged.editWindowMinutes = parsed.editWindowMinutes;
-  if (has("attachmentMime")) merged.attachmentMime = parsed.attachmentMime;
-  if (has("notify")) merged.notify = parsed.notify;
-  if (isObject(override.rating)) {
-    const ro = override.rating;
-    if (Object.prototype.hasOwnProperty.call(ro, "enabled"))
-      merged.rating.enabled = ro.enabled === true;
-    if (
-      Object.prototype.hasOwnProperty.call(ro, "scale") &&
-      typeof ro.scale === "number" &&
-      ro.scale >= 2
-    ) {
-      merged.rating.scale = Math.floor(ro.scale);
-    }
-    if (Object.prototype.hasOwnProperty.call(ro, "required"))
-      merged.rating.required = ro.required === true;
-  }
-  if (isObject(override.fields)) {
-    for (const key of UGC_FIELD_KEYS) {
-      const v = override.fields[key];
-      if (v === "off" || v === "optional" || v === "required") merged.fields[key] = v;
-    }
-  }
-  // `perEntryOverride` itself is never overridable by an entry.
-  merged.perEntryOverride = base.perEntryOverride;
-  return merged;
 }

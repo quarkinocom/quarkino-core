@@ -460,7 +460,13 @@ describe("releasing a coupon redemption (#284)", () => {
     expect(records).toHaveLength(1);
 
     const byField = new Map(records[0]!.fields.map((field) => [field.field, field]));
-    expect([...byField.keys()].sort()).toEqual(["couponCode", "discountCents", "totalCents"]);
+    expect([...byField.keys()].sort()).toEqual([
+      "couponCode",
+      "discountCents",
+      "totalCents",
+      // The VAT inside the discount comes back with it (F-113).
+      "vatCents",
+    ]);
     expect(byField.get("couponCode")!.oldValue).toBe(code);
     expect(byField.get("couponCode")!.newValue).toBeNull();
     expect(byField.get("totalCents")!.oldValue).toBe(String(before.totalCents));

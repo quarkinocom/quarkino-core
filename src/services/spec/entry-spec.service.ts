@@ -163,6 +163,7 @@ export async function putEntrySpecForAdmin(
     specFormId: form.id,
     disabledGroupIds: [...new Set(disabledGroupIds)],
     disabledKeyIds: [...new Set(disabledKeyIds)],
+    currentKeyIds: [...activeKeyIds],
     values: Object.entries(values).map(([specKeyId, value]) => ({
       specKeyId,
       value: value as Prisma.InputJsonValue,

@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { MONEY_TOO_LARGE_KEY } from "../../lib/money/amount-ceiling.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import {
   findOrderInOrganization,
   type OrgReach,
 } from "../../repositories/order/order.repository.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import {
   createOrder,
   findOrderById,
@@ -33,6 +32,7 @@ import {
 import { findUserByEmail, findUserById } from "../../repositories/user/user.repository.js";
 import { createUserForAdmin } from "../user/admin-user.service.js";
 import { saveCustomerTaxProfile } from "../commerce/tax/customer-tax.service.js";
+import type { MoneyCurrency } from "../../lib/money/money.js";
 import { deleteIfPresent } from "../../database/claim.js";
 import { prisma } from "../../database/prisma.js";
 import type { DiscretionaryPricing } from "./order-rules-snapshot.js";
@@ -40,11 +40,16 @@ import {
   composeOrder,
   type AddressSnapshot,
   type OrderCompositionLine,
+  type OrderCompositionShipping,
   type OrderComposition,
 } from "./order-composition.js";
 import { readProduct, type ResolvedCartLine } from "../cart/cart-lines.js";
 import { holdOrgWhere, type HoldScope } from "../cart/reservation-admin.service.js";
-import { maxCouponsPerCart, resolveCartDiscounts } from "../coupon/coupon-cart.service.js";
+import {
+  maxCouponsPerCart,
+  resolveCartDiscounts,
+  type DroppedCoupon,
+} from "../coupon/coupon-cart.service.js";
 import { claimCouponRedemption } from "../coupon/redemption.service.js";
 import { findCouponByCodeInOrganization } from "../../repositories/coupon/coupon.repository.js";
 import { findPublishedVersion } from "../../repositories/coupon/coupon-rulebook.repository.js";
@@ -181,48 +186,48 @@ export function assertDraftVersion(order: OrderWithDetail, expected: number | un
   }
 }
 
-/**
- * Loads a draft and CLAIMS the version the caller is holding.
- *
- * A guarded conditional update, not a read followed by a decision — the
- * difference is the whole mechanism. Two operators who both read version 3 and
- * both act on it will both pass a read-then-compare check and both write, which
- * is the last-write-wins this exists to prevent; only one of them can win
- * `UPDATE … WHERE version = 3`. It is the same shape the reservation repository
- * uses for exactly the same reason, and the concurrency test below is what
- * proved the naive version wrong.
- *
- * The claim happens BEFORE the mutation's own writes, so a mutation that then
- * fails still leaves the version moved. That is the conservative direction: the
- * operator has to re-read, which costs a round trip, where the alternative
- * risks two people believing they hold the same version.
- *
- * Every mutating desk operation goes through here, which is the only way a
- * check like this stays true: one each endpoint remembers to call is one an
- * endpoint added next year forgets.
- */
-async function loadDraftForMutation(
+/** Loads a draft for a change by a caller who read `expectedVersion`. */
+async function loadDraftAt(
   orderId: string,
   access: OrgReach,
   expectedVersion: number | undefined,
 ): Promise<OrderWithDetail> {
   const order = await loadDraft(orderId, access);
   assertDraftVersion(order, expectedVersion);
-  const { count } = await prisma.order.updateMany({
-    where: { id: orderId, version: expectedVersion },
+  return order;
+}
+
+/**
+ * CLAIMS the version the caller is holding, inside the change's transaction.
+ *
+ * A guarded conditional update, not a read followed by a decision — the
+ * difference is the whole mechanism. Two operators who both read version 3 and
+ * both act on it will both pass a read-then-compare check and both write, which
+ * is the last-write-wins this exists to prevent; only one of them can win
+ * `UPDATE … WHERE version = 3`.
+ *
+ * It moves WITH the change or not at all (F-119). It used to be claimed first,
+ * before the permission and the body were asked, so every refusal left the
+ * caller holding a stale version and their corrected request was refused too.
+ */
+async function claimDraftVersion(
+  tx: Prisma.TransactionClient,
+  order: Pick<OrderWithDetail, "id" | "version">,
+): Promise<void> {
+  const { count } = await tx.order.updateMany({
+    where: { id: order.id, version: order.version, stateKey: DRAFT_STATE_KEY },
     data: { version: { increment: 1 } },
   });
   if (count === 0) {
-    // Somebody claimed it between the read above and this line. The check above
-    // catches the ordinary stale read; this catches the genuinely simultaneous
-    // one, and both answer the operator the same way.
-    const now = await findOrderById(orderId);
+    const now = await tx.order.findUnique({
+      where: { id: order.id },
+      select: { version: true },
+    });
     throw new ConflictError({
       messageKey: "order_desk.version_stale",
-      params: { expected: expectedVersion ?? -1, actual: now?.version ?? -1 },
+      params: { expected: order.version, actual: now?.version ?? -1 },
     });
   }
-  return order;
 }
 
 /** What the operator building a draft may put on it beyond the published catalogue. */
@@ -575,8 +580,41 @@ export async function expireStaleDrafts(now: Date = new Date()): Promise<number>
  * transaction. If it is slow, make it fast — do not make it partial.
  */
 
-/** Rebuilds the composition input from what the draft currently holds. */
-async function compositionInputFor(order: OrderWithDetail) {
+/** What a draft's money is computed from: the row as it is, or as a change would leave it. */
+type DraftState = Pick<
+  OrderWithDetail,
+  | "id"
+  | "userId"
+  | "organizationId"
+  | "priceLocked"
+  | "shipTo"
+  | "shippingMethodId"
+  | "shippingMethodKey"
+  | "deliverySlotId"
+  | "deliveryDate"
+  | "deliveryFormAnswers"
+  | "manualDiscountCents"
+  | "manualDiscountRequestedCents"
+> & {
+  lines: DraftStateLine[];
+  coupons: Pick<OrderWithDetail["coupons"][number], "couponId" | "rulebookVersionId">[];
+};
+type DraftStateLine = Pick<
+  OrderWithDetail["lines"][number],
+  | "id"
+  | "productEntryId"
+  | "productUnitId"
+  | "quantity"
+  | "title"
+  | "unitPriceCents"
+  | "overriddenUnitPriceCents"
+  | "kind"
+  | "origin"
+  | "taxClassKey"
+>;
+
+/** Rebuilds the composition input from what the draft holds. */
+async function compositionInputFor(order: DraftState) {
   const priceCtx = await buildPriceContext({
     typeKey: PRODUCT_TYPE_KEY,
     userId: order.userId,
@@ -680,84 +718,164 @@ async function compositionInputFor(order: OrderWithDetail) {
   return { priceCtx, lines, unavailable, cataloguePrice };
 }
 
-/**
- * Re-prices a draft end to end and rewrites its money, in one transaction.
- *
- * Nothing is patched: the order's totals and every line's `netCents`,
- * `taxCents` and `taxClassKey` are written together, so the lines always sum to
- * the order. A throw anywhere inside leaves the draft with exactly the money it
- * had before (AC5) — which is the whole reason this is one transaction rather
- * than a sequence of updates.
- */
-export async function recomputeDraft(orderId: string, access: OrgReach): Promise<OrderWithDetail> {
-  const order = await loadDraft(orderId, access);
-  const { priceCtx, lines, unavailable, cataloguePrice } = await compositionInputFor(order);
+/** A draft as the desk hands it back, with the codes this pass took off it (F-117). */
+export type DraftOrder = OrderWithDetail & { couponsDropped: DroppedCoupon[] };
 
-  // The codes, through the SAME evaluator a cart uses (T39.1f). A code that has
-  // stopped applying is detached here rather than silently contributing zero —
-  // the self-healing the cart read has had since T29.12, on a draft.
-  const discounts = await resolveCartDiscounts(
+/** The codes' part of a draft, through the SAME evaluator a cart uses (T39.1f). */
+function draftDiscounts(order: DraftState, lines: OrderCompositionLine[], currency: MoneyCurrency) {
+  const shipTo = order.shipTo as AddressSnapshot | null;
+  return resolveCartDiscounts(
     { userId: order.userId, organizationId: order.organizationId, coupons: order.coupons },
     lines.map((line) => couponLineFor(order, line)),
-    priceCtx.currency,
-    // Where the draft is actually going (M54 T54.7). A desk order HAS an
-    // address, so it answers the destination question properly rather than
-    // falling back to whichever address the customer happens to have marked
-    // default.
-    {
-      divisionId: (order.shipTo as AddressSnapshot | null)?.divisionId ?? null,
-      // And its country (#746), from the same snapshot. The desk knows where the
-      // parcel is going, so the `COUNTRY` gate is answered here rather than
-      // refused — which is what makes the gate's new refusal a real check
-      // instead of a blanket denial.
-      countryCode: (order.shipTo as AddressSnapshot | null)?.countryCode ?? null,
-    },
+    currency,
+    // Where the draft is actually going (M54 T54.7), and its country (#746): a
+    // desk order HAS an address, so the destination and `COUNTRY` gates are
+    // answered from it rather than from the customer's default address.
+    { divisionId: shipTo?.divisionId ?? null, countryCode: shipTo?.countryCode ?? null },
   );
-  for (const drop of discounts.dropped) {
-    await prisma.orderCoupon.deleteMany({ where: { orderId, couponId: drop.couponId } });
-  }
+}
+
+/** What the operator took off, as they asked for it (F-121). */
+const requestedDiscountOf = (order: DraftState): number =>
+  Math.max(0, order.manualDiscountRequestedCents ?? order.manualDiscountCents);
+
+const draftShippingOf = (order: DraftState): OrderCompositionShipping => ({
+  // A free-shipping code means the fee is ZERO, not that the method is gone:
+  // the courier still has to be chosen and quoted, and the code takes the quote
+  // away afterwards.
+  methodId: order.shippingMethodId ?? undefined,
+  methodKey: order.shippingMethodKey,
+  address: (order.shipTo as AddressSnapshot | null) ?? null,
+  deliverySlotId: order.deliverySlotId,
+  deliveryDate: order.deliveryDate,
+  // The stored answers (F-204): without them a courier with a required question
+  // refused every pass after the one that chose it.
+  deliveryFormAnswers: (order.deliveryFormAnswers as Record<string, unknown> | null) ?? null,
+});
+
+/** A draft's money, computed and not written. Reads only. */
+async function planDraft(order: DraftState) {
+  const { priceCtx, lines, unavailable, cataloguePrice } = await compositionInputFor(order);
+  // A code that has stopped applying is detached rather than silently
+  // contributing zero — the self-healing the cart read has had since T29.12.
+  const discounts = await draftDiscounts(order, lines, priceCtx.currency);
 
   // The ORDER OF APPLICATION, documented and implemented (T39.3a AC3): a code
   // takes its entitlement first, and the operator's own judgement applies to
   // what is left. The other way round, a percentage code would quietly take a
   // share of the operator's discretion as well.
   const couponPart = discounts.discountMinor;
-  const requested = couponPart + Math.max(0, order.manualDiscountCents);
-
   const composition = await composeOrder({
     userId: order.userId,
     currency: priceCtx.currency,
     priceContext: priceCtx,
     lines,
-    discountMinor: requested,
+    discountMinor: couponPart + requestedDiscountOf(order),
     couponCodes: discounts.applied.map((applied) => applied.couponCode),
-    shipping: {
-      // A free-shipping code means the fee is ZERO, not that the method is
-      // gone: the courier still has to be chosen and quoted, and the code takes
-      // the quote away afterwards.
-      methodId: order.shippingMethodId ?? undefined,
-      address: (order.shipTo as AddressSnapshot | null) ?? null,
-      deliverySlotId: order.deliverySlotId,
-      deliveryDate: order.deliveryDate,
-    },
+    freeShipping: discounts.freeShipping,
+    shipping: draftShippingOf(order),
     // A draft may not have chosen a courier yet; finalisation re-composes with
     // the requirement back on, so the gate has moved in time, not away.
     requireShippingSelection: false,
   });
+  return {
+    composition,
+    unavailable,
+    discounts,
+    extra: {
+      couponCode: discounts.applied[0]?.couponCode ?? null,
+      cataloguePrice,
+      // Never more than actually came off. `computeOrderMoney` clamps a discount
+      // to the goods it is discounting, so an operator who typed more than the
+      // order is worth gets the order to zero — and the column says what was
+      // taken (AC6). What was ASKED for is kept beside it, so the agreed amount
+      // comes back when the goods grow again (F-121).
+      manualDiscountCents: Math.max(0, composition.money.discountMinor - couponPart),
+    },
+  };
+}
 
-  await writeComposition(orderId, composition, unavailable, {
-    couponCode: discounts.applied[0]?.couponCode ?? null,
-    freeShipping: discounts.freeShipping,
-    cataloguePrice,
-    // Never more than actually came off. `computeOrderMoney` clamps a discount
-    // to the goods it is discounting, so an operator who typed more than the
-    // order is worth gets the order to zero — and the column says what was
-    // taken rather than what was asked for (AC6).
-    manualDiscountCents: Math.max(0, composition.money.discountMinor - couponPart),
-  });
+type DraftPlan = Awaited<ReturnType<typeof planDraft>>;
+
+async function writePlan(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  plan: DraftPlan,
+  newLineId?: string,
+): Promise<void> {
+  if (plan.discounts.dropped.length > 0) {
+    await tx.orderCoupon.deleteMany({
+      where: { orderId, couponId: { in: plan.discounts.dropped.map((drop) => drop.couponId) } },
+    });
+  }
+  await writeComposition(tx, orderId, plan.composition, plan.unavailable, plan.extra, newLineId);
+}
+
+async function refreshedDraft(
+  orderId: string,
+  couponsDropped: DroppedCoupon[],
+): Promise<DraftOrder> {
   const refreshed = await findOrderById(orderId);
   if (!refreshed) throw new NotFoundError({ messageKey: "order_desk.draft_not_found" });
-  return refreshed;
+  return { ...refreshed, couponsDropped };
+}
+
+/**
+ * Re-prices a draft end to end and rewrites its money, in one transaction.
+ *
+ * Nothing is patched: the order's totals and every line's `netCents`,
+ * `taxCents` and `taxClassKey` are written together, so the lines always sum to
+ * the order. A throw anywhere inside leaves the draft with exactly the money it
+ * had before (AC5).
+ *
+ * Written only onto the version it was computed from. A colleague's change, or
+ * their finalisation, that lands in between has its own money, and this pass
+ * was computed without it.
+ */
+export async function recomputeDraft(orderId: string, access: OrgReach): Promise<DraftOrder> {
+  const order = await loadDraft(orderId, access);
+  const plan = await planDraft(order);
+  const written = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.order.updateMany({
+      where: { id: orderId, version: order.version, stateKey: DRAFT_STATE_KEY },
+      data: { version: order.version },
+    });
+    if (count === 0) return false;
+    await writePlan(tx, orderId, plan);
+    return true;
+  });
+  return refreshedDraft(orderId, written ? plan.discounts.dropped : []);
+}
+
+/** The id a line has in a plan before it has a row. */
+const NEW_LINE = "new-line";
+
+/**
+ * Every change of a draft: computed first, then written WITH its money and the
+ * claim of the version, in one transaction (F-119, F-122).
+ *
+ * `next` is what the draft would be, and the money is computed from that before
+ * anything is written. So a change that cannot be priced, or is refused, or
+ * loses to a colleague, leaves the lines, the holds, the totals and the
+ * caller's version exactly as they were. Every mutating desk operation goes
+ * through here, which is the only way a rule like this stays true.
+ */
+async function changeDraft(
+  order: OrderWithDetail,
+  next: Partial<DraftState>,
+  /** Writes the change; answers with the id of the line it added, if it did. */
+  write: (tx: Prisma.TransactionClient) => Promise<string | void>,
+  /** A last word on the computed result, before anything is written. */
+  check?: (plan: DraftPlan) => void,
+): Promise<DraftOrder> {
+  const plan = await planDraft({ ...order, ...next });
+  check?.(plan);
+  await prisma.$transaction(async (tx) => {
+    await claimDraftVersion(tx, order);
+    const newLineId = await write(tx);
+    await writePlan(tx, order.id, plan, newLineId ?? undefined);
+  });
+  return refreshedDraft(order.id, plan.discounts.dropped);
 }
 
 /**
@@ -769,7 +887,7 @@ export async function recomputeDraft(orderId: string, access: OrgReach): Promise
  * of a coupon's basket, which is where a code would otherwise discount a
  * commission the operator just typed in.
  */
-function couponLineFor(order: OrderWithDetail, line: OrderCompositionLine): ResolvedCartLine {
+function couponLineFor(order: DraftState, line: OrderCompositionLine): ResolvedCartLine {
   const row = order.lines.find((candidate) => candidate.id === line.id);
   return {
     productId: line.productEntryId ?? line.id,
@@ -789,56 +907,53 @@ function couponLineFor(order: OrderWithDetail, line: OrderCompositionLine): Reso
 
 /** The single write: the order's money and every line's, together. */
 async function writeComposition(
+  tx: Prisma.TransactionClient,
   orderId: string,
   composition: OrderComposition,
   unavailable: ReadonlySet<string>,
   extra: {
-    couponCode?: string | null;
-    freeShipping?: boolean;
-    cataloguePrice?: ReadonlyMap<string, number>;
-    manualDiscountCents?: number;
-  } = {},
+    couponCode: string | null;
+    cataloguePrice: ReadonlyMap<string, number>;
+    manualDiscountCents: number;
+  },
+  newLineId?: string,
 ): Promise<void> {
   const { money } = composition;
-  await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: orderId },
+  await tx.order.update({
+    where: { id: orderId },
+    data: {
+      couponCode: extra.couponCode,
+      manualDiscountCents: extra.manualDiscountCents,
+      shippingMethodTitle: composition.shipping.methodTitle,
+      shippingCourier: composition.shipping.method?.courier ?? null,
+      subtotalCents: money.subtotalMinor,
+      discountCents: money.discountMinor,
+      shippingCents: money.shippingMinor,
+      totalCents: money.totalMinor,
+      netCents: money.netMinor,
+      vatCents: money.taxMinor,
+      taxBreakdown: money.breakdown as unknown as Prisma.InputJsonValue,
+      taxSnapshot: composition.taxSnapshot as unknown as Prisma.InputJsonValue,
+      deliveryType: composition.shipping.deliveryType,
+    },
+  });
+  for (const line of composition.money.lines) {
+    const catalogue = extra.cataloguePrice.get(line.id);
+    await tx.orderLine.update({
+      where: { id: line.id === NEW_LINE && newLineId ? newLineId : line.id },
       data: {
-        ...(extra.couponCode === undefined ? {} : { couponCode: extra.couponCode }),
-        ...(extra.manualDiscountCents === undefined
-          ? {}
-          : { manualDiscountCents: extra.manualDiscountCents }),
-        shippingMethodTitle: composition.shipping.method?.title ?? null,
-        shippingCourier: composition.shipping.method?.courier ?? null,
-        subtotalCents: money.subtotalMinor,
-        discountCents: money.discountMinor,
-        shippingCents: money.shippingMinor,
-        totalCents: money.totalMinor,
-        netCents: money.netMinor,
-        vatCents: money.taxMinor,
-        taxBreakdown: money.breakdown as unknown as Prisma.InputJsonValue,
-        taxSnapshot: composition.taxSnapshot as unknown as Prisma.InputJsonValue,
-        deliveryType: composition.shipping.deliveryType,
+        netCents: line.netMinor,
+        taxCents: line.taxMinor,
+        taxClassKey: line.taxClassKey,
+        unavailableAt: unavailable.has(line.id) ? new Date() : null,
+        // `unitPriceCents` keeps saying what the CATALOGUE says — following
+        // it even on a line whose price has been overridden, so the agreed
+        // price and the price it was agreed against are both current and both
+        // readable (T39.3a AC2).
+        ...(catalogue === undefined ? {} : { unitPriceCents: catalogue }),
       },
     });
-    for (const line of composition.money.lines) {
-      const catalogue = extra.cataloguePrice?.get(line.id);
-      await tx.orderLine.update({
-        where: { id: line.id },
-        data: {
-          netCents: line.netMinor,
-          taxCents: line.taxMinor,
-          taxClassKey: line.taxClassKey,
-          unavailableAt: unavailable.has(line.id) ? new Date() : null,
-          // `unitPriceCents` keeps saying what the CATALOGUE says — following
-          // it even on a line whose price has been overridden, so the agreed
-          // price and the price it was agreed against are both current and both
-          // readable (T39.3a AC2).
-          ...(catalogue === undefined ? {} : { unitPriceCents: catalogue }),
-        },
-      });
-    }
-  });
+  }
 }
 
 /**
@@ -855,13 +970,13 @@ export async function addDraftLine(
   access: OrgReach,
   expectedVersion?: number,
   seller: DeskSeller = PUBLISHED_ONLY,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
   const [resolved] = await resolveDraftLines([input], order.organizationId, seller);
   if (!resolved) throw new BadRequestError({ messageKey: "order_desk.lines_required" });
 
   const expiresAt = order.expiresAt ?? new Date(Date.now() + 60 * 60 * 1000);
-  const added = await prisma.$transaction(async (tx) => {
+  return changeDraft(order, withNewLine(order, catalogueLineOf(resolved)), async (tx) => {
     if (resolved.composition.lineKind.holdsStock) {
       const unavailable = await reserveManyForOrder(
         [pieceOfLine(resolved)],
@@ -876,69 +991,50 @@ export async function addDraftLine(
         });
       }
     }
-    return tx.orderLine.create({
-      data: {
-        orderId,
-        productEntryId: resolved.composition.productEntryId,
-        productUnitId: resolved.productUnitId,
-        quantity: resolved.composition.quantity,
-        title: resolved.title,
-        reference: resolved.reference,
-        unitPriceCents: resolved.composition.unitPriceMinor,
-        kind: resolved.composition.kind,
-      },
+    const { id } = await tx.orderLine.create({
+      data: { orderId, reference: resolved.reference, ...catalogueLineOf(resolved) },
+      select: { id: true },
     });
+    return id;
   });
-
-  return recomputeOrUndo(orderId, access, () => dropDraftLine(orderId, added));
 }
 
-/**
- * Price the draft again, and take back the change that cannot be priced.
- *
- * A change that takes the draft past the columns' ceiling is refused (B2), and
- * refused whole: kept, it would be a draft that no later change can price.
- */
-async function recomputeOrUndo(
-  orderId: string,
-  access: OrgReach,
-  undo: () => Promise<unknown>,
-): Promise<OrderWithDetail> {
-  try {
-    return await recomputeDraft(orderId, access);
-  } catch (error) {
-    if (error instanceof ValidationError && error.messageKey === MONEY_TOO_LARGE_KEY) await undo();
-    throw error;
-  }
+/** The columns of a catalogue line, as the row and as the plan both take them. */
+function catalogueLineOf(resolved: ResolvedDraftLine) {
+  return {
+    productEntryId: resolved.composition.productEntryId,
+    productUnitId: resolved.productUnitId,
+    quantity: resolved.composition.quantity,
+    title: resolved.title,
+    unitPriceCents: resolved.composition.unitPriceMinor,
+    kind: resolved.composition.kind,
+    origin: LINE_ORIGIN.catalogue,
+  };
 }
 
-async function dropDraftLine(
-  orderId: string,
-  line: {
-    id: string;
-    productEntryId: string | null;
-    productUnitId: string | null;
-    quantity: number;
+/** The draft with one line more, which has no row yet. */
+function withNewLine(
+  order: DraftState,
+  line: Omit<DraftStateLine, "id" | "overriddenUnitPriceCents" | "taxClassKey"> & {
+    taxClassKey?: string;
   },
-): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    if (line.productEntryId) {
-      // Scoped to THIS draft's hold on THIS piece, through the same guarded
-      // availability update every other release uses. Releasing by product
-      // alone would free a hold another cart legitimately owns.
-      await releaseOrderReservationForProduct(
-        orderId,
-        {
-          productEntryId: line.productEntryId,
-          productUnitId: line.productUnitId,
-          quantity: line.quantity,
-        },
-        tx,
-      );
-    }
-    await tx.orderLine.delete({ where: { id: line.id } });
-  });
+): Pick<DraftState, "lines"> {
+  return {
+    lines: [
+      ...order.lines,
+      { taxClassKey: null, ...line, id: NEW_LINE, overriddenUnitPriceCents: null },
+    ],
+  };
 }
+
+/** The draft with one of its lines changed. */
+const withLine = (
+  order: DraftState,
+  lineId: string,
+  patch: Partial<DraftStateLine>,
+): Pick<DraftState, "lines"> => ({
+  lines: order.lines.map((line) => (line.id === lineId ? { ...line, ...patch } : line)),
+});
 
 /**
  * Takes a line off a draft, releasing whatever it was holding.
@@ -951,17 +1047,35 @@ export async function removeDraftLine(
   lineId: string,
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
   const line = order.lines.find((candidate) => candidate.id === lineId);
   if (!line) throw new NotFoundError({ messageKey: "order_desk.line_not_found" });
   if (order.lines.length === 1) {
     throw new ConflictError({ messageKey: "order_desk.lines_required" });
   }
 
-  await dropDraftLine(orderId, line);
-
-  return recomputeDraft(orderId, access);
+  return changeDraft(
+    order,
+    { lines: order.lines.filter((candidate) => candidate.id !== lineId) },
+    async (tx) => {
+      if (line.productEntryId) {
+        // Scoped to THIS draft's hold on THIS piece, through the same guarded
+        // availability update every other release uses. Releasing by product
+        // alone would free a hold another cart legitimately owns.
+        await releaseOrderReservationForProduct(
+          orderId,
+          {
+            productEntryId: line.productEntryId,
+            productUnitId: line.productUnitId,
+            quantity: line.quantity,
+          },
+          tx,
+        );
+      }
+      await deleteIfPresent(tx.orderLine, { id: lineId });
+    },
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -985,18 +1099,21 @@ export async function setDraftAddress(
   address: AddressSnapshot | null,
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  await loadDraftForMutation(orderId, access, expectedVersion);
-  await prisma.order.update({
-    where: { id: orderId },
-    data: { shipTo: (address ?? null) as unknown as Prisma.InputJsonValue },
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
+  return changeDraft(order, { shipTo: address as Prisma.JsonValue }, async (tx) => {
+    await tx.order.update({
+      where: { id: orderId },
+      data: { shipTo: (address ?? null) as unknown as Prisma.InputJsonValue },
+    });
   });
-  return recomputeDraft(orderId, access);
 }
 
 export interface DraftShippingInput {
   /** Null clears the choice, which a draft is allowed to be in. */
   shippingMethodId: string | null;
+  /** Which of the method's offers, by the offer's `methodKey` (F-140). */
+  shippingMethodKey?: string | null;
   deliverySlotId?: string | null;
   deliveryDate?: string | null;
   deliveryFormAnswers?: Record<string, unknown> | null;
@@ -1020,45 +1137,37 @@ export async function setDraftShipping(
   input: DraftShippingInput,
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
 
-  if (input.shippingMethodId) {
-    // Compose with the choice before writing it: an unofferable method must
-    // leave the draft exactly as it was, not stored and then refused on read.
-    const { priceCtx, lines } = await compositionInputFor(order);
-    await composeOrder({
-      userId: order.userId,
-      currency: priceCtx.currency,
-      priceContext: priceCtx,
-      lines,
-      discountMinor: 0,
-      couponCodes: [],
-      shipping: {
-        methodId: input.shippingMethodId,
-        address: (order.shipTo as AddressSnapshot | null) ?? null,
-        deliverySlotId: input.deliverySlotId ?? null,
-        deliveryDate: input.deliveryDate ?? null,
-        deliveryFormAnswers: input.deliveryFormAnswers ?? null,
-      },
-    });
-  }
-
-  await prisma.order.update({
-    where: { id: orderId },
-    data: {
-      shippingMethodId: input.shippingMethodId,
-      deliverySlotId: input.deliverySlotId ?? null,
-      deliveryDate: input.deliveryDate ?? null,
-      ...(input.deliveryFormAnswers === undefined
-        ? {}
-        : {
-            deliveryFormAnswers: (input.deliveryFormAnswers ??
-              null) as unknown as Prisma.InputJsonValue,
-          }),
+  // The answers belong to the method that asked. Kept when only the slot moves,
+  // and gone with the method when another one is chosen.
+  const answers =
+    input.deliveryFormAnswers !== undefined
+      ? input.deliveryFormAnswers
+      : input.shippingMethodId === order.shippingMethodId
+        ? order.deliveryFormAnswers
+        : null;
+  const chosen = {
+    shippingMethodId: input.shippingMethodId,
+    shippingMethodKey: input.shippingMethodId ? (input.shippingMethodKey ?? null) : null,
+    deliverySlotId: input.deliverySlotId ?? null,
+    deliveryDate: input.deliveryDate ?? null,
+  };
+  return changeDraft(
+    order,
+    { ...chosen, deliveryFormAnswers: answers as Prisma.JsonValue },
+    async (tx) => {
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          ...chosen,
+          deliveryFormAnswers:
+            answers === null ? Prisma.DbNull : (answers as Prisma.InputJsonValue),
+        },
+      });
     },
-  });
-  return recomputeDraft(orderId, access);
+  );
 }
 
 /**
@@ -1074,8 +1183,8 @@ export async function applyDraftCoupon(
   code: string,
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
 
   const max = await maxCouponsPerCart();
   if (max === 0) {
@@ -1117,21 +1226,25 @@ export async function applyDraftCoupon(
   // it and releasing the code all read what the code was worth when it was
   // applied, not what it is worth today.
   const inForce = await findPublishedVersion(coupon.rulebookId, order.organizationId);
-  await prisma.orderCoupon.create({
-    data: { orderId, couponId: coupon.id, rulebookVersionId: inForce?.id ?? null },
-  });
-
-  // Judged where it will live: the recomputation re-evaluates every code in
-  // order, and one that turns out not to apply is dropped there rather than
-  // being accepted here and silently worth nothing.
-  const recomputed = await recomputeDraft(orderId, access);
-  if (!recomputed.coupons.some((row) => row.couponId === coupon.id)) {
-    throw new ValidationError(
-      { code: "coupon.not_eligible_cart" },
-      { messageKey: "coupon.not_eligible_cart" },
-    );
-  }
-  return recomputed;
+  const attached = { couponId: coupon.id, rulebookVersionId: inForce?.id ?? null };
+  // Judged where it will live: the plan evaluates every code in order, and one
+  // that turns out not to apply is refused here with nothing written, rather
+  // than being accepted and silently worth nothing.
+  return changeDraft(
+    order,
+    { coupons: [...order.coupons, attached] },
+    async (tx) => {
+      await tx.orderCoupon.create({ data: { orderId, ...attached } });
+    },
+    ({ discounts }) => {
+      if (discounts.dropped.some((drop) => drop.couponId === coupon.id)) {
+        throw new ValidationError(
+          { code: "coupon.not_eligible_cart" },
+          { messageKey: "coupon.not_eligible_cart" },
+        );
+      }
+    },
+  );
 }
 
 /** Detaches one code. An unknown one is a 404, never a "remove them all". */
@@ -1140,14 +1253,19 @@ export async function removeDraftCoupon(
   code: string,
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
   const coupon = await findCouponByCodeInOrganization(code, order.organizationId);
   if (!coupon || !order.coupons.some((row) => row.couponId === coupon.id)) {
     throw new NotFoundError({ messageKey: "coupon.not_found" });
   }
-  await prisma.orderCoupon.deleteMany({ where: { orderId, couponId: coupon.id } });
-  return recomputeDraft(orderId, access);
+  return changeDraft(
+    order,
+    { coupons: order.coupons.filter((row) => row.couponId !== coupon.id) },
+    async (tx) => {
+      await tx.orderCoupon.deleteMany({ where: { orderId, couponId: coupon.id } });
+    },
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1189,12 +1307,15 @@ export interface FinaliseDraftInput {
  * byte-identical to what it was before this task — which is what lets the
  * parity gate keep comparing the two paths field by field.
  */
-function discretionaryPricingOf(order: OrderWithDetail): DiscretionaryPricing | null {
+function discretionaryPricingOf(
+  order: OrderWithDetail,
+  cataloguePrice: ReadonlyMap<string, number>,
+): DiscretionaryPricing | null {
   const overrides = order.lines
     .filter((line) => line.overriddenUnitPriceCents !== null)
     .map((line) => ({
       lineId: line.id,
-      fromMinor: line.unitPriceCents,
+      fromMinor: cataloguePrice.get(line.id) ?? line.unitPriceCents,
       toMinor: line.overriddenUnitPriceCents!,
       reason: line.overrideReason,
     }));
@@ -1250,7 +1371,7 @@ export async function finaliseDraftOrder(
   }
   // A piece that went since the last recompute: asked again here, because
   // "the draft looked fine a minute ago" is not a guarantee.
-  const { priceCtx, lines, unavailable } = await compositionInputFor(order);
+  const { priceCtx, lines, unavailable, cataloguePrice } = await compositionInputFor(order);
   if (unavailable.size > 0) {
     const gone = order.lines.find((line) => unavailable.has(line.id));
     refuseFinalisation("order_desk.line_unavailable", {
@@ -1264,23 +1385,11 @@ export async function finaliseDraftOrder(
     refuseFinalisation("order_desk.consent_required");
   }
 
-  const discounts = await resolveCartDiscounts(
-    { userId: order.userId, organizationId: order.organizationId, coupons: order.coupons },
-    lines.map((line) => couponLineFor(order, line)),
-    priceCtx.currency,
-    // Where the draft is actually going (M54 T54.7). A desk order HAS an
-    // address, so it answers the destination question properly rather than
-    // falling back to whichever address the customer happens to have marked
-    // default.
-    {
-      divisionId: (order.shipTo as AddressSnapshot | null)?.divisionId ?? null,
-      // And its country (#746), from the same snapshot. The desk knows where the
-      // parcel is going, so the `COUNTRY` gate is answered here rather than
-      // refused — which is what makes the gate's new refusal a real check
-      // instead of a blanket denial.
-      countryCode: (order.shipTo as AddressSnapshot | null)?.countryCode ?? null,
-    },
-  );
+  const discounts = await draftDiscounts(order, lines, priceCtx.currency);
+  // A code that stopped applying since the draft was last read (F-117). Going on
+  // without it would commit the customer to a total nobody told them.
+  const lost = discounts.dropped[0];
+  if (lost) refuseFinalisation("order_desk.coupon_lost", { code: lost.couponCode ?? "—" });
   const couponPart = discounts.discountMinor;
 
   // Composed with the shipping requirement BACK ON: a draft is allowed not to
@@ -1290,16 +1399,11 @@ export async function finaliseDraftOrder(
     currency: priceCtx.currency,
     priceContext: priceCtx,
     lines,
-    discountMinor: couponPart + Math.max(0, order.manualDiscountCents),
+    discountMinor: couponPart + requestedDiscountOf(order),
     couponCodes: discounts.applied.map((applied) => applied.couponCode),
-    discretionary: discretionaryPricingOf(order),
-    shipping: {
-      methodId: order.shippingMethodId ?? undefined,
-      address: (order.shipTo as AddressSnapshot | null) ?? null,
-      deliverySlotId: order.deliverySlotId,
-      deliveryDate: order.deliveryDate,
-      deliveryFormAnswers: null,
-    },
+    freeShipping: discounts.freeShipping,
+    discretionary: discretionaryPricingOf(order, cataloguePrice),
+    shipping: draftShippingOf(order),
   });
 
   // The rules are frozen HERE, from the values in force now — not at draft
@@ -1312,6 +1416,9 @@ export async function finaliseDraftOrder(
   const adminId = actorAdminId(actor);
 
   await prisma.$transaction(async (tx) => {
+    // The version is claimed here too: a colleague's change that lands after the
+    // read above, or a second click, loses or wins whole.
+    await claimDraftVersion(tx, order);
     await tx.order.update({
       where: { id: orderId },
       data: {
@@ -1330,7 +1437,7 @@ export async function finaliseDraftOrder(
         couponCode: discounts.applied[0]?.couponCode ?? null,
         manualDiscountCents: Math.max(0, money.discountMinor - couponPart),
         deliveryType: composition.shipping.deliveryType,
-        shippingMethodTitle: composition.shipping.method?.title ?? null,
+        shippingMethodTitle: composition.shipping.methodTitle,
         shippingCourier: composition.shipping.method?.courier ?? null,
         ...(composition.shipping.delivery?.formAnswers
           ? {
@@ -1350,9 +1457,13 @@ export async function finaliseDraftOrder(
       },
     });
     for (const line of money.lines) {
+      const catalogue = cataloguePrice.get(line.id);
       await tx.orderLine.update({
         where: { id: line.id },
         data: {
+          // The price it was composed with (F-116): the line, its net and VAT
+          // and the order's total come from one reading of the catalogue.
+          ...(catalogue === undefined ? {} : { unitPriceCents: catalogue }),
           netCents: line.netMinor,
           taxCents: line.taxMinor,
           taxClassKey: line.taxClassKey,
@@ -1393,6 +1504,7 @@ export async function finaliseDraftOrder(
       await claimCouponRedemption(tx, {
         code: applied.couponCode,
         rulebookVersionId: applied.rulebookVersionId,
+        discountMinor: applied.discountMinor,
         orderId,
         userId: order.userId,
         organizationId: order.organizationId,
@@ -1425,17 +1537,18 @@ export async function setDraftPriceLock(
   actor: { adminUserId: string },
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  await loadDraftForMutation(orderId, access, expectedVersion);
-  await prisma.order.update({
-    where: { id: orderId },
-    data: {
-      priceLocked,
-      priceLockedBy: priceLocked ? actor.adminUserId : null,
-      priceLockedAt: priceLocked ? new Date() : null,
-    },
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
+  return changeDraft(order, { priceLocked }, async (tx) => {
+    await tx.order.update({
+      where: { id: orderId },
+      data: {
+        priceLocked,
+        priceLockedBy: priceLocked ? actor.adminUserId : null,
+        priceLockedAt: priceLocked ? new Date() : null,
+      },
+    });
   });
-  return recomputeDraft(orderId, access);
 }
 
 export interface FreeLineInput {
@@ -1482,8 +1595,8 @@ export async function addFreeLine(
   actor: { adminUserId: string; capabilities: CapabilitySet },
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
 
   // Any kind composed here, a module's included (M76 T76.5); one nobody
   // answers to is the field the operator typed wrong.
@@ -1518,33 +1631,33 @@ export async function addFreeLine(
   await assertTaxClassApplies(order, input.taxClassKey);
   const overriddenBy = await assertWithinFreeLineBounds(input, actor);
 
-  const added = await prisma.orderLine.create({
-    data: {
-      orderId,
-      origin: LINE_ORIGIN.free,
-      // No entry, no unit, no inventory item: a free line has nothing in stock
-      // to point at, which is why none of the fulfilment paths ever see it.
-      productEntryId: null,
-      productUnitId: null,
-      // \u{1F534} `?? 1`, and the bound check below needs the same one (#1020).
-      // `quantity` is optional on this body with no schema default, so
-      // `Math.max(1, undefined)` is NaN and Prisma refuses it for an Int
-      // column \u2014 a valid request answering 500. The two siblings that get this
-      // right (the draft create above, and `order-edit.service.ts`) both carry
-      // the `?? 1`.
-      quantity: Math.max(1, input.quantity ?? 1),
-      title,
-      description: input.description?.trim() || null,
-      unitPriceCents: input.unitPriceCents,
-      kind,
-      taxClassKey: input.taxClassKey,
-      reason,
-      boundOverriddenBy: overriddenBy,
-    },
+  const line = {
+    origin: LINE_ORIGIN.free,
+    // No entry, no unit, no inventory item: a free line has nothing in stock to
+    // point at, which is why none of the fulfilment paths ever see it.
+    productEntryId: null,
+    productUnitId: null,
+    // `?? 1`, and the bound check above needs the same one (#1020): `quantity`
+    // is optional on this body, and `Math.max(1, undefined)` is NaN.
+    quantity: Math.max(1, input.quantity ?? 1),
+    title,
+    unitPriceCents: input.unitPriceCents,
+    kind,
+    taxClassKey: input.taxClassKey,
+  };
+  return changeDraft(order, withNewLine(order, line), async (tx) => {
+    const { id } = await tx.orderLine.create({
+      data: {
+        orderId,
+        ...line,
+        description: input.description?.trim() || null,
+        reason,
+        boundOverriddenBy: overriddenBy,
+      },
+      select: { id: true },
+    });
+    return id;
   });
-  return recomputeOrUndo(orderId, access, () =>
-    deleteIfPresent(prisma.orderLine, { id: added.id }),
-  );
 }
 
 /**
@@ -1731,10 +1844,18 @@ export async function setOrderAdjustment(
   actor: { adminUserId: string; capabilities: CapabilitySet },
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
   assertMayPrice(actor.capabilities);
   const reason = requireReason(input.reason);
+  // One or the other (F-120). Both used to be taken as the percentage alone, and
+  // neither as a discount of nothing.
+  if ((input.percent === undefined) === (input.amountCents === undefined)) {
+    throw new ValidationError(
+      { amountCents: "order_desk.adjustment_one_of" },
+      { messageKey: "order_desk.adjustment_one_of" },
+    );
+  }
 
   // Resolved against the goods as they stand, which is the base the operator is
   // looking at when they say "ten percent".
@@ -1747,16 +1868,21 @@ export async function setOrderAdjustment(
       ? Math.round((base * input.percent) / 100)
       : Math.max(0, input.amountCents ?? 0);
 
-  await prisma.order.update({
-    where: { id: orderId },
-    data: {
-      manualDiscountCents: resolved,
-      manualDiscountReason: reason,
-      manualDiscountBy: actor.adminUserId,
-      manualDiscountAt: new Date(),
+  return changeDraft(
+    order,
+    { manualDiscountCents: resolved, manualDiscountRequestedCents: resolved },
+    async (tx) => {
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          manualDiscountRequestedCents: resolved,
+          manualDiscountReason: reason,
+          manualDiscountBy: actor.adminUserId,
+          manualDiscountAt: new Date(),
+        },
+      });
     },
-  });
-  return recomputeDraft(orderId, access);
+  );
 }
 
 /** Removes the discretionary discount, and the record that there was one. */
@@ -1765,19 +1891,24 @@ export async function clearOrderAdjustment(
   actor: { capabilities: CapabilitySet },
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
   assertMayPrice(actor.capabilities);
-  await prisma.order.update({
-    where: { id: orderId },
-    data: {
-      manualDiscountCents: 0,
-      manualDiscountReason: null,
-      manualDiscountBy: null,
-      manualDiscountAt: null,
+  return changeDraft(
+    order,
+    { manualDiscountCents: 0, manualDiscountRequestedCents: null },
+    async (tx) => {
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          manualDiscountRequestedCents: null,
+          manualDiscountReason: null,
+          manualDiscountBy: null,
+          manualDiscountAt: null,
+        },
+      });
     },
-  });
-  return recomputeDraft(orderId, access);
+  );
 }
 
 export interface LineOverrideInput {
@@ -1801,52 +1932,40 @@ export async function setLineOverride(
   actor: { adminUserId: string; capabilities: CapabilitySet },
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
   assertMayPrice(actor.capabilities);
   const line = order.lines.find((candidate) => candidate.id === lineId);
   if (!line) throw new NotFoundError({ messageKey: "order_desk.line_not_found" });
 
-  if (input.unitPriceCents === null) {
-    await prisma.orderLine.update({
-      where: { id: lineId },
-      data: {
-        overriddenUnitPriceCents: null,
-        overrideReason: null,
-        overrideBy: null,
-        overrideAt: null,
-      },
-    });
-    return recomputeDraft(orderId, access);
-  }
-
-  const reason = requireReason(input.reason);
-  if (!Number.isInteger(input.unitPriceCents) || input.unitPriceCents < 0) {
-    throw new ValidationError(
-      { unitPriceCents: "order_desk.override_negative" },
-      { messageKey: "order_desk.override_negative" },
-    );
-  }
-
-  await prisma.orderLine.update({
-    where: { id: lineId },
-    data: {
-      overriddenUnitPriceCents: input.unitPriceCents,
+  const { unitPriceCents } = input;
+  let agreed: Prisma.OrderLineUncheckedUpdateInput = {
+    overriddenUnitPriceCents: null,
+    overrideReason: null,
+    overrideBy: null,
+    overrideAt: null,
+  };
+  if (unitPriceCents !== null) {
+    const reason = requireReason(input.reason);
+    if (!Number.isInteger(unitPriceCents) || unitPriceCents < 0) {
+      throw new ValidationError(
+        { unitPriceCents: "order_desk.override_negative" },
+        { messageKey: "order_desk.override_negative" },
+      );
+    }
+    agreed = {
+      overriddenUnitPriceCents: unitPriceCents,
       overrideReason: reason,
       overrideBy: actor.adminUserId,
       overrideAt: new Date(),
+    };
+  }
+  return changeDraft(
+    order,
+    withLine(order, lineId, { overriddenUnitPriceCents: unitPriceCents }),
+    async (tx) => {
+      await tx.orderLine.update({ where: { id: lineId }, data: agreed });
     },
-  });
-  return recomputeOrUndo(orderId, access, () =>
-    prisma.orderLine.update({
-      where: { id: lineId },
-      data: {
-        overriddenUnitPriceCents: line.overriddenUnitPriceCents,
-        overrideReason: line.overrideReason,
-        overrideBy: line.overrideBy,
-        overrideAt: line.overrideAt,
-      },
-    }),
   );
 }
 
@@ -1962,8 +2081,8 @@ export async function setDraftProvenance(
   actor: { adminUserId: string },
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
 
   let effectiveAt: Date | null | undefined;
   if (input.effectiveAt !== undefined) {
@@ -1989,16 +2108,17 @@ export async function setDraftProvenance(
     }
   }
 
-  await prisma.order.update({
-    where: { id: orderId },
-    data: {
-      ...(input.referrerUserId === undefined ? {} : { referrerUserId: input.referrerUserId }),
-      ...(effectiveAt === undefined ? {} : { effectiveAt }),
-      ...(input.locale === undefined ? {} : { locale: input.locale }),
-    },
-  });
   void actor;
-  return recomputeDraft(orderId, access);
+  return changeDraft(order, {}, async (tx) => {
+    await tx.order.update({
+      where: { id: orderId },
+      data: {
+        ...(input.referrerUserId === undefined ? {} : { referrerUserId: input.referrerUserId }),
+        ...(effectiveAt === undefined ? {} : { effectiveAt }),
+        ...(input.locale === undefined ? {} : { locale: input.locale }),
+      },
+    });
+  });
 }
 
 /**
@@ -2074,23 +2194,25 @@ export async function setDraftNotificationSuppression(
   actor: { adminUserId: string; capabilities: CapabilitySet },
   access: OrgReach,
   expectedVersion?: number,
-): Promise<OrderWithDetail> {
-  await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
   // Silencing a customer is its own power. An operator who may build an order
   // does not thereby get to decide the customer hears nothing about it.
   if (!permissionGranted(permissionsForCapabilities(actor.capabilities), "order_desk.process")) {
     throw new ForbiddenError({ messageKey: "order_desk.suppression_not_permitted" });
   }
 
-  await prisma.order.update({
-    where: { id: orderId },
-    data: {
-      notificationsSuppressed: suppressed,
-      suppressedBy: suppressed ? actor.adminUserId : null,
-      suppressionReason: suppressed ? requireReason(reason) : null,
-    },
+  const suppressionReason = suppressed ? requireReason(reason) : null;
+  return changeDraft(order, {}, async (tx) => {
+    await tx.order.update({
+      where: { id: orderId },
+      data: {
+        notificationsSuppressed: suppressed,
+        suppressedBy: suppressed ? actor.adminUserId : null,
+        suppressionReason,
+      },
+    });
   });
-  return recomputeDraft(orderId, access);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2116,8 +2238,8 @@ export async function convertHoldToDraft(
   access: OrgReach,
   expectedVersion?: number,
   seller: DeskSeller = PUBLISHED_ONLY,
-): Promise<OrderWithDetail> {
-  const order = await loadDraftForMutation(orderId, access, expectedVersion);
+): Promise<DraftOrder> {
+  const order = await loadDraftAt(orderId, access, expectedVersion);
 
   // Bounded to the operator's organisation, and it took a correction to this
   // guard's own predicate to see that it was not (#704). A hold reached from
@@ -2160,23 +2282,15 @@ export async function convertHoldToDraft(
     });
   }
 
-  await prisma.$transaction(async (tx) => {
+  return changeDraft(order, withNewLine(order, catalogueLineOf(resolved)), async (tx) => {
     const moved = await transferHoldToOrder(holdId, orderId, tx);
     if (!moved) {
       // Somebody released or converted it between the read above and here.
       throw new ConflictError({ messageKey: "order_desk.hold_not_active" });
     }
-    await tx.orderLine.create({
-      data: {
-        orderId,
-        productEntryId: resolved.composition.productEntryId,
-        productUnitId: resolved.productUnitId,
-        quantity: resolved.composition.quantity,
-        title: resolved.title,
-        reference: resolved.reference,
-        unitPriceCents: resolved.composition.unitPriceMinor,
-        kind: resolved.composition.kind,
-      },
+    const { id } = await tx.orderLine.create({
+      data: { orderId, reference: resolved.reference, ...catalogueLineOf(resolved) },
+      select: { id: true },
     });
     // The DOCUMENTED expiry rule (AC6): the hold keeps the customer's own
     // expiry, and the DRAFT's expiry is shortened to it if the draft would
@@ -2186,9 +2300,8 @@ export async function convertHoldToDraft(
     if (order.expiresAt && hold.expiresAt.getTime() < order.expiresAt.getTime()) {
       await tx.order.update({ where: { id: orderId }, data: { expiresAt: hold.expiresAt } });
     }
+    return id;
   });
-
-  return recomputeDraft(orderId, access);
 }
 
 /* -------------------------------------------------------------------------- */

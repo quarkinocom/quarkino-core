@@ -429,6 +429,14 @@ model DownloadGrant {
   fieldKey  String @map("field_key")
   itemIndex Int    @map("item_index")
 
+  /// The file this grant was minted for (F-186). An album's items are found by
+  /// position, and a position moves when somebody reorders the album, so a link
+  /// that sold or mailed one file could end up serving another. The grant keeps
+  /// the asset and the download is matched on it. Null on a grant minted before
+  /// this column: those are matched by position, as they always were. Not a
+  /// foreign key: a deleted asset leaves a grant that answers 404, not a cascade.
+  assetId String? @map("asset_id")
+
   // The captured lead.
   email    String
   name     String?
@@ -437,6 +445,12 @@ model DownloadGrant {
   tokenHash String    @unique @map("token_hash") // sha256(raw token)
   requestIp String?   @map("request_ip") // IP the grant was requested from
   expiresAt DateTime  @map("expires_at")
+
+  /// Until when the PURCHASE may be downloaded (F-134), where `expiresAt` is the
+  /// life of the one link in circulation. A new link never outlives it. Null on
+  /// a lead grant, and on a purchase from before it was recorded: no end.
+  availableUntil DateTime? @map("available_until")
+
   usedAt    DateTime? @map("used_at")
   usedIp    String?   @map("used_ip")
 

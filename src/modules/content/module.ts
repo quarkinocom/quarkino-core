@@ -34,6 +34,7 @@ import adminContentEntryLayoutRoutes from "../../routes/admin/content-entry-layo
 import adminLayoutTemplateRoutes from "../../routes/admin/layout-templates.routes.js";
 import adminCollectionRoutes from "../../routes/admin/collections.routes.js";
 import adminAssistRoutes from "../../routes/admin/assist.routes.js";
+import adminAutomationProviderRoutes from "../../routes/admin/automation-providers.routes.js";
 import adminMenuRoutes from "../../routes/admin/menus.routes.js";
 import adminTaxonomyRoutes from "../../routes/admin/taxonomies.routes.js";
 import adminSpecRoutes from "../../routes/admin/spec-forms.routes.js";
@@ -107,6 +108,9 @@ export const contentModule = defineModule({
     { scope: "admin", prefix: "/collections", plugin: adminCollectionRoutes },
     // The back-office assist actions (M45 T45.3). A closed set: list, run, accept.
     { scope: "admin", prefix: "/assist", plugin: adminAssistRoutes },
+    // Configuring the model vendors translation and assist call, and what their answers
+    // cost (F-226, F-261).
+    { scope: "admin", prefix: "/automation", plugin: adminAutomationProviderRoutes },
     { scope: "admin", prefix: "/menus", feature: "menus", plugin: adminMenuRoutes },
     { scope: "admin", prefix: "/taxonomies", plugin: adminTaxonomyRoutes },
     { scope: "admin", prefix: "/spec-forms", feature: "specs", plugin: adminSpecRoutes },

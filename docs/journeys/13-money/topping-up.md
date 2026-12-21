@@ -126,15 +126,15 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                         | Answer                                 | What the person sees        | What next      |
-| ----------------------------------------- | -------------------------------------- | --------------------------- | -------------- |
-| Refunded at a **gateway**                 | Logged only                            | Credit stays                | By hand        |
-| Refund after 30 days                      | Never asked                            | Credit stays                | By hand        |
-| A store fails three times in a run        | Left until tomorrow                    | —                           | —              |
-| Product's store id changed since          | The store is asked about the wrong one | Refund not seen             | —              |
-| Wallet unfrozen after an uncovered refund | Later reports answer "already"         | The debt is never collected | Adjust by hand |
-| Operator without the permission           | 403                                    | No menu item                | —              |
-| Unknown deposit                           | 404                                    | —                           | —              |
+| What is different                         | Answer                                                                                                                | What the person sees        | What next      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------- | -------------- |
+| Refunded at a **gateway**                 | Logged only                                                                                                           | Credit stays                | By hand        |
+| Refund after 30 days                      | Never asked                                                                                                           | Credit stays                | By hand        |
+| A store fails three times in a run        | Left until tomorrow                                                                                                   | —                           | —              |
+| Product's store id changed since          | The store is asked about the id the deposit was opened with (a deposit opened earlier uses the product's id as it is) | Nothing changes             | —              |
+| Wallet unfrozen after an uncovered refund | Later reports answer "already"                                                                                        | The debt is never collected | Adjust by hand |
+| Operator without the permission           | 403                                                                                                                   | No menu item                | —              |
+| Unknown deposit                           | 404                                                                                                                   | —                           | —              |
 
 **What else changes.** No audit row: the system did it. The customer gets `wallet.debited` with the reversal.
 
@@ -142,9 +142,9 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/wallet/wallet-top-up.service.ts:737 — the store's product id is read from the product as it is **now**; changing it strands a purchase already paid (422). The deposit already keeps price and title; it should keep this too.
+1. **Fixed (F-170):** src/services/wallet/wallet-top-up.service.ts — a deposit opened for a store product keeps the store's id for it (`wallet_deposits.provider_product_id`), and the receipt and the daily re-check ask the store about that. A deposit opened before this was kept has none stored and reads the product as it is now, as it always did.
 2. **Found (checked):** src/services/wallet/top-up-refund-recheck.service.ts:91 — the same live id, or an empty text, is sent to the store in the daily check.
-3. **Found (checked):** src/services/payments/stripe-webhook.service.ts:166 — gateway refunds and disputes of a top-up reverse nothing.
+3. **Fixed (F-163):** src/services/payments/wallet-deposit-refund.decorator.ts — a refund the card gateway makes of a top-up (`charge.refunded`) takes the credit back, as the store's refund does: the whole refund reverses the deposit, a part reverses the same share (`wallet_deposits.reversed_minor` keeps what is taken back), a repeated or older notice takes nothing, and a credit already spent freezes the wallet and tells operators once. A dispute is not a refund and is still not acted on.
 4. The uncovered refund leaves no debt: unfreezing forgives it (checked). Proposal: record what is owed and take it from the next credit, or at least show it on the wallet.
 5. A 5xx at the start leaves a deposit the customer has no id of (checked). Answer 201 with a failed payment instead.
 6. No expiry of `PENDING` (checked).

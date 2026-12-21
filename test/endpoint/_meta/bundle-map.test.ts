@@ -323,8 +323,6 @@ describe("M30 bundle map covers the whole surface", () => {
       "T30.226",
       // #1470 D10: the privacy requests list. One read-only endpoint, no sibling.
       "T30.227",
-      // #1470 D7: three single tax reads and a zone delete, beside T30.44.
-      "T30.228",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six
@@ -346,16 +344,6 @@ describe("M30 bundle map covers the whole surface", () => {
       // and what leaves the system to a vendor. Padding them with the entries
       // bundle's publication-state scenarios would bury exactly that.
       "T30.83",
-      // M45 T45.3: the assist actions. Three endpoints — list, run, accept —
-      // and the SET is the design: there is deliberately no fourth that takes
-      // prompt text. Padding it would obscure exactly that.
-      "T30.84",
-      // M39 T39.5: minting, listing and revoking a payment link, plus recording
-      // money that arrived elsewhere. Under the floor because the PUBLIC
-      // landing — the fifth endpoint and the reason this surface is
-      // interesting — lives in `checkout.routes.ts`, which belongs to another
-      // lane; its scenario class travels as extra ACs on T30.20 instead.
-      "T30.88",
       // M39 T39.1j: the edit surface on an order that already exists. Four
       // endpoints, and padding them with the workflow ones next door would bury
       // what they exist to test — an edit to a SETTLED financial record, and

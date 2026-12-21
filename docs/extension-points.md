@@ -527,6 +527,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `payments.needs_review`                    | payments   |
 | `order.edited`                             | commerce   |
 | `order.confirmation`                       | commerce   |
+| `order.download_ready`                     | commerce   |
 | `order.handed_to_courier`                  | commerce   |
 | `order.shipped`                            | commerce   |
 | `order.out_for_delivery`                   | commerce   |
@@ -535,6 +536,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `order.state_changed`                      | commerce   |
 | `order.withdrawal`                         | commerce   |
 | `order.paid.ops`                           | commerce   |
+| `order.invoice_not_issued.ops`             | commerce   |
 | `commerce.order.discretionary_discount`    | commerce   |
 | `reservation.expiring`                     | commerce   |
 | `commerce.sale_rules.changed`              | commerce   |
@@ -719,6 +721,7 @@ No entries yet.
 | `wallet.new-accounts`                           | wallet   |
 | `payments.wallet-top-up-payment`                | payments |
 | `payments.wallet-deposit-payments`              | payments |
+| `payments.deposit-takes-gateway-refund`         | payments |
 | `commerce.entry-availability`                   | commerce |
 | `commerce.product-variants`                     | commerce |
 | `commerce.wallet-conversion-fee`                | commerce |
@@ -1397,6 +1400,13 @@ No entries yet.
 | `account.passkey.add`                  | kernel |
 | `account.passkey.remove`               | kernel |
 | `user.phone_change`                    | kernel |
+| `order.payment_returned`               | kernel |
+| `automation_provider.create`           | kernel |
+| `automation_provider.update`           | kernel |
+| `automation_provider.delete`           | kernel |
+| `content.field_option_removed`         | kernel |
+| `tax_rate.delete`                      | kernel |
+| `form_submission.file_downloaded`      | kernel |
 
 ## `clientScopes`
 

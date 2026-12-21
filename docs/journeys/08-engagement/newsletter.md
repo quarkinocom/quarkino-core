@@ -141,24 +141,18 @@ writes to them.
 
 ## Seen as a product
 
-1. **Found:** the confirmation mail can be sent once per address and language in 90 days. Its key is the
-   address alone; an equal key is skipped silently; the rows that hold the keys live 90 days. So after
-   an expired link, a lost mail or an unsubscription, subscribing again answers "pending", **kills the
-   earlier link** and sends nothing: that visitor cannot subscribe. Only a delivery that the queue
-   refused may be repeated. The tests replace the sender by a stub, so they see a call and not a mail.
-   [src/modules/engagement/newsletter/services/newsletter.service.ts:125;
-   src/services/notifications/notify.ts:1024; src/services/retention/policy.ts:208;
-   test/endpoint/newsletter/newsletter.test.ts:10] Checked by reading the whole path; not run.
+1. **Fixed (F-223):** every link issued is mailed. The delivery key is the address plus a hash of the
+   new token, so subscribing again after an expired link or a lost mail sends a new mail (the earlier
+   link is replaced, as before). Only a delivery the queue refused is repeated under one key.
+   [src/modules/engagement/newsletter/services/newsletter.service.ts; test/endpoint/newsletter/newsletter.test.ts]
 2. **Found:** anybody can undo somebody's objection by typing the address. UNSUBSCRIBED becomes PENDING
    and the time of leaving is erased; only UNSUBSCRIBED counts as an objection, so reminders to a
    customer are allowed again and the proof is gone.
    [src/modules/engagement/newsletter/repositories/newsletter-subscriber.repository.ts:116–123;
    src/modules/engagement/newsletter/services/consent-record.ts:109; src/services/notifications/consent.ts:91] Checked.
-3. **Found:** the same typing replaces the stored way out, so the older stored-token link of
-   earlier mails answers "invalid" while the person keeps receiving. Links in mails sent on consent are
-   signed by subscriber id and still work. The owner's own subscription does it too, against the
-   comment three lines above it that promises to keep the link.
-   [newsletter-subscriber.repository.ts:120 and :174–181] Checked.
+3. **Fixed (F-087):** subscribing again, as a stranger or as the owner, keeps the stored way out. The
+   unsubscribe link of an earlier confirmation mail still works; the new mail carries the signed link
+   that names the subscriber. [newsletter-subscriber.repository.ts; newsletter.service.ts]
 4. **Found:** confirming does not give the consent to an account that has this address, nor link it, where
    unsubscribing looks the account up. The list says yes and the account says no.
    [src/modules/engagement/newsletter/services/newsletter.service.ts:140 against :174] Checked.

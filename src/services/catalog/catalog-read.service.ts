@@ -118,7 +118,7 @@ export async function listProductCards(
 /** Full single product — reuses the M1 public read (published-only, refs resolved). */
 export function getProduct(
   slug: string,
-  locale = "en",
+  locale?: string,
   baseUrl = "",
   webUrl = "",
   currency: string | null = null,
@@ -129,7 +129,7 @@ export function getProduct(
    * The reader's language, for the campaign badge (#1118). Not `locale`,
    * which is the language of the ENTRY row the slug is looked up in.
    */
-  readerLocale: string = locale,
+  readerLocale?: string,
 ): Promise<PublicEntry> {
   return getPublishedEntry(
     PRODUCT_TYPE_KEY,
@@ -227,7 +227,7 @@ export async function getCollection(
   const collection = await getPublishedEntry(
     "collection",
     slug,
-    "en",
+    undefined,
     baseUrl,
     "",
     null,
@@ -275,7 +275,16 @@ export async function getBrand(
   baseUrl = "",
   storefront: string | null = null,
 ) {
-  const brand = await getPublishedEntry("brand", slug, "en", baseUrl, "", null, null, storefront);
+  const brand = await getPublishedEntry(
+    "brand",
+    slug,
+    undefined,
+    baseUrl,
+    "",
+    null,
+    null,
+    storefront,
+  );
   const { products, total, page, pageSize } = await listProductCards(
     { brand: brand.id, ...paging },
     baseUrl,

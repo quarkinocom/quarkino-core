@@ -1,3 +1,4 @@
+import { itemMemberJsonPath } from "../../services/fields/capabilities/repeatable.js";
 import { prisma } from "../../database/prisma.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -328,6 +329,28 @@ export async function countSpecValuesHoldingOption(
   return Number(rows[0]?.n ?? 0);
 }
 
+/**
+ * How many stored items of this GROUP key answer the member at `path` (F-174).
+ *
+ * A group's value is a list of items, and a nested member lives under another
+ * member's list, so the path names the keys from the outermost item down. The
+ * jsonpath goes through every array it meets and skips what is not one, so a
+ * value of another shape contributes nothing rather than erroring.
+ */
+export async function countSpecValuesHoldingItemMember(
+  specKeyId: string,
+  path: readonly string[],
+): Promise<number> {
+  const jsonPath = itemMemberJsonPath("$", path);
+  const rows = await prisma.$queryRaw<{ n: bigint | null }[]>`
+    SELECT COALESCE(SUM(jsonb_array_length(jsonb_path_query_array(v."value", ${jsonPath}::jsonpath))), 0)::bigint AS n
+    FROM "spec_values" v
+    WHERE v."spec_key_id" = ${specKeyId}
+      AND jsonb_typeof(v."value") = 'array'
+  `;
+  return Number(rows[0]?.n ?? 0);
+}
+
 export function updateKey(id: string, data: SpecKeyScalarData) {
   return prisma.specKey.update({ where: { id }, data: toKeyWrite(data) });
 }
@@ -384,7 +407,7 @@ export interface SpecValueInput {
 
 /**
  * Replace an entry's spec data atomically: upsert its `EntrySpec` (the resolved
- * form + disable-lists) and swap its `SpecValue` set (delete-all + recreate). A
+ * form + disable-lists) and swap the `SpecValue` set of the current sheet's keys (delete + recreate). A
  * mid-write failure rolls back, leaving the previous values intact.
  */
 export function replaceEntrySpecValues(params: {
@@ -392,16 +415,23 @@ export function replaceEntrySpecValues(params: {
   specFormId: string | null;
   disabledGroupIds: string[];
   disabledKeyIds: string[];
+  /**
+   * The keys of the sheet that applies NOW (F-179). Only the values of these are
+   * swapped: the answer of a key that was retired, or that belongs to the sheet
+   * the entry had before its category changed, is not part of this save and
+   * waits where it is for the key or the category to come back.
+   */
+  currentKeyIds: string[];
   values: SpecValueInput[];
 }) {
-  const { entryId, specFormId, disabledGroupIds, disabledKeyIds, values } = params;
+  const { entryId, specFormId, disabledGroupIds, disabledKeyIds, currentKeyIds, values } = params;
   return prisma.$transaction(async (tx) => {
     await tx.entrySpec.upsert({
       where: { entryId },
       create: { entryId, specFormId, disabledGroupIds, disabledKeyIds },
       update: { specFormId, disabledGroupIds, disabledKeyIds },
     });
-    await tx.specValue.deleteMany({ where: { entryId } });
+    await tx.specValue.deleteMany({ where: { entryId, specKeyId: { in: currentKeyIds } } });
     if (values.length > 0) {
       await tx.specValue.createMany({
         data: values.map((v) => ({ entryId, specKeyId: v.specKeyId, value: v.value })),

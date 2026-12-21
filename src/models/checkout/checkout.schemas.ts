@@ -119,6 +119,17 @@ export const checkoutBodySchema = {
   required: ["consentAccepted"],
   properties: {
     shippingMethodId: { type: "string", minLength: 1 },
+    /**
+     * Which of the method's offers, by the offer's own `methodKey` (F-140).
+     * Needed when a carrier turns the method into several services: they share
+     * its id, and each has its own price.
+     */
+    shippingMethodKey: { type: "string", minLength: 1, maxLength: 200 },
+    /** The delivery window, from the offer's `window`, for a method that books one. */
+    deliverySlotId: { type: "string", minLength: 1, maxLength: 64 },
+    deliveryDate: { type: "string", format: "date" },
+    /** The answers to the form the offer names (`formSlug`), by the field's key. */
+    deliveryFormAnswers: { type: "object", additionalProperties: true },
     address: addressSchema,
     /**
      * The country the customer is billed in, ISO 3166-1 alpha-2 (#1324): the

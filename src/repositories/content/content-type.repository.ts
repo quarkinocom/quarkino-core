@@ -156,6 +156,96 @@ export function updateContentType(
   });
 }
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Take the row and read its config under the lock (F-177).
+ *
+ * A type's `config` is ONE column shared by sections written by different
+ * endpoints: the config save writes everything but `sale`, the sale-rules save
+ * writes `sale` alone. Each used to build the whole value from a read made
+ * before its write and replace the column, so two saves in the same moment
+ * overwrote each other and the later one silently took the earlier one's
+ * section back. Both writes now read and write inside one transaction that
+ * holds this lock, so they run one after the other and each starts from what
+ * the other left.
+ */
+async function lockContentTypeConfig(
+  tx: Prisma.TransactionClient,
+  id: string,
+): Promise<{ config: unknown; updatedAt: Date } | null> {
+  const rows = await tx.$queryRaw<{ config: unknown; updated_at: Date }[]>`
+    SELECT "config", "updated_at" FROM "content_types" WHERE "id" = ${id} FOR UPDATE`;
+  const row = rows[0];
+  return row ? { config: row.config, updatedAt: row.updated_at } : null;
+}
+
+/**
+ * The config save: the sections the caller sent are written, the `sale` section
+ * the row holds AT THIS MOMENT is kept (F-177). `data.config` must not carry
+ * `sale`; the sale rules have their own endpoint.
+ */
+export function updateContentTypeKeepingSale(
+  id: string,
+  data: ContentTypeScalarData,
+): Promise<ContentTypeWithFields> {
+  return prisma.$transaction(async (tx) => {
+    let config = data.config;
+    if (config !== undefined) {
+      const locked = await lockContentTypeConfig(tx, id);
+      const sale = isJsonObject(locked?.config) ? locked.config.sale : undefined;
+      const keep = sale !== undefined && sale !== null;
+      if (config === null) {
+        config = keep ? { sale } : null;
+      } else if (keep) {
+        config = { ...(config as Record<string, unknown>), sale };
+      }
+    }
+    return tx.contentType.update({
+      where: { id },
+      data: toScalarWrite({ ...data, config }),
+      include: contentTypeInclude,
+    });
+  });
+}
+
+/**
+ * The sale-rules save: the `sale` section alone, merged into what the row holds
+ * now (F-177). Every other section of the config is left exactly as it is, and
+ * a stale token is judged against the locked row, not a read made earlier.
+ */
+export function mergeContentTypeSale(
+  id: string,
+  change: {
+    enabled?: boolean;
+    values: Record<string, Prisma.InputJsonValue | null>;
+    /** The `updatedAt` the caller read; judged under the lock when given. */
+    expectedUpdatedAt?: string;
+  },
+): Promise<ContentTypeWithFields | "stale" | null> {
+  return prisma.$transaction(async (tx) => {
+    const locked = await lockContentTypeConfig(tx, id);
+    if (!locked) return null;
+    if (change.expectedUpdatedAt && change.expectedUpdatedAt !== locked.updatedAt.toISOString()) {
+      return "stale" as const;
+    }
+    const whole = isJsonObject(locked.config) ? locked.config : {};
+    const stored = isJsonObject(whole.sale) ? whole.sale : {};
+    const storedValues = isJsonObject(stored.values) ? stored.values : {};
+    const sale = {
+      enabled: change.enabled !== undefined ? change.enabled : stored.enabled === true,
+      values: { ...storedValues, ...change.values },
+    };
+    return tx.contentType.update({
+      where: { id },
+      data: { config: { ...whole, sale } as Prisma.InputJsonValue },
+      include: contentTypeInclude,
+    });
+  });
+}
+
 /** How many entries exist for a type — used to guard `kind` changes / deletes. */
 // --- field assignments (the join) ------------------------------------------
 
@@ -225,4 +315,13 @@ export function reorderFields(contentTypeId: string, orderedFieldIds: string[]) 
       });
     }
   });
+}
+
+/** The keys of the content types these entries are of, each once. */
+export async function listTypeKeysOfEntries(entryIds: string[]): Promise<string[]> {
+  const types = await prisma.contentType.findMany({
+    where: { entries: { some: { id: { in: entryIds } } } },
+    select: { key: true },
+  });
+  return types.map((type) => type.key);
 }

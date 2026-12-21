@@ -91,6 +91,63 @@ describe("POST /webhooks/payment/{providerKey} — the gateway-agnostic callback
     expect(order.paymentStatus).toBe("PAID");
   });
 
+  it("🔴 F-164: a status that is not text is accepted and ignored, not a 500 the sender repeats", async () => {
+    const { ref } = await pendingTransaction();
+
+    for (const status of [1, true, null, { word: "paid" }, ["paid"]]) {
+      const res = await send(body({ providerRef: ref, status }));
+      expect(
+        res.statusCode,
+        `status ${JSON.stringify(status)} answered ${res.statusCode}: a signed sender repeats a 5xx for ever`,
+      ).toBe(202);
+    }
+    // A reference that is not text is the same kind of unusable word.
+    expect((await send(body({ providerRef: 12, status: "paid" }))).statusCode).toBe(202);
+    const transaction = await prisma.paymentTransaction.findFirstOrThrow({
+      where: { providerRef: ref },
+    });
+    expect(transaction.status).toBe("PENDING");
+  });
+
+  it("🔴 F-165: a notice with no bankRef leaves the payer's reference where it was", async () => {
+    const { ref } = await pendingTransaction();
+    await prisma.paymentTransaction.update({
+      where: { providerRef: ref },
+      data: { bankRef: "PAYER-TYPED-REF" },
+    });
+
+    expect((await send(body({ providerRef: ref, status: "confirmed" }))).statusCode).toBe(202);
+
+    const transaction = await prisma.paymentTransaction.findFirstOrThrow({
+      where: { providerRef: ref },
+    });
+    expect(transaction.status).toBe("CONFIRMED");
+    expect(
+      transaction.bankRef,
+      "a notice that named no bankRef wrote null over the reference the payer gave",
+    ).toBe("PAYER-TYPED-REF");
+  });
+
+  it("🔴 F-165: and a failure notice with no bankRef leaves it too; one that names it replaces it", async () => {
+    const first = await pendingTransaction();
+    await prisma.paymentTransaction.update({
+      where: { providerRef: first.ref },
+      data: { bankRef: "PAYER-TYPED-REF" },
+    });
+    await send(body({ providerRef: first.ref, status: "failed" }));
+    expect(
+      (await prisma.paymentTransaction.findFirstOrThrow({ where: { providerRef: first.ref } }))
+        .bankRef,
+    ).toBe("PAYER-TYPED-REF");
+
+    const second = await pendingTransaction();
+    await send(body({ providerRef: second.ref, status: "confirmed", bankRef: "BANK-NEW" }));
+    expect(
+      (await prisma.paymentTransaction.findFirstOrThrow({ where: { providerRef: second.ref } }))
+        .bankRef,
+    ).toBe("BANK-NEW");
+  });
+
   it("S2 202 — a verified failure is a second, different verified path", async () => {
     const { orderId, ref } = await pendingTransaction();
 

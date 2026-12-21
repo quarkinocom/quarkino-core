@@ -15,7 +15,7 @@ import {
   holdListResponseSchema,
   holdReleaseBodySchema,
 } from "../../models/cart/hold.schemas.js";
-import { orderResponseSchema } from "../../models/order/order.schemas.js";
+import { draftOrderResponseSchema } from "../../models/order/order.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { HoldListQuery } from "../../services/cart/reservation-admin.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
@@ -136,7 +136,7 @@ export default function adminReservationRoutes(fastify: FastifyInstance) {
         params: holdIdParamsSchema,
         body: holdConvertBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,

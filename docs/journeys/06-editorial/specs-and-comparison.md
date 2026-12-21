@@ -66,7 +66,7 @@ form is decided at reading time. **Can it be taken back.** Only by typing again.
 **Where they are.** A product's page; also inside the composed page. **Result.** The sheet.
 
 **If, and else.** No form → 200 with an empty sheet: hide it. Draft or unknown, or not in this locale
-(`en` unless sent) → 404. Same as before → 304. Values off are not shown; a group with nothing
+(the instance's default language unless sent) → 404. Same as before → 304. Values off are not shown; a group with nothing
 left in it is dropped.
 
 **What else changes.** Nothing. **Order and time.** A minute in the browser's cache for guests.
@@ -96,7 +96,7 @@ forms → only the first's rows, blanks elsewhere. Differences are on the stored
 1. **Found:** src/services/spec/spec-read.service.ts (`getEntrySpecSheet`, ends at :333) and
    src/services/spec/spec-compare.service.ts:55 take neither the reader nor the storefront's shop. A
    members-only product's sheet, and another shop's, is open to anybody with the slug. Checked.
-2. **Found:** both default the locale to `en` while the entry beside them negotiates. Checked.
+2. **Fixed (F-257):** both default the locale to the instance's language, not `en`; the entry beside them still negotiates.
 3. Changing a category silently swaps the form. The screen should say "12 values are kept but not
    shown" before the save of the entry.
 4. **Found:** with the feature `specs` off, the public sheet, the comparison and the two entry calls

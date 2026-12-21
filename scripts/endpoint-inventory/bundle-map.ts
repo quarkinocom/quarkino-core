@@ -1798,9 +1798,12 @@ export const BUNDLES: BundleDef[] = [
     // Phase 3, appended — the ids are contiguous and phase-ordered.
     phase: 3,
     effort: "M",
-    areas: ["admin-assist"],
-    include: ["/admin/assist"],
-    routes: ["src/routes/admin/assist.routes.ts"],
+    areas: ["admin-assist", "admin-automation"],
+    include: ["/admin/assist", "/admin/automation"],
+    routes: [
+      "src/routes/admin/assist.routes.ts",
+      "src/routes/admin/automation-providers.routes.ts",
+    ],
     focus:
       "A closed set of declared actions that SUGGEST and never write (M45 T45.3). The bundle exists to hold three refusals to their word: there is no endpoint through which a caller supplies prompt text, no action sends a field it did not declare, and nothing here writes or publishes. Its scenario class is EGRESS — what leaves the system to an external vendor — which nothing else in the codebase shares.",
     extraAcs: [
@@ -4011,7 +4014,7 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.228",
-    title: "Tax rows by id, and a tax zone deleted",
+    title: "Tax rows by id, and a tax zone or rate deleted",
     lane: "L6",
     phase: 3,
     effort: "S",
@@ -4021,10 +4024,11 @@ export const BUNDLES: BundleDef[] = [
       "GET /admin/tax/zones/{id}",
       "GET /admin/tax/rates/{id}",
       "DELETE /admin/tax/zones/{id}",
+      "DELETE /admin/tax/rates/{id}",
     ],
     routes: ["src/routes/admin/tax.routes.ts"],
     focus:
-      "The single reads and the one delete the tax desk lacked (#1470 D7). The scenario class is " +
+      "The single reads and the deletes the tax desk lacked (#1470 D7, F-213). The scenario class is " +
       "A DELETE THE DATABASE WOULD REFUSE: a zone a rate names is a 409 the service raises first, " +
       "and the default zone is kept.",
     extraAcs: [

@@ -88,6 +88,21 @@ export const opsEvents: NotificationEventDefinition[] = [
     },
   }),
   defineNotificationEvent({
+    key: "order.invoice_not_issued.ops",
+    label: "A paid order has no invoice (ops)",
+    description:
+      "Alerts the ops inbox that an order was paid and its frozen record cannot support an invoice.",
+    audience: { admin: true },
+    group: "ops_commerce",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["orderNumber", "missing"],
+    defaults: {
+      subject: "Paid without an invoice — {{orderNumber}}",
+      body: "<p>Order <strong>{{orderNumber}}</strong> was paid, and no invoice was issued: its record lacks {{missing}}.</p>",
+    },
+  }),
+  defineNotificationEvent({
     key: "ops.export_quota.exceeded",
     label: "An operator's exports crossed the volume threshold",
     description:
@@ -577,12 +592,14 @@ export const opsEvents: NotificationEventDefinition[] = [
   }),
 ];
 
-/** Commerce's (M72 T72.3): the ops inbox's paid-order alert, which only commerce sends. */
+const COMMERCE_KEYS: readonly string[] = ["order.paid.ops", "order.invoice_not_issued.ops"];
+
+/** Commerce's (M72 T72.3): the ops inbox's alerts about orders, which only commerce sends. */
 export const paidOrderOpsEvents: readonly NotificationEventDefinition[] = opsEvents.filter(
-  (event) => event.key === "order.paid.ops",
+  (event) => COMMERCE_KEYS.includes(event.key),
 );
 
 /** The kernel's: the instance's own operations. */
 export const instanceOpsEvents: readonly NotificationEventDefinition[] = opsEvents.filter(
-  (event) => event.key !== "order.paid.ops",
+  (event) => !COMMERCE_KEYS.includes(event.key),
 );

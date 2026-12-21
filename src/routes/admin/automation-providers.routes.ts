@@ -1,0 +1,155 @@
+import type { FastifyInstance } from "fastify";
+import {
+  deleteAutomationProvider,
+  getAutomationProviders,
+  getSuggestionQuality,
+  patchAutomationProvider,
+  postAutomationProvider,
+} from "../../controllers/automation/automation-provider.controller.js";
+import {
+  automationProviderCreateBodySchema,
+  automationProviderListQuerySchema,
+  automationProviderListResponseSchema,
+  automationProviderParamsSchema,
+  automationProviderResponseSchema,
+  automationProviderUpdateBodySchema,
+  suggestionQualityResponseSchema,
+} from "../../models/automation/automation-provider.schemas.js";
+import { errorRef } from "../../models/common.schemas.js";
+import type { AutomationProviderInput } from "../../services/automation/provider-config.service.js";
+
+/**
+ * Configuring the external model vendors translation, assist and vision call, and
+ * reading what their answers cost (#14).
+ *
+ * Without a row here every assist action and every translation answers
+ * `automation.not_configured`, and until these routes existed the only way to add one was the
+ * database. Gated on `settings.*`: a vendor's credentials are instance configuration, and the
+ * gate is the one the other instance-level configuration surfaces already use. Only an operator
+ * acting for the instance is served: the vendors serve every organisation (403
+ * `automation.providers_are_the_instances`).
+ */
+export default function adminAutomationProviderRoutes(fastify: FastifyInstance) {
+  fastify.addHook("onRequest", fastify.authenticateAdmin);
+  const can_list = fastify.requirePermission("settings.list", "settings.list");
+  const can_create = fastify.requirePermission("settings.create", "settings.create");
+  const can_edit = fastify.requirePermission("settings.edit", "settings.edit");
+  const can_destroy = fastify.requirePermission("settings.destroy", "settings.destroy");
+
+  const tag = "admin-automation";
+  const sec = [{ cookieAuth: [] }];
+
+  fastify.get<{ Querystring: { purpose?: string } }>(
+    "/providers",
+    {
+      onRequest: can_list,
+      schema: {
+        tags: [tag],
+        summary: "The configured model vendors (credentials as field names only)",
+        operationId: "listAutomationProviders",
+        security: sec,
+        querystring: automationProviderListQuerySchema,
+        response: {
+          200: automationProviderListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+        },
+      },
+    },
+    getAutomationProviders,
+  );
+
+  fastify.post<{ Body: AutomationProviderInput }>(
+    "/providers",
+    {
+      onRequest: can_create,
+      schema: {
+        tags: [tag],
+        summary: "Configure a model vendor for translation, assist or vision",
+        operationId: "createAutomationProvider",
+        description:
+          "The adapter must be registered for the purpose, and a row may be enabled only once " +
+          "every credential its adapter declares is present. Credentials are encrypted on write " +
+          "and never returned.",
+        security: sec,
+        body: automationProviderCreateBodySchema,
+        response: {
+          201: automationProviderResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          409: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    postAutomationProvider,
+  );
+
+  fastify.patch<{ Params: { id: string }; Body: AutomationProviderInput }>(
+    "/providers/:id",
+    {
+      onRequest: can_edit,
+      schema: {
+        tags: [tag],
+        summary: "Change a model vendor's configuration",
+        operationId: "updateAutomationProvider",
+        description:
+          "An omitted or empty credential keeps its stored value. Enabling re-checks that every " +
+          "required credential is present.",
+        security: sec,
+        params: automationProviderParamsSchema,
+        body: automationProviderUpdateBodySchema,
+        response: {
+          200: automationProviderResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    patchAutomationProvider,
+  );
+
+  fastify.delete<{ Params: { id: string } }>(
+    "/providers/:id",
+    {
+      onRequest: can_destroy,
+      schema: {
+        tags: [tag],
+        summary: "Remove a model vendor's configuration",
+        operationId: "deleteAutomationProvider",
+        description:
+          "The usage ledger keeps what the vendor cost: its rows hold the provider key as a " +
+          "recorded value.",
+        security: sec,
+        params: automationProviderParamsSchema,
+        response: { 204: { type: "null" }, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    deleteAutomationProvider,
+  );
+
+  fastify.get(
+    "/suggestion-quality",
+    {
+      onRequest: can_list,
+      schema: {
+        tags: [tag],
+        summary: "What each assist action cost, and how much of it was kept",
+        operationId: "getSuggestionQuality",
+        description:
+          "Per action key, from the usage ledger: calls, how many answers were accepted, edited " +
+          "or discarded, and how many nobody acted on (counted, never inferred), the total " +
+          "spend in minor units, and the spend per KEPT answer.",
+        security: sec,
+        response: { 200: suggestionQualityResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getSuggestionQuality,
+  );
+}

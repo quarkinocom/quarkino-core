@@ -92,6 +92,15 @@ export function releaseRedemptionsForOrder(
   });
 }
 
+/** The order's claims that still spend a use, oldest first, with their codes. */
+export function listLiveRedemptionsForOrder(orderId: string, client?: Prisma.TransactionClient) {
+  return db(client).couponRedemption.findMany({
+    where: { orderId, status: live },
+    orderBy: [{ heldAt: "asc" }, { id: "asc" }],
+    select: { status: true, discountMinor: true, coupon: { select: { code: true } } },
+  });
+}
+
 /** One code's claim on one order goes back — what `releaseOrderCoupon` gives back (#284). */
 export function releaseRedemptionForOrderCode(
   orderId: string,

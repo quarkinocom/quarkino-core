@@ -5,6 +5,7 @@ import { listPublishedReferrers } from "../../repositories/content/entry-referen
 import { readContentTypeConfig } from "../../models/content/content-relations.config.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import type { ContentTypeWithFields } from "../../repositories/content/content-type.repository.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * Public reverse-relation resolution (M14 T14.2). A content type declares named
@@ -53,7 +54,7 @@ export async function getReverseRelation(
   // reverse view of a draft.
   // …and one this reader may read (F-054): a members-only target's referrers are
   // the same 404 as its own page.
-  const target = await findReadableEntry(type.id, slug, opts.locale ?? "en", {
+  const target = await findReadableEntry(type.id, slug, await localeOrDefault(opts.locale), {
     userId,
     storefront,
   });

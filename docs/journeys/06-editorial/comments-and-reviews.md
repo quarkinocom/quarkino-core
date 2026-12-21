@@ -62,16 +62,16 @@ reviews, so the section can be drawn before its list arrives.
 
 **If, and else.**
 
-| What is different                         | The answer                            | What the person sees                            | What they can do                                                                                              |
-| ----------------------------------------- | ------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Nothing yet                               | 200, empty, `average` null            | "Be the first", with the form                   | Write                                                                                                         |
-| `displayActive` off                       | 200, empty, empty summary             | Looks the same as nothing yet                   | Nothing. The composed page omits its `ugc` section at the same time; that is how a screen tells the two apart |
-| Feature off                               | 404                                   | Hide the section                                | Nothing                                                                                                       |
-| Type without this, draft, unknown slug    | 404                                   | Hide the section                                | Nothing                                                                                                       |
-| No `locale` sent for a Persian-only entry | 404 `entry.not_found`                 | A broken section under a page that reads fine   | Send `locale`: here it defaults to `en` and is not negotiated from the browser                                |
-| `page=0`, `pageSize=101`, a wrong `sort`  | 400 `REQUEST_VALIDATION` naming it    | A bug in the page, not something a person meets | Fix the call                                                                                                  |
-| Unchanged since last time                 | 304                                   | The list they already had                       |                                                                                                               |
-| Right to left                             | Bodies are stored without a direction | Mixed Persian and English inside one list       | Give every item its own automatic direction                                                                   |
+| What is different                                                     | The answer                            | What the person sees                            | What they can do                                                                                              |
+| --------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Nothing yet                                                           | 200, empty, `average` null            | "Be the first", with the form                   | Write                                                                                                         |
+| `displayActive` off                                                   | 200, empty, empty summary             | Looks the same as nothing yet                   | Nothing. The composed page omits its `ugc` section at the same time; that is how a screen tells the two apart |
+| Feature off                                                           | 404                                   | Hide the section                                | Nothing                                                                                                       |
+| Type without this, draft, unknown slug                                | 404                                   | Hide the section                                | Nothing                                                                                                       |
+| No `locale` sent for an entry in another language than the instance's | 404 `entry.not_found`                 | A broken section under a page that reads fine   | Send `locale`: it defaults to the instance's language and is not negotiated from the browser                  |
+| `page=0`, `pageSize=101`, a wrong `sort`                              | 400 `REQUEST_VALIDATION` naming it    | A bug in the page, not something a person meets | Fix the call                                                                                                  |
+| Unchanged since last time                                             | 304                                   | The list they already had                       |                                                                                                               |
+| Right to left                                                         | Bodies are stored without a direction | Mixed Persian and English inside one list       | Give every item its own automatic direction                                                                   |
 
 **What else changes.** Nothing. No view is counted.
 
@@ -143,7 +143,7 @@ for the plan again.
 | Login required                                              | 401 `ugc.you_must_be_signed_in_to`                                     | Sign-in, keeping the text                   | Sign in, send again                                                                                                |
 | Guests not allowed                                          | 403 `ugc.posting_requires_account`                                     | The same, though the status differs         | Sign in                                                                                                            |
 | Closed                                                      | 403 `ugc.posting_closed`                                               | A sentence                                  | **Dead end**                                                                                                       |
-| Entry not published, or not in `en`                         | 404 `entry.not_found`                                                  | "Could not send" on a page that reads fine  | **Dead end** on an entry that exists only in another locale: the call has no locale and `en` is assumed            |
+| Entry not published, or not in the instance's language      | 404 `entry.not_found`                                                  | "Could not send" on a page that reads fine  | **Dead end** on an entry that exists only in a language other than the default: the call has no locale             |
 | Only spaces                                                 | 422 `validation.failed`, field `text`                                  | Error at the text                           | Write                                                                                                              |
 | A required matrix field is empty, or the email is not one   | 422 `validation.failed`, the field named, the sentence English         | An English sentence in a Persian form       | Correct. Company, phone and website have no format check                                                           |
 | Parent removed, or of another entry                         | 404 `ugc.the_comment_you_re_replying_to`                               | "That comment is gone"                      | Send without `parentId` as a new comment                                                                           |
@@ -221,7 +221,7 @@ on a scale of 10 then counts as 9 on a scale of 5.
 | Kind not allowed on the type, or by the upload policy | 422 `ugc.attachment_type_not_allowed` or the policy's own 422              | "This kind is not accepted" | Another file                                                                                          |
 | The bytes are not what the name says                  | 422                                                                        | The same                    | Another file                                                                                          |
 | Too large                                             | 413 at the server's limit, 422 at the policy's                             | "Too large"                 | Make it smaller                                                                                       |
-| Entry not in `en`                                     | 404 `entry.not_found`                                                      |                             | **Dead end**, as in J3                                                                                |
+| Entry not in the instance's language                  | 404 `entry.not_found`                                                      |                             | **Dead end**, as in J3                                                                                |
 | Reference: not this person's, other entry, or used    | 403 `ugc.that_attachment_isn_t_yours` on the post                          | "Attach the file again"     | Upload again. A guest who signs in between upload and send meets this: their upload belongs to nobody |
 | Reference: not a private file at all                  | 400 `ugc.invalid_attachment`                                               |                             | Upload again                                                                                          |
 | Uploaded and then never posted                        | Nothing                                                                    |                             | The file stays until the orphan clean-up of `07-site`                                                 |
@@ -237,12 +237,12 @@ cannot tell why.
 
 ## Seen as a product
 
-1. **Found:** src/controllers/ugc/ugc.controller.ts:58 and :72 pass no locale, and
-   src/services/ugc/ugc-post.service.ts:272 then assumes `en`; src/services/ugc/ugc-attachment.service.ts:44
-   the same. The lookup is strict on locale [src/repositories/content/entry.repository.ts:467], so on
-   an entry that has no published `en` sister **nobody can comment, review or attach**. Where an `en`
-   sister with the same slug exists, the comment is stored under that one and appears in the wrong
-   language. Checked in code.
+1. **Fixed (F-257):** writing a comment or review, attaching a file and reading the form assume the
+   instance's default language when no `locale` is sent, no longer `en`; so on an instance without English
+   people can comment, review and attach. An entry that exists only in a language other than the default
+   still needs a `locale` the write calls cannot carry. [src/services/ugc/ugc-post.service.ts;
+   src/services/ugc/ugc-attachment.service.ts; src/services/ugc/ugc-config.service.ts;
+   src/services/ugc/ugc-read.service.ts]
 2. **Found:** src/controllers/ugc/ugc.controller.ts:103 answers `public, max-age=30` on a body that
    holds the signed-in reader's `myReaction`. A shared cache may hand one person's marks to another.
    Checked in code; whether a shared cache sits in front is the deployment's matter.
@@ -251,9 +251,10 @@ cannot tell why.
    approval the page's `ugc` counts are stale for up to 3600 seconds. Checked.
 4. **Found:** src/services/ugc/ugc-post.service.ts:297: one review per account is read, then written,
    with no unique rule in the database, and does not apply to guests. Checked.
-5. **Found:** `perEntryOverride` does nothing. The overlay exists (src/services/ugc/ugc-config.service.ts,
-   `resolveUgcConfig`), and no caller passes an entry's override: the form, the two writes, the reads
-   and the upload all call it with the type's configuration only. Checked.
+5. **Fixed (F-224):** `perEntryOverride` is removed from the type's UGC configuration, with the overlay
+   that nothing called: an entry has nowhere to store an override, so the switch could not have worked.
+   A configuration that still carries the key is read as before and the key is dropped. A per-entry
+   level would start from where the override is stored.
 6. **Found:** src/services/ugc/ugc-post.service.ts:193, :197 and :208 answer English sentences instead
    of message keys in the field map. Checked.
 7. **Found:** src/routes/ugc/ugc-content.routes.ts: the upload route has no feature gate and no rate

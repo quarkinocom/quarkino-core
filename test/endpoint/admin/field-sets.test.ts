@@ -482,6 +482,42 @@ describe("field sets", () => {
       expect(JSON.stringify(audit.metadata)).toContain("forced");
     });
 
+    it("🔴 F-176 409 — removing a member a product sheet answers is refused with the count, and `force` keeps the answers", async () => {
+      const set = await makeSet();
+      await applyToSpec();
+      const specKey = await prisma.specKey.findFirstOrThrow({ where: { fieldSetKey: "address" } });
+      const type = await prisma.contentType.create({
+        data: { key: "product_f176", name: "Product", kind: "COLLECTION" },
+      });
+      const entry = await prisma.entry.create({
+        data: { contentTypeId: type.id, slug: "p1", urlEncode: "p1-en", title: "P1", data: {} },
+      });
+      await prisma.specValue.create({
+        data: {
+          entryId: entry.id,
+          specKeyId: specKey.id,
+          value: [{ street: "Via Roma 1", city: "Milano", postcode: "20121" }],
+        },
+      });
+      const without = ADDRESS.filter((m) => m.key !== "postcode");
+
+      const refused = await patch(set.id, { members: without });
+      expectError(refused, 409, "CONFLICT");
+      expect(refused.body).toContain("postcode");
+      expect(refused.body).toContain("billing");
+      const kept = await prisma.fieldSet.findUniqueOrThrow({ where: { id: set.id } });
+      expect((kept.members as unknown[]).length).toBe(3);
+
+      const forced = await patch(set.id, { members: without, force: true });
+      expect(forced.statusCode, forced.payload).toBe(200);
+      const value = await prisma.specValue.findFirstOrThrow({ where: { entryId: entry.id } });
+      expect((value.value as Record<string, unknown>[])[0]?.postcode).toBe("20121");
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { targetId: set.id, action: "content.item_field_removed" },
+      });
+      expect(JSON.stringify(audit.metadata)).toContain("spec.billing.postcode");
+    });
+
     it("S5 422 — 🔴 a retyped member is refused, and `force` does not open a path", async () => {
       const set = await makeSet();
       await applyToContent();

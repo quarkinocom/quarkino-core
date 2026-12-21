@@ -391,6 +391,28 @@ describe("POST /admin/tax/customers/{userId}/vat-id/confirm — vouching for a V
     expect(profile).toMatchObject({ vatIdValidationSource: "manual", vatIdConfirmed: true });
   });
 
+  it("🔴 F-146: the note is the operator's own, and never the registered name", async () => {
+    await saveCustomerTaxProfile(customerId, { isBusiness: true, vatId: DE_VAT }, { at: AT });
+    const res = await request("POST", confirmUrl(), { valid: true, note: "Checked by phone" });
+    expect(res.json().profile).toMatchObject({
+      vatIdRegisteredName: null,
+      vatIdConfirmationNote: "Checked by phone",
+    });
+    // The customer reads their own profile, and not what was written about them.
+    const mine = await app.inject({
+      method: "GET",
+      url: "/me/tax-profile",
+      headers: { cookie: `access_token=${app.jwt.sign({ userId: customerId })}` },
+    });
+    expect(mine.statusCode).toBe(200);
+    expect(mine.body).not.toContain("Checked by phone");
+
+    // Another number was not checked by that phone call.
+    await saveCustomerTaxProfile(customerId, { vatId: "IT00743110157" }, { at: AT });
+    const { profile } = (await request("GET", profileUrl())).json();
+    expect(profile.vatIdConfirmationNote).toBeNull();
+  });
+
   it("records a refusal without confirming anything", async () => {
     await saveCustomerTaxProfile(customerId, { isBusiness: true, vatId: DE_VAT }, { at: AT });
     await request("POST", confirmUrl(), { valid: false });

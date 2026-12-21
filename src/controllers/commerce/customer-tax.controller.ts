@@ -113,9 +113,12 @@ export async function getCustomerTaxProfileForAdmin(
 ) {
   await assertCustomer(request.params.userId);
   const profile = await getCustomerTaxProfile(request.params.userId);
-  return reply
-    .code(200)
-    .send({ profile: describeCustomerTaxProfile(profile, { reveal: mayRevealVatId(request) }) });
+  return reply.code(200).send({
+    profile: describeCustomerTaxProfile(profile, {
+      reveal: mayRevealVatId(request),
+      forOperator: true,
+    }),
+  });
 }
 
 export async function putCustomerTaxProfileForAdmin(
@@ -138,9 +141,12 @@ export async function putCustomerTaxProfileForAdmin(
     },
     request.log,
   );
-  return reply
-    .code(200)
-    .send({ profile: describeCustomerTaxProfile(saved, { reveal: mayRevealVatId(request) }) });
+  return reply.code(200).send({
+    profile: describeCustomerTaxProfile(saved, {
+      reveal: mayRevealVatId(request),
+      forOperator: true,
+    }),
+  });
 }
 
 /**
@@ -168,5 +174,7 @@ export async function postCustomerVatIdConfirmation(
     },
     request.log,
   );
-  return reply.code(200).send({ profile: describeCustomerTaxProfile(saved, { reveal: true }) });
+  return reply
+    .code(200)
+    .send({ profile: describeCustomerTaxProfile(saved, { reveal: true, forOperator: true }) });
 }

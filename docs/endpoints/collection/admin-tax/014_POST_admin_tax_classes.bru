@@ -1,0 +1,24 @@
+meta {
+  name: Create a tax class
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/admin/tax/classes
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/tax/classes
+  Tier: authenticated-write · Auth: admin
+}

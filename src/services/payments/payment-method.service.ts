@@ -6,6 +6,7 @@ import {
   createPaymentMethod,
   findPaymentMethodById,
   findPaymentMethodByKey,
+  renamePaymentMethod,
   listActivePaymentMethods,
   listPaymentMethodsForAdminPage,
   setPaymentMethodDeleted,
@@ -192,7 +193,12 @@ export async function updatePaymentMethodAdmin(
       : {}),
   };
   try {
-    return await toDTO(await updatePaymentMethod(id, data));
+    const key = input.key?.trim();
+    return await toDTO(
+      key !== undefined && key !== existing.key
+        ? await renamePaymentMethod(id, existing.key, { ...data, key })
+        : await updatePaymentMethod(id, data),
+    );
   } catch (error) {
     if (isUniqueViolation(error))
       throw new ConflictError({ messageKey: "payment.method_key_exists" });

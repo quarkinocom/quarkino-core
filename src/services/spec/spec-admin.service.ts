@@ -1,5 +1,6 @@
 import type { Prisma, SpecKeyType } from "../../generated/prisma/client.js";
 import {
+  countSpecValuesHoldingItemMember,
   countSpecValuesHoldingOption,
   createForm,
   createGroup,
@@ -37,7 +38,11 @@ import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-e
 import { pageMeta } from "../../utils/pagination.js";
 import { specFormListContract } from "../../models/spec/spec.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
-import { MAX_ITEM_DEPTH, itemDepthExceeded } from "../fields/capabilities/repeatable.js";
+import {
+  MAX_ITEM_DEPTH,
+  itemDepthExceeded,
+  removedItemFieldPaths,
+} from "../fields/capabilities/repeatable.js";
 import { assertSurfaceAllows } from "../fields/guard.js";
 import { applyFieldSetToConfig } from "../content/field-set.service.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -418,6 +423,30 @@ async function assertOptionsMayShrink(
   });
 }
 
+/**
+ * Refuse removing a member of a GROUP key's item shape while answers hold it
+ * (F-174). Same answer as an option: no `force`, because there is nowhere to
+ * move the answer and an operator can clear it first.
+ */
+async function assertSubFieldsMayShrink(
+  keyId: string,
+  before: unknown,
+  after: unknown,
+): Promise<void> {
+  const removed = removedItemFieldPaths(
+    (before as Record<string, unknown> | null) ?? null,
+    (after as Record<string, unknown> | null) ?? null,
+  );
+  for (const path of removed) {
+    const affected = await countSpecValuesHoldingItemMember(keyId, path);
+    if (affected === 0) continue;
+    throw new ConflictError({
+      messageKey: "spec.subfield_has_values",
+      params: { field: path.join("."), count: affected },
+    });
+  }
+}
+
 export async function updateSpecKeyForAdmin(
   formId: string,
   groupId: string,
@@ -437,6 +466,9 @@ export async function updateSpecKeyForAdmin(
       readSpecOptions(existing.options),
       readSpecOptions(write.options),
     );
+  }
+  if (write.config !== undefined) {
+    await assertSubFieldsMayShrink(keyId, existing.config, write.config);
   }
   const key = await updateKey(keyId, {
     ...(input.label !== undefined ? { label: input.label } : {}),

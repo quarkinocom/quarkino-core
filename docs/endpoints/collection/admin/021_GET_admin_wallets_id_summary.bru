@@ -1,0 +1,24 @@
+meta {
+  name: What a range of any wallet adds up to, by kind
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/admin/wallets/:id/summary
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/wallets/{id}/summary
+  Tier: authenticated-read · Auth: admin
+}

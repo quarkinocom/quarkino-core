@@ -86,6 +86,15 @@ export async function getDefaultLocale(): Promise<string> {
   return (await getLocaleConfig()).default;
 }
 
+/**
+ * The language a lookup uses when the caller named none: the instance's own
+ * default (F-257). A fixed `en` made every unlabelled read, search and write
+ * answer 404 or find nothing on an instance without English.
+ */
+export async function localeOrDefault(locale?: string | null): Promise<string> {
+  return locale || (await getDefaultLocale());
+}
+
 /** Whether a code is currently enabled. */
 export async function isEnabledLocale(code: string): Promise<boolean> {
   if (typeof code !== "string" || code.length === 0) return false;

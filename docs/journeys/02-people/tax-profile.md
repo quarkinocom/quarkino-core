@@ -70,8 +70,8 @@ person when an operator decides, nor the operator when the person changes a conf
 1. **Found:** saving an unchanged id validates it again and overwrites the source `manual`
    (`src/services/commerce/tax/customer-tax.service.ts:170`): a form that sends all its fields takes away an
    operator's confirmation, and the person is charged VAT.
-2. **Found:** an operator's note on a manual confirmation is written into the **registered name**
-   (`src/services/commerce/tax/customer-tax.service.ts:225`), which the person reads here.
+2. **Fixed (F-146):** an operator's note on a manual confirmation is kept apart from the registered name,
+   and the person is not served it.
 3. The person reads the operator's exemption note and reference as they were written. Decide whether the
    note is for them. Checked.
 4. `PUT` merges; a client that takes it at its word believes it cleared something.

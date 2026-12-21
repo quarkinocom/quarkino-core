@@ -1,0 +1,24 @@
+meta {
+  name: Create a tax zone
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/admin/tax/zones
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/tax/zones
+  Tier: authenticated-write · Auth: admin
+}

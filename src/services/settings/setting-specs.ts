@@ -382,6 +382,23 @@ export function settingSpecs(): SettingSpec[] {
       },
       isPublic: false,
     },
+    // F-209 — which registry confirms a VAT number. `none` by default: an
+    // instance never depends on a third party to be able to sell, and a number
+    // nobody confirmed never removes the tax.
+    {
+      key: "vat_id_provider",
+      group: "commerce",
+      label: "Registry that confirms VAT numbers",
+      type: "SELECT",
+      value: "none",
+      config: {
+        options: [
+          { value: "none", label: "None (an admin confirms by hand)" },
+          { value: "vies", label: "VIES (European Commission)" },
+        ],
+      },
+      isPublic: false,
+    },
     {
       key: "exchange_rate_provider",
       group: "commerce",

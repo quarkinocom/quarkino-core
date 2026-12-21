@@ -139,6 +139,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/assist": 4,
   "/admin/audit-logs": 2,
   "/admin/auth": 6,
+  // #14: the model vendors (4) and what their answers cost (1).
+  "/admin/automation": 5,
   "/admin/bulk": 2,
   "/admin/campaigns": 4,
   "/admin/cases": 7,
@@ -189,7 +191,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/notifications/events": 13,
   "/admin/notifications/reminders": 4,
   "/admin/order-workflow": 5,
-  "/admin/orders": 38,
+  "/admin/orders": 39,
   // M81 T81.8: + the read of a receipt, for the operator who may review the payment.
   "/admin/payments": 10,
   "/admin/profile-fields": 6,
@@ -209,11 +211,11 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/settings": 6,
   "/admin/shipping": 25,
   "/admin/spec-forms": 16,
-  "/admin/submissions": 5,
+  "/admin/submissions": 6,
   "/admin/support-visits": 2,
   // D9 of #1470: + the queues, a queue's failed jobs, and the retry of one.
   "/admin/system": 5,
-  "/admin/tax": 18,
+  "/admin/tax": 19,
   "/admin/taxonomies": 10,
   "/admin/timeline": 2,
   "/admin/ugc": 7,
@@ -312,11 +314,11 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1347: + the two routes of a product's option images.
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
-  commerce: 232,
+  commerce: 234,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
-  content: 189,
-  engagement: 71,
+  content: 194,
+  engagement: 72,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.
   // M81 T81.17: + the eight of a broadcast.

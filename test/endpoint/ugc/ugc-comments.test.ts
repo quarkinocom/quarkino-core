@@ -676,3 +676,36 @@ describe("a signed-in reader's thread is never cached for the next one (F-057)",
     expect(String(guest.headers.vary)).toMatch(/Cookie/);
   });
 });
+
+describe("POST /content/{typeKey}/{slug}/comments — F-221: the spam screen reads the entry's organisation's limits", () => {
+  it("🔴 F-221: a banned word of the entry's organisation puts the comment in SPAM, and does not for another organisation's entry", async () => {
+    const strict = await prisma.organization.create({
+      data: { key: `strict-${unique()}`, name: "Strict" },
+    });
+    await prisma.setting.create({
+      data: { key: "ugc_banned_words", group: "ugc", label: "Banned words", type: "TEXTAREA" },
+    });
+    await prisma.organizationSetting.create({
+      data: { organizationId: strict.id, key: "ugc_banned_words", value: "forbiddenword" },
+    });
+    const mine = await ugcEntry(AUTO_GUEST, { organizationId: strict.id });
+    const other = await ugcEntry(AUTO_GUEST);
+    const body = {
+      bodySource: "this has forbiddenword in it",
+      authorName: "Gus",
+      authorEmail: "gus@example.com",
+    };
+
+    expect((await post(mine.typeKey, mine.slug, body)).statusCode).toBe(201);
+    expect((await post(other.typeKey, other.slug, body)).statusCode).toBe(201);
+
+    expect(
+      (await prisma.ugcPost.findFirstOrThrow({ where: { entryId: mine.entry.id } })).status,
+      "the organisation's word list applies to its own entries",
+    ).toBe("SPAM");
+    expect(
+      (await prisma.ugcPost.findFirstOrThrow({ where: { entryId: other.entry.id } })).status,
+      "and to nobody else's",
+    ).toBe("APPROVED");
+  });
+});

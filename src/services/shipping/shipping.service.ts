@@ -17,6 +17,7 @@ import { quoteShipping, type FallbackRate } from "./quote.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import type { ShippingQuote } from "./rules/types.js";
 import { resolveMethodWindow, type DeliveryWindowOffer } from "./delivery-window.service.js";
+import { findInstanceForm } from "../organization/instance-references.js";
 import { quoteFromCarrier } from "./carrier.service.js";
 import { findDivision } from "../../repositories/geo/division.repository.js";
 import { descendantPrefix } from "../tree/materialized-path.js";
@@ -48,6 +49,11 @@ export interface ShippingOffer {
   zoneKey: string | null;
   appliedRules: string[];
   taxClassKey: string | null;
+  /**
+   * The form the method asks its questions with, for `GET /forms/{slug}`
+   * (F-203); null when it asks none. The answers go to the checkout.
+   */
+  formSlug: string | null;
   /** The bookable delivery calendar, when the method books slots (T29.22). */
   window: DeliveryWindowOffer | null;
 }
@@ -345,6 +351,8 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
 
     const rules = readRules(method);
     const window = method.requiresSlot ? await resolveMethodWindow(method) : null;
+    // Read softly: a form that is gone is refused at the checkout, by name.
+    const formSlug = method.formId ? ((await findInstanceForm(method.formId))?.slug ?? null) : null;
     const buildOffer = (
       raw: ReturnType<typeof quoteShipping>,
       over: Partial<Pick<ShippingOffer, "methodKey" | "title">> = {},
@@ -368,6 +376,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         zoneKey: isPickup ? null : (matched?.zone.id ?? null),
         appliedRules: quote.appliedRules,
         taxClassKey: method.taxClassKey,
+        formSlug,
         // Only a slot-booking method carries a calendar; everything else is null,
         // so the storefront shows a date picker exactly when there is one (AC6).
         window,
@@ -398,13 +407,19 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         if (quote.available) (isPickup ? pickup : offers).push(buildOffer(quote));
         continue;
       }
+      // The method's own limit on its own services (F-143). It used to be the
+      // smallest limit of ANY method, cutting the whole list: one method's
+      // limit hid the others and made them impossible to order.
+      let listed = 0;
       for (const cq of carrierQuotes) {
+        if (method.maxOffers != null && listed >= method.maxOffers) break;
         const passCtx = {
           ...ctx,
           carrierQuote: { amountMinor: cq.amountMinor, currency: cq.currencyCode },
         };
         const quote = quoteShipping(rules, passCtx, fallback);
         if (!quote.available) continue;
+        listed += 1;
         (isPickup ? pickup : offers).push(
           buildOffer(quote, {
             methodKey: `${method.key}:${cq.serviceKey}`,
@@ -420,10 +435,5 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
     (isPickup ? pickup : offers).push(buildOffer(quote));
   }
 
-  // Cap home offers per the method's own `maxOffers`, or leave uncapped.
-  const cap = methods.reduce<number | null>((min, m) => {
-    if (m.maxOffers == null) return min;
-    return min == null ? m.maxOffers : Math.min(min, m.maxOffers);
-  }, null);
-  return { offers: cap == null ? offers : offers.slice(0, cap), pickup };
+  return { offers, pickup };
 }

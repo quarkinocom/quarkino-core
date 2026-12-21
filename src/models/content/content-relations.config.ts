@@ -77,8 +77,7 @@ export interface CaseTypeConfig {
  * The UGC (reviews + comments) config (M24), the Quark `Commenting`+`Rate`
  * distillation. Turning UGC on for a content type and **shaping its form from the
  * panel** — which identity fields to collect and at what requirement — with zero
- * code, plus every behavior toggle. Two levels: a type default and (when
- * `perEntryOverride`) an entry override.
+ * code, plus every behavior toggle, at the type level.
  */
 
 /** A UGC identity field's collection requirement (Quark no_receive|optional|required). */
@@ -109,7 +108,6 @@ export interface UgcTypeConfig {
   enabled: boolean;
   submitActive: boolean; // accept new posts
   displayActive: boolean; // show approved posts publicly
-  perEntryOverride: boolean; // Quark SETTING_IN_POST — an entry may override the type default
   moderation: "auto" | "manual"; // Quark AUTO_VERIFY — auto ⇒ APPROVED on submit
   requireLogin: boolean; // only authenticated users may post
   allowGuests: boolean; // anonymous posts allowed (ignored when requireLogin)
@@ -326,6 +324,13 @@ export interface ContentTypeConfig {
    * form on write.
    */
   specFormKey?: string;
+  /**
+   * Mint a short link for every entry of this type when it is created (M47
+   * T47.2a). A section of its own since F-178: it used to be read by the
+   * short-link service and known to neither the normaliser nor the reader, so
+   * the API could not set it and any config or sale-rule save erased it.
+   */
+  autoShortLink?: boolean;
 }
 
 const KEY_RE = /^[a-z][a-z0-9_-]*$/i;
@@ -408,6 +413,9 @@ export function readContentTypeConfig(value: unknown): ContentTypeConfig {
   if (typeof value.specFormKey === "string") {
     out.specFormKey = value.specFormKey;
   }
+  if (typeof value.autoShortLink === "boolean") {
+    out.autoShortLink = value.autoShortLink;
+  }
   if (isObject(value.case) && typeof value.case.enabled === "boolean") {
     out.case = readCaseConfig(value.case);
   }
@@ -461,7 +469,6 @@ function defaultUgcConfig(): UgcTypeConfig {
     enabled: false,
     submitActive: true,
     displayActive: true,
-    perEntryOverride: false,
     moderation: "manual",
     requireLogin: false,
     allowGuests: true,
@@ -505,7 +512,6 @@ export function readUgcConfig(value: Record<string, unknown>): UgcTypeConfig {
   out.enabled = value.enabled === true;
   if (typeof value.submitActive === "boolean") out.submitActive = value.submitActive;
   if (typeof value.displayActive === "boolean") out.displayActive = value.displayActive;
-  if (typeof value.perEntryOverride === "boolean") out.perEntryOverride = value.perEntryOverride;
   if (value.moderation === "auto" || value.moderation === "manual")
     out.moderation = value.moderation;
   if (typeof value.requireLogin === "boolean") out.requireLogin = value.requireLogin;
@@ -703,6 +709,15 @@ export function normalizeContentTypeConfig(input: unknown): ContentTypeConfig {
   });
 
   section(() => {
+    if (input.autoShortLink !== undefined && input.autoShortLink !== null) {
+      if (typeof input.autoShortLink !== "boolean") {
+        refuse("config.autoShortLink", "config.auto_short_link_not_boolean");
+      }
+      out.autoShortLink = input.autoShortLink;
+    }
+  });
+
+  section(() => {
     if (input.case !== undefined && input.case !== null) {
       out.case = normalizeCaseConfig(input.case);
     }
@@ -846,7 +861,6 @@ export function normalizeUgcConfig(input: unknown): UgcTypeConfig {
   };
   bool("submitActive");
   bool("displayActive");
-  bool("perEntryOverride");
   bool("requireLogin");
   bool("allowGuests");
   bool("allowUserReplies");

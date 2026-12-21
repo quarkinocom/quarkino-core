@@ -50,15 +50,15 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                | Answer                          | What the operator sees                                                      | What they can do next                            |
-| ------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
-| A form slug that does not exist, or is another's | 200, empty                      | No leads; a typing error looks like silence                                 | Choose from the list of forms                    |
-| Another organisation's lead                      | 404 `form.submission_not_found` | Not there                                                                   | Reload                                           |
-| An answer is a file                              | 200                             | An asset id. The file is private and no panel route opens it (**dead end**) | Ask the sender again by mail                     |
-| Two operators take it                            | 200, 200                        | Both think it is theirs: nobody is assigned by a status                     | Agree outside                                    |
-| `ownerId` of the sender, without supervising     | 403                             | Refused for asking which leads one customer sent                            | Search the email with `q`                        |
-| The sender erased the account                    | 200                             | The lead without personal parts                                             | Nothing to answer to                             |
-| Twenty to close                                  | —                               | Select and use the bulk actions                                             | [Bulk actions](../03-governance/bulk-actions.md) |
+| What is different                                | Answer                          | What the operator sees                                  | What they can do next                            |
+| ------------------------------------------------ | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------ |
+| A form slug that does not exist, or is another's | 200, empty                      | No leads; a typing error looks like silence             | Choose from the list of forms                    |
+| Another organisation's lead                      | 404 `form.submission_not_found` | Not there                                               | Reload                                           |
+| An answer is a file                              | 200                             | The file's name, type, size and a link that opens it    | Open it                                          |
+| Two operators take it                            | 200, 200                        | Both think it is theirs: nobody is assigned by a status | Agree outside                                    |
+| `ownerId` of the sender, without supervising     | 403                             | Refused for asking which leads one customer sent        | Search the email with `q`                        |
+| The sender erased the account                    | 200                             | The lead without personal parts                         | Nothing to answer to                             |
+| Twenty to close                                  | —                               | Select and use the bulk actions                         | [Bulk actions](../03-governance/bulk-actions.md) |
 
 **What else changes.** A status writes audit `SubmissionStatusChange` with from and to, read under a lock
 on the row. Read and unread write none. The bulk form writes one summary with the ids and the failures
@@ -130,10 +130,13 @@ for none.
 
 ## Seen as a product
 
-1. **Found:** files that visitors attach cannot be opened by anybody: the detail gives an asset id, the
-   asset is private, and only payment receipts and case documents have a download. A question of type
-   FILE collects what nobody can read. [src/services/form/form-submission-admin.service.ts:160; no such
-   route in src/routes/admin] Checked by search.
+1. **Fixed (F-222):** the lead's detail names each file a visitor attached (`file`: `name`, `mimeType`,
+   `sizeBytes`, `downloadUrl`), and `GET /admin/submissions/{id}/files/{assetId}` opens it as a forced
+   download, checked on every call (session, `submissions.view`, the lead's organisation, and that the file
+   is one of this lead's own answers) and recorded as `form_submission.file_downloaded`. The upload policy
+   `form_file` is private by default, so the public proxy does not serve these files. Policies and files
+   that already exist keep their setting (see the options in `docs/api-versioning.md`).
+   [src/services/form/form-submission-admin.service.ts `openSubmissionFile`]
 2. **Found:** the answer is sent without a locale, so a person who wrote in one language gets the frame
    of the mail in the default one, while the thank-you respected it.
    [src/services/form/form-submission-admin.service.ts:217 against form-submission.service.ts:284] Checked.

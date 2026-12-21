@@ -10,6 +10,8 @@ export const faCheckout: Readonly<Record<string, string>> = {
   "checkout.shipping_address_required": "برای تحویل درب منزل یک آدرس ارسال الزامی است.",
   "checkout.billing_country_required":
     "کشور صورت‌حساب خود را وارد کنید: مالیات فایل‌ها و خدمات بر اساس محل شما محاسبه می‌شود.",
+  "checkout.shipping_service_required":
+    "این شرکت ارسال بیش از یک سرویس دارد. لطفاً یکی را انتخاب کنید.",
   "checkout.shipping_option_unavailable": "آن گزینهٔ ارسال برای مقصد شما در دسترس نیست.",
   "checkout.piece_unavailable": "یکی از قطعات سبد خرید شما دیگر در دسترس نیست.",
   // بازه‌ها، اسلات‌ها و فیلدهای اختصاصی تحویل (T29.22).

@@ -19,6 +19,7 @@ import { strategyFor } from "../strategies/registry.js";
 import { decorated } from "../decoration/registry.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { logger } from "../../lib/logger.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The excerpt as safe HTML (F-058): the author's text escaped, and the only
@@ -166,7 +167,7 @@ export async function search(
     params.pageSize && params.pageSize > 0 ? Math.floor(params.pageSize) : DEFAULT_PAGE_SIZE,
     MAX_PAGE_SIZE,
   );
-  const locale = params.locale ?? "en";
+  const locale = await localeOrDefault(params.locale);
   const typeKeys = parseTypes(params.types);
 
   const entitlements = await resolveEntitlements(userId);

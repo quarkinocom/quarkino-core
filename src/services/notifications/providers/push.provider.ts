@@ -181,12 +181,13 @@ export const pushProvider: NotificationChannelProvider = {
             options,
           );
           await markPushSubscriptionUsed(device.id, true);
+          return "received" as const;
         } catch (err) {
           if (isGone(err)) {
             // Pruned silently — a retired subscription is routine, and an ops
             // notice per dead browser would be noise rather than signal.
             await deletePushSubscriptionByEndpoint(device.endpoint);
-            return;
+            return "gone" as const;
           }
           await markPushSubscriptionUsed(device.id, false);
           throw err;
@@ -197,14 +198,24 @@ export const pushProvider: NotificationChannelProvider = {
     // One device answering is a delivered notification: the person has been
     // told. Failing the whole delivery because their old laptop's browser is
     // unreachable would be wrong, and would retry the ones that worked.
-    const failures = outcomes.filter(
-      (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
-    );
-    if (failures.length === devices.length) {
+    //
+    // A device the service says is gone received nothing, though (F-242): it
+    // is pruned, and it is not a delivery. When no device received it, the
+    // push did not arrive and is not recorded as sent.
+    const received = outcomes.filter(
+      (outcome) => outcome.status === "fulfilled" && outcome.value === "received",
+    ).length;
+    if (received === 0) {
+      const failures = outcomes.filter(
+        (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
+      );
       const first: unknown = failures[0]?.reason;
+      if (failures.length === 0) {
+        throw new ChannelSendError("terminal", `every push device was gone (${devices.length})`);
+      }
       throw new ChannelSendError(
         classifyPushFailure(first),
-        `every push device failed (${devices.length})`,
+        `every push device failed or was gone (${devices.length})`,
         first,
       );
     }

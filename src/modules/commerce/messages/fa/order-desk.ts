@@ -47,6 +47,16 @@ export const faOrderDesk = {
   "order_desk.edit_state_unknown":
     "این سفارش در وضعیتی است که گردش‌کار دیگر نمی‌شناسد؛ چیزی قابل ویرایش نیست.",
   "order_desk.edit_terminal": "این سفارش پایان یافته و قابل ویرایش نیست.",
+  "order_desk.finalise_required":
+    "این پیش‌نویس با نهایی‌سازی به سفارش تبدیل می‌شود؛ همان‌جا رضایت ثبت می‌شود و شماره می‌گیرد.",
+  "order_desk.coupon_lost":
+    "کد {code} دیگر اعمال نمی‌شود و مبلغ کل عوض شده است. پیش‌نویس را دوباره باز کنید، به مشتری بگویید و سپس نهایی کنید.",
+  "order_desk.adjustment_one_of": "یا درصد بفرستید یا مبلغ، نه هر دو.",
+  "order_desk.edit_draft":
+    "این سفارش هنوز پیش‌نویس است. آن را در خود پیش‌نویس تغییر دهید؛ کالاهایش همان‌جا نگه داشته می‌شوند.",
+  "order_desk.edited_line_added": "«{title}» اضافه شد",
+  "order_desk.edited_line_removed": "«{title}» حذف شد",
+  "order_desk.edited_address": "نشانی تحویل اصلاح شد",
   "order_desk.edit_lines_frozen": "کالا از دست ما خارج شده — ردیف‌ها دیگر تغییر نمی‌کنند.",
   "order_desk.edit_address_frozen": "این سفارش هم‌اکنون نزد پیک است.",
   "order_desk.edit_invoiced":

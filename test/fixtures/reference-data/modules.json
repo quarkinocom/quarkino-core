@@ -958,6 +958,18 @@
       ],
       "trigger": "customer_dormant"
     },
+    "membership.expiring": {
+      "batchLimit": 200,
+      "description": "Fires once at each offset before a membership that does not renew itself ends, so a lapse becomes a renewal. A member whose membership renews itself is told about the charge instead.",
+      "eventKey": "membership.expiring",
+      "isEnabled": false,
+      "key": "membership.expiring",
+      "label": "A membership is about to end",
+      "offsetsMinutes": [
+        10080
+      ],
+      "trigger": "membership_expiring"
+    },
     "order.unpaid": {
       "batchLimit": 200,
       "description": "Fires at each offset after the order was placed. The last one must precede the workflow's auto-cancel: a reminder to pay for an order that has already been cancelled is worse than no reminder.",
@@ -989,7 +1001,7 @@
       "isPublic": false,
       "key": "case_tracking_prefix",
       "label": "Case tracking-code prefix (2–12 uppercase alphanumerics)",
-      "sortOrder": 44,
+      "sortOrder": 45,
       "type": "TEXT",
       "value": "CASE"
     },
@@ -1019,7 +1031,7 @@
       "isPublic": false,
       "key": "content_version_keep",
       "label": "Entry versions to keep per entry",
-      "sortOrder": 64,
+      "sortOrder": 65,
       "type": "NUMBER",
       "value": 50
     },
@@ -1029,7 +1041,7 @@
       "isPublic": false,
       "key": "lead_notification_emails",
       "label": "Lead notification recipients (comma-separated; global fallback)",
-      "sortOrder": 43,
+      "sortOrder": 44,
       "type": "TEXT",
       "value": null
     },
@@ -1059,7 +1071,7 @@
       "isPublic": false,
       "key": "payments_default_provider",
       "label": "Default payment provider (e.g. stripe)",
-      "sortOrder": 42,
+      "sortOrder": 43,
       "type": "TEXT",
       "value": "stripe"
     },
@@ -1089,7 +1101,7 @@
       "isPublic": false,
       "key": "revalidate_allow_private_network",
       "label": "Storefront is on a private network (allows the revalidation webhook to reach it)",
-      "sortOrder": 67,
+      "sortOrder": 68,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1099,7 +1111,7 @@
       "isPublic": false,
       "key": "revalidate_webhook_url",
       "label": "Frontend revalidation webhook URL",
-      "sortOrder": 65,
+      "sortOrder": 66,
       "type": "TEXT",
       "value": null
     },
@@ -1109,7 +1121,7 @@
       "isPublic": false,
       "key": "robots_allow",
       "label": "Robots allow paths (one per line)",
-      "sortOrder": 60,
+      "sortOrder": 61,
       "type": "TEXTAREA",
       "value": null
     },
@@ -1119,7 +1131,7 @@
       "isPublic": false,
       "key": "robots_disallow",
       "label": "Robots disallow paths (one per line)",
-      "sortOrder": 59,
+      "sortOrder": 60,
       "type": "TEXTAREA",
       "value": "/admin\n/me\n/checkout\n/cart\n/orders"
     },
@@ -1129,7 +1141,7 @@
       "isPublic": false,
       "key": "search_provider",
       "label": "Search engine (a search provider's key; postgres is built in)",
-      "sortOrder": 75,
+      "sortOrder": 76,
       "type": "TEXT",
       "value": "postgres"
     },
@@ -1139,7 +1151,7 @@
       "isPublic": true,
       "key": "seo_default_description",
       "label": "Default meta description",
-      "sortOrder": 55,
+      "sortOrder": 56,
       "type": "TEXTAREA",
       "value": ""
     },
@@ -1149,7 +1161,7 @@
       "isPublic": true,
       "key": "seo_default_og_image",
       "label": "Default Open Graph image",
-      "sortOrder": 56,
+      "sortOrder": 57,
       "type": "IMAGE",
       "value": null
     },
@@ -1159,7 +1171,7 @@
       "isPublic": true,
       "key": "seo_default_title",
       "label": "Default page title",
-      "sortOrder": 53,
+      "sortOrder": 54,
       "type": "TEXT",
       "value": "Quarkino Demo"
     },
@@ -1169,7 +1181,7 @@
       "isPublic": true,
       "key": "seo_title_template",
       "label": "Title template (%s = page title)",
-      "sortOrder": 54,
+      "sortOrder": 55,
       "type": "TEXT",
       "value": "%s · Quarkino Demo"
     },
@@ -1179,7 +1191,7 @@
       "isPublic": true,
       "key": "seo_twitter_handle",
       "label": "Twitter/X handle (e.g. @brand)",
-      "sortOrder": 57,
+      "sortOrder": 58,
       "type": "TEXT",
       "value": null
     },
@@ -1214,7 +1226,7 @@
       "isPublic": false,
       "key": "slug_transliteration",
       "label": "Slug transliteration for non-Latin titles",
-      "sortOrder": 61,
+      "sortOrder": 62,
       "type": "SELECT",
       "value": "keep"
     },
@@ -1224,7 +1236,7 @@
       "isPublic": false,
       "key": "storefront_url",
       "label": "Public storefront address (e.g. https://example.com)",
-      "sortOrder": 58,
+      "sortOrder": 59,
       "type": "URL",
       "value": "http://localhost:3000"
     },
@@ -1234,7 +1246,7 @@
       "isPublic": false,
       "key": "translation_review_required",
       "label": "Require human review of machine translations",
-      "sortOrder": 62,
+      "sortOrder": 63,
       "type": "BOOLEAN",
       "value": true
     },
@@ -1244,7 +1256,7 @@
       "isPublic": false,
       "key": "ugc_banned_words",
       "label": "Banned words in UGC (comma/newline-separated) — a hit is marked spam",
-      "sortOrder": 69,
+      "sortOrder": 70,
       "type": "TEXTAREA",
       "value": null
     },
@@ -1254,7 +1266,7 @@
       "isPublic": false,
       "key": "ugc_max_links",
       "label": "Max links allowed in a UGC body before it's marked spam",
-      "sortOrder": 70,
+      "sortOrder": 71,
       "type": "NUMBER",
       "value": 3
     },
@@ -1264,7 +1276,7 @@
       "isPublic": false,
       "key": "ugc_pow_bits",
       "label": "Proof-of-work difficulty on posting (0 = off)",
-      "sortOrder": 71,
+      "sortOrder": 72,
       "type": "NUMBER",
       "value": 0
     },
@@ -1274,9 +1286,30 @@
       "isPublic": false,
       "key": "ugc_report_threshold",
       "label": "Community reports before a post is auto-held",
-      "sortOrder": 68,
+      "sortOrder": 69,
       "type": "NUMBER",
       "value": 3
+    },
+    "vat_id_provider": {
+      "config": {
+        "options": [
+          {
+            "label": "None (an admin confirms by hand)",
+            "value": "none"
+          },
+          {
+            "label": "VIES (European Commission)",
+            "value": "vies"
+          }
+        ]
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "vat_id_provider",
+      "label": "Registry that confirms VAT numbers",
+      "sortOrder": 35,
+      "type": "SELECT",
+      "value": "none"
     },
     "wallet_auto_currencies": {
       "config": null,
@@ -1284,7 +1317,7 @@
       "isPublic": false,
       "key": "wallet_auto_currencies",
       "label": "Wallet currencies (comma-separated ISO codes; blank = default)",
-      "sortOrder": 40,
+      "sortOrder": 41,
       "type": "TEXT",
       "value": ""
     },
@@ -1294,7 +1327,7 @@
       "isPublic": false,
       "key": "wallet_auto_provision",
       "label": "Create a wallet automatically for new users",
-      "sortOrder": 39,
+      "sortOrder": 40,
       "type": "BOOLEAN",
       "value": true
     },
@@ -1304,7 +1337,7 @@
       "isPublic": false,
       "key": "wallet_cafebazaar_api_secret",
       "label": "Cafe Bazaar: the app's API key (from the developer panel)",
-      "sortOrder": 78,
+      "sortOrder": 79,
       "type": "TEXT",
       "value": ""
     },
@@ -1314,7 +1347,7 @@
       "isPublic": false,
       "key": "wallet_cafebazaar_package_name",
       "label": "Cafe Bazaar: the app's package name",
-      "sortOrder": 77,
+      "sortOrder": 78,
       "type": "TEXT",
       "value": ""
     },
@@ -1339,7 +1372,7 @@
       "isPublic": false,
       "key": "wallet_deposit_mode",
       "label": "What a wallet top-up may be",
-      "sortOrder": 76,
+      "sortOrder": 77,
       "type": "SELECT",
       "value": "free_amount"
     },
@@ -1349,7 +1382,7 @@
       "isPublic": false,
       "key": "wallet_hold_max_age_minutes",
       "label": "Release a wallet hold nobody resolved after (minutes)",
-      "sortOrder": 41,
+      "sortOrder": 42,
       "type": "NUMBER",
       "value": 60
     },
@@ -1359,7 +1392,7 @@
       "isPublic": false,
       "key": "wallet_top_up_min_price",
       "label": "Lowest price of a top-up product, by currency, in minor units (JSON, e.g. {\"IRT\": 50000})",
-      "sortOrder": 81,
+      "sortOrder": 82,
       "type": "TEXT",
       "value": "{}"
     },
@@ -1369,7 +1402,7 @@
       "isPublic": true,
       "key": "warranty_months",
       "label": "Warranty length in months",
-      "sortOrder": 66,
+      "sortOrder": 67,
       "type": "NUMBER",
       "value": 12
     }

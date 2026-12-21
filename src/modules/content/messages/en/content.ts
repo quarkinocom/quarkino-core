@@ -39,6 +39,7 @@ export const enContent: Readonly<Record<string, string>> = {
   // A content type shapes every organisation's entries, so only the instance changes it (#1449).
   "content.types_are_the_instances":
     "Content types are shared by every organisation, so only the instance's own team can create one or change it and its fields.",
+  "content.field_inactive": 'The field "{key}" is deactivated and cannot be attached to a type.',
   "content.field_id_unknown": "The field id does not exist.",
   "content.field_already_attached": "That field is already attached to this content type.",
   // ── preview ────────────────────────────────────────────────────────────
@@ -188,6 +189,9 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.field_item_fields_invalid": "An item field-set must be a list of fields.",
   "content.item_field_has_values":
     'Removing "{field}" would discard values on {count} item(s). Pass `force` to proceed.',
+  "content.option_has_values":
+    "Removing {options} would leave {count} entry/entries holding a choice this field no longer " +
+    "offers. Pass `force` to remove it; the entries keep what they hold.",
   "content.field_key_has_values":
     'Renaming "{key}" would leave {count} entry/entries holding values at an address nothing ' +
     "claims. Pass `force` to rename and move those values with it.",

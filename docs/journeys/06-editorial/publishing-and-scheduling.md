@@ -174,7 +174,7 @@ order was is lost.
 4. **Found:** src/services/content/content-read.service.ts:311 reads a preview as somebody without
    entitlements and at the present moment, so scheduled and members-only blocks are missing from the one
    screen meant to check them; the comment there says previews are not gated. Checked.
-5. **Found:** src/services/content/content-read.service.ts:723 defaults the preview's locale to `en`, and
+5. **Found:** the preview's locale defaults to the instance's language (F-257, was `en`) in src/services/content/content-read.service.ts, and
    the link holds no type, slug or locale: a storefront cannot open a Persian draft from the link alone.
    Checked.
 6. **Found:** the publish route declares no 400 and answers one

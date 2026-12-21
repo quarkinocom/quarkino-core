@@ -16,6 +16,7 @@ import { ifDisplayed } from "./display-gate.js";
 import { acceptsReplyAt, ROOT_DEPTH } from "./thread-depth.js";
 import { assertUgcEnabled } from "./ugc-config.service.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The public UGC read side (M24 T24.5): approved, non-private comments (threaded)
@@ -129,7 +130,12 @@ export async function getPublicComments(
   slug: string,
   opts: ReadOptions & { sort?: CommentSort } = {},
 ): Promise<PublicUgcPage> {
-  const { entry, config } = await resolveEntry(typeKey, slug, opts.locale ?? "en", readerOf(opts));
+  const { entry, config } = await resolveEntry(
+    typeKey,
+    slug,
+    await localeOrDefault(opts.locale),
+    readerOf(opts),
+  );
   const { take, skip, page, pageSize } = paginate(opts.page, opts.pageSize);
 
   return ifDisplayed(config, { items: [], total: 0, page, pageSize }, async () => {
@@ -202,7 +208,12 @@ export async function getPublicReviews(
   slug: string,
   opts: ReadOptions & { sort?: ReviewSort } = {},
 ): Promise<PublicReviewsPage> {
-  const { entry, config } = await resolveEntry(typeKey, slug, opts.locale ?? "en", readerOf(opts));
+  const { entry, config } = await resolveEntry(
+    typeKey,
+    slug,
+    await localeOrDefault(opts.locale),
+    readerOf(opts),
+  );
   const { take, skip, page, pageSize } = paginate(opts.page, opts.pageSize);
 
   // 🔴 #899. The aggregate used to be computed HERE, above the switch, and
@@ -219,13 +230,20 @@ export async function getPublicReviews(
         listApprovedReviews(entry.id, { skip, take, sort: opts.sort }),
         countApprovedReviews(entry.id),
       ]);
+      // The operator's official answer to a review is a comment filed under it
+      // (F-220). It was accepted, mailed to the reviewer and then never read
+      // back; the same nesting as the comments' thread shows it, to the same
+      // depth.
+      const descendants = await listApprovedDescendants(reviews.map((r) => r.id));
       const myReactions = opts.viewerId
         ? await myReactionsFor(
-            reviews.map((r) => r.id),
+            [...reviews.map((r) => r.id), ...descendants.map((d) => d.id)],
             opts.viewerId,
           )
         : {};
-      const items = reviews.map((r) => toPublicItem(r, myReactions));
+      const items = reviews.map((r) =>
+        nestThread(r, descendants as RawPost[], config.maxDepth, myReactions),
+      );
       return { items, summary: { ...summaryAgg, breakdown }, total, page, pageSize };
     },
   );

@@ -103,9 +103,9 @@ flowchart TD
 
 1. A driver is ill → `PATCH /admin/shipping/slots/{slotId}` `{capacity: 3}` → `200` with the slot and, if some day from today on (in the method's zone) now holds more, `overSubscribed: [{date, booked, capacity}]`. The absence of the list means "nothing to worry about".
 2. Not this hour any more → `{enabled: false}`: no new bookings, the old ones stay.
-3. For good → `DELETE /admin/shipping/slots/{slotId}` → `204`.
+3. For good → `DELETE /admin/shipping/slots/{slotId}` → `204`, or `409` `shipping.slot_booked` while a delivery is still to come on it: switch it off, and delete it after the last one.
 
-**Result.** 1: no more bookings on the over-full days; nobody is told, nobody is moved. 3: the slot **and all its bookings, past and to come**. The orders keep their date and lose the hour.
+**Result.** 1: no more bookings on the over-full days; nobody is told, nobody is moved. 3: the slot and its past and released bookings. Those orders keep their date and lose the hour.
 
 **If, and else.**
 
@@ -127,10 +127,10 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** the checkout's body has no `deliverySlotId`, `deliveryDate` or `deliveryFormAnswers` (they are only in src/models/order/order.schemas.ts:811-813, the desk's body), while a method with `requiresSlot` or a form refuses an order without them [src/services/shipping/delivery-window.service.ts:102-166]. The public offers show the calendar, and no buyer can use it. Told from the buyer's side in [checkout](../12-buying/checkout.md).
+1. **Fixed (F-203):** the checkout takes `deliverySlotId`, `deliveryDate` and `deliveryFormAnswers`, and the public offer names its form (`formSlug`). Told from the buyer's side in [checkout](../12-buying/checkout.md).
 2. **Found (checked):** src/services/shipping/shipping-admin.service.ts:640-645: start and end are compared only when both are sent.
 3. **Found (checked):** src/services/shipping/shipping-admin.service.ts:575-578 accepts notice beyond advance: an empty calendar nobody warns about.
-4. **Found (checked):** prisma/schema/commerce/shipping.prisma:183: bookings of live orders go with the slot. A confirmation with the number of bookings to come must be made by the screen, from J3, which does not show every day.
+4. **Fixed (F-147):** a slot, or a method, with a live booking for today or later is not deleted.
 5. **Found (checked):** English sentences in the fields of `shipping.window_invalid` and `shipping.slot_invalid` [src/services/shipping/shipping-admin.service.ts:567-585, 631-650].
 6. No list "whom did this hit" for an over-full or removed hour, and no message to them.
 7. The window belongs to a method and not to a zone: one courier with other days in the islands needs two methods.

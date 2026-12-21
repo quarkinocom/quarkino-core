@@ -61,6 +61,8 @@ export interface RedemptionClaimInput {
    * too.
    */
   rulebookVersionId: string | null;
+  /** What the code took off this order, in minor units (F-113). */
+  discountMinor: number;
   orderId: string;
   userId: string | null;
   /**
@@ -139,6 +141,7 @@ export async function claimCouponRedemption(
         rulebookId: coupon.rulebookId,
         orderId: input.orderId,
         userId: input.userId,
+        discountMinor: input.discountMinor,
       },
     });
   } catch (error) {

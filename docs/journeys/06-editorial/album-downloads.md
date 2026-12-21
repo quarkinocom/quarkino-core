@@ -67,7 +67,7 @@ flowchart TD
 | Asked on one network, opened on another                            | 403 `album.link_network_bound` | The commonest failure: asked on a desk computer, opened on a phone | Open it on the first network. The link is not spent                     |
 | File removed, entry unpublished, position beyond the end           | 404 `album.not_found`          |                                                                    | Nothing                                                                 |
 | File not cleared by the scan, or quarantined                       | 404 `media.media_not_found`    | "Not found"                                                        | Try later; the link is not spent                                        |
-| Entry only in another locale, no `locale` in the address           | 404 `album.not_found`          |                                                                    | The page must add `locale`; it defaults to `en`                         |
+| Entry only in another locale, no `locale` in the address           | 404 `album.not_found`          |                                                                    | The page must add `locale`; it defaults to the instance's language      |
 | Position not a number                                              | 400 `REQUEST_VALIDATION`       |                                                                    |                                                                         |
 | More than 60 in a minute                                           | 429                            |                                                                    | Wait                                                                    |
 
@@ -77,9 +77,10 @@ is closed. For `public` and `members`: nothing is recorded, no download is count
 **Order and time.** Everything that may refuse happens before the file is fetched; the link is spent
 after the file has been obtained and just before the bytes go out. Two opens at the same instant race
 on one conditional update: one gets the file, the other 410. A connection that breaks while the bytes
-are travelling has spent the link. Reordering the album changes what position 2 is: a mailed link is
-bound to entry, field and position, so an editor who reorders between the mail and the click sends
-the person another file.
+are travelling has spent the link. A link is bound to the file it was minted for: the grant keeps the
+asset, so an editor who reorders the album between the mail and the click does not change what the
+link opens, and a file that has left the album answers 404 and leaves the link unspent. A grant minted
+before the asset was recorded is still bound to its position.
 
 **Can it be taken back.** No.
 
@@ -98,16 +99,16 @@ one-time link in the mail.
 
 **If, and else.**
 
-| What is different                         | The answer                                | What the person sees                    | What they can do                                                      |
-| ----------------------------------------- | ----------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
-| No consent, no or malformed email         | 400 `REQUEST_VALIDATION` naming the field | Error at the field                      | Correct                                                               |
-| Album `public` or `members`               | 400 `album.not_lead_gated`                | The form should not have been there     | J1                                                                    |
-| Unknown type, field or position, draft    | 404 `album.not_found`                     |                                         | Nothing                                                               |
-| Entry published only in another locale    | 404 `album.not_found`                     | A form that can never be sent           | **Dead end**: the locale is fixed to `en` and the call takes none     |
-| Eleventh in 10 minutes from one address   | 429                                       |                                         | Wait                                                                  |
-| Mail does not arrive, or a typing mistake | 200 all the same                          | Waits                                   | Send again. There is no "send again" and no way to see it was bounced |
-| Second click                              | Two leads, two mails, both links good     |                                         | Disable the button                                                    |
-| The file itself is gone or not cleared    | 200 and a mail; the link then answers 404 | Disappointment, after giving an address | **Dead end**                                                          |
+| What is different                         | The answer                                | What the person sees                    | What they can do                                                                                        |
+| ----------------------------------------- | ----------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| No consent, no or malformed email         | 400 `REQUEST_VALIDATION` naming the field | Error at the field                      | Correct                                                                                                 |
+| Album `public` or `members`               | 400 `album.not_lead_gated`                | The form should not have been there     | J1                                                                                                      |
+| Unknown type, field or position, draft    | 404 `album.not_found`                     |                                         | Nothing                                                                                                 |
+| Entry published only in another locale    | 404 `album.not_found`                     | A form that can never be sent           | **Dead end** for an entry that exists only in a language other than the instance's: the call takes none |
+| Eleventh in 10 minutes from one address   | 429                                       |                                         | Wait                                                                                                    |
+| Mail does not arrive, or a typing mistake | 200 all the same                          | Waits                                   | Send again. There is no "send again" and no way to see it was bounced                                   |
+| Second click                              | Two leads, two mails, both links good     |                                         | Disable the button                                                                                      |
+| The file itself is gone or not cleared    | 200 and a mail; the link then answers 404 | Disappointment, after giving an address | **Dead end**                                                                                            |
 
 **What else changes.** `content.gated_download` goes to the visitor with the link;
 `content.gated_download_ops` goes to the operators' addresses with the email and the entry's title
@@ -122,9 +123,11 @@ leads (_unverified_ beyond this folder).
 
 ## Seen as a product
 
-1. **Found:** src/services/content/album-lead.service.ts:63 looks the entry up in `en` only. On an
-   instance without English every lead album is dead. The mailed address carries no `locale` either,
-   and src/controllers/content/album.controller.ts (`downloadAlbumItem`) defaults to `en`. Checked.
+1. **Fixed (F-257):** the lead request and the download look the entry up in the instance's default
+   language when no `locale` is sent, no longer in `en`, so an instance without English has working lead
+   albums. The mailed address still carries no `locale`; an entry that exists only in a language other than
+   the default needs `locale` on the download link. [src/services/content/album-lead.service.ts;
+   src/controllers/content/album.controller.ts]
 2. **Found:** only the `members` branch of src/services/content/album-download.service.ts looks at the
    entry's entitlement; a `public` or `lead` album on a members-only or early-access entry is
    downloadable by anybody who knows the slug, and the storefront's organisation is not looked at
@@ -134,9 +137,10 @@ leads (_unverified_ beyond this folder).
 4. **Found:** a withdrawn grant passes `assertUsable` (src/services/content/album-lead.service.ts) and
    is refused only by the spend, as 410 `album.link_used`, after the file was fetched. A refunded
    buyer is told "already used". Checked.
-5. **Found:** a grant is bound to a position, not to a file
-   (src/services/content/album-download.service.ts): reordering or replacing album items redirects
-   links already mailed or sold. Checked.
+5. **Fixed (F-186):** a grant records the asset it was minted for (`download_grants.asset_id`, filled
+   for existing grants from the album as it stands), and the download is matched on it, wherever the
+   album holds the file now. Reordering no longer redirects a link mailed or sold. When the file
+   itself is replaced, a bought link opens the new one, and a mailed link answers 404.
 6. To decide: the network binding is on by default and breaks the most ordinary path (form on a
    computer, mail on a phone). A short-lived link used once is arguably enough.
 7. Missing: a screen of leads with export, and a count of downloads.

@@ -49,6 +49,8 @@ export interface CheckoutBody {
    * physical line is present, and is validated server-side either way.
    */
   shippingMethodId?: string;
+  /** Which of the method's offers, by the offer's `methodKey` (F-140). */
+  shippingMethodKey?: string;
   address?: AddressSnapshot;
   /** The country the customer is billed in (#1324). */
   billingCountry?: string;
@@ -211,6 +213,7 @@ export async function createOrderFromCart(
     })),
     discountMinor: view.money.discountMinor,
     couponCodes: view.coupons.map((coupon) => coupon.code),
+    freeShipping: view.coupons.some((coupon) => coupon.freeShipping),
     // WHICH rules each code was redeemed under, frozen with the money (#687).
     couponVersions: view.coupons.map((coupon) => ({
       code: coupon.code,
@@ -219,6 +222,7 @@ export async function createOrderFromCart(
     })),
     shipping: {
       methodId: body.shippingMethodId,
+      methodKey: body.shippingMethodKey,
       address: body.address ?? null,
       deliverySlotId: body.deliverySlotId ?? null,
       deliveryDate: body.deliveryDate ?? null,
@@ -399,6 +403,7 @@ export async function createOrderFromCart(
         await claimCouponRedemption(tx, {
           code: applied.code,
           rulebookVersionId: applied.rulebookVersionId,
+          discountMinor: applied.discountMinor,
           orderId: order.id,
           userId,
           organizationId: order.organizationId,
@@ -416,6 +421,7 @@ export async function createOrderFromCart(
   // step at all (AC5). The whole block is skipped when the feature is off (AC9).
   let walletId: string | null = null;
   let walletHoldId: string | null = null;
+  let walletHoldIsOurs = false;
   let walletAppliedCents = 0;
   if (
     userId &&
@@ -441,7 +447,7 @@ export async function createOrderFromCart(
         throw new ConflictError({ messageKey: "wallet.insufficient_funds" });
       }
       {
-        const { hold } = await walletApi.hold(
+        const { hold, created } = await walletApi.hold(
           {
             owner: { userId, walletId: resolved.wallet.id },
             currencyCode: currency.code,
@@ -460,6 +466,7 @@ export async function createOrderFromCart(
         );
         walletId = resolved.wallet.id;
         walletHoldId = hold.id;
+        walletHoldIsOurs = created;
       }
     }
   }
@@ -479,6 +486,7 @@ export async function createOrderFromCart(
         // the guest ALREADY holds, so there is no new artefact to deliver or
         // lose, and only the hash is stored.
         guestTokenHash: userId === null && cart.token ? hashOpaqueToken(cart.token) : null,
+        cartId: cart.id,
         locale: locale ?? null,
         stateKey: composition.stateKey,
         workflowVersion: composition.workflowVersion,
@@ -505,7 +513,7 @@ export async function createOrderFromCart(
         giftPackaging: view.money.giftPackaging,
         deliveryRequest: body.deliveryRequest ?? null,
         deliveryType: shipping.deliveryType,
-        shippingMethodTitle: shipping.method?.title ?? null,
+        shippingMethodTitle: shipping.methodTitle,
         shippingCourier: shipping.method?.courier ?? null,
         ...(shipping.shipTo ? { shipTo: shipping.shipTo as unknown as Prisma.InputJsonValue } : {}),
         consentAcceptedAt: new Date(),
@@ -541,7 +549,11 @@ export async function createOrderFromCart(
   } catch (err) {
     // The order did not come into being (a full delivery slot, a numbering
     // exhaustion). Free the store credit we blocked so it is not stranded.
-    if (walletHoldId) await walletApi.release(walletHoldId).catch(() => {});
+    // Two checkouts of one basket share one hold (F-131): only the one that
+    // placed it gives it back, and not when the other's order has taken it.
+    if (walletHoldId && walletHoldIsOurs) {
+      await walletApi.releaseUnlessKept(walletHoldId).catch(() => {});
+    }
     throw err;
   }
 

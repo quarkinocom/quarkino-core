@@ -6,7 +6,7 @@ A campaign cuts the price itself, for a while, for some things or for all: "20 %
 
 - **Merchandiser** with `coupons.list`, `.create`, `.edit`, `.destroy`. Campaigns belong to the whole instance.
 - The `coupons` feature, for the desk. **It does not govern the prices**: see Seen as a product, 1.
-- Sale rules of a type: `campaigns_enabled` (on) decides whether its things take campaigns at all; `campaigns_max_discount_percent` and `campaigns_stackable_default` are on the panel and decide nothing (Seen as a product, 3).
+- Sale rules of a type: `campaigns_enabled` (on) decides whether its things take campaigns at all; `campaigns_max_discount_percent` is the most a campaign that can reach the type may take off, and `campaigns_stackable_default` answers for a campaign that does not say. One that reaches several types has the lowest ceiling of them, and stacks by default only when all of them say so.
 - Currencies for a fixed sum ([currencies](../09-catalogue/currencies-and-rates.md)); price lists, terms, types to aim at.
 - **Screen.** `campaigns` ([screens](../../admin-panel/screens.md)).
 
@@ -99,9 +99,9 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/modules/commerce/module.ts:163 closes the desk with `coupons` off, and src/services/catalog/price.service.ts:90 asks only `campaigns_enabled`: the sale goes on and nobody can stop it but by the sale rule of each type. Codes were mended so that they stop with the feature [src/services/coupon/coupon-cart.service.ts:458]; campaigns were not.
+1. **Fixed (F-139):** with the `coupons` feature off no campaign discounts anything, as no code does.
 2. **Found (checked):** src/services/catalog/campaign.ts:138-139: an override may raise; a fixed sum may make a thing free; both wear the badge.
-3. **Found (checked):** src/services/commerce/campaign-admin.service.ts:121 asks the rules without a type, so a type's own `campaigns_max_discount_percent` is never read and the limit is 90 everywhere; `campaigns_stackable_default` (src/services/commerce/campaign.panel.ts:28) is read nowhere.
+3. **Fixed (F-210):** a type's own ceiling and stacking default count, by the types the campaign can reach. A campaign over a ceiling that was lowered later can still be renamed, ended or switched off.
 4. **Found (checked):** src/services/catalog/campaign.ts:123-124, 158-159: stacked per cents multiply without any ceiling.
 5. **Found (checked):** src/services/commerce/campaign-admin.service.ts:150-160: a per cent's currency is not looked up; a wrong one is a `500`.
 6. A preview "what will this do to which products, and from what to what" does not exist; the only way is to switch it on.

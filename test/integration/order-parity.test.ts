@@ -187,6 +187,7 @@ describe("desk and storefront orders are the same order (M39 T39.1g)", () => {
       "call and never mutated, so it is 0; a desk order is built line by line. " +
       "The counter is provenance about HOW the order was made, not a fact about " +
       "the order.",
+    cartId: "provenance: the basket it was placed from (F-130). A desk order has none.",
     priceLocked: "provenance: only a draft can have had its prices frozen.",
     priceLockedBy: "the same.",
     shippingMethodId:

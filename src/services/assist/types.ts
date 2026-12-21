@@ -29,6 +29,12 @@ export const ASSIST_CONTEXT_ITEMS = [
   "contentType",
   /** The names of the taxonomy terms on the entry. */
   "terms",
+  /**
+   * The vocabulary the action may choose from: the names of the terms whose
+   * taxonomy applies to the entry's content type (F-190). Names only, like the
+   * rest, and not what the entry already has.
+   */
+  "candidateTerms",
   /** The locale the suggestion should be written in. */
   "locale",
 ] as const;

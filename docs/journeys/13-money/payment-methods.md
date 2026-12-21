@@ -76,15 +76,15 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                         | Answer                                                 | What the person sees                              | What next                                                         |
-| --------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------- |
-| Unknown id                                                | 404 `payment.method_not_found`                         | Not found                                         | Back to the list                                                  |
-| They want to **remove** a credential                      | There is no value that removes it                      | Empty keeps it                                    | **Dead end**: make a new method, trash this one                   |
-| The instance's encryption key changed since it was stored | 200 on reading; the value is silently absent when used | Field says "stored"; payments fail at the gateway | Type it again                                                     |
-| They rename the key                                       | 200                                                    | Saved                                             | Payments made under the old key no longer find the method: see J3 |
-| Key renamed onto another's                                | 409 `payment.method_key_exists`                        | Field error                                       | Another key                                                       |
-| Method is in the trash                                    | 200: a trashed row can be edited                       | Saved, still in the trash                         | Restore when ready                                                |
-| Empty body                                                | 400                                                    | "Nothing to change"                               | —                                                                 |
+| What is different                                         | Answer                                                                          | What the person sees                              | What next                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| Unknown id                                                | 404 `payment.method_not_found`                                                  | Not found                                         | Back to the list                                |
+| They want to **remove** a credential                      | There is no value that removes it                                               | Empty keeps it                                    | **Dead end**: make a new method, trash this one |
+| The instance's encryption key changed since it was stored | 200 on reading; the value is silently absent when used                          | Field says "stored"; payments fail at the gateway | Type it again                                   |
+| They rename the key                                       | 200; the payments and top-ups made under the old key are carried to the new one | Saved                                             | —                                               |
+| Key renamed onto another's                                | 409 `payment.method_key_exists`                                                 | Field error                                       | Another key                                     |
+| Method is in the trash                                    | 200: a trashed row can be edited                                                | Saved, still in the trash                         | Restore when ready                              |
+| Empty body                                                | 400                                                                             | "Nothing to change"                               | —                                               |
 
 **What else changes.** An audit row naming the changed fields. Old values are not kept, so "what was the text last week" has no answer here.
 
@@ -104,13 +104,13 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                                   | Answer                                                                                                   | What the person sees                                            | What next                                                                                 |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| A payer has an open transfer and the method is **disabled**         | Receipt accepted                                                                                         | Nothing changes                                                 | —                                                                                         |
-| A payer has an open transfer and the method is **trashed**          | 409 `payments.not_awaiting_receipt` on the receipt, while the payment still says `awaitingReceipt: true` | A button that always refuses; the instructions are gone as well | **Dead end** for the payer. The desk can confirm without a receipt, or restore the method |
-| Filter "offline" in the trash                                       | Ignored                                                                                                  | All trashed methods                                             | —                                                                                         |
-| Restore when nothing was trashed                                    | 200, unchanged                                                                                           | —                                                               | —                                                                                         |
-| Restore without `payment_methods.create`, though holding `.destroy` | 403                                                                                                      | Could throw away, cannot take back                              | Ask                                                                                       |
+| What is different                                                   | Answer                                                     | What the person sees               | What next |
+| ------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- | --------- |
+| A payer has an open transfer and the method is **disabled**         | Receipt accepted                                           | Nothing changes                    | —         |
+| A payer has an open transfer and the method is **trashed**          | Receipt accepted; the payment still shows the instructions | Nothing changes                    | —         |
+| Filter "offline" in the trash                                       | Ignored                                                    | All trashed methods                | —         |
+| Restore when nothing was trashed                                    | 200, unchanged                                             | —                                  | —         |
+| Restore without `payment_methods.create`, though holding `.destroy` | 403                                                        | Could throw away, cannot take back | Ask       |
 
 **What else changes.** Audit rows for trash and restore.
 
@@ -146,7 +146,7 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found (checked in code):** src/services/payments/payment-receipt.service.ts:42 asks for the **live** method, src/services/payments/my-payments.service.ts:54 falls back to the provider. Trashing or renaming an offline method makes the payment say "awaiting receipt" and refuse every receipt.
+1. **Fixed (F-168):** src/services/payments/payment-receipt.service.ts and my-payments.service.ts read the method including a trashed one, and renaming a method's key carries the new key to the payments and top-ups made through it, so neither trashing nor renaming strands a payer.
 2. **Found (checked):** src/services/payments/payment-method.service.ts:148 — `isOffline` and the provider are not checked against each other; provider "offline" with `isOffline: false` gives the payer instructions and no way to prove payment.
 3. **Found (checked):** src/services/payments/payment-method.service.ts:238 — currency codes are stored as typed and compared in capitals; a small-letter code hides the method with no warning. Nor is a code checked against the instance's currencies.
 4. **Found (checked):** src/services/payments/payment-method.service.ts:91 — the payment count is per provider, so two methods of one provider show the same number and neither is true.

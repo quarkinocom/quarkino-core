@@ -686,6 +686,7 @@
       "POST /admin/orders/{id}/payment-links",
       "DELETE /admin/orders/{id}/payment-links/{linkId}",
       "POST /admin/orders/{id}/payments",
+      "POST /admin/orders/{id}/payments/returns",
       "POST /admin/orders/{id}/refund",
       "POST /admin/orders/{id}/reopen",
       "GET /admin/orders/{id}/reopens",

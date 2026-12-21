@@ -1,5 +1,6 @@
 import type { DeliveryType, ShippingMethod } from "../../generated/prisma/client.js";
 import {
+  findOutgoingReferences,
   findProductEntriesByIds,
   type ProductEntryRow,
 } from "../../repositories/cart/cart.repository.js";
@@ -103,6 +104,8 @@ export interface OrderCompositionLine {
 /** Where the order is going and how, as the caller has it so far. */
 export interface OrderCompositionShipping {
   methodId?: string | undefined;
+  /** Which of the method's offers, by the offer's `methodKey`; needed when it has several. */
+  methodKey?: string | null | undefined;
   address?: AddressSnapshot | null;
   deliverySlotId?: string | null;
   deliveryDate?: string | null;
@@ -147,6 +150,8 @@ export interface OrderCompositionInput {
   /** Everything already taken off by codes and campaigns, in minor units. */
   discountMinor: number;
   couponCodes: string[];
+  /** One of the codes pays the delivery (F-136): the chosen method costs nothing. */
+  freeShipping?: boolean;
   /** Which rulebook version each code was redeemed under (M55 T55.4b, #687). */
   couponVersions?: CouponRedemptionBasis[];
   /**
@@ -185,6 +190,8 @@ export interface OrderCompositionShippingResult {
   /** The destination snapshot, or null when nothing is being sent. */
   shipTo: AddressSnapshot | null;
   deliveryType: DeliveryType;
+  /** What the order calls it: the method, or the carrier service chosen under it. */
+  methodTitle: string | null;
   method: ShippingMethod | null;
   /** How the fee was decided, for the rules snapshot (T29.21). */
   decision: ShippingDecision | null;
@@ -320,7 +327,14 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
   // --- required customer details (M29 T29.16 AC8) ----------------------------
   // The shop can insist on fields beyond the address core; a missing one comes
   // back per-field so the storefront can point at it, and the order is refused.
-  assertRequiredCustomerFields(saleValues.customer_required_fields, selection.address ?? undefined);
+  // Not asked of a draft (F-125), which is opened before anybody has an address
+  // to type: finalisation composes with the requirement on and asks it then.
+  if (input.requireShippingSelection !== false) {
+    assertRequiredCustomerFields(
+      saleValues.customer_required_fields,
+      selection.address ?? undefined,
+    );
+  }
 
   // Entries are loaded once, up front: their weights feed the shipping quote
   // (T29.21) and their references the order lines. A line with no catalogue
@@ -339,6 +353,8 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
   let shipTo: AddressSnapshot | null = null;
   let deliveryType: DeliveryType = "DIGITAL";
   let method: ShippingMethod | null = null;
+  // The service's own name, where a carrier gave the method several.
+  let methodTitle: string | null = null;
   let shippingDecision: ShippingDecision | null = null;
   let deliverySelection: DeliverySelection | null = null;
 
@@ -379,6 +395,15 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
 
     // Quote the CHOSEN method against the real destination and basket. The fee
     // is always recomputed here, never taken from the request (AC10).
+    // What each product is filed under, as a code's scope reads it (F-141): the
+    // category rules were asked about lines with no category at all.
+    const collections = new Map<string, string[]>();
+    for (const edge of await findOutgoingReferences([...entries.keys()])) {
+      collections.set(edge.fromEntryId, [
+        ...(collections.get(edge.fromEntryId) ?? []),
+        edge.toEntryId,
+      ]);
+    }
     const shippingLines = input.lines
       .filter((_line, index) => kinds[index]!.requiresShipping)
       .map((line) =>
@@ -387,7 +412,7 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
           quantity: line.quantity,
           unitPriceMinor: line.unitPriceMinor,
           kind: line.kind,
-          collectionIds: [],
+          collectionIds: collections.get(line.productEntryId ?? "") ?? [],
           data: (line.productEntryId ? entries.get(line.productEntryId)?.data : null) ?? null,
         }),
       );
@@ -411,16 +436,28 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
       // function composes both.
       ...(input.userId ? { userId: input.userId } : {}),
     });
-    const chosen = [...offers, ...pickup].find((offer) => offer.methodId === method!.id);
+    // A carrier turns one method into several services that share its id (F-140).
+    // The first one used to be taken, at its price, whichever was picked.
+    const ofMethod = [...offers, ...pickup].filter((offer) => offer.methodId === method!.id);
+    if (ofMethod.length > 1 && !selection.methodKey) {
+      throw new ValidationError(
+        { shippingMethodKey: "checkout.shipping_service_required" },
+        { messageKey: "checkout.shipping_service_required" },
+      );
+    }
+    const chosen = selection.methodKey
+      ? ofMethod.find((offer) => offer.methodKey === selection.methodKey)
+      : ofMethod[0];
     if (!chosen) {
       throw new BadRequestError({ messageKey: "checkout.shipping_option_unavailable" });
     }
-    shippingCents = chosen.amountMinor;
+    if (chosen.methodKey !== method.key) methodTitle = chosen.title;
+    shippingCents = input.freeShipping ? 0 : chosen.amountMinor;
     shippingDecision = {
       methodKey: chosen.methodKey,
       zoneKey: chosen.zoneKey,
       appliedRules: chosen.appliedRules,
-      amountMinor: chosen.amountMinor,
+      amountMinor: shippingCents,
       ...(chosen.taxClassKey ? { taxClassKey: chosen.taxClassKey } : {}),
     };
 
@@ -624,6 +661,7 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
       shipTo,
       deliveryType,
       method,
+      methodTitle: methodTitle ?? method?.title ?? null,
       decision: shippingDecision,
       delivery: deliverySelection,
     },

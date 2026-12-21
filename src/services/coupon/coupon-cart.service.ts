@@ -238,6 +238,7 @@ async function buildContext(
   const couponLines: CouponLine[] = lines.map((l) => ({
     productId: l.productId,
     unitPriceCents: l.unitPriceMinor,
+    quantity: l.quantity,
     brandId: facts.brandByProduct.get(l.productId) ?? null,
     collectionIds: facts.collectionsByProduct.get(l.productId) ?? [],
   }));

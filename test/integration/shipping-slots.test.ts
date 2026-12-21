@@ -14,6 +14,8 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../hel
 const { buildApp } = await import("../../src/app.js");
 const { createOrderFromCart } = await import("../../src/services/checkout/checkout.service.js");
 const { resolveShippingOffers } = await import("../../src/services/shipping/shipping.service.js");
+const { deleteShippingMethod, deleteShippingSlot } =
+  await import("../../src/services/shipping/shipping-admin.service.js");
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
 const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
 const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
@@ -374,6 +376,40 @@ describe("delivery slots (T29.22)", () => {
       ]);
     });
 
+    it("🔴 F-203: the site itself buys a method with a window and a form", async () => {
+      const { method, slot } = await makeSlotMethod({ capacity: 5 });
+      const fieldKey = await attachForm(method.id, true);
+
+      // The offer says what to ask and where the questions are.
+      const offers = await app.inject({ method: "GET", url: "/shipping/offers?country=IT" });
+      const offer = offers
+        .json()
+        .offers.find((o: { methodId: string }) => o.methodId === method.id);
+      const form = await app.inject({ method: "GET", url: `/forms/${offer.formSlug}` });
+      expect(form.json().fields.map((field: { key: string }) => field.key)).toEqual([fieldKey]);
+
+      const cart = await makeCart((await makePhysical()).id);
+      const buy = (payload: Record<string, unknown>) =>
+        app.inject({
+          method: "POST",
+          url: "/checkout/",
+          headers: { cookie: `cart_token=${cart.token}` },
+          payload: { ...CONSENT, address: ADDRESS, shippingMethodId: method.id, ...payload },
+        });
+      const missing = await buy({});
+      expect(missing.statusCode, missing.body).toBe(422);
+
+      const res = await buy({
+        deliverySlotId: offer.window.slots[0].id,
+        deliveryDate: offer.window.dates[0],
+        deliveryFormAnswers: { [fieldKey]: "1234" },
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      const order = await prisma.order.findFirstOrThrow({ include: { slotBooking: true } });
+      expect(order.slotBooking).toMatchObject({ slotId: slot.id });
+      expect(order.deliveryFormAnswers).toMatchObject([{ key: fieldKey, value: "1234" }]);
+    });
+
     it("🔴 the form DELETED under a live method refuses the checkout, it does not skip the question (#911)", async () => {
       /*
        * The scenario the issue is about, driven end to end: a method with a
@@ -515,6 +551,119 @@ describe("delivery slots (T29.22)", () => {
         ),
       ).rejects.toMatchObject({ statusCode: 400 });
       expect(await prisma.order.count(), "an order was written anyway").toBe(0);
+    });
+  });
+
+  describe("what a code and a category change about the delivery (#12)", () => {
+    const collection = async () => {
+      const type = await prisma.contentType.create({
+        data: { key: `coll-${++seq}`, name: "Collections", kind: "COLLECTION" },
+      });
+      return prisma.entry.create({
+        data: { contentTypeId: type.id, title: "Heavy", slug: `heavy-${seq}`, data: {} },
+      });
+    };
+    const plainMethod = async () => {
+      const { method } = await makeSlotMethod({ capacity: 1, requiresSlot: false });
+      return method.id;
+    };
+    const checkout = (cart: Awaited<ReturnType<typeof makeCart>>, shippingMethodId: string) =>
+      createOrderFromCart(cart, { ...CONSENT, address: ADDRESS, shippingMethodId }, null);
+
+    it("🔴 F-136: a free delivery code makes the chosen delivery free", async () => {
+      const methodId = await plainMethod();
+      const { id: cartId } = await makeCart((await makePhysical()).id);
+      const coupon = await prisma.coupon.create({
+        data: { code: "SHIPFREE", rulebook: { create: { name: "Free delivery" } } },
+      });
+      const version = await prisma.couponRulebookVersion.create({
+        data: {
+          rulebookId: coupon.rulebookId,
+          version: 1,
+          rules: [{ type: "FREE_SHIPPING", config: {} }],
+        },
+      });
+      await prisma.cartCoupon.create({
+        data: { cartId, couponId: coupon.id, rulebookVersionId: version.id },
+      });
+      const cart = await prisma.cart.findUniqueOrThrow({
+        where: { id: cartId },
+        include: { lines: true, coupons: true },
+      });
+
+      const order = await checkout(cart, methodId);
+      expect(order).toMatchObject({ shippingCents: 0, totalCents: 100000 });
+
+      const without = await checkout(await makeCart((await makePhysical()).id), methodId);
+      expect(without).toMatchObject({ shippingCents: 1500, totalCents: 101500 });
+    });
+
+    it("🔴 F-141: a method that refuses a category refuses it at checkout", async () => {
+      const methodId = await plainMethod();
+      const heavy = await collection();
+      await prisma.shippingMethod.update({
+        where: { id: methodId },
+        data: { rules: [{ type: "category_deny", config: { collections: [heavy.id] } }] },
+      });
+      const [bag, chest] = [await makePhysical(), await makePhysical()];
+      await prisma.entryReference.create({
+        data: { fromEntryId: chest.id, toEntryId: heavy.id, fieldKey: "collections" },
+      });
+
+      await expect(checkout(await makeCart(chest.id), methodId)).rejects.toMatchObject({
+        messageKey: "checkout.shipping_option_unavailable",
+      });
+      expect(await checkout(await makeCart(bag.id), methodId)).toMatchObject({
+        shippingCents: 1500,
+      });
+    });
+  });
+
+  describe("🔴 F-147: a slot an order waits on is not deleted", () => {
+    const booked = async (slotDate = today()) => {
+      const { method, slot } = await makeSlotMethod({ capacity: 2 });
+      const order = await createOrderFromCart(
+        await makeCart((await makePhysical()).id),
+        {
+          ...CONSENT,
+          address: ADDRESS,
+          shippingMethodId: method.id,
+          deliverySlotId: slot.id,
+          deliveryDate: today(),
+        },
+        null,
+      );
+      await prisma.slotBooking.update({ where: { orderId: order.id }, data: { slotDate } });
+      return { method, slot, order };
+    };
+
+    it("neither by itself nor with its method", async () => {
+      const { method, slot, order } = await booked();
+      await expect(deleteShippingSlot(slot.id)).rejects.toMatchObject({
+        statusCode: 409,
+        messageKey: "shipping.slot_booked",
+      });
+      await expect(deleteShippingMethod(method.id)).rejects.toMatchObject({
+        statusCode: 409,
+        messageKey: "shipping.method_booked",
+      });
+      expect(await prisma.slotBooking.count({ where: { orderId: order.id } })).toBe(1);
+    });
+
+    it("and is once the delivery is past", async () => {
+      const past = await booked("2020-01-01");
+      await deleteShippingSlot(past.slot.id);
+      expect(await prisma.shippingSlot.count()).toBe(0);
+    });
+
+    it("and is once its seat was given back", async () => {
+      const released = await booked();
+      await prisma.slotBooking.updateMany({
+        where: { orderId: released.order.id },
+        data: { status: "RELEASED" },
+      });
+      await deleteShippingSlot(released.slot.id);
+      expect(await prisma.shippingSlot.count()).toBe(0);
     });
   });
 });

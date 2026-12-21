@@ -28,6 +28,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin } = await import("../../helpers/actors.js");
+const { setFeature } = await import("../../helpers/features.js");
 const { bustClientVersions } = await import("../../../src/services/clients/client-versions.js");
 
 /**
@@ -391,5 +392,68 @@ describe("GET /settings/ — the curated public subset (T30.8 AC 4)", () => {
     const res = await app.inject({ method: "GET", url: "/settings/" });
     expect(res.statusCode).toBe(200);
     expect(res.headers["cache-control"]).toContain("public");
+  });
+});
+
+describe("GET /config/ — the key a browser subscribes to push with (F-241)", () => {
+  let app: FastifyInstance;
+  const PRIVATE = "SENTINEL-vapid-private-key";
+
+  beforeAll(async () => {
+    app = await buildApp();
+    await app.ready();
+  });
+  afterAll(async () => app.close());
+  beforeEach(async () => {
+    await resetDatabase();
+    vi.clearAllMocks();
+    bustClientVersions();
+  });
+
+  const webPush = async (over: Record<string, unknown> = {}) => {
+    const { encryptSecret } = await import("../../../src/lib/crypto/secret-box.js");
+    return prisma.notificationChannel.create({
+      data: {
+        name: `Web push ${Math.random()}`,
+        type: "WEB_PUSH",
+        isActive: true,
+        isDefault: true,
+        config: {
+          subject: "mailto:ops@example.test",
+          publicKey: "BJ-public-key-of-the-active-channel",
+          privateKey: encryptSecret(PRIVATE),
+        },
+        ...over,
+      },
+    });
+  };
+  const config = async () => (await app.inject({ method: "GET", url: "/config/" })).json();
+
+  it("🔴 F-241: carries the VAPID public key of the active push channel, and never the private one", async () => {
+    await setFeature("web_push_notifications", true);
+    await webPush();
+    const res = await app.inject({ method: "GET", url: "/config/" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().push).toEqual({ vapidPublicKey: "BJ-public-key-of-the-active-channel" });
+    expect(res.body).not.toContain(PRIVATE);
+    expect(res.body).not.toContain("privateKey");
+    expect(res.body).not.toContain("mailto:ops@example.test");
+  });
+
+  it("is null with no active push channel, with the feature off, and for a channel switched off", async () => {
+    expect((await config()).push).toEqual({ vapidPublicKey: null });
+    await setFeature("web_push_notifications", true);
+    const channel = await webPush();
+    await prisma.notificationChannel.update({
+      where: { id: channel.id },
+      data: { isActive: false },
+    });
+    expect((await config()).push).toEqual({ vapidPublicKey: null });
+    await prisma.notificationChannel.update({
+      where: { id: channel.id },
+      data: { isActive: true },
+    });
+    await setFeature("web_push_notifications", false);
+    expect((await config()).push).toEqual({ vapidPublicKey: null });
   });
 });

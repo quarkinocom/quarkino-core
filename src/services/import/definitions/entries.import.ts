@@ -13,10 +13,11 @@ import {
   LIST_SEPARATOR,
 } from "../../export/definitions/entries.export.js";
 import { referenceEdgesFrom } from "../../content/reference.service.js";
-import { collectDesiredTermIds } from "../../taxonomy/entry-term.service.js";
+import { collectDesiredTermIds, termIdsOwnedByFields } from "../../taxonomy/entry-term.service.js";
 import { replaceEdgesForEntry } from "../../../repositories/content/entry-reference.repository.js";
 import { defineImporter } from "../define.js";
 import type { ImportCellError, ImportRunContext, ImportValue, MatchResult } from "../types.js";
+import { localeOrDefault } from "../../i18n/locale-settings.js";
 
 /**
  * The content-entry importer (M57 T57.4, #372) — the milestone's spine.
@@ -169,7 +170,7 @@ async function findEntry(
   if (!type) return { kind: "none" };
 
   const slug = text(values, "slug");
-  const locale = text(values, "locale") || "en";
+  const locale = await localeOrDefault(text(values, "locale"));
   if (!slug) return { kind: "none" };
 
   const found = await context.tx.entry.findFirst({
@@ -415,7 +416,7 @@ async function reconcileRelations(
   data: Record<string, unknown>,
   context: ImportRunContext,
 ): Promise<void> {
-  const { ids } = collectDesiredTermIds(type.fields, data);
+  const { ids, byField } = collectDesiredTermIds(type.fields, data);
   const desired = new Set(ids);
   const current = new Set(
     (await context.tx.entryTerm.findMany({ where: { entryId }, select: { termId: true } })).map(
@@ -424,7 +425,9 @@ async function reconcileRelations(
   );
 
   const toAdd = [...desired].filter((id) => !current.has(id));
-  const toRemove = [...current].filter((id) => !desired.has(id));
+  // Only the terms a TAXONOMY field has a say over (F-180): a term set by hand stays.
+  const owned = await termIdsOwnedByFields([...current], byField);
+  const toRemove = [...owned].filter((id) => !desired.has(id));
   if (toAdd.length > 0) {
     await context.tx.entryTerm.createMany({
       data: toAdd.map((termId) => ({ entryId, termId })),
@@ -513,7 +516,7 @@ export const entriesImport = defineImporter(
         data: {
           contentTypeId: plan.type.id,
           slug: text(values, "slug"),
-          locale: text(values, "locale") || "en",
+          locale: await localeOrDefault(text(values, "locale")),
           title,
           data: plan.data as Prisma.InputJsonValue,
           organizationId: context.scope.organizationId,

@@ -231,6 +231,7 @@ export async function transitionOrder(
   const workflow = await loadOrderWorkflow();
   const patch: Prisma.OrderUpdateInput = {};
   const context: OrderEffectContext = {
+    afterCommit: [],
     order,
     transition,
     fromState,
@@ -425,6 +426,13 @@ export async function transitionOrder(
   });
 
   // 6. Post-effects — after the commit, and never able to undo it.
+  for (const task of context.afterCommit) {
+    try {
+      await task();
+    } catch (error) {
+      logger.error({ err: error, orderId: order.id }, "work left for after the commit failed");
+    }
+  }
   const postEffectFailures: string[] = [];
   const postContext: OrderEffectContext = { ...context, order: updated };
   for (const reference of transition.postEffectKeys) {

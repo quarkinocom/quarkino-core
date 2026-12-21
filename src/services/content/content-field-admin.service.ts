@@ -4,10 +4,12 @@ import {
   countAssignmentsForField,
   countEntriesHoldingField,
   countEntriesHoldingItemField,
+  countEntriesHoldingOption,
   createContentField,
   deactivateContentField,
   deleteContentField,
   findContentFieldById,
+  followFieldKeyRename,
   listContentFieldsPage,
   listTypeIdsAttachingField,
   renameFieldKeyInEntries,
@@ -31,12 +33,14 @@ import type {
 } from "../../models/content/content-admin.types.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { defaultAscendingListContract, type ListQueryInput } from "../../utils/list-query.js";
-import { itemFieldKeysFrom } from "../fields/capabilities/repeatable.js";
+import { removedItemFieldPaths } from "../fields/capabilities/repeatable.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { patchedValue } from "../../utils/patch.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { bustPageDependency } from "./content-page.service.js";
+import { bustSaleRulesCache } from "../../lib/cache/sale-rules-cache.js";
+import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { bustCatalogFacets } from "../../lib/cache/catalog-facets-cache.js";
 
 function asJson(config: ContentFieldConfig | null): Prisma.InputJsonValue | null {
@@ -183,13 +187,6 @@ function withoutItemFields(config: ContentFieldConfig | null): Record<string, un
   return rest;
 }
 
-function declaredItemKeys(config: ContentFieldConfig | null): string[] {
-  return [
-    ...itemFieldKeysFrom(config as Record<string, unknown> | null, "subFields"),
-    ...itemFieldKeysFrom(config as Record<string, unknown> | null, "itemFields"),
-  ];
-}
-
 /**
  * Refuse a removal that would take stored values with it.
  *
@@ -204,26 +201,75 @@ async function assertItemFieldsRemovable(
   after: ContentFieldConfig | null,
   force: boolean,
 ): Promise<string[]> {
-  const remaining = new Set(declaredItemKeys(after));
-  const removed = declaredItemKeys(before).filter((key) => !remaining.has(key));
+  // F-174: every level, not the first. A member removed from a group nested in
+  // a group is as destructive as one removed from the outer item.
+  const removed = removedItemFieldPaths(
+    before as Record<string, unknown> | null,
+    after as Record<string, unknown> | null,
+  );
   if (removed.length === 0) return [];
 
   // Only the ones that actually cost something. Removing a field nobody ever
   // answered discards nothing, so it needs no force and leaves no audit entry —
   // an audit that fires for the harmless case teaches a reader to skim it.
   const destructive: string[] = [];
-  for (const itemFieldKey of removed) {
-    const affected = await countEntriesHoldingItemField(fieldKey, itemFieldKey);
+  for (const path of removed) {
+    const affected = await countEntriesHoldingItemField(fieldKey, path);
     if (affected === 0) continue;
+    const name = path.join(".");
     if (!force) {
       throw new ConflictError({
         messageKey: "content.item_field_has_values",
-        params: { field: itemFieldKey, count: affected },
+        params: { field: name, count: affected },
       });
     }
-    destructive.push(itemFieldKey);
+    destructive.push(name);
   }
   return destructive;
+}
+
+/**
+ * Refuse an option's removal while entries hold it (F-175).
+ *
+ * An entry that holds a value its field no longer offers renders it publicly
+ * and then cannot be saved: the same lock the spec sheet closed for its own
+ * keys (#902). Unlike the spec sheet this one has a `force`, because a content
+ * field already carries one for the other destructive edits; the values are
+ * RETAINED (the entry keeps what it says) and the forced removal is audited.
+ */
+async function assertOptionsMayShrink(
+  fieldKey: string,
+  before: ContentFieldConfig | null,
+  after: ContentFieldConfig | null,
+  force: boolean,
+): Promise<string[]> {
+  const valuesOf = (config: ContentFieldConfig | null): string[] | null => {
+    const options = (config as { options?: unknown } | null)?.options;
+    if (!Array.isArray(options)) return null;
+    return options
+      .map((o) => (o && typeof o === "object" ? (o as { value?: unknown }).value : undefined))
+      .filter((v): v is string => typeof v === "string");
+  };
+  const was = valuesOf(before);
+  const now = valuesOf(after);
+  if (!was || !now) return [];
+  const remaining = new Set(now);
+  const held: string[] = [];
+  let total = 0;
+  for (const option of was.filter((value) => !remaining.has(value))) {
+    const affected = await countEntriesHoldingOption(fieldKey, option);
+    if (affected === 0) continue;
+    held.push(option);
+    total += affected;
+  }
+  if (held.length === 0) return [];
+  if (!force) {
+    throw new ConflictError({
+      messageKey: "content.option_has_values",
+      params: { options: held.sort().join(", "), count: total },
+    });
+  }
+  return held;
 }
 
 /**
@@ -268,20 +314,27 @@ async function assertItemFieldsRemovable(
  * the data it has.**
  */
 type DeclarationMove =
-  | { renameFrom: string; renameTo: string; widen?: undefined }
+  | { renameFrom: string; renameTo: string; widen?: undefined; forced: boolean }
   | { widen: Widening; renameFrom?: undefined };
 
 async function assertDeclarationMayMove(
   existing: { key: string; type: string },
   body: UpdateContentFieldBody,
+  tx: Prisma.TransactionClient,
 ): Promise<DeclarationMove | null> {
   const renaming = body.key !== undefined && body.key !== existing.key;
   const retyping = body.type !== undefined && body.type !== existing.type;
   if (!renaming && !retyping) return null;
 
   // One count, under the address the values actually have, for both questions.
-  const affected = await countEntriesHoldingField(existing.key);
-  if (affected === 0) return null;
+  // F-173: taken in the transaction that then writes, so the answer and the
+  // act are one unit, and an entry saved in between is moved with the rest
+  // rather than judged by a number that is already out of date.
+  const affected = await countEntriesHoldingField(existing.key, tx);
+  if (affected === 0) {
+    // Nothing is stored, but a rename still has to carry what POINTS at the key.
+    return renaming ? { renameFrom: existing.key, renameTo: body.key!, forced: false } : null;
+  }
 
   if (retyping) {
     // 🔴 A declared widening is allowed; everything else keeps the refusal
@@ -316,7 +369,7 @@ async function assertDeclarationMayMove(
       params: { key: existing.key, count: affected },
     });
   }
-  return { renameFrom: existing.key, renameTo: body.key! };
+  return { renameFrom: existing.key, renameTo: body.key!, forced: true };
 }
 
 export async function editContentFieldDef(
@@ -389,12 +442,22 @@ export async function editContentFieldDef(
           body.force === true,
         );
 
+  const removedOptions =
+    config === undefined
+      ? []
+      : await assertOptionsMayShrink(
+          existing.key,
+          parseConfig(existing.config),
+          config,
+          body.force === true,
+        );
+
   // Refused before anything is written, and the count is taken under the old
   // address (#825). A forced rename returns what has to move.
-  const move = await assertDeclarationMayMove(existing, body);
-
   try {
-    const { updated, moved } = await prisma.$transaction(async (tx) => {
+    const { updated, moved, move, retargeted } = await prisma.$transaction(async (tx) => {
+      // F-173: judged INSIDE the transaction that writes, not before it.
+      const move = await assertDeclarationMayMove(existing, body, tx);
       const row = await updateContentField(
         id,
         {
@@ -424,12 +487,16 @@ export async function editContentFieldDef(
         : move?.widen?.migrate
           ? await migrateFieldValuesInEntries(tx, existing.key, move.widen.migrate)
           : 0;
-      return { updated: row, moved: rows };
+      // …and everything that NAMES the key follows it, with the values (F-173).
+      const retargeted = move?.renameFrom
+        ? await followFieldKeyRename(tx, id, move.renameFrom, move.renameTo)
+        : [];
+      return { updated: row, moved: rows, move, retargeted };
     });
-    if (move?.renameFrom) {
-      // Only reached with `force`: without it the assertion above threw. The
-      // count is in the entry because "a rename was forced" says nothing about
-      // how much moved.
+    if (move?.renameFrom && move.forced) {
+      // Only a rename over stored values is audited: without `force` the
+      // assertion threw. The count is in the entry because "a rename was forced"
+      // says nothing about how much moved.
       await recordAudit({
         actorId,
         action: AuditAction.ContentFieldKeyRenamed,
@@ -449,7 +516,22 @@ export async function editContentFieldDef(
         metadata: { fieldKey: updated.key, removed: removedItemFields, forced: true },
       });
     }
+    if (removedOptions.length > 0) {
+      await recordAudit({
+        actorId,
+        action: AuditAction.ContentFieldOptionRemoved,
+        targetType: AuditTargetType.ContentField,
+        targetId: updated.id,
+        metadata: { fieldKey: updated.key, removed: removedOptions, forced: true },
+      });
+    }
     await bustTypesAttaching(updated.id);
+    for (const typeId of retargeted) {
+      await bustPageDependency("content_type", typeId);
+      // A type's config is the top of the sale-rule chain: its cache embeds it.
+      const type = await findContentTypeById(typeId);
+      if (type) await bustSaleRulesCache(type.key);
+    }
     return toContentFieldDTO(updated);
   } catch (error) {
     if (isUniqueViolation(error)) {

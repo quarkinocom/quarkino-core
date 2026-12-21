@@ -280,6 +280,12 @@ export default fp(async function swaggerPlugin(
             "never write. There is no free-form prompt endpoint.",
         },
         {
+          name: "admin-automation",
+          description:
+            "Back-office configuration of the model vendors translation, assist and vision " +
+            "call, and what assist answers cost (F-226, F-261).",
+        },
+        {
           name: "admin-collections",
           description:
             "Back-office curated collections (M52): named, ordered sets holding entries, terms " +

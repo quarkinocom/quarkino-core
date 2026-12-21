@@ -1,0 +1,24 @@
+meta {
+  name: Check a VAT number
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/admin/tax/vat-id/validate
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/tax/vat-id/validate
+  Tier: authenticated-write · Auth: admin
+}

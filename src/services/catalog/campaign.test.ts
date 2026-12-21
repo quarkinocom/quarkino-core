@@ -230,6 +230,16 @@ describe("AC3 — the pricing precedence, in one place", () => {
     });
   });
 
+  it("🔴 F-148: a buyer's list price is what is converted, not the shelf price", () => {
+    const price = resolvePrice(
+      BASE,
+      [authored(90000, "pl1")],
+      ctx({ priceListId: "pl1", currency: USD, rate: { value: "2", at: AT } }),
+      subject,
+    );
+    expect(price).toMatchObject({ amountMinor: 180000, source: "converted" });
+  });
+
   it("applies to the base price when no list matches", () => {
     const price = resolvePrice(BASE, [], ctx({ campaigns: [campaign({ value: 1000 })] }), subject);
     expect(price).toMatchObject({ amountMinor: 108000, compareAtMinor: 120000, source: "base" });

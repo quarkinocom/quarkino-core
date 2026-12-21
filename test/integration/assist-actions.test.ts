@@ -534,4 +534,59 @@ describe("the assist actions", () => {
     expect((await run()).statusCode).toBe(404);
     expect(seen).toEqual([]);
   });
+
+  describe("suggest_terms works from the vocabulary, not from what the entry already has (F-190)", () => {
+    async function vocabulary() {
+      const style = await prisma.taxonomy.create({
+        data: { key: "style", name: "Style", contentTypeKeys: [] },
+      });
+      const elsewhere = await prisma.taxonomy.create({
+        data: { key: "elsewhere", name: "Elsewhere", contentTypeKeys: ["some-other-type"] },
+      });
+      const term = (taxonomyId: string, name: string) =>
+        prisma.term.create({ data: { taxonomyId, slug: name.toLowerCase(), name } });
+      return {
+        outerwear: await term(style.id, "Outerwear"),
+        knitwear: await term(style.id, "Knitwear"),
+        hidden: await term(elsewhere.id, "Hidden"),
+      };
+    }
+    const accept = (value: string) =>
+      app.inject({
+        method: "POST",
+        url: "/admin/assist/actions/suggest_terms/accept",
+        headers: { cookie },
+        payload: { entryId, value },
+      });
+
+    it("🔴 F-190: the vendor is offered the terms that may apply, including ones the entry lacks", async () => {
+      const t = await vocabulary();
+      await prisma.entryTerm.create({ data: { entryId, termId: t.knitwear.id } });
+
+      expect((await run("suggest_terms")).statusCode).toBe(200);
+
+      const sent = seen[0]!.input;
+      expect(sent.candidateTerms?.split(", ").sort()).toEqual(["Knitwear", "Outerwear"]);
+      // A vocabulary pinned to another type is not a candidate.
+      expect(JSON.stringify(sent)).not.toContain("Hidden");
+    });
+
+    it("🔴 F-190: accepting a suggestion adds to the entry's terms instead of replacing them", async () => {
+      const t = await vocabulary();
+      await prisma.entryTerm.create({ data: { entryId, termId: t.knitwear.id } });
+
+      expect((await accept("Outerwear")).statusCode).toBe(200);
+
+      const ids = (await prisma.entryTerm.findMany({ where: { entryId } })).map((l) => l.termId);
+      expect(ids.sort()).toEqual([t.knitwear.id, t.outerwear.id].sort());
+    });
+
+    it("F-190: a term of another type's vocabulary is refused and nothing is assigned", async () => {
+      const t = await vocabulary();
+      await prisma.entryTerm.create({ data: { entryId, termId: t.knitwear.id } });
+
+      expect((await accept("Hidden")).statusCode).toBe(400);
+      expect(await prisma.entryTerm.count({ where: { entryId } })).toBe(1);
+    });
+  });
 });

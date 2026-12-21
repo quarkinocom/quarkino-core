@@ -2,7 +2,7 @@ import { defineReferenceData } from "../../../data/reference/define.js";
 import { tableStore } from "../../../data/reference/stores.js";
 
 /**
- * The four reminders, as commerce's reference data (M41 T41.5d; M71 T71.4).
+ * The reminders, as commerce's reference data (M41 T41.5d; M71 T71.4).
  *
  * Commerce's, not the kernel's, although they are notifications: every one
  * fires on commerce state (a hold, an unpaid order, an abandoned basket, a
@@ -60,13 +60,23 @@ export const REMINDERS = [
     // 180 days. A year is too late to be a nudge and a month is not dormancy.
     offsetsMinutes: [180 * 24 * 60],
   },
+  {
+    key: "membership.expiring",
+    label: "A membership is about to end",
+    description:
+      "Fires once at each offset before a membership that does not renew itself ends, so a lapse becomes a renewal. A member whose membership renews itself is told about the charge instead.",
+    trigger: "membership_expiring",
+    eventKey: "membership.expiring",
+    // A week before the end, counted BEFORE the anchor rather than after it.
+    offsetsMinutes: [7 * 24 * 60],
+  },
 ] as const;
 
 export const reminders = defineReferenceData({
   key: "notifications.reminders",
   owner: "commerce",
   description:
-    "The hold-expiring, unpaid-order, abandoned-basket and dormant-customer reminders, every one off.",
+    "The hold-expiring, unpaid-order, abandoned-basket, dormant-customer and membership-expiring reminders, every one off.",
   since: "1.0.0",
   converge: ["label", "description", "trigger", "eventKey"],
   default: ["isEnabled", "offsetsMinutes", "batchLimit"],

@@ -303,6 +303,51 @@ describe("admin sale rules (M29 T29.4)", () => {
     });
   });
 
+  describe("F-178 — the automatic short link section", () => {
+    const patchConfig = async (config: Record<string, unknown>) => {
+      const type = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
+      return app.inject({
+        method: "PATCH",
+        url: `/admin/content-types/${type.id}`,
+        headers: { cookie: superAdmin },
+        payload: { config },
+      });
+    };
+    const storedConfig = async () =>
+      (await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } })).config as Record<
+        string,
+        unknown
+      > | null;
+
+    it("🔴 F-178 — autoShortLink is set through the API, survives both saves, and mints a link", async () => {
+      expect((await patchConfig({ autoShortLink: true })).statusCode).toBe(200);
+      expect((await storedConfig())?.autoShortLink).toBe(true);
+
+      // The sale-rules save used to rebuild the config from the sections it knew.
+      expect((await put(superAdmin, { values: { reserve_ttl_hours: 72 } })).statusCode).toBe(200);
+      expect((await storedConfig())?.autoShortLink, "a sale-rules save erased it").toBe(true);
+
+      // A config save that sends it again, and one that sends something else.
+      expect(
+        (await patchConfig({ autoShortLink: true, layout: { enabled: true } })).statusCode,
+      ).toBe(200);
+      expect((await storedConfig())?.autoShortLink).toBe(true);
+
+      const type = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
+      const entry = await prisma.entry.create({
+        data: { contentTypeId: type.id, slug: "p1", urlEncode: "p1-en", title: "P1", data: {} },
+      });
+      const { mintShortLinkForEntry } =
+        await import("../../src/services/seo/short-link.service.js");
+      await mintShortLinkForEntry({ id: entry.id, organizationId: entry.organizationId });
+      expect(await prisma.shortLink.count({ where: { targetEntryId: entry.id } })).toBe(1);
+
+      const refused = await patchConfig({ autoShortLink: "yes" });
+      expect(refused.statusCode).toBe(422);
+      expect(refused.body).toContain("config.autoShortLink");
+    });
+  });
+
   describe("feature gating", () => {
     it("removes the panel and blocks its keys when the module is off", async () => {
       await prisma.featureFlag.create({ data: { key: "cart", enabled: false } });

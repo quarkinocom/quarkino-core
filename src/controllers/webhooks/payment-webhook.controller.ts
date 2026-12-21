@@ -45,7 +45,16 @@ export async function postPaymentWebhook(
   // retry must never see an error for something already handled or irrelevant.
   const payload = parsePayload(raw);
   const status = mapStatus(payload?.status);
-  if (payload?.providerRef && status) {
+  // A reference or a reference number that is not text is no reference (F-164):
+  // the delivery is still accepted, so a sender that cannot be understood does
+  // not repeat itself.
+  const providerRef =
+    typeof payload?.providerRef === "string" && payload.providerRef ? payload.providerRef : null;
+  // Absent is not null (F-165): a notice that names no reference number leaves
+  // what the payer gave where it was.
+  const bankRef =
+    typeof payload?.bankRef === "string" && payload.bankRef.trim() ? payload.bankRef : undefined;
+  if (providerRef && status) {
     const source = `payment-webhook:${provider.key}`;
     if (status === "CONFIRMED") {
       // 🔒 The amount the gateway says it took travels with its confirmation
@@ -53,33 +62,28 @@ export async function postPaymentWebhook(
       // that names none is not believed: the attempt stays open and an
       // operator is told. Still a 202, because the delivery was received.
       await settlePaymentByProviderRef(
-        payload.providerRef,
+        providerRef,
         status,
         {
           by: { kind: "gateway" },
-          amountMinor: wholeNumber(payload.amountMinor),
-          currencyCode: typeof payload.currencyCode === "string" ? payload.currencyCode : null,
-          bankRef: payload.bankRef ?? null,
+          amountMinor: wholeNumber(payload?.amountMinor),
+          currencyCode: typeof payload?.currencyCode === "string" ? payload.currencyCode : null,
+          bankRef,
           source,
         },
         provider.key,
       );
     } else {
-      await settlePaymentByProviderRef(
-        payload.providerRef,
-        status,
-        { bankRef: payload.bankRef ?? null, source },
-        provider.key,
-      );
+      await settlePaymentByProviderRef(providerRef, status, { bankRef, source }, provider.key);
     }
   }
   return reply.code(202).send({ accepted: true });
 }
 
 interface WebhookPayload {
-  providerRef?: string;
-  status?: string;
-  bankRef?: string | null;
+  providerRef?: unknown;
+  status?: unknown;
+  bankRef?: unknown;
   /** What was paid, in the currency's minor units: required of a confirmation. */
   amountMinor?: unknown;
   currencyCode?: unknown;
@@ -99,8 +103,9 @@ function parsePayload(raw: string): WebhookPayload | null {
 }
 
 /** Map a gateway's status word onto our terminal state; unknown ⇒ null (ignore). */
-function mapStatus(status: string | undefined): "CONFIRMED" | "FAILED" | "CANCELLED" | null {
-  switch ((status ?? "").toLowerCase()) {
+function mapStatus(status: unknown): "CONFIRMED" | "FAILED" | "CANCELLED" | null {
+  if (typeof status !== "string") return null;
+  switch (status.toLowerCase()) {
     case "confirmed":
     case "succeeded":
     case "paid":

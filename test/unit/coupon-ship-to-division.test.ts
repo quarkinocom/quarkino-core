@@ -32,7 +32,7 @@ const YOUSEF_ABAD = "d_yousef";
 const PATH_YOUSEF_ABAD = `/${IRAN}/${TEHRAN_PROVINCE}/${TEHRAN_CITY}/${YOUSEF_ABAD}/`;
 
 function line(): CouponLine {
-  return { productId: "p1", unitPriceCents: 100000, brandId: null, collectionIds: [] };
+  return { productId: "p1", unitPriceCents: 100000, quantity: 1, brandId: null, collectionIds: [] };
 }
 
 function ctx(over: Partial<CouponContext> = {}): CouponContext {

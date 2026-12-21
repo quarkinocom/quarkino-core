@@ -138,8 +138,8 @@ key is free.
 | A set and hand-written members together                                                  | 409 `field_set.both_sources`                                                                                                                         | a banner                             | keep one                                                                      |
 | Second click on Save                                                                     | the second answers 409 on the key                                                                                                                    | looks like a failure after a success | the screen must disable Save and, on 409, look for the key before complaining |
 
-**What else changes.** No audit row, no event, no cache. `requiredByDefault` is stored and read by
-nothing on the content side.
+**What else changes.** No audit row, no event, no cache. `requiredByDefault` is the `required` of an attach that does not
+say (F-229).
 
 **Order and time.** Two people inventing the same key: the database decides, the loser gets 409.
 
@@ -162,9 +162,9 @@ those types is marked stale and rebuilt on next visit, and the catalogue's facet
 
 | What is different                                           | The answer                                                                                 | What the person sees             | What they can do next                                                                                         |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| They drop an option entries hold                            | **200**: options are not counted here (the spec sheet's are)                               | nothing                          | those entries show the old value and refuse it on their next save: warn before saving                         |
+| They drop an option entries hold                            | 409 `content.option_has_values` with the options and the count                             | "4 entries hold this"            | confirm and repeat with `force: true`; the entries keep the value                                             | those entries show the old value and refuse it on their next save: warn before saving |
 | They remove a member of a group, and entries hold it        | 409 `content.item_field_has_values` with the member and the count                          | "12 items hold this"             | confirm and repeat with `force: true`: the values stay in the entries, unreadable, and the removal is audited |
-| They remove a member of a group **inside** the group        | 200 unasked: only the first level is counted                                               | nothing                          | see "Seen as a product"                                                                                       |
+| They remove a member of a group **inside** the group        | 409 `content.item_field_has_values` naming the path (`place.street`) and the count         | "3 items hold this"              | confirm and repeat with `force: true`                                                                         |
 | They name a set again                                       | the members are taken fresh from the set, replacing whatever is there; removal rules apply | the members change               | expected when the set has moved on                                                                            |
 | They detach from a set (`fieldSetKey: null`)                | 200; the members stay as they are, now the field's own                                     | nothing                          | —                                                                                                             |
 | New limits that today's entries break                       | 200                                                                                        | nothing                          | those entries are refused on their next save, by 06-editorial                                                 |
@@ -271,39 +271,38 @@ exist.
 
 ## Seen as a product
 
-1. **Found:** nine things a forced rename does not follow: conditions that name the field
-   (`visibleWhen.field`), computed inputs, `config.inheritsFrom`, `config.breadcrumbParentField`,
-   `config.reverseRelations`, the uniqueness claims (`EntryFieldClaim.fieldKey`), reference edges
-   (`EntryReference.fieldKey`), entries in the trash (the statement is limited to live ones, so a
-   restored entry is orphaned), and saved searches. The rename rewrites `entries` and
-   `entry_versions` and nothing else
-   [src/repositories/content/content-field.repository.ts:118]. The first eight are checked; saved
-   searches _unverified_. A condition left naming the old key makes the type's next attach answer
-   422 `field.condition_unknown_field`.
-2. **Found:** `requiredByDefault` is accepted, stored and returned and never consulted when a field is
-   attached: `required: body.required ?? false`
-   [src/services/content/content-type-admin.service.ts:428].
+1. **Fixed (F-173):** a rename carries what names the key, in the transaction that renames it:
+   conditions that name the field (`visibleWhen.field`), computed inputs, `config.inheritsFrom`,
+   `config.breadcrumbParentField`, the reverse relations of any type that read the field through a type
+   having it, the uniqueness claims (`EntryFieldClaim.fieldKey`), the reference edges
+   (`EntryReference.fieldKey`) and the download grants of an album. The rewrite of the values covers
+   `entries` **including the trash**, and `entry_versions`. This holds with or without stored values: a
+   rename that moves nothing still re-points conditions and the rest. The options of every variant,
+   retired ones too, move with their signature, and so do the saved searches on a type that has it.
+2. **Fixed (F-229):** `requiredByDefault` is the `required` of an attach that does not send one
+   (`body.required ?? field.requiredByDefault`); a sent `required` still wins.
 3. **Found:** the response never carries `fieldSetKey` although the schema declares it, so an editor
    cannot show that a field follows a set [src/services/content/mappers.ts:17;
    src/models/content/content-admin.schemas.ts:125].
 4. **Found:** deactivating refreshes no facets although facets read `isActive`
    [src/services/content/content-field-admin.service.ts:509; src/services/catalog/facet-fields.ts:55].
-5. **Found:** an inactive field can be attached: attach looks the field up and never reads `isActive`
-   [src/services/content/content-type-admin.service.ts:349].
+5. **Fixed (F-229, with F-340):** attaching a deactivated field is refused, 422 `content.field_inactive`
+   on `fieldId`.
 6. **Found:** the target of REFERENCE and TAXONOMY is not checked to exist when the field is written
    [src/services/content/config-validation.ts]; the operator who mistyped it is not the author who
    finds an empty picker.
-7. **Found:** removing a member of a nested group is not counted: only the first level of keys is
-   compared [src/services/content/content-field-admin.service.ts:186; src/services/fields/capabilities/repeatable.ts:184; src/repositories/content/content-field.repository.ts:62].
-8. **Found:** removing an option that entries hold is not refused, while the same act on a spec key is
-   a 409 (`spec.option_has_values`). Two answers to one question [content-field-admin.service.ts:322
-   against src/services/spec/spec-admin.service.ts:369].
+7. **Fixed (F-174):** removing a member of a nested group is counted like one at the first level: the
+   comparison walks every level and the count follows the path (`place.street`), so the answer is a 409
+   with the count, and `force` keeps the values and audits the removal.
+8. **Fixed (F-175):** removing an option that entries hold is a 409 `content.option_has_values`, with the
+   options and the count, as it is on a spec key. Unlike a spec key it has the `force` the rest of this
+   field's destructive edits have: the entries keep what they hold, and the removal is audited
+   (`content.field_option_removed`).
 9. **Found:** "has values" counts a stored `null`: the predicate is key presence
    [src/repositories/content/content-field.repository.ts:91], so nearly every saved entry counts and a
    type change is refused on an instance where nobody ever typed anything.
-10. **Found:** the guard's count is outside the transaction that rewrites
-    [content-field-admin.service.ts:394]. A value saved between the two keeps the old key or the old
-    shape.
+10. **Fixed (F-173):** the guard's count of a rename or retype is read inside the transaction that
+    rewrites, no longer before it.
 11. **Found:** a lossless widening rewrites entries and their versions and leaves no audit row
     [content-field-admin.service.ts:424 to :440].
 12. **Found:** the scenario for PATCH says every type change with values is refused; widenings are now

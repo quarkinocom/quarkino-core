@@ -5,7 +5,7 @@ import {
 } from "../../../repositories/commerce/customer-tax-profile.repository.js";
 import { ValidationError } from "../../../utils/app-error.js";
 import { patchedValue } from "../../../utils/patch.js";
-import { maskVatId } from "./vat-id.js";
+import { maskVatId, validateVatIdFormat } from "./vat-id.js";
 import { validateVatId } from "./vat-id-validator.js";
 import type { BuyerTaxStatus, VatIdRecord, VatIdValidationSource } from "./treatment.js";
 
@@ -44,6 +44,8 @@ export interface CustomerTaxProfileDTO {
   vatIdValidatedAt: string | null;
   vatIdValidationSource: string | null;
   vatIdRegisteredName: string | null;
+  /** What an operator wrote on confirming it by hand. Only operators are served it. */
+  vatIdConfirmationNote?: string | null;
   /** Whether this id currently qualifies for a reverse charge. */
   vatIdConfirmed: boolean;
   taxExempt: boolean;
@@ -177,7 +179,16 @@ export async function saveCustomerTaxProfile(
         vatIdValidatedAt: null,
         vatIdValidationSource: null,
         vatIdRegisteredName: null,
+        vatIdConfirmationNote: null,
       });
+    } else if (
+      options.revalidate !== true &&
+      existing?.vatId === validateVatIdFormat(trimmed).normalized &&
+      existing?.vatIdValidatedAt != null
+    ) {
+      // The number on file, sent back with the rest of the form (F-145). What was
+      // found out about it stands: checking it again replaced an operator's own
+      // confirmation, and the person was charged VAT again.
     } else {
       const record = await validateVatId(trimmed, { at, force: options.revalidate === true });
       if (!record.valid && record.source === "format" && !record.unverified) {
@@ -190,6 +201,7 @@ export async function saveCustomerTaxProfile(
         vatIdValidatedAt: record.validatedAt,
         vatIdValidationSource: record.source,
         vatIdRegisteredName: record.name ?? null,
+        vatIdConfirmationNote: null,
       });
     }
   } else if (options.revalidate === true && existing?.vatId) {
@@ -199,6 +211,7 @@ export async function saveCustomerTaxProfile(
       vatIdValidatedAt: record.validatedAt,
       vatIdValidationSource: record.source,
       vatIdRegisteredName: record.name ?? null,
+      vatIdConfirmationNote: null,
     });
   }
 
@@ -222,7 +235,7 @@ export async function confirmCustomerVatIdManually(
     vatIdValid: options.valid,
     vatIdValidatedAt: options.at ?? new Date(),
     vatIdValidationSource: "manual",
-    ...(options.note === undefined ? {} : { vatIdRegisteredName: options.note }),
+    ...(options.note === undefined ? {} : { vatIdConfirmationNote: options.note }),
   });
 }
 
@@ -237,7 +250,7 @@ export async function confirmCustomerVatIdManually(
  */
 export function describeCustomerTaxProfile(
   profile: CustomerTaxProfile | null,
-  options: { reveal?: boolean } = {},
+  options: { reveal?: boolean; forOperator?: boolean } = {},
 ): CustomerTaxProfileDTO {
   const record = toVatIdRecord(profile);
   return {
@@ -249,6 +262,9 @@ export function describeCustomerTaxProfile(
     vatIdValidatedAt: profile?.vatIdValidatedAt?.toISOString() ?? null,
     vatIdValidationSource: profile?.vatIdValidationSource ?? null,
     vatIdRegisteredName: profile?.vatIdRegisteredName ?? null,
+    ...(options.forOperator
+      ? { vatIdConfirmationNote: profile?.vatIdConfirmationNote ?? null }
+      : {}),
     vatIdConfirmed: record !== null && record.valid && !record.unverified,
     taxExempt: profile?.taxExempt === true,
     exemptionReference: profile?.exemptionReference ?? null,

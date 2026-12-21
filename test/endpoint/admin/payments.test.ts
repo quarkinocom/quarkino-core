@@ -251,7 +251,10 @@ describe("POST /admin/payments/transactions/{id}/confirm — settling an offline
     const me = await prisma.user.findFirstOrThrow({ where: { role: "ADMIN" } });
     await request("POST", `/admin/payments/transactions/${tx.id}/confirm`);
 
-    const paid = (await eventsOf(order.id)).find((e) => e.metadata !== null);
+    // This order has no frozen figures, so "no invoice" is on its record as well (F-135).
+    const paid = (await eventsOf(order.id)).find(
+      (e) => e.metadata !== null && e.type !== "invoice_not_issued",
+    );
     const metadata = paid?.metadata as {
       actor?: string;
       adminUserId?: string;
@@ -427,9 +430,32 @@ describe("POST /admin/payments/transactions/{id}/reject — refusing a receipt",
     expect(audits[0]!.action).toBe("payment_transaction.rejected");
     expect(audits[0]!.targetId).toBe(tx.id);
     expect(audits[0]!.actorId).toBe(me.id);
-    // The reason is on the entry. The transaction row keeps it in `bankRef`,
-    // where it reads as a bank reference rather than as a refusal.
+    // The reason is on the entry, and on the row's own `reason` (F-165).
     expect((audits[0]!.metadata as { reason?: string } | null)?.reason).toBe("No transfer found");
+  });
+
+  it("🔴 F-165: a refusal's reason is kept in its own column and the payer's reference stays", async () => {
+    const order = await unpaidOrder("R-7");
+    const tx = await claimFor(order.id, "r7");
+
+    await request("POST", `/admin/payments/transactions/${tx.id}/reject`, {
+      reason: "No transfer found",
+    });
+
+    const row = await prisma.paymentTransaction.findUniqueOrThrow({ where: { id: tx.id } });
+    expect(row.reason).toBe("No transfer found");
+    expect(
+      row.bankRef,
+      "the refusal's reason was written over the bank reference the payer gave",
+    ).toBe("bank-r7");
+
+    // A refusal with no reason does not blank it either.
+    const other = await unpaidOrder("R-8");
+    const tx2 = await claimFor(other.id, "r8");
+    await request("POST", `/admin/payments/transactions/${tx2.id}/reject`, {});
+    expect(
+      (await prisma.paymentTransaction.findUniqueOrThrow({ where: { id: tx2.id } })).bankRef,
+    ).toBe("bank-r8");
   });
 
   it("409s on a terminal attempt that is not FAILED", async () => {

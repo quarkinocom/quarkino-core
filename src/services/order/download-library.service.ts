@@ -6,6 +6,8 @@ import {
   reissueGrant,
   type EntitlementRow,
 } from "../../repositories/content/download-grant.repository.js";
+import { albumDownloadUrl } from "./order-downloads.service.js";
+import { albumItemAssetId } from "../../utils/album-item.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import { getGatedDownloadPolicy } from "../settings/media-settings.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
@@ -70,6 +72,8 @@ export interface DownloadEntitlement {
   purchasedAt: string | null;
   expiresAt: string;
   expired: boolean;
+  /** When the purchase itself ends; null when it does not (F-134). */
+  availableUntil: string | null;
   maxUses: number;
   usedCount: number;
   remainingUses: number;
@@ -123,10 +127,18 @@ export async function issueOwnDownloadLink(
     });
   }
 
+  // The window the shop sold it with (`download_window_hours`) ends the
+  // purchase, not only the link (F-134).
+  if (row.availableUntil && row.availableUntil <= new Date()) {
+    throw new ConflictError({ messageKey: "downloads.window_closed" });
+  }
+
   const policy = await getGatedDownloadPolicy();
   // 256 bits of randomness; only the hash is ever persisted, exactly as M18.
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + policy.ttlMs);
+  const expiresAt = new Date(
+    Math.min(Date.now() + policy.ttlMs, row.availableUntil?.getTime() ?? Infinity),
+  );
   const reissued = await reissueGrant({
     id: row.id,
     tokenHash: createHash("sha256").update(token).digest("hex"),
@@ -146,21 +158,18 @@ export async function issueOwnDownloadLink(
   }
 
   return {
-    url: downloadUrl(ctx.baseUrl, row, token),
+    url: albumDownloadUrl(ctx.baseUrl, {
+      typeKey: row.entry.contentType.key,
+      slug: row.entry.slug,
+      locale: row.entry.locale,
+      fieldKey: row.fieldKey,
+      itemIndex: row.itemIndex,
+      token,
+    }),
     expiresAt: expiresAt.toISOString(),
     remainingUses: row.maxUses - row.usedCount,
     issueCount: row.issueCount + 1,
   };
-}
-
-/** The public album-download URL this grant's token opens — M18's route. */
-function downloadUrl(baseUrl: string, row: EntitlementRow, token: string): string {
-  const { contentType, slug, locale } = row.entry;
-  return (
-    `${baseUrl}/content/${encodeURIComponent(contentType.key)}/${encodeURIComponent(slug)}` +
-    `/albums/${encodeURIComponent(row.fieldKey)}/${row.itemIndex}/download` +
-    `?locale=${encodeURIComponent(locale)}&token=${token}`
-  );
 }
 
 async function describeEntitlement(row: EntitlementRow): Promise<DownloadEntitlement> {
@@ -182,6 +191,7 @@ async function describeEntitlement(row: EntitlementRow): Promise<DownloadEntitle
     // and NOT a reason to hide the row: an expired link is re-mintable, which
     // is the whole of AC5.
     expired: row.expiresAt.getTime() <= Date.now(),
+    availableUntil: row.availableUntil?.toISOString() ?? null,
     maxUses: row.maxUses,
     usedCount: row.usedCount,
     remainingUses: Math.max(0, row.maxUses - row.usedCount),
@@ -195,24 +205,13 @@ async function resolveAsset(row: EntitlementRow) {
   const data = row.entry.data as Record<string, unknown> | null;
   const items = data?.[row.fieldKey];
   if (!Array.isArray(items)) return null;
-  const item: unknown = items[row.itemIndex];
-  const assetId = parseAssetId(item);
+  // The file the grant was minted for, wherever the album holds it now (F-186);
+  // the one in its place when it was replaced, or for a grant with no record of it.
+  const kept = items.some((item) => albumItemAssetId(item) === row.assetId);
+  const assetId = kept ? row.assetId : albumItemAssetId(items[row.itemIndex]);
   if (!assetId) return null;
   // A vanished asset leaves the entitlement listed with no file name rather
   // than dropping it: the buyer still owns what they bought, and an operator
   // reading the same list is the person who can put the file back.
   return findAssetById(assetId);
-}
-
-/**
- * The asset id of one album item — `{ assetId }` or a bare id string. The same
- * two shapes `album-download.service` reads, because it is the same JSON.
- */
-function parseAssetId(raw: unknown): string | null {
-  if (typeof raw === "string" && raw.trim()) return raw.trim();
-  if (raw && typeof raw === "object") {
-    const id = (raw as { assetId?: unknown }).assetId;
-    if (typeof id === "string" && id.trim()) return id.trim();
-  }
-  return null;
 }

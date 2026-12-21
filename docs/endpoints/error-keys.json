@@ -769,6 +769,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "automation.providers_are_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "automation.rate_limited",
       "unit": "kernel",
       "statuses": [429],
@@ -905,6 +911,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "broadcast.queue_unavailable",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "broadcast.schedule_invalid",
@@ -1273,6 +1285,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "checkout.shipping_service_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "checkout.signin_required",
       "unit": "commerce",
       "statuses": [403],
@@ -1553,6 +1571,12 @@
       "unit": "content",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "config.auto_short_link_not_boolean",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "config.case_awaits_customer_status_unknown",
@@ -2059,6 +2083,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "content.field_inactive",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "content.field_item_fields_invalid",
       "unit": "content",
       "statuses": [422],
@@ -2359,6 +2389,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "content.option_has_values",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "content.preview_not_configured",
       "unit": "content",
       "statuses": [400],
@@ -2618,6 +2654,12 @@
     },
     {
       "key": "coupon.release_not_a_redemption",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "coupon.release_share_unknown",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -2903,6 +2945,12 @@
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "downloads.window_closed",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "entry.deleted_filter_forbidden",
@@ -3421,6 +3469,18 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "form.field_inactive",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "form.field_key_in_use",
+      "unit": "engagement",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "form.field_not_found",
       "unit": "engagement",
       "statuses": [404],
@@ -3439,6 +3499,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "form.honeypot_is_a_question",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "form.invalid_email",
       "unit": "engagement",
       "statuses": [422],
@@ -3455,6 +3521,12 @@
       "unit": "engagement",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "form.submission_file_not_found",
+      "unit": "engagement",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
     },
     {
       "key": "form.submission_not_found",
@@ -5077,6 +5149,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order.cancel_reason_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "order.cancel_receipt_waiting",
       "unit": "commerce",
       "statuses": [422],
@@ -5120,6 +5198,12 @@
     },
     {
       "key": "order.only_paid_refundable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "order.refund_return_by_hand_first",
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
@@ -5197,7 +5281,19 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order_desk.adjustment_one_of",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "order_desk.consent_required",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_desk.coupon_lost",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -5222,6 +5318,12 @@
     },
     {
       "key": "order_desk.edit_address_frozen",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_desk.edit_draft",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -5273,6 +5375,12 @@
       "unit": "commerce",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "order_desk.finalise_required",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "order_desk.free_line_negative",
@@ -5507,6 +5615,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_payment.return_exceeds_held",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "order_workflow.duplicate_edge",
@@ -6703,6 +6817,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "shipping.method_booked",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "shipping.method_key_exists",
       "unit": "commerce",
       "statuses": [409],
@@ -6737,6 +6857,12 @@
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "shipping.slot_booked",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "shipping.slot_invalid",
@@ -6931,6 +7057,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "spec.subfield_has_values",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "spec.subfield_key_duplicate",
       "unit": "content",
       "statuses": [400],
@@ -7003,6 +7135,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "tax.class_still_charges",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "tax.default_class_required",
       "unit": "commerce",
       "statuses": [409],
@@ -7031,6 +7169,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "tax.rates_are_the_instances",
+      "unit": "commerce",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "tax.still_referenced",
@@ -7595,6 +7739,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "translation_job.already_active",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "translation_job.no_targets",

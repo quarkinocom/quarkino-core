@@ -101,7 +101,25 @@ const submissionValueSchema = {
     // Any JSON scalar/array — left unconstrained so fast-json-stringify passes
     // it through as-is, and marked so the document says so (#1096).
     value: openValue("an answer's type follows its field's type — text, a number, a list"),
+    // Only on a FILE answer (F-222): what the file is and where an operator opens it.
+    file: {
+      type: ["object", "null"],
+      properties: {
+        assetId: { type: "string" },
+        name: { type: "string" },
+        mimeType: { type: "string" },
+        sizeBytes: { type: "integer" },
+        downloadUrl: { type: "string" },
+      },
+    },
   },
+} as const;
+
+export const submissionFileParamsSchema = {
+  type: "object",
+  required: ["id", "assetId"],
+  properties: { id: { type: "string", minLength: 1 }, assetId: { type: "string", minLength: 1 } },
+  additionalProperties: false,
 } as const;
 
 const submissionReplySchema = {
