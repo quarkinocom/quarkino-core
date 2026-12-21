@@ -361,6 +361,21 @@ export async function completeTwoFactorLogin(
   const meta: TokenMeta = { ipAddress: params.ipAddress, userAgent: params.userAgent };
   const tokens = await issueTokenPair(fastify, user.id, meta);
 
+  // F-024: the notice a password sign-in to the back office sends. It was sent
+  // only where no second step was asked, so the best protected accounts were
+  // the ones nobody heard about.
+  if (surface === "admin") {
+    await notify(
+      "admin.login.succeeded",
+      {
+        email: user.email ?? "",
+        ip: params.ipAddress ?? "unknown",
+        at: new Date().toISOString(),
+      },
+      { dedupeKey: `admin-login-ok-${user.id}-${Date.now()}` },
+    );
+  }
+
   const trustedDevice = params.rememberDevice
     ? await rememberDevice(user.id, { ipAddress: params.ipAddress, userAgent: params.userAgent })
     : undefined;

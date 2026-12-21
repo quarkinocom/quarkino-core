@@ -170,9 +170,8 @@ this browser.
 2. **Found:** src/services/auth/password-login.ts:263. In `sendSuspicionCode` a refused or failed code is
    swallowed, and the person is told to type a code that was not sent. An account with no email is
    challenged with nothing to present (:216-222).
-3. **Found:** src/services/auth/admin-auth.service.ts:139 is the only sender of
-   `admin.login.succeeded`; a sign-in finished by `POST /auth/2fa` sends none, so the accounts that are
-   protected best are the ones whose sign-ins the operations mailbox does not see.
+3. **Fixed (F-024):** an administrator's sign-in finished by `POST /auth/2fa` sends `admin.login.succeeded`, as a password one does.
+   A customer's sends none.
 4. **Found:** src/services/security/two-factor.service.ts:238. `clearTwoFactor` is called only from the
    owner's own "disable", which needs a factor. No operator operation removes somebody's second step, so
    a person who lost the phone and the codes is out for good without a database edit. Open question:
