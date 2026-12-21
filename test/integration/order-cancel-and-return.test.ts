@@ -88,7 +88,7 @@ describe("cancelling an order and giving its money back (#9, #10, #59)", () => {
   }
   const CARD = {
     stateKey: "paid",
-    paymentStatus: "PAID",
+    paymentStatus: "PAID" as const,
     paymentIntentId: "pi_1",
     paymentProviderKey: "stripe",
   };
@@ -96,7 +96,7 @@ describe("cancelling an order and giving its money back (#9, #10, #59)", () => {
   const pay = (id: string, amountCents: number) =>
     recordOrderPayment(
       id,
-      rootReach,
+      rootReach(),
       { amountCents, method: "cash" },
       { adminUserId: adminId, capabilities: new Set(["orders:manage"]) },
     );
