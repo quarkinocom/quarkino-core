@@ -39,6 +39,10 @@ import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.servic
  * deliberate: the fallback can only ever delay a close, and an operator can
  * always close by hand, whereas closing early freezes a period somebody was
  * still working in.
+ *
+ * A REOPEN starts the window again (F-508). The day the order was finished does
+ * not move, so without this the next run closed what somebody had just opened,
+ * hours after they opened it.
  */
 
 /** How many orders one sweep closes, so a backlog cannot monopolise it. */
@@ -81,6 +85,7 @@ export async function runDueOrderCloses(): Promise<CloseSweepResult> {
         orderBy: { createdAt: "desc" },
         select: { type: true, createdAt: true },
       },
+      reopens: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
     },
   });
 
@@ -90,7 +95,9 @@ export async function runDueOrderCloses(): Promise<CloseSweepResult> {
   for (const order of candidates) {
     const terminalEvent = order.events.find((event) => event.type === order.stateKey);
     const finishedAt = terminalEvent?.createdAt ?? order.updatedAt;
-    if (finishedAt >= cutoff) continue;
+    const reopenedAt = order.reopens[0]?.createdAt;
+    const openSince = reopenedAt && reopenedAt > finishedAt ? reopenedAt : finishedAt;
+    if (openSince >= cutoff) continue;
 
     try {
       // The sweep acts as the SYSTEM over a candidate set it selected itself,
