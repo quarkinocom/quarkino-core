@@ -74,6 +74,9 @@ const WRITES_WITHOUT_BUST: Readonly<Record<string, string>> = {
     "a role that has just been created has no holders, so there is no cached answer anywhere to " +
     "change. The capabilities it is created WITH are part of the same insert, and the first user " +
     "to be given the role is given it through `setUserRoles`, which busts.",
+  "src/services/authz/role-admin.service.ts → claimRole":
+    "it moves the role's `updated_at` and nothing else, to claim the version a change is based on " +
+    "(#95); both of its callers bust the role after their transaction, `invalidateRole`.",
   // Found by #1320: the store's members belonged to no block at all, so the
   // rule never asked about either write.
   "src/services/authz/reference-data.ts → roleStore.create":

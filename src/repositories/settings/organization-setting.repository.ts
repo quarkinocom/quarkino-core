@@ -54,11 +54,14 @@ export async function writeOverrideAt(
 ) {
   const data = { value: value === null ? Prisma.JsonNull : value };
   const id = { organizationId_key: { organizationId, key } };
-  if (await prisma.organizationSetting.findUnique({ where: id, select: { key: true } })) {
+  const scope = whereForOrg("own_org", organizationId);
+  if (
+    await prisma.organizationSetting.findFirst({ where: { ...scope, key }, select: { key: true } })
+  ) {
     return prisma.$transaction(async (tx) => {
       await claimed(
         tx.organizationSetting.updateMany({
-          where: { organizationId, key, updatedAt: expected },
+          where: { ...scope, key, updatedAt: expected },
           data,
         }),
       );

@@ -20992,6 +20992,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -37158,6 +37168,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -109664,6 +109684,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -176871,6 +176901,7 @@
     "collection.not_found",
     "collection.version_conflict",
     "collection.version_invalid",
+    "common.changed_since_read",
     "config.auto_short_link_not_boolean",
     "config.case_awaits_customer_status_unknown",
     "config.case_doc_type_duplicate",
