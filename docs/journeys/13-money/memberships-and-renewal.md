@@ -192,7 +192,7 @@ stateDiagram-v2
 8. **Found (checked):** src/services/notifications/events/membership.events.ts:171 — `membership.charge_upcoming` is sent by nobody, while the reminder at src/services/notifications/reminders/scanners.ts:309 leaves out renewing members because of it: they get no notice before a charge. `membership.mandate_changed` (:231) and `membership.new_member.ops` (:269) are sent by nobody either.
 9. **Found (checked):** src/services/membership/renewal.service.ts:476 — price from the product's raw field; no tax, group, coupon or currency choice; "EUR" when unset. The same in `nextCharge`, subscription.service.ts:829, with a date that may be past.
 10. **Found (checked):** a renewal writes no payment, order or invoice. Money without a document: a question for the owner and for the law of the place.
-11. **Found (checked):** src/services/membership/renewal.service.ts:402 — the allowance is not refilled on renewal of a plan with both.
+11. **Fixed (F-160):** a renewal gives the new period the plan's whole allowance: the cached figure is set to it and the difference is written as one adjustment row in the same transaction, so the ledger still reconciles. Nothing is written when the allowance is untouched.
 12. **Found (checked):** subscription.service.ts `setAutoRenew` does not look at the status: an ended membership can be set to renew.
 13. After an error the next try asks the gateway with the key of the attempt that errored, so a charge taken but never answered is not taken again (F-155).
 14. A customer cannot end a membership, only its renewal.

@@ -209,6 +209,52 @@ export async function creditQuota(
   });
 }
 
+/**
+ * Start a new period with the plan's whole allowance (F-160, F-153).
+ *
+ * A renewal, or a second purchase of the same plan, gives a fresh allowance.
+ * The cached figure is set to the plan's amount AND the difference is written
+ * as one `ADJUSTMENT` row, so `plan.quotaAmount + SUM(amount)` still equals the
+ * figure: no path changes an allowance without a row. Nothing is written when
+ * the allowance is untouched.
+ *
+ * Runs inside the caller's transaction and under the subscription's row lock,
+ * which the caller holds: this is the money transaction's own step, and a
+ * refill that committed apart from it would hand out an allowance for a
+ * renewal that rolled back. The key makes a replayed step write nothing twice.
+ */
+export async function refillQuotaIn(
+  tx: Prisma.TransactionClient,
+  input: { subscriptionId: string; reason: string; idempotencyKey: string },
+): Promise<void> {
+  const row = await tx.subscription.findUnique({
+    where: { id: input.subscriptionId },
+    select: { quotaRemaining: true, userId: true, plan: { select: { quotaAmount: true } } },
+  });
+  const allowance = row?.plan.quotaAmount ?? null;
+  if (!row || allowance === null) return;
+  const delta = allowance - (row.quotaRemaining ?? allowance);
+  if (delta === 0) return;
+  const seen = await tx.membershipUsage.findFirst({
+    where: { idempotencyKey: input.idempotencyKey, subscriptionId: input.subscriptionId },
+    select: { id: true },
+  });
+  if (seen) return;
+  await tx.membershipUsage.create({
+    data: {
+      subscriptionId: input.subscriptionId,
+      amount: delta,
+      kind: "ADJUSTMENT",
+      reason: input.reason,
+      idempotencyKey: input.idempotencyKey,
+    },
+  });
+  await tx.subscription.update({
+    where: { id: input.subscriptionId },
+    data: { quotaRemaining: allowance },
+  });
+}
+
 /** What the CACHED figure says. One indexed read; the gate's question. */
 export async function readBalance(subscriptionId: string): Promise<QuotaBalance> {
   return readBalanceIn(prisma, subscriptionId);

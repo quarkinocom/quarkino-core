@@ -16,6 +16,7 @@ const { sweepSubscriptionLifecycle } =
   await import("../../src/services/membership/subscription.service.js");
 const notifyModule = await import("../../src/services/notifications/notify.js");
 const settingResolution = await import("../../src/services/settings/setting-resolution.js");
+const quota = await import("../../src/services/membership/quota.service.js");
 const { periodKeyFor } = await import("../../src/services/membership/renewal.service.js");
 
 /**
@@ -237,5 +238,41 @@ describe("membership renewal repairs (#11)", () => {
     await sweepRenewals(new Date(claimedAt.getTime() + 31 * MINUTE));
     expect(moneyTaken(), "the member was charged twice").toBe(1);
     expect((await endOf()).getTime()).toBeGreaterThan(world.endsAt.getTime());
+  });
+
+  // --- F-160: the allowance is refilled -------------------------------------
+
+  it("🔴 F-160: a renewal of a plan with both refills the allowance, and the ledger still reconciles", async () => {
+    const both = await buildRenewalWorld({
+      plan: { volumeType: "BOTH", quotaAmount: 10, quotaUnit: "downloads" },
+    });
+    await quota.consumeQuota({
+      subscriptionId: both.subscriptionId,
+      amount: 7,
+      reason: "downloads",
+    });
+    expect((await quota.readBalance(both.subscriptionId)).remaining).toBe(3);
+
+    const result = await attemptRenewal(both.subscriptionId, NOW);
+    expect(result.outcome).toBe("SUCCEEDED");
+
+    const balance = await quota.readBalance(both.subscriptionId);
+    expect(balance.remaining, "the new period began with the old allowance").toBe(10);
+    expect(await quota.derivedBalance(both.subscriptionId)).toBe(10);
+    expect((await quota.reconcileQuota()).drift).toEqual([]);
+    const rows = await prisma.membershipUsage.findMany({
+      where: { subscriptionId: both.subscriptionId },
+      orderBy: { occurredAt: "asc" },
+    });
+    expect(rows.map((row) => row.amount)).toEqual([-7, 7]);
+  });
+
+  it("F-160: a renewal with the allowance untouched writes no usage row", async () => {
+    const both = await buildRenewalWorld({
+      plan: { volumeType: "BOTH", quotaAmount: 10, quotaUnit: "downloads" },
+    });
+    await attemptRenewal(both.subscriptionId, NOW);
+    expect(await prisma.membershipUsage.count()).toBe(0);
+    expect((await quota.readBalance(both.subscriptionId)).remaining).toBe(10);
   });
 });

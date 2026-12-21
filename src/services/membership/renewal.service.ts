@@ -4,6 +4,7 @@ import type { ChargeAttemptOutcome } from "../../generated/prisma/enums.js";
 import { logger } from "../../lib/logger.js";
 import { notify } from "../notifications/notify.js";
 import { chargeMandate } from "./mandate.service.js";
+import { refillQuotaIn } from "./quota.service.js";
 import {
   addTerm,
   renewalStart,
@@ -549,6 +550,13 @@ async function completeRenewal(
     await captureChange(tx, HistoryTargetType.Subscription, {
       before: trackedSubscription(before),
       after: trackedSubscription(renewed),
+    });
+    // The new period's allowance (F-160), in the same transaction and with its
+    // ledger row.
+    await refillQuotaIn(tx, {
+      subscriptionId,
+      reason: "renewal: the allowance of the new period",
+      idempotencyKey: `renewal:${attempt.idempotencyKey}`,
     });
     return { renewedUntil, userId: before.userId };
   });
