@@ -1371,6 +1371,15 @@ contract check accepts a breaking change on its own (see "Before 1.0.0" at the h
 a field a client needs back is one line there. `newsletter:view` is unassigned by default: no system
 role holds it, so nothing changes for an existing role.
 
+### Money in, money out: webhook claims, wallet reversals, payment codes (#11: F-162 to F-171)
+
+| Surface | Before | Now |
+| ------- | ------ | --- |
+| `POST /webhooks/stripe` | a claim left by a process that died was answered 200 for ever and the event never applied | an unfinished claim older than ten minutes is retaken by one repeat; settlement stays conditional, so a second handling moves nothing twice (F-162) |
+
+**For the maintainer.** `webhook_events` gains `claimed_at` and `handled_at`; every row that existed is
+backfilled as handled.
+
 ### A trail names only the parents its reader may read (#6: F-653; #14: F-396)
 
 | Surface                                                       | Before                                                                                                   | Now                                                                                                                                    |
