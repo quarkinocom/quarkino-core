@@ -169,14 +169,8 @@ describe("the kernel's registry, through the slot", () => {
     // `case_document.reviewed` and `import.apply`, appended. The 288 before them
     // are held to the digest F-222 pinned.
     //
-    // F-222 of #15: + `form_submission.file_downloaded`, appended. The 301 before it
-    // are held to the digest before it pinned.
-    //
-    // F-231 of #3: + `timeline_node.record`, appended. The 301 before it are held
-    // to the digest before it pinned.
-    const values = Object.values(AuditAction);
-    expect(values).toHaveLength(288);
-    expect(new Set(values).size).toBe(288);
+    // F-231 of #3: + `timeline_node.record`, appended. The 301 before it are held to
+    // the digest F-040 pinned.
     const values = Object.values(AuditAction);
     expect(values).toHaveLength(302);
     expect(new Set(values).size).toBe(302);

@@ -10520,6 +10520,12 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
           }
         ],
         "responses": {
@@ -10629,6 +10635,9 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         },
         "security": [
@@ -126440,6 +126449,12 @@
               "minLength": 1,
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
           }
         ],
         "requestBody": {
@@ -126620,6 +126635,9 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         },
         "security": [
