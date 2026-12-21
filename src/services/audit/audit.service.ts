@@ -692,6 +692,8 @@ export const AuditAction = {
   TimelineNodeRecord: "timeline_node.record",
   /** An operator recorded use of a member's allowance (F-151): amount, reason and key. */
   MembershipUsageRecorded: "subscription.usage",
+  /** An operator deleted a report note, with the answers under it (F-572): how many, never the words. */
+  ReportAnnotationDelete: "report_annotation.delete",
 } as const;
 
 /**

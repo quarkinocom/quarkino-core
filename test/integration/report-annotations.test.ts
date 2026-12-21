@@ -167,6 +167,43 @@ describe("the period is validated (F-570)", () => {
   });
 });
 
+describe("deleting a note deletes its answers (F-572)", () => {
+  it("🔴 F-572: leaves no answer whose parent is gone, at any depth, and touches no other note", async () => {
+    const root = await write({ body: "root" });
+    const reply = await write({ body: "reply", parentId: root.id });
+    const deeper = await write({ body: "reply to the reply", parentId: reply.id });
+    const sibling = await write({ body: "second reply", parentId: root.id });
+    const other = await write({
+      periodStart: "2026-02-01",
+      periodEnd: "2026-02-28",
+      body: "other",
+    });
+
+    // Deleting a MIDDLE note takes its own answers and nothing beside it.
+    await deleteReportAnnotation(reply.id, actor);
+    const afterMiddle = await prisma.remark.findMany({ select: { id: true } });
+    expect(afterMiddle.map((row) => row.id).sort()).toEqual([root.id, sibling.id, other.id].sort());
+    expect(afterMiddle.map((row) => row.id)).not.toContain(deeper.id);
+
+    // Deleting the ROOT takes the whole thread.
+    await deleteReportAnnotation(root.id, actor);
+    const left = await prisma.remark.findMany({ select: { id: true, parentId: true } });
+    expect(left.map((row) => row.id)).toEqual([other.id]);
+    // The invariant itself: every remaining parentId names a row that exists.
+    const ids = new Set(left.map((row) => row.id));
+    expect(left.filter((row) => row.parentId !== null && !ids.has(row.parentId))).toEqual([]);
+
+    // The count of answers that went with it is on the audit entry.
+    const audits = await prisma.auditLog.findMany({
+      where: { action: "report_annotation.delete" },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(
+      audits.map((row) => (row.metadata as { answersDeleted: number }).answersDeleted),
+    ).toEqual([1, 1]);
+  });
+});
+
 describe("storage — a target type, not a table (AC 1)", () => {
   it("stores the note as a Remark carrying the composed period key", async () => {
     const created = await write();

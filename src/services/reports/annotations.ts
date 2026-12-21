@@ -1,6 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { resolvedReportPeriodOptions } from "../settings/report-settings.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { resolveAdminActors, type ActorRef } from "../actor/actor.js";
 import { parseMentions, resolveMentions } from "../remarks/mentions.js";
 import { holdsReportPermission } from "./permission.js";
@@ -454,5 +455,34 @@ export async function deleteReportAnnotation(id: string, actor: ReportActor): Pr
   if (existing.authorId !== actor.id) {
     throw new ForbiddenError({ messageKey: "remark.not_yours" });
   }
-  await prisma.remark.delete({ where: { id } });
+  // The note and every answer under it, at any depth, in ONE transaction:
+  // `parentId` is a plain column, so deleting the note alone left answers whose
+  // parent was gone (F-572). Walked level by level from the note, within its
+  // own period key, so no other note is reached.
+  const answersDeleted = await prisma.$transaction(async (tx) => {
+    const doomed: string[] = [id];
+    let frontier = [id];
+    while (frontier.length > 0) {
+      const children = await tx.remark.findMany({
+        where: {
+          targetType: REPORT_PERIOD_TARGET,
+          targetId: existing.targetId,
+          parentId: { in: frontier },
+        },
+        select: { id: true },
+      });
+      frontier = children.map((child) => child.id).filter((child) => !doomed.includes(child));
+      doomed.push(...frontier);
+    }
+    await tx.remark.deleteMany({ where: { id: { in: doomed } } });
+    return doomed.length - 1;
+  });
+  await recordAudit({
+    actorId: actor.id,
+    organizationId: actor.organizationId,
+    action: AuditAction.ReportAnnotationDelete,
+    targetType: AuditTargetType.Remark,
+    targetId: id,
+    metadata: { answersDeleted },
+  });
 }
