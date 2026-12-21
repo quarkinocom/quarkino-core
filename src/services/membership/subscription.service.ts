@@ -550,7 +550,14 @@ export async function sweepSubscriptionLifecycle(
   for (const row of due) {
     const graceDays = row.plan.graceDays ?? (await defaultGraceDays());
     if (graceDays > 0 && row.endsAt) {
-      const graceEndsAt = new Date(row.endsAt.getTime() + graceDays * 86_400_000);
+      const planned = new Date(row.endsAt.getTime() + graceDays * 86_400_000);
+      // A retry already scheduled past the plan's grace keeps the member in it
+      // until that try has been made (F-157).
+      const retryAt = await latestScheduledRetry(row.id);
+      const graceEndsAt =
+        retryAt && retryAt.getTime() + RETRY_ROOM_MS > planned.getTime()
+          ? new Date(retryAt.getTime() + RETRY_ROOM_MS)
+          : planned;
       if (await enterGrace(row.id, row.userId, graceEndsAt)) outcome.enteredGrace += 1;
       continue;
     }
@@ -571,6 +578,43 @@ export async function sweepSubscriptionLifecycle(
   }
 
   return outcome;
+}
+
+/** The room a retry is given after its time: the sweep that makes it may run late. */
+const RETRY_ROOM_MS = 86_400_000;
+
+/** The last renewal try the schedule has set for this subscription, if any. */
+async function latestScheduledRetry(subscriptionId: string): Promise<Date | null> {
+  const row = await prisma.subscriptionChargeAttempt.aggregate({
+    where: { subscriptionId, outcome: { in: ["SOFT_DECLINE", "ERROR"] } },
+    _max: { nextAttemptAt: true },
+  });
+  return row._max.nextAttemptAt;
+}
+
+/**
+ * Keep a member in grace until a scheduled renewal try has been made (F-157).
+ *
+ * The plan's grace is a default and the dunning schedule is configuration; when
+ * the schedule runs past the grace the member would lapse before the last try
+ * and its message. The grace is moved out, never in, and only for a member
+ * already in it: the one not yet there gets it from {@link enterGrace}'s caller.
+ */
+export async function extendGraceForRetry(subscriptionId: string, retryAt: Date): Promise<void> {
+  const until = new Date(retryAt.getTime() + RETRY_ROOM_MS);
+  const before = await prisma.subscription.findUnique({ where: { id: subscriptionId } });
+  if (!before?.graceEndsAt || before.status !== "ACTIVE" || before.graceEndsAt >= until) return;
+  const moved = await prisma.subscription.updateMany({
+    where: { id: subscriptionId, status: "ACTIVE", graceEndsAt: before.graceEndsAt },
+    data: { graceEndsAt: until },
+  });
+  if (moved.count !== 1) return;
+  const after = await prisma.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+  await captureChange(prisma, HistoryTargetType.Subscription, {
+    before: trackedSubscription(before),
+    after: trackedSubscription(after),
+  });
+  await bustEntitlements(before.userId);
 }
 
 /**

@@ -60,4 +60,66 @@ describe("membership renewal repairs (#11)", () => {
     });
     expect(row.endsAt?.toISOString()).toBe(world.endsAt.toISOString());
   });
+
+  it("🔴 F-157: the default schedule reaches the last attempt and its message inside the grace", async () => {
+    gateway.outcome = { kind: "soft_decline", reason: "insufficient_funds" };
+    const graceDays = 14;
+
+    // The member lapses: the lifecycle sweep opens the grace from the end date.
+    await sweepSubscriptionLifecycle(NOW);
+    const graceEndsAt = new Date(world.endsAt.getTime() + graceDays * DAY);
+
+    let at = NOW;
+    for (let n = 1; n <= 4; n += 1) {
+      const result = await attemptRenewal(world.subscriptionId, at);
+      expect(result.claimed, `attempt ${n} was never made`).toBe(true);
+      expect(
+        at.getTime(),
+        `attempt ${n} falls after the grace ended on ${graceEndsAt.toISOString()}`,
+      ).toBeLessThanOrEqual(graceEndsAt.getTime());
+      const row = await prisma.subscriptionChargeAttempt.findFirstOrThrow({
+        where: { subscriptionId: world.subscriptionId, attemptNumber: n },
+      });
+      if (row.nextAttemptAt) at = row.nextAttemptAt;
+    }
+
+    expect(sent("membership.charge_failed")).toHaveLength(3);
+    expect(sent("membership.charge_failed_final"), "the final message never went out").toHaveLength(
+      1,
+    );
+    expect(gateway.charges).toHaveLength(4);
+    // Nothing ran the sweep again past the grace.
+    expect(await sweepRenewals(graceEndsAt)).toMatchObject({ attempted: 0 });
+  });
+
+  it("🔴 F-157: a configured schedule longer than the grace extends the grace, it is not cut", async () => {
+    await prisma.setting.create({
+      data: {
+        key: "membership_dunning_spacing_days",
+        group: "commerce",
+        label: "spacing",
+        type: "TEXT",
+        value: [10, 10, 10],
+      },
+    });
+    gateway.outcome = { kind: "soft_decline", reason: "insufficient_funds" };
+
+    let at = NOW;
+    for (let n = 1; n <= 4; n += 1) {
+      await sweepSubscriptionLifecycle(at);
+      const result = await attemptRenewal(world.subscriptionId, at);
+      expect(result.claimed, `attempt ${n} was never made: the member lapsed first`).toBe(true);
+      const row = await prisma.subscriptionChargeAttempt.findFirstOrThrow({
+        where: { subscriptionId: world.subscriptionId, attemptNumber: n },
+      });
+      if (row.nextAttemptAt) at = row.nextAttemptAt;
+    }
+
+    const sub = await prisma.subscription.findUniqueOrThrow({
+      where: { id: world.subscriptionId },
+    });
+    expect(sub.status).toBe("ACTIVE");
+    expect(sub.graceEndsAt!.getTime()).toBeGreaterThanOrEqual(at.getTime());
+    expect(sent("membership.charge_failed_final")).toHaveLength(1);
+  });
 });

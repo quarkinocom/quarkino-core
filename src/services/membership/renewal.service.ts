@@ -13,7 +13,7 @@ import {
 import { bustEntitlements } from "../../lib/cache/entitlement-cache.js";
 import { captureChange } from "../history/capture.js";
 import { HistoryTargetType } from "../history/constants.js";
-import { trackedSubscription } from "./subscription.service.js";
+import { extendGraceForRetry, trackedSubscription } from "./subscription.service.js";
 import { resolveSettingValue, resolveSettingValues } from "../settings/setting-resolution.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 
@@ -55,14 +55,17 @@ export const DUNNING_ATTEMPTS_SETTING_KEY = "membership_dunning_attempts";
 export const DUNNING_SPACING_SETTING_KEY = "membership_dunning_spacing_days";
 
 /**
- * The default schedule: three further tries at 3, 5 and 7 days.
+ * The default schedule: three further tries, 2, 4 and 7 days after the one
+ * before. Counted from the first failure that is day 2, 6 and 13: the last try,
+ * and the final message with it, fall inside the default grace of 14 days. The
+ * earlier 3, 5 and 7 put the fourth try on day 15, after the member had lapsed.
  *
  * Configuration rather than literals because the right answer is an instance's
  * own — a monthly membership and an annual one want different patience — and
  * because the alternative is somebody editing this constant in a hotfix.
  */
 export const DEFAULT_DUNNING_ATTEMPTS = 4;
-export const DEFAULT_DUNNING_SPACING_DAYS = [3, 5, 7];
+export const DEFAULT_DUNNING_SPACING_DAYS = [2, 4, 7];
 
 const DAY_MS = 86_400_000;
 
@@ -349,6 +352,9 @@ export async function attemptRenewal(
     where: { id: attemptId },
     data: { outcome, providerRef, declineReason, nextAttemptAt, answeredAt: new Date() },
   });
+  // A schedule longer than the grace is not cut short (F-157): the grace lasts
+  // until the last try the schedule makes.
+  if (nextAttemptAt) await extendGraceForRetry(subscriptionId, nextAttemptAt);
 
   if (outcome !== "SUCCEEDED") {
     // A hard decline stops auto-renewal immediately — `chargeMandate` already
