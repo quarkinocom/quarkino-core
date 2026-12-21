@@ -7777,6 +7777,60 @@ for money that bought nothing.
 
 **A client exists? No.** As of 2026-10-13 nothing consumes this API.
 
+### Engagement: forms, newsletter, moderation, leads' files and the language a read assumes (#15 F-087, F-191–F-193, F-220–F-223; #17 F-257)
+
+Additive unless stated. As of this change nothing consumes this API.
+
+**A form that names its trap after a question is refused (F-191).** `POST /admin/forms/` and
+`PATCH /admin/forms/{id}` answer `422 VALIDATION_FAILED` naming `honeypotKey`
+(`form.honeypot_is_a_question`) when the trap has the key of one of the form's questions, counted over the
+resulting set of questions. A form stored with the clash before cannot be saved again until the trap or the
+question changes. Clients that sent such a pair now get the `422` where they got a `201`.
+
+**A question that a form has keeps its key (F-193).** `PATCH /admin/form-fields/{id}` with another `key`
+answers `409 CONFLICT` (`form.field_key_in_use`) while any form has the question. A client that renamed
+questions in place must change the `label`, or take the question off its forms first. A request that
+repeats the current key is unchanged.
+
+**A form is deleted only while it has no lead (F-192).** `DELETE /admin/forms/{id}` still answers `409`
+(`form.form_has_submissions`) for a form with leads; the check and the delete now happen under a lock on the
+form, so a lead being written at that moment is refused for rather than deleted with the form.
+
+**A lead's files can be opened (F-222).** `GET /admin/submissions/{id}` gains `file` on every FILE answer
+(`assetId`, `name`, `mimeType`, `sizeBytes`, `downloadUrl`; `null` when the asset is gone) and
+`GET /admin/submissions/{id}/files/{assetId}` streams the file as an attachment (`submissions.view`, the lead's
+organisation, the asset must be one of the lead's own answers, the scan verdict applies, `404` otherwise).
+The seeded upload policy `form_file` is now **private**: the public `/media/{id}` answers `404` for files
+visitors attach. The response of the visitor's upload (`POST /forms/{slug}/upload/{fieldKey}`) still carries
+`url`; for a private file it is not served. Existing instances keep their stored policy and their files.
+
+**Answers to a review are shown (F-220).** `GET /content/{typeKey}/{slug}/reviews` gains `replies` on a
+review that has approved, public answers, shaped as a comment's replies. A client that renders only
+`items` ignores it.
+
+**An organisation's moderation limits apply (F-221).** The report threshold, banned words and link limit
+resolve with the organisation of the post or entry. An instance that had set an organisation override sees it
+take effect.
+
+**Newsletter (F-087, F-223).** Subscribing again keeps the unsubscribe link of earlier mails working, and the
+confirmation mail is sent for every request that issues a link. The address-only delivery key was also the only
+per-address throttle on this mail: the IP limiter on `POST /newsletter/subscribe` is now what stops repeated mail
+to an address.
+
+**The language a read assumes (F-257).** Where a read, a search or a write took no `locale`, it assumed `en`;
+it now assumes the instance's default language. On an instance whose default is `en` nothing changes. The
+sweep covers the page, specs, compare, breadcrumb, reverse, preview, case form and case opening, the comment,
+review and attachment calls, the lead album request and download, the unified search, the catalogue's product,
+brand and collection pages, the panel's entry list `q`, the panel's global search (now every enabled language),
+the entry create default and the entries importer's default. Left as they were, on purpose: display
+fallbacks (translated names and labels, notification copy, currency and settings reads), the cart's and shipping's
+locale (#12), `inventory/waitlist` and the repository's create default.
+
+**Why it could not be made additive.** The old answers are the defects: a `201` for a form that threw its answers
+away, and a `404` for every read of an instance without English.
+
+**A client exists? No.** As of 2026-12-21 nothing consumes this API.
+
 ### Acting on an operator's account takes rank (M81 T81.20, M81 review A1, #1418)
 
 | Endpoint                                                                                       | Change   | Detail                                                                                                                                                    |

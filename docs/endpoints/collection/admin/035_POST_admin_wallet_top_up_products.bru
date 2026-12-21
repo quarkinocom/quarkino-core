@@ -1,11 +1,11 @@
 meta {
-  name: Create a form
+  name: Create a wallet top-up product
   type: http
-  seq: 32
+  seq: 35
 }
 
 post {
-  url: {{baseUrl}}/admin/forms/
+  url: {{baseUrl}}/admin/wallet/top-up-products/
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/forms/
+  POST /admin/wallet/top-up-products/
   Tier: authenticated-write · Auth: admin
 }

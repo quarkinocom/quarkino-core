@@ -5,6 +5,7 @@ export const enForm: Readonly<Record<string, string>> = {
   "form.form_not_found": "Form not found.",
   "form.this_form_has_no_such_file": "This form has no such file field.",
   "form.an_email_address_is_required_to": "An email address is required to submit this form.",
+  "form.submission_file_not_found": "Submission file not found.",
   "form.submission_not_found": "Submission not found.",
   "form.field_not_found": "Field not found.",
   "form.a_field_with_that_key_already": "A field with that key already exists.",
@@ -16,5 +17,9 @@ export const enForm: Readonly<Record<string, string>> = {
     "This field is used by one or more forms. Remove it from those forms first, or deactivate it instead.",
   "form.form_has_submissions":
     "This form has submissions, and deleting it would delete them too. Set its status to DISABLED to stop it accepting new ones.",
+  "form.field_key_in_use":
+    "This question's key cannot change while a form has it: answers, conditions and export columns are stored under the key. Change its label, or remove the question from its forms first.",
+  "form.honeypot_is_a_question":
+    'The hidden trap name "{key}" is also the key of a question on this form, so every answer would be thrown away. Choose another trap name.',
   "form.invalid_email": '"{value}" is not a valid email address.',
 };

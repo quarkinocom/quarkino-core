@@ -6,11 +6,23 @@ export interface SubmitFormBody {
   values: Record<string, unknown>;
 }
 
+/** A file a visitor attached to a lead, and where an operator opens it (F-222). */
+export interface SubmissionFileDTO {
+  assetId: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  /** Relative to the API; answered to the operator's own session, never a public address. */
+  downloadUrl: string;
+}
+
 export interface SubmissionValueDTO {
   key: string;
   label: string;
   type: FormFieldType;
   value: string | number | boolean | string[] | null;
+  /** On a FILE answer whose file still exists; null when it is gone. */
+  file?: SubmissionFileDTO | null;
 }
 
 /**

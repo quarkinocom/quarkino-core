@@ -1,11 +1,11 @@
 meta {
-  name: Create a wallet top-up product
+  name: Provision auto-wallets for all existing users (one-off)
   type: http
-  seq: 34
+  seq: 39
 }
 
 post {
-  url: {{baseUrl}}/admin/wallet/top-up-products/
+  url: {{baseUrl}}/admin/wallets/backfill
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/wallet/top-up-products/
+  POST /admin/wallets/backfill
   Tier: authenticated-write · Auth: admin
 }

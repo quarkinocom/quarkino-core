@@ -112342,6 +112342,29 @@
                         "values": {
                           "items": {
                             "properties": {
+                              "file": {
+                                "properties": {
+                                  "assetId": {
+                                    "type": "string"
+                                  },
+                                  "downloadUrl": {
+                                    "type": "string"
+                                  },
+                                  "mimeType": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sizeBytes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
                               "key": {
                                 "type": "string"
                               },
@@ -112560,6 +112583,29 @@
                         "values": {
                           "items": {
                             "properties": {
+                              "file": {
+                                "properties": {
+                                  "assetId": {
+                                    "type": "string"
+                                  },
+                                  "downloadUrl": {
+                                    "type": "string"
+                                  },
+                                  "mimeType": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sizeBytes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
                               "key": {
                                 "type": "string"
                               },
@@ -112643,6 +112689,90 @@
         "x-authorization": "permission",
         "x-permission": "submissions.edit",
         "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/submissions/{id}/files/{assetId}": {
+      "get": {
+        "description": "Opens one of the submission's own FILE answers, whether or not its upload policy is private. Checked on every request: the session, `submissions.view`, the organisation of the submission and that the file belongs to it. Recorded in the audit log.",
+        "operationId": "downloadSubmissionFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assetId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file, as an attachment under its own type."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Download a file a visitor attached to a submission (forced attachment)",
+        "tags": [
+          "admin"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "submissions.view",
+        "x-rate-limit-tier": "authenticated-read"
       }
     },
     "/admin/submissions/{id}/replies": {
@@ -112792,6 +112922,29 @@
                         "values": {
                           "items": {
                             "properties": {
+                              "file": {
+                                "properties": {
+                                  "assetId": {
+                                    "type": "string"
+                                  },
+                                  "downloadUrl": {
+                                    "type": "string"
+                                  },
+                                  "mimeType": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sizeBytes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
                               "key": {
                                 "type": "string"
                               },
@@ -113028,6 +113181,29 @@
                         "values": {
                           "items": {
                             "properties": {
+                              "file": {
+                                "properties": {
+                                  "assetId": {
+                                    "type": "string"
+                                  },
+                                  "downloadUrl": {
+                                    "type": "string"
+                                  },
+                                  "mimeType": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "sizeBytes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
                               "key": {
                                 "type": "string"
                               },
@@ -168157,12 +168333,15 @@
     "form.an_email_address_is_required_to",
     "form.field_in_use",
     "form.field_inactive",
+    "form.field_key_in_use",
     "form.field_not_found",
     "form.form_has_submissions",
     "form.form_not_found",
+    "form.honeypot_is_a_question",
     "form.invalid_email",
     "form.one_or_more_field_ids_do",
     "form.questions_are_the_instances",
+    "form.submission_file_not_found",
     "form.submission_not_found",
     "form.this_form_has_no_such_file",
     "geo.country_code_not_allowed",

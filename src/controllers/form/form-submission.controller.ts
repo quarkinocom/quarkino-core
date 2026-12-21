@@ -10,8 +10,11 @@ import { getMediaStorage } from "../../lib/storage/s3-storage.js";
 import { toAssetDto } from "../../models/media/media-view.js";
 import { withPoster } from "../../services/media/posters.js";
 import { BadRequestError, MediaTooLargeError } from "../../utils/app-error.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
+import { safeFilename } from "../media/media.controller.js";
 import {
   getSubmissionForAdmin,
+  openSubmissionFile,
   listSubmissionsForAdmin,
   markSubmissionRead,
   replyToSubmission,
@@ -88,6 +91,27 @@ export async function getSubmission(
   return reply.code(200).send({
     submission: await getSubmissionForAdmin(request.params.id, request.adminUser!.organization.id),
   });
+}
+
+/** A lead's attached file, as a forced download under its own type (F-222). */
+export async function getSubmissionFile(
+  request: FastifyRequest<{ Params: { id: string; assetId: string } }>,
+  reply: FastifyReply,
+) {
+  const asset = await openSubmissionFile(
+    request.params.id,
+    request.params.assetId,
+    request.adminUser!.organization.id,
+    request.adminUser!.id,
+  );
+  const object = await storageForTarget(asset.storageTarget).getObject(asset.storageKey);
+  return reply
+    .header("Content-Disposition", `attachment; filename="${safeFilename(asset.originalName)}"`)
+    .header("X-Content-Type-Options", "nosniff")
+    .header("Content-Security-Policy", "default-src 'none'; sandbox")
+    .header("Cache-Control", "private, no-store")
+    .type(object.contentType ?? asset.mimeType)
+    .send(object.body);
 }
 
 export async function patchSubmission(

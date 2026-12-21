@@ -1,11 +1,11 @@
 meta {
-  name: Update a field definition
+  name: Set a submission's lead status (NEW/IN_PROGRESS/CLOSED/ARCHIVED)
   type: http
-  seq: 22
+  seq: 26
 }
 
 patch {
-  url: {{baseUrl}}/admin/form-fields/:id
+  url: {{baseUrl}}/admin/submissions/:id/status
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/form-fields/{id}
+  PATCH /admin/submissions/{id}/status
   Tier: authenticated-write · Auth: admin
 }

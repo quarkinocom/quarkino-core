@@ -1,11 +1,11 @@
 meta {
-  name: Change the admin's own email, password, and/or panel language
+  name: Create a form
   type: http
-  seq: 21
+  seq: 33
 }
 
-patch {
-  url: {{baseUrl}}/admin/auth/me
+post {
+  url: {{baseUrl}}/admin/forms/
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/auth/me
+  POST /admin/forms/
   Tier: authenticated-write · Auth: admin
 }

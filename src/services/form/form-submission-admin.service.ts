@@ -17,6 +17,12 @@ import type {
   NotificationDeliveryStatus,
 } from "../../generated/prisma/enums.js";
 import { notify } from "../notifications/notify.js";
+import {
+  findAssetByIdForOrg,
+  findAssetsByIdsForOrg,
+} from "../../repositories/media/asset.repository.js";
+import { isServableToAuthorised } from "../media/scan/resolution.js";
+import { AuditAction, recordAudit } from "../audit/audit.service.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { submissionListContract } from "../../models/form/form-submission.schemas.js";
 import { pageMeta } from "../../utils/pagination.js";
@@ -86,11 +92,43 @@ function replyDeliveryState(status: NotificationDeliveryStatus): ReplyDeliverySt
   return "failed";
 }
 
+/** The asset ids a lead's FILE answers name. */
+function fileAssetIds(values: readonly SubmissionValueDTO[]): string[] {
+  return values
+    .filter((v) => v.type === "FILE" && typeof v.value === "string")
+    .map((v) => v.value as string);
+}
+
+/** Where an operator opens one of a lead's files: through their own session, checked each time. */
+function downloadUrlOf(submissionId: string, assetId: string): string {
+  return `/admin/submissions/${submissionId}/files/${assetId}`;
+}
+
 async function toDetail(
   row: SubmissionWithDetail,
   actors: ReadonlyMap<string, ActorRef>,
 ): Promise<SubmissionDetailDTO> {
   const deliveries = await findReplyDeliveries(row.replies.map((r) => r.id));
+  const values = parseValues(row.valuesJson);
+  const assetIds = fileAssetIds(values);
+  const assets = new Map(
+    (assetIds.length > 0 ? await findAssetsByIdsForOrg(assetIds, row.organizationId) : []).map(
+      (a) => [a.id, a],
+    ),
+  );
+  for (const v of values) {
+    if (v.type !== "FILE" || typeof v.value !== "string") continue;
+    const asset = assets.get(v.value);
+    v.file = asset
+      ? {
+          assetId: asset.id,
+          name: asset.originalName,
+          mimeType: asset.mimeType,
+          sizeBytes: asset.sizeBytes,
+          downloadUrl: downloadUrlOf(row.id, asset.id),
+        }
+      : null;
+  }
   return {
     id: row.id,
     formSlug: row.form.slug,
@@ -100,7 +138,7 @@ async function toDetail(
     contactName: row.contactName,
     contactEmail: row.contactEmail,
     contactPhone: row.contactPhone,
-    values: parseValues(row.valuesJson),
+    values,
     isRead: row.isRead,
     status: row.status,
     createdAt: row.createdAt.toISOString(),
@@ -163,6 +201,40 @@ export async function getSubmissionForAdmin(
 ): Promise<SubmissionDetailDTO> {
   const detail = await loadDetailOr404(id, organizationId);
   return await toDetail(detail, await resolveAdminActors([detail.userId]));
+}
+
+/**
+ * One file a visitor attached to a lead (F-222).
+ *
+ * The lead is read through the acting organisation, so another organisation's
+ * lead is the same 404 as one that does not exist; and the asset must be one of
+ * THIS lead's own FILE answers, so the path cannot be used to open any other
+ * file by its id. A file the scan does not clear is a 404 as well: the lead's
+ * audience being authorised does not make infected bytes safe. The opening is
+ * recorded, since a lead's files are often somebody's papers.
+ */
+export async function openSubmissionFile(
+  id: string,
+  assetId: string,
+  organizationId: string,
+  actorId: string,
+) {
+  const detail = await loadDetailOr404(id, organizationId);
+  if (!fileAssetIds(parseValues(detail.valuesJson)).includes(assetId)) {
+    throw new NotFoundError({ messageKey: "form.submission_file_not_found" });
+  }
+  const asset = await findAssetByIdForOrg(assetId, organizationId);
+  if (!asset || !isServableToAuthorised(asset)) {
+    throw new NotFoundError({ messageKey: "form.submission_file_not_found" });
+  }
+  await recordAudit({
+    actorId,
+    action: AuditAction.FormSubmissionFileDownloaded,
+    targetType: "form_submission",
+    targetId: id,
+    metadata: { assetId },
+  });
+  return asset;
 }
 
 export async function markSubmissionRead(

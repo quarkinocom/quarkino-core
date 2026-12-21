@@ -211,7 +211,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/settings": 6,
   "/admin/shipping": 25,
   "/admin/spec-forms": 16,
-  "/admin/submissions": 5,
+  "/admin/submissions": 6,
   "/admin/support-visits": 2,
   // D9 of #1470: + the queues, a queue's failed jobs, and the retry of one.
   "/admin/system": 5,
@@ -318,7 +318,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
-  engagement: 71,
+  engagement: 72,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.
   // M81 T81.17: + the eight of a broadcast.

@@ -1,11 +1,11 @@
 meta {
-  name: Request an administrator password reset link
+  name: Admin logout
   type: http
   seq: 29
 }
 
 post {
-  url: {{baseUrl}}/admin/auth/password-reset
+  url: {{baseUrl}}/admin/auth/logout
   body: json
   auth: none
 }
@@ -15,6 +15,6 @@ body:json {
 }
 
 docs {
-  POST /admin/auth/password-reset
+  POST /admin/auth/logout
   Tier: public-unauthenticated · Auth: public
 }

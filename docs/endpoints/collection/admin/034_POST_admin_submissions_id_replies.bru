@@ -1,11 +1,11 @@
 meta {
-  name: Update a form
+  name: Reply to a submission (saved + emailed to the submitter)
   type: http
-  seq: 23
+  seq: 34
 }
 
-patch {
-  url: {{baseUrl}}/admin/forms/:id
+post {
+  url: {{baseUrl}}/admin/submissions/:id/replies
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/forms/{id}
+  POST /admin/submissions/{id}/replies
   Tier: authenticated-write · Auth: admin
 }

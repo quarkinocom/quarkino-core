@@ -18,6 +18,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../utils/app-error.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The generic case engine's configuration layer (M22 T22.2). A content type
@@ -180,7 +181,7 @@ export async function getCaseFormView(
   const entry = await findReadableEntry(
     type.id,
     slug,
-    opts.locale ?? "en",
+    await localeOrDefault(opts.locale),
     opts.reader ?? ANONYMOUS_READER,
   );
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });

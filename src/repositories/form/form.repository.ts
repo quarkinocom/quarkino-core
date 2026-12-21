@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { countSubmissionsForForm } from "./form-submission.repository.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { FormStatus } from "../../generated/prisma/enums.js";
@@ -274,6 +275,23 @@ export function updateForm(
   });
 }
 
-export function deleteForm(id: string) {
-  return prisma.form.delete({ where: { id } });
+/**
+ * Deletes a form only while it has no submission (F-192).
+ *
+ * The form's row is locked first: a lead being written holds a share lock on
+ * it, so this waits for that lead to commit, and the count that follows sees
+ * it. A lead that starts after the lock waits for this transaction and then
+ * fails on the missing form instead of being deleted by the cascade. Counting
+ * and deleting without the lock left a window in which a lead that arrived
+ * between the two went with the form.
+ */
+export function deleteFormIfEmpty(id: string): Promise<"deleted" | "has_submissions" | "gone"> {
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM forms WHERE id = ${id} FOR UPDATE`;
+    if (locked.length === 0) return "gone";
+    if ((await countSubmissionsForForm(id, tx)) > 0) return "has_submissions";
+    await tx.form.deleteMany({ where: { id } });
+    return "deleted";
+  });
 }

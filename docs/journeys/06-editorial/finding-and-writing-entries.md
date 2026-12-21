@@ -92,7 +92,7 @@ frozen public key made from its title.
 | SEO not valid                           | 422 `entry.seo_fields_invalid`                                                                                         | Error in the SEO tab                             |                                                  |
 | A unique code another product holds     | 409 `entry.shared_field_value_taken`                                                                                   | Error at the code                                | Another, even if the other is in the trash       |
 | Address taken in this type and language | 409 `entry.slug_exists`                                                                                                | Error at the address                             | Another                                          |
-| No `locale` sent                        | 201 in `en`, even where English is not enabled                                                                         | A draft in a language the site does not have     | The screen must always send it                   |
+| No `locale` sent                        | 201 in the instance's default language                                                                                 | A draft in a language the site does not have     | The screen must always send it                   |
 | Lost network, second click              | The second is 409 `entry.slug_exists`                                                                                  | "Taken", by their own                            | Find it in the list and open it                  |
 
 **What else changes.** Version `SAVE`, change record, short link made behind (`07-site`), sitemap asked
@@ -175,9 +175,11 @@ one by one or in bulk.
 
 ## Seen as a product
 
-1. **Found:** src/repositories/content/entry.repository.ts:728 searches in `en`, and
-   src/services/content/entry-admin.service.ts:175 passes no locale and the list has no such parameter.
-   On an instance that is not English the search box finds nothing. Checked.
+1. **Fixed (F-257):** the panel's list searches `q` in the instance's default language (the service names
+   it; the repository no longer assumes `en`), so the search box finds entries on an instance that is not
+   English. The list still has no `locale` parameter, so entries in another language are found by the
+   panel's global search, not by this box. [src/services/content/entry-admin.service.ts;
+   src/repositories/content/entry.repository.ts]
 2. **Found:** src/repositories/content/entry.repository.ts:631 does not know `isTemplate`; the service
    puts it in the filter, so `q` with `isTemplate` throws a plain error, a 500. Checked by reading.
 3. **Fixed (F-180):** `syncEntryTerms` (and the importer's reconcile) now touch only the terms of the
@@ -187,8 +189,8 @@ one by one or in bulk.
 4. **Found:** src/services/content/entry-admin.service.ts:290 (`effective`) returns own and inherited data
    with nothing withheld: a field the caller may not read is readable here, and so is a parent they may
    not open. Checked.
-5. **Found:** src/services/content/entry-admin.service.ts:319: `locale` defaults to `en` and is not
-   compared with the enabled ones, while adding a translation is. Checked.
+5. **Found:** `locale` of a new entry defaults to the instance's default language (F-257) and is not compared
+   with the enabled ones, while adding a translation is. [src/services/content/entry-admin.service.ts] Checked.
 6. **Found:** src/services/content/entry-duplicate.service.ts:206, :509 and :567 read and copy children
    with the system's eyes: entries the person may not see are copied into drafts they own. Checked for
    :509 by reading.

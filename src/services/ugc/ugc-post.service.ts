@@ -19,6 +19,7 @@ import {
   userHasReviewOnEntry,
 } from "../../repositories/ugc/ugc-post.repository.js";
 import { getUgcAntiAbuseConfig } from "../settings/ugc-settings.js";
+import { organizationById } from "../settings/setting-resolution.js";
 import { screenBody } from "./ugc-spam.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
@@ -45,6 +46,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The customer authoring lifecycle for UGC (M24 T24.3): post a comment/review
@@ -274,7 +276,7 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
 
   // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
   // is the same 404 as one that does not exist.
-  const entry = await findReadableEntry(type.id, ctx.slug, ctx.locale ?? "en", {
+  const entry = await findReadableEntry(type.id, ctx.slug, await localeOrDefault(ctx.locale), {
     userId: actor.userId ?? null,
     storefront: ctx.storefront ?? null,
   });
@@ -351,7 +353,8 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
   // Spam screen (Settings-driven): a banned word, too many links, or a recent
   // duplicate quietly lands the post in SPAM — kept out of public, never
   // revealed to the author (no oracle). Otherwise the moderation config decides.
-  const antiAbuse = await getUgcAntiAbuseConfig();
+  // The entry's organisation's own banned words and link limit (F-221).
+  const antiAbuse = await getUgcAntiAbuseConfig(organizationById(entry.organizationId));
   const spam =
     screenBody(`${title ?? ""} ${bodySource}`, antiAbuse).spam ||
     (await hasRecentDuplicate({

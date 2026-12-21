@@ -8209,6 +8209,16 @@ endpoints:
     dependsOn:
       - GET /admin/submissions/{id}
     settings: []
+  - id: GET /admin/submissions/{id}/files/{assetId}
+    method: GET
+    path: /admin/submissions/{id}/files/{assetId}
+    tier: 4
+    area: admin
+    auth: admin
+    featureFlag: forms
+    dependsOn:
+      - GET /admin/submissions/{id}
+    settings: []
   - id: POST /admin/submissions/{id}/replies
     method: POST
     path: /admin/submissions/{id}/replies

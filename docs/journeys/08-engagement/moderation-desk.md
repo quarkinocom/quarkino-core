@@ -198,11 +198,12 @@ and the press is approved unread.
 
 ## Seen as a product
 
-1. **Found:** an answer to a review is accepted, counted as a comment, mailed to the author and never
-   shown: the public reviews are read without their answers. The case that most needs an official
-   answer is the one that cannot have it. A visitor's comment under a review has the same fate.
-   [src/services/ugc/ugc-read.service.ts:204 and src/repositories/ugc/ugc-post.repository.ts:187;
-   the write at src/services/ugc/ugc-admin.service.ts:247] Checked.
+1. **Fixed (F-220):** the public reviews list returns the approved, public answers under each review in
+   `replies`, nested to the type's depth like a comment's thread, so an official answer to a review is
+   shown. Private, waiting and spam answers stay out. An answer is still stored as a comment and so still
+   counts in the page's comment total (F-442 is about that count). A visitor cannot thread under a
+   review (`ugc.only_comments_can_be_threaded`), so the only answers are the operator's.
+   [src/services/ugc/ugc-read.service.ts `getPublicReviews`]
 2. **Found:** approve, reject, approve tells the author of the rejection and never of the last word; the
    profile's second approval, the normal case because every edit returns it to the queue, is silent in
    the same way. [src/services/ugc/ugc-admin.service.ts:192, :197, :404, :410] Checked: the keys carry
@@ -215,10 +216,11 @@ and the press is approved unread.
 5. **Found:** an operator with `:all_orgs` who opens another organisation's post gets an empty thread,
    because the thread is narrowed to the acting organisation while the post is not.
    [src/services/ugc/ugc-admin.service.ts:133] Checked.
-6. **Found:** the limits of an organisation (banned words, links, report threshold) are read without the
-   organisation, so its override is ignored. [src/services/ugc/ugc-engagement.service.ts:80 against
-   src/services/settings/ugc-settings.ts:54] Checked. The operators' mail about a new post is sent
-   without the organisation too [src/services/ugc/ugc-post.service.ts:404].
+6. **Fixed (F-221):** the report threshold and the spam screen (banned words, link limit) are read with the
+   organisation of the post or entry, so an organisation's own override applies to its own posts and to
+   nobody else's. [src/services/ugc/ugc-engagement.service.ts; src/services/ugc/ugc-post.service.ts] The
+   operators' mail about a new post is still sent without the organisation
+   [src/services/ugc/ugc-post.service.ts, `ugc.submitted.ops`].
 7. The screen does not get what it needs to judge: no note, no "who decided and when", no reason of the
    spam screen, no guest phone, company, website or address, no title or link of the entry.
 8. A spam verdict and a rejection write the same mail: a spammer is told with a note.

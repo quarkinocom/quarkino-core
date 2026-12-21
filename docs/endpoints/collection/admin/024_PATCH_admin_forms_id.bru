@@ -1,11 +1,11 @@
 meta {
-  name: Flag a submission read/unread
+  name: Update a form
   type: http
   seq: 24
 }
 
 patch {
-  url: {{baseUrl}}/admin/submissions/:id
+  url: {{baseUrl}}/admin/forms/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/submissions/{id}
+  PATCH /admin/forms/{id}
   Tier: authenticated-write · Auth: admin
 }

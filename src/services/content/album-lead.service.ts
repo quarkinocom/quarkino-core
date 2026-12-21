@@ -19,6 +19,7 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from "../../utils/app-error.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * Lead-gated album downloads (M18 T18.5). Submitting the gate (email + consent)
@@ -67,7 +68,7 @@ export async function requestLeadDownload(
 
   // 🔒 Through the reader's gate (F-054): a lead for a members-only entry, or
   // another shop's, would otherwise mint a link to a file its page refuses.
-  const entry = await findReadableEntry(type.id, params.slug, "en", {
+  const entry = await findReadableEntry(type.id, params.slug, await localeOrDefault(null), {
     userId: params.userId ?? null,
     storefront: params.storefront ?? null,
   });

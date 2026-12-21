@@ -146,7 +146,7 @@ describe("content repositories", () => {
 
     // FTS (M17): ?q searches title/field text (ranked), not slug substrings.
     // Only "Post 3" carries the token "3", so it uniquely matches.
-    const search = await listEntries({ contentTypeId: t.id, q: "Post 3" });
+    const search = await listEntries({ contentTypeId: t.id, q: "Post 3", locale: "en" });
     expect(search.items.map((e) => e.slug)).toEqual(["p3"]);
   });
 

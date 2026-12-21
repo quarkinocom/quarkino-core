@@ -80,7 +80,8 @@ describe("subscribe", () => {
       }),
       expect.objectContaining({
         user: "new@example.com",
-        dedupeKey: "newsletter-confirm-new@example.com",
+        // One key per link issued, with a hash of the token and never the token (F-223).
+        dedupeKey: expect.stringMatching(/^newsletter-confirm-new@example\.com-[0-9a-f]{16}$/),
       }),
     );
   });

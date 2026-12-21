@@ -26,6 +26,7 @@ import {
 } from "../../models/content/content-relations.config.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { ancestorsOf as entryAncestorsOf, hierarchyConfigFor } from "./entry-hierarchy.service.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * Breadcrumb / trail resolution (M14 T14.4). An entry reachable from several
@@ -169,7 +170,7 @@ export async function getBreadcrumb(
   slug: string,
   opts: BreadcrumbOptions = {},
 ): Promise<BreadcrumbResult> {
-  const locale = opts.locale ?? "en";
+  const locale = await localeOrDefault(opts.locale);
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
   const entry = await findTrailEntry(

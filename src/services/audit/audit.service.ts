@@ -667,6 +667,8 @@ export const AuditAction = {
   ContentFieldOptionRemoved: "content.field_option_removed",
   /** An operator deleted a tax rate (F-213); its name, class and zone are kept here. */
   TaxRateDelete: "tax_rate.delete",
+  /** An operator opened a file a visitor attached to a lead (F-222). */
+  FormSubmissionFileDownloaded: "form_submission.file_downloaded",
 } as const;
 
 /**

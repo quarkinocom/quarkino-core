@@ -1,11 +1,11 @@
 meta {
-  name: Set a submission's lead status (NEW/IN_PROGRESS/CLOSED/ARCHIVED)
+  name: Flag a submission read/unread
   type: http
   seq: 25
 }
 
 patch {
-  url: {{baseUrl}}/admin/submissions/:id/status
+  url: {{baseUrl}}/admin/submissions/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/submissions/{id}/status
+  PATCH /admin/submissions/{id}
   Tier: authenticated-write · Auth: admin
 }

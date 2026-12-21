@@ -14,6 +14,7 @@ import {
   UnauthorizedError,
   UnsupportedMediaError,
 } from "../../utils/app-error.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * A UGC attachment upload (M24 T24.3). Mirrors the M22 case-document posture: a
@@ -54,7 +55,7 @@ export async function uploadUgcAttachment(
 
   // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
   // is the same 404 as one that does not exist.
-  const entry = await findReadableEntry(type.id, ctx.slug, ctx.locale ?? "en", {
+  const entry = await findReadableEntry(type.id, ctx.slug, await localeOrDefault(ctx.locale), {
     userId: actor.userId ?? null,
     storefront: ctx.storefront ?? null,
   });

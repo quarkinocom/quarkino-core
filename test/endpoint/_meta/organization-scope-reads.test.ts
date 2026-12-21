@@ -1350,7 +1350,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   // and the decision is per-CALLER, so a new caller inherits an argument made
   // about somebody else's.
   "form-submission.repository.ts → countSubmissionsForForm":
-    "one caller: `removeForm`, which has already resolved the form inside its own organisation " +
+    "one caller: `deleteFormIfEmpty`, reached from `removeForm`, which has already resolved the form inside its own organisation " +
     "before it counts (#847). The count is a safety check on a CASCADE, and the cascade is " +
     "defined by `form_id` alone — so it must see exactly the set the database would delete. " +
     "Narrowing it by the acting organisation would hide any row whose organisation had drifted " +
@@ -1570,7 +1570,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   // nature claim this file cannot check, and a second caller is exactly what
   // would make it stop being true.
   "form-submission.repository.ts → countSubmissionsForForm": [
-    "src/services/form/form-admin.service.ts",
+    "src/repositories/form/form.repository.ts",
   ],
   "asset.repository.ts → findAssetById": [
     "src/controllers/media/media.controller.ts",

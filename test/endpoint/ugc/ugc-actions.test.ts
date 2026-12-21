@@ -452,3 +452,52 @@ describe("POST /ugc/{id}/report — one per reporter, enforced by a constraint",
     expect(limited, "twenty in ten minutes, and the twenty-first is refused").toBe(true);
   });
 });
+
+describe("POST /ugc/{id}/report — F-221: the organisation's own report threshold counts", () => {
+  it("🔴 F-221: a post of an organisation that set its threshold to 2 is held by the second report, one that did not by the third", async () => {
+    const strict = await prisma.organization.create({
+      data: { key: `strict-${unique()}`, name: "Strict" },
+    });
+    const plain = await prisma.organization.create({
+      data: { key: `plain-${unique()}`, name: "Plain" },
+    });
+    // The instance's row is what an organisation's override sits on.
+    await prisma.setting.create({
+      data: {
+        key: "ugc_report_threshold",
+        group: "ugc",
+        label: "Reports before a hold",
+        type: "NUMBER",
+        value: 3,
+      },
+    });
+    await prisma.organizationSetting.create({
+      data: { organizationId: strict.id, key: "ugc_report_threshold", value: 2 },
+    });
+    const a = await ugcEntry();
+    const b = await ugcEntry();
+    const author = await asUser(app);
+    const strictPost = await seedPost(a.entry.id, {
+      userId: author.id,
+      organizationId: strict.id,
+    });
+    const plainPost = await seedPost(b.entry.id, {
+      userId: author.id,
+      organizationId: plain.id,
+    });
+
+    for (let n = 0; n < 2; n += 1) {
+      const reporter = await asUser(app);
+      await report(strictPost.id, { reason: "x" }, reporter.cookie);
+      await report(plainPost.id, { reason: "x" }, reporter.cookie);
+    }
+    expect(
+      (await prisma.ugcPost.findUniqueOrThrow({ where: { id: strictPost.id } })).status,
+      "its own threshold is two",
+    ).toBe("PENDING");
+    expect(
+      (await prisma.ugcPost.findUniqueOrThrow({ where: { id: plainPost.id } })).status,
+      "another organisation's setting does not reach it: the instance's three applies",
+    ).toBe("APPROVED");
+  });
+});
