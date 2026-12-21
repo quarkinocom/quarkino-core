@@ -312,7 +312,7 @@ describe("POST /webhooks/stripe — the authoritative paid signal", () => {
     expect((await send(raw)).statusCode).toBe(200);
 
     await expectRowCount("orderEvent", { orderId: order.id, type: "paid" }, 1);
-    expect(mockNotify.notify.mock.calls.length).toBe(2);
+    expect(mailsOfThePayment()).toHaveLength(2);
   });
 
   it("S9 200 — two DISTINCT event ids for one intent are two failures, and both are recorded", async () => {
