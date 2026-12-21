@@ -24,6 +24,16 @@ function unsubscribeUrl(baseUrl: string, rawToken: string): string {
   return `${baseUrl}/newsletter/unsubscribe/${rawToken}`;
 }
 
+/**
+ * One key per link issued (F-223). The address alone made the delivery layer
+ * treat every later confirmation as a repeat for 90 days, so a person who lost
+ * the first mail was never sent another. A hash of the token stands for it, so
+ * the raw token never lands in a delivery row.
+ */
+function confirmDedupeKey(email: string, rawToken: string): string {
+  return `newsletter-confirm-${email}-${hashOpaqueToken(rawToken).slice(0, 16)}`;
+}
+
 export type SubscribeOutcome = "pending" | "subscribed";
 
 export interface SubscribeParams {
@@ -126,7 +136,7 @@ export async function subscribe(params: SubscribeParams): Promise<{ status: Subs
         confirmUrl: `${params.confirmBaseUrl}/newsletter/confirm/${rawToken}`,
         unsubscribeUrl: unsubscribeUrl(params.confirmBaseUrl, buildUnsubscribeToken(existing.id)),
       },
-      { user: email, dedupeKey: `newsletter-confirm-${email}` },
+      { user: email, dedupeKey: confirmDedupeKey(email, rawToken) },
     );
     return { status: "pending" };
   }
@@ -150,7 +160,7 @@ export async function subscribe(params: SubscribeParams): Promise<{ status: Subs
   await notify(
     "newsletter.confirm",
     { confirmUrl, unsubscribeUrl: unsubscribeUrl(params.confirmBaseUrl, link) },
-    { user: email, dedupeKey: `newsletter-confirm-${email}` },
+    { user: email, dedupeKey: confirmDedupeKey(email, rawToken) },
   );
 
   return { status: "pending" };

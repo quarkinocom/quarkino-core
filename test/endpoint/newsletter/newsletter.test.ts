@@ -594,4 +594,17 @@ describe("POST /newsletter/subscribe — F-087, F-223: a second request leaves t
       "unsubscribed",
     );
   });
+
+  it("🔴 F-223: two requests in a row each send a confirmation mail, under different keys", async () => {
+    const email = `mailed-${unique()}@example.com`;
+    await subscribe({ email });
+    await subscribe({ email });
+    const calls = confirmCalls();
+    expect(calls, "one mail per request").toHaveLength(2);
+    const keys = calls.map((c) => (c[2] as { dedupeKey: string }).dedupeKey);
+    expect(new Set(keys).size, `both mails shared the key ${keys[0]}`).toBe(2);
+    expect(keys.join(" "), "the raw token is not part of a key").not.toContain(
+      tokenFromNotification("confirmUrl"),
+    );
+  });
 });
