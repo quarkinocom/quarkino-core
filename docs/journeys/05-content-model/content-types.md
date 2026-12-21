@@ -241,11 +241,11 @@ mention the type's `isActive`. So public pages stay up and authors can still add
 2. **Found:** the config is replaced whole and unknown or unsent sections are dropped
    [content-relations.config.ts:591; content-type-admin.service.ts:322], with no version to send. The
    screen must read, merge and send all; better would be a section-wise PATCH.
-3. **Found:** `autoShortLink`, read by the short-link service when an entry is created
-   [src/services/seo/short-link.service.ts:660, :692], is not among the sections the normaliser keeps.
-   It cannot be turned on by the API and any config or sale-rules save erases it; the tests set it by
-   writing the row [test/endpoint/admin/short-links.test.ts:862]. The response schema's own comment
-   lists it as a section [src/models/content/content-admin.schemas.ts:269].
+3. **Fixed (F-178):** `autoShortLink`, read by the short-link service when an entry is created
+   [src/services/seo/short-link.service.ts:660, :692], is a validated section of the config
+   (`config.autoShortLink`, a boolean; anything else is a 422 on that path). It is set through the API,
+   kept by a config save that sends it and by every sale-rules save, and an entry created afterwards
+   gets its link.
 4. **Found:** detaching checks conditions only [content-type-admin.service.ts:500]. Computed inputs,
    `inheritsFrom`, the breadcrumb parent and other types' reverse relations may be left naming nothing.
    The next config save of that type then answers 422 for something nobody touched.

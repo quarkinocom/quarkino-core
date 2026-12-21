@@ -17,6 +17,7 @@ export const enConfig: Readonly<Record<string, string>> = {
     "config.hierarchy.composedUrls must be true or false.",
   "config.hierarchy_urls_need_hierarchy":
     "config.hierarchy.composedUrls has nothing to compose from while the hierarchy is off.",
+  "config.auto_short_link_not_boolean": "config.autoShortLink must be true or false.",
   "config.config_layout_must_be_an_object":
     'config.layout must be an object with an "enabled" key.',
   "config.config_ugc_must_be_an_object": "config.ugc must be an object.",

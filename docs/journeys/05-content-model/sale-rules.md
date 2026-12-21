@@ -183,8 +183,8 @@ it cannot be priced, put in a cart or sold.
 2. **Found:** the token is optional and compared before the write, not in it, and the write replaces
    the type's whole config from its own read [admin.service.ts:145, :163 to :180]: a lost update in
    either direction with the type's own PATCH.
-3. **Found:** the save rebuilds the config through `readContentTypeConfig`, which keeps known sections
-   only [admin.service.ts:163]; `autoShortLink` is erased by saving a shipping rule.
+3. **Fixed (F-178):** `autoShortLink` is a section `readContentTypeConfig` keeps, so saving a shipping
+   rule no longer erases it.
 4. **Found:** flipping `enabled` is the gravest act here and leaves an audit row with no change in it
    and no alert, since `changes` is built from values only [admin.service.ts:171;
    src/services/commerce/sale-rules/sale-rules-notify.ts:23]. The preview ignores it too

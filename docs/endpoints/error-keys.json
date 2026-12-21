@@ -1555,6 +1555,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "config.auto_short_link_not_boolean",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "config.case_awaits_customer_status_unknown",
       "unit": "content",
       "statuses": [422],

@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1415 keys.
+1416 keys.
 
 ## kernel (634)
 
@@ -974,7 +974,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (333)
+## content (334)
 
 | Key                                                    | Status   | Code                             |
 | ------------------------------------------------------ | -------- | -------------------------------- |
@@ -1014,6 +1014,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `collection.not_found`                                 | 404      | `NOT_FOUND`                      |
 | `collection.version_conflict`                          | 409      | `CONFLICT`                       |
 | `collection.version_invalid`                           | 400      | `BAD_REQUEST`                    |
+| `config.auto_short_link_not_boolean`                   | 422      | `VALIDATION_FAILED`              |
 | `config.case_awaits_customer_status_unknown`           | 422      | `VALIDATION_FAILED`              |
 | `config.case_doc_type_duplicate`                       | 422      | `VALIDATION_FAILED`              |
 | `config.case_doc_type_invalid_key`                     | 422      | `VALIDATION_FAILED`              |
