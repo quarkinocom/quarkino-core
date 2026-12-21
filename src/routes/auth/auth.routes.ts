@@ -399,7 +399,10 @@ export default function authRoutes(fastify: FastifyInstance) {
         operationId: "verifyEmail",
         description:
           "Opened from the emailed link. Processes the single-use token and 302-redirects to " +
-          "`{PUBLIC_WEB_URL}/email-verified?status=verified|invalid|expired`.",
+          "`{PUBLIC_WEB_URL}/email-verified?status=verified|changed|unavailable|invalid|expired`: " +
+          "`verified` an address confirmed, `changed` the account now signs in with its new address, " +
+          "`unavailable` the address asked for was taken in the meantime, `invalid` the link is not " +
+          "one (or was already used), `expired` the link ran out.",
         params: verifyEmailParamsSchema,
       },
     },
