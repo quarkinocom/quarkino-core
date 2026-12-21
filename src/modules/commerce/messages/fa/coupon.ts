@@ -3,6 +3,8 @@ export const faCoupon: Readonly<Record<string, string>> = {
   // ── admin / apply ────────────────────────────────────────────────────────
   "coupon.not_found": "کوپن یافت نشد.",
   "coupon.not_on_order": "این سفارش کد {code} را ندارد.",
+  "coupon.release_share_unknown":
+    "این سفارش چند کد تخفیف دارد و سهم {code} به‌تنهایی ثبت نشده است، بنابراین نمی‌توان آن را جداگانه آزاد کرد.",
   "coupon.release_not_a_redemption":
     "این یک پیش‌نویس است؛ کد آن هرگز استفاده نشده — آن را از خود پیش‌نویس بردارید.",
   "coupon.code_exists": "کوپنی با این کد از قبل وجود دارد.",

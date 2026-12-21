@@ -1246,6 +1246,7 @@ describe("POST /admin/coupons/ — the caps authored here, under concurrency", (
       await claimCouponRedemption(tx, {
         code,
         rulebookVersionId: null,
+        discountMinor: 0,
         orderId: order.id,
         userId,
         organizationId: order.organizationId,

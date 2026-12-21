@@ -262,6 +262,12 @@ model CouponRedemption {
   userId String? @map("user_id")
   user   User?   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
+  /// What this code took off the order, in minor units, when it was claimed
+  /// (F-113). An order may carry several codes, and its own `discount_cents` is
+  /// their sum: without this, releasing one of two could not say what it was
+  /// worth. Null on a claim older than the column.
+  discountMinor Int? @map("discount_minor")
+
   status CouponRedemptionStatus @default(HELD)
 
   heldAt      DateTime  @default(now()) @map("held_at")

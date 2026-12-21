@@ -98,6 +98,33 @@ describe("the order close sweep (#278)", () => {
       .findUniqueOrThrow({ where: { id: orderId } })
       .then((o) => ({ closedAt: o.closedAt, by: o.closedByAdminId }));
 
+  it("🔴 F-508: a reopen starts the window again, and the window still ends", async () => {
+    await setWindow(30);
+    const [fresh, old] = [
+      await finishedOrder("delivered", 400),
+      await finishedOrder("delivered", 400),
+    ];
+    for (const [order, daysAgo] of [
+      [fresh, 1],
+      [old, 31],
+    ] as const) {
+      const at = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+      await prisma.orderReopen.create({
+        data: {
+          orderId: order.id,
+          actorId: "admin-1",
+          reason: "The address on file is wrong.",
+          closedAt: at,
+          createdAt: at,
+        },
+      });
+    }
+
+    expect(await runDueOrderCloses()).toMatchObject({ closed: 1, failed: 0 });
+    expect((await closureOf(fresh.id)).closedAt, "closed a day after it was reopened").toBeNull();
+    expect((await closureOf(old.id)).by).toBe(SWEEP_ACTOR);
+  });
+
   // --- AC1, AC2, AC3: the window ---------------------------------------------
 
   it("sweeps nothing on an instance that has never set the window (D50.18)", async () => {

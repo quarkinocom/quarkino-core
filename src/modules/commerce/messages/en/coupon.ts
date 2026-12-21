@@ -3,6 +3,8 @@ export const enCoupon: Readonly<Record<string, string>> = {
   // ── admin / apply ────────────────────────────────────────────────────────
   "coupon.not_found": "Coupon not found.",
   "coupon.not_on_order": "This order does not carry the code {code}.",
+  "coupon.release_share_unknown":
+    "This order carries several codes and does not record what {code} alone was worth, so it cannot be released on its own.",
   "coupon.release_not_a_redemption":
     "This is a draft, so its code was never redeemed \u2014 remove it from the draft instead.",
   "coupon.code_exists": "A coupon with that code already exists.",

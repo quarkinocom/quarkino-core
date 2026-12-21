@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1411 keys.
+1413 keys.
 
 ## kernel (634)
 
@@ -658,7 +658,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (309)
+## commerce (311)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -750,6 +750,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `coupon.not_on_account`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `coupon.not_on_order`                       | 409           | `CONFLICT`                                               |
 | `coupon.release_not_a_redemption`           | 409           | `CONFLICT`                                               |
+| `coupon.release_share_unknown`              | 409           | `CONFLICT`                                               |
 | `coupon.rulebook_audience_invalid`          | 400           | `BAD_REQUEST`                                            |
 | `coupon.rulebook_audience_missing`          | 400           | `BAD_REQUEST`                                            |
 | `coupon.rulebook_draft_invalid`             | 400           | `BAD_REQUEST`                                            |
@@ -869,6 +870,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_desk.customer_not_found`             | 404           | `NOT_FOUND`                                              |
 | `order_desk.draft_not_found`                | 404           | `NOT_FOUND`                                              |
 | `order_desk.edit_address_frozen`            | 409           | `CONFLICT`                                               |
+| `order_desk.edit_draft`                     | 409           | `CONFLICT`                                               |
 | `order_desk.edit_invoiced`                  | 409           | `CONFLICT`                                               |
 | `order_desk.edit_lines_frozen`              | 409           | `CONFLICT`                                               |
 | `order_desk.edit_state_unknown`             | 409           | `CONFLICT`                                               |

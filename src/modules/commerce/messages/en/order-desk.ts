@@ -54,6 +54,12 @@ export const enOrderDesk = {
   "order_desk.edit_state_unknown":
     "This order is in a state the workflow no longer knows, so nothing can be edited.",
   "order_desk.edit_terminal": "This order is finished and cannot be edited.",
+  "order_desk.edit_draft":
+    "This order is still a draft. Change it on the draft, where its pieces are held.",
+  // What the customer is told an edit was, inside the "order edited" mail.
+  "order_desk.edited_line_added": "added {title}",
+  "order_desk.edited_line_removed": "removed {title}",
+  "order_desk.edited_address": "corrected the delivery address",
   "order_desk.edit_lines_frozen": "The goods have left us — the lines can no longer change.",
   "order_desk.edit_address_frozen": "The courier already has this order.",
   "order_desk.edit_invoiced":
