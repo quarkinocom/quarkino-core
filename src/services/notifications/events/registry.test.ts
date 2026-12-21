@@ -119,6 +119,7 @@ describe("notification event registry (M10 T10.4)", () => {
         "report_schedule.delivered",
         "report_schedule.disabled",
         "report_schedule.failed",
+        "report_schedule.recovered",
         "security.ip_block.created",
         "system.event_delivery_failed",
         "system.upgrade_completed",
