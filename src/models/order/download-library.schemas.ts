@@ -12,6 +12,7 @@ export const downloadEntitlementSchema = {
     "itemIndex",
     "expiresAt",
     "expired",
+    "availableUntil",
     "maxUses",
     "usedCount",
     "remainingUses",
@@ -34,6 +35,13 @@ export const downloadEntitlementSchema = {
     purchasedAt: { type: ["string", "null"], format: "date-time" },
     expiresAt: { type: "string", format: "date-time" },
     expired: { type: "boolean", description: "An expired link is re-mintable, not a dead end." },
+    availableUntil: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When the purchase itself ends. Past it no link is issued (409 `downloads.window_closed`). " +
+        "Null when it has no end.",
+    },
     maxUses: { type: "integer" },
     usedCount: { type: "integer" },
     remainingUses: { type: "integer" },

@@ -1285,6 +1285,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "checkout.shipping_service_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "checkout.signin_required",
       "unit": "commerce",
       "statuses": [403],
@@ -2939,6 +2945,12 @@
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "downloads.window_closed",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "entry.deleted_filter_forbidden",
@@ -7123,6 +7135,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "tax.class_still_charges",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "tax.default_class_required",
       "unit": "commerce",
       "statuses": [409],
@@ -7151,6 +7169,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "tax.rates_are_the_instances",
+      "unit": "commerce",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "tax.still_referenced",

@@ -49,6 +49,23 @@ export const orderEvents: NotificationEventDefinition[] = [
     },
   }),
   defineNotificationEvent({
+    key: "order.download_ready",
+    label: "Order download ready",
+    description:
+      "Sends a guest the link to a file they bought. An account finds its files in its library.",
+    audience: { user: true },
+    group: "essential_delivery",
+    transactional: true,
+    // Only a guest is written to: it is their one way to the file (F-133).
+    guestCapable: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["orderNumber", "entryTitle", "downloadUrl", "downloads", "availableUntil"],
+    defaults: {
+      subject: "Your download from {{siteName}}: {{entryTitle}}",
+      body: '<p>Thank you for your order <strong>{{orderNumber}}</strong>.</p><p><a href="{{downloadUrl}}">Download {{entryTitle}}</a></p><p>The link works {{downloads}} times, until {{availableUntil}}.</p>',
+    },
+  }),
+  defineNotificationEvent({
     key: "order.handed_to_courier",
     label: "Order handed to courier",
     description: "Tracking stage 1 — the order left our hands.",

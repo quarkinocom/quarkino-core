@@ -16,6 +16,11 @@ export const enPricing: Readonly<Record<string, string>> = {
   "tax.default_class_required": "A default tax class is required — promote another one first.",
   "tax.zone_not_found": "Tax zone “{key}” was not found.",
   "tax.zone_exists": "Tax zone “{key}” already exists.",
+  "tax.rates_are_the_instances":
+    "Tax rates belong to the whole instance. Act for the root organisation to delete one.",
+  "tax.class_is_untaxed": "This tax class is zero-rated or exempt, so its rates must be 0%.",
+  "tax.class_still_charges":
+    "{count} active rate(s) of this class still charge tax. End them, or set them to 0%, first.",
   "tax.rate_not_found": "That tax rate was not found.",
   "tax.rate_overlap":
     "Another active rate ({name}) already covers part of this period — one moment must have exactly one rate.",

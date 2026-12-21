@@ -634,6 +634,42 @@ describe("place of supply, reverse charge & exemptions (M29 T29.8)", () => {
       expect(context.treatment.kind).toBe("reverse_charge");
     });
 
+    it("🔴 F-209: with the setting on VIES, the registry is asked and its answer counts", async () => {
+      await seedShop();
+      await prisma.setting.upsert({
+        where: { key: "vat_id_provider" },
+        update: { value: "vies" },
+        create: {
+          key: "vat_id_provider",
+          group: "commerce",
+          label: "Registry",
+          type: "SELECT",
+          value: "vies",
+        },
+      });
+      const asked = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response(JSON.stringify({ isValid: true, name: "Acme GmbH" })));
+      try {
+        const saved = await saveCustomerTaxProfile(
+          customerId,
+          { isBusiness: true, vatId: DE_VAT },
+          { at: AT },
+        );
+        expect(asked).toHaveBeenCalledTimes(1);
+        expect(String(asked.mock.calls[0]![0])).toContain(`/DE/vat/${DE_VAT.slice(2)}`);
+        expect(saved).toMatchObject({
+          vatIdValid: true,
+          vatIdValidationSource: "vies",
+          vatIdRegisteredName: "Acme GmbH",
+        });
+      } finally {
+        asked.mockRestore();
+      }
+      const { context } = await priceOne({ shipping: { countryCode: "DE" }, userId: customerId });
+      expect(context.treatment.kind).toBe("reverse_charge");
+    });
+
     it("🔴 F-145: a profile saved again with the same id keeps the confirmation", async () => {
       await saveCustomerTaxProfile(customerId, { vatId: DE_VAT }, { at: AT });
       await confirmCustomerVatIdManually(customerId);

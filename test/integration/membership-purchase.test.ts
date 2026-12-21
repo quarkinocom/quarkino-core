@@ -178,7 +178,14 @@ describe("membership purchase through the order pipeline (M48 T48.1c)", () => {
       include: { lines: true },
     });
     await prisma.$transaction(async (tx) => {
-      await effect.run({ order, tx, patch: {}, input: {}, actor: SYSTEM } as never);
+      await effect.run({
+        order,
+        tx,
+        patch: {},
+        afterCommit: [],
+        input: {},
+        actor: SYSTEM,
+      } as never);
     });
   }
 

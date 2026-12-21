@@ -76,6 +76,7 @@ export async function recheckTopUpRefunds(now = new Date()): Promise<TopUpRefund
       id: true,
       receiptProviderKey: true,
       providerPurchaseId: true,
+      providerProductId: true,
       product: { select: { providerProductId: true } },
     },
   });
@@ -88,7 +89,7 @@ export async function recheckTopUpRefunds(now = new Date()): Promise<TopUpRefund
     let state: string;
     try {
       const verdict = await provider.recheckPurchase!({
-        productId: deposit.product?.providerProductId ?? "",
+        productId: deposit.providerProductId ?? deposit.product?.providerProductId ?? "",
         purchaseId: deposit.providerPurchaseId!,
       });
       state = verdict.state;

@@ -39,6 +39,9 @@ const mockQueues = vi.hoisted(() => ({
 vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 const mockNotify = vi.hoisted(() => ({ notify: vi.fn() }));
 vi.mock("../../../src/services/notifications/notify.js", () => mockNotify);
+/** Without the note to operations that these bare orders have no figures for an invoice (F-135). */
+const mailsOfThePayment = () =>
+  mockNotify.notify.mock.calls.filter(([key]) => key !== "order.invoice_not_issued.ops");
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
@@ -233,7 +236,7 @@ describe("POST /webhooks/stripe — the authoritative paid signal", () => {
     // One transition means one pair of emails — the customer's confirmation and
     // ops'. Tied to the transition count rather than asserted alone, so a change
     // that drops an email fails this and a different interleaving does not.
-    expect(mockNotify.notify.mock.calls.length).toBe(2);
+    expect(mailsOfThePayment()).toHaveLength(2);
     await expectRowCount("webhookEvent", { id: "evt_s6" }, 1);
   });
 
@@ -271,7 +274,7 @@ describe("POST /webhooks/stripe — the authoritative paid signal", () => {
         "an invoice at all.",
     ).toBe(0);
     await expectRowCount("orderEvent", { orderId: order.id, type: "paid" }, 1);
-    expect(mockNotify.notify.mock.calls.length).toBe(2);
+    expect(mailsOfThePayment()).toHaveLength(2);
   });
 
   it("S8 200 — a SEQUENTIAL redelivery is a clean no-op", async () => {
@@ -288,6 +291,27 @@ describe("POST /webhooks/stripe — the authoritative paid signal", () => {
     // this is how the concurrent case above stays invisible.
     await expectRowCount("orderEvent", { orderId: order.id, type: "paid" }, 1);
     await expectRowCount("webhookEvent", { id: "evt_s8" }, 1);
+    expect(mailsOfThePayment()).toHaveLength(2);
+  });
+
+  it("F-162: an event retaken after a crash that came AFTER its effects moves the order once", async () => {
+    // The worst crash is the late one: the order was settled and the process died
+    // before the claim was finished. The retake runs the handler again, and the
+    // second run must find the work done.
+    const order = await pendingOrder();
+    const raw = stripeEvent("evt_f162_late", "payment_intent.succeeded", {
+      id: `pi_${order.id}`,
+      metadata: { orderId: order.id },
+    });
+    expect((await send(raw)).statusCode).toBe(200);
+    await prisma.webhookEvent.update({
+      where: { id: "evt_f162_late" },
+      data: { handledAt: null, claimedAt: new Date(Date.now() - 60 * 60 * 1000) },
+    });
+
+    expect((await send(raw)).statusCode).toBe(200);
+
+    await expectRowCount("orderEvent", { orderId: order.id, type: "paid" }, 1);
     expect(mockNotify.notify.mock.calls.length).toBe(2);
   });
 

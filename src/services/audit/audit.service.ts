@@ -200,7 +200,7 @@ export const AuditAction = {
   /// are recorded and not only the confirm: a rejection is what sends a paying
   /// customer back to the start, and "who refused this receipt, and why" is the
   /// question asked of it afterwards. The reason is on the entry because the
-  /// transaction row keeps it in `bankRef`, where it reads as a bank reference.
+  /// transaction row's own `reason` is what the payer is shown, not the audit.
   PaymentTransactionConfirmed: "payment_transaction.confirmed",
   PaymentTransactionRejected: "payment_transaction.rejected",
   /// M39 T39.1j — an operator changed an order after it was placed. Editing a
@@ -665,6 +665,8 @@ export const AuditAction = {
   /// F-175 — an option was removed from a content field while entries still held
   /// it. Only recorded on the FORCED path; the values stay in the entries.
   ContentFieldOptionRemoved: "content.field_option_removed",
+  /** An operator deleted a tax rate (F-213); its name, class and zone are kept here. */
+  TaxRateDelete: "tax_rate.delete",
   /** An operator opened a file a visitor attached to a lead (F-222). */
   FormSubmissionFileDownloaded: "form_submission.file_downloaded",
 } as const;

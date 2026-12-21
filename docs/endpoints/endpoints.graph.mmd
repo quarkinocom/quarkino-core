@@ -802,27 +802,27 @@ graph LR
   n800["GET /admin/submissions/"]
   n801["GET /admin/submissions/{id}"]
   n802["PATCH /admin/submissions/{id}"]
-  n803["GET /admin/submissions/{id}/files/{assetId}"]
-  n804["POST /admin/submissions/{id}/replies"]
-  n805["PATCH /admin/submissions/{id}/status"]
-  n806["GET /admin/support-visits/"]
-  n807["GET /admin/support-visits/{visitId}"]
-  n808["GET /admin/system/extension-points"]
-  n809["GET /admin/system/info"]
-  n810["GET /admin/system/queues"]
-  n811["GET /admin/system/queues/{queue}/failed"]
-  n812["POST /admin/system/queues/{queue}/failed/{jobId}/retry"]
-  n813["GET /admin/tax/classes"]
-  n814["POST /admin/tax/classes"]
-  n815["GET /admin/tax/classes/{id}"]
-  n816["PATCH /admin/tax/classes/{id}"]
-  n817["GET /admin/tax/customers/{userId}/tax-profile"]
-  n818["PUT /admin/tax/customers/{userId}/tax-profile"]
-  n819["POST /admin/tax/customers/{userId}/vat-id/confirm"]
-  n820["GET /admin/tax/rates"]
-  n821["POST /admin/tax/rates"]
-  n822["GET /admin/tax/rates/{id}"]
-  n823["PATCH /admin/tax/rates/{id}"]
+  n803["POST /admin/submissions/{id}/replies"]
+  n804["PATCH /admin/submissions/{id}/status"]
+  n805["GET /admin/support-visits/"]
+  n806["GET /admin/support-visits/{visitId}"]
+  n807["GET /admin/system/extension-points"]
+  n808["GET /admin/system/info"]
+  n809["GET /admin/system/queues"]
+  n810["GET /admin/system/queues/{queue}/failed"]
+  n811["POST /admin/system/queues/{queue}/failed/{jobId}/retry"]
+  n812["GET /admin/tax/classes"]
+  n813["POST /admin/tax/classes"]
+  n814["GET /admin/tax/classes/{id}"]
+  n815["PATCH /admin/tax/classes/{id}"]
+  n816["GET /admin/tax/customers/{userId}/tax-profile"]
+  n817["PUT /admin/tax/customers/{userId}/tax-profile"]
+  n818["POST /admin/tax/customers/{userId}/vat-id/confirm"]
+  n819["GET /admin/tax/rates"]
+  n820["POST /admin/tax/rates"]
+  n821["GET /admin/tax/rates/{id}"]
+  n822["PATCH /admin/tax/rates/{id}"]
+  n823["DELETE /admin/tax/rates/{id}"]
   n824["GET /admin/tax/resolve"]
   n825["POST /admin/tax/vat-id/validate"]
   n826["GET /admin/tax/zones"]
@@ -1678,23 +1678,23 @@ graph LR
   n801 --> n802
   n801 --> n803
   n801 --> n804
-  n801 --> n805
-  n255 --> n806
-  n806 --> n807
+  n255 --> n805
+  n805 --> n806
+  n255 --> n807
   n255 --> n808
   n255 --> n809
-  n255 --> n810
+  n809 --> n810
   n810 --> n811
-  n811 --> n812
+  n812 --> n814
   n813 --> n815
-  n814 --> n816
+  n816 --> n817
   n817 --> n818
-  n818 --> n819
-  n814 --> n821
-  n827 --> n821
+  n813 --> n820
+  n827 --> n820
+  n819 --> n821
   n820 --> n822
-  n821 --> n823
-  n821 --> n824
+  n820 --> n823
+  n820 --> n824
   n826 --> n828
   n827 --> n829
   n827 --> n830

@@ -92,20 +92,20 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                     | Answer                                             | What the person sees         | What next                                             |
-| ------------------------------------- | -------------------------------------------------- | ---------------------------- | ----------------------------------------------------- |
-| Zero, negative or a fraction          | 400                                                | Field error                  | —                                                     |
-| Same wallet twice                     | 422 `wallet.transfer_same_wallet`                  | Field error                  | —                                                     |
-| Either wallet not theirs              | 404 `wallet.not_found`                             | —                            | Nobody can send credit to another person here         |
-| Either frozen                         | 422 `wallet.frozen`                                | "Frozen"                     | Support                                               |
-| Not enough **available**              | 409 `wallet.insufficient_funds`                    | —                            | Less; note the fee comes on top, so "all of it" fails |
-| No rate                               | 422 `wallet.no_exchange_rate` (field `toWalletId`) | —                            | **Dead end** until an operator enters a rate          |
-| So little that it converts to 0       | 409 `wallet.invalid_amount`; nothing moved         | —                            | More                                                  |
-| The target would pass the ceiling     | 422 `wallet.amount_too_large`                      | —                            | Less                                                  |
-| Second click, same key                | The first answer again                             | One move                     | —                                                     |
-| Second click, no key                  | 201 twice                                          | Moved twice                  | Move it back, less a fee between currencies           |
-| Network lost, no key                  | Unknown                                            | —                            | Read the entries before trying again                  |
-| Frozen between the check and the move | 201: the check is outside the lock                 | Moved out of a frozen wallet | —                                                     |
+| What is different                     | Answer                                                                    | What the person sees | What next                                             |
+| ------------------------------------- | ------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------- |
+| Zero, negative or a fraction          | 400                                                                       | Field error          | —                                                     |
+| Same wallet twice                     | 422 `wallet.transfer_same_wallet`                                         | Field error          | —                                                     |
+| Either wallet not theirs              | 404 `wallet.not_found`                                                    | —                    | Nobody can send credit to another person here         |
+| Either frozen                         | 422 `wallet.frozen`                                                       | "Frozen"             | Support                                               |
+| Not enough **available**              | 409 `wallet.insufficient_funds`                                           | —                    | Less; note the fee comes on top, so "all of it" fails |
+| No rate                               | 422 `wallet.no_exchange_rate` (field `toWalletId`)                        | —                    | **Dead end** until an operator enters a rate          |
+| So little that it converts to 0       | 409 `wallet.invalid_amount`; nothing moved                                | —                    | More                                                  |
+| The target would pass the ceiling     | 422 `wallet.amount_too_large`                                             | —                    | Less                                                  |
+| Second click, same key                | The first answer again                                                    | One move             | —                                                     |
+| Second click, no key                  | 201 twice                                                                 | Moved twice          | Move it back, less a fee between currencies           |
+| Network lost, no key                  | Unknown                                                                   | —                    | Read the entries before trying again                  |
+| Frozen between the check and the move | 422 `wallet.frozen`: the status is checked again under the wallets' locks | "Frozen"             | Support                                               |
 
 **What else changes.** `wallet.entry.appended` for each entry; emails `wallet.debited`, `wallet.credited`.
 
@@ -115,7 +115,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/wallet/wallet-transfer.service.ts:59 — "frozen" is checked before the wallet's lock; the ledger's own `appendEntry` does not check it.
+1. **Fixed (F-166):** src/repositories/wallet/wallet.repository.ts — a customer's transfer or conversion checks both wallets' status again under the wallets' locks, and freezing a wallet takes the same lock, so a freeze that lands after the first check is met. An operator's own moves do not ask it.
 2. **Found (checked):** src/models/wallet/wallet.schemas.ts:53 — a customer is shown `drifted` and `driftMinor`, the instance's internal alarm.
 3. No quote before a conversion (checked). Nobody should move money without seeing the rate, the fee and the result. Proposal: a read that answers what would happen, and a rate the customer accepted sent back with the move.
 4. The fee is on top, so "move everything" cannot be expressed. Offer "from this amount" beside it.

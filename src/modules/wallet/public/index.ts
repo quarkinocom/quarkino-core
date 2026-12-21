@@ -90,6 +90,8 @@ export {
 } from "./receipt-providers.js";
 export {
   reportTopUpRefund,
+  reportDepositGatewayRefund,
+  type DepositGatewayRefund,
   type TopUpRefundOutcome,
   type TopUpRefundReport,
 } from "../../../services/wallet/wallet-top-up.service.js";

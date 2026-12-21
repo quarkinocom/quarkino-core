@@ -10,6 +10,8 @@ export const enCheckout: Readonly<Record<string, string>> = {
   "checkout.shipping_address_required": "A shipping address is required for home delivery.",
   "checkout.billing_country_required":
     "Tell us the country you are billed in: downloads and services are taxed where you are.",
+  "checkout.shipping_service_required":
+    "This carrier has more than one service. Please choose one of them.",
   "checkout.shipping_option_unavailable":
     "That shipping option isn't available for your destination.",
   "checkout.piece_unavailable": "A piece in your cart is no longer available.",

@@ -17,9 +17,10 @@ const { extensionPointCatalogue } = await import("../../src/modules/extension-po
 const { PAYMENTS_UNRECORDED_GATEWAY_EVENT } =
   await import("../../src/modules/payments/public/points.js");
 const { assertDecoratorCallsInner } = await import("../../src/services/decoration/contract.js");
-const { decorated } = await import("../../src/services/decoration/registry.js");
 const { ordersTakeUnrecordedGatewayEvents } =
   await import("../../src/services/checkout/stripe-webhook.service.js");
+const { depositsTakeGatewayRefunds } =
+  await import("../../src/services/payments/wallet-deposit-refund.decorator.js");
 const { handleStripeEvent } = await import("../../src/services/payments/stripe-webhook.service.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
@@ -50,8 +51,6 @@ const wrappers = (composition: ReturnType<typeof compose>) =>
 
 const WITHOUT_A_SHOP = compose("wallet", "payments");
 const WITH_A_SHOP = compose("content", "commerce");
-
-const nobody: Handle = () => Promise.resolve(false);
 
 /**
  * An unpaid order that carries a gateway's reference and has NO attempt in the
@@ -121,17 +120,29 @@ describe("payments.gateway.unrecorded (T81.8)", () => {
     });
   });
 
-  it("is answered by commerce, and by nobody in an instance without it", () => {
-    expect(wrappers(WITHOUT_A_SHOP)).toEqual([]);
-    expect(wrappers(compose("content", "wallet", "payments"))).toEqual([]);
+  it("is answered by payments for a wallet top-up's refund, and by commerce for an order", () => {
+    const deposits = "payments:payments.deposit-takes-gateway-refund";
+    expect(wrappers(WITHOUT_A_SHOP)).toEqual([deposits]);
+    expect(wrappers(compose("content", "wallet", "payments"))).toEqual([deposits]);
     expect(wrappers(WITH_A_SHOP)).toEqual([
+      deposits,
       "commerce:commerce.order-takes-unrecorded-gateway-event",
     ]);
-    runInComposition(WITHOUT_A_SHOP, () => {
-      expect(decorated(PAYMENTS_UNRECORDED_GATEWAY_EVENT, nobody)).toBe(nobody);
-    });
-    runInComposition(WITH_A_SHOP, () => {
-      expect(decorated(PAYMENTS_UNRECORDED_GATEWAY_EVENT, nobody)).not.toBe(nobody);
+  });
+
+  it("the deposit's decorator leaves an event about no deposit to whoever was asked before (F-163)", async () => {
+    await assertDecoratorCallsInner(depositsTakeGatewayRefunds, {
+      args: [
+        {
+          providerKey: "stripe",
+          kind: "refunded",
+          providerRef: "pi_nobodys",
+          metadata: {},
+          amountMinor: 10000,
+          currencyCode: "eur",
+        },
+      ],
+      returns: false,
     });
   });
 

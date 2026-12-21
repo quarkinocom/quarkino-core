@@ -376,6 +376,40 @@ describe("delivery slots (T29.22)", () => {
       ]);
     });
 
+    it("🔴 F-203: the site itself buys a method with a window and a form", async () => {
+      const { method, slot } = await makeSlotMethod({ capacity: 5 });
+      const fieldKey = await attachForm(method.id, true);
+
+      // The offer says what to ask and where the questions are.
+      const offers = await app.inject({ method: "GET", url: "/shipping/offers?country=IT" });
+      const offer = offers
+        .json()
+        .offers.find((o: { methodId: string }) => o.methodId === method.id);
+      const form = await app.inject({ method: "GET", url: `/forms/${offer.formSlug}` });
+      expect(form.json().fields.map((field: { key: string }) => field.key)).toEqual([fieldKey]);
+
+      const cart = await makeCart((await makePhysical()).id);
+      const buy = (payload: Record<string, unknown>) =>
+        app.inject({
+          method: "POST",
+          url: "/checkout/",
+          headers: { cookie: `cart_token=${cart.token}` },
+          payload: { ...CONSENT, address: ADDRESS, shippingMethodId: method.id, ...payload },
+        });
+      const missing = await buy({});
+      expect(missing.statusCode, missing.body).toBe(422);
+
+      const res = await buy({
+        deliverySlotId: offer.window.slots[0].id,
+        deliveryDate: offer.window.dates[0],
+        deliveryFormAnswers: { [fieldKey]: "1234" },
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      const order = await prisma.order.findFirstOrThrow({ include: { slotBooking: true } });
+      expect(order.slotBooking).toMatchObject({ slotId: slot.id });
+      expect(order.deliveryFormAnswers).toMatchObject([{ key: fieldKey, value: "1234" }]);
+    });
+
     it("🔴 the form DELETED under a live method refuses the checkout, it does not skip the question (#911)", async () => {
       /*
        * The scenario the issue is about, driven end to end: a method with a

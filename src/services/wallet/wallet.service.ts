@@ -4,6 +4,7 @@ import { resolveSettingValues } from "../settings/setting-resolution.js";
 import {
   appendEntry,
   ensureWallet,
+  findLedgerEntryByKey,
   findWalletById,
   getWalletSummary,
   listWalletEntriesPage,
@@ -231,6 +232,29 @@ export async function getWalletForCustomer(
   return { ...summary, entries, ...pageMeta(total, page) };
 }
 
+/**
+ * The ledger key an operator's own idempotency key is written under (F-171).
+ *
+ * Every entry's key lives in one namespace, and the system writes keys of its own
+ * (`deposit:<id>`, `hold-settle:<id>`, `transfer:<uuid>:out`). An operator who typed
+ * `deposit:<id>` took a key the deposit's credit needs, and that credit was then
+ * refused or answered with the operator's entry. An operator's key is prefixed
+ * `admin:`, so no key they can type is one the system writes.
+ *
+ * Keys the operators already used were stored as typed, and a retry of one of
+ * them must still be recognised as a retry, not applied again. So the key as
+ * typed is looked up first: an entry under it that an operator's adjustment wrote
+ * is the entry of this key, and it is used as it is stored. Nothing is rewritten.
+ */
+export const ADMIN_KEY_PREFIX = "admin:";
+
+async function adminLedgerKey(typed: string | null | undefined): Promise<string | null> {
+  if (!typed) return null;
+  const old = await findLedgerEntryByKey(typed);
+  if (old && old.kindKey === "ADMIN_ADJUST") return typed;
+  return `${ADMIN_KEY_PREFIX}${typed}`;
+}
+
 export interface AdminAdjustInput {
   walletId: string;
   direction: WalletDirection;
@@ -302,7 +326,7 @@ export async function adminAdjustWallet(
     kind: "ADMIN_ADJUST",
     reason: input.reason.trim(),
     adminId: input.adminId,
-    idempotencyKey: input.idempotencyKey ?? null,
+    idempotencyKey: await adminLedgerKey(input.idempotencyKey),
   });
   if (adjustment.created) {
     await notifyWalletBalanceChange({

@@ -6,6 +6,7 @@ import {
   createTaxRate,
   createTaxZone,
   findSiblingRates,
+  listRatesOfClass,
   findTaxClassByKey,
   findTaxClassById,
   findTaxRateById,
@@ -180,7 +181,36 @@ export async function updateTaxClassForAdmin(id: string, body: TaxClassBody) {
     // Without a default class a product that names none has no rate at all.
     throw new ConflictError({ messageKey: "tax.default_class_required" });
   }
+  if (body.kind !== undefined && isUntaxedKind(body.kind) && !isUntaxedKind(existing.kind)) {
+    const charging = (await listRatesOfClass(id)).filter(
+      (rate) => rate.isActive && effectivePercent(readComponents(rate.components)) > 0,
+    );
+    if (charging.length > 0) {
+      throw new ConflictError({
+        messageKey: "tax.class_still_charges",
+        params: { count: charging.length },
+      });
+    }
+  }
   return updateTaxClass(id, body);
+}
+
+/**
+ * What a class's `kind` promises (F-212): goods of a ZERO or EXEMPT class are
+ * sold without tax. It was stored and shown and held to by nothing, so such a
+ * class could charge 22 %.
+ */
+function isUntaxedKind(kind: TaxClassKind): boolean {
+  return kind === "ZERO" || kind === "EXEMPT";
+}
+
+function assertRateFitsClass(kind: TaxClassKind, components: TaxComponent[]): void {
+  if (isUntaxedKind(kind) && effectivePercent(components) > 0) {
+    throw new ValidationError(
+      { components: "tax.class_is_untaxed" },
+      { messageKey: "validation.failed" },
+    );
+  }
 }
 
 // --- zones -----------------------------------------------------------------
@@ -401,6 +431,7 @@ export async function createTaxRateForAdmin(
   }
 
   const components = normalizeComponents(body.components);
+  assertRateFitsClass(taxClass.kind, components);
   const validFrom = parseDate(body.validFrom, "validFrom") ?? new Date();
   const validTo = parseDate(body.validTo, "validTo");
   if (validTo && validTo <= validFrom) {
@@ -431,6 +462,13 @@ export async function updateTaxRateForAdmin(id: string, body: TaxRateBody) {
 
   const components =
     body.components !== undefined ? normalizeComponents(body.components) : undefined;
+  // A rate that is only being ended or switched off is not judged again.
+  if (components || (body.isActive === true && !existing.isActive)) {
+    const taxClass = await findTaxClassById(existing.taxClassId);
+    if (taxClass) {
+      assertRateFitsClass(taxClass.kind, components ?? readComponents(existing.components));
+    }
+  }
   const validFrom = parseDate(body.validFrom, "validFrom") ?? existing.validFrom;
   const validTo =
     body.validTo === undefined ? existing.validTo : parseDate(body.validTo, "validTo");
@@ -460,6 +498,21 @@ export async function updateTaxRateForAdmin(id: string, body: TaxRateBody) {
   });
 }
 
+/**
+ * Delete a rate (F-213). Without it a zone that ever had one could never go: the
+ * zone's refusal counts its rates and nothing took them away. An order keeps the
+ * rules it was taxed under (`taxSnapshot`), so nothing already sold changes.
+ */
+export async function deleteTaxRateForAdmin(
+  id: string,
+  reach: OrgReach,
+): Promise<{ id: string; name: string; taxClassKey: string; taxZoneKey: string }> {
+  assertSpeaksForTheInstance(reach, "tax.rates_are_the_instances");
+  const { name, taxClassKey, taxZoneKey } = await getTaxRateForAdmin(id);
+  await removeTaxRate(id);
+  return { id, name, taxClassKey, taxZoneKey };
+}
+
 /** Guard for deleting a class/zone elsewhere: refuse while rates reference it. */
 export async function assertNoDependentRates(kind: "class" | "zone", id: string): Promise<void> {
   const count = kind === "class" ? await countRatesForClass(id) : await countRatesForZone(id);
@@ -481,7 +534,7 @@ export async function removeTaxZone(id: string): Promise<void> {
 }
 
 /**
- * Take back a rate a recipe created (M71 T71.8). An order keeps a frozen copy
+ * Take a rate away: for removing a recipe (M71 T71.8) and for an operator (F-213). An order keeps a frozen copy
  * of the rules it was taxed under (`taxSnapshot`), so nothing already sold
  * changes; a checkout after it finds the zone's other rates, or none.
  */

@@ -311,7 +311,7 @@ define({
   kind: "post",
   description:
     "Issues a download grant for every digital line on the order, and runs each line kind's own fulfilment (idempotent).",
-  // POST, not `effect`: minting a grant emails a token, and an email cannot be
+  // POST, not `effect`: minting a grant emails a guest the token (F-133), and an email cannot be
   // rolled back. Running it after the commit means the worst case is a grant
   // for an order that definitely reached a paid state — never the reverse.
   // Idempotency is the DB's, so a retried webhook re-runs this harmlessly.
@@ -636,6 +636,24 @@ define({
       logger.warn(
         { orderId: order.id, missing: insufficiency.missing },
         "order settled without an invoice: its frozen snapshot cannot support one",
+      );
+      // On the order, and to the people who can put it right (F-135): a log line
+      // is read by neither the shop nor its accountant.
+      await appendOrderEvent(
+        order.id,
+        {
+          type: "invoice_not_issued",
+          message: "The order was paid and no invoice could be issued for it.",
+          metadata: { missing: insufficiency.missing },
+        },
+        ctx.tx,
+      );
+      ctx.afterCommit.push(() =>
+        notify(
+          "order.invoice_not_issued.ops",
+          { orderNumber: order.orderNumber, missing: insufficiency.missing.join(", ") },
+          { dedupeKey: `order.invoice_not_issued.ops-${order.id}` },
+        ),
       );
       return;
     }

@@ -36,20 +36,51 @@ import { isUniqueViolation } from "../../database/unique-violation.js";
  */
 
 /**
+ * How long a claim that was never finished is believed (F-162).
+ *
+ * A handler is one request's work, seconds long. A claim older than this whose
+ * handler never said it finished belongs to a process that died, and the
+ * provider's repeat may take it over. Shorter than the provider's own retry
+ * horizon (Stripe retries for days), so the repeat that arrives after it still
+ * finds an event worth handling.
+ */
+export const WEBHOOK_CLAIM_STALE_MS = 10 * 60 * 1000;
+
+/**
  * Claim this event id for this caller.
  *
  * `true` means the row is ours and the effects should run. `false` means
- * somebody else already has it — another process, or the same event delivered
- * twice — and the caller should acknowledge without doing anything.
+ * somebody else has it: another process still handling it, or the same event
+ * already handled. A claim that was taken and never finished, and is older
+ * than {@link WEBHOOK_CLAIM_STALE_MS}, is retaken by one caller only: the
+ * retake is a conditional write on the claim's own age, so of two repeats
+ * arriving together the second sees a fresh claim and loses.
+ *
+ * Handling an event twice must not move money twice; that is each handler's
+ * own conditional write (the settlement), not this table's promise.
  */
 export async function claimWebhookEvent(id: string, type: string): Promise<boolean> {
   try {
     await prisma.webhookEvent.create({ data: { id, type } });
     return true;
   } catch (error) {
-    if (isUniqueViolation(error)) return false;
-    throw error;
+    if (!isUniqueViolation(error)) throw error;
   }
+  const now = new Date();
+  const retaken = await prisma.webhookEvent.updateMany({
+    where: {
+      id,
+      handledAt: null,
+      claimedAt: { lt: new Date(now.getTime() - WEBHOOK_CLAIM_STALE_MS) },
+    },
+    data: { claimedAt: now },
+  });
+  return retaken.count === 1;
+}
+
+/** The handler finished: the claim now means "handled", for good. */
+export async function markWebhookEventHandled(id: string): Promise<void> {
+  await prisma.webhookEvent.updateMany({ where: { id }, data: { handledAt: new Date() } });
 }
 
 /**

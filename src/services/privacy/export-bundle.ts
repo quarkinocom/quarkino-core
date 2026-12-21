@@ -182,6 +182,7 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
         vatIdValid: taxProfile.vatIdValid,
         vatIdValidatedAt: iso(taxProfile.vatIdValidatedAt),
         vatIdRegisteredName: taxProfile.vatIdRegisteredName,
+        vatIdConfirmationNote: taxProfile.vatIdConfirmationNote,
         taxExempt: taxProfile.taxExempt,
         exemptionReference: taxProfile.exemptionReference,
         exemptionValidUntil: iso(taxProfile.exemptionValidUntil),

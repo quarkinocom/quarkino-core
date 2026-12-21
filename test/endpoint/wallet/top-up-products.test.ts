@@ -325,6 +325,50 @@ describe("POST /me/wallets/{id}/deposits/{depositId}/confirm — the store's rec
     expect(entry).toMatchObject({ direction: "CREDIT", amountMinor: 10_000, kindKey: "DEPOSIT" });
   });
 
+  it("🔴 F-170: a product's store id edited after the deposit was opened does not strand the purchase", async () => {
+    const { customer, walletId, deposit } = await begun("renamed-sku@example.com");
+    expect(
+      (await prisma.walletDeposit.findUniqueOrThrow({ where: { id: deposit.depositId } }))
+        .providerProductId,
+    ).toBe("sku.coins.100");
+    // The operator moves the product to another store id, or takes it off the store.
+    await prisma.walletTopUpProduct.update({
+      where: { key: "coins_100" },
+      data: { providerProductId: "sku.coins.100.v2" },
+    });
+    bought("r-170", deposit, { purchaseId: "GPA.170" });
+
+    const res = await confirm(customer.cookie, walletId, deposit.depositId, "r-170");
+
+    expect(
+      res.statusCode,
+      "the buyer had paid the store for the product it was sold as when they began, and was " +
+        "refused because the product is called something else at the store today",
+    ).toBe(200);
+    expect(res.json().deposit.status).toBe("PAID");
+    expect(await settled(walletId)).toBe(10_000);
+    // The store was asked about the id the deposit was opened with.
+    expect(asked[0]?.productId).toBe("sku.coins.100");
+  });
+
+  it("F-170: a deposit opened before the id was kept reads the product as it is now", async () => {
+    const { customer, walletId, deposit } = await begun("legacy@example.com");
+    await prisma.walletDeposit.update({
+      where: { id: deposit.depositId },
+      data: { providerProductId: null },
+    });
+    await prisma.walletTopUpProduct.update({
+      where: { key: "coins_100" },
+      data: { providerProductId: "sku.coins.100.v2" },
+    });
+    bought("r-170-old", deposit, { productId: "sku.coins.100.v2" });
+
+    const res = await confirm(customer.cookie, walletId, deposit.depositId, "r-170-old");
+
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    expect(asked[0]?.productId).toBe("sku.coins.100.v2");
+  });
+
   it("🔴 S2 — the same receipt sent again answers PAID again and credits nothing", async () => {
     const { customer, walletId, deposit } = await begun("again@example.com");
     bought("r-2", deposit);
@@ -602,6 +646,7 @@ describe("a refund the store reports after the credit", () => {
     expect(await settled(walletId)).toBe(0);
     const row = await prisma.walletDeposit.findUniqueOrThrow({ where: { id: deposit.depositId } });
     expect(row.status).toBe("REVERSED");
+    expect(row.reversedMinor).toBe(row.amountMinor);
     expect(row.reversalEntryId).toBeTruthy();
     const entries = await prisma.walletLedgerEntry.findMany({
       where: { walletId },

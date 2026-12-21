@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1432 keys.
+1433 keys.
 
 ## kernel (637)
 
@@ -661,7 +661,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (319)
+## commerce (323)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -698,6 +698,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `checkout.shipping_address_required`        | 400           | `BAD_REQUEST`                                            |
 | `checkout.shipping_option_invalid`          | 400           | `BAD_REQUEST`                                            |
 | `checkout.shipping_option_unavailable`      | 400           | `BAD_REQUEST`                                            |
+| `checkout.shipping_service_required`        | 422           | `VALIDATION_FAILED`                                      |
 | `checkout.signin_required`                  | 403           | `FORBIDDEN`                                              |
 | `checkout.terms_required`                   | 400           | `BAD_REQUEST`                                            |
 | `claim.cancel_must_confirm`                 | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
@@ -773,6 +774,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `customer_group.not_found`                  | 404           | `NOT_FOUND`                                              |
 | `downloads.allowance_spent`                 | 409           | `CONFLICT`                                               |
 | `downloads.not_found`                       | 404           | `NOT_FOUND`                                              |
+| `downloads.window_closed`                   | 409           | `CONFLICT`                                               |
 | `inventory.code_taken`                      | 409           | `CONFLICT`                                               |
 | `inventory.component_cycle`                 | 409           | `CONFLICT`                                               |
 | `inventory.component_too_deep`              | 409           | `CONFLICT`                                               |
@@ -975,11 +977,13 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `shipping.zone_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `tax.class_exists`                          | 409           | `CONFLICT`                                               |
 | `tax.class_not_found`                       | 404           | `NOT_FOUND`                                              |
+| `tax.class_still_charges`                   | 409           | `CONFLICT`                                               |
 | `tax.default_class_required`                | 409           | `CONFLICT`                                               |
 | `tax.default_zone_required`                 | 409           | `CONFLICT`                                               |
 | `tax.no_default_class`                      | 404           | `NOT_FOUND`                                              |
 | `tax.rate_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.rate_overlap`                          | 409           | `CONFLICT`                                               |
+| `tax.rates_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 | `tax.still_referenced`                      | 409           | `CONFLICT`                                               |
 | `tax.zone_exists`                           | 409           | `CONFLICT`                                               |
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
@@ -1324,7 +1328,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                    |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                    |
 
-## engagement (66)
+## engagement (63)
 
 | Key                                             | Status   | Code                      |
 | ----------------------------------------------- | -------- | ------------------------- |
@@ -1354,15 +1358,12 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `form.an_email_address_is_required_to`          | 400      | `BAD_REQUEST`             |
 | `form.field_in_use`                             | 409      | `CONFLICT`                |
 | `form.field_inactive`                           | 422      | `VALIDATION_FAILED`       |
-| `form.field_key_in_use`                         | 409      | `CONFLICT`                |
 | `form.field_not_found`                          | 404      | `NOT_FOUND`               |
 | `form.form_has_submissions`                     | 409      | `CONFLICT`                |
 | `form.form_not_found`                           | 404      | `NOT_FOUND`               |
-| `form.honeypot_is_a_question`                   | 422      | `VALIDATION_FAILED`       |
 | `form.invalid_email`                            | 422      | `VALIDATION_FAILED`       |
 | `form.one_or_more_field_ids_do`                 | 422      | `VALIDATION_FAILED`       |
 | `form.questions_are_the_instances`              | 403      | `FORBIDDEN`               |
-| `form.submission_file_not_found`                | 404      | `NOT_FOUND`               |
 | `form.submission_not_found`                     | 404      | `NOT_FOUND`               |
 | `form.this_form_has_no_such_file`               | 400      | `BAD_REQUEST`             |
 | `ugc.a_moderation_decision_must_be_approved`    | 400      | `BAD_REQUEST`             |
