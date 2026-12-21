@@ -1468,3 +1468,36 @@ describe("🔒 AC4 — the step reads two files and exits", () => {
     expect(imports.every((i) => i.startsWith("node:") || i.startsWith("./"))).toBe(true);
   });
 });
+
+describe("a response that is a $ref to components.responses (#91)", () => {
+  const envelope = {
+    type: "object",
+    properties: { error: { type: "object", properties: { code: { type: "string" } } } },
+  };
+
+  it("🔴 #91: moving a 429 from inline to a shared response loses nothing, so it breaks nothing", () => {
+    const before = {
+      paths: { "/things": { get: { responses: { "429": jsonSchema(envelope) } } } },
+    };
+    const after = {
+      paths: {
+        "/things": { get: { responses: { "429": { $ref: "#/components/responses/Limited" } } } },
+      },
+      components: { responses: { Limited: jsonSchema(envelope) } },
+    };
+    expect(rules(before, after, "breaking")).toEqual([]);
+  });
+
+  it("still sees a shared response that drops a property", () => {
+    const before = {
+      paths: { "/things": { get: { responses: { "429": jsonSchema(envelope) } } } },
+    };
+    const after = {
+      paths: {
+        "/things": { get: { responses: { "429": { $ref: "#/components/responses/Limited" } } } },
+      },
+      components: { responses: { Limited: jsonSchema({ type: "object", properties: {} }) } },
+    };
+    expect(rules(before, after, "breaking")).toEqual(["response-property-removed"]);
+  });
+});

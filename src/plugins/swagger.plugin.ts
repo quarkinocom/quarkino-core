@@ -7,6 +7,7 @@ import { ERROR_CODES } from "../i18n/error-codes.js";
 import { CLIENT_VERSION_EXEMPT_ROUTES } from "./client-version.plugin.js";
 import type { DomainEvent } from "../services/events/define.js";
 import { openApiWebhooksOf } from "../services/webhooks/catalogue.js";
+import { withSharedRateLimitResponse } from "./openapi-shared.js";
 
 /**
  * The mark of an operation whose contract is not promised yet (M75 T75.1,
@@ -500,6 +501,18 @@ export default fp(async function swaggerPlugin(
       if (!security?.some((entry) => "cookieAuth" in entry)) return { schema, url };
       if (security.some((entry) => "bearerAuth" in entry)) return { schema, url };
       return { schema: { ...schema, security: [...security, { bearerAuth: [] }] }, url };
+    },
+    // The 429 every operation can answer, said once (#91). Every route gets a
+    // rate-limit tier from `rateLimit.plugin.ts`, which stamps it as
+    // `x-rate-limit-tier`, so the tier is the condition. Done on the finished
+    // document, not on the routes, so no route schema (and so no validator or
+    // serializer) changes: the real body is what the error handler writes.
+    transformObject(documentObject) {
+      if ("openapiObject" in documentObject) {
+        withSharedRateLimitResponse(documentObject.openapiObject as never);
+        return documentObject.openapiObject;
+      }
+      return documentObject.swaggerObject;
     },
     // Name shared components by their $id (e.g. "ErrorResponse") instead of the
     // default "def-0", so the generated docs read cleanly.

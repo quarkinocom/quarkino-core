@@ -645,6 +645,20 @@ rule in its own file — which is how the fourth came to drift away from the oth
 
 **No client exists** — see the preamble to this section.
 
+### The document says once what a generated client needs (#86, #87, #91)
+
+Documentation only: no request that was served is refused, no response body is written
+differently. `spec:diff` reads every 429 that moved to a shared response as unchanged (it now
+resolves a response `$ref`); what it lists is additive.
+
+| Surface                                           | Before                                       | After                                                                                                                              |
+| ------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 429 on every operation that has a rate-limit tier | declared on 47 of 898, without `Retry-After` | one `components.responses.RateLimited` (`ErrorResponse`, `Retry-After`), referenced by every operation with an `x-rate-limit-tier` |
+
+**Why.** The panel backs off on 429 in one place; a generated client typed 851 operations as unable
+to answer it. The response is attached to the finished document (`src/plugins/openapi-shared.ts`),
+not to routes, so the body is what the error handler already wrote.
+
 ### Two membership endpoints answer 200 in an envelope, where they used to answer 500 (wave 5 — #889)
 
 | Surface                                | Before                              | After                               |

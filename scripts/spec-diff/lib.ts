@@ -74,13 +74,19 @@ interface Operation {
     schema?: Schema;
   }[];
   requestBody?: { content?: Record<string, { schema?: Schema }> };
-  responses?: Record<string, { content?: Record<string, { schema?: Schema }> }>;
+  responses?: Record<string, ResponseObject>;
   [key: string]: unknown;
+}
+
+/** A response, or a reference to one of `components.responses` (#91). */
+interface ResponseObject {
+  $ref?: string;
+  content?: Record<string, { schema?: Schema }>;
 }
 
 interface Spec {
   paths?: Record<string, Record<string, Operation>>;
-  components?: { schemas?: Record<string, Schema> };
+  components?: { schemas?: Record<string, Schema>; responses?: Record<string, ResponseObject> };
   [key: string]: unknown;
 }
 
@@ -226,8 +232,17 @@ function surfaceOf(schema: Schema | undefined, spec: Spec): Surface {
 const bodySchema = (op: Operation): Schema | undefined =>
   op.requestBody?.content?.[JSON_MEDIA]?.schema;
 
-const responseSchema = (op: Operation, status: string): Schema | undefined =>
-  op.responses?.[status]?.content?.[JSON_MEDIA]?.schema;
+/**
+ * A response may be a `$ref` to `components.responses`, and until #91 none was:
+ * the shared 429 is, and an unresolved one read as a response with no schema,
+ * so every 429 that moved to it looked like one that lost its `error`.
+ */
+const responseSchema = (op: Operation, status: string, spec: Spec): Schema | undefined => {
+  let response = op.responses?.[status];
+  const ref = response?.$ref;
+  if (ref) response = spec.components?.responses?.[ref.replace("#/components/responses/", "")];
+  return response?.content?.[JSON_MEDIA]?.schema;
+};
 
 const missing = <T>(before: Set<T>, after: Set<T>): T[] =>
   [...before].filter((value) => !after.has(value)).sort();
@@ -544,8 +559,8 @@ function compareResponses(
   }
 
   for (const status of [...beforeCodes].filter((code) => afterCodes.has(code)).sort()) {
-    const b = surfaceOf(responseSchema(before, status), docs.before);
-    const a = surfaceOf(responseSchema(after, status), docs.after);
+    const b = surfaceOf(responseSchema(before, status, docs.before), docs.before);
+    const a = surfaceOf(responseSchema(after, status, docs.after), docs.after);
     out.push(...compareSentSurface(b, a, `${status} response`, path, operation));
   }
   return out;
