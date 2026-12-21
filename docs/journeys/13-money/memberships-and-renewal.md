@@ -7,7 +7,7 @@ Holding a membership: it starts when an order is paid, unlocks things until its 
 - **Signed-in customer**: their own memberships and cards. No switch.
 - **Operator** with `subscriptions.list` (`subscriptions:manage`): every membership of the organisation, `GET /admin/memberships/` (experimental; it has no menu item of its own). Granting and revoking happen on the customer's page (02-people and 10-promotions-tax-shipping neighbours).
 - A plan ([membership plans](membership-plans.md)), and for cards a default provider that can keep them: the card gateway.
-- Settings: `membership_grace_days` (14), `membership_dunning_attempts` (4), `membership_dunning_spacing_days` ([3, 5, 7]), `membership_lapse_threshold_days` (30). A plan's own `graceDays` wins.
+- Settings: `membership_grace_days` (14), `membership_dunning_attempts` (4), `membership_dunning_spacing_days` ([2, 4, 7]), `membership_lapse_threshold_days` (30). A plan's own `graceDays` wins.
 - The hourly job: first charges, then grace and expiry [src/lib/queue/workers/subscription-lifecycle.worker.ts].
 
 ## The map
@@ -134,7 +134,7 @@ stateDiagram-v2
 
 1. One attempt per period and number is written, then the kept card is charged by the price in force now.
 2. Paid: the end moves one term from the **old** end (from now, if more than 30 days late), grace is cleared, email `membership.renewed`.
-3. Refused for now: email `membership.charge_failed` with the day of the next try; in the same run the membership enters grace, email `membership.grace_started`. Tries follow after 3, 5 and 7 days.
+3. Refused for now: email `membership.charge_failed` with the day of the next try; in the same run the membership enters grace, email `membership.grace_started`. Tries follow after 2, 4 and 7 days.
 4. Refused for good: the card becomes unusable, every membership on it stops renewing, `membership.charge_failed_final`, operators told `membership.renewal_failed.ops`.
 5. The bank wants the person: the same final message; there is no page where they could confirm.
 6. Grace over: `EXPIRED`, out of the group, email `membership.expired`.
@@ -185,8 +185,8 @@ stateDiagram-v2
 1. **Found (checked):** src/services/order/workflow/effects.ts:548 with src/services/membership/subscription.service.ts:294 — a holder (also in grace) who buys again, or a second purchase of a plan with a trial, is refused **after** the money, and no check at cart or checkout asks. The commonest wish in grace, "let me pay now", ends in a paid order that cannot be paid.
 2. **Found (checked):** src/services/membership/mandate.service.ts:494 and :258; the only writer of a membership's card is src/services/order/workflow/effects.ts:668. Replacing a card stops renewal and nothing can start it again: 409 for good.
 3. **Found (checked):** src/services/membership/renewal.service.ts:336 and :402 — attempt marked `SUCCEEDED` in one write and the end moved in another: a crash between charges without extending, and the attempt blocks every further try. An attempt without an outcome (crash before the answer) blocks the period as well (:245).
-4. **Found (checked):** src/services/membership/renewal.service.ts:372 — a renewing member of a plan that lost its term is charged and gets nothing.
-5. **Found (checked):** src/services/membership/renewal.service.ts:65 with src/services/membership/subscription.service.ts:633 — spacing 3+5+7 = 15 days, grace 14: the fourth try and the final message never happen.
+4. **Fixed (F-156):** src/services/membership/renewal.service.ts — a plan with no term (a time plan edited to a metered one) is checked before anything is claimed: nothing is charged, and the row is logged for somebody to look at.
+5. **Fixed (F-157):** the default spacing is 2, 4 and 7 days, so the fourth try falls on day 13 and its final message goes out inside the default grace of 14. A configured schedule that runs past a plan's grace is not cut: the grace is moved out to a day after the last scheduled try.
 6. **Found (checked):** src/services/membership/entitlement.service.ts:258 — after the end and before the hourly sweep there is neither period nor grace: up to an hour without access at every renewal.
 7. **Found (checked):** src/services/membership/renewal.service.ts:354 — the failed-charge message gives raw minor units and no currency.
 8. **Found (checked):** src/services/notifications/events/membership.events.ts:171 — `membership.charge_upcoming` is sent by nobody, while the reminder at src/services/notifications/reminders/scanners.ts:309 leaves out renewing members because of it: they get no notice before a charge. `membership.mandate_changed` (:231) and `membership.new_member.ops` (:269) are sent by nobody either.
