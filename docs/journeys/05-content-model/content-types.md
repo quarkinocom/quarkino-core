@@ -240,7 +240,8 @@ mention the type's `isActive`. So public pages stay up and authors can still add
    `settings:manage` can set tax and payment rules.
 2. **Found:** the config is replaced whole and unknown or unsent sections are dropped
    [content-relations.config.ts:591; content-type-admin.service.ts:322], with no version to send. The
-   screen must read, merge and send all; better would be a section-wise PATCH.
+   screen must read, merge and send all; better would be a section-wise PATCH. The `sale` section is the
+   exception: a config save keeps the one the row holds at the moment of the write (F-177).
 3. **Fixed (F-178):** `autoShortLink`, read by the short-link service when an entry is created
    [src/services/seo/short-link.service.ts:660, :692], is a validated section of the config
    (`config.autoShortLink`, a boolean; anything else is a 422 on that path). It is set through the API,

@@ -8,7 +8,7 @@ import {
   findContentTypeByKey,
   listContentTypesPage,
   reorderFields,
-  updateContentType,
+  updateContentTypeKeepingSale,
   type ContentTypeWithFields,
 } from "../../repositories/content/content-type.repository.js";
 import {
@@ -342,16 +342,15 @@ export async function editContentTypeDef(
         { messageKey: "content.sale_rules_have_their_own_endpoint" },
       );
     }
-    const kept: ContentTypeConfig = { ...normalized };
-    if (storedSale !== undefined) kept.sale = storedSale;
-    else delete kept.sale;
-    configWrite =
-      body.config === null && kept.sale === undefined
-        ? null
-        : (kept as unknown as Prisma.InputJsonValue);
+    // The `sale` section is not this endpoint's to write, and is kept as the row
+    // holds it at the moment of the write, under a lock (F-177). Leaving it out
+    // of what is sent is what lets the repository do that.
+    const { sale: _sale, ...withoutSale } = normalized;
+    configWrite = withoutSale as unknown as Prisma.InputJsonValue;
+    if (body.config === null) configWrite = null;
   }
 
-  const updated = await updateContentType(id, {
+  const updated = await updateContentTypeKeepingSale(id, {
     name: body.name,
     description: body.description,
     isRoutable: body.isRoutable,

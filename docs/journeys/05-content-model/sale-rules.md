@@ -180,9 +180,10 @@ it cannot be priced, put in a cart or sold.
    type's rule "was written by somebody who could see every tenant"
    [src/services/commerce/sale-rules/resolve.ts:117]. A tenant's operator with `orders:manage` changes
    every tenant's payment rules.
-2. **Found:** the token is optional and compared before the write, not in it, and the write replaces
-   the type's whole config from its own read [admin.service.ts:145, :163 to :180]: a lost update in
-   either direction with the type's own PATCH.
+2. **Fixed (F-177):** the sale-rules save writes the `sale` section alone, merged into what the row holds
+   now, and the config save keeps the `sale` section the row holds now: both run under the row's lock,
+   so a save of one and a save of the other made together keep both changes. The token, when sent, is
+   judged under that lock. It is still optional.
 3. **Fixed (F-178):** `autoShortLink` is a section `readContentTypeConfig` keeps, so saving a shipping
    rule no longer erases it.
 4. **Found:** flipping `enabled` is the gravest act here and leaves an audit row with no change in it
