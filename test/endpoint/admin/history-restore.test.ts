@@ -80,6 +80,26 @@ describe("POST /admin/history/:targetType/:targetId/restore", () => {
     expect((await findSetting("m37_restore_probe"))?.value).toBe("original");
   });
 
+  it("🔴 F-039: leaves an audit row naming the change and the fields, never the values", async () => {
+    const admin = await asAdmin(app);
+    const record = await settingWithHistory();
+
+    const res = await restore(admin.cookie, "/admin/history/setting/m37_restore_probe/restore", {
+      changeRecordId: record.id,
+      fields: ["value"],
+    });
+    expect(res.statusCode).toBe(200);
+
+    const rows = await prisma.auditLog.findMany({ where: { action: "history.restore" } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      actorId: admin.id,
+      targetType: "setting",
+      targetId: "m37_restore_probe",
+      metadata: { changeRecordId: record.id, fields: ["value"] },
+    });
+  });
+
   it("records the restore as a NEW change and leaves the original standing (AC2)", async () => {
     const admin = await asAdmin(app);
     const record = await settingWithHistory();

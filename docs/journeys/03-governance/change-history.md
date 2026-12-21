@@ -141,7 +141,7 @@ before. A history line. **No audit row.** What a setting's change sets in motion
 4. **Found (checked):** src/services/history/registry.ts:207 — a setting's value is recorded in full with no exception for secret keys
    (src/services/settings/secret-settings.ts). What is written since values are encrypted is ciphertext; a secret saved before that stands in
    the history as it was typed, or is recorded as the old value at the next save, and `settings:manage` reads it.
-5. **Found (checked):** src/services/history/restore.service.ts:67 — no audit row for a restore, unlike the save it repeats.
+5. **Fixed (F-039):** a restore writes the audit row `history.restore`: who, which change, which fields, never the values.
 6. **Found (checked):** src/services/authz/capabilities.ts:474 — `history:search` can be given to nobody (see [roles](roles.md)).
 7. A deleted setting's history exists and cannot be opened (checked), which is when it is wanted most.
 8. The two ids of a grant are joined by a colon, and a capability has a colon in it: a panel must build `role:users:manage`

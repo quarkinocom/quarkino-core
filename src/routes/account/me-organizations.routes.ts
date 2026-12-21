@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { prisma } from "../../database/prisma.js";
 import { UnauthorizedError } from "../../utils/app-error.js";
 import { acceptInvitation } from "../../services/organization/invitation.service.js";
@@ -90,7 +91,19 @@ export default function meOrganizationRoutes(fastify: FastifyInstance) {
       });
       if (!user)
         throw new UnauthorizedError({ messageKey: "auth.missing_or_invalid_access_token" });
-      return reply.code(200).send(await acceptInvitation(request.params.token, user));
+      const result = await acceptInvitation(request.params.token, user);
+      await recordAudit(
+        {
+          actorId: request.user.userId,
+          action: AuditAction.OrganizationInvitationAccept,
+          targetType: AuditTargetType.Organization,
+          targetId: result.organizationId,
+          organizationId: result.organizationId,
+          metadata: { userId: user.id },
+        },
+        request.log,
+      );
+      return reply.code(200).send(result);
     },
   );
 }
