@@ -1397,7 +1397,10 @@ No entries yet.
 | `account.passkey.add`                  | kernel |
 | `account.passkey.remove`               | kernel |
 | `user.phone_change`                    | kernel |
-| `content.field_option_removed`         | kernel |
+| `order.payment_returned`               | kernel |
+| `automation_provider.create`           | kernel |
+| `automation_provider.update`           | kernel |
+| `automation_provider.delete`           | kernel |
 
 ## `clientScopes`
 

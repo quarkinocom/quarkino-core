@@ -165,6 +165,17 @@ describe("carrier seam (T29.23)", () => {
       expect(mine.map((o) => o.methodKey)).toEqual([`${method.key}:std`, `${method.key}:exp`]);
     });
 
+    it("🔴 F-143: one method's limit shortens its own services and hides no other method", async () => {
+      await prisma.shippingCarrier.create({
+        data: { key: "acme", name: "ACME", providerKey: "fake", enabled: true },
+      });
+      const [limited, free] = [await methodWithCarrier("acme"), await methodWithCarrier("acme")];
+      await prisma.shippingMethod.update({ where: { id: limited.id }, data: { maxOffers: 1 } });
+      const { offers } = await resolveShippingOffers({ countryCode: "IT" });
+      const of = (id: string) => offers.filter((offer) => offer.methodId === id).length;
+      expect([of(limited.id), of(free.id)]).toEqual([1, 2]);
+    });
+
     it("AC2 — a provider_quote method with no enabled carrier is not offered, no crash", async () => {
       const method = await methodWithCarrier("missing");
       const { offers } = await resolveShippingOffers({ countryCode: "IT" });

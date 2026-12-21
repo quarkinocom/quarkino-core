@@ -9,7 +9,12 @@ import {
   reorderBlocks,
   updateBlockData,
 } from "../../repositories/content/entry-block.repository.js";
-import { contentValidationContext, validateContentData } from "./field-validation.js";
+import {
+  contentValidationContext,
+  validateContentData,
+  type ContentWriteAccess,
+} from "./field-validation.js";
+import { unwritableFieldsForActor, withheldFieldsForActor } from "./entry-field-access.js";
 import { resolveFields } from "./entry-mappers.js";
 import { getEntryForAdmin } from "./entry-admin.service.js";
 import { syncEntryReferences } from "./reference.service.js";
@@ -81,11 +86,14 @@ export async function validateBlockData(
   blockType: ContentTypeWithFields,
   data: Record<string, unknown>,
   organizationId: string,
+  /** 🔒 Who is writing, and what the block holds now — as for an entry (M58 T58.3). */
+  access: ContentWriteAccess = {},
 ): Promise<Prisma.InputJsonValue> {
   const { values, errors } = await validateContentData(
     resolveFields(blockType),
     data,
     contentValidationContext(organizationId),
+    access,
   );
   if (Object.keys(errors).length > 0) {
     throw new ValidationError(errors, { messageKey: "validation.failed" });
@@ -190,12 +198,27 @@ export async function updateEntryBlock(
   blockId: string,
   body: { data: Record<string, unknown> } & BlockVisibilityInput,
   access: AdminAccess,
+  /** Who is saving. A null actor is a system path and holds every field. */
+  actorId: string | null,
 ): Promise<EntryDTO> {
   const { block, entry } = await requireBlockOfEntry(entryId, blockId, access);
   const blockType = await requireBlockType(block.blockTypeId);
+  // 🔴 F-181. The editor was handed the block with the fields they may not read
+  // removed (by name, from the entry type's own list, and from the block type's
+  // permissions), and sends back what they were given — so what they did not
+  // see must be carried forward from the stored block, not replaced by its
+  // absence. Both sets are held, because the read withholds by the first and
+  // the block type declares the second.
+  const unwritable = new Set([
+    ...(await unwritableFieldsForActor(blockType.id, actorId)),
+    ...(await withheldFieldsForActor(entry.contentTypeId, actorId)),
+  ]);
   // The entry's own organisation (F-051): a block's file is checked as the
   // entry's other fields are, not against the root's library.
-  const values = await validateBlockData(blockType, body.data, entry.organizationId);
+  const values = await validateBlockData(blockType, body.data, entry.organizationId, {
+    unwritable,
+    stored: (block.data ?? {}) as Record<string, unknown>,
+  });
   await updateBlockData(blockId, values, visibilityOf(body));
   await syncEntryReferences(entryId);
   await syncEntryAttachments(entryId);

@@ -1,0 +1,24 @@
+meta {
+  name: Open a draft order at the desk
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{baseUrl}}/admin/orders/drafts
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/orders/drafts
+  Tier: authenticated-write · Auth: admin
+}

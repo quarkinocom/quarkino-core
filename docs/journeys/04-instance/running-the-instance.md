@@ -124,9 +124,8 @@ taken back.** Not applicable.
 1. **Found:** only the list of queues gives up on a Redis that is away
    (`src/services/system/queues.service.ts:85`). The failed jobs (`:123`) and the retry wait on the same
    kind of connection without a bound: a screen that spins for ever.
-2. **Found:** a background job can fail and leave nothing here: a translation job that threw is run again
-   by the queue, does nothing, and is counted done
-   ([translating records](translating-records.md), Found 2). "Failed: 0" is not "all is well".
+2. **Fixed (F-188) for translation:** a translation job that threw now ends FAILED with a notice, and a
+   stalled one is failed by the content sweep. Other jobs: "Failed: 0" is still not "all is well".
 3. Nothing to retry many, discard one, pause or resume, or see a job that is delayed or running.
 4. "Not running" is a conclusion the developer draws from two numbers: the worker's own heartbeat is not
    shown (checked [src/worker/health.ts]).

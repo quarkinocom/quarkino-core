@@ -61,6 +61,7 @@ describe("case repositories (T22.1)", () => {
   it("creates a case with a unique tracking code + records a timeline", async () => {
     const { user, type, entry } = await fixtures();
     const c = await createCase({
+      organizationId: "org_root",
       userId: user.id,
       contentTypeId: type.id,
       entryId: entry.id,
@@ -86,6 +87,7 @@ describe("case repositories (T22.1)", () => {
   it("cascades every case-owned row when the user is deleted (GDPR)", async () => {
     const { user, type, entry, asset } = await fixtures();
     const c = await createCase({
+      organizationId: "org_root",
       userId: user.id,
       contentTypeId: type.id,
       entryId: entry.id,

@@ -6,6 +6,7 @@ import {
   reissueGrant,
   type EntitlementRow,
 } from "../../repositories/content/download-grant.repository.js";
+import { albumItemAssetId } from "../content/album-items.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import { getGatedDownloadPolicy } from "../settings/media-settings.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
@@ -195,24 +196,13 @@ async function resolveAsset(row: EntitlementRow) {
   const data = row.entry.data as Record<string, unknown> | null;
   const items = data?.[row.fieldKey];
   if (!Array.isArray(items)) return null;
-  const item: unknown = items[row.itemIndex];
-  const assetId = parseAssetId(item);
+  // The file the grant was minted for, wherever the album holds it now (F-186);
+  // the one in its place when it was replaced, or for a grant with no record of it.
+  const kept = items.some((item) => albumItemAssetId(item) === row.assetId);
+  const assetId = kept ? row.assetId : albumItemAssetId(items[row.itemIndex]);
   if (!assetId) return null;
   // A vanished asset leaves the entitlement listed with no file name rather
   // than dropping it: the buyer still owns what they bought, and an operator
   // reading the same list is the person who can put the file back.
   return findAssetById(assetId);
-}
-
-/**
- * The asset id of one album item — `{ assetId }` or a bare id string. The same
- * two shapes `album-download.service` reads, because it is the same JSON.
- */
-function parseAssetId(raw: unknown): string | null {
-  if (typeof raw === "string" && raw.trim()) return raw.trim();
-  if (raw && typeof raw === "object") {
-    const id = (raw as { assetId?: unknown }).assetId;
-    if (typeof id === "string" && id.trim()) return id.trim();
-  }
-  return null;
 }

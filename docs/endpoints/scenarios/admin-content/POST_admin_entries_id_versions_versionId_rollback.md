@@ -33,6 +33,11 @@ who rolls back the wrong version can roll forward again, and the audit trail say
 The entry comes back as a **DRAFT**. Restoring old values onto a live page without a human pressing
 publish would be a publication decision taken by an undo button.
 
+For the same reason the entry's **schedule is cleared** (F-184): a draft that kept a past publish time
+would be published by the next sweep. And the rollback is a save of old data, so the shared, unique
+codes the snapshot carries are claimed for the translation group first (a **409** if another product
+holds one now) and mirrored onto the sisters after (F-183).
+
 ## A snapshot can stop being restorable
 
 The rollback re-validates the snapshot against the entry's content type before writing, so a version

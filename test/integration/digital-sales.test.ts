@@ -318,6 +318,8 @@ describe("digital sales (T29.15)", () => {
       const first = await prisma.downloadGrant.findMany({ where: { orderId: order.id } });
       expect(first).toHaveLength(1);
       expect(first[0]).toMatchObject({ maxUses: 5, usedCount: 0, revokedAt: null });
+      // F-186: the grant names the file it was issued for, so a reorder of the album cannot redirect it.
+      expect(first[0]!.assetId).toBe((await prisma.asset.findFirstOrThrow()).id);
       // The window comes from the panel default of 720 hours.
       expect(first[0]!.expiresAt.getTime()).toBeGreaterThan(Date.now());
 

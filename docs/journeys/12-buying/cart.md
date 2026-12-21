@@ -27,7 +27,7 @@ flowchart TD
   H -->|"all free or ours"| I["Held until the end of the time"]
   H -->|"any one taken"| J["Nothing held, piece not named"]
   I -->|"time is up"| E
-  D -->|"line removed"| K["Line gone, hold stays"]
+  D -->|"line removed"| K["Line gone, its hold given back"]
   B -->|"sign in"| L["Guest cart merged into the account's"]
   E --> M["Checkout"]
 ```
@@ -123,20 +123,20 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                        | Answer                                         | What the person sees                               | What next                                                                                   |
-| -------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Holding is off, or stock moves are off                   | 403 `cart.reservations_disabled`               | A button that never works                          | **Dead end**: hide it. The cart's answer does not say whether it may be pressed             |
-| Empty basket                                             | 409 `cart.empty`                               | —                                                  | Add a piece                                                                                 |
-| One of five is taken                                     | 409 `cart.pieces_unavailable_to_reserve`       | "One or more pieces"; none is held, none is named  | Remove by guessing, or try again                                                            |
-| Second press, or a retry after a lost answer             | 200; own holds kept as they are                | Same                                               | The end does not move. Extending is an operator's act (11-order-desk)                       |
-| Two presses at once                                      | Both 200                                       | Same                                               | The loser finds its own cart's hold                                                         |
-| Only files or services in the basket                     | 200, nothing held                              | "Kept" although nothing was                        | —                                                                                           |
-| The unit is at its stop-sell level, or retired meanwhile | 409, as taken                                  | As above                                           | —                                                                                           |
-| They remove a held piece from the basket, then want it   | 200, then 409 `cart.piece_no_longer_available` | "No longer available": they are the one holding it | **Dead end** until the hold ends or an operator releases it                                 |
-| They add a piece after holding                           | 201; the new one is not held                   | "Kept" covers only some lines                      | Press again                                                                                 |
-| They sign in                                             | Holds move to the account's cart               | Still kept                                         | —                                                                                           |
-| They clear cookies                                       | A new cart                                     | The piece shows as unavailable to its own holder   | Wait                                                                                        |
-| Checkout after the hold ended                            | Held again at once if still free               | Nothing                                            | Unless `checkout_auto_reserve` is off: then they must press again ([checkout](checkout.md)) |
+| What is different                                        | Answer                                   | What the person sees                              | What next                                                                                   |
+| -------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Holding is off, or stock moves are off                   | 403 `cart.reservations_disabled`         | A button that never works                         | **Dead end**: hide it. The cart's answer does not say whether it may be pressed             |
+| Empty basket                                             | 409 `cart.empty`                         | —                                                 | Add a piece                                                                                 |
+| One of five is taken                                     | 409 `cart.pieces_unavailable_to_reserve` | "One or more pieces"; none is held, none is named | Remove by guessing, or try again                                                            |
+| Second press, or a retry after a lost answer             | 200; own holds kept as they are          | Same                                              | The end does not move. Extending is an operator's act (11-order-desk)                       |
+| Two presses at once                                      | Both 200                                 | Same                                              | The loser finds its own cart's hold                                                         |
+| Only files or services in the basket                     | 200, nothing held                        | "Kept" although nothing was                       | —                                                                                           |
+| The unit is at its stop-sell level, or retired meanwhile | 409, as taken                            | As above                                          | —                                                                                           |
+| They remove a held piece from the basket, then want it   | 200, then 201                            | It is theirs to add again, if nobody was faster   | —                                                                                           |
+| They add a piece after holding                           | 201; the new one is not held             | "Kept" covers only some lines                     | Press again                                                                                 |
+| They sign in                                             | Holds move to the account's cart         | Still kept                                        | —                                                                                           |
+| They clear cookies                                       | A new cart                               | The piece shows as unavailable to its own holder  | Wait                                                                                        |
+| Checkout after the hold ended                            | Held again at once if still free         | Nothing                                           | Unless `checkout_auto_reserve` is off: then they must press again ([checkout](checkout.md)) |
 
 **What else changes.** The unit's `availability`, its copy on the entry and on every translation of it, so all pages of the shop show it reserved. No stock movement: a hold is not one. The unmet-demand report is refreshed when a hold is released. The operator's list of reservations (11-order-desk) shows it.
 
@@ -157,25 +157,25 @@ flowchart TD
 
 1. They sign in anywhere ([signing in](../01-access/signing-in.md)). Nothing happens to the cart yet.
 2. The next cart or checkout call carries the session and the cookie: in one transaction the guest's lines join the account's, the cookie is cleared [src/repositories/cart/cart.repository.ts:236].
-3. A line whose product is already there is left out, whatever its size. Gift and note are taken only where the account had none. Codes join; more than the limit may be carried until the next read takes the surplus off. Holds move.
+3. A line whose product is already there in the same size is left out. Gift and note are taken only where the account had none. Codes join; more than the limit may be carried until the next read takes the surplus off. Holds move.
 
 **If, and else.**
 
-| What is different                              | Answer                             | What the person sees                               | What next                             |
-| ---------------------------------------------- | ---------------------------------- | -------------------------------------------------- | ------------------------------------- |
-| Size M in the account's, size L in the guest's | 200; L is lost                     | One line; L's hold lives on with no line to it     | L cannot be added until its hold ends |
-| The guest cart was of another shop             | 200; not merged, cookie cleared    | That basket is gone from the browser               | —                                     |
-| Two calls at the first moment                  | One merges; the other _unverified_ | —                                                  | Read again                            |
-| A shared computer                              | 200                                | The stranger's basket is now theirs                | Remove the lines                      |
-| Mixed currencies after the merge               | Not checked at merge               | Found at the checkout (_unverified_ which refusal) | —                                     |
+| What is different                              | Answer                             | What the person sees                               | What next        |
+| ---------------------------------------------- | ---------------------------------- | -------------------------------------------------- | ---------------- |
+| Size M in the account's, size L in the guest's | 200; both are there                | Two lines                                          | —                |
+| The guest cart was of another shop             | 200; not merged, cookie cleared    | That basket is gone from the browser               | —                |
+| Two calls at the first moment                  | One merges; the other _unverified_ | —                                                  | Read again       |
+| A shared computer                              | 200                                | The stranger's basket is now theirs                | Remove the lines |
+| Mixed currencies after the merge               | Not checked at merge               | Found at the checkout (_unverified_ which refusal) | —                |
 
 **Can it be taken back.** No.
 
 ## Seen as a product
 
-1. **Removing a piece should free it.** checked. The hold outlives the line and then refuses the person who placed it. **Found:** `src/services/cart/cart.service.ts:206` deletes the line only.
-2. **The merge should compare sizes, not products.** checked. **Found:** `src/repositories/cart/cart.repository.ts:257` keys on `productEntryId`; a guest's other size is dropped and its hold is left with no line (line 297 moves it).
-3. **Paying should empty the basket.** checked. **Found:** no path removes lines after an order is paid (`removeCartLine` is called only at `src/services/cart/cart.service.ts:212` and `:321`); the next read tells buyers their own pieces were sold, and files and codes stay to be bought again.
+1. **Fixed (F-128):** a piece taken out of the basket gives its hold back and is on the shelf again.
+2. **Fixed (F-129):** the merge compares sizes, so a guest's M joins the account's L.
+3. **Fixed (F-130):** when an order is paid, what it bought leaves the basket, with its codes; what was added later stays. An order placed before this was mended names no basket.
 4. A held piece's end is not in any answer. A countdown is the point of a hold.
 5. A 409 that names no piece, in a basket of one-of-a-kind pieces, is the most common refusal and the least useful.
 6. A `reserved` line should say so on read.

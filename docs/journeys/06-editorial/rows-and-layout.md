@@ -155,11 +155,12 @@ first if it matters.
    order, and not its entitlement or dates: a members-only or scheduled block becomes public by being
    copied. Checked; the declared copy rules (src/services/content/layout/copy-behaviour.ts) concern
    models and say nothing of these columns.
-2. **Found:** src/services/content/layout/layout-template.service.ts:184-240: replacing is not one
-   transaction, the audit row (218) is written before anything is removed and has no actor, limits are
-   not checked, and references and attachments are not recomputed. Checked.
-3. **Found:** src/services/content/layout/layout-template.service.ts:232 (and :159) uses only rows of
-   depth 0, so a template's nested rows are dropped without a word. Checked.
+2. **Fixed (F-182):** applying a template writes in one transaction: the delete of a replace and the
+   copy of every row and block, at every depth, either all happen or none does. The audit row is written
+   after the write, so a replace that failed is not recorded as one that happened, and references and
+   attachments are recomputed. Still true: the audit row has no actor and limits are not checked.
+3. **Fixed (F-182):** a template's nested rows (those whose `parentBlockId` names a template block) are
+   copied under the copy of that block, to any depth, instead of being dropped.
 4. **Found:** src/services/content/layout/layout-admin.service.ts:340 (`deleteEntryRow`) does not
    recompute references and attachments and leaves no audit of destroyed blocks. Checked.
 5. **Found:** rows ask for `content_types.*` and blocks for `content.*`

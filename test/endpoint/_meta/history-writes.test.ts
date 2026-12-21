@@ -194,6 +194,10 @@ const CORE_EXEMPT: Readonly<Record<string, string>> = {
     "record arithmetic, not a decision. The decision is the PaymentTransaction row, which is " +
     "itself the record, and the audit row on the endpoint names the operator, the amount, the " +
     "method and the date the money arrived.",
+  "src/services/order/order-payment-return.service.ts":
+    "writes `refundedCents`, `paidCents` and `paymentStatus`, as recording a payment does: all " +
+    "three follow from the money given back. The decision is the OUT PaymentTransaction with its " +
+    "reason, and the audit row on the endpoint names the operator, the amount and the method.",
   "src/services/order/refund-claim.ts":
     "writes `refundedCents` and nothing else, in both directions — the claim increments it and a " +
     "refused gateway call decrements it back (#573). It is NOT a tracked Order field, and " +

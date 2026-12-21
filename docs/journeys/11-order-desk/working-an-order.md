@@ -17,7 +17,7 @@ flowchart TD
   C -->|"no such move"| X["409 order.invalid_status_transition, names the allowed ones"]
   C -->|"not by hand"| Y["403 order.transition_not_manual"]
   C -->|"guard says no"| Z["422 with the guard's reason"]
-  C -->|"cancel"| D["422 order.cancel_must_confirm: dead end"]
+  C -->|"cancel, with a reason"| D["cancelled: stock back, card refunded, hand-taken money due"]
   C -->|"moved"| E["State, effects, event, mail"]
   B --> H["Record the handover"]
   H --> I["Who, when and by whom; the state stays"]
@@ -66,24 +66,26 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                              | Answer                                                                           | What the person sees                               | What next                                                              |
-| ---------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
-| Jump over a state, `paid` → `delivered`        | 409 `order.invalid_status_transition` with `allowed`                             | The allowed ones by name                           | One step at a time                                                     |
-| "Mark as paid"                                 | 403 `order.transition_not_manual`                                                | That button must not exist                         | [Record the payment](taking-the-money.md)                              |
-| Operator lacks the move's capability           | 403 `order.transition_capability_required`                                       | —                                                  | Somebody else                                                          |
-| The state is no longer in the graph            | 409 `order.state_retired`                                                        | The order is readable and cannot move              | **Dead end** here; the owner restores the state                        |
-| A colleague moved it a second earlier          | 409 `order.state_moved`                                                          | "It has moved, look again"                         | Re-read                                                                |
-| Second click                                   | 409 `order.invalid_status_transition`                                            | The first worked                                   | Treat as success after reading                                         |
-| Network lost after the call                    | Nothing heard                                                                    | —                                                  | Read the order before trying again; a retry gives 409, no second mail  |
-| **Cancel** an order, unpaid or paid            | 422 `order.cancel_must_confirm`, always                                          | "Must be confirmed", and no field to confirm with  | **Dead end** on the seeded graph. Only the customer, or the 48 h sweep |
-| Refund by choosing `refunded`                  | The same as [refunds](refunds.md)                                                | —                                                  | —                                                                      |
-| `refunded` when only recorded cash arrived     | 422 `order.only_paid_refundable`                                                 | —                                                  | [Refunds J1](refunds.md)                                               |
-| `cancelled` as the move for a dispatched order | 409, no such move                                                                | —                                                  | Returns are in 12-buying                                               |
-| A date that is not a date                      | 400 from the schema; 409 `order.invalid_eta` if it passes it                     | —                                                  | —                                                                      |
-| Tracking code left out / sent as null          | Unchanged / cleared                                                              | —                                                  | —                                                                      |
-| The order is closed                            | 200: closing does not stop moves (a terminal state has none on the seeded graph) | —                                                  | —                                                                      |
-| An effect of the move fails inside             | 500, nothing written                                                             | —                                                  | Try again; a developer if it repeats                                   |
-| The mail fails after the move                  | **200**                                                                          | The order has moved and the customer knows nothing | Nothing tells anybody; look at the notification log                    |
+| What is different                              | Answer                                                                           | What the person sees                               | What next                                                                                 |
+| ---------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Jump over a state, `paid` → `delivered`        | 409 `order.invalid_status_transition` with `allowed`                             | The allowed ones by name                           | One step at a time                                                                        |
+| "Mark as paid"                                 | 403 `order.transition_not_manual`                                                | That button must not exist                         | [Record the payment](taking-the-money.md)                                                 |
+| Operator lacks the move's capability           | 403 `order.transition_capability_required`                                       | —                                                  | Somebody else                                                                             |
+| The state is no longer in the graph            | 409 `order.state_retired`                                                        | The order is readable and cannot move              | **Dead end** here; the owner restores the state                                           |
+| A colleague moved it a second earlier          | 409 `order.state_moved`                                                          | "It has moved, look again"                         | Re-read                                                                                   |
+| Second click                                   | 409 `order.invalid_status_transition`                                            | The first worked                                   | Treat as success after reading                                                            |
+| Network lost after the call                    | Nothing heard                                                                    | —                                                  | Read the order before trying again; a retry gives 409, no second mail                     |
+| **Cancel** an order, unpaid or paid            | 200 with `reason`; 422 `order.cancel_reason_required` without                    | A field for why, kept on the order                 | A card is refunded first. Money received by hand is [given back and recorded](refunds.md) |
+| Cancel an order with a deposit on it           | 422 `order.cancel_deposit_held`                                                  | —                                                  | [Give the deposit back](refunds.md), then cancel                                          |
+| Cancel a selection in bulk                     | Each fails, `order.cancel_must_confirm`                                          | —                                                  | One at a time                                                                             |
+| Refund by choosing `refunded`                  | The same as [refunds](refunds.md)                                                | —                                                  | —                                                                                         |
+| `refunded` when money was received by hand     | 422 `order.refund_return_by_hand_first` with `amount`                            | —                                                  | [Refunds J3](refunds.md)                                                                  |
+| `cancelled` as the move for a dispatched order | 409, no such move                                                                | —                                                  | Returns are in 12-buying                                                                  |
+| A date that is not a date                      | 400 from the schema; 409 `order.invalid_eta` if it passes it                     | —                                                  | —                                                                                         |
+| Tracking code left out / sent as null          | Unchanged / cleared                                                              | —                                                  | —                                                                                         |
+| The order is closed                            | 200: closing does not stop moves (a terminal state has none on the seeded graph) | —                                                  | —                                                                                         |
+| An effect of the move fails inside             | 500, nothing written                                                             | —                                                  | Try again; a developer if it repeats                                                      |
+| The mail fails after the move                  | **200**                                                                          | The order has moved and the customer knows nothing | Nothing tells anybody; look at the notification log                                       |
 
 **What else changes.** Event `commerce.order.stateChanged`; the effect ledger has one row per effect run; mail in the order's locale unless the order was silenced at the desk; the customer's own page and tracker change; reports that count states change.
 
@@ -120,7 +122,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** no operator can cancel an order. The seeded cancel moves ask `guard.customer_confirmed`, which wants `confirm: true` in the input (src/services/order/workflow/effects.ts:123); the operator's route builds its input without it (src/services/order/order-admin.service.ts:108) and the body has no such field (src/models/order/order.schemas.ts:1056). The bulk run is the same. An unpaid order waits for the sweep; a paid one has to be refunded, which does not return the stock ([refunds](refunds.md)). The owner may remove the guard from the move, and then nobody confirms.
+1. **Fixed (F-199):** an operator cancels one order from its own page, with a reason. A bulk run still does not cancel.
 2. **Found (checked):** the order read names no possible moves, and the customer's payment id is absent, so the page must join the workflow and the capabilities by itself. A list `availableTransitions` with reasons would end a class of wrong buttons.
 3. **Found (checked):** the scenario document of the move says it runs as the system and needs `orders.process`; the code gates `orders.edit` and passes the operator. The document is stale.
 4. Handover accepts cancelled and unpaid orders. Decide whether that is wanted.

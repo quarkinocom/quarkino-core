@@ -166,7 +166,7 @@ describe("the reminder scheduler", () => {
     it("has a job that used up its attempts replaced", async () => {
       const claimedAt = await stranded();
       const [occurrence] = await prisma.notificationReminderOccurrence.findMany();
-      const jobId = reminderJobIdFor(occurrence!.id);
+      const jobId = reminderJobIdFor(occurrence!.id, occurrence!.dueAt);
       await notificationReminderQueue.add(
         "remind",
         { occurrenceId: occurrence!.id },

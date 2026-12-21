@@ -52,7 +52,7 @@ The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per 
 | no limit                                                                           | anybody, any number of times                                             | the screen should ask "really?"                            |                       |
 | `FIXED` without `CURRENCY`                                                         | the same number in whatever the basket's currency is                     | 10 of a weak coin or of a strong one                       | add `CURRENCY`        |
 | `MIN_TOTAL` not reached                                                            | the buyer is told a sum with a euro sign, in every currency and language |                                                            | see below             |
-| `MIN_ITEMS`, `BUY_X_GET_Y`                                                         | count **lines**, not pieces: five of one thing on a desk's draft are one |                                                            |                       |
+| `MIN_ITEMS`, `BUY_X_GET_Y`                                                         | count pieces: five of one thing on a desk's draft are five               |                                                            |                       |
 | `COUNTRY` with lower-case codes                                                    | accepted; never equal to the upper-case destination                      | `in`: refused for everybody; **`notIn`: shuts nobody out** | type capitals         |
 | the shop takes no codes                                                            | `201` all the same                                                       | nobody can use it                                          | the sale rule         |
 | session gone                                                                       | `401`                                                                    | the form is kept by the screen                             |                       |
@@ -113,18 +113,18 @@ The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per 
 
 ### J4. A buyer complains that free delivery was not given
 
-**Where they are.** A code with `FREE_SHIPPING`; the basket says `freeShipping: true`; the order has a delivery fee.
+**Where they are.** A code with `FREE_SHIPPING`; the order has a delivery fee.
 
-1. Open the code: the rule is there. Open the order: the fee is there. Both are "right"; see below.
-2. The only ways to give free delivery today: a rate of 0 for a zone, `free_over_threshold`, a [membership](../13-money/membership-plans.md), or the desk's own discount on a draft.
+1. Open the code: is the rule there, and was the code still on the order when it was placed? If so the fee is 0; an order placed before F-136 was mended has the full fee.
+2. The other ways to give free delivery: a rate of 0 for a zone, `free_over_threshold`, a [membership](../13-money/membership-plans.md), or the desk's own discount on a draft.
 
-**If, and else.** The same with `GIFT_WITH_PURCHASE`: no gift is put in the basket or on the order; the basket's `gift` is wrapping. **Dead end** for the buyer.
+**If, and else.** With `GIFT_WITH_PURCHASE` no gift is put in the basket or on the order; the basket's `gift` is wrapping. **Dead end** for the buyer.
 
 ## Seen as a product
 
-1. **Found (checked):** nothing reads `freeShipping` to change a fee. The basket and the preview show it (src/services/cart/cart.service.ts:354, src/services/coupon/rulebook-admin.service.ts:385); the order takes the quoted fee (src/services/order/order-composition.ts:418, :575) under a comment at :564 that says otherwise; the desk passes the flag to a function that ignores it (src/services/order/order-desk.service.ts:728, :775). The promise is shown and not kept.
+1. **Fixed (F-136):** a free delivery code makes the chosen delivery cost nothing, at the checkout and on a desk's draft.
 2. **Found (checked):** `giftProductIds` is collected (src/services/coupon/coupon-cart.service.ts:532) and shown in the preview; nobody turns it into a line.
-3. **Found (checked):** src/services/coupon/rules/gates.ts:45 and src/services/coupon/rules/effects.ts:156-158 count lines. At the desk a line may hold many (src/services/order/order-desk.service.ts:756 multiplies the price), so "buy two, get one" never sees three of one thing. A cart of the site holds one of each (whether it can hold more is _unverified_; the sum at src/services/coupon/coupon-cart.service.ts:470 would then be too small).
+3. **Fixed (F-138):** `MIN_ITEMS` and `BUY_X_GET_Y` count pieces and not lines. The preview takes a `quantity` for each line.
 4. **Found (checked):** src/services/coupon/rules/gates.ts:17: the euro sign and two decimals are fixed, for every currency and language.
 5. Deleting gives the uses back: **deliberate** by its comment (prisma/schema/commerce/coupons.prisma:225-233), and still a way to spend a budget twice, also for the other codes of the promotion. The screen must say it; the scenario says the opposite.
 6. **Found (checked):** src/services/coupon/coupon-admin.service.ts:111-116 changes the rules of an unpublished code and not the draft of its promotion.

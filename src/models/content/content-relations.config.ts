@@ -77,8 +77,7 @@ export interface CaseTypeConfig {
  * The UGC (reviews + comments) config (M24), the Quark `Commenting`+`Rate`
  * distillation. Turning UGC on for a content type and **shaping its form from the
  * panel** — which identity fields to collect and at what requirement — with zero
- * code, plus every behavior toggle. Two levels: a type default and (when
- * `perEntryOverride`) an entry override.
+ * code, plus every behavior toggle, at the type level.
  */
 
 /** A UGC identity field's collection requirement (Quark no_receive|optional|required). */
@@ -109,7 +108,6 @@ export interface UgcTypeConfig {
   enabled: boolean;
   submitActive: boolean; // accept new posts
   displayActive: boolean; // show approved posts publicly
-  perEntryOverride: boolean; // Quark SETTING_IN_POST — an entry may override the type default
   moderation: "auto" | "manual"; // Quark AUTO_VERIFY — auto ⇒ APPROVED on submit
   requireLogin: boolean; // only authenticated users may post
   allowGuests: boolean; // anonymous posts allowed (ignored when requireLogin)
@@ -471,7 +469,6 @@ function defaultUgcConfig(): UgcTypeConfig {
     enabled: false,
     submitActive: true,
     displayActive: true,
-    perEntryOverride: false,
     moderation: "manual",
     requireLogin: false,
     allowGuests: true,
@@ -515,7 +512,6 @@ export function readUgcConfig(value: Record<string, unknown>): UgcTypeConfig {
   out.enabled = value.enabled === true;
   if (typeof value.submitActive === "boolean") out.submitActive = value.submitActive;
   if (typeof value.displayActive === "boolean") out.displayActive = value.displayActive;
-  if (typeof value.perEntryOverride === "boolean") out.perEntryOverride = value.perEntryOverride;
   if (value.moderation === "auto" || value.moderation === "manual")
     out.moderation = value.moderation;
   if (typeof value.requireLogin === "boolean") out.requireLogin = value.requireLogin;
@@ -865,7 +861,6 @@ export function normalizeUgcConfig(input: unknown): UgcTypeConfig {
   };
   bool("submitActive");
   bool("displayActive");
-  bool("perEntryOverride");
   bool("requireLogin");
   bool("allowGuests");
   bool("allowUserReplies");

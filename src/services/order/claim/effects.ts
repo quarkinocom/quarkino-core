@@ -12,14 +12,20 @@ import {
 } from "../../invoice/credit-note.service.js";
 import { findInvoiceForOrder, type StoredDocument } from "../../invoice/invoice.service.js";
 import { walletApi } from "../../../modules/wallet/public/index.js";
+import { moneyByHand } from "../money-by-hand.js";
 import { refundOrderPayment } from "../refund-claim.js";
+import { storeCreditLeft } from "../store-credit-refund.js";
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
 import { PRODUCT_TYPE_KEY } from "../../catalog/catalog-read.service.js";
 import { shippingGivenBackByAnotherClaim } from "./claim.repository.js";
 import { revokeDownloadsForOrder } from "../order-downloads.service.js";
 import { plansGrantedByKinds, revokeLines } from "../line-kind-hooks.js";
 import { endSubscriptionsForOrder, plansOnOrder } from "../../membership/subscription.service.js";
-import { findOrderById } from "../../../repositories/order/order.repository.js";
+import {
+  appendOrderEvent,
+  findOrderById,
+  hasOrderEventForClaim,
+} from "../../../repositories/order/order.repository.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import type { ClaimEffectDefinition } from "./claim-effects.js";
 import type { ClaimEffectContext } from "./claim-types.js";
@@ -290,6 +296,7 @@ define({
     const paid = await refundOrderPayment(ctx.claim.orderId, amountMinor, {
       key: `refund:claim:${ctx.claim.id}`,
     });
+    await sayWhatIsDueByHand(ctx, amountMinor - (paid?.allocation.amountMinor ?? 0));
     // Null means there was nothing to take back — an unsettled payment, or a
     // balance already fully returned. Neither is a refund, so neither is
     // recorded as one.
@@ -300,6 +307,23 @@ define({
     ctx.patch.refundedMinor = paid.allocation.amountMinor;
   },
 });
+
+/**
+ * What no gateway could give back because a person took it (#9: F-101): said
+ * on the order, once per claim, until an operator records the return.
+ */
+async function sayWhatIsDueByHand(ctx: ClaimEffectContext, unpaidMinor: number): Promise<void> {
+  if (unpaidMinor <= 0) return;
+  const { orderId, id: claimId } = ctx.claim;
+  const { heldMinor } = await moneyByHand(orderId);
+  const amountMinor = Math.min(unpaidMinor, heldMinor);
+  if (amountMinor <= 0 || (await hasOrderEventForClaim(orderId, "refund_due", claimId))) return;
+  await appendOrderEvent(orderId, {
+    type: "refund_due",
+    message: "Money received by hand has to be given back.",
+    metadata: { amountMinor, claimId },
+  });
+}
 
 /**
  * The stock-movement reasons a return writes. Stock reasons, not message keys:
@@ -474,7 +498,12 @@ define({
 
     // The wallet's share of THIS claim, from the split the card's refund read
     // (#9: F-097), and 0 where the shop does not give store credit back.
-    const { walletMinor: walletShare } = await claimRefundSplit(ctx);
+    // One credit per claim however many times finalisation is replayed, and
+    // never more than the order's reversal and other claims left (#59).
+    const idempotencyKey = `wallet-refund:claim:${ctx.claim.id}`;
+    const { walletMinor } = await claimRefundSplit(ctx);
+    if (walletMinor <= 0) return;
+    const walletShare = Math.min(walletMinor, await storeCreditLeft(ctx.tx, order, idempotencyKey));
     if (walletShare <= 0) return;
 
     await walletApi.creditInTx(ctx.tx, {
@@ -483,8 +512,7 @@ define({
       amountMinor: walletShare,
       kind: "order_refund",
       reference: { type: "order", id: order.id },
-      // One credit per claim however many times finalisation is replayed.
-      idempotencyKey: `wallet-refund:claim:${ctx.claim.id}`,
+      idempotencyKey,
     });
     // What the claim gave back is what moved: the card's share, recorded by
     // `pre.refund_claim`, and this.

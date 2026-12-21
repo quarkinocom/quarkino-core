@@ -156,6 +156,12 @@ export const previewRulebookBodySchema = {
         properties: {
           productId: { type: "string", maxLength: ID_MAX },
           unitPriceMinor: { type: "integer", minimum: 0, maximum: PREVIEW_AMOUNT_MAX },
+          quantity: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+            description: "How many of it; one when left out.",
+          },
           brandId: { type: ["string", "null"], maxLength: ID_MAX },
           collectionIds: {
             type: "array",

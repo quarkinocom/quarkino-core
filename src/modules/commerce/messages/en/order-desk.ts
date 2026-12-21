@@ -54,6 +54,11 @@ export const enOrderDesk = {
   "order_desk.edit_state_unknown":
     "This order is in a state the workflow no longer knows, so nothing can be edited.",
   "order_desk.edit_terminal": "This order is finished and cannot be edited.",
+  "order_desk.finalise_required":
+    "This draft becomes an order by being finalised, which records the consent and gives it its number.",
+  "order_desk.coupon_lost":
+    "The code {code} no longer applies, so the total has changed. Open the draft again, tell the customer, then finalise it.",
+  "order_desk.adjustment_one_of": "Send either a percentage or an amount, and not both.",
   "order_desk.edit_draft":
     "This order is still a draft. Change it on the draft, where its pieces are held.",
   // What the customer is told an edit was, inside the "order edited" mail.

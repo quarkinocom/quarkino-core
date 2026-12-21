@@ -370,6 +370,36 @@ label, and a reviewer six months on has no way to find them.
 
 No shape changed; a client that showed `error` now shows a generic sentence for a fault.
 
+### Baskets, codes, campaigns and delivery slots do what they say (#12: F-128 to F-132, F-136, F-138, F-139, F-141 to F-143, F-145, F-147, F-148)
+
+| Operation                                                                      | What changed                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /cart/lines/{productId}`                                               | **Change of meaning.** The line's hold is released, so the piece is on the shelf again                                                                                                                                                                                        |
+| the cart merge at sign-in                                                      | **Change of meaning.** Lines are compared by size and not by product, and a code keeps the rules it was entered under                                                                                                                                                         |
+| any payment that settles an order                                              | **Change of meaning.** What the order bought leaves its basket, with the order's codes                                                                                                                                                                                        |
+| `POST /checkout/`, the desk's drafts                                           | **Change of meaning.** A `FREE_SHIPPING` code makes the delivery cost 0. A method's `category_allow` and `category_deny` are asked with the products' real categories, so an allowed category can be ordered and a denied one is a `400 checkout.shipping_option_unavailable` |
+| delivery offers                                                                | **Change of meaning.** `maxOffers` limits its own method only. A basket past the last bounded tier pays the last tier; it paid nothing                                                                                                                                        |
+| codes with `MIN_ITEMS` or `BUY_X_GET_Y`                                        | **Change of meaning.** They count pieces and not lines                                                                                                                                                                                                                        |
+| `POST /admin/coupon-rulebooks/{id}/preview`                                    | Additive: `lines[].quantity`, one when left out                                                                                                                                                                                                                               |
+| every price                                                                    | **Change of meaning.** With the `coupons` feature off no campaign applies. In a currency nothing is authored in, the buyer's price list, or the variant's own price, is converted before the base price is                                                                    |
+| `PUT /me/tax-profile`, `PUT /admin/tax/customers/{userId}/tax-profile`         | **Change of meaning.** The number already on file, sent again, is not checked again and keeps its confirmation                                                                                                                                                                |
+| `DELETE /admin/shipping/slots/{slotId}`, `DELETE /admin/shipping/methods/{id}` | **New refusal.** `409 shipping.slot_booked` / `409 shipping.method_booked` while a live booking is on it for today or later                                                                                                                                                   |
+
+### A draft order changes whole or not at all (#10: F-116 to F-122, F-125, F-204)
+
+Before 1.0.0, so free. The shapes only grow; what a client sees change:
+
+- Every answer with a draft order (`/admin/orders/drafts/{id}` and its changes, and
+  `/admin/reservations/{id}/convert`) carries `couponsDropped` beside `order`: the codes this request
+  took off, each with its reason, as the cart does.
+- A refused change no longer moves the version. A client that re-read after every refusal still works.
+- `PUT …/adjustment` takes `percent` or `amountCents`, exactly one: 422 `order_desk.adjustment_one_of`.
+- `POST …/finalise` answers 409 `order_desk.coupon_lost` when a code stopped applying since the last
+  read, instead of going on at the higher total.
+- `PATCH /admin/orders/{id}/status` on a draft answers 409 `order_desk.finalise_required` for anything
+  but giving it up.
+- The customer fields a shop requires are asked at finalising, no longer at opening.
+
 ### The wallet reads publish whether the counter and the ledger agree (wave 5 — #943)
 
 | Surface                                                | Before                                         | After                                    |
@@ -696,6 +726,29 @@ constant.
 
 **No client exists** — see the preamble to this section.
 
+### Editorial and assist repairs (#14 — F-180 to F-190, F-224 to F-226, F-261)
+
+Behaviour changes and additions in the editorial lane. None removes a field from a response or
+changes a response's shape; the two new key names and the new routes are additive.
+
+| Surface                                                               | Before                                                                           | After                                                                                                                                                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| any entry save, and the entry import (F-180)                          | removed every assigned term that no TAXONOMY field names, hand-set ones included | removes only terms whose taxonomy a TAXONOMY field of the type names; a detached field's terms stay                                                                              |
+| `POST /admin/entries/{id}/versions/{versionId}/rollback` (F-183)      | restored a snapshot's unique code without claiming it                            | 409 `entry.shared_field_value_taken` when another product holds it; shared fields mirrored after                                                                                 |
+| the same rollback (F-184)                                             | kept the schedule times of the entry as it stood                                 | clears `scheduledPublishAt` and `scheduledUnpublishAt`                                                                                                                           |
+| `DELETE /admin/entries/{id}` (F-185)                                  | a public page read during the delete could be cached again after it              | the pages are busted again after the row is marked deleted                                                                                                                       |
+| `PATCH /admin/entries/{id}/blocks/{blockId}` (F-181)                  | a restricted editor's save blanked the fields they may not see                   | withheld fields keep their stored value; submitting a withheld key is refused                                                                                                    |
+| `POST /admin/entries/{id}/layout/apply` (F-182)                       | nested rows not copied, applied in several writes, audited before the write      | nested rows copied, one transaction (all or nothing), audited after                                                                                                              |
+| album download links, order and library grants (F-186)                | a link meant a position in the album                                             | a link means the file it was issued for: `assetId` on the grant (new column); a removed file is 404 for a mailed link, unspent; a bought link opens the file that took its place |
+| `POST /admin/entries/{id}/translate` with `force` (F-187)             | a published sister stayed published with the machine text                        | the sister is demoted to DRAFT after the write                                                                                                                                   |
+| translation jobs (F-188)                                              | a job that threw stayed RUNNING for ever                                         | FAILED with a `job_error` result; a sweep fails stalled jobs (`job_stalled`)                                                                                                     |
+| translation job start (F-189)                                         | two starts for the same entry and locale ran twice                               | 409 `translation_job.already_active`; bulk translate skips it as `already_running`                                                                                               |
+| translation job start with `staleOnly` (F-225)                        | stopped at `sister_exists` and translated nothing                                | `staleOnly` implies `force`                                                                                                                                                      |
+| `POST /admin/assist/actions/suggest_terms/{run,accept}` (F-190)       | offered only the terms the entry had; accepting replaced the assignment          | offered the vocabulary of the entry's type (`candidateTerms`); accepting adds to the terms it has                                                                                |
+| a type's `config.ugc.perEntryOverride` (F-224)                        | accepted, stored and returned, and did nothing                                   | not part of the config; a stored key is ignored                                                                                                                                  |
+| `GET/POST /admin/automation/providers`, `PATCH/DELETE …/{id}` (F-226) | none: a vendor could be configured only in the database                          | new routes on `settings.*`; credentials write-only                                                                                                                               |
+| `GET /admin/automation/suggestion-quality` (F-261)                    | none: the figure was computed and read by nobody                                 | new route: per action, spend per kept answer                                                                                                                                     |
+
 ### A withheld catalogue key is refused exactly as an unknown one (wave 4 — #998 · #1004)
 
 | Surface                                                  | Before                     | After                                          |
@@ -857,6 +910,20 @@ before the single-use token is consumed, so a mistyped case id costs a request r
 
 **Changes of shape.** `redirectUrl` is a new optional response property of `POST /checkout/pay-link`; `POST /admin/orders/{id}/payment-links` declares 409. The rest are new refusals on statuses the routes already declared, and a change of meaning for a request with no key, which `spec:diff` cannot see.
 
+### An operator cancels, and money received by hand goes back by hand (#9, #10, #59: F-199, F-101)
+
+Before 1.0.0, so free. The shapes only grow; what a client sees change:
+
+- `PATCH /admin/orders/{id}/status` takes `reason` and cancels a placed order: 422
+  `order.cancel_reason_required` without one. It used to answer 422 `order.cancel_must_confirm` always,
+  which is still the answer for each order of a bulk advance.
+- `POST /admin/orders/{id}/payments/returns` is new: it records money given back by hand.
+- An order cancelled after it was paid by hand keeps `paymentStatus: PAID`, with a `refund_due` event
+  naming the amount, until the return is recorded. It used to say `REFUNDED` at once.
+- `POST /admin/orders/{id}/refund` answers 422 `order.refund_return_by_hand_first` while hand-taken money
+  is held. A confirmed receipt is hand-taken money; it used to be "refunded" with nothing sent.
+- Cancelling or refunding an order after a return gives back the store credit that is left, not all of it.
+
 ### Order numbers carry entropy (#875)
 
 | Surface               | Before            | After                            |
@@ -996,6 +1063,25 @@ skips the verification mail but not this one.
 written by the service rather than the controller; there is still exactly one per change.
 
 **No client exists** — see the preamble to this section.
+
+### Reminders, broadcasts, channel tests, push and cases do what they say (#16: F-235 to F-245, F-253, F-254)
+
+| Surface                                                    | Before                                                                                                         | After                                                                                                                                                                                                           |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/notifications/reminders/`                      | four reminders                                                                                                 | five: `membership.expiring`, off by default, one offset of 7 days (F-235)                                                                                                                                       |
+| Reminder scan, send-time re-check, frequency cap, deferral | claimed subjects filled the batch; cancelled unpaid orders reminded; cap per subject; a deferral's job dropped | scan excludes claimed; cancelled (by state category) and desk drafts refused; cap per person across subjects; a deferral has its own job (F-236, F-237, F-244, F-245)                                           |
+| `POST /admin/broadcasts/{id}/send`                         | a refused queue left the broadcast QUEUED for ever                                                             | `503 broadcast.queue_unavailable`, the broadcast is a draft again; a sweep re-queues a stranded one (F-238)                                                                                                     |
+| `POST /admin/notifications/channels/{id}/test`             | always to the operator's email; no email: 400 for every kind                                                   | to the destination of the channel's kind; a kind the operator cannot be reached on is `400 notification.test_send_*`; a refused render is `{ok:false, error:"notification.test_render_refused"}` (F-239, F-542) |
+| Web push send                                              | all devices gone: recorded as sent                                                                             | no device received it: the delivery fails (terminal); gone devices are still removed (F-242)                                                                                                                    |
+| `GET /config/`                                             | no `push`                                                                                                      | `push: { vapidPublicKey: string \| null }`, the PUBLIC key of the active web push channel (F-241)                                                                                                               |
+| Tracked links (stored destinations)                        | `&amp;` kept in the stored address                                                                             | decoded: a link with two parameters redirects exactly (F-243)                                                                                                                                                   |
+| Case notices; a new case's organisation                    | second question / resubmission sent nothing; every case in root                                                | one notice per move; the case takes its entry's organisation (F-253, F-254)                                                                                                                                     |
+
+Not breaking: `push` is an added key, the others change what happens behind an unchanged request or
+refuse what could never have worked. A client of `/config/` that rejects unknown keys must allow it.
+
+**Existing rows are not migrated.** Cases created before this change stay in the root organisation
+(they may belong to another organisation's entry); reminders already claimed keep their job ids.
 
 ### A block on one action refuses that action, and a forged session lifts no block (#4: F-001, F-002)
 

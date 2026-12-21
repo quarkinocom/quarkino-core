@@ -48,7 +48,7 @@ sequenceDiagram
    asks the clock. The end is **not** included; that of a code's window is.
 3. **Or a code**: `POST /admin/coupons/` ([coupons](../10-promotions-tax-shipping/coupons.md) J1), many at once
    from [a promotion](../10-promotions-tax-shipping/coupon-rulebooks.md). A code works from the moment it is
-   saved, for whoever may. A "free delivery" rule **changes no fee**.
+   saved, for whoever may. A "free delivery" rule makes the chosen delivery free.
 4. **The page and its link.** Publish, pin, banner; the short link counts clicks, and is the only number that
    joins the mail to the shop (`GET /admin/links/short-links/{id}/clicks`).
 5. **The message.** `POST /admin/broadcasts/` with `class: marketing`, the audience, words per language

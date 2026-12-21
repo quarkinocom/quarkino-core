@@ -133,13 +133,14 @@ export const assistActions: AssistActionDefinition[] = [
     outputField: "terms",
     outputTarget: "terms",
     inputFields: ["title", "description", "body"],
-    context: ["title", "contentType", "terms", "locale"],
+    context: ["title", "contentType", "terms", "candidateTerms", "locale"],
     costClass: "small",
     maxSuggestions: 1,
     maxInputChars: 6_000,
     instructions:
-      "From the candidate terms listed, name the ones that apply to this entry, as a " +
-      "comma-separated list. Choose ONLY from the candidates — a term that is not in the list " +
+      "From the candidate terms listed (`candidateTerms`), name the ones that apply to this " +
+      "entry, as a comma-separated list; `terms` are the ones it has already, and what you " +
+      "name is ADDED to them. Choose ONLY from the candidates — a term that is not in the list " +
       "does not exist, and inventing one would create a taxonomy nobody agreed to. If none " +
       "clearly applies, return an empty list.",
   }),

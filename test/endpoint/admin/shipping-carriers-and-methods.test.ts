@@ -22,8 +22,10 @@ const { asAdmin, asAdminWithout, asUser } = await import("../../helpers/actors.j
 const { expectError, expectFieldValidationError, expectValidationError } =
   await import("../../helpers/contract.js");
 const { expectGone, expectPersisted, expectRowCount } = await import("../../helpers/round-trip.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { deleteCarrier } = await import("../../../src/repositories/shipping/carrier.repository.js");
-const { deleteMethod } = await import("../../../src/repositories/shipping/shipping.repository.js");
+const { deleteMethodUnlessBooked } =
+  await import("../../../src/repositories/shipping/slot.repository.js");
 
 /**
  * Admin shipping carriers and methods, through the API (M30 T30.42, #611).
@@ -1596,7 +1598,35 @@ describe("DELETE /admin/shipping/methods/{id} — one 204, four tables", () => {
     expect((await del(`/admin/shipping/methods/${method.id}`)).statusCode).toBe(204);
 
     // The deterministic sibling of S5, inverted.
-    expect(await deleteMethod(method.id)).toBe(false);
+    expect(await deleteMethodUnlessBooked(method.id, "2026-01-01")).toBe("missing");
+  });
+
+  it("🔴 S9 409 while a delivery is still to come on one of its slots (F-147)", async () => {
+    const method = await makeMethod();
+    const slot = await prisma.shippingSlot.create({
+      data: { methodId: method.id, startTime: "09:00", endTime: "13:00", capacity: 2 },
+    });
+    const { id: orderId } = await prisma.order.create({
+      data: {
+        orderNumber: "ORD-S9",
+        email: "a@x.com",
+        organizationId: ROOT_ORGANIZATION_ID,
+        subtotalCents: 0,
+        totalCents: 0,
+        netCents: 0,
+        vatCents: 0,
+        currency: "EUR",
+        consentDocVersion: "1.0",
+        consentAcceptedAt: new Date(),
+      },
+    });
+    await prisma.slotBooking.create({
+      data: { slotId: slot.id, slotDate: "2999-01-01", orderId },
+    });
+
+    expectError(await del(`/admin/shipping/methods/${method.id}`), 409, "CONFLICT");
+    expect(await prisma.slotBooking.count({ where: { orderId } })).toBe(1);
+    expect(await prisma.shippingMethod.count({ where: { id: method.id } })).toBe(1);
   });
 
   it("S7 writes one audit row naming the resource", async () => {

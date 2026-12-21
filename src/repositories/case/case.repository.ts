@@ -1,7 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { OrgReach } from "../../services/authz/org-reach.js";
 import { whereForOrg } from "../../services/authz/scope.js";
-import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -23,6 +22,8 @@ export function generateTrackingCode(prefix: string): string {
 }
 
 export interface CreateCaseInput {
+  /** The organisation of the entry the case is about (F-253). */
+  organizationId: string;
   userId: string;
   contentTypeId: string;
   entryId?: string | null;
@@ -37,7 +38,7 @@ export async function createCase(input: CreateCaseInput) {
     try {
       return await prisma.case.create({
         data: {
-          organizationId: ROOT_ORGANIZATION_ID,
+          organizationId: input.organizationId,
           userId: input.userId,
           contentTypeId: input.contentTypeId,
           entryId: input.entryId ?? null,

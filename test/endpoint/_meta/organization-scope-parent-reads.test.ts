@@ -237,9 +237,10 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
   "src/services/notifications/reminders/scanners.ts → holdExpiringScanner.stillDue":
     "a reminder scanner. `stillDue` re-reads the hold named by an existing reminder row, so the " +
     "reminder is the bound.",
-  "src/services/notifications/reminders/scanners.ts → membershipExpiringScanner.scan":
-    "the scheduled membership-expiry sweep. No request and no acting organisation: narrowed, it " +
-    "would remind one organisation's members and nobody else's.",
+  "src/services/notifications/reminders/scanners.ts → membershipExpiringScanner.subjectsOf":
+    "every subject of one recipient, read as ids for the frequency cap (F-245), which protects a " +
+    "person's inbox: narrowed, a person written to by two shops would have two allowances. Only " +
+    "a count leaves this read.",
   "src/services/notifications/reminders/scanners.ts → membershipExpiringScanner.stillDue":
     "re-reads the subscription named by an existing reminder row, so the reminder is the bound.",
   "src/services/notifications/reminders/scanners.ts → membershipExpiringScanner.message":

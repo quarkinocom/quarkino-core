@@ -284,7 +284,7 @@ describe("commerce disabled: its stored keys are kept, and not shown (AC2)", () 
           what: "notification events, with their routes and templates",
           count: commerceEvents.length,
         },
-        { what: "reminders", count: 4 },
+        { what: "reminders", count: 5 },
       ]),
     );
     expect(commerce?.kept.some((entry) => entry.what.startsWith("order transitions"))).toBe(true);

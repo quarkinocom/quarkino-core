@@ -251,9 +251,10 @@ cannot tell why.
    approval the page's `ugc` counts are stale for up to 3600 seconds. Checked.
 4. **Found:** src/services/ugc/ugc-post.service.ts:297: one review per account is read, then written,
    with no unique rule in the database, and does not apply to guests. Checked.
-5. **Found:** `perEntryOverride` does nothing. The overlay exists (src/services/ugc/ugc-config.service.ts,
-   `resolveUgcConfig`), and no caller passes an entry's override: the form, the two writes, the reads
-   and the upload all call it with the type's configuration only. Checked.
+5. **Fixed (F-224):** `perEntryOverride` is removed from the type's UGC configuration, with the overlay
+   that nothing called: an entry has nowhere to store an override, so the switch could not have worked.
+   A configuration that still carries the key is read as before and the key is dropped. A per-entry
+   level would start from where the override is stored.
 6. **Found:** src/services/ugc/ugc-post.service.ts:193, :197 and :208 answer English sentences instead
    of message keys in the field map. Checked.
 7. **Found:** src/routes/ugc/ugc-content.routes.ts: the upload route has no feature gate and no rate

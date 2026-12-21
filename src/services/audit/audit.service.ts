@@ -656,6 +656,12 @@ export const AuditAction = {
   AccountPasskeyRemove: "account.passkey.remove",
   /** An operator moved or removed an account's phone (F-068); `{ from, to }`. */
   UserPhoneChange: "user.phone_change",
+  /** Money received by hand was given back by hand (F-101), with the reason. */
+  OrderPaymentReturned: "order.payment_returned",
+  /** An external model vendor was configured, changed or removed (F-226). */
+  AutomationProviderCreate: "automation_provider.create",
+  AutomationProviderUpdate: "automation_provider.update",
+  AutomationProviderDelete: "automation_provider.delete",
   /// F-175 — an option was removed from a content field while entries still held
   /// it. Only recorded on the FORCED path; the values stay in the entries.
   ContentFieldOptionRemoved: "content.field_option_removed",
@@ -753,6 +759,7 @@ export const AuditTargetType = {
   Order: "order",
   Submission: "submission",
   NotificationChannel: "notification_channel",
+  AutomationProvider: "automation_provider",
   NotificationEvent: "notification_event",
   NotificationReminder: "notification_reminder",
   Menu: "menu",

@@ -25,7 +25,7 @@ future change could remove without looking like it was removing them.
 
 ## The address cannot be moved
 
-`testChannelHandler` passes `request.adminUser!.email`. The route declares **no body schema**, so
+`testChannelHandler` passes the acting operator (`request.adminUser`: id and email); the service picks the destination by the channel's KIND (F-239): an email channel gets the operator's email, a text their verified phone, a push their account (with a registered browser), an inbox test their account, a chat their subject at the identity provider. A kind the operator cannot be reached on is a localized 400; an operator with no email can test every kind but email. A text the render contract refuses is `{ok:false, error:"notification.test_render_refused"}`. The route declares **no body schema**, so
 Fastify will accept a body and hand it to a handler that never reads it — the right outcome reached
 by a path that leaves no evidence in the route definition. S1 posts `{to, subject, body}` and
 asserts the message went to the session's address and that neither the supplied address nor the

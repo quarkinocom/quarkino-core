@@ -105,7 +105,7 @@ flowchart TD
 
 **Order and time.** The unique key decides between two identical requests. Two **different** part payments at once may both pass the "owed" check and together exceed it (checked in the code, not tried).
 
-**Can it be taken back.** No. There is no reversal, and [refunds](refunds.md) refuses money that no gateway took.
+**Can it be taken back.** Give it back and record that: [refunds J3](refunds.md).
 
 ## Seen as a product
 

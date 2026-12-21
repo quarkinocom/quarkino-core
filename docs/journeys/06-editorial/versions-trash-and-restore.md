@@ -53,7 +53,7 @@ Blocks, rows, directly set terms, specs, prices: as they are now.
 | Its slug is used by another now                       | 409 `entry.slug_exists`          |                                            | **Dead end** until the other moves                   |
 | Files of an organisation other than the root          | 422                              | "File not found", for a file that is there | **Dead end**, see below                              |
 | It was published                                      | 200                              | The page is offline                        | Publish                                              |
-| It has a pending publish time                         | 200; the time stays              | It goes online by itself at that time      | Clear the schedule                                   |
+| It has a pending publish time                         | 200; the schedule is cleared     | It stays a draft                           | Schedule it again if wanted                          |
 | Second click                                          | 200, one more `ROLLBACK` version |                                            | Harmless                                             |
 
 **What else changes.** Audit `EntryRollback`; a version; references, files and terms recomputed; the
@@ -117,17 +117,17 @@ lifted; a preview link dies if the slug changed.
    `getEntryVersionForAdmin` (:171).
 2. **Found:** src/services/content/entry-admin.service.ts:697 validates a rollback's files against the
    root organisation. Checked.
-3. **Found:** a rollback neither claims nor mirrors shared values (same function): sisters may differ,
-   and a unique code may be worn by two. Checked.
-4. **Found:** src/services/content/entry-admin.service.ts:672: a rollback keeps `scheduledPublishAt`; a
-   page brought back to be looked at goes online by itself. Checked.
+3. **Fixed (F-183):** a rollback claims its shared, unique codes for the translation group before the
+   write (409 `entry.shared_field_value_taken` when another product holds one now), releases the stale
+   claims and mirrors the values onto every sister, as a save does.
+4. **Fixed (F-184):** a rollback clears `scheduledPublishAt` and `scheduledUnpublishAt`; a page brought
+   back to be looked at no longer goes online by itself.
 5. **Found:** src/services/content/entry-admin.service.ts:758: deleting keeps the claims on unique
    values, so the code of a product in the trash cannot be used again, and a detached restore is refused
    on its first save. Checked.
-6. **Found:** src/services/content/entry-admin.service.ts:758 (`deleteEntryForAdmin`) refreshes the pages
-   **before** it deletes, and nothing refreshes them after. A visitor, or the storefront answering the
-   revalidation call, who asks in between stores the page again; a stored page is served without looking
-   at the entry, so a deleted page can stay online for up to an hour. Checked by reading.
+6. **Fixed (F-185):** `deleteEntryForAdmin` refreshes the pages before it deletes, for the edges it is
+   about to remove, and once more right after the row is soft-deleted, so a page stored by a read in
+   between does not outlive the delete.
 7. **Found:** the comment above `deleteEntryForAdmin` says a second delete is idempotent; it is 404.
    Checked.
 8. Missing: blocks and rows in versions. The name "version" promises the page.

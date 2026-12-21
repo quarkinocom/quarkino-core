@@ -1,3 +1,4 @@
+import { makeCoupon } from "../helpers/coupons.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "../../src/generated/prisma/client.js";
 import type { FastifyInstance } from "fastify";
@@ -46,6 +47,7 @@ const { findCartByToken } = await import("../../src/repositories/cart/cart.repos
 const { handleStripeEvent } = await import("../../src/services/payments/stripe-webhook.service.js");
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
+const { takeOrderOutOfCart } = await import("../../src/repositories/cart/cart.repository.js");
 const walletRepo = await import("../../src/repositories/wallet/wallet.repository.js");
 const { walletApi } = await import("../../src/modules/wallet/public/api.js");
 const { sweepExpiredHolds } = await import("../../src/services/wallet/hold-sweep.service.js");
@@ -227,9 +229,91 @@ describe("wallet at checkout (T29.17c)", () => {
     expect(res.statusCode, res.body.slice(0, 300)).toBe(201);
     expect(res.json().order).toMatchObject({ paymentStatus: "PAID", walletAppliedCents: 50000 });
     expect(await availableOf(wallet.id)).toBe(10000);
+    // 🔴 F-130: paid, so the basket no longer offers to buy it again.
+    expect(await prisma.cartLine.count()).toBe(0);
     const holds = await prisma.walletHold.findMany({ orderBy: { createdAt: "asc" } });
     expect(holds.map((hold) => hold.status)).toEqual(["RELEASED", "SETTLED"]);
     expect(holds[1]!.idempotencyKey).toBe(`wallet-hold:cart:${cart.id}:after:${first.id}`);
+  });
+
+  it("🔴 F-130: a paid order takes its pieces and its code out of the basket", async () => {
+    const { user, cookie } = await makeCustomerWithBalance(60000);
+    await cartWith(cookie, (await makeProduct("bag", 50000)).id);
+    const [used, spare] = [
+      await makeCoupon({
+        data: {
+          code: "TEN",
+          isActive: true,
+          rules: [{ type: "PERCENTAGE", config: { percent: 10 } }],
+        },
+      }),
+      await makeCoupon({ data: { code: "SPARE", isActive: true, rules: [] } }),
+    ];
+    const applied = await app.inject({
+      method: "POST",
+      url: "/cart/coupon",
+      headers: { cookie },
+      payload: { code: used.code },
+    });
+    expect(applied.statusCode, applied.body).toBe(200);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/checkout",
+      headers: { cookie },
+      payload: { shippingMethodId: pickupMethodId, consentAccepted: true, useWallet: true },
+    });
+    expect(res.json().order).toMatchObject({ paymentStatus: "PAID", totalCents: 45000 });
+    const basket = await prisma.cart.findFirstOrThrow({
+      where: { userId: user.id },
+      include: { lines: true, coupons: true },
+    });
+    expect(basket).toMatchObject({ lines: [], coupons: [] });
+
+    // A code the order did not use is the basket's still.
+    await prisma.cartCoupon.create({ data: { cartId: basket.id, couponId: spare.id } });
+    const { id } = await prisma.order.findFirstOrThrow();
+    await prisma.$transaction((tx) => takeOrderOutOfCart(basket.id, { id, lines: [] }, tx));
+    expect(await prisma.cartCoupon.count({ where: { cartId: basket.id } })).toBe(1);
+  });
+
+  it("🔴 F-131: a checkout that fails leaves the store credit another run of it holds", async () => {
+    const { wallet, cookie } = await makeCustomerWithBalance(120000);
+    await cartWith(cookie, (await makeProduct("bag", 50000)).id);
+    const cart = await prisma.cart.findFirstOrThrow();
+    const checkout = () =>
+      app.inject({
+        method: "POST",
+        url: "/checkout",
+        headers: { cookie },
+        payload: { shippingMethodId: pickupMethodId, consentAccepted: true, useWallet: true },
+      });
+    // The other checkout of this basket placed the hold the two share.
+    const { hold } = await walletRepo.placeHold({
+      walletId: wallet.id,
+      amountMinor: 50000,
+      kind: "ORDER_PAYMENT",
+      idempotencyKey: `wallet-hold:cart:${cart.id}`,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    const statusOf = async (id: string) =>
+      (await prisma.walletHold.findUniqueOrThrow({ where: { id } })).status;
+
+    // This one cannot write its order.
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE orders ADD CONSTRAINT f131 CHECK (email <> 'buyer@x.com')`,
+    );
+    try {
+      expect((await checkout()).statusCode).toBeGreaterThanOrEqual(400);
+    } finally {
+      await prisma.$executeRawUnsafe(`ALTER TABLE orders DROP CONSTRAINT f131`);
+    }
+    expect(await statusOf(hold.id)).toBe("ACTIVE");
+
+    // Nor may the one that placed it give it back once an order rests on it.
+    await prisma.$transaction((tx) => walletRepo.keepHoldInTx(tx, hold.id));
+    await walletApi.releaseUnlessKept(hold.id);
+    expect(await statusOf(hold.id)).toBe("ACTIVE");
   });
 
   /**

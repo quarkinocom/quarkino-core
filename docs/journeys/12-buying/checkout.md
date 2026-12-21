@@ -44,7 +44,7 @@ flowchart TD
 5. The server, in this order [src/services/checkout/checkout.service.ts]: may they; consent; email; plan lines; retired variants; basket read and pruned; delivery, tax and money composed afresh ([src/services/order/order-composition.ts]); the tax place; the total compared; the pieces held; store credit held; then one transaction: order and lines, number from its series, holds moved from the cart to the order, delivery slot booked, a use of each code claimed, store credit put on the order's clock.
 6. 201 with the order, in `pending_payment`, or already `paid` when credit covered all. The page goes to paying with `order.id`.
 
-**Result.** An order with net, tax per rate, delivery, discount, currency, rules, place of taxation and evidence, consent time and version, language, all frozen. The basket is still there. Its pieces are kept for the order until the hold's own end.
+**Result.** An order with net, tax per rate, delivery, discount, currency, rules, place of taxation and evidence, consent time and version, language, all frozen. The basket is still there, and loses what was bought when the order is paid. Its pieces are kept for the order until the hold's own end.
 
 **If, and else.**
 
@@ -115,7 +115,7 @@ flowchart TD
 
 1. **A delivery method with windows or a form cannot be bought.** checked. **Found:** `src/models/checkout/checkout.schemas.ts:112` has no `deliverySlotId`, `deliveryDate`, `deliveryFormAnswers` and refuses unknown fields, while `src/services/checkout/checkout.service.ts:223` reads them; only the desk's body has them.
 2. **The hold should live as long as the order.** checked. **Found:** holds are moved with their own end, 48 hours from the hold, and the order ends 48 hours from its last change (`src/services/order/workflow/default-workflow.ts:320`).
-3. **Two presses with store credit share one hold.** checked by reading. **Found:** `src/services/checkout/checkout.service.ts:102` keys the hold on the cart, so a second simultaneous checkout gets the first one's hold. If it fails after that, its clean-up (the `catch` that releases `walletHoldId`) gives back the credit the first order counts on, whose settlement is then refused with `wallet.hold_not_active`; if it succeeds (files only), both orders settle on one debit (`src/repositories/wallet/wallet.repository.ts:634`).
+3. **Fixed (F-131):** of two presses with store credit, the one that fails leaves the credit the other's order counts on.
 4. **An account without an email cannot check out.** checked. **Found:** `src/services/checkout/checkout.service.ts:154`.
 5. The consent kept on the order is a setting's string, not the version of any document; changing the terms does not change it. See [terms documents](terms-documents.md).
 6. A 409 that names no piece, and is the same for one's own open order.

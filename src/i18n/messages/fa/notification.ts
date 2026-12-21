@@ -25,6 +25,8 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.buttons_not_supported_for_kind":
     "پیام {kind} دکمه ندارد. دکمه مخصوص پیام گفتگو است.",
   "notification.buttons_invalid": "دکمه‌ها پذیرفته نشد: {reason}.",
+  "notification.test_render_refused":
+    "این کانال نمی‌تواند پیام آزمایشی پیش‌فرض را بفرستد. دروازه‌ای که الگوی تأییدشده می‌خواهد، به یک الگوی آزمایشی روی کانال نیاز دارد.",
   "notification.test_no_provider": "برای نوع این کانال هیچ ارائه‌دهنده‌ای ثبت نشده است.",
   "notification.test_kind_feature_off":
     "چیزی ارسال نشد: این نوع کانال در این نسخه خاموش است. مدیر می‌تواند آن را از بخش قابلیت‌ها روشن کند.",

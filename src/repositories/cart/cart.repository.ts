@@ -226,9 +226,45 @@ export async function removeCartCoupons(cartId: string, couponId?: string): Prom
 }
 
 /**
+ * Takes what an order bought out of the basket it was placed from (F-130): its
+ * lines, and the codes it used. What was put in since stays, with its gift
+ * wish; an emptied basket starts afresh.
+ */
+export async function takeOrderOutOfCart(
+  cartId: string,
+  order: {
+    id: string;
+    lines: { productEntryId: string | null; productUnitId: string | null }[];
+  },
+  tx: Prisma.TransactionClient,
+): Promise<void> {
+  const bought = order.lines.flatMap((line) =>
+    line.productEntryId
+      ? [
+          {
+            productEntryId: line.productEntryId,
+            ...(line.productUnitId
+              ? { OR: [{ productUnitId: line.productUnitId }, { productUnitId: null }] }
+              : {}),
+          },
+        ]
+      : [],
+  );
+  if (bought.length > 0) await tx.cartLine.deleteMany({ where: { cartId, OR: bought } });
+  await tx.cartCoupon.deleteMany({
+    where: { cartId, coupon: { redemptions: { some: { orderId: order.id } } } },
+  });
+  await tx.cart.updateMany({
+    where: { id: cartId, lines: { none: {} } },
+    data: { giftPackaging: false, note: null },
+  });
+}
+
+/**
  * Merges a guest cart (by token) into a user's cart, transactionally: the user
- * cart is created if absent, guest lines are moved in **deduped by
- * productEntryId** (a piece already in the user cart is dropped), the guest's
+ * cart is created if absent, guest lines are moved in **deduped by unit**
+ * (a piece already in the user cart is dropped; another size of the same product
+ * is another line, F-129), the guest's
  * gift/note/coupon fill any the user cart hasn't set, and the guest cart is
  * deleted (its remaining lines cascade away). Idempotent when there's no guest
  * cart. Returns the resulting user cart.
@@ -254,9 +290,15 @@ export function mergeGuestIntoUser(
     });
     if (!guest) return userCart;
 
-    const existing = new Set(userCart.lines.map((l) => l.productEntryId));
+    // A line from before lines named a unit stands for the whole product.
+    const sameThing = (
+      a: { productEntryId: string; productUnitId: string | null },
+      b: { productEntryId: string; productUnitId: string | null },
+    ) =>
+      a.productEntryId === b.productEntryId &&
+      (a.productUnitId === null || b.productUnitId === null || a.productUnitId === b.productUnitId);
     for (const line of guest.lines) {
-      if (!existing.has(line.productEntryId)) {
+      if (!userCart.lines.some((own) => sameThing(own, line))) {
         await tx.cartLine.create({
           data: {
             cartId: userCart.id,
@@ -287,7 +329,14 @@ export function mergeGuestIntoUser(
     for (const row of guest.coupons) {
       if (held.has(row.couponId)) continue;
       await tx.cartCoupon.create({
-        data: { cartId: userCart.id, couponId: row.couponId, appliedAt: row.appliedAt },
+        data: {
+          cartId: userCart.id,
+          couponId: row.couponId,
+          appliedAt: row.appliedAt,
+          // The rules it was entered under (F-132): fixed when the code was
+          // typed, and signing in is not typing it again.
+          rulebookVersionId: row.rulebookVersionId,
+        },
       });
       held.add(row.couponId);
     }

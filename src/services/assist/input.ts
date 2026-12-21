@@ -39,6 +39,8 @@ export interface AssistSubject {
   type: ContentTypeWithFields;
   /** Term names on the entry, or the candidates an action chooses from. */
   termNames: readonly string[];
+  /** The vocabulary an action may choose from (F-190). */
+  candidateTermNames?: readonly string[];
 }
 
 export interface BuiltInput {
@@ -108,6 +110,9 @@ export function buildAssistInput(
     if (item === "locale") input.locale = subject.entry.locale;
     if (item === "terms" && subject.termNames.length > 0) {
       input.terms = subject.termNames.join(", ");
+    }
+    if (item === "candidateTerms" && (subject.candidateTermNames ?? []).length > 0) {
+      input.candidateTerms = subject.candidateTermNames!.join(", ");
     }
   }
 

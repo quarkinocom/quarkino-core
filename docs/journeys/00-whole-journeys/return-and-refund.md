@@ -76,7 +76,7 @@ sequenceDiagram
 
 - **Money back or a wallet credit?** A goodwill part is [a credit](../13-money/wallet-desk.md): it needs no
   return and no gateway, and it has its own audit row.
-- **Paid by cash or transfer**: the desk's refund refuses (422 `order.only_paid_refundable`); a return finalises, sends nothing, and writes the accepted amount down as refunded ([return desk](../12-buying/return-desk.md), **Found** 4). Give it back at the bank.
+- **Paid by cash or transfer**: a return finalises, sends nothing, and the order says `refund_due` with the amount. Give it back and record it ([refunds](../11-order-desk/refunds.md) J3).
 - **A membership or a file in the order**: refund and cancel end both. A **return ends neither**: its finalising has no effect for rights or memberships [src/services/order/claim/default-process.ts:177-184]. Revoke by hand ([granted memberships](../09-catalogue/granted-memberships.md)).
 - **The wallet's part**: goes back unless `wallet_refundable` is off.
 

@@ -24,6 +24,9 @@ export const enShipping: Readonly<Record<string, string>> = {
   // Delivery windows & slots (T29.22).
   "shipping.window_invalid": "The delivery-window settings are invalid.",
   "shipping.slot_invalid": "The delivery-slot settings are invalid.",
+  "shipping.method_booked":
+    "Orders are booked on this method’s slots. Switch the method off instead.",
+  "shipping.slot_booked": "Orders are booked on this slot. Switch it off to stop new bookings.",
   "shipping.slot_not_found": "Delivery slot not found.",
   // Carriers, shipments & tracking (T29.23).
   "shipping.carrier_unavailable": "No carrier is available to ship this method.",

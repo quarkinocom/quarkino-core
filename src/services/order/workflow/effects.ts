@@ -37,6 +37,9 @@ import {
 import { authoriseMandate, providerSupportsMandates } from "../../membership/mandate.service.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import { localizedOrderStateName } from "./state-label.js";
+import { takeOrderOutOfCart } from "../../../repositories/cart/cart.repository.js";
+import { moneyByHand } from "../money-by-hand.js";
+import { storeCreditLeft } from "../store-credit-refund.js";
 import type { OrderEffectContext, OrderEffectDefinition } from "./types.js";
 
 /**
@@ -110,14 +113,27 @@ define({
   key: "guard.payment_settled",
   kind: "guard",
   description: "The order's payment has settled and can still be reversed.",
-  run: (ctx) => {
+  run: async (ctx) => {
     if (ctx.order.paymentStatus === "REFUNDED") {
-      return Promise.resolve({ ok: false, reasonKey: "order.already_refunded" });
+      return { ok: false, reasonKey: "order.already_refunded" };
     }
-    if (ctx.order.paymentStatus !== "PAID" || !ctx.order.paymentIntentId) {
-      return Promise.resolve({ ok: false, reasonKey: "order.only_paid_refundable" });
+    if (ctx.order.paymentStatus !== "PAID") {
+      return { ok: false, reasonKey: "order.only_paid_refundable" };
     }
-    return Promise.resolve({ ok: true });
+    // Money a person took is returned by a person, and recorded, before the
+    // order says it was refunded (#9: F-101).
+    const { heldMinor, refundedMinor } = await moneyByHand(ctx.order.id);
+    if (heldMinor > 0) {
+      return {
+        ok: false,
+        reasonKey: "order.refund_return_by_hand_first",
+        reasonParams: { amount: heldMinor },
+      };
+    }
+    if (!ctx.order.paymentIntentId && refundedMinor === 0) {
+      return { ok: false, reasonKey: "order.only_paid_refundable" };
+    }
+    return { ok: true };
   },
 });
 
@@ -134,13 +150,19 @@ define({
 define({
   key: "guard.customer_confirmed",
   kind: "guard",
-  description: "The caller asked for this explicitly — a one-click cancel is refused.",
-  run: (ctx) =>
-    Promise.resolve(
-      ctx.input.confirm === true
-        ? { ok: true }
-        : { ok: false, reasonKey: "order.cancel_must_confirm" },
-    ),
+  description:
+    "The caller asked for this explicitly — a one-click cancel is refused, and an operator says why.",
+  run: (ctx) => {
+    if (ctx.input.confirm !== true) {
+      return Promise.resolve({ ok: false, reasonKey: "order.cancel_must_confirm" });
+    }
+    // An operator cancels somebody else's order, so the reason is written down
+    // (F-199). The customer owes none, and the sweep names itself.
+    if (ctx.actor.kind === "admin" && !ctx.input.reason?.trim()) {
+      return Promise.resolve({ ok: false, reasonKey: "order.cancel_reason_required" });
+    }
+    return Promise.resolve({ ok: true });
+  },
 });
 
 define({
@@ -216,10 +238,27 @@ define({
 define({
   key: "effect.mark_refunded_if_paid",
   kind: "effect",
-  description: "Records the reversal only when there was a settled payment to reverse.",
-  run: (ctx) => {
-    if (ctx.order.paymentStatus === "PAID") ctx.patch.paymentStatus = "REFUNDED";
-    return Promise.resolve();
+  description:
+    "Records the reversal only when there was a settled payment to reverse and its money is back.",
+  run: async (ctx) => {
+    if (ctx.order.paymentStatus !== "PAID") return;
+    // The gateway's part went back before this. Money taken by hand has not
+    // (F-101): the order stays paid, and says what is owed to the customer,
+    // until an operator records the return.
+    const { heldMinor } = await moneyByHand(ctx.order.id, ctx.tx);
+    if (heldMinor === 0) {
+      ctx.patch.paymentStatus = "REFUNDED";
+      return;
+    }
+    await appendOrderEvent(
+      ctx.order.id,
+      {
+        type: "refund_due",
+        message: "Money received by hand has to be given back.",
+        metadata: { amountMinor: heldMinor },
+      },
+      ctx.tx,
+    );
   },
 });
 
@@ -253,6 +292,10 @@ define({
         },
         ctx.tx,
       );
+    }
+    // The basket it was placed from no longer offers to buy it again (F-130).
+    if (ctx.order.cartId && ctx.tx) {
+      await takeOrderOutOfCart(ctx.order.cartId, ctx.order, ctx.tx);
     }
     // The purchase a waitlist is waiting for (M38 T38.6a AC8, #1278), in the
     // sale's own transaction: bought and still waiting are never both true.
@@ -455,10 +498,14 @@ define({
     // The Stripe path is untouched when the shop does not route refunds to the
     // wallet — this simply does nothing, and the card refund stands alone (AC6).
     if (sale.wallet_refundable === false) return;
+    // What a claim gave back already is not given back again (#59). The move
+    // holds the order's row, which a claim's credit waits for as well.
+    const amountMinor = await storeCreditLeft(ctx.tx, ctx.order);
+    if (amountMinor <= 0) return;
     await walletApi.creditInTx(ctx.tx, {
       owner: { userId: ctx.order.userId, walletId: ctx.order.walletId },
       currencyCode: ctx.order.currency,
-      amountMinor: ctx.order.walletAppliedCents,
+      amountMinor,
       kind: "order_refund",
       reference: { type: "order", id: ctx.order.id },
       // One credit per order however many times a reversal transition is run.

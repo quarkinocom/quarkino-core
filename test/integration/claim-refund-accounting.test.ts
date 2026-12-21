@@ -158,6 +158,33 @@ describe("a claim refund counts against the order (#665)", () => {
     expect((await orderRow(order.id)).refundedCents).toBe(6000);
   });
 
+  it("🔴 F-101: a return on an order paid in cash says what a person owes, and claims no refund", async () => {
+    const { user, order, claim } = await orderWithClaimOnTheSixtyLine("ORD-F101-1");
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { paymentIntentId: null, paymentProviderKey: null },
+    });
+    await prisma.paymentTransaction.create({
+      data: {
+        providerKey: "cash",
+        amountMinor: 10000,
+        currencyCode: "EUR",
+        status: "CONFIRMED",
+        relatedType: "order",
+        relatedId: order.id,
+      },
+    });
+
+    await finalise(claim.id, user.id);
+
+    expect(refunds).toEqual([]);
+    expect((await orderRow(order.id)).refundedCents).toBe(0);
+    const due = await prisma.orderEvent.findMany({
+      where: { orderId: order.id, type: "refund_due" },
+    });
+    expect(due.map((event) => event.metadata)).toEqual([{ amountMinor: 6000, claimId: claim.id }]);
+  });
+
   // --- AC3: the claim keeps its own record ----------------------------------
 
   it("still records the claim's own amount on the claim, as it always did", async () => {

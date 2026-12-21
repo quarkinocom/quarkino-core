@@ -9,6 +9,8 @@
 export const enOrderPayment = {
   "order_payment.key_reused":
     "This idempotency key was already used for a payment on another order. Send a new key.",
+  "order_payment.return_exceeds_held":
+    "No more than {held} (in the smallest unit) was received by hand and is still held.",
   "order_payment.order_draft":
     "This order is still a draft. Finalise it before recording money against it.",
   "order_payment.order_ended":

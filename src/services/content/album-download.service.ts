@@ -4,8 +4,14 @@ import { findContentTypeByKey } from "../../repositories/content/content-type.re
 import { findEntryBySlug } from "../../repositories/content/entry.repository.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import { resolveFields } from "./entry-mappers.js";
+import { albumItemAssetId } from "./album-items.js";
 import { NotFoundError, UnauthorizedError } from "../../utils/app-error.js";
-import { verifyLeadGrant, verifyOrderGrant, type GrantSpend } from "./album-lead.service.js";
+import {
+  grantAssetOfToken,
+  verifyLeadGrant,
+  verifyOrderGrant,
+  type GrantSpend,
+} from "./album-lead.service.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import { isVisible } from "../membership/content-gate.js";
 
@@ -76,10 +82,34 @@ export async function resolveAlbumDownload(
     entry.data && typeof entry.data === "object"
       ? (entry.data as Record<string, unknown>)[req.fieldKey]
       : undefined;
-  if (!Array.isArray(items) || req.index < 0 || req.index >= items.length) {
-    throw new NotFoundError({ messageKey: "album.not_found" });
+  if (!Array.isArray(items)) throw new NotFoundError({ messageKey: "album.not_found" });
+
+  // 🔴 F-186. A link that was sold or mailed for ONE FILE keeps meaning that file
+  // when the album is reordered: the grant names the asset, the album is searched
+  // for it, and the position in the URL is only where the file was when the link
+  // was made. A grant minted before the asset was recorded has no such name and
+  // is matched by position, as it always was. When the file has left the album, a
+  // mailed link is over; a BOUGHT one opens what stands in its place, because a
+  // seller who puts up a new edition has not taken back what was paid for.
+  const minted = await grantAssetOfToken({
+    entryId: entry.id,
+    fieldKey: req.fieldKey,
+    index: req.index,
+    token: req.token,
+  });
+  let index = req.index;
+  let assetId: string | null;
+  const place = minted ? items.findIndex((item) => albumItemAssetId(item) === minted.assetId) : -1;
+  if (minted && place >= 0) {
+    index = place;
+    assetId = minted.assetId;
+  } else {
+    if (minted && !minted.bought) throw new NotFoundError({ messageKey: "album.not_found" });
+    if (req.index < 0 || req.index >= items.length) {
+      throw new NotFoundError({ messageKey: "album.not_found" });
+    }
+    assetId = albumItemAssetId(items[req.index]);
   }
-  const assetId = parseAssetId(items[req.index]);
   if (!assetId) throw new NotFoundError({ messageKey: "album.not_found" });
 
   // Access enforcement — before touching storage.
@@ -107,7 +137,9 @@ export async function resolveAlbumDownload(
   const purchased = await verifyOrderGrant({
     entryId: entry.id,
     fieldKey: req.fieldKey,
-    index: req.index,
+    index,
+    // The grant's own file when it named one, so that a replaced one still opens.
+    assetId: minted?.assetId ?? assetId,
     token: req.token,
     ip: req.ip,
   });
@@ -145,7 +177,8 @@ export async function resolveAlbumDownload(
     spend = await verifyLeadGrant({
       entryId: entry.id,
       fieldKey: req.fieldKey,
-      index: req.index,
+      index,
+      assetId,
       token: req.token,
       ip: req.ip,
     });
@@ -164,14 +197,4 @@ async function entryReadableBy(
 ): Promise<boolean> {
   const entitlements = await resolveEntitlements(userId, { organizationId: entry.organizationId });
   return isVisible(entry, entitlements);
-}
-
-/** Extract the asset id from an album item (`{ assetId }` or a bare id string). */
-function parseAssetId(raw: unknown): string | null {
-  if (typeof raw === "string" && raw.trim()) return raw.trim();
-  if (raw && typeof raw === "object") {
-    const id = (raw as { assetId?: unknown }).assetId;
-    if (typeof id === "string" && id.trim()) return id.trim();
-  }
-  return null;
 }

@@ -180,9 +180,10 @@ one by one or in bulk.
    On an instance that is not English the search box finds nothing. Checked.
 2. **Found:** src/repositories/content/entry.repository.ts:631 does not know `isTemplate`; the service
    puts it in the filter, so `q` with `isTemplate` throws a plain error, a 500. Checked by reading.
-3. **Found:** src/services/taxonomy/entry-term.service.ts:113 (`syncEntryTerms`) removes every term no
-   field names, on each data save, rollback and restore. For a type without a taxonomy field, which is
-   what `PUT …/terms` is for, that is all of them. Checked.
+3. **Fixed (F-180):** `syncEntryTerms` (and the importer's reconcile) now touch only the terms of the
+   taxonomies a TAXONOMY field of the type names. A term set through `PUT …/terms` survives every data
+   save, rollback and restore. A detached field's terms also stay, since nothing can tell them from
+   hand-set ones; `PUT …/terms` removes them.
 4. **Found:** src/services/content/entry-admin.service.ts:290 (`effective`) returns own and inherited data
    with nothing withheld: a field the caller may not read is readable here, and so is a parent they may
    not open. Checked.

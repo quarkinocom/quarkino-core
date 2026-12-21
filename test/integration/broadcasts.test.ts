@@ -356,6 +356,26 @@ describe("a broadcast to an audience", () => {
     expect(jobs()).toHaveLength(3);
   });
 
+  it("🔴 F-238: a queue that refuses the fan-out job leaves a draft the operator is told about, not a broadcast that looks sent", async () => {
+    const channel = await blastChannel();
+    await people(2);
+    const id = await draft(channel.id);
+
+    queues.broadcastFanOutQueue.add.mockRejectedValueOnce(new Error("redis is down"));
+    await expect(send(id)).rejects.toMatchObject({
+      statusCode: 503,
+      messageKey: "broadcast.queue_unavailable",
+    });
+    expect(await statusOf(id)).toBe("DRAFT");
+
+    // Sent again once the queue is back: one job, one delivery a person.
+    await send(id);
+    expect(await statusOf(id)).toBe("QUEUED");
+    expect(queues.broadcastFanOutQueue.add).toHaveBeenCalledTimes(2);
+    await fanOut(id);
+    expect(await deliveriesOf(id)).toHaveLength(2);
+  });
+
   it("AC4: a cancel during the fan-out stops it: no further delivery is enqueued or sent, the status is CANCELLED, and the counts say how many had gone", async () => {
     const channel = await blastChannel();
     await people(250);
