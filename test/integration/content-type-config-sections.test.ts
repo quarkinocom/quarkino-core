@@ -138,6 +138,57 @@ describe("a content type's config sections", () => {
     ).toMatchObject({ reserve_ttl_hours: 72 });
   });
 
+  /**
+   * The lock itself. Another writer holds the row with its change not yet
+   * committed; the save must wait BEFORE it reads the config. Without
+   * `FOR UPDATE` it reads the old value, waits at its own write, and then
+   * writes the old section back over the change.
+   */
+  async function saveWhileTheRowIsHeld(
+    held: Record<string, unknown>,
+    save: () => ReturnType<typeof putSale>,
+  ) {
+    let pending!: ReturnType<typeof putSale>;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.contentType.update({ where: { id: typeId }, data: { config: held as never } });
+        pending = save();
+        void pending.then(() => undefined);
+        await vi.waitFor(
+          async () => {
+            const waiting = await prisma.$queryRaw<{ n: number }[]>`
+              SELECT count(*)::int AS n FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+            expect(waiting[0]?.n, "the save never came to wait for the row").toBe(1);
+          },
+          { timeout: 5000, interval: 20 },
+        );
+      },
+      { timeout: 10_000 },
+    );
+    const res = await pending;
+    expect(res.statusCode, res.body).toBe(200);
+    return storedConfig();
+  }
+
+  it("🔴 F-177 — a config save waits for a sale-rules save in flight and keeps it", async () => {
+    const sale = { enabled: true, values: { reserve_ttl_hours: 72 } };
+    const stored = await saveWhileTheRowIsHeld({ sale }, () =>
+      patchConfig({ layout: { enabled: true } }),
+    );
+    expect(stored).toMatchObject({ sale, layout: { enabled: true } });
+  });
+
+  it("🔴 F-177 — a sale-rules save waits for a config save in flight and keeps it", async () => {
+    const stored = await saveWhileTheRowIsHeld({ layout: { enabled: true } }, () =>
+      putSale({ values: { reserve_ttl_hours: 72 } }),
+    );
+    expect(stored).toMatchObject({
+      layout: { enabled: true },
+      sale: { values: { reserve_ttl_hours: 72 } },
+    });
+  });
+
   it("F-177 — a stale token is judged against the row, not an earlier read", async () => {
     const stale = (
       await app.inject({
