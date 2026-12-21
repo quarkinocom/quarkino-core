@@ -202,7 +202,7 @@ export const entitlementListResponseSchema = {
         required: ["key", "surface", "description"],
         properties: {
           key: { type: "string" },
-          surface: { type: "string", enum: ["content", "media", "catalog"] },
+          surface: { type: "string", enum: ["content", "media", "catalog", "fulfilment"] },
           description: { type: "string" },
         },
       },
