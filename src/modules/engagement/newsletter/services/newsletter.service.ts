@@ -130,7 +130,7 @@ export async function subscribe(params: SubscribeParams): Promise<{ status: Subs
     );
     return { status: "pending" };
   }
-  await upsertPendingSubscriber({
+  const saved = await upsertPendingSubscriber({
     email,
     source,
     confirmationTokenHash: hashOpaqueToken(rawToken),
@@ -138,10 +138,18 @@ export async function subscribe(params: SubscribeParams): Promise<{ status: Subs
     expiresAt,
   });
 
+  // A row that already had an unsubscribe token keeps it (F-087), and the mail
+  // sent before carries a link made from it. This mail then carries the signed
+  // link, which names the row and does not need the stored token; the raw one
+  // is only for a row that took it just now.
+  const link =
+    saved.unsubscribeToken === hashOpaqueToken(rawUnsubscribe)
+      ? rawUnsubscribe
+      : buildUnsubscribeToken(saved.id);
   const confirmUrl = `${params.confirmBaseUrl}/newsletter/confirm/${rawToken}`;
   await notify(
     "newsletter.confirm",
-    { confirmUrl, unsubscribeUrl: unsubscribeUrl(params.confirmBaseUrl, rawUnsubscribe) },
+    { confirmUrl, unsubscribeUrl: unsubscribeUrl(params.confirmBaseUrl, link) },
     { user: email, dedupeKey: `newsletter-confirm-${email}` },
   );
 

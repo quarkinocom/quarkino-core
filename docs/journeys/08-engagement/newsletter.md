@@ -154,11 +154,9 @@ writes to them.
    customer are allowed again and the proof is gone.
    [src/modules/engagement/newsletter/repositories/newsletter-subscriber.repository.ts:116–123;
    src/modules/engagement/newsletter/services/consent-record.ts:109; src/services/notifications/consent.ts:91] Checked.
-3. **Found:** the same typing replaces the stored way out, so the older stored-token link of
-   earlier mails answers "invalid" while the person keeps receiving. Links in mails sent on consent are
-   signed by subscriber id and still work. The owner's own subscription does it too, against the
-   comment three lines above it that promises to keep the link.
-   [newsletter-subscriber.repository.ts:120 and :174–181] Checked.
+3. **Fixed (F-087):** subscribing again, as a stranger or as the owner, keeps the stored way out. The
+   unsubscribe link of an earlier confirmation mail still works; the new mail carries the signed link
+   that names the subscriber. [newsletter-subscriber.repository.ts; newsletter.service.ts]
 4. **Found:** confirming does not give the consent to an account that has this address, nor link it, where
    unsubscribing looks the account up. The list says yes and the account says no.
    [src/modules/engagement/newsletter/services/newsletter.service.ts:140 against :174] Checked.

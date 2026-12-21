@@ -540,3 +540,58 @@ describe("GET /newsletter/unsubscribe/{token} — deliberately not single-use", 
     expect(outcomeOf(await unsubscribe("..%2F..%2Fetc%2Fpasswd"))).toBe("invalid");
   });
 });
+
+describe("POST /newsletter/subscribe — F-087, F-223: a second request leaves the first mail's link alive and sends its own mail", () => {
+  const confirmCalls = () =>
+    mockNotify.notify.mock.calls.filter((c) => c[0] === "newsletter.confirm");
+
+  it("🔴 F-087: the unsubscribe link of the first confirmation mail still works after subscribing again", async () => {
+    const email = `again-${unique()}@example.com`;
+    await subscribe({ email });
+    const firstLink = tokenFromNotification("unsubscribeUrl");
+    mockNotify.notify.mockClear();
+    await subscribe({ email });
+
+    expect(
+      outcomeOf(await unsubscribe(firstLink)),
+      "the link of the earlier mail must still opt the address out",
+    ).toBe("unsubscribed");
+    const row = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } });
+    expect(row.consentStatus).toBe("UNSUBSCRIBED");
+  });
+
+  it("🔴 F-087: the second mail's own unsubscribe link works too", async () => {
+    const email = `again2-${unique()}@example.com`;
+    await subscribe({ email });
+    mockNotify.notify.mockClear();
+    await subscribe({ email });
+    const secondLink = tokenFromNotification("unsubscribeUrl");
+    expect(outcomeOf(await unsubscribe(secondLink))).toBe("unsubscribed");
+  });
+
+  it("🔴 F-087: an account owner who subscribes again keeps the link of the earlier mail", async () => {
+    const user = await asUser(app);
+    await prisma.newsletterSubscriber.create({
+      data: {
+        email: user.email,
+        consentStatus: "PENDING",
+        unsubscribeToken: hashOpaqueToken("old-footer-link"),
+      },
+    });
+    await subscribe({ email: user.email }, randomIp(), user.cookie);
+    expect(outcomeOf(await unsubscribe("old-footer-link"))).toBe("unsubscribed");
+  });
+
+  it("🔴 F-087: a row made without a stored unsubscribe token takes one, and its mail's link works", async () => {
+    const email = `legacy-${unique()}@example.com`;
+    await prisma.newsletterSubscriber.create({
+      data: { email, consentStatus: "PENDING", unsubscribeToken: null },
+    });
+    await subscribe({ email });
+    const row = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email } });
+    expect(row.unsubscribeToken, "the empty slot is filled").not.toBeNull();
+    expect(outcomeOf(await unsubscribe(tokenFromNotification("unsubscribeUrl")))).toBe(
+      "unsubscribed",
+    );
+  });
+});
