@@ -254,7 +254,9 @@ export async function activate(
   // leave a membership behind when the settlement rolled back — access granted
   // for a payment that did not happen.
   if (client) return activateIn(client, input, at);
-  return prisma.$transaction((tx) => activateIn(tx, input, at));
+  const created = await prisma.$transaction((tx) => activateIn(tx, input, at));
+  await bustEntitlements(input.userId);
+  return created;
 }
 
 async function activateIn(
@@ -352,7 +354,9 @@ async function activateIn(
     if (plan.trialOffered && input.source !== "GRANTED") {
       await recordTrial(tx, { userId: input.userId, planId: plan.id, subscriptionId: row.id });
     }
-    await bustEntitlements(input.userId);
+    // The cache is not busted here: this runs inside a transaction that has not
+    // committed, and a read between now and the commit would cache the old
+    // answer. Whoever commits busts it (`activate`, or the effect's afterCommit).
     return { subscription: describeSubscription(row, at) };
   } catch (error) {
     if (isOneActivePerCategoryViolation(error)) {

@@ -1,7 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { HistoryTargetType } from "../history/constants.js";
 import { captureChange } from "../history/capture.js";
-import { bustEntitlements } from "../../lib/cache/entitlement-cache.js";
 import { lapseThresholdDays } from "./renewal.service.js";
 import { refillQuotaIn } from "./quota.service.js";
 import { activate, trackedSubscription } from "./subscription.service.js";
@@ -137,6 +136,5 @@ export async function applyMembershipPurchase(
     reason: "second purchase: the allowance of the new period",
     idempotencyKey: `purchase:${input.order.id}:${plan.id}`,
   });
-  await bustEntitlements(input.userId);
   return { kind: "extended", subscriptionId: before.id };
 }

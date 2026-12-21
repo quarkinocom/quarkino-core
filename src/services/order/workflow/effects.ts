@@ -33,6 +33,7 @@ import {
   plansOnOrder,
   subscriptionForOrderPlan,
 } from "../../membership/subscription.service.js";
+import { bustEntitlements } from "../../../lib/cache/entitlement-cache.js";
 import { notifyNewMember } from "../../membership/member-notices.js";
 import { applyMembershipPurchase } from "../../membership/repurchase.service.js";
 import { authoriseMandate, providerSupportsMandates } from "../../membership/mandate.service.js";
@@ -715,6 +716,12 @@ define({
         order: ctx.order,
         at: new Date(),
       });
+      // What the member may open changes with the commit, not before it: a read
+      // in between would cache the old answer (F-153).
+      if (outcome.kind === "activated" || outcome.kind === "extended") {
+        const userId = ctx.order.userId;
+        ctx.afterCommit.push(() => bustEntitlements(userId));
+      }
       if (outcome.kind === "activated") {
         // The operators hear it once the settlement has committed (F-234).
         const subscriptionId = outcome.subscriptionId;

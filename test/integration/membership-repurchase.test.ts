@@ -15,6 +15,7 @@ const { createUserCart, findCartById } =
   await import("../../src/repositories/cart/cart.repository.js");
 const { createOrderFromCart } = await import("../../src/services/checkout/checkout.service.js");
 const { addTerm } = await import("../../src/services/membership/term.js");
+const cacheModule = await import("../../src/lib/cache/entitlement-cache.js");
 const quota = await import("../../src/services/membership/quota.service.js");
 const notifyModule = await import("../../src/services/notifications/notify.js");
 const { getOrderEffect } = await import("../../src/services/order/workflow/effect-registry.js");
@@ -130,6 +131,26 @@ describe("buying a membership again (#11)", () => {
     expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).stateKey).toBe(
       "paid",
     );
+  });
+
+  it("🔴 F-153: the entitlement cache is busted after the commit, never before it", async () => {
+    const before = await sub();
+    const seen: { endsAt: string }[] = [];
+    vi.spyOn(cacheModule, "bustEntitlements").mockImplementation(async () => {
+      // Read from outside the settlement's transaction: what a request arriving
+      // now would be told, and cache.
+      seen.push({ endsAt: (await sub()).endsAt!.toISOString() });
+    });
+    const order = await makeOrder(world.productId);
+
+    await transitionOrder(order.id, "paid", SYSTEM);
+
+    const extended = addTerm(before.endsAt!, "MONTH", 1).toISOString();
+    expect(seen.length, "the cache was never busted").toBeGreaterThan(0);
+    expect(
+      seen.every((read) => read.endsAt === extended),
+      "the cache was busted while the new end was not yet committed",
+    ).toBe(true);
   });
 
   it("🔴 F-153: a replayed payment effect extends nothing twice", async () => {
