@@ -320,6 +320,41 @@ describe("admin saved views (T30.62)", () => {
 
   // ───────────────────────────────────────────────────────────────────────────
   describe("PATCH /admin/saved-views/{id} — editing one", () => {
+    it("🔴 F-306: a shared view whose owner is gone is changed or removed by an operator who manages settings", async () => {
+      const owner = await holder();
+      const view = await seedView(owner.id, { name: "orphan", scope: "ALL" });
+      await prisma.savedView.update({ where: { id: view.id }, data: { ownerId: null } });
+
+      // Reaches the screen, and nothing more: still nobody's to change.
+      const plain = await holder();
+      const denied = await app.inject({
+        method: "PATCH",
+        url: `${BASE}/${view.id}`,
+        headers: { cookie: plain.cookie! },
+        payload: { name: "taken" },
+      });
+      expect(denied.statusCode).toBe(403);
+      await expectPersisted("savedView", { id: view.id }, { name: "orphan" });
+
+      const steward = await asAdminWithCapability(app, [...NEEDED, "settings:manage"] as never);
+      const renamed = await app.inject({
+        method: "PATCH",
+        url: `${BASE}/${view.id}`,
+        headers: { cookie: steward.cookie! },
+        payload: { name: "adopted" },
+      });
+      expect(renamed.statusCode, renamed.body.slice(0, 200)).toBe(200);
+      await expectPersisted("savedView", { id: view.id }, { name: "adopted" });
+
+      const removed = await app.inject({
+        method: "DELETE",
+        url: `${BASE}/${view.id}`,
+        headers: { cookie: steward.cookie! },
+      });
+      expect(removed.statusCode).toBe(204);
+      await expectGone("savedView", { id: view.id });
+    });
+
     it("S1 200 — the round-trip: name, query and scope", async () => {
       const actor = await holder();
       const view = await seedView(actor.id);

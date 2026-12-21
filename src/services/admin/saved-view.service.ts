@@ -1,5 +1,5 @@
 import type { SavedViewScope } from "../../generated/prisma/enums.js";
-import { type CapabilitySet } from "../authz/capabilities.js";
+import { hasCapability, type CapabilitySet } from "../authz/capabilities.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
   BadRequestError,
@@ -149,6 +149,18 @@ function requireOwnedView(row: SavedViewRow | null, actor: Actor): SavedViewRow 
   if (reach && !reach.reaches(row.query, actor.grants)) {
     throw new NotFoundError({ messageKey: "admin.saved_view_not_found" });
   }
+  // A shared view whose author is gone belongs to the instance (#689), and
+  // "only the owner" would leave it changeable by nobody (F-306). The right
+  // that carries `saved_views.*` is `settings:manage`, so its holder stands in
+  // for the owner there — and only there: a view that has an owner is still
+  // that person's to change.
+  if (
+    row.ownerId === null &&
+    row.scope !== "PRIVATE" &&
+    hasCapability(actor.capabilities, "settings:manage")
+  ) {
+    return row;
+  }
   if (row.ownerId !== actor.id) {
     // A private view the actor can't see reads as "not found"; a shared view they
     // can see but don't own is an explicit "owner only".
@@ -220,7 +232,11 @@ export async function updateSavedView(
   if (patch.name !== undefined) {
     name = patch.name.trim();
     if (!name) throw new BadRequestError({ messageKey: "admin.a_saved_view_needs_a_name" });
-    if (name !== row.name && (await countByName(actor.id, row.resource, name)) > 0) {
+    if (
+      name !== row.name &&
+      row.ownerId !== null &&
+      (await countByName(row.ownerId, row.resource, name)) > 0
+    ) {
       throw new ConflictError({ messageKey: "admin.a_saved_view_with_that_name" });
     }
   }
