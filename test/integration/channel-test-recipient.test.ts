@@ -50,7 +50,9 @@ afterEach(() => vi.restoreAllMocks());
 afterAll(async () => resetDatabase());
 
 const operator = (data: Record<string, unknown> = {}) =>
-  prisma.user.create({ data: { email: `op-${Math.random()}@example.test`, role: "ADMIN", ...data } });
+  prisma.user.create({
+    data: { email: `op-${Math.random()}@example.test`, role: "ADMIN", ...data },
+  });
 
 describe("a channel's test goes where its kind is addressed", () => {
   it("🔴 F-239: an SMS test goes to the operator's verified phone, not to their email", async () => {

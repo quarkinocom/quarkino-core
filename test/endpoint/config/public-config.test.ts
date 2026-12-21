@@ -444,9 +444,15 @@ describe("GET /config/ — the key a browser subscribes to push with (F-241)", (
     expect((await config()).push).toEqual({ vapidPublicKey: null });
     await setFeature("web_push_notifications", true);
     const channel = await webPush();
-    await prisma.notificationChannel.update({ where: { id: channel.id }, data: { isActive: false } });
+    await prisma.notificationChannel.update({
+      where: { id: channel.id },
+      data: { isActive: false },
+    });
     expect((await config()).push).toEqual({ vapidPublicKey: null });
-    await prisma.notificationChannel.update({ where: { id: channel.id }, data: { isActive: true } });
+    await prisma.notificationChannel.update({
+      where: { id: channel.id },
+      data: { isActive: true },
+    });
     await setFeature("web_push_notifications", false);
     expect((await config()).push).toEqual({ vapidPublicKey: null });
   });

@@ -39,7 +39,9 @@ const quiet = vi.hoisted(() => ({
   },
 }));
 vi.mock("../../src/services/notifications/reminders/quiet-hours.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/services/notifications/reminders/quiet-hours.js")>()),
+  ...(await importOriginal<
+    typeof import("../../src/services/notifications/reminders/quiet-hours.js")
+  >()),
   getQuietHours: vi.fn(async () => quiet.value),
 }));
 
@@ -249,7 +251,13 @@ describe("the reminder scan and its deferrals", () => {
 
       await fireReminder(of(first.id).id);
       expect(mockNotify.notify).toHaveBeenCalledTimes(1);
-      expect((await prisma.notificationReminderOccurrence.findUniqueOrThrow({ where: { id: of(first.id).id } })).status).toBe("SENT");
+      expect(
+        (
+          await prisma.notificationReminderOccurrence.findUniqueOrThrow({
+            where: { id: of(first.id).id },
+          })
+        ).status,
+      ).toBe("SENT");
 
       // The same address, another order: over the allowance, so put off.
       await fireReminder(of(second.id).id);

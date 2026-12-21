@@ -71,7 +71,11 @@ describe("the sweep that gives a queued broadcast its job back", () => {
     await queued({ queuedAt: new Date() });
     await queued({ status: "SENDING" });
     const waiting = await queued();
-    await broadcastFanOutQueue.add("fan-out", { broadcastId: waiting.id }, { jobId: fanOutJobId(waiting.id) });
+    await broadcastFanOutQueue.add(
+      "fan-out",
+      { broadcastId: waiting.id },
+      { jobId: fanOutJobId(waiting.id) },
+    );
 
     expect(await redriveStrandedBroadcasts()).toBe(0);
     expect(await broadcastFanOutQueue.getJobCountByTypes("waiting", "delayed")).toBe(1);

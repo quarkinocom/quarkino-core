@@ -68,7 +68,9 @@ describe("a browser push", () => {
     await browser(u.id, "https://push.test/down");
     await browser(u.id, "https://push.test/dead");
     webpush.sendNotification.mockImplementation(async (sub: { endpoint: string }) => {
-      throw sub.endpoint.endsWith("dead") ? gone() : Object.assign(new Error("x"), { statusCode: 503 });
+      throw sub.endpoint.endsWith("dead")
+        ? gone()
+        : Object.assign(new Error("x"), { statusCode: 503 });
     });
 
     await expect(pushProvider.send(config, message(u.id))).rejects.toMatchObject({

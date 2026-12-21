@@ -155,8 +155,7 @@ describe("what a tracked message looks like, and what an excluded one does not",
     await prisma.notificationTemplate.updateMany({
       where: { eventKey: "order.confirmation", channelKind: "email", audience: "USER" },
       data: {
-        body:
-          '<p><a href="https://shop.test/orders/1?utm_source=mail&amp;ref=a&#38;q=%26x&#x26;z=&quot;1">go</a></p>',
+        body: '<p><a href="https://shop.test/orders/1?utm_source=mail&amp;ref=a&#38;q=%26x&#x26;z=&quot;1">go</a></p>',
       },
     });
     await recipient();
