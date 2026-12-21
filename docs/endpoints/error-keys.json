@@ -5203,7 +5203,19 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order_desk.adjustment_one_of",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "order_desk.consent_required",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_desk.coupon_lost",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -5285,6 +5297,12 @@
       "unit": "commerce",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "order_desk.finalise_required",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "order_desk.free_line_negative",

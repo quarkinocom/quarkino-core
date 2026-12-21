@@ -77740,12 +77740,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -78104,12 +78126,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -78234,12 +78278,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -78394,12 +78460,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -78546,12 +78634,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -78684,12 +78794,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -79039,12 +79171,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -79201,12 +79355,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -79339,12 +79515,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -79506,12 +79704,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -79656,12 +79876,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -79821,12 +80063,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -79996,12 +80260,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -80150,12 +80436,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
@@ -96179,12 +96487,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "couponsDropped": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/Order"
                     }
                   },
                   "required": [
-                    "order"
+                    "order",
+                    "couponsDropped"
                   ],
                   "type": "object"
                 }
