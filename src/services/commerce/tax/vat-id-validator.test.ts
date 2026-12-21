@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+// Which registry an instance asks is a setting; here none is chosen.
+vi.mock("../../settings/setting-resolution.js", () => ({
+  resolveSettingValue: vi.fn().mockResolvedValue(undefined),
+}));
+
 import {
   clearVatIdCache,
   resetVatIdProvider,

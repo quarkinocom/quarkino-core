@@ -36,23 +36,10 @@ export const shippingSalePanel = defineSalePanel({
       labelKey: "sale_rules.shipping.allowed_methods",
       hintKey: "sale_rules.shipping.allowed_methods_hint",
     },
-    {
-      key: "shipping_free_zone",
-      type: "select",
-      labelKey: "sale_rules.shipping.free_zone",
-      hintKey: "sale_rules.shipping.free_zone_hint",
-      options: [
-        { value: "none", labelKey: "sale_rules.shipping.free_zone_none" },
-        { value: "eu", labelKey: "sale_rules.shipping.free_zone_eu" },
-        { value: "domestic", labelKey: "sale_rules.shipping.free_zone_domestic" },
-      ],
-    },
   ],
   defaults: {
     shipping_active: true,
     // Empty ⇒ every enabled method is allowed (today's behaviour).
     shipping_allowed_methods: [],
-    // Matches the seeded union-zone free rate — "EU ships free" as data (AC12).
-    shipping_free_zone: "eu",
   },
 });

@@ -90,7 +90,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **A paid order may have no document and nobody is told.** checked. **Found:** `src/services/order/workflow/effects.ts:539` logs and goes on; the buyer's read then takes a number on a GET (`src/services/order/order-invoice.service.ts:211`).
+1. **A paid order may have no document.** By decision: money is never refused for a record that cannot support an invoice. **Fixed (F-135):** the order says so (event `invoice_not_issued`, with what is missing) and operations are written to. checked: the buyer's read still takes a number on a GET (`src/services/order/order-invoice.service.ts:211`).
 2. **A buyer's own cancellation leaves the invoice uncorrected on this path.** checked: `cancel_paid` in `src/services/order/workflow/default-workflow.ts:338` has no credit-note effect. Whether law asks for one is the owner's question.
 3. A guest, who is owed an invoice as much as anybody, cannot read one; it is not attached to a message either.
 4. A page that failed for good looks like one being prepared.

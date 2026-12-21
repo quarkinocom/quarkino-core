@@ -118,6 +118,8 @@ const MANDATORY_EVENT_KEYS: readonly string[] = [
   "membership.mandate_changed",
   // --- the message IS the thing (D51.10) -----------------------------------
   "content.gated_download",
+  // F-133: a guest's bought file, and their one way to it.
+  "order.download_ready",
   "organization.invitation_sent",
   "newsletter.confirm",
   // ⚠️ A FOURTH member, placed here provisionally and reported to the

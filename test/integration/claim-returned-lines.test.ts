@@ -147,6 +147,7 @@ describe("a return ends what its lines granted (#9: F-195)", () => {
         order,
         tx,
         patch: {},
+        afterCommit: [],
         input: {},
         actor: SYSTEM,
       } as never),

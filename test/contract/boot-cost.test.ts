@@ -215,7 +215,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/support-visits": 2,
   // D9 of #1470: + the queues, a queue's failed jobs, and the retry of one.
   "/admin/system": 5,
-  "/admin/tax": 18,
+  "/admin/tax": 19,
   "/admin/taxonomies": 10,
   "/admin/timeline": 2,
   "/admin/ugc": 7,
@@ -314,7 +314,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1347: + the two routes of a product's option images.
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
-  commerce: 233,
+  commerce: 234,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,

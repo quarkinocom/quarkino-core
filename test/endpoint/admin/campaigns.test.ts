@@ -764,6 +764,55 @@ describe("PATCH /admin/campaigns/{id} — changing a sale that may already be ru
     await expectPersisted("campaign", { id: created.id }, { value: 1000 });
   });
 
+  it("🔴 F-210: a type's own ceiling and stacking default decide for what reaches it", async () => {
+    const admin = await asAdmin(app, ["coupons:manage"]);
+    const type = await prisma.contentType.create({
+      data: {
+        key: "bags",
+        name: "Bags",
+        kind: "COLLECTION",
+        config: {
+          sale: {
+            enabled: true,
+            values: { campaigns_max_discount_percent: 30, campaigns_stackable_default: true },
+          },
+        },
+      },
+    });
+    const entry = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        title: "A bag",
+        slug: "a-bag",
+        status: "PUBLISHED",
+        data: {},
+      },
+    });
+    // By its type, by the thing itself, and by a sale on everything.
+    for (const over of [
+      { scope: "CONTENT_TYPE", targets: ["bags"] },
+      { scope: "ENTRY", targets: [entry.id] },
+      {},
+    ]) {
+      const res = await post("/admin/campaigns", admin.cookie, body({ value: 4000, ...over }));
+      expect(expectError(res, 422).message, JSON.stringify(over)).toContain("30");
+    }
+    const made = await makeCampaign(admin.cookie, {
+      value: 3000,
+      scope: "CONTENT_TYPE",
+      targets: ["bags"],
+    });
+    await expectPersisted("campaign", { id: made.id }, { stackable: true });
+    const alone = await makeCampaign(admin.cookie, { value: 1000, stackable: false });
+    await expectPersisted("campaign", { id: alone.id }, { stackable: false });
+
+    // A ceiling lowered since does not lock a campaign in: it can be ended.
+    await prisma.campaign.update({ where: { id: made.id }, data: { value: 5000 } });
+    expect(
+      (await patch(`/admin/campaigns/${made.id}`, admin.cookie, { isActive: false })).statusCode,
+    ).toBe(200);
+  });
+
   it("S5 404 — an id that matches nothing, before the body is judged", async () => {
     const admin = await asAdmin(app, ["coupons:manage"]);
     expectError(await patch(`/admin/campaigns/${MISSING_ID}`, admin.cookie, { value: 100 }), 404);

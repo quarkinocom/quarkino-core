@@ -288,6 +288,11 @@ export function findSiblingRates(taxClassId: string, taxZoneId: string, excludeI
   });
 }
 
+/** Every rate of one class, whatever its zone or window. */
+export function listRatesOfClass(taxClassId: string) {
+  return prisma.taxRate.findMany({ where: { taxClassId } });
+}
+
 /** Only the keys that were actually provided (so a patch never nulls a column). */
 function strip<T extends object>(data: T): Partial<T> {
   return Object.fromEntries(

@@ -81085,6 +81085,13 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "shippingMethodKey": {
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -115260,6 +115267,13 @@
                             "null"
                           ]
                         },
+                        "vatIdConfirmationNote": {
+                          "description": "What an operator wrote on confirming the number by hand. Operators only.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "vatIdConfirmed": {
                           "type": "boolean"
                         },
@@ -115270,6 +115284,7 @@
                           ]
                         },
                         "vatIdRegisteredName": {
+                          "description": "The name the registry returned; never what an operator typed.",
                           "type": [
                             "string",
                             "null"
@@ -115473,6 +115488,13 @@
                             "null"
                           ]
                         },
+                        "vatIdConfirmationNote": {
+                          "description": "What an operator wrote on confirming the number by hand. Operators only.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "vatIdConfirmed": {
                           "type": "boolean"
                         },
@@ -115483,6 +115505,7 @@
                           ]
                         },
                         "vatIdRegisteredName": {
+                          "description": "The name the registry returned; never what an operator typed.",
                           "type": [
                             "string",
                             "null"
@@ -115678,6 +115701,13 @@
                             "null"
                           ]
                         },
+                        "vatIdConfirmationNote": {
+                          "description": "What an operator wrote on confirming the number by hand. Operators only.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "vatIdConfirmed": {
                           "type": "boolean"
                         },
@@ -115688,6 +115718,7 @@
                           ]
                         },
                         "vatIdRegisteredName": {
+                          "description": "The name the registry returned; never what an operator typed.",
                           "type": [
                             "string",
                             "null"
@@ -116314,6 +116345,82 @@
       }
     },
     "/admin/tax/rates/{id}": {
+      "delete": {
+        "description": "For a rate made by mistake, and before deleting its zone. Orders keep the rules they were taxed under. A sale made after it finds the zone's other rates, or none: to change a rate from a date on, end this one with `validTo` and add the next. Refused with 403 to an operator acting in another organisation.",
+        "operationId": "deleteTaxRate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a tax rate",
+        "tags": [
+          "admin-tax"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "tax.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      },
       "get": {
         "operationId": "getTaxRate",
         "parameters": [
@@ -117680,7 +117787,7 @@
     },
     "/admin/tax/zones/{id}": {
       "delete": {
-        "description": "Refused with 409 while any rate names the zone, and for the default zone, and with 403 to an operator acting in another organisation. A rate is retired by `isActive` or an end date, which keeps what an order was taxed under.",
+        "description": "Refused with 409 while any rate names the zone, and for the default zone, and with 403 to an operator acting in another organisation. A rate goes by `DELETE /admin/tax/rates/{id}`; an order keeps what it was taxed under either way.",
         "operationId": "deleteTaxZone",
         "parameters": [
           {
@@ -137036,8 +137143,21 @@
                   "consentAccepted": {
                     "type": "boolean"
                   },
+                  "deliveryDate": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "deliveryFormAnswers": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
                   "deliveryRequest": {
                     "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "deliverySlotId": {
+                    "maxLength": 64,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "email": {
@@ -137049,6 +137169,11 @@
                     "type": "integer"
                   },
                   "shippingMethodId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "shippingMethodKey": {
+                    "maxLength": 200,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -147005,6 +147130,14 @@
                     "downloads": {
                       "items": {
                         "properties": {
+                          "availableUntil": {
+                            "description": "When the purchase itself ends. Past it no link is issued (409 `downloads.window_closed`). Null when it has no end.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "contentType": {
                             "type": [
                               "string",
@@ -147095,6 +147228,7 @@
                           "itemIndex",
                           "expiresAt",
                           "expired",
+                          "availableUntil",
                           "maxUses",
                           "usedCount",
                           "remainingUses",
@@ -159145,6 +159279,13 @@
                             "null"
                           ]
                         },
+                        "vatIdConfirmationNote": {
+                          "description": "What an operator wrote on confirming the number by hand. Operators only.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "vatIdConfirmed": {
                           "type": "boolean"
                         },
@@ -159155,6 +159296,7 @@
                           ]
                         },
                         "vatIdRegisteredName": {
+                          "description": "The name the registry returned; never what an operator typed.",
                           "type": [
                             "string",
                             "null"
@@ -159304,6 +159446,13 @@
                             "null"
                           ]
                         },
+                        "vatIdConfirmationNote": {
+                          "description": "What an operator wrote on confirming the number by hand. Operators only.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "vatIdConfirmed": {
                           "type": "boolean"
                         },
@@ -159314,6 +159463,7 @@
                           ]
                         },
                         "vatIdRegisteredName": {
+                          "description": "The name the registry returned; never what an operator typed.",
                           "type": [
                             "string",
                             "null"
@@ -164841,6 +164991,12 @@
                           "currencyCode": {
                             "type": "string"
                           },
+                          "formSlug": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "methodId": {
                             "type": "string"
                           },
@@ -164960,6 +165116,12 @@
                           },
                           "currencyCode": {
                             "type": "string"
+                          },
+                          "formSlug": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "methodId": {
                             "type": "string"
@@ -167630,6 +167792,7 @@
     "checkout.shipping_address_required",
     "checkout.shipping_option_invalid",
     "checkout.shipping_option_unavailable",
+    "checkout.shipping_service_required",
     "checkout.signin_required",
     "checkout.terms_required",
     "claim.cancel_must_confirm",
@@ -167906,6 +168069,7 @@
     "documents.version_published",
     "downloads.allowance_spent",
     "downloads.not_found",
+    "downloads.window_closed",
     "entry.deleted_filter_forbidden",
     "entry.duplicate_count_out_of_range",
     "entry.duplicate_name_taken_concurrently",
@@ -168600,11 +168764,13 @@
     "system.queues_unavailable",
     "tax.class_exists",
     "tax.class_not_found",
+    "tax.class_still_charges",
     "tax.default_class_required",
     "tax.default_zone_required",
     "tax.no_default_class",
     "tax.rate_not_found",
     "tax.rate_overlap",
+    "tax.rates_are_the_instances",
     "tax.still_referenced",
     "tax.zone_exists",
     "tax.zone_not_found",

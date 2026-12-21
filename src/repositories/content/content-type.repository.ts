@@ -316,3 +316,12 @@ export function reorderFields(contentTypeId: string, orderedFieldIds: string[]) 
     }
   });
 }
+
+/** The keys of the content types these entries are of, each once. */
+export async function listTypeKeysOfEntries(entryIds: string[]): Promise<string[]> {
+  const types = await prisma.contentType.findMany({
+    where: { entries: { some: { id: { in: entryIds } } } },
+    select: { key: true },
+  });
+  return types.map((type) => type.key);
+}

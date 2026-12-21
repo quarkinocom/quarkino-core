@@ -589,6 +589,7 @@ type DraftState = Pick<
   | "priceLocked"
   | "shipTo"
   | "shippingMethodId"
+  | "shippingMethodKey"
   | "deliverySlotId"
   | "deliveryDate"
   | "deliveryFormAnswers"
@@ -743,6 +744,7 @@ const draftShippingOf = (order: DraftState): OrderCompositionShipping => ({
   // the courier still has to be chosen and quoted, and the code takes the quote
   // away afterwards.
   methodId: order.shippingMethodId ?? undefined,
+  methodKey: order.shippingMethodKey,
   address: (order.shipTo as AddressSnapshot | null) ?? null,
   deliverySlotId: order.deliverySlotId,
   deliveryDate: order.deliveryDate,
@@ -922,7 +924,7 @@ async function writeComposition(
     data: {
       couponCode: extra.couponCode,
       manualDiscountCents: extra.manualDiscountCents,
-      shippingMethodTitle: composition.shipping.method?.title ?? null,
+      shippingMethodTitle: composition.shipping.methodTitle,
       shippingCourier: composition.shipping.method?.courier ?? null,
       subtotalCents: money.subtotalMinor,
       discountCents: money.discountMinor,
@@ -1110,6 +1112,8 @@ export async function setDraftAddress(
 export interface DraftShippingInput {
   /** Null clears the choice, which a draft is allowed to be in. */
   shippingMethodId: string | null;
+  /** Which of the method's offers, by the offer's `methodKey` (F-140). */
+  shippingMethodKey?: string | null;
   deliverySlotId?: string | null;
   deliveryDate?: string | null;
   deliveryFormAnswers?: Record<string, unknown> | null;
@@ -1146,6 +1150,7 @@ export async function setDraftShipping(
         : null;
   const chosen = {
     shippingMethodId: input.shippingMethodId,
+    shippingMethodKey: input.shippingMethodId ? (input.shippingMethodKey ?? null) : null,
     deliverySlotId: input.deliverySlotId ?? null,
     deliveryDate: input.deliveryDate ?? null,
   };
@@ -1432,7 +1437,7 @@ export async function finaliseDraftOrder(
         couponCode: discounts.applied[0]?.couponCode ?? null,
         manualDiscountCents: Math.max(0, money.discountMinor - couponPart),
         deliveryType: composition.shipping.deliveryType,
-        shippingMethodTitle: composition.shipping.method?.title ?? null,
+        shippingMethodTitle: composition.shipping.methodTitle,
         shippingCourier: composition.shipping.method?.courier ?? null,
         ...(composition.shipping.delivery?.formAnswers
           ? {

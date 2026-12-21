@@ -45,7 +45,14 @@ export const customerTaxProfileResponseSchema = {
         vatIdValid: { type: ["boolean", "null"] },
         vatIdValidatedAt: { type: ["string", "null"] },
         vatIdValidationSource: { type: ["string", "null"] },
-        vatIdRegisteredName: { type: ["string", "null"] },
+        vatIdRegisteredName: {
+          type: ["string", "null"],
+          description: "The name the registry returned; never what an operator typed.",
+        },
+        vatIdConfirmationNote: {
+          type: ["string", "null"],
+          description: "What an operator wrote on confirming the number by hand. Operators only.",
+        },
         vatIdConfirmed: { type: "boolean" },
         taxExempt: { type: "boolean" },
         exemptionReference: { type: ["string", "null"] },

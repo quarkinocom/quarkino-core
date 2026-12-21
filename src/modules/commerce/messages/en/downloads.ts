@@ -7,6 +7,8 @@
  */
 export const enDownloads: Readonly<Record<string, string>> = {
   "downloads.not_found": "We couldn't find that download in your library.",
+  "downloads.window_closed":
+    "The time to download this purchase is over. Please contact us if you still need the file.",
   "downloads.allowance_spent":
     "You've used all {maxUses} downloads for this file. Get in touch and we'll sort it out.",
 };

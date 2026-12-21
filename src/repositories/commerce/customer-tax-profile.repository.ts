@@ -12,6 +12,7 @@ export interface CustomerTaxProfileWrite {
   vatIdValidatedAt?: Date | null;
   vatIdValidationSource?: string | null;
   vatIdRegisteredName?: string | null;
+  vatIdConfirmationNote?: string | null;
   taxExempt?: boolean;
   exemptionReference?: string | null;
   exemptionValidUntil?: Date | null;
