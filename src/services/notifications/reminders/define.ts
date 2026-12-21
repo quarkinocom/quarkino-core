@@ -67,8 +67,19 @@ export interface ReminderScanner {
    * Bounded by `limit`, and the bound is not advisory: the first run after a
    * deployment sees the whole backlog, and a scan that enqueued all of it would
    * be a self-inflicted send storm.
+   *
+   * It must not return a subject this reminder has already claimed at this
+   * offset (`reminderKey`, `offsetMinutes`): a bounded scan that ranks the
+   * oldest first, and returned claimed ones too, would be filled by them and
+   * never reach a new subject (F-237). The exclusion belongs in the query
+   * (`NOT EXISTS` on the occurrence), not after the `limit`.
    */
-  scan(input: { now: Date; offsetMinutes: number; limit: number }): Promise<DueOccurrence[]>;
+  scan(input: {
+    reminderKey: string;
+    now: Date;
+    offsetMinutes: number;
+    limit: number;
+  }): Promise<DueOccurrence[]>;
   /**
    * Is this occurrence STILL due? Re-checked at send time (T41.5b AC4).
    *
@@ -84,6 +95,13 @@ export interface ReminderScanner {
    * occurrence is then skipped, and says so.
    */
   recipient(subjectId: string): Promise<RecipientRef | null>;
+  /**
+   * The ids of this scanner's subjects that belong to the same person as
+   * `recipient` (an order placed with the address, a basket or a membership of
+   * the account): what the frequency cap counts across (F-245). Omitted by a
+   * scanner whose subjects are never counted against it.
+   */
+  subjectsOf?(recipient: RecipientRef): Promise<string[]>;
   /** Build the message for one occurrence. Null skips it with a reason. */
   message(
     subjectId: string,
