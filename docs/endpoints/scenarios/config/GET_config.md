@@ -41,7 +41,7 @@ The payload is **per-locale** (currency names are localised) and therefore so is
 
 | #   | Given / When                                                                    | Then                                                                                    | Class        |
 | --- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------ |
-| S1  | a guest boots against a bare instance                                           | 200 with `features`, `branding`, `commerce`, `settings`                                 | happy 200    |
+| S1  | a guest boots against a bare instance                                           | 200 with `features`, `branding`, `commerce`, `push`, `settings`                         | happy 200    |
 | S2  | an instance with a `site_title` set                                             | 200, and `branding.siteTitle` is that value                                             | happy 200    |
 | S3  | non-public settings hold a Google secret, a CAPTCHA secret and an SMTP password | neither the values nor the KEYS appear anywhere in the body                             | pii/leak     |
 | S4  | a public, enabled, non-core feature is disabled via `/admin/features/`          | it disappears from `features`, and only it                                              | feature-gate |
@@ -50,6 +50,8 @@ The payload is **per-locale** (currency names are localised) and therefore so is
 | S7  | no client headers; then an id the instance has no line for                      | `client` is null both times, and the `client_versions` text is nowhere in the body      | pii/leak     |
 | S8  | 🔒 two clients, one after the other, the second with the first's ETag           | two `client` blocks, two ETags, and the crossed validator is a 200, not a 304           | contract     |
 | S9  | a `maintenance_message`; then a blank one                                       | `maintenance: { message }`; then null                                                   | happy 200    |
+| S10 | an active web push channel and the feature on (F-241)                           | `push.vapidPublicKey` is the channel's PUBLIC key; the private key and subject are nowhere in the body | pii/leak     |
+| S11 | no active channel, a channel switched off, or the feature off                   | `push.vapidPublicKey` is null each time                                                 | feature-gate |
 
 ## What it says to an installed client (M80 T80.12)
 
