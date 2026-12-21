@@ -24,7 +24,6 @@ const job = await import("../../src/services/content/translate-job.service.js");
 const registry = await import("../../src/services/automation/providers/registry.js");
 const config = await import("../../src/services/automation/provider-config.service.js");
 const { setFeature } = await import("../../src/services/features/feature-flags.service.js");
-const { ProviderError } = await import("../../src/services/automation/providers/types.js");
 const { bustLocaleConfig } = await import("../../src/services/i18n/locale-settings.js");
 const { updateEntryForAdmin } = await import("../../src/services/content/entry-admin.service.js");
 const { runDueContentSchedules } =
@@ -137,12 +136,6 @@ describe("the translation job — what a run must not leave behind or buy twice 
     const created = await job.createTranslationJob(sourceId, input, authorId, rootAccess());
     return job.runTranslationJob(created.id);
   };
-
-  const sisters = async () =>
-    prisma.entry.findMany({
-      where: { id: { not: sourceId }, contentTypeId: typeId },
-      orderBy: { locale: "asc" },
-    });
 
   const sister = () =>
     prisma.entry.findFirstOrThrow({ where: { id: { not: sourceId }, contentTypeId: typeId } });

@@ -12,7 +12,7 @@ import { findOrderById } from "../../repositories/order/order.repository.js";
 import { resolveFields } from "../content/entry-mappers.js";
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
 import { requireLineKind } from "../catalog/product-kind.js";
-import { albumItemAssetId } from "../content/album-items.js";
+import { albumItemAssetId } from "../../utils/album-item.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 
 /**

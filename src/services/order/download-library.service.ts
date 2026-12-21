@@ -6,7 +6,7 @@ import {
   reissueGrant,
   type EntitlementRow,
 } from "../../repositories/content/download-grant.repository.js";
-import { albumItemAssetId } from "../content/album-items.js";
+import { albumItemAssetId } from "../../utils/album-item.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import { getGatedDownloadPolicy } from "../settings/media-settings.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";

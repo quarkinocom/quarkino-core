@@ -9,7 +9,7 @@ import {
   findGrantByTokenHash,
 } from "../../repositories/content/download-grant.repository.js";
 import { resolveFields } from "./entry-mappers.js";
-import { albumItemAssetId } from "./album-items.js";
+import { albumItemAssetId } from "../../utils/album-item.js";
 import { getGatedDownloadPolicy } from "../settings/media-settings.js";
 import { notify } from "../notifications/notify.js";
 import {

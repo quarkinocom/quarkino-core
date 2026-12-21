@@ -14,7 +14,7 @@ vi.mock("../../../src/lib/queue/queues.js", async () => {
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability } = await import("../../helpers/actors.js");
+const { asAdmin } = await import("../../helpers/actors.js");
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -72,7 +72,7 @@ async function blockType(
   return type;
 }
 
-describe("F-182 — applying a template is one transaction and copies every depth", () => {
+describe("POST /admin/entries/{id}/layout/apply — F-182: applying a template is one transaction and copies every depth", () => {
   /** A template: one top-level row holding a container block with a nested row holding a leaf. */
   async function nestedTemplate(leafData: Record<string, unknown> | null = null) {
     const container = await blockType();
