@@ -2726,6 +2726,53 @@ endpoints:
     dependsOn:
       - POST /admin/auth/password-reset
     settings: []
+  - id: GET /admin/automation/providers
+    method: GET
+    path: /admin/automation/providers
+    tier: 4
+    area: admin-automation
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: POST /admin/automation/providers
+    method: POST
+    path: /admin/automation/providers
+    tier: 4
+    area: admin-automation
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: PATCH /admin/automation/providers/{id}
+    method: PATCH
+    path: /admin/automation/providers/{id}
+    tier: 4
+    area: admin-automation
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/automation/providers
+    settings: []
+  - id: DELETE /admin/automation/providers/{id}
+    method: DELETE
+    path: /admin/automation/providers/{id}
+    tier: 4
+    area: admin-automation
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/automation/providers
+    settings: []
+  - id: GET /admin/automation/suggestion-quality
+    method: GET
+    path: /admin/automation/suggestion-quality
+    tier: 4
+    area: admin-automation
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: GET /admin/broadcasts/
     method: GET
     path: /admin/broadcasts/

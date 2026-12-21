@@ -4650,6 +4650,809 @@
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
+    "/admin/automation/providers": {
+      "get": {
+        "operationId": "listAutomationProviders",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "enum": [
+                "translation",
+                "assist",
+                "vision"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "providers": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "credentialFields": {
+                            "description": "Which credential fields are set. Never the values.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "position": {
+                            "description": "Place in the purpose's route: 0 is the primary, the rest fall back in order.",
+                            "type": "integer"
+                          },
+                          "providerKey": {
+                            "description": "Which registered adapter serves this row.",
+                            "type": "string"
+                          },
+                          "purpose": {
+                            "enum": [
+                              "translation",
+                              "assist",
+                              "vision"
+                            ],
+                            "type": "string"
+                          },
+                          "requiredCredentialFields": {
+                            "description": "The fields this adapter needs before the row may be enabled.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "settings": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "name",
+                          "providerKey",
+                          "purpose",
+                          "enabled",
+                          "position",
+                          "settings",
+                          "credentialFields",
+                          "requiredCredentialFields",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "providers"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The configured model vendors (credentials as field names only)",
+        "tags": [
+          "admin-automation"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "settings.list",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "post": {
+        "description": "The adapter must be registered for the purpose, and a row may be enabled only once every credential its adapter declares is present. Credentials are encrypted on write and never returned.",
+        "operationId": "createAutomationProvider",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "credentials": {
+                    "additionalProperties": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "description": "Plaintext, encrypted on write. An empty value leaves the stored one as it is.",
+                    "type": "object"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "key": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "position": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "providerKey": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "enum": [
+                      "translation",
+                      "assist",
+                      "vision"
+                    ],
+                    "type": "string"
+                  },
+                  "settings": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "key",
+                  "name",
+                  "providerKey",
+                  "purpose"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "provider": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "credentialFields": {
+                          "description": "Which credential fields are set. Never the values.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "position": {
+                          "description": "Place in the purpose's route: 0 is the primary, the rest fall back in order.",
+                          "type": "integer"
+                        },
+                        "providerKey": {
+                          "description": "Which registered adapter serves this row.",
+                          "type": "string"
+                        },
+                        "purpose": {
+                          "enum": [
+                            "translation",
+                            "assist",
+                            "vision"
+                          ],
+                          "type": "string"
+                        },
+                        "requiredCredentialFields": {
+                          "description": "The fields this adapter needs before the row may be enabled.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "settings": {
+                          "additionalProperties": true,
+                          "type": "object"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "providerKey",
+                        "purpose",
+                        "enabled",
+                        "position",
+                        "settings",
+                        "credentialFields",
+                        "requiredCredentialFields",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "provider"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Configure a model vendor for translation, assist or vision",
+        "tags": [
+          "admin-automation"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "settings.create",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/automation/providers/{id}": {
+      "delete": {
+        "description": "The usage ledger keeps what the vendor cost: its rows hold the provider key as a recorded value.",
+        "operationId": "deleteAutomationProvider",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove a model vendor's configuration",
+        "tags": [
+          "admin-automation"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "settings.destroy",
+        "x-rate-limit-tier": "authenticated-write"
+      },
+      "patch": {
+        "description": "An omitted or empty credential keeps its stored value. Enabling re-checks that every required credential is present.",
+        "operationId": "updateAutomationProvider",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "credentials": {
+                    "additionalProperties": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "description": "Plaintext, encrypted on write. An empty value leaves the stored one as it is.",
+                    "type": "object"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "key": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "position": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "providerKey": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "enum": [
+                      "translation",
+                      "assist",
+                      "vision"
+                    ],
+                    "type": "string"
+                  },
+                  "settings": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "provider": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "credentialFields": {
+                          "description": "Which credential fields are set. Never the values.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "position": {
+                          "description": "Place in the purpose's route: 0 is the primary, the rest fall back in order.",
+                          "type": "integer"
+                        },
+                        "providerKey": {
+                          "description": "Which registered adapter serves this row.",
+                          "type": "string"
+                        },
+                        "purpose": {
+                          "enum": [
+                            "translation",
+                            "assist",
+                            "vision"
+                          ],
+                          "type": "string"
+                        },
+                        "requiredCredentialFields": {
+                          "description": "The fields this adapter needs before the row may be enabled.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "settings": {
+                          "additionalProperties": true,
+                          "type": "object"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "providerKey",
+                        "purpose",
+                        "enabled",
+                        "position",
+                        "settings",
+                        "credentialFields",
+                        "requiredCredentialFields",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "provider"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a model vendor's configuration",
+        "tags": [
+          "admin-automation"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "settings.edit",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/automation/suggestion-quality": {
+      "get": {
+        "description": "Per action key, from the usage ledger: calls, how many answers were accepted, edited or discarded, and how many nobody acted on (counted, never inferred), the total spend in minor units, and the spend per KEPT answer.",
+        "operationId": "getSuggestionQuality",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "actions": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "accepted": {
+                            "type": "integer"
+                          },
+                          "actionKey": {
+                            "type": "string"
+                          },
+                          "calls": {
+                            "type": "integer"
+                          },
+                          "costMinorPerKept": {
+                            "description": "Total spend over the answers kept (accepted + edited); null with none.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "costMinorTotal": {
+                            "type": "integer"
+                          },
+                          "discarded": {
+                            "type": "integer"
+                          },
+                          "edited": {
+                            "type": "integer"
+                          },
+                          "meanEditedSimilarity": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "unknown": {
+                            "description": "Answers nobody acted on. Counted out loud, never inferred as discards.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "actionKey",
+                          "calls",
+                          "accepted",
+                          "edited",
+                          "discarded",
+                          "unknown",
+                          "costMinorTotal",
+                          "costMinorPerKept",
+                          "meanEditedSimilarity"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "actions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "What each assist action cost, and how much of it was kept",
+        "tags": [
+          "admin-automation"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "settings.list",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/broadcasts/": {
       "get": {
         "description": "Every broadcast, newest first, each with its counts read from its deliveries. `availableAudiences` is every audience a broadcast can be sent to here: the ones this instance's modules declare.",
@@ -164871,6 +165674,10 @@
       "name": "admin-assist"
     },
     {
+      "description": "Back-office configuration of the model vendors translation, assist and vision call, and what assist answers cost (F-226, F-261).",
+      "name": "admin-automation"
+    },
+    {
       "description": "Back-office curated collections (M52): named, ordered sets holding entries, terms and users at once, assembled and reordered by an editor.",
       "name": "admin-collections"
     },
@@ -167242,6 +168049,7 @@
     "translation_bulk.providers_unavailable",
     "translation_bulk.quote_expired",
     "translation_bulk.too_many",
+    "translation_job.already_active",
     "translation_job.no_targets",
     "translation_job.not_found",
     "translation_job.nothing_stale",

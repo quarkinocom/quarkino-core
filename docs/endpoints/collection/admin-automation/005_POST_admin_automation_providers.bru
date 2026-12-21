@@ -1,0 +1,24 @@
+meta {
+  name: Configure a model vendor for translation, assist or vision
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/automation/providers
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/automation/providers
+  Tier: authenticated-write · Auth: admin
+}

@@ -7597,6 +7597,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "translation_job.already_active",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "translation_job.no_targets",
       "unit": "kernel",
       "statuses": [400],

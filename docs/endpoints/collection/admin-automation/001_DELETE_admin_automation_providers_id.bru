@@ -1,0 +1,24 @@
+meta {
+  name: Remove a model vendor's configuration
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/admin/automation/providers/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/automation/providers/{id}
+  Tier: authenticated-write · Auth: admin
+}

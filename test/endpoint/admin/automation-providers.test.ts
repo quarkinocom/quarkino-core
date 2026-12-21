@@ -1,0 +1,251 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FastifyInstance } from "fastify";
+
+const mockQueues = vi.hoisted(() => ({
+  transactionalEmailQueue: { add: vi.fn() },
+  revalidationQueue: { add: vi.fn() },
+  contentTranslationQueue: { add: vi.fn() },
+}));
+vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
+
+const { buildApp } = await import("../../../src/app.js");
+const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { asAdmin, asBareAdmin } = await import("../../helpers/actors.js");
+const providers = await import("../../../src/services/automation/providers/index.js");
+const { setFeature } = await import("../../../src/services/features/feature-flags.service.js");
+const { rootAccess } = await import("../../helpers/access.js");
+const { createContentType, attachField } =
+  await import("../../../src/repositories/content/content-type.repository.js");
+const { createContentField } =
+  await import("../../../src/repositories/content/content-field.repository.js");
+const { createEntryForAdmin } =
+  await import("../../../src/services/content/entry-admin.service.js");
+
+/**
+ * Configuring a model vendor through the API (F-226) and reading what its answers cost (F-261).
+ * Before these routes the only way to give assist or translation a provider was a row written
+ * into the database.
+ */
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  app = await buildApp();
+  await app.ready();
+});
+afterAll(async () => {
+  await app.close();
+  await resetDatabase();
+});
+beforeEach(async () => {
+  await resetDatabase();
+  providers.addTestGenerationProvider({
+    key: "fake",
+    label: "Fake",
+    credentialFields: ["apiKey"],
+    generate: () =>
+      Promise.resolve({
+        suggestions: ["A lined wool coat."],
+        usage: { units: 10, unitKind: "tokens" as const },
+      }),
+  });
+});
+afterEach(() => providers.removeTestGenerationProvider("fake"));
+
+const BASE = "/admin/automation/providers";
+const body = {
+  key: "assist-main",
+  name: "Assist",
+  providerKey: "fake",
+  purpose: "assist",
+  enabled: true,
+  credentials: { apiKey: "SECRET-VALUE-123" },
+};
+
+describe("/admin/automation/providers", () => {
+  it("🔴 F-226: a provider configured through the API makes an assist action work", async () => {
+    const admin = await asAdmin(app);
+    await setFeature("content_automation", true, { id: "system" });
+
+    const created = await app.inject({
+      method: "POST",
+      url: BASE,
+      headers: { cookie: admin.cookie },
+      payload: body,
+    });
+    expect(created.statusCode).toBe(201);
+    // Credentials are write-only: the field NAME comes back, never the value.
+    expect(created.body).not.toContain("SECRET-VALUE-123");
+    expect(created.json().provider).toMatchObject({
+      key: "assist-main",
+      enabled: true,
+      credentialFields: ["apiKey"],
+      requiredCredentialFields: ["apiKey"],
+    });
+
+    const type = await createContentType({ key: "piece", name: "Piece", kind: "COLLECTION" });
+    const field = await createContentField({ key: "title", label: "Title", type: "TEXT" });
+    await attachField(type.id, {
+      fieldId: field.id,
+      sortOrder: 0,
+      required: false,
+      labelOverride: null,
+      group: null,
+    });
+    const entry = await createEntryForAdmin(
+      { contentTypeId: type.id, title: "Coat", slug: "coat", data: { title: "Coat" } },
+      admin.user.id,
+      rootAccess(),
+    );
+    const run = await app.inject({
+      method: "POST",
+      url: "/admin/assist/actions/draft_description/run",
+      headers: { cookie: admin.cookie },
+      payload: { entryId: entry.id },
+    });
+    expect(run.statusCode).toBe(200);
+  });
+
+  it("lists, updates keeping the stored credential, audits, and deletes", async () => {
+    const admin = await asAdmin(app);
+    const created = (
+      await app.inject({
+        method: "POST",
+        url: BASE,
+        headers: { cookie: admin.cookie },
+        payload: body,
+      })
+    ).json().provider as { id: string };
+
+    const listed = await app.inject({
+      method: "GET",
+      url: `${BASE}?purpose=assist`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(listed.json().providers).toHaveLength(1);
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: `${BASE}?purpose=vision`,
+          headers: { cookie: admin.cookie },
+        })
+      ).json().providers,
+    ).toHaveLength(0);
+
+    const patched = await app.inject({
+      method: "PATCH",
+      url: `${BASE}/${created.id}`,
+      headers: { cookie: admin.cookie },
+      payload: { name: "Renamed", enabled: true },
+    });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json().provider).toMatchObject({
+      name: "Renamed",
+      credentialFields: ["apiKey"],
+    });
+
+    const removed = await app.inject({
+      method: "DELETE",
+      url: `${BASE}/${created.id}`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(removed.statusCode).toBe(204);
+    expect(await prisma.automationProvider.count()).toBe(0);
+
+    const actions = (
+      await prisma.auditLog.findMany({
+        where: { targetType: "automation_provider" },
+        orderBy: { createdAt: "asc" },
+      })
+    ).map((row) => row.action);
+    expect(actions).toEqual([
+      "automation_provider.create",
+      "automation_provider.update",
+      "automation_provider.delete",
+    ]);
+  });
+
+  it("refuses what cannot work: no credentials when enabled, an unknown adapter, a duplicate key, an unknown id", async () => {
+    const admin = await asAdmin(app);
+    const send = (method: "POST" | "PATCH" | "DELETE", url: string, payload?: object) =>
+      app.inject({ method, url, headers: { cookie: admin.cookie }, payload });
+
+    expect((await send("POST", BASE, { ...body, credentials: {} })).statusCode).toBe(422);
+    expect((await send("POST", BASE, { ...body, providerKey: "nope" })).statusCode).toBe(422);
+    expect((await send("POST", BASE, { ...body, bogus: 1 })).statusCode).toBe(400);
+    expect(
+      (await send("POST", BASE, { ...body, settings: { apiKey: "leaked-in-settings" } }))
+        .statusCode,
+    ).toBe(422);
+    expect((await send("POST", BASE, body)).statusCode).toBe(201);
+    expect((await send("POST", BASE, body)).statusCode).toBe(409);
+    expect((await send("PATCH", `${BASE}/missing`, { name: "x" })).statusCode).toBe(404);
+    expect((await send("DELETE", `${BASE}/missing`)).statusCode).toBe(404);
+  });
+
+  it("is gated: no cookie 401, no right 403 on every route", async () => {
+    const bare = await asBareAdmin(app);
+    for (const [method, url] of [
+      ["GET", BASE],
+      ["POST", BASE],
+      ["PATCH", `${BASE}/x`],
+      ["DELETE", `${BASE}/x`],
+      ["GET", "/admin/automation/suggestion-quality"],
+    ] as const) {
+      const anon = await app.inject({ method, url, payload: method === "GET" ? undefined : {} });
+      expect(anon.statusCode, `${method} ${url} anon`).toBe(401);
+      const denied = await app.inject({
+        method,
+        url,
+        headers: { cookie: bare.cookie },
+        payload: method === "GET" ? undefined : {},
+      });
+      expect(denied.statusCode, `${method} ${url} bare`).toBe(403);
+    }
+  });
+});
+
+describe("GET /admin/automation/suggestion-quality", () => {
+  it("🔴 F-261: reports cost per kept suggestion by action, counting the unknowns", async () => {
+    const admin = await asAdmin(app);
+    const row = (verdict: string | null, costMinor: number) =>
+      prisma.modelUsage.create({
+        data: {
+          purpose: "assist",
+          actionKey: "draft_description",
+          providerKey: "fake",
+          actorKind: "USER",
+          units: 1,
+          unitKind: "tokens",
+          costMinor,
+          currencyCode: "USD",
+          outcome: "OK",
+          verdict,
+        },
+      });
+    await row("accepted", 100);
+    await row("edited", 100);
+    await row("discarded", 100);
+    await row(null, 100);
+
+    const res = await app.inject({
+      method: "GET",
+      url: "/admin/automation/suggestion-quality",
+      headers: { cookie: admin.cookie },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().actions).toEqual([
+      {
+        actionKey: "draft_description",
+        calls: 4,
+        accepted: 1,
+        edited: 1,
+        discarded: 1,
+        unknown: 1,
+        costMinorTotal: 400,
+        costMinorPerKept: 200,
+        meanEditedSimilarity: null,
+      },
+    ]);
+  });
+});

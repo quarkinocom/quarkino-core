@@ -1268,6 +1268,7 @@ export const ERROR_KEYS: readonly string[] = [
   "translation_bulk.providers_unavailable",
   "translation_bulk.quote_expired",
   "translation_bulk.too_many",
+  "translation_job.already_active",
   "translation_job.no_targets",
   "translation_job.not_found",
   "translation_job.nothing_stale",
