@@ -21,6 +21,7 @@ import { PROJECT_DOCUMENT } from "./openapi.js";
  *     npm run project:client                 # docs/projects/openapi.json, into a temporary folder
  *     npm run project:client -- --out client # into ./client, to hand to a front end
  *     npm run gen:client:check               # the core's own document (the gate's generators)
+ *     npm run project:client -- --core --out client # the core's document, kept: what the admin panel runs
  *
  * A document is a contract only if a client can be made from it. The core's
  * passed four generators by hand once (#1131, M31's spike) and nothing held it
@@ -177,7 +178,7 @@ async function main(argv: readonly string[]): Promise<number> {
     );
     return 2;
   }
-  const given = core ? undefined : option(argv, "--out");
+  const given = option(argv, "--out");
   const out = given ? resolve(given) : mkdtempSync(join(tmpdir(), "api-client-"));
   const refused = given ? outProblem(out) : null;
   if (refused) {
