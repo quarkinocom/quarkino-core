@@ -646,6 +646,14 @@ export async function previewBroadcast(
 /** How a broadcast's one fan-out job is named: a second add of it is ignored. */
 export const fanOutJobId = (broadcastId: string): string => `broadcast-${broadcastId}`;
 
+/** The queue did not take a broadcast's fan-out job: a named fault, not a bug's. */
+export class FanOutNotQueuedError extends Error {
+  constructor(cause: unknown) {
+    super("the queue did not take the fan-out job", { cause });
+    this.name = "FanOutNotQueuedError";
+  }
+}
+
 /**
  * Put a broadcast's one fan-out job on the queue.
  *
@@ -661,18 +669,22 @@ export async function enqueueFanOut(
   now: Date = new Date(),
 ): Promise<void> {
   const delay = scheduledAt ? Math.max(0, scheduledAt.getTime() - now.getTime()) : 0;
-  await broadcastFanOutQueue.add(
-    "fan-out",
-    { broadcastId: id },
-    {
-      jobId: fanOutJobId(id),
-      delay,
-      // A fan-out is resumed, not restarted, so trying again is cheap; eight
-      // tries a minute apart at the longest outlast a database's restart.
-      attempts: 8,
-      backoff: { type: "exponential", delay: 5_000 },
-    },
-  );
+  await broadcastFanOutQueue
+    .add(
+      "fan-out",
+      { broadcastId: id },
+      {
+        jobId: fanOutJobId(id),
+        delay,
+        // A fan-out is resumed, not restarted, so trying again is cheap; eight
+        // tries a minute apart at the longest outlast a database's restart.
+        attempts: 8,
+        backoff: { type: "exponential", delay: 5_000 },
+      },
+    )
+    .catch((err: unknown) => {
+      throw new FanOutNotQueuedError(err);
+    });
 }
 
 /**
@@ -717,6 +729,7 @@ export async function sendBroadcast(id: string, operatorId: string, now: Date = 
   try {
     await enqueueFanOut(id, row.scheduledAt, now);
   } catch (err) {
+    if (!(err instanceof FanOutNotQueuedError)) throw err;
     // The queue refused, so nothing will run this broadcast: it goes back to a
     // draft, which is what it is, and the operator is told to send it again
     // (F-238). A process that dies between the write above and the add leaves it

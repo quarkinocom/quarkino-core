@@ -370,9 +370,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "which organisation happened to be scanning.",
   // Keyed by the member that reads, since #1320: `scan` is the sweep, and
   // `stillDue` and `message` each re-read one row a reminder already names.
-  "scanners.ts → orderUnpaidScanner.scan":
-    "the scheduled unpaid-order sweep. No request, no acting organisation — narrowing it would " +
-    "mean picking one and silently not reminding anybody else's customers.",
+  "scanners.ts → orderUnpaidScanner.subjectsOf":
+    "every subject of one recipient, read as ids for the frequency cap (F-245), which protects a " +
+    "person's inbox: narrowed, a person written to by two shops would have two allowances. Only " +
+    "a count leaves this read.",
   "scanners.ts → orderUnpaidScanner.stillDue":
     "re-reads the order named by an existing reminder row, by id, before it is sent: the " +
     "reminder is the bound, and it was written by the sweep above.",
@@ -381,10 +382,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "scanners.ts → orderUnpaidScanner.recipient":
     "reads the address on the order the reminder being sent names, by id, to write to it " +
     "(#1330); the reminder is the bound.",
-  "scanners.ts → cartAbandonedScanner.scan":
-    "the scheduled abandoned-basket sweep, for the same reason. (The dormant-customer sweep " +
-    "needs no entry: it reads `User`, which is not organisation-scoped, and reaches orders " +
-    "through a relation filter rather than a read of its own.)",
+  "scanners.ts → cartAbandonedScanner.subjectsOf": "the same count, of the same person's baskets.",
   "scanners.ts → cartAbandonedScanner.stillDue":
     "re-reads the basket named by an existing reminder row, by id; the reminder is the bound.",
   "scanners.ts → cartAbandonedScanner.message":
