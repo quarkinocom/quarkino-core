@@ -126,6 +126,10 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
     rule: "contract",
     why: "the newest few for a widget; a tie changes which of two simultaneous notifications is shown, and deletes nothing",
   },
+  "src/services/security/ip-block.service.ts::listIpBlocks": {
+    rule: "contract",
+    why: "an operator's paged read of the blocks. The file deletes abuse counters when a block is made or lifted, and nothing there is chosen by this order",
+  },
   "src/repositories/security/login-attempt.repository.ts::listLoginAttempts": {
     rule: "contract",
     why: "an operator's paged read of the sign-in history",

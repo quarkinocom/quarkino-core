@@ -4,8 +4,10 @@ export const faSecurity: Readonly<Record<string, string>> = {
   "security.2fa_code_invalid": "این کد نامعتبر است. کد فعلی را از برنامهٔ احرازگر خود وارد کنید.",
   "security.2fa_not_enabled": "ورود دو‌مرحله‌ای فعال نیست.",
   "security.password_incorrect": "رمز عبور شما نادرست است.",
-  "security.step_up_nothing_to_prove": "این حساب رمز عبور یا مرحلهٔ دوم برای تأیید ندارد. ابتدا یکی را در تنظیمات امنیتی اضافه کنید.",
-  "security.step_up_passkey_only": "این حساب با کلید عبور محافظت می‌شود. با یکی از کدهای بازیابی خود تأیید کنید.",
+  "security.step_up_nothing_to_prove":
+    "این حساب رمز عبور یا مرحلهٔ دوم برای تأیید ندارد. ابتدا یکی را در تنظیمات امنیتی اضافه کنید.",
+  "security.step_up_passkey_only":
+    "این حساب با کلید عبور محافظت می‌شود. با یکی از کدهای بازیابی خود تأیید کنید.",
   "security.code_invalid": "این کد نامعتبر است.",
   "security.webauthn_challenge_expired": "چالش ثبت‌نام منقضی شد — دوباره شروع کنید.",
   "security.webauthn_challenge_used": "این ثبت‌نام پیش‌تر استفاده شده است؛ دوباره شروع کنید.",

@@ -305,6 +305,8 @@ export default function authRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           429: errorRef,
+          // A risk challenge whose code could not be sent (F-276).
+          503: errorRef,
         },
       },
     },
