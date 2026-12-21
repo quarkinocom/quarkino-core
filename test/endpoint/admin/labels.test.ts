@@ -397,6 +397,23 @@ describe("admin labels", () => {
       expectError(await del(admin.cookie, "/admin/labels/lbl_never"), 404, "NOT_FOUND");
     });
 
+    it("🔴 F-589: the 404 `label.parent_not_found` that create answers is declared on the route", async () => {
+      const admin = await asAdmin(app);
+      const res = await makeLabel(admin.cookie, {
+        key: "orphan",
+        name: "Orphan",
+        parentId: "nope",
+      });
+      expect(res.statusCode).toBe(404);
+      const spec = app.swagger() as unknown as {
+        paths: Record<string, Record<string, { operationId?: string; responses: object }>>;
+      };
+      const op = Object.values(spec.paths["/admin/labels/"] ?? {}).find(
+        (o) => o.operationId === "createLabel",
+      );
+      expect(Object.keys(op!.responses)).toContain("404");
+    });
+
     it("401 then 403 — and the label is still there afterwards", async () => {
       const admin = await asAdmin(app);
       const label = (await makeLabel(admin.cookie, { key: "vip", name: "VIP" })).json() as {
@@ -413,23 +430,6 @@ describe("admin labels", () => {
       await expectPersisted("label", { id: label.id }, { key: "vip" });
     });
 
-    it("removes the assignments with the label and audits the count (AC3)", async () => {
-      const admin = await asAdmin(app);
-      const label = (await makeLabel(admin.cookie, { key: "vip", name: "VIP" })).json() as {
-        id: string;
-      };
-      const a = await makeEntry("one");
-      const b = await makeEntry("two");
-      await put(admin.cookie, `/admin/labels/vip/on/entries/${a.id}`);
-      await put(admin.cookie, `/admin/labels/vip/on/entries/${b.id}`);
-
-      expect((await del(admin.cookie, `/admin/labels/${label.id}`)).statusCode).toBe(204);
-
-      expect(await prisma.labelAssignment.count()).toBe(0);
-      // Newest first: the create and the delete share a target id, so the
-      // unordered read would find whichever came back first.
-      const audit = await prisma.auditLog.findFirst({
-        where: { action: "label.write", targetId: label.id },
     it("🔴 F-297: the audit row counts the children and the marks that go with the label", async () => {
       const admin = await asAdmin(app);
       const parent = (await makeLabel(admin.cookie, { key: "top", name: "Top" })).json() as {
@@ -457,6 +457,23 @@ describe("admin labels", () => {
       });
     });
 
+    it("removes the assignments with the label and audits the count (AC3)", async () => {
+      const admin = await asAdmin(app);
+      const label = (await makeLabel(admin.cookie, { key: "vip", name: "VIP" })).json() as {
+        id: string;
+      };
+      const a = await makeEntry("one");
+      const b = await makeEntry("two");
+      await put(admin.cookie, `/admin/labels/vip/on/entries/${a.id}`);
+      await put(admin.cookie, `/admin/labels/vip/on/entries/${b.id}`);
+
+      expect((await del(admin.cookie, `/admin/labels/${label.id}`)).statusCode).toBe(204);
+
+      expect(await prisma.labelAssignment.count()).toBe(0);
+      // Newest first: the create and the delete share a target id, so the
+      // unordered read would find whichever came back first.
+      const audit = await prisma.auditLog.findFirst({
+        where: { action: "label.write", targetId: label.id },
         orderBy: { createdAt: "desc" },
       });
       // The count is the fact that cannot be recovered once the rows are gone.
@@ -582,6 +599,19 @@ describe("admin labels", () => {
     const list = (cookie: string, query = "") =>
       app.inject({ method: "GET", url: `/admin/labels${query}`, headers: { cookie } });
 
+    it("🔴 F-298: an operator who may label orders can read the vocabulary they apply", async () => {
+      const admin = await asAdmin(app);
+      await makeLabel(admin.cookie, { key: "chase", name: "Chase" });
+      const ordersOnly = await asAdminWithCapability(app, ["orders:manage"]);
+      const res = await list(ordersOnly.cookie);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().labels.map((l: { key: string }) => l.key)).toEqual(["chase"]);
+
+      // An operator holding no desk that takes labels still has no business here.
+      const none = await asAdminWithCapability(app, ["audit:read" as never]);
+      expect((await list(none.cookie)).statusCode).toBe(403);
+    });
+
     it("200 — the default order is the arranged one, then the key", async () => {
       const admin = await asAdmin(app);
       await makeLabel(admin.cookie, { key: "zulu", name: "Zulu", sortOrder: 1 });
@@ -599,19 +629,6 @@ describe("admin labels", () => {
     it("200 — sorted by key, and paged, with the total counting the whole set", async () => {
       const admin = await asAdmin(app);
       for (const key of ["delta", "alpha", "charlie", "bravo"]) {
-    it("🔴 F-298: an operator who may label orders can read the vocabulary they apply", async () => {
-      const admin = await asAdmin(app);
-      await makeLabel(admin.cookie, { key: "chase", name: "Chase" });
-      const ordersOnly = await asAdminWithCapability(app, ["orders:manage"]);
-      const res = await list(ordersOnly.cookie);
-      expect(res.statusCode).toBe(200);
-      expect(res.json().labels.map((l: { key: string }) => l.key)).toEqual(["chase"]);
-
-      // An operator holding no desk that takes labels still has no business here.
-      const none = await asAdminWithCapability(app, ["audit:read" as never]);
-      expect((await list(none.cookie)).statusCode).toBe(403);
-    });
-
         await makeLabel(admin.cookie, { key, name: key });
       }
 
