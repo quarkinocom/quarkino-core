@@ -206,12 +206,12 @@ export async function grantAssetOfToken(input: {
   /** The position in the address: only the link as it was minted means the grant's file. */
   index: number;
   token?: string;
-}): Promise<string | null> {
+}): Promise<{ assetId: string; bought: boolean } | null> {
   if (!input.token) return null;
   const grant = await findGrantByTokenHash(sha256(input.token));
   if (!grant || grant.entryId !== input.entryId || grant.fieldKey !== input.fieldKey) return null;
   if (grant.itemIndex !== input.index) return null;
-  return grant.assetId;
+  return grant.assetId ? { assetId: grant.assetId, bought: grant.orderId !== null } : null;
 }
 
 /**

@@ -7,6 +7,11 @@ const mockQueues = vi.hoisted(() => ({
   contentTranslationQueue: { add: vi.fn() },
 }));
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
+const notifySpy = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("../../src/services/notifications/notify.js", async (original) => ({
+  ...(await original<typeof import("../../src/services/notifications/notify.js")>()),
+  notify: notifySpy,
+}));
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { rootAccess } = await import("../helpers/access.js");
@@ -210,6 +215,10 @@ describe("the translation job — what a run must not leave behind or buy twice 
     expect(record.status).toBe("FAILED");
     expect(record.finishedAt).not.toBeNull();
     expect(record.results).toContainEqual(expect.objectContaining({ ok: false }));
+    expect(notifySpy).toHaveBeenCalledWith(
+      "automation.translation_failed",
+      expect.objectContaining({ locales: "fa" }),
+    );
   });
 
   it("🔴 F-188: a job that has been RUNNING for hours is failed by the sweep, and a young one is left", async () => {

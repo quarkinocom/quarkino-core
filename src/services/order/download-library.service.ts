@@ -197,8 +197,9 @@ async function resolveAsset(row: EntitlementRow) {
   const items = data?.[row.fieldKey];
   if (!Array.isArray(items)) return null;
   // The file the grant was minted for, wherever the album holds it now (F-186);
-  // the position only for a grant that predates the record of it.
-  const assetId = row.assetId ?? albumItemAssetId(items[row.itemIndex]);
+  // the one in its place when it was replaced, or for a grant with no record of it.
+  const kept = items.some((item) => albumItemAssetId(item) === row.assetId);
+  const assetId = kept ? row.assetId : albumItemAssetId(items[row.itemIndex]);
   if (!assetId) return null;
   // A vanished asset leaves the entitlement listed with no file name rather
   // than dropping it: the buyer still owns what they bought, and an operator

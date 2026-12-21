@@ -282,7 +282,7 @@ function specsOfTemplate(template: TemplateWithStructure): RowCopySpec[] {
       width: column.width,
       blocks: column.blocks.map((block) => ({
         blockTypeId: block.blockTypeId,
-        data: (block.data ?? {}) as Prisma.InputJsonValue,
+        data: (block.data ?? {}),
         requiresEntitlement: null,
         visibleFrom: null,
         visibleUntil: null,

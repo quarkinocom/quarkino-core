@@ -137,10 +137,8 @@ leads (_unverified_ beyond this folder).
    buyer is told "already used". Checked.
 5. **Fixed (F-186):** a grant records the asset it was minted for (`download_grants.asset_id`, filled
    for existing grants from the album as it stands), and the download is matched on it, wherever the
-   album holds the file now. Reordering no longer redirects a link mailed or sold. Replacing the file at
-   a position still changes what a link opens, in the other direction: the grant names the old asset,
-   which has left the album, so the link answers 404 rather than serving the new file. Whether a
-   replacement should carry the grants over is a product decision, not taken here.
+   album holds the file now. Reordering no longer redirects a link mailed or sold. When the file
+   itself is replaced, a bought link opens the new one, and a mailed link answers 404.
 6. To decide: the network binding is on by default and breaks the most ordinary path (form on a
    computer, mail on a phone). A short-lived link used once is arguably enough.
 7. Missing: a screen of leads with export, and a count of downloads.

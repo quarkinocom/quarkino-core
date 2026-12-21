@@ -168,6 +168,32 @@ describe("album download links after a reorder (F-186)", () => {
     expect((await prisma.downloadGrant.findFirstOrThrow()).usedAt).toBeNull();
   });
 
+  it("🔴 F-186: a bought link opens the new edition when the seller replaces the file", async () => {
+    const link = await mint(0);
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: "ORD-1",
+        email: "a@b.com",
+        organizationId: "org_root",
+        subtotalCents: 0,
+        totalCents: 0,
+        netCents: 0,
+        vatCents: 0,
+        consentDocVersion: "1.0",
+        consentAcceptedAt: new Date(),
+      },
+    });
+    await prisma.downloadGrant.updateMany({ data: { orderId: order.id } });
+    await prisma.entry.updateMany({
+      where: { slug: "report" },
+      data: { data: { gated: [{ assetId: assets.b }] } },
+    });
+
+    const res = await app.inject({ method: "GET", url: link });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.body).toContain("file B");
+  });
+
   it("F-186: a link for file A does not open file B by changing the position in the address", async () => {
     const link = await mint(0);
     const other = link.replace("/gated/0/download", "/gated/1/download");

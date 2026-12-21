@@ -460,18 +460,26 @@ export async function runTranslationJob(jobId: string): Promise<JobOutcome> {
     });
   } catch (error) {
     logger.error({ err: error, jobId }, "translation job crashed");
-    await prisma.translationJob.updateMany({
+    const all: FieldResult[] = [
+      ...results,
+      { locale: "*", path: "*", ok: false, errorClass: "job_error" },
+    ];
+    const ended = await prisma.translationJob.updateMany({
       where: { id: jobId, status: "RUNNING" },
       data: {
         status: "FAILED",
-        results: [
-          ...results,
-          { locale: "*", path: "*", ok: false, errorClass: "job_error" },
-        ] as unknown as Prisma.InputJsonValue,
+        results: all as unknown as Prisma.InputJsonValue,
         usageUnits,
         finishedAt: new Date(),
       },
     });
+    if (ended.count > 0) {
+      const page = await prisma.entry.findUnique({
+        where: { id: job.entryId },
+        select: { title: true },
+      });
+      await announce(page?.title ?? "", job.targetLocales, "FAILED", all, written.length);
+    }
     throw error;
   }
 }
@@ -916,7 +924,7 @@ export async function sweepStaleTranslationJobs(now = new Date()): Promise<numbe
         status: "FAILED",
         results: [
           { locale: "*", path: "*", ok: false, errorClass: "job_stalled" },
-        ] as unknown as Prisma.InputJsonValue,
+        ],
         finishedAt: now,
       },
     });
