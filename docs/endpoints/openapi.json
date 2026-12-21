@@ -55008,6 +55008,12 @@
                           "type": "string"
                         },
                         "state": {
+                          "enum": [
+                            "AVAILABLE",
+                            "RESERVED",
+                            "SOLD",
+                            "WITHDRAWN"
+                          ],
                           "type": "string"
                         }
                       },
@@ -110590,6 +110596,353 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/shipping/descriptors": {
+      "get": {
+        "description": "Every rule type a method's `rules` may name, with the keys of its `config`, and every carrier provider, with the credentials it asks for, labelled in the request's language. Read from the registries, so a module's rule or provider is listed when it is on.",
+        "operationId": "getShippingDescriptors",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "carrierProviders": {
+                      "items": {
+                        "properties": {
+                          "credentialFields": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "type": "string"
+                                    },
+                                    "required": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "labelKey",
+                                    "label",
+                                    "required"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The credentials a carrier of this provider is given; an empty list for none, null for a provider that declares nothing."
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "labelKey",
+                          "label",
+                          "credentialFields"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "ruleTypes": {
+                      "description": "In the order the registry holds them: the core's gates and rates, then a module's.",
+                      "items": {
+                        "properties": {
+                          "atLeastOneOf": {
+                            "description": "Keys of `fields` of which a config needs at least one.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "fields": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "properties": {
+                                    "fields": {
+                                      "anyOf": [
+                                        {
+                                          "items": {
+                                            "properties": {
+                                              "fields": {
+                                                "type": "null"
+                                              },
+                                              "key": {
+                                                "type": "string"
+                                              },
+                                              "label": {
+                                                "description": "`labelKey` in the request's language.",
+                                                "type": "string"
+                                              },
+                                              "labelKey": {
+                                                "type": "string"
+                                              },
+                                              "maximum": {
+                                                "type": [
+                                                  "number",
+                                                  "null"
+                                                ]
+                                              },
+                                              "minimum": {
+                                                "type": [
+                                                  "number",
+                                                  "null"
+                                                ]
+                                              },
+                                              "options": {
+                                                "items": {
+                                                  "type": "string"
+                                                },
+                                                "type": [
+                                                  "array",
+                                                  "null"
+                                                ]
+                                              },
+                                              "required": {
+                                                "description": "False for each key of `atLeastOneOf`, of which one is needed.",
+                                                "type": "boolean"
+                                              },
+                                              "type": {
+                                                "enum": [
+                                                  "integer",
+                                                  "string",
+                                                  "string_list",
+                                                  "boolean",
+                                                  "list"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "unit": {
+                                                "enum": [
+                                                  "minor",
+                                                  "minor_per_kg",
+                                                  "grams",
+                                                  "mm",
+                                                  "basis_points",
+                                                  "items",
+                                                  null
+                                                ],
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "key",
+                                              "labelKey",
+                                              "label",
+                                              "type",
+                                              "required",
+                                              "unit",
+                                              "options",
+                                              "minimum",
+                                              "maximum",
+                                              "fields"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "For a `list`: the fields of each item."
+                                    },
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "description": "`labelKey` in the request's language.",
+                                      "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "type": "string"
+                                    },
+                                    "maximum": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "minimum": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "options": {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": [
+                                        "array",
+                                        "null"
+                                      ]
+                                    },
+                                    "required": {
+                                      "description": "False for each key of `atLeastOneOf`, of which one is needed.",
+                                      "type": "boolean"
+                                    },
+                                    "type": {
+                                      "enum": [
+                                        "integer",
+                                        "string",
+                                        "string_list",
+                                        "boolean",
+                                        "list"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "unit": {
+                                      "enum": [
+                                        "minor",
+                                        "minor_per_kg",
+                                        "grams",
+                                        "mm",
+                                        "basis_points",
+                                        "items",
+                                        null
+                                      ],
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "labelKey",
+                                    "label",
+                                    "type",
+                                    "required",
+                                    "unit",
+                                    "options",
+                                    "minimum",
+                                    "maximum",
+                                    "fields"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null for a rule that declares none: its config is then an open object."
+                          },
+                          "kind": {
+                            "enum": [
+                              "gate",
+                              "rate"
+                            ],
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "kind",
+                          "labelKey",
+                          "label",
+                          "atLeastOneOf",
+                          "fields"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "ruleTypes",
+                    "carrierProviders"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The rule types and carrier providers a shipping form is built from",
+        "tags": [
+          "admin-shipping"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/shipping/methods": {
       "get": {
         "operationId": "listShippingMethods",
@@ -123605,6 +123958,13 @@
                           ]
                         },
                         "kind": {
+                          "enum": [
+                            "standard",
+                            "reverse_charge",
+                            "export",
+                            "exempt_customer",
+                            "domestic"
+                          ],
                           "type": "string"
                         },
                         "noteKey": {
@@ -151507,6 +151867,12 @@
                       "type": "string"
                     },
                     "state": {
+                      "enum": [
+                        "AVAILABLE",
+                        "RESERVED",
+                        "SOLD",
+                        "WITHDRAWN"
+                      ],
                       "type": "string"
                     }
                   },

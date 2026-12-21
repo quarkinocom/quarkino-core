@@ -8297,3 +8297,11 @@ have handed the channel out to every holder of it.
 | bulk action `media:delete`                       | additive | New bulk action, never forced                                                                    |
 | `DELETE /admin/users/{id}/identities/{provider}` | additive | New, experimental: an operator unlinks an outside identity and can never link one                |
 | `PUT` from another allowlisted origin            | fix      | The preflight allows `PUT` (#1473)                                                               |
+
+### Additive: what a shipping form and a stock or tax label are built from (#94)
+
+| Surface                                        | Change   | Detail                                                                                                                                                                                                 |
+| ---------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/shipping/descriptors`              | additive | New, experimental: every shipping rule type with the keys of its `config`, and every carrier provider with the credentials it asks for, labelled in the request's language. Guarded by `shipping.view` |
+| `state` of a serialised item, in two responses | additive | Now an enum of `AVAILABLE`, `RESERVED`, `SOLD`, `WITHDRAWN`: the values the database holds, so nothing a client reads changes                                                                          |
+| `treatment.kind` of `GET /admin/tax/resolve`   | additive | Now an enum of `standard`, `reverse_charge`, `export`, `exempt_customer`, `domestic`: the values the engine produces                                                                                   |

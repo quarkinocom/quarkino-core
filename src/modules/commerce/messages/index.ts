@@ -5,6 +5,7 @@ import { enCoupon } from "./en/coupon.js";
 import { enCheckout } from "./en/checkout.js";
 import { enOrder } from "./en/order.js";
 import { enShipping } from "./en/shipping.js";
+import { enShippingDescriptors } from "./en/shipping-descriptors.js";
 import { enSaleRules } from "./en/sale-rules.js";
 import { enInventory } from "./en/inventory.js";
 import { enOrderClose } from "./en/order-close.js";
@@ -22,6 +23,7 @@ import { faCoupon } from "./fa/coupon.js";
 import { faCheckout } from "./fa/checkout.js";
 import { faOrder } from "./fa/order.js";
 import { faShipping } from "./fa/shipping.js";
+import { faShippingDescriptors } from "./fa/shipping-descriptors.js";
 import { faSaleRules } from "./fa/sale-rules.js";
 import { faInventory } from "./fa/inventory.js";
 import { faOrderClose } from "./fa/order-close.js";
@@ -51,6 +53,7 @@ export const COMMERCE_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       enCheckout,
       enOrder,
       enShipping,
+      enShippingDescriptors,
       enSaleRules,
       enInventory,
       enOrderClose,
@@ -74,6 +77,7 @@ export const COMMERCE_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       faCheckout,
       faOrder,
       faShipping,
+      faShippingDescriptors,
       faSaleRules,
       faInventory,
       faOrderClose,

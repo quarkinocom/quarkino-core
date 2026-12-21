@@ -1,4 +1,5 @@
 import { defineShippingRule } from "./define.js";
+import { ruleFields } from "./fields.js";
 import { readInt, readString, readStringArray } from "./config.js";
 import { oneOfInConfig, requiredInConfig } from "./types.js";
 import type { ShippingLine, ShippingQuoteContext, ShippingRuleHandler } from "./types.js";
@@ -30,6 +31,11 @@ function shippingRule(handler: ShippingRuleHandler): void {
 shippingRule({
   type: "destination",
   kind: "gate",
+  fields: ruleFields("destination", [
+    { key: "countries", type: "string_list" },
+    { key: "regions", type: "string_list" },
+  ]),
+  atLeastOneOf: ["countries", "regions"],
   validate: (c) =>
     readStringArray(c, "countries") || readStringArray(c, "regions")
       ? null
@@ -51,6 +57,11 @@ shippingRule({
 shippingRule({
   type: "weight_range",
   kind: "gate",
+  fields: ruleFields("weight_range", [
+    { key: "minGrams", type: "integer", unit: "grams" },
+    { key: "maxGrams", type: "integer", unit: "grams" },
+  ]),
+  atLeastOneOf: ["minGrams", "maxGrams"],
   validate: (c) =>
     readInt(c, "minGrams") == null && readInt(c, "maxGrams") == null
       ? oneOfInConfig("minGrams", "maxGrams")
@@ -68,6 +79,9 @@ shippingRule({
 shippingRule({
   type: "dimension_limit",
   kind: "gate",
+  fields: ruleFields("dimension_limit", [
+    { key: "maxMm", type: "integer", unit: "mm", required: true },
+  ]),
   validate: (c) => (readInt(c, "maxMm") == null ? requiredInConfig("maxMm") : null),
   evaluate: (config, ctx) => {
     const max = readInt(config, "maxMm") ?? Infinity;
@@ -79,6 +93,11 @@ shippingRule({
 shippingRule({
   type: "order_value_range",
   kind: "gate",
+  fields: ruleFields("order_value_range", [
+    { key: "minMinor", type: "integer", unit: "minor" },
+    { key: "maxMinor", type: "integer", unit: "minor" },
+  ]),
+  atLeastOneOf: ["minMinor", "maxMinor"],
   validate: (c) =>
     readInt(c, "minMinor") == null && readInt(c, "maxMinor") == null
       ? oneOfInConfig("minMinor", "maxMinor")
@@ -97,6 +116,11 @@ shippingRule({
 shippingRule({
   type: "item_count",
   kind: "gate",
+  fields: ruleFields("item_count", [
+    { key: "min", type: "integer", unit: "items" },
+    { key: "max", type: "integer", unit: "items" },
+  ]),
+  atLeastOneOf: ["min", "max"],
   validate: (c) =>
     readInt(c, "min") == null && readInt(c, "max") == null ? oneOfInConfig("min", "max") : null,
   evaluate: (config, ctx) => {
@@ -112,6 +136,9 @@ shippingRule({
 shippingRule({
   type: "category_allow",
   kind: "gate",
+  fields: ruleFields("category_allow", [
+    { key: "collections", type: "string_list", required: true },
+  ]),
   validate: (c) => (readStringArray(c, "collections") ? null : requiredInConfig("collections")),
   evaluate: (config, ctx) => {
     const allow = readStringArray(config, "collections") ?? [];
@@ -123,6 +150,9 @@ shippingRule({
 shippingRule({
   type: "category_deny",
   kind: "gate",
+  fields: ruleFields("category_deny", [
+    { key: "collections", type: "string_list", required: true },
+  ]),
   validate: (c) => (readStringArray(c, "collections") ? null : requiredInConfig("collections")),
   evaluate: (config, ctx) => {
     const deny = readStringArray(config, "collections") ?? [];
@@ -134,6 +164,7 @@ shippingRule({
 shippingRule({
   type: "product_kind",
   kind: "gate",
+  fields: ruleFields("product_kind", [{ key: "kinds", type: "string_list", required: true }]),
   validate: (c) => (readStringArray(c, "kinds") ? null : requiredInConfig("kinds")),
   evaluate: (config, ctx) => {
     const kinds = readStringArray(config, "kinds")?.map((s) => s.toUpperCase()) ?? [];
@@ -145,6 +176,7 @@ shippingRule({
 shippingRule({
   type: "customer_group",
   kind: "gate",
+  fields: ruleFields("customer_group", [{ key: "groups", type: "string_list", required: true }]),
   validate: (c) => (readStringArray(c, "groups") ? null : requiredInConfig("groups")),
   evaluate: (config, ctx) => {
     const groups = readStringArray(config, "groups") ?? [];

@@ -49,3 +49,8 @@ export function addTestShippingProvider(provider: ShippingProvider): void {
 export function removeTestShippingProvider(key: string): void {
   REGISTRY.removeForTests([key]);
 }
+
+/** Every provider, in the order the registry holds them. */
+export function listShippingProviders(): ShippingProvider[] {
+  return [...REGISTRY.values()];
+}

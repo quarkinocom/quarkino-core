@@ -39,6 +39,8 @@ import {
   recordAudit,
   type AuditActionValue,
 } from "../../services/audit/audit.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { describeShipping } from "../../services/shipping/descriptors.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
 
 function audit(request: FastifyRequest, action: AuditActionValue, id: string, resource: string) {
@@ -360,4 +362,8 @@ export async function deleteCarrierHandler(
   await deleteCarrierAdmin(request.params.id);
   await audit(request, AuditAction.ShippingDelete, request.params.id, "carrier");
   return reply.code(204).send();
+}
+
+export async function getDescriptors(request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(200).send(describeShipping(await resolveRequestLocale(request)));
 }

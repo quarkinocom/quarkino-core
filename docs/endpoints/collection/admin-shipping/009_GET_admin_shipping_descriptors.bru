@@ -1,11 +1,11 @@
 meta {
-  name: List shipping methods (paginated)
+  name: The rule types and carrier providers a shipping form is built from
   type: http
   seq: 9
 }
 
 get {
-  url: {{baseUrl}}/admin/shipping/methods
+  url: {{baseUrl}}/admin/shipping/descriptors
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/shipping/methods
+  GET /admin/shipping/descriptors
   Tier: authenticated-read · Auth: admin
 }

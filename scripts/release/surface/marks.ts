@@ -90,6 +90,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/shipping/zones/{id}": PANEL_GAPS,
   "GET /admin/shipping/methods/{id}": PANEL_GAPS,
   "GET /admin/shipping/rates/{id}": PANEL_GAPS,
+  "GET /admin/shipping/descriptors": PANEL_GAPS,
   "GET /admin/inventory/stocktakes": STOCK,
   "POST /admin/inventory/stocktakes": STOCK,
   "GET /admin/inventory/stocktakes/{id}": STOCK,

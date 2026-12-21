@@ -3,6 +3,10 @@
 import { OPEN_REASON, openResponse, paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
+import {
+  SHIPPING_RULE_FIELD_TYPES,
+  SHIPPING_RULE_UNITS,
+} from "../../services/shipping/rules/types.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
 /** What the carrier list can be sorted and bounded by (#544 T544.4). */
@@ -701,5 +705,119 @@ export const offersResponseSchema = {
     pickup: { type: "array", items: offerSchema },
     // Present only when the shop turned shipping off (T29.16 `shipping.active`).
     unavailableReason: { type: ["string", "null"] },
+  },
+} as const;
+
+/**
+ * What a method's rules and a carrier's provider are made of (#94).
+ *
+ * One level of nesting only: a `list` field holds objects of plain fields (the
+ * tiers), and `defineShippingRule` refuses a list inside a list, so the schema
+ * does not need to recurse.
+ */
+const ruleFieldProperties = {
+  key: { type: "string" },
+  labelKey: { type: "string" },
+  label: { type: "string", description: "`labelKey` in the request's language." },
+  type: { type: "string", enum: [...SHIPPING_RULE_FIELD_TYPES] },
+  required: {
+    type: "boolean",
+    description: "False for each key of `atLeastOneOf`, of which one is needed.",
+  },
+  unit: { type: ["string", "null"], enum: [...SHIPPING_RULE_UNITS, null] },
+  options: { type: ["array", "null"], items: { type: "string" } },
+  minimum: { type: ["number", "null"] },
+  maximum: { type: ["number", "null"] },
+} as const;
+const ruleFieldRequired = [
+  "key",
+  "labelKey",
+  "label",
+  "type",
+  "required",
+  "unit",
+  "options",
+  "minimum",
+  "maximum",
+  "fields",
+];
+const ruleItemFieldSchema = {
+  type: "object",
+  required: ruleFieldRequired,
+  properties: { ...ruleFieldProperties, fields: { type: "null" } },
+} as const;
+const ruleFieldSchema = {
+  type: "object",
+  required: ruleFieldRequired,
+  properties: {
+    ...ruleFieldProperties,
+    fields: {
+      description: "For a `list`: the fields of each item.",
+      anyOf: [{ type: "array", items: ruleItemFieldSchema }, { type: "null" }],
+    },
+  },
+} as const;
+
+export const shippingDescriptorsResponseSchema = {
+  type: "object",
+  required: ["ruleTypes", "carrierProviders"],
+  properties: {
+    ruleTypes: {
+      type: "array",
+      description:
+        "In the order the registry holds them: the core's gates and rates, then a module's.",
+      items: {
+        type: "object",
+        required: ["type", "kind", "labelKey", "label", "atLeastOneOf", "fields"],
+        properties: {
+          type: { type: "string" },
+          kind: { type: "string", enum: ["gate", "rate"] },
+          labelKey: { type: "string" },
+          label: { type: "string" },
+          atLeastOneOf: {
+            type: "array",
+            items: { type: "string" },
+            description: "Keys of `fields` of which a config needs at least one.",
+          },
+          fields: {
+            description: "Null for a rule that declares none: its config is then an open object.",
+            anyOf: [{ type: "array", items: ruleFieldSchema }, { type: "null" }],
+          },
+        },
+      },
+    },
+    carrierProviders: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["key", "labelKey", "label", "credentialFields"],
+        properties: {
+          key: { type: "string" },
+          labelKey: { type: "string" },
+          label: { type: "string" },
+          credentialFields: {
+            description:
+              "The credentials a carrier of this provider is given; an empty list for none, null " +
+              "for a provider that declares nothing.",
+            anyOf: [
+              {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["key", "labelKey", "label", "required"],
+                  properties: {
+                    key: { type: "string" },
+                    labelKey: { type: "string" },
+                    label: { type: "string" },
+                    required: { type: "boolean" },
+                  },
+                },
+              },
+              { type: "null" },
+            ],
+          },
+        },
+      },
+    },
   },
 } as const;

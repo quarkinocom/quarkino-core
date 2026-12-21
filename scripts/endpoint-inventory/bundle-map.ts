@@ -857,6 +857,9 @@ export const BUNDLES: BundleDef[] = [
       "/admin/shipping/methods/{methodId}/slots",
       "/admin/shipping/methods/{methodId}/window",
       "/admin/shipping/slots",
+      // What the shipping form is built from (#94). T30.41 and T30.42, its two
+      // neighbours, stand at the ten endpoints a bundle may hold; this one has room.
+      "/admin/shipping/descriptors",
     ],
     routes: ["src/routes/admin/shipping.routes.ts"],
     focus:

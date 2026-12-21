@@ -1,11 +1,11 @@
 meta {
-  name: Create or replace a method's delivery-window config
+  name: Add a delivery slot to a method
   type: http
-  seq: 28
+  seq: 26
 }
 
-put {
-  url: {{baseUrl}}/admin/shipping/methods/:methodId/window
+post {
+  url: {{baseUrl}}/admin/shipping/methods/:methodId/slots
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/shipping/methods/{methodId}/window
+  POST /admin/shipping/methods/{methodId}/slots
   Tier: authenticated-write · Auth: admin
 }

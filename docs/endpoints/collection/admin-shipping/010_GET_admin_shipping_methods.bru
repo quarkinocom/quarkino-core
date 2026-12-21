@@ -1,11 +1,11 @@
 meta {
-  name: List shipping rates (paginated)
+  name: List shipping methods (paginated)
   type: http
-  seq: 14
+  seq: 10
 }
 
 get {
-  url: {{baseUrl}}/admin/shipping/rates
+  url: {{baseUrl}}/admin/shipping/methods
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/shipping/rates
+  GET /admin/shipping/methods
   Tier: authenticated-read · Auth: admin
 }

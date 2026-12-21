@@ -1,17 +1,13 @@
 meta {
-  name: Update a shipping carrier
+  name: Create a rate for a (method, zone)
   type: http
-  seq: 18
+  seq: 27
 }
 
-patch {
-  url: {{baseUrl}}/admin/shipping/carriers/:id
+post {
+  url: {{baseUrl}}/admin/shipping/rates
   body: json
   auth: none
-}
-
-params:path {
-  id: replace-me-id
 }
 
 headers {
@@ -23,6 +19,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/shipping/carriers/{id}
+  POST /admin/shipping/rates
   Tier: authenticated-write · Auth: admin
 }

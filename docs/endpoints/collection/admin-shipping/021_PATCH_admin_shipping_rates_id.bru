@@ -1,17 +1,17 @@
 meta {
-  name: Update a delivery slot
+  name: Update a rate's price
   type: http
   seq: 21
 }
 
 patch {
-  url: {{baseUrl}}/admin/shipping/slots/:slotId
+  url: {{baseUrl}}/admin/shipping/rates/:id
   body: json
   auth: none
 }
 
 params:path {
-  slotId: replace-me-slotId
+  id: replace-me-id
 }
 
 headers {
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/shipping/slots/{slotId}
+  PATCH /admin/shipping/rates/{id}
   Tier: authenticated-write · Auth: admin
 }
