@@ -17,6 +17,8 @@ const { sweepSubscriptionLifecycle } =
 const notifyModule = await import("../../src/services/notifications/notify.js");
 const settingResolution = await import("../../src/services/settings/setting-resolution.js");
 const quota = await import("../../src/services/membership/quota.service.js");
+const { nextCharge } = await import("../../src/services/membership/subscription.service.js");
+const { applyCustomerGroup } = await import("../../src/services/membership/grant.service.js");
 const { periodKeyFor } = await import("../../src/services/membership/renewal.service.js");
 
 /**
@@ -274,5 +276,147 @@ describe("membership renewal repairs (#11)", () => {
     await attemptRenewal(both.subscriptionId, NOW);
     expect(await prisma.membershipUsage.count()).toBe(0);
     expect((await quota.readBalance(both.subscriptionId)).remaining).toBe(10);
+  });
+
+  // --- F-158: the price a renewal charges ------------------------------------
+
+  async function firstOrder(currency: string, shipTo?: Record<string, unknown>) {
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: `ORD-${currency}`,
+        email: "a@example.com",
+        organizationId: "org_root",
+        currency,
+        subtotalCents: 0,
+        totalCents: 0,
+        netCents: 0,
+        vatCents: 0,
+        consentDocVersion: "1.0",
+        consentAcceptedAt: new Date(),
+        ...(shipTo ? { shipTo: shipTo as never } : {}),
+      },
+    });
+    await prisma.subscription.update({
+      where: { id: world.subscriptionId },
+      data: { orderId: order.id },
+    });
+  }
+
+  it("🔴 F-158: the member's own price list is charged, not the product's raw field", async () => {
+    const group = await prisma.customerGroup.create({
+      data: { key: "members", name: "Members", sortOrder: 10 },
+    });
+    const list = await prisma.priceList.create({
+      data: { key: "member-eur", name: "Member EUR", currencyCode: "EUR", groupId: group.id },
+    });
+    await prisma.entryPrice.create({
+      data: {
+        entryId: world.productId,
+        currencyCode: "EUR",
+        priceListId: list.id,
+        amountMinor: 9000,
+      },
+    });
+    await prisma.membershipPlan.update({
+      where: { id: world.planId },
+      data: { customerGroupId: group.id },
+    });
+    await applyCustomerGroup(prisma, world.userId, group.id);
+
+    await attemptRenewal(world.subscriptionId, NOW);
+
+    expect(gateway.charges.map((c) => c.amountMinor)).toEqual([9000]);
+  });
+
+  it("🔴 F-158: the currency is that of the first order, with the price authored in it", async () => {
+    await prisma.currency.create({ data: { code: "USD", name: "US dollar", symbol: "$" } });
+    await prisma.entryPrice.create({
+      data: { entryId: world.productId, currencyCode: "USD", amountMinor: 13000 },
+    });
+    await firstOrder("USD");
+
+    await attemptRenewal(world.subscriptionId, NOW);
+
+    expect(gateway.charges).toMatchObject([{ amountMinor: 13000, currencyCode: "USD" }]);
+  });
+
+  it("🔴 F-158: with no currency on the product the instance's default is used, never a literal EUR", async () => {
+    await prisma.currency.update({ where: { code: "EUR" }, data: { isDefault: false } });
+    await prisma.currency.create({
+      data: { code: "GBP", name: "Pound", symbol: "£", isDefault: true },
+    });
+    await prisma.entry.update({
+      where: { id: world.productId },
+      data: { data: { price_cents: 12000, product_kind: "SERVICE" } },
+    });
+
+    await attemptRenewal(world.subscriptionId, NOW);
+
+    expect(gateway.charges).toMatchObject([{ amountMinor: 12000, currencyCode: "GBP" }]);
+  });
+
+  it("🔴 F-158: tax is worked out by the checkout's own code, from the place of the first order", async () => {
+    const taxClass = await prisma.taxClass.create({
+      data: { key: "standard", name: "Standard", isDefault: true },
+    });
+    const zone = await prisma.taxZone.create({
+      data: { key: "world", name: "Everywhere", isDefault: true },
+    });
+    await prisma.taxRate.create({
+      data: {
+        taxClassId: taxClass.id,
+        taxZoneId: zone.id,
+        name: "VAT 22%",
+        components: [{ key: "vat", percent: 22 }],
+        validFrom: new Date("2020-01-01T00:00:00.000Z"),
+      },
+    });
+    await firstOrder("EUR", {
+      address1: "Via Roma 1",
+      city: "Roma",
+      zip: "00100",
+      countryCode: "IT",
+    });
+    const { resolveRenewalPrice } = await import("../../src/services/membership/renewal-price.js");
+    const sub = await prisma.subscription.findUniqueOrThrow({
+      where: { id: world.subscriptionId },
+    });
+
+    const price = await resolveRenewalPrice({
+      userId: world.userId,
+      productEntryId: world.productId,
+      firstOrderId: sub.orderId,
+      at: NOW,
+    });
+    expect(price).toMatchObject({ currencyCode: "EUR" });
+    expect(price!.taxMinor, "no tax was worked out").toBeGreaterThan(0);
+    expect(price!.amountMinor).toBe(price!.netMinor + price!.taxMinor);
+
+    await attemptRenewal(world.subscriptionId, NOW);
+    expect(gateway.charges[0]!.amountMinor).toBe(price!.amountMinor);
+    expect(
+      (await nextCharge(world.userId, world.subscriptionId)).nextCharge.amountMinor,
+      "the notice shows another figure than the charge",
+    ).toBe(price!.amountMinor);
+  });
+
+  it("🔴 F-158: a price that cannot be resolved charges nothing", async () => {
+    await prisma.entry.update({
+      where: { id: world.productId },
+      data: { data: { product_kind: "SERVICE" } },
+    });
+    const result = await attemptRenewal(world.subscriptionId, NOW);
+    expect(result.claimed).toBe(false);
+    expect(gateway.charges).toHaveLength(0);
+    expect(await prisma.subscriptionChargeAttempt.count()).toBe(0);
+  });
+
+  it("🔴 F-158: the next charge is never a date in the past", async () => {
+    // The membership ended yesterday and the sweep has not been round yet.
+    const shown = (await nextCharge(world.userId, world.subscriptionId)).nextCharge;
+    expect(
+      shown.chargeAt!.getTime(),
+      "a charge is promised for a day that has passed",
+    ).toBeGreaterThanOrEqual(Date.now() - 1000);
   });
 });

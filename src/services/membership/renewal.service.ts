@@ -4,6 +4,7 @@ import type { ChargeAttemptOutcome } from "../../generated/prisma/enums.js";
 import { logger } from "../../lib/logger.js";
 import { notify } from "../notifications/notify.js";
 import { chargeMandate } from "./mandate.service.js";
+import { resolveRenewalPrice } from "./renewal-price.js";
 import { refillQuotaIn } from "./quota.service.js";
 import {
   addTerm,
@@ -161,6 +162,7 @@ export async function attemptRenewal(
       endsAt: true,
       autoRenew: true,
       mandateId: true,
+      orderId: true,
       status: true,
       mandate: { select: { status: true } },
       plan: {
@@ -253,7 +255,12 @@ export async function attemptRenewal(
     return { claimed: false };
   }
 
-  const price = await renewalPrice(subscription.plan.productEntryId);
+  const price = await resolveRenewalPrice({
+    userId: subscription.userId,
+    productEntryId: subscription.plan.productEntryId,
+    firstOrderId: subscription.orderId,
+    at,
+  });
 
   // --- claim ---------------------------------------------------------------
   //
@@ -627,34 +634,6 @@ export async function sweepRenewals(
     else summary.failed += 1;
   }
   return summary;
-}
-
-/**
- * What a renewal costs: the plan's product price, resolved NOW.
- *
- * AC8 — the amount equals the plan price at the time of renewal. Read from the
- * catalogue rather than snapshotted at purchase, because a membership is sold
- * at the price in force for the period being bought; and recorded ON THE
- * ATTEMPT so a price change between cycles is visible in the record rather than
- * inferred from the plan's current value.
- */
-async function renewalPrice(
-  productEntryId: string | null,
-): Promise<{ amountMinor: number; currencyCode: string } | null> {
-  if (!productEntryId) return null;
-  const entry = await prisma.entry.findUnique({
-    where: { id: productEntryId },
-    select: { data: true },
-  });
-  if (!entry) return null;
-  const data = entry.data as Record<string, unknown> | null;
-  const cents = data?.["price_cents"];
-  if (typeof cents !== "number" || !Number.isInteger(cents) || cents <= 0) return null;
-  const currency = data?.["currency"];
-  return {
-    amountMinor: cents,
-    currencyCode: typeof currency === "string" && currency.length === 3 ? currency : "EUR",
-  };
 }
 
 /** The lapse threshold an instance configures, or the documented default. */

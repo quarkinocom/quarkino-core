@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { prisma, resetDatabase } from "./db.js";
+import { prisma, resetDatabase, seedOrderWorkflowForTest } from "./db.js";
 import { composeFirstParty } from "./composition.js";
 import {
   addTestPaymentProvider,
@@ -102,6 +102,8 @@ export async function buildRenewalWorld(
 ): Promise<RenewalWorld> {
   await composeFirstParty();
   await resetDatabase();
+  // Pricing a renewal composes an order, which starts in the workflow's first state.
+  await seedOrderWorkflowForTest();
   gateway.charges = [];
   gateway.seen = new Map();
   gateway.timeoutAfterCharge = false;

@@ -11,6 +11,7 @@ import { bustEntitlements } from "../../lib/cache/entitlement-cache.js";
 import { notify } from "../notifications/notify.js";
 import { logger } from "../../lib/logger.js";
 import { applyCustomerGroup, removeCustomerGroup } from "./grant.service.js";
+import { resolveRenewalPrice } from "./renewal-price.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { isUniqueViolationOn, isUniqueViolationOnAll } from "../../database/unique-violation.js";
 
@@ -843,12 +844,14 @@ export interface NextChargeView {
 export async function nextCharge(
   userId: string,
   subscriptionId: string,
+  now: Date = new Date(),
 ): Promise<{ nextCharge: NextChargeView }> {
   const row = await prisma.subscription.findFirst({
     where: { id: subscriptionId, userId },
     select: {
       endsAt: true,
       autoRenew: true,
+      orderId: true,
       mandate: { select: { displayBrand: true, displayLast4: true, status: true } },
       plan: { select: { productEntryId: true } },
     },
@@ -861,24 +864,38 @@ export async function nextCharge(
     };
   }
 
-  // The price is read from the catalogue NOW rather than snapshotted, because
-  // that is what the renewal will actually charge (T48.4b AC8) — a figure shown
-  // here that differed from the one taken would be worse than showing none.
-  const price = row.plan.productEntryId
-    ? await prisma.entry.findUnique({
-        where: { id: row.plan.productEntryId },
-        select: { data: true },
-      })
-    : null;
-  const data = (price?.data ?? null) as Record<string, unknown> | null;
-  const cents = data?.["price_cents"];
-  const currency = data?.["currency"];
+  // The price is the one the renewal will charge, from the same function (F-158):
+  // the member's own price and currency, with the tax the checkout would work
+  // out. A figure shown here that differed from the one taken would be worse
+  // than showing none.
+  const price = await resolveRenewalPrice({
+    userId,
+    productEntryId: row.plan.productEntryId,
+    firstOrderId: row.orderId,
+    at: now,
+  });
+
+  // Never a date that has passed. A membership that ended before the sweep got
+  // round to it is charged by the next run, or by the retry already scheduled.
+  let chargeAt = row.endsAt;
+  if (chargeAt && chargeAt <= now) {
+    const retry = await prisma.subscriptionChargeAttempt.findFirst({
+      where: {
+        subscriptionId,
+        outcome: { in: ["SOFT_DECLINE", "ERROR"] },
+        nextAttemptAt: { gt: now },
+      },
+      orderBy: { nextAttemptAt: "asc" },
+      select: { nextAttemptAt: true },
+    });
+    chargeAt = retry?.nextAttemptAt ?? now;
+  }
 
   return {
     nextCharge: {
-      chargeAt: row.endsAt,
-      amountMinor: typeof cents === "number" ? cents : null,
-      currencyCode: typeof currency === "string" ? currency : "EUR",
+      chargeAt,
+      amountMinor: price?.amountMinor ?? null,
+      currencyCode: price?.currencyCode ?? null,
       card: { brand: row.mandate.displayBrand, last4: row.mandate.displayLast4 },
     },
   };

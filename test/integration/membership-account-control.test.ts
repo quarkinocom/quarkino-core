@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { addTestPaymentProvider, removeTestPaymentProvider } =
   await import("../../src/services/payments/providers/registry.js");
 const { authoriseMandate, chargeMandate, listOwnMandates, readOwnMandate, revokeMandate } =
@@ -70,6 +70,12 @@ describe("the customer's own membership controls (M48 T48.4c)", () => {
 
   beforeEach(async () => {
     await resetDatabase();
+    // A renewal is priced as an order is (F-158): the instance needs a currency
+    // and the order workflow a first state.
+    await seedOrderWorkflowForTest();
+    await prisma.currency.create({
+      data: { code: "EUR", name: "Euro", symbol: "€", isDefault: true },
+    });
     await bustEntitlements();
     revoked = [];
     vi.restoreAllMocks();

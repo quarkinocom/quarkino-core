@@ -8224,3 +8224,13 @@ have handed the channel out to every holder of it.
 | bulk action `media:delete`                       | additive | New bulk action, never forced                                                                    |
 | `DELETE /admin/users/{id}/identities/{provider}` | additive | New, experimental: an operator unlinks an outside identity and can never link one                |
 | `PUT` from another allowlisted origin            | fix      | The preflight allows `PUT` (#1473)                                                               |
+
+### Behaviour: memberships and their renewals (#11)
+
+| Surface                                                            | Change    | Detail                                                                                                                                                                                                           |
+| ------------------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A renewal of a plan with no term                                   | behaviour | Nothing is claimed or charged and the row is logged. It charged and gave nothing (F-156)                                                                                                                         |
+| The default dunning spacing                                        | behaviour | `membership_dunning_spacing_days` defaults to `[2, 4, 7]` (was `[3, 5, 7]`), so the last try falls inside the default 14-day grace; a longer configured schedule extends the grace (F-157)                       |
+| A renewal charge that was answered and not applied                 | behaviour | The sweep applies it without charging; an unanswered attempt older than 30 minutes is asked again with its own key; a retry after an `ERROR` reuses that attempt's key (F-155)                                   |
+| The allowance of a plan with a term and a quota                    | behaviour | A renewal sets it back to the plan's amount and writes the difference as one adjustment row (F-160)                                                                                                              |
+| The amount of a renewal and `GET /me/memberships/{id}/next-charge` | behaviour | Priced as checkout prices: the member's group and price list, the currency of the first order (else the instance's default), with tax. Unresolvable: nothing is charged. `chargeAt` is never in the past (F-158) |

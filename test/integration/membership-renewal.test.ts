@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { addTestPaymentProvider, removeTestPaymentProvider } =
   await import("../../src/services/payments/providers/registry.js");
 const { authoriseMandate } = await import("../../src/services/membership/mandate.service.js");
@@ -90,6 +90,12 @@ describe("membership renewal charges (M48 T48.4b)", () => {
 
   beforeEach(async () => {
     await resetDatabase();
+    // A renewal is priced as an order is (F-158): the instance needs a currency
+    // and the order workflow a first state.
+    await seedOrderWorkflowForTest();
+    await prisma.currency.create({
+      data: { code: "EUR", name: "Euro", symbol: "€", isDefault: true },
+    });
     charges = [];
     lockHeldDuringCharge = false;
     lockIsCurrentlyHeld = false;
