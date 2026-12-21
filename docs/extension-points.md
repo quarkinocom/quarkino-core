@@ -1401,6 +1401,7 @@ No entries yet.
 | `automation_provider.create`           | kernel |
 | `automation_provider.update`           | kernel |
 | `automation_provider.delete`           | kernel |
+| `content.field_option_removed`         | kernel |
 
 ## `clientScopes`
 
