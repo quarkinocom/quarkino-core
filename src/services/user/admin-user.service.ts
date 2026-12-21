@@ -52,6 +52,8 @@ import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-vi
 import { prisma } from "../../database/prisma.js";
 import { countAndCheck } from "../security/degradable-counter.js";
 import { assertOutranksEveryRoleOf } from "../authz/guards.js";
+import { profileValueCollision } from "./profile-fields/values.js";
+import { profileKeyOfUniqueViolation } from "./profile-fields/unique-index.js";
 import { liveGrantFilter } from "../authz/grant-expiry.js";
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 import { listDateContext } from "../settings/report-settings.js";
@@ -154,6 +156,9 @@ function asMetadataObject(value: unknown): Record<string, unknown> | null {
 
 /** Which unique column a Prisma P2002 tripped on, if we can tell ("email"/"phone"/other). */
 function uniqueTarget(error: unknown): string {
+  // A unique profile field's index is named after its key, which may be `phone`
+  // or `email`: it is neither of the account's columns.
+  if (profileKeyOfUniqueViolation(error) !== null) return "other";
   if (isUniqueViolationOn(error, "email")) return "email";
   if (isUniqueViolationOn(error, "phone")) return "phone";
   return "other";
@@ -232,7 +237,10 @@ export async function updateUserForAdmin(
       metadata,
     });
   } catch (error) {
-    if (isUniqueViolation(error)) {
+    // By the index it lost at (F-281): a unique profile field is not a phone.
+    const collision = await profileValueCollision(error);
+    if (collision) throw collision;
+    if (isUniqueViolationOn(error, "users_phone_key") || uniqueTarget(error) === "phone") {
       throw new ConflictError({ messageKey: "account.phone_in_use" });
     }
     throw error;

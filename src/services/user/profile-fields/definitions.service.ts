@@ -14,10 +14,12 @@ import {
   assertIndexableKey,
   createUniqueProfileIndex,
   dropUniqueProfileIndex,
+  isDuplicateKeyBuildingIndex,
 } from "./unique-index.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../../utils/app-error.js";
 import { pageMeta } from "../../../utils/pagination.js";
-import { defaultAscendingListContract, type ListQueryInput } from "../../../utils/list-query.js";
+import { type ListQueryInput } from "../../../utils/list-query.js";
+import { profileFieldListContract } from "../../../models/user/profile-field.schemas.js";
 import { toProfileFieldDTO } from "../../../models/user/profile-field.mappers.js";
 import type {
   CreateProfileFieldBody,
@@ -66,7 +68,7 @@ async function assertRolesExist(...lists: (string[] | undefined)[]): Promise<voi
 
 export async function listProfileFieldDefs(includeInactive = false, query: ListQueryInput = {}) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
-  const { where, orderBy, page } = defaultAscendingListContract.resolve(query, dateContext);
+  const { where, orderBy, page } = profileFieldListContract.resolve(query, dateContext);
   const { rows, total } = await listProfileFieldsPage(includeInactive, {
     filter: where,
     orderBy,
@@ -93,7 +95,11 @@ export async function getProfileFieldDef(id: string): Promise<ProfileFieldDTO> {
 async function enableUnique(key: string, label: string): Promise<void> {
   try {
     await createUniqueProfileIndex(key);
-  } catch {
+  } catch (error) {
+    // Only the data's own refusal is a collision (F-586). A lost connection or a
+    // lock timeout is not two people sharing an answer, and saying so would
+    // send an operator hunting for duplicates that are not there.
+    if (!isUniqueViolation(error) && !isDuplicateKeyBuildingIndex(error)) throw error;
     throw new ConflictError({
       messageKey: "profile_field.existing_values_collide",
       params: { label },
