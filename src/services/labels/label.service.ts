@@ -280,21 +280,41 @@ export async function deleteLabel(actor: LabelActor, id: string): Promise<void> 
   assertResourceAllowed("entries", actor.capabilities);
   const label = await prisma.label.findUnique({
     where: { id },
-    select: { id: true, key: true, _count: { select: { assignments: true } } },
+    select: { id: true, key: true },
   });
   if (!label) throw new NotFoundError({ messageKey: "label.not_found" });
 
-  // The assignments go with it by cascade — an assignment to a label that does
-  // not exist is a row nothing can render. The COUNT is audited so the act is
-  // reviewable afterwards: "this deletion removed 412 marks" is the fact
-  // somebody will want, and it cannot be recovered once the rows are gone.
+  // The children go by cascade, and so do the marks on them and on the label
+  // itself — an assignment to a label that does not exist is a row nothing can
+  // render. Both COUNTS are audited so the act is reviewable afterwards: "this
+  // deletion removed 2 labels and 412 marks" is the fact somebody will want,
+  // and it cannot be recovered once the rows are gone (F-297). The tree is
+  // capped at MAX_LABEL_DEPTH, so the walk is short.
+  const tree = [id];
+  let level = [id];
+  while (level.length > 0) {
+    const next = await prisma.label.findMany({
+      where: { parentId: { in: level } },
+      select: { id: true },
+    });
+    level = next.map((child) => child.id);
+    tree.push(...level);
+  }
+  const assignmentsRemoved = await prisma.labelAssignment.count({
+    where: { labelId: { in: tree } },
+  });
   await prisma.label.delete({ where: { id } });
   await recordAudit({
     actorId: actor.id,
     action: AuditAction.LabelWrite,
     targetType: AuditTargetType.Label,
     targetId: id,
-    metadata: { key: label.key, operation: "delete", assignmentsRemoved: label._count.assignments },
+    metadata: {
+      key: label.key,
+      operation: "delete",
+      assignmentsRemoved,
+      childrenRemoved: tree.length - 1,
+    },
   });
 }
 

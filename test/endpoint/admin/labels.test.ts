@@ -430,6 +430,33 @@ describe("admin labels", () => {
       // unordered read would find whichever came back first.
       const audit = await prisma.auditLog.findFirst({
         where: { action: "label.write", targetId: label.id },
+    it("🔴 F-297: the audit row counts the children and the marks that go with the label", async () => {
+      const admin = await asAdmin(app);
+      const parent = (await makeLabel(admin.cookie, { key: "top", name: "Top" })).json() as {
+        id: string;
+      };
+      await makeLabel(admin.cookie, { key: "mid", name: "Mid", parentId: parent.id });
+      await makeLabel(admin.cookie, { key: "leaf", name: "Leaf", parentId: parent.id });
+      const a = await makeEntry("one");
+      const b = await makeEntry("two");
+      await put(admin.cookie, `/admin/labels/top/on/entries/${a.id}`);
+      await put(admin.cookie, `/admin/labels/mid/on/entries/${a.id}`);
+      await put(admin.cookie, `/admin/labels/leaf/on/entries/${b.id}`);
+
+      expect((await del(admin.cookie, `/admin/labels/${parent.id}`)).statusCode).toBe(204);
+
+      expect(await prisma.label.count()).toBe(0);
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: "label.write", targetId: parent.id },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(audit.metadata).toMatchObject({
+        operation: "delete",
+        assignmentsRemoved: 3,
+        childrenRemoved: 2,
+      });
+    });
+
         orderBy: { createdAt: "desc" },
       });
       // The count is the fact that cannot be recovered once the rows are gone.
