@@ -331,6 +331,17 @@ export const subscriptionResponseEnvelopeSchema = {
   properties: { subscription: subscriptionResponseSchema },
 } as const;
 
+/** A renewal's invoice: the membership and the cycle's number within it (F-159). */
+export const renewalInvoiceParamsSchema = {
+  type: "object",
+  required: ["id", "cycleNumber"],
+  properties: {
+    id: { type: "string", maxLength: 64 },
+    cycleNumber: { type: "integer", minimum: 1, maximum: 100000 },
+  },
+  additionalProperties: false,
+} as const;
+
 export const subscriptionIdParamsSchema = {
   type: "object",
   required: ["id"],

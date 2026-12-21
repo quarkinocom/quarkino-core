@@ -1,0 +1,25 @@
+meta {
+  name: Download the invoice of one of my membership's renewals as a PDF
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/me/memberships/:id/renewals/:cycleNumber/invoice
+  body: none
+  auth: none
+}
+
+params:path {
+  cycleNumber: 1
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/memberships/{id}/renewals/{cycleNumber}/invoice
+  Tier: authenticated-read · Auth: user
+}

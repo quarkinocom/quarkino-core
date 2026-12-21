@@ -149796,6 +149796,130 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/me/memberships/{id}/renewals/{cycleNumber}/invoice": {
+      "get": {
+        "description": "The invoice issued when a renewal was paid, which has no order to hang off. Rendered in the background in the requester's language: answers with the file when it is ready in time, otherwise 202 with the state to retry on. Another account's membership, a renewal that does not exist, one not yet paid and one paid by an order (whose invoice is the order's) are all the same 404.",
+        "operationId": "downloadMyMembershipRenewalInvoicePdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cycleNumber",
+            "required": true,
+            "schema": {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The invoice, as a PDF attachment."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "render": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "RUNNING",
+                            "FAILED"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "render"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Download the invoice of one of my membership's renewals as a PDF",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 30,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/me/notification-preferences": {
       "get": {
         "operationId": "listMyNotificationPreferences",

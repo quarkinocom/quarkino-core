@@ -243,7 +243,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/documents": 1,
   "/forms": 3,
   "/inventory": 4,
-  "/me": 48,
+  "/me": 49,
   "/me/addresses": 5,
   "/me/cases": 10,
   "/me/orders": 11,

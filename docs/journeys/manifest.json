@@ -805,6 +805,7 @@
       "POST /me/memberships/{id}/auto-renew",
       "POST /me/memberships/{id}/card",
       "GET /me/memberships/{id}/next-charge",
+      "GET /me/memberships/{id}/renewals/{cycleNumber}/invoice",
       "GET /me/payment-cards",
       "POST /me/payment-cards",
       "POST /me/payment-cards/setup",

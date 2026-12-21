@@ -12,10 +12,14 @@ import {
   revokeMandate,
   startMandateSetup,
 } from "../../services/membership/mandate.service.js";
-import { postMyMembershipCard } from "../../controllers/membership/me-memberships.controller.js";
+import {
+  getMyRenewalInvoice,
+  postMyMembershipCard,
+} from "../../controllers/membership/me-memberships.controller.js";
 import { resolveDefaultPaymentProviderKey } from "../../modules/payments/public/index.js";
 import {
   attachCardBodySchema,
+  renewalInvoiceParamsSchema,
   autoRenewBodySchema,
   confirmMandateSetupBodySchema,
   mandateEnvelopeSchema,
@@ -29,7 +33,8 @@ import {
   subscriptionListResponseSchema,
   subscriptionResponseEnvelopeSchema,
 } from "../../models/membership/plan.schemas.js";
-import { errorRef } from "../../models/common.schemas.js";
+import { errorRef, fileResponse } from "../../models/common.schemas.js";
+import { orderDocumentRenderPendingSchema } from "../../models/order/order.schemas.js";
 
 /**
  * The memberships this account holds (M48 T48.1b AC4).
@@ -139,6 +144,37 @@ export default function meMembershipRoutes(fastify: FastifyInstance) {
       reply
         .code(200)
         .send(await setAutoRenew(request.user.userId, request.params.id, request.body.autoRenew)),
+  );
+
+  fastify.get<{ Params: { id: string; cycleNumber: number } }>(
+    "/memberships/:id/renewals/:cycleNumber/invoice",
+    {
+      onRequest: fastify.authenticate,
+      // Each first download renders a page (queued CPU work); repeats are a
+      // cached read. The same ceiling as an order's document.
+      config: { rateLimit: { max: 30, timeWindow: "10 minutes" } },
+      schema: {
+        tags: ["profile"],
+        summary: "Download the invoice of one of my membership's renewals as a PDF",
+        operationId: "downloadMyMembershipRenewalInvoicePdf",
+        description:
+          "The invoice issued when a renewal was paid, which has no order to hang off. Rendered " +
+          "in the background in the requester's language: answers with the file when it is ready " +
+          "in time, otherwise 202 with the state to retry on. Another account's membership, a " +
+          "renewal that does not exist, one not yet paid and one paid by an order (whose invoice " +
+          "is the order's) are all the same 404.",
+        security: sec,
+        params: renewalInvoiceParamsSchema,
+        response: {
+          200: fileResponse("application/pdf", "The invoice, as a PDF attachment."),
+          202: orderDocumentRenderPendingSchema,
+          401: errorRef,
+          404: errorRef,
+          429: errorRef,
+        },
+      },
+    },
+    getMyRenewalInvoice,
   );
 
   fastify.post<{ Params: { id: string }; Body: { mandateId: string } }>(
