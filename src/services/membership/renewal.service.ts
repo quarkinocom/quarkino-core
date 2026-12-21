@@ -107,7 +107,7 @@ export async function dunningPolicy(): Promise<DunningPolicy> {
       : DEFAULT_DUNNING_ATTEMPTS;
 
   const spacingValue = read(DUNNING_SPACING_SETTING_KEY);
-  // A setting holds one scalar, so the schedule is offered as "3,5,7"; a list
+  // A setting holds one scalar, so the schedule is offered as "2,4,7"; a list
   // stored as a list still reads, as it always did.
   const spacingList =
     typeof spacingValue === "string"

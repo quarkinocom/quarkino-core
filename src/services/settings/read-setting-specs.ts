@@ -582,7 +582,7 @@ export function readSettingSpecs(): Declared[] {
       label:
         "Days to wait before each further renewal attempt (comma-separated whole numbers; the last repeats)",
       type: "TEXT",
-      value: "3,5,7",
+      value: "2,4,7",
     },
     {
       key: "membership_grace_days",
@@ -599,6 +599,22 @@ export function readSettingSpecs(): Declared[] {
       type: "NUMBER",
       value: 30,
       config: whole(0),
+    },
+    {
+      key: "membership_charge_notice_days",
+      group: "commerce",
+      label: "Days before a renewal charge that the member is told of it (0 or more)",
+      type: "NUMBER",
+      value: 3,
+      config: whole(0),
+    },
+    {
+      key: "membership_allowance_low_percent",
+      group: "commerce",
+      label: "Tell a member their allowance is running low at this percentage left (0 to 100)",
+      type: "NUMBER",
+      value: 20,
+      config: whole(0, 100),
     },
     {
       key: "waitlist_claim_window_hours",

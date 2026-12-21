@@ -16552,6 +16552,7 @@
                               "properties": {
                                 "amountMinor": {
                                   "description": "What was asked, tax included.",
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "attempts": {
@@ -16608,6 +16609,7 @@
                                   ]
                                 },
                                 "netMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "paidAt": {
@@ -16634,6 +16636,7 @@
                                   "type": "string"
                                 },
                                 "taxMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 }
                               },
@@ -16878,6 +16881,7 @@
                             "properties": {
                               "amountMinor": {
                                 "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "attempts": {
@@ -16934,6 +16938,7 @@
                                 ]
                               },
                               "netMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "paidAt": {
@@ -16960,6 +16965,7 @@
                                 "type": "string"
                               },
                               "taxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -17231,6 +17237,7 @@
                             "properties": {
                               "amountMinor": {
                                 "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "attempts": {
@@ -17287,6 +17294,7 @@
                                 ]
                               },
                               "netMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "paidAt": {
@@ -17313,6 +17321,7 @@
                                 "type": "string"
                               },
                               "taxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -17477,6 +17486,12 @@
               "minLength": 1,
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
           }
         ],
         "requestBody": {
@@ -17616,6 +17631,9 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         },
         "security": [
@@ -71486,6 +71504,7 @@
                               "properties": {
                                 "amountMinor": {
                                   "description": "What was asked, tax included.",
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "attempts": {
@@ -71542,6 +71561,7 @@
                                   ]
                                 },
                                 "netMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "paidAt": {
@@ -71568,6 +71588,7 @@
                                   "type": "string"
                                 },
                                 "taxMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 }
                               },
@@ -156544,6 +156565,7 @@
                               "properties": {
                                 "amountMinor": {
                                   "description": "What was asked, tax included.",
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "attempts": {
@@ -156600,6 +156622,7 @@
                                   ]
                                 },
                                 "netMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "paidAt": {
@@ -156626,6 +156649,7 @@
                                   "type": "string"
                                 },
                                 "taxMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 }
                               },
@@ -156812,6 +156836,7 @@
                             "properties": {
                               "amountMinor": {
                                 "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "attempts": {
@@ -156868,6 +156893,7 @@
                                 ]
                               },
                               "netMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "paidAt": {
@@ -156894,6 +156920,7 @@
                                 "type": "string"
                               },
                               "taxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -157117,6 +157144,7 @@
                             "properties": {
                               "amountMinor": {
                                 "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "attempts": {
@@ -157173,6 +157201,7 @@
                                 ]
                               },
                               "netMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "paidAt": {
@@ -157199,6 +157228,7 @@
                                 "type": "string"
                               },
                               "taxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -157330,6 +157360,9 @@
               "maxLength": 64,
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],
         "requestBody": {
@@ -157431,6 +157464,7 @@
                             "properties": {
                               "amountMinor": {
                                 "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "attempts": {
@@ -157487,6 +157521,7 @@
                                 ]
                               },
                               "netMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "paidAt": {
@@ -157513,6 +157548,7 @@
                                 "type": "string"
                               },
                               "taxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -157611,6 +157647,9 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         },
         "security": [
@@ -157783,6 +157822,9 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],
         "responses": {
@@ -157865,14 +157907,7 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Standard error envelope returned by every failing request."
+            "$ref": "#/components/responses/RateLimited"
           }
         },
         "security": [
