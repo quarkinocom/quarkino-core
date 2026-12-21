@@ -58,6 +58,18 @@ export const errorResponseSchema = {
               additionalProperties: { type: "string" },
               examples: [{ email: "validation.format" }],
             },
+            fieldParams: {
+              type: "object",
+              description:
+                "What a field's message names, keyed by the same field names, where the " +
+                "refusal has values to give: enough to build the sentence from `fieldKeys` in " +
+                "another language.",
+              additionalProperties: {
+                type: "object",
+                additionalProperties: { type: ["string", "number"] },
+              },
+              examples: [{ hero: { titles: "Summer sale", entryIds: "cmentry01" } }],
+            },
             retryAfterSeconds: {
               type: "number",
               description: "The `Retry-After` header's value, when the response carries one.",

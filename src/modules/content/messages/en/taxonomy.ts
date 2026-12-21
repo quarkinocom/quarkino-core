@@ -16,6 +16,7 @@ export const enTaxonomy: Readonly<Record<string, string>> = {
   "term.taxonomy_flat": "This taxonomy is flat (non-hierarchical) and terms cannot nest.",
   "term.parent_other_taxonomy": "Parent term belongs to a different taxonomy.",
   "term.icon_or_image": "Provide either iconSlug or imageAssetId, not both.",
+  "term.of_another_taxonomy": "This term does not belong to “{taxonomyKey}”.",
   "term.invalid_terms": "Some taxonomy terms are invalid.",
   "term.unknown": 'Term "{id}" does not exist.',
   "term.taxonomy_not_applicable": 'Taxonomy "{taxonomy}" does not apply to type "{type}".',

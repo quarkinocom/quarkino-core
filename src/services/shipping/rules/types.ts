@@ -112,11 +112,35 @@ export interface RateResult {
   unavailable?: { reasonKey: string; reasonParams?: Record<string, string | number> };
 }
 
+/** Why a rule is refused: a message key, and the values its message names. */
+export interface ShippingRuleProblem {
+  readonly key: string;
+  readonly params?: Readonly<Record<string, string | number>>;
+}
+
+/** A key of the config that has to be there and to read as what it is. */
+export const requiredInConfig = (field: string): ShippingRuleProblem => ({
+  key: "shipping.rule_field_required",
+  params: { field },
+});
+
+/** Two keys of the config of which at least one has to be there. */
+export const oneOfInConfig = (first: string, second: string): ShippingRuleProblem => ({
+  key: "shipping.rule_one_of_required",
+  params: { first, second },
+});
+
 export interface ShippingRuleHandler {
   type: string;
   kind: "gate" | "rate";
-  /** Returns a field-scoped error string, or null when the config is valid. */
-  validate?: (config: Record<string, unknown>) => string | null;
+  /**
+   * What is wrong with the config, or null when nothing is.
+   *
+   * A problem names a message key of the declaring unit's catalogue and what it
+   * interpolates (#96). A plain sentence is still taken, and shown as written
+   * in every language.
+   */
+  validate?: (config: Record<string, unknown>) => ShippingRuleProblem | string | null;
   /** Present on gate rules. */
   evaluate?: (config: Record<string, unknown>, ctx: ShippingQuoteContext) => GateResult;
   /** Present on rate rules. `base` is the running fee from earlier rate rules. */

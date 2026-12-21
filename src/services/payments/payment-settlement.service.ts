@@ -914,7 +914,7 @@ export async function rejectAtTheDesk(
   const given = reason?.trim() ?? "";
   if (!payableKind(current.relatedType)?.review && (!given || given.length > REJECT_REASON_MAX)) {
     throw new ValidationError(
-      { reason: "A reason of 1 to 300 characters is required: the payer is shown it." },
+      { reason: "payments.reject_reason_required" },
       { messageKey: "payments.reject_reason_required" },
     );
   }

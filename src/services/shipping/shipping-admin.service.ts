@@ -30,6 +30,7 @@ import {
   listSlotsForMethodPage,
   updateSlot,
   upsertWindowConfig,
+  WINDOW_DEFAULTS,
   type SlotData,
   type WindowConfigData,
 } from "../../repositories/shipping/slot.repository.js";
@@ -61,8 +62,16 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Reject an invalid rule list server-side (T29.21 AC9/AC10) before it is stored. */
 function assertRulesValid(rules: unknown): void {
   if (rules === undefined) return;
-  const error = validateShippingRules(rules);
-  if (error) throw new ValidationError({ rules: error }, { messageKey: "shipping.rules_invalid" });
+  const problem = validateShippingRules(rules);
+  if (problem) {
+    throw new ValidationError(
+      { rules: problem.key },
+      {
+        messageKey: "shipping.rules_invalid",
+        ...(problem.params ? { fieldParams: { rules: problem.params } } : {}),
+      },
+    );
+  }
 }
 
 // --- zones -----------------------------------------------------------------
@@ -573,22 +582,34 @@ async function assertMethodExists(methodId: string): Promise<void> {
 function assertWindowValid(data: WindowConfigData): void {
   const errors: Record<string, string> = {};
   if (data.leadDays !== undefined && (!Number.isInteger(data.leadDays) || data.leadDays < 0))
-    errors.leadDays = "Lead days must be a non-negative integer.";
+    errors.leadDays = "shipping.window_lead_days";
   if (
     data.maxAdvanceDays !== undefined &&
     (!Number.isInteger(data.maxAdvanceDays) || data.maxAdvanceDays < 1)
   )
-    errors.maxAdvanceDays = "Max advance days must be a positive integer.";
+    errors.maxAdvanceDays = "shipping.window_max_advance_days";
   if (data.closedWeekdays?.some((d) => !Number.isInteger(d) || d < 0 || d > 6))
-    errors.closedWeekdays = "Weekdays must be integers 0 (Sun) to 6 (Sat).";
+    errors.closedWeekdays = "shipping.window_weekdays";
   if (data.holidays?.some((h) => !ISO_DATE.test(h) || Number.isNaN(Date.parse(h))))
-    errors.holidays = "Each holiday must be a valid yyyy-mm-dd date.";
+    errors.holidays = "shipping.window_holidays";
   if (data.cutoffTime != null && !HH_MM.test(data.cutoffTime))
-    errors.cutoffTime = "Cut-off must be HH:MM (24-hour).";
+    errors.cutoffTime = "shipping.time_malformed";
   if (data.timezone !== undefined && !isValidTimezone(data.timezone))
-    errors.timezone = "Unknown timezone.";
-  if (Object.keys(errors).length > 0)
-    throw new ValidationError(errors, { messageKey: "shipping.window_invalid" });
+    errors.timezone = "shipping.window_timezone";
+  // F-493: the first day on offer is past the last one, so the calendar would be
+  // empty for ever and nothing would say why. Equal is one day, which is allowed.
+  const leadDays = data.leadDays ?? WINDOW_DEFAULTS.leadDays;
+  const maxAdvanceDays = data.maxAdvanceDays ?? WINDOW_DEFAULTS.maxAdvanceDays;
+  if (!errors.leadDays && !errors.maxAdvanceDays && leadDays > maxAdvanceDays)
+    errors.leadDays = "shipping.window_never_opens";
+  if (Object.keys(errors).length > 0) {
+    throw new ValidationError(errors, {
+      messageKey: "shipping.window_invalid",
+      ...(errors.leadDays === "shipping.window_never_opens"
+        ? { fieldParams: { leadDays: { maxAdvanceDays } } }
+        : {}),
+    });
+  }
 }
 
 function isValidTimezone(tz: string): boolean {
@@ -633,9 +654,9 @@ export async function listShippingSlots(methodId: string, query: ListQueryInput 
 function assertSlotValid(data: SlotData): void {
   const errors: Record<string, string> = {};
   if (data.startTime !== undefined && !HH_MM.test(data.startTime))
-    errors.startTime = "Start must be HH:MM (24-hour).";
+    errors.startTime = "shipping.time_malformed";
   if (data.endTime !== undefined && !HH_MM.test(data.endTime))
-    errors.endTime = "End must be HH:MM (24-hour).";
+    errors.endTime = "shipping.time_malformed";
   if (
     data.startTime !== undefined &&
     data.endTime !== undefined &&
@@ -643,9 +664,9 @@ function assertSlotValid(data: SlotData): void {
     HH_MM.test(data.endTime) &&
     data.startTime >= data.endTime
   )
-    errors.endTime = "End must be after start.";
+    errors.endTime = "shipping.slot_ends_before_start";
   if (data.capacity !== undefined && (!Number.isInteger(data.capacity) || data.capacity < 1))
-    errors.capacity = "Capacity must be a positive integer.";
+    errors.capacity = "shipping.slot_capacity";
   if (Object.keys(errors).length > 0)
     throw new ValidationError(errors, { messageKey: "shipping.slot_invalid" });
 }
@@ -808,7 +829,8 @@ async function overSubscribedAfter(
 export async function updateShippingSlot(slotId: string, data: SlotData, now: Date = new Date()) {
   const existing = await findSlotById(slotId);
   if (!existing) throw new NotFoundError({ messageKey: "shipping.slot_not_found" });
-  assertSlotValid(data);
+  // F-492: as it will stand, so moving the start alone past the stored end is seen.
+  assertSlotValid({ startTime: existing.startTime, endTime: existing.endTime, ...data });
   const slot = await updateSlot(slotId, data);
   // An optimisation, not a correctness gate — and worth saying, because it reads
   // like one. Bookings can never exceed the capacity in force when they were

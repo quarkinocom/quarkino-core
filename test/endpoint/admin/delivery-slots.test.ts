@@ -428,6 +428,23 @@ describe("PATCH /admin/shipping/slots/{slotId} — changing capacity", () => {
     expect(stored).toMatchObject({ capacity: 2, startTime: "09:00" });
   });
 
+  it("🔴 F-492 S3b — 422 when one end alone is moved past the other's stored value", async () => {
+    const admin = await asAdmin(app);
+    const m = await method();
+    const slot = await prisma.shippingSlot.create({
+      data: { methodId: m.id, startTime: "09:00", endTime: "13:00", capacity: 2 },
+    });
+    for (const body of [{ startTime: "14:00" }, { endTime: "08:00" }]) {
+      const res = await patch(`/admin/shipping/slots/${slot.id}`, admin.cookie, body);
+      expect(res.statusCode, JSON.stringify(body)).toBe(422);
+      expect(res.json().error.details.fieldKeys).toEqual({
+        endTime: "shipping.slot_ends_before_start",
+      });
+    }
+    const stored = await prisma.shippingSlot.findUnique({ where: { id: slot.id } });
+    expect(stored).toMatchObject({ startTime: "09:00", endTime: "13:00" });
+  });
+
   it("S4 404 — never existed and just deleted are the same refusal", async () => {
     // Restating the issue's AC 4, whose premise (a slot belonging to another
     // method) does not exist: the route is not nested under a method and the

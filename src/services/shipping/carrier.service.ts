@@ -271,7 +271,7 @@ export interface CarrierInput {
 function assertProviderRegistered(providerKey: string | undefined): void {
   if (providerKey !== undefined && !getShippingProvider(providerKey)) {
     throw new ValidationError(
-      { providerKey: `Unknown shipping provider "${providerKey}".` },
+      { providerKey: "shipping.carrier_provider_unknown" },
       { messageKey: "shipping.carrier_provider_unknown" },
     );
   }

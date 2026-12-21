@@ -1218,6 +1218,27 @@ export function listIndexableEntries(): Promise<IndexableEntryRow[]> {
   });
 }
 
+/**
+ * The titles of the entries a refused publish has to name (#96), of the same
+ * organisation as the entry that points at them. One outside it is left out:
+ * the refusal names it by its id, which the caller's own entry already holds.
+ */
+export async function findReferencedTitles(
+  fromEntryId: string,
+  ids: string[],
+): Promise<Map<string, string>> {
+  const from = await prisma.entry.findUnique({
+    where: { id: fromEntryId },
+    select: { organizationId: true },
+  });
+  if (!from) return new Map();
+  const rows = await prisma.entry.findMany({
+    where: { id: { in: ids }, organizationId: from.organizationId },
+    select: { id: true, title: true },
+  });
+  return new Map(rows.map((row) => [row.id, row.title]));
+}
+
 /** The subset of `ids` that are PUBLISHED and not soft-deleted (publish guard). */
 export async function findPublishedEntryIds(ids: string[]): Promise<Set<string>> {
   if (ids.length === 0) {

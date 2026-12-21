@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { matchZone, postcodeMatches, type MatchableZone } from "./zone-match.js";
 import { quoteShipping } from "./quote.js";
-import { validateShippingRules } from "./rules/registry.js";
+import {
+  addTestShippingRule,
+  listShippingRuleTypes,
+  removeTestShippingRule,
+  validateShippingRules,
+} from "./rules/registry.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { runInComposition } from "../../modules/composed.js";
+import { firstPartyComposition } from "../../modules/first-party-units.js";
 import type { Conversion, ShippingLine, ShippingQuoteContext } from "./rules/types.js";
 
 /**
@@ -284,7 +292,10 @@ describe("quoteShipping — provider_quote (T29.23)", () => {
   });
 
   it("validates that carrierKey is present", () => {
-    expect(validateShippingRules([{ type: "provider_quote", config: {} }])).toMatch(/carrierKey/);
+    expect(validateShippingRules([{ type: "provider_quote", config: {} }])).toEqual({
+      key: "shipping.rule_field_required",
+      params: { index: 0, type: "provider_quote", field: "carrierKey" },
+    });
   });
 });
 
@@ -334,12 +345,59 @@ describe("validateShippingRules (AC9/AC10 write path)", () => {
     ).toBeNull();
   });
   it("names the index and type of an unknown rule", () => {
-    expect(validateShippingRules([{ type: "nope", config: {} }])).toMatch(/rules\[0\].*nope/);
+    expect(validateShippingRules([{ type: "nope", config: {} }])).toEqual({
+      key: "shipping.rule_type_unknown",
+      params: { index: 0, type: "nope" },
+    });
   });
   it("rejects a rule whose config fails its own validator", () => {
-    expect(validateShippingRules([{ type: "flat", config: {} }])).toMatch(/amountMinor/);
+    expect(validateShippingRules([{ type: "flat", config: {} }])).toEqual({
+      key: "shipping.rule_field_required",
+      params: { index: 0, type: "flat", field: "amountMinor" },
+    });
   });
   it("rejects a non-array", () => {
-    expect(validateShippingRules({})).toMatch(/must be an array/);
+    expect(validateShippingRules({})).toEqual({ key: "shipping.rules_not_a_list" });
+  });
+
+  it("🔴 #96: every problem a rule of the core can have is a key both catalogues hold", () => {
+    const composition = firstPartyComposition();
+    const seen = new Set<string>();
+    for (const type of listShippingRuleTypes()) {
+      for (const config of [{}, { amountMinorPerKg: 1, divisor: 0 }]) {
+        const problem = validateShippingRules([{ type, config }]);
+        if (!problem) continue;
+        seen.add(problem.key);
+        for (const locale of ["en", "fa"]) {
+          const said = runInComposition(composition, () =>
+            resolveMessage(problem.key, locale, { params: { ...problem.params }, fallback: "" }),
+          );
+          expect(said, `${type} in ${locale}: ${problem.key}`).not.toBe("");
+          expect(said, `${type} in ${locale} leaves a value out`).not.toMatch(/\{\w+\}/);
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "shipping.rule_field_required",
+      "shipping.rule_one_of_required",
+      "shipping.rule_positive_integer",
+      "shipping.rule_tiers_required",
+    ]);
+  });
+  it("a module's rule may still answer with a sentence, which is shown as written", () => {
+    addTestShippingRule({
+      type: "probe_sentence",
+      kind: "gate",
+      validate: () => "The moon is wrong.",
+      evaluate: () => ({ ok: true }),
+    });
+    try {
+      expect(validateShippingRules([{ type: "probe_sentence", config: {} }])).toEqual({
+        key: "shipping.rule_config_invalid",
+        params: { index: 0, type: "probe_sentence", reason: "The moon is wrong." },
+      });
+    } finally {
+      removeTestShippingRule("probe_sentence");
+    }
   });
 });

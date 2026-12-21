@@ -1,5 +1,6 @@
 import { defineShippingRule } from "./define.js";
 import { readInt, readString, readStringArray } from "./config.js";
+import { oneOfInConfig, requiredInConfig } from "./types.js";
 import type { ShippingLine, ShippingQuoteContext, ShippingRuleHandler } from "./types.js";
 
 /**
@@ -32,7 +33,7 @@ shippingRule({
   validate: (c) =>
     readStringArray(c, "countries") || readStringArray(c, "regions")
       ? null
-      : "at least one of countries or regions is required.",
+      : oneOfInConfig("countries", "regions"),
   evaluate: (config, ctx) => {
     const countries = readStringArray(config, "countries")?.map((s) => s.toUpperCase());
     const regions = readStringArray(config, "regions")?.map((s) => s.toUpperCase());
@@ -52,7 +53,7 @@ shippingRule({
   kind: "gate",
   validate: (c) =>
     readInt(c, "minGrams") == null && readInt(c, "maxGrams") == null
-      ? "minGrams or maxGrams is required."
+      ? oneOfInConfig("minGrams", "maxGrams")
       : null,
   evaluate: (config, ctx) => {
     const grams = totalWeight(ctx);
@@ -67,7 +68,7 @@ shippingRule({
 shippingRule({
   type: "dimension_limit",
   kind: "gate",
-  validate: (c) => (readInt(c, "maxMm") == null ? "maxMm is required." : null),
+  validate: (c) => (readInt(c, "maxMm") == null ? requiredInConfig("maxMm") : null),
   evaluate: (config, ctx) => {
     const max = readInt(config, "maxMm") ?? Infinity;
     const oversize = ctx.lines.some((l) => maxDimension(l) > max);
@@ -80,7 +81,7 @@ shippingRule({
   kind: "gate",
   validate: (c) =>
     readInt(c, "minMinor") == null && readInt(c, "maxMinor") == null
-      ? "minMinor or maxMinor is required."
+      ? oneOfInConfig("minMinor", "maxMinor")
       : null,
   evaluate: (config, ctx) => {
     const min = readInt(config, "minMinor");
@@ -97,7 +98,7 @@ shippingRule({
   type: "item_count",
   kind: "gate",
   validate: (c) =>
-    readInt(c, "min") == null && readInt(c, "max") == null ? "min or max is required." : null,
+    readInt(c, "min") == null && readInt(c, "max") == null ? oneOfInConfig("min", "max") : null,
   evaluate: (config, ctx) => {
     const count = itemCount(ctx);
     const min = readInt(config, "min");
@@ -111,7 +112,7 @@ shippingRule({
 shippingRule({
   type: "category_allow",
   kind: "gate",
-  validate: (c) => (readStringArray(c, "collections") ? null : "collections is required."),
+  validate: (c) => (readStringArray(c, "collections") ? null : requiredInConfig("collections")),
   evaluate: (config, ctx) => {
     const allow = readStringArray(config, "collections") ?? [];
     const everyLineAllowed = ctx.lines.every((l) => l.collectionIds.some((c) => allow.includes(c)));
@@ -122,7 +123,7 @@ shippingRule({
 shippingRule({
   type: "category_deny",
   kind: "gate",
-  validate: (c) => (readStringArray(c, "collections") ? null : "collections is required."),
+  validate: (c) => (readStringArray(c, "collections") ? null : requiredInConfig("collections")),
   evaluate: (config, ctx) => {
     const deny = readStringArray(config, "collections") ?? [];
     const anyDenied = ctx.lines.some((l) => l.collectionIds.some((c) => deny.includes(c)));
@@ -133,7 +134,7 @@ shippingRule({
 shippingRule({
   type: "product_kind",
   kind: "gate",
-  validate: (c) => (readStringArray(c, "kinds") ? null : "kinds is required."),
+  validate: (c) => (readStringArray(c, "kinds") ? null : requiredInConfig("kinds")),
   evaluate: (config, ctx) => {
     const kinds = readStringArray(config, "kinds")?.map((s) => s.toUpperCase()) ?? [];
     const everyLineOk = ctx.lines.every((l) => kinds.includes(l.kind.toUpperCase()));
@@ -144,7 +145,7 @@ shippingRule({
 shippingRule({
   type: "customer_group",
   kind: "gate",
-  validate: (c) => (readStringArray(c, "groups") ? null : "groups is required."),
+  validate: (c) => (readStringArray(c, "groups") ? null : requiredInConfig("groups")),
   evaluate: (config, ctx) => {
     const groups = readStringArray(config, "groups") ?? [];
     return ctx.customerGroupKey && groups.includes(ctx.customerGroupKey)

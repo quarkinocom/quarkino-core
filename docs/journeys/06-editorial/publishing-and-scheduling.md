@@ -79,19 +79,19 @@ later saves do not move; or a draft with no such date, so that publishing again 
 
 **If, and else.**
 
-| What is different                                  | The answer                                                      | What the person sees                                              | What they can do                                          |
-| -------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
-| It shows an entry that is not published            | 422 `reference.publish_unpublished_refs`, per field, in English | "Referenced entry … is not published." with an id, not a title    | Open and publish that one, or remove it                   |
-| Two drafts that refer to each other                | 422 for each                                                    | Neither can go first                                              | **Dead end** unless one reference is removed for a moment |
-| Machine text, review required                      | 403 `entry.needs_review`                                        | "Read these fields first"                                         | The review screen, or edit each marked field              |
-| A template                                         | 400 `entry.template_cannot_publish`                             | Hide the button                                                   | Duplicate it, publish the copy                            |
-| A module objects (a product without what it needs) | 422 with that module's own key                                  | Its sentence                                                      | Complete it                                               |
-| Lacks `content.*.publish`                          | 403                                                             | Hide the button; offer "ask for publication" if the panel has one | Ask                                                       |
-| Out of reach, or in the trash                      | 404 `entry.not_found`                                           |                                                                   |                                                           |
-| Already online, second click                       | 200, one more version                                           | Nothing                                                           | Harmless                                                  |
-| Offline: others refer to it                        | 200; nobody asks                                                | Cards vanish from other pages                                     | Look at the incoming references first                     |
-| Offline while a publish time is set                | 200; the time stays                                             | It comes back at that time                                        | Clear the schedule                                        |
-| Lost network                                       | Unknown                                                         |                                                                   | Read it, or press again: both are safe                    |
+| What is different                                  | The answer                                          | What the person sees                                              | What they can do                                          |
+| -------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| It shows an entry that is not published            | 422 `reference.publish_unpublished_refs`, per field | "Not published yet: …" with the titles                            | Open and publish that one, or remove it                   |
+| Two drafts that refer to each other                | 422 for each                                        | Neither can go first                                              | **Dead end** unless one reference is removed for a moment |
+| Machine text, review required                      | 403 `entry.needs_review`                            | "Read these fields first"                                         | The review screen, or edit each marked field              |
+| A template                                         | 400 `entry.template_cannot_publish`                 | Hide the button                                                   | Duplicate it, publish the copy                            |
+| A module objects (a product without what it needs) | 422 with that module's own key                      | Its sentence                                                      | Complete it                                               |
+| Lacks `content.*.publish`                          | 403                                                 | Hide the button; offer "ask for publication" if the panel has one | Ask                                                       |
+| Out of reach, or in the trash                      | 404 `entry.not_found`                               |                                                                   |                                                           |
+| Already online, second click                       | 200, one more version                               | Nothing                                                           | Harmless                                                  |
+| Offline: others refer to it                        | 200; nobody asks                                    | Cards vanish from other pages                                     | Look at the incoming references first                     |
+| Offline while a publish time is set                | 200; the time stays                                 | It comes back at that time                                        | Clear the schedule                                        |
+| Lost network                                       | Unknown                                             |                                                                   | Read it, or press again: both are safe                    |
 
 **What else changes.** Publish: the fact `ENTRY_PUBLISHED` for whoever listens (`08-engagement`,
 `14-messaging`), a version, a change record, the page and every page that shows it refreshed, the
@@ -177,10 +177,9 @@ order was is lost.
 5. **Found:** the preview's locale defaults to the instance's language (F-257, was `en`) in src/services/content/content-read.service.ts, and
    the link holds no type, slug or locale: a storefront cannot open a Persian draft from the link alone.
    Checked.
-6. **Found:** the publish route declares no 400 and answers one
-   (src/routes/admin/content-entries.routes.ts, `entry.template_cannot_publish`). Checked.
-7. **Found:** src/services/content/reference.service.ts:129 and
-   src/services/taxonomy/entry-term.service.ts:76 answer English sentences with ids. Checked.
+6. **Fixed (#96):** the publish route declares the 400 it answers for a template (`entry.template_cannot_publish`).
+7. **Fixed (#96):** references that are not published, and terms that do not exist or are of another taxonomy, are refused by key.
+   A reference is named by its title too.
 8. **Found:** scheduling accepts an already published entry and a template
    (src/services/content/entry-admin.service.ts, `setEntryScheduleForAdmin`). Checked.
 9. To decide: asking before taking off something others show.
