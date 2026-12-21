@@ -88,11 +88,10 @@ export async function testChannelHandler(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const result = await testChannelForAdmin(
-    request.params.id,
-    request.adminUser!.email ?? "",
-    request.adminUser!.id,
-  );
+  const result = await testChannelForAdmin(request.params.id, {
+    id: request.adminUser!.id,
+    email: request.adminUser!.email ?? null,
+  });
   await audit(request, AuditAction.NotificationChannelTest, request.params.id, "");
   return reply.send(await localisedTestResult(request, result));
 }
