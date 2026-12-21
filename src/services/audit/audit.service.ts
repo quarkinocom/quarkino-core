@@ -225,10 +225,6 @@ export const AuditAction = {
   NotificationChannelUpdate: "notification_channel.update",
   NotificationChannelDelete: "notification_channel.delete",
   NotificationChannelTest: "notification_channel.test",
-  /** An external model vendor was configured, changed or removed (F-226). */
-  AutomationProviderCreate: "automation_provider.create",
-  AutomationProviderUpdate: "automation_provider.update",
-  AutomationProviderDelete: "automation_provider.delete",
   NotificationEventUpdate: "notification_event.update",
   /**
    * The three route mutations, each named (#765).
@@ -660,6 +656,10 @@ export const AuditAction = {
   AccountPasskeyRemove: "account.passkey.remove",
   /** An operator moved or removed an account's phone (F-068); `{ from, to }`. */
   UserPhoneChange: "user.phone_change",
+  /** An external model vendor was configured, changed or removed (F-226). */
+  AutomationProviderCreate: "automation_provider.create",
+  AutomationProviderUpdate: "automation_provider.update",
+  AutomationProviderDelete: "automation_provider.delete",
 } as const;
 
 /**

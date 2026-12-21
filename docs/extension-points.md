@@ -1205,9 +1205,6 @@ No entries yet.
 | `notification_channel.update`          | kernel |
 | `notification_channel.delete`          | kernel |
 | `notification_channel.test`            | kernel |
-| `automation_provider.create`           | kernel |
-| `automation_provider.update`           | kernel |
-| `automation_provider.delete`           | kernel |
 | `notification_event.update`            | kernel |
 | `notification_event.route_append`      | kernel |
 | `notification_event.route_remove`      | kernel |
@@ -1400,6 +1397,9 @@ No entries yet.
 | `account.passkey.add`                  | kernel |
 | `account.passkey.remove`               | kernel |
 | `user.phone_change`                    | kernel |
+| `automation_provider.create`           | kernel |
+| `automation_provider.update`           | kernel |
+| `automation_provider.delete`           | kernel |
 
 ## `clientScopes`
 
