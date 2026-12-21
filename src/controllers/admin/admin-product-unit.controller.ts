@@ -1,3 +1,7 @@
+import {
+  listUnitMovements,
+  type UnitMovementQuery,
+} from "../../services/inventory/unit-movements.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import {
@@ -101,6 +105,22 @@ export async function postProductUnitRetire(
         request.body,
         adminAccess(request.adminUser!, "inventory.config"),
         request.adminUser!.id,
+      ),
+    );
+}
+
+/** What happened to one unit's stock (#93). */
+export async function getProductUnitMovements(
+  request: FastifyRequest<{ Params: { id: string }; Querystring: UnitMovementQuery }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await listUnitMovements(
+        request.params.id,
+        request.query,
+        adminAccess(request.adminUser!, "inventory.view"),
       ),
     );
 }

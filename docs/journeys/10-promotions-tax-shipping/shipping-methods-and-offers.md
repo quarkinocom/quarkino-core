@@ -37,7 +37,7 @@ flowchart TD
 
 ### J1. Set up a courier
 
-**Where they are.** Commerce → Shipping → Methods: `GET /admin/shipping/methods`, by `sortOrder` then title; `q` searches key and title. Each row says `taxClassResolved`, `formResolved`, `mediaAssetResolved`: a false one is a warning the screen must show. There is no route for one method.
+**Where they are.** Commerce → Shipping → Methods: `GET /admin/shipping/methods`, by `sortOrder` then title; `q` searches key and title. Each row says `taxClassResolved`, `formResolved`, `mediaAssetResolved`: a false one is a warning the screen must show. `GET /admin/shipping/methods/{id}` answers one, with `uses`: the rates and slots that go with it, and the deliveries to come that refuse its deletion.
 
 1. Key, title, courier's name, kind (`HOME_DELIVERY`, `PRIVATE_PICKUP`, `DIGITAL`), what it needs (`requiresAddress`, `requiresPickupLocation`, `requiresSlot`), whether it makes a parcel (`producesShipment`) and charges (`chargesRate`).
 2. A tax class for the fee, if not the order's own ([classes](tax-classes-and-zones.md)); a form to ask at the checkout; a picture.
@@ -168,6 +168,7 @@ flowchart TD
 | Operation                             | Where | Scenario                                                                                 |
 | ------------------------------------- | ----- | ---------------------------------------------------------------------------------------- |
 | `GET /admin/shipping/methods`         | J1    | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_methods.md)       |
+| `GET /admin/shipping/methods/{id}`    | J1    | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_methods_id.md)    |
 | `POST /admin/shipping/methods`        | J1    | [scenario](../../endpoints/scenarios/admin-shipping/POST_admin_shipping_methods.md)      |
 | `PATCH /admin/shipping/methods/{id}`  | J2    | [scenario](../../endpoints/scenarios/admin-shipping/PATCH_admin_shipping_methods_id.md)  |
 | `DELETE /admin/shipping/methods/{id}` | J3    | [scenario](../../endpoints/scenarios/admin-shipping/DELETE_admin_shipping_methods_id.md) |

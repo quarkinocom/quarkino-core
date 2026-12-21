@@ -155,6 +155,20 @@ export function deleteMethodUnlessBooked(id: string, fromDate: string): Promise<
   });
 }
 
+/** What a method's deletion takes with it, or is refused for (#93). */
+export async function countSlotsAndBookings(
+  methodId: string,
+  fromDate: string,
+): Promise<{ slots: number; upcomingBookings: number }> {
+  const [slots, upcomingBookings] = await Promise.all([
+    prisma.shippingSlot.count({ where: { methodId } }),
+    prisma.slotBooking.count({
+      where: { slot: { methodId }, status: "BOOKED", slotDate: { gte: fromDate } },
+    }),
+  ]);
+  return { slots, upcomingBookings };
+}
+
 /**
  * Deletes a slot nobody is waiting for (F-147). Its bookings go with it, so it
  * stays while a live one is on `fromDate` or later. The row lock makes a

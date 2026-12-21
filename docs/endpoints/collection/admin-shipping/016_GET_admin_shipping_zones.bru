@@ -1,0 +1,20 @@
+meta {
+  name: List shipping zones (paginated)
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/admin/shipping/zones
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/shipping/zones
+  Tier: authenticated-read · Auth: admin
+}

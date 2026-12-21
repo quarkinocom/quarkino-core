@@ -14,6 +14,9 @@ import {
   updateShippingRate,
   updateShippingZone,
   getShippingAvailability,
+  getShippingMethod,
+  getShippingRate,
+  getShippingZone,
   getShippingWindow,
   saveShippingWindow,
   deleteShippingWindow,
@@ -104,6 +107,12 @@ export async function getZones(
 ) {
   return reply.code(200).send(await listShippingZones(request.query));
 }
+export async function getZone(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await getShippingZone(request.params.id));
+}
 export async function postZone(
   request: FastifyRequest<{ Body: ZoneBody & { name: string } }>,
   reply: FastifyReply,
@@ -137,6 +146,12 @@ export async function getMethods(
 ) {
   return reply.code(200).send(await listShippingMethods(request.query));
 }
+export async function getMethod(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await getShippingMethod(request.params.id));
+}
 export async function postMethod(
   request: FastifyRequest<{ Body: MethodBody & { key: string; title: string } }>,
   reply: FastifyReply,
@@ -164,8 +179,14 @@ export async function deleteMethodHandler(
 
 // --- rates -----------------------------------------------------------------
 
+export async function getRate(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await getShippingRate(request.params.id));
+}
 export async function getRates(
-  request: FastifyRequest<{ Querystring: PageRequest }>,
+  request: FastifyRequest<{ Querystring: PageRequest & { methodId?: string; zoneId?: string } }>,
   reply: FastifyReply,
 ) {
   return reply.code(200).send(await listShippingRates(request.query));

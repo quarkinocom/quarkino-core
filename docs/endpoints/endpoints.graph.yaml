@@ -5399,6 +5399,16 @@ endpoints:
     dependsOn:
       - POST /admin/inventory/products/{entryId}/units
     settings: []
+  - id: GET /admin/inventory/units/{id}/movements
+    method: GET
+    path: /admin/inventory/units/{id}/movements
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/inventory/units/{id}/movements
+    settings: []
   - id: POST /admin/inventory/units/{id}/movements
     method: POST
     path: /admin/inventory/units/{id}/movements
@@ -7872,6 +7882,16 @@ endpoints:
     featureFlag: —
     dependsOn: []
     settings: []
+  - id: GET /admin/shipping/methods/{id}
+    method: GET
+    path: /admin/shipping/methods/{id}
+    tier: 4
+    area: admin-shipping
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/shipping/methods
+    settings: []
   - id: PATCH /admin/shipping/methods/{id}
     method: PATCH
     path: /admin/shipping/methods/{id}
@@ -7975,6 +7995,16 @@ endpoints:
     dependsOn:
       - POST /admin/shipping/zones
     settings: []
+  - id: GET /admin/shipping/rates/{id}
+    method: GET
+    path: /admin/shipping/rates/{id}
+    tier: 4
+    area: admin-shipping
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/shipping/rates
+    settings: []
   - id: PATCH /admin/shipping/rates/{id}
     method: PATCH
     path: /admin/shipping/rates/{id}
@@ -8033,6 +8063,16 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn: []
+    settings: []
+  - id: GET /admin/shipping/zones/{id}
+    method: GET
+    path: /admin/shipping/zones/{id}
+    tier: 4
+    area: admin-shipping
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/shipping/zones
     settings: []
   - id: PATCH /admin/shipping/zones/{id}
     method: PATCH

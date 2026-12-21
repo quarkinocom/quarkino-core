@@ -176,7 +176,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/i18n/translation-memory": 2,
   "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
-  "/admin/inventory": 23,
+  "/admin/inventory": 24,
   "/admin/labels": 7,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
@@ -210,7 +210,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // M81 T81.13: the service clients' desk: a client's four, and a key's two.
   "/admin/service-clients": 6,
   "/admin/settings": 6,
-  "/admin/shipping": 25,
+  "/admin/shipping": 28,
   "/admin/spec-forms": 16,
   "/admin/submissions": 6,
   "/admin/support-visits": 2,
@@ -317,7 +317,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
   // F-154: + `POST /me/memberships/{id}/card`; F-151: + an operator recording use.
-  commerce: 237,
+  // #93: + one zone, method or rate by its id, and a unit's movements.
+  commerce: 241,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
