@@ -2,6 +2,7 @@ import type { SettingType } from "../../generated/prisma/enums.js";
 import { REPORT_CALENDARS, type ReportCalendar } from "../../utils/calendars.js";
 import { DEFAULT_REPORT_CALENDAR } from "../reports/period.js";
 import { knownLocales } from "../../i18n/locales.js";
+import { readSettingSpecs } from "./read-setting-specs.js";
 
 /** How the panel names each calendar; typed, so a new one cannot ship unlabelled. */
 const CALENDAR_LABELS: Record<ReportCalendar, string> = {
@@ -904,6 +905,8 @@ export function settingSpecs(): SettingSpec[] {
       value: 60,
       isPublic: false,
     },
+    // Read by code and offered nowhere until F-217; last, so no setting above moves.
+    ...readSettingSpecs(),
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

@@ -141,7 +141,7 @@ It is in the person's privacy export.
 6. **Found:** [src/services/inventory/verification.ts:163] the scenario document of the [operator's lookup](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_items_serial.md) still says it ignores the organisation (its S7); the code
    narrows. That of the public check says root only; the code reads the storefront's
    [src/routes/inventory/verification.routes.ts:71].
-7. **Found:** [src/services/inventory/verification.ts:35-37] the two settings that open the check are not declared in [src/services/settings/setting-specs.ts], so no settings screen offers them.
+7. **Fixed (F-217):** `inventory_serial_verification_enabled` (off) and `inventory_serial_verification_fields` (empty) are declared in [src/services/settings/read-setting-specs.ts], group `commerce`, so the settings screen offers them.
 8. **Found:** [src/services/inventory/verification.ts:128-137] the scenario document
    [GET_inventory_verify_serial](../../endpoints/scenarios/inventory/GET_inventory_verify_serial.md) says a serial whose product is gone answers
    `404`; the code answers `200` without the title.

@@ -91,9 +91,16 @@ export async function dunningPolicy(): Promise<DunningPolicy> {
       : DEFAULT_DUNNING_ATTEMPTS;
 
   const spacingValue = read(DUNNING_SPACING_SETTING_KEY);
+  // A setting holds one scalar, so the schedule is offered as "3,5,7"; a list
+  // stored as a list still reads, as it always did.
+  const spacingList =
+    typeof spacingValue === "string"
+      ? spacingValue.split(",").map((part) => Number(part.trim()))
+      : spacingValue;
   const spacingDays =
-    Array.isArray(spacingValue) && spacingValue.every((d) => typeof d === "number" && d > 0)
-      ? (spacingValue as number[])
+    Array.isArray(spacingList) &&
+    spacingList.every((d) => typeof d === "number" && Number.isFinite(d) && d > 0)
+      ? (spacingList as number[])
       : DEFAULT_DUNNING_SPACING_DAYS;
 
   return { attempts, spacingDays };

@@ -102,6 +102,10 @@ export const INSTANCE_ONLY_GROUPS: Readonly<Record<string, string>> = {
     "the allowed MIME list and the size cap are upload SAFETY limits. A control is not a " +
     "preference, and a tenant who could widen them would be widening them for the instance's " +
     "own storage and scanner.",
+  automation:
+    "the assist providers are the instance's own metered accounts (M45): the spend alert, the " +
+    "call limits and the breaker bound what the INSTANCE pays and what one vendor outage does to " +
+    "every tenant at once. Read for the instance, never for an organisation (F-217).",
   search:
     "infrastructure — which engine answers the public search (M76 T76.6). One engine indexes " +
     "every storefront, and a tenant choosing another would be choosing where the instance sends " +
@@ -260,10 +264,65 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
     "the slug is the public site's URL shape and there is one public site (M61 T61.5). Switching " +
     "standards mid-life already leaves two vintages of slug — the accepted cost of D61.4 — and a " +
     "per-tenant standard would multiply that by tenant inside one URL namespace.",
+  export_file_retention_days:
+    "how long a generated export file stays on the instance's own storage — one person's rows, " +
+    "or a whole table's. As `security_data_export_ttl_hours`, a security control on storage the " +
+    "instance is answerable for (F-217).",
+  not_found_max_paths:
+    "how many broken addresses the one public site's collector keeps before it sweeps: one " +
+    "table, one cap, and a tenant raising it would be growing storage the instance pays for " +
+    "(F-217).",
+  not_found_resurface_after_hits:
+    "when a dismissed broken address comes back to the queue: the collector is one table for the " +
+    "one public site, and the reader never asks an organisation (F-217).",
+  redirect_allowed_hosts:
+    "which outside hosts a redirect may send a visitor to. A tenant widening it would be widening " +
+    "the instance's own open-redirect surface, and the reader never asks an organisation (F-217).",
+  visit_aggregation_batch_days:
+    "how many days one aggregation run folds: a job parameter of the one nightly job, not a " +
+    "preference (F-217).",
+  visit_trending_window_days:
+    'how far back "trending" looks, bounded by the instance-wide visit retention, and read for ' +
+    "the instance whichever organisation asks (F-217).",
   translation_review_required:
     "an editorial safety bar over the publish gate (M61 T61.7 AC 4). Per-tenant it would let one " +
     "tenant's off-switch publish unreviewed machine text while the instance believes review is " +
     "on — the gate either holds for the installation or it is not a gate.",
+
+  ...Object.fromEntries(
+    [
+      "notifications_metered_kill_switch",
+      "notifications_spend_alert_minor",
+      "notifications_usage_currency",
+      "notifications_rate_alert_sends",
+      "notifications_rate_alert_window_minutes",
+      "notifications_channel_rate_per_window",
+      "notifications_channel_rate_window_seconds",
+      "notifications_channel_max_attempts",
+      "notifications_breaker_threshold",
+      "notifications_breaker_cooldown_seconds",
+    ].map((key) => [
+      key,
+      "the instance's own metered channels (M41): what they cost, how fast they send and when a " +
+        "vendor outage stops them are facts about the accounts the INSTANCE holds, and the " +
+        "reader never asks an organisation (F-217).",
+    ]),
+  ),
+  ...Object.fromEntries(
+    [
+      "notifications_quiet_hours_start",
+      "notifications_quiet_hours_end",
+      "notifications_quiet_hours_timezone",
+      "notifications_reminder_cap_per_window",
+      "notifications_reminder_cap_window_hours",
+      "notifications_tracking_base_url",
+    ].map((key) => [
+      key,
+      "read for the instance's one sender: reminders, their quiet hours and the address tracking " +
+        "links are built on are not asked of an organisation, and a per-tenant answer would " +
+        "have nothing to apply to (F-217).",
+    ]),
+  ),
 };
 
 /**
