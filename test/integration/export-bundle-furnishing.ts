@@ -1289,6 +1289,29 @@ export const FURNISHES: Record<string, Furnishing> = {
     },
   },
 
+  SubscriptionCycle: {
+    witnessedBy: "the invoice line's `description` the cycle was priced with",
+    furnish: async (ctx) => {
+      const plan = await subscription(ctx);
+      const value = witness(ctx, "SubscriptionCycle");
+      await prisma.subscriptionCycle.create({
+        data: {
+          subscriptionId: plan.id,
+          cycleNumber: 1,
+          periodKey: "2026-09-01",
+          periodStart: new Date("2026-09-01T00:00:00Z"),
+          periodEnd: new Date("2026-10-01T00:00:00Z"),
+          netMinor: 1000,
+          taxMinor: 0,
+          grossMinor: 1000,
+          currencyCode: "EUR",
+          invoiceBasis: { lineTitle: value },
+        },
+      });
+      return value;
+    },
+  },
+
   TermsAcceptance: {
     // The device id: a free string on the row that the export renders verbatim.
     witnessedBy: "the `deviceId` the acceptance was recorded with",
