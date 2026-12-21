@@ -806,12 +806,12 @@ async function rejectInReach(
   if (current.status !== "PENDING" && current.status !== "CLAIMED") {
     throw new ConflictError({ messageKey: "payment.not_rejectable" });
   }
-  // The row keeps the reason in `bankRef` as well, where the desk has always
-  // read it; `reason` is where the payer's own view reads it (M81 T81.8).
+  // The reason is the row's `reason`, where the payer's own view and the desk read
+  // it (M81 T81.8). It is never written over `bankRef`, which is what the payer
+  // typed on their receipt (F-165).
   const { transaction } = await settle(id, "FAILED", {
     source: "offline-reject",
     reason: reason?.trim() || null,
-    bankRef: reason ?? null,
     operator,
   });
   return transaction;

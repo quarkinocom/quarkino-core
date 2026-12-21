@@ -114,6 +114,9 @@ none at all is answered 202 like everything past the signature, and settles noth
 keeps its status, is flagged `payments.amount_mismatch`, and ops is told once. Before 1.2.0 a signed
 `{ providerRef, status: "confirmed" }` settled whatever the attempt was for.
 
+A `status` or `providerRef` that is not text is no word and no reference: 202, nothing done (F-164).
+A notice without `bankRef` leaves the stored one; one that names it replaces it (F-165).
+
 | #   | Given / When                                                               | Then                                                          | Test                                                 |
 | --- | -------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
 | S13 | 🔴 AC4: a verified confirmation naming another amount, or another currency | 202; nothing settles; the kind is not told; flagged; ops told | `test/endpoint/payments/confirmation-amount.test.ts` |
