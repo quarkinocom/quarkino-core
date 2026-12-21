@@ -809,6 +809,38 @@ export async function sweepRenewals(
 export const CHARGE_NOTICE_SETTING_KEY = "membership_charge_notice_days";
 export const DEFAULT_CHARGE_NOTICE_DAYS = 3;
 
+const chargeNoticeKey = (subscriptionId: string, endsAt: Date): string =>
+  `membership.charge_upcoming-${subscriptionId}-${periodKeyFor(endsAt)}`;
+
+/**
+ * The notice keys of these memberships that a delivery already carries. A
+ * delivery's key is `<event>:<audience>:<kind>:<recipient>:<locale>:<ours>`, so
+ * ours is its last part; only recent deliveries are looked at, by the real
+ * clock, because a notice is never older than its lead time.
+ */
+async function toldForPeriod(
+  rows: readonly { id: string; endsAt: Date | null }[],
+): Promise<Set<string>> {
+  const keys = rows.flatMap((row) => (row.endsAt ? [chargeNoticeKey(row.id, row.endsAt)] : []));
+  if (keys.length === 0) return new Set();
+  const lead = (await resolveSettingValue(CHARGE_NOTICE_SETTING_KEY)) as unknown;
+  const days = typeof lead === "number" && lead >= 0 ? lead : DEFAULT_CHARGE_NOTICE_DAYS;
+  const deliveries = await prisma.notificationDelivery.findMany({
+    where: {
+      eventKey: "membership.charge_upcoming",
+      createdAt: { gte: new Date(Date.now() - (days + 2) * 86_400_000) },
+      OR: keys.map((key) => ({ dedupeKey: { endsWith: `:${key}` } })),
+    },
+    select: { dedupeKey: true },
+  });
+  const told = new Set<string>();
+  for (const delivery of deliveries) {
+    const ours = delivery.dedupeKey?.split(":").pop();
+    if (ours) told.add(ours);
+  }
+  return told;
+}
+
 /**
  * `membership.charge_upcoming`, sent from the sweep (F-234).
  *
@@ -827,49 +859,67 @@ async function announceUpcomingCharges(at: Date, pageSize: number): Promise<void
       typeof lead === "number" && Number.isInteger(lead) && lead >= 0
         ? lead
         : DEFAULT_CHARGE_NOTICE_DAYS;
-    const upcoming = await prisma.subscription.findMany({
-      where: {
-        autoRenew: true,
-        status: "ACTIVE",
-        mandate: { is: { status: "ACTIVE" } },
-        endsAt: { gt: at, lte: new Date(at.getTime() + days * 86_400_000) },
-      },
-      select: {
-        id: true,
-        userId: true,
-        endsAt: true,
-        orderId: true,
-        plan: { select: { name: true, productEntryId: true } },
-        mandate: { select: { displayBrand: true, displayLast4: true } },
-        user: { select: { email: true, phone: true, firstName: true, locale: true } },
-      },
-      orderBy: { endsAt: "asc" },
-      take: pageSize,
-    });
-    for (const row of upcoming) {
-      const price = await resolveRenewalPrice({
-        userId: row.userId,
-        productEntryId: row.plan.productEntryId,
-        firstOrderId: row.orderId,
-        at,
+    const where = {
+      autoRenew: true,
+      status: "ACTIVE" as const,
+      mandate: { is: { status: "ACTIVE" as const } },
+      endsAt: { gt: at, lte: new Date(at.getTime() + days * 86_400_000) },
+    };
+    // Every member in the lead time, a page at a time by a cursor: a day with
+    // more of them than a page must not leave the later ones untold (F-234).
+    let cursor: string | undefined;
+    for (;;) {
+      const upcoming = await prisma.subscription.findMany({
+        where,
+        select: {
+          id: true,
+          userId: true,
+          endsAt: true,
+          orderId: true,
+          plan: { select: { name: true, productEntryId: true } },
+          mandate: { select: { displayBrand: true, displayLast4: true } },
+          user: { select: { email: true, phone: true, firstName: true, locale: true } },
+        },
+        orderBy: [{ endsAt: "asc" }, { id: "asc" }],
+        take: pageSize,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
-      // Nothing to announce when no price can be worked out: a notice without
-      // an amount is worse than none, and the renewal itself will say why.
-      if (!price || !row.endsAt || !row.mandate) continue;
-      await notify(
-        "membership.charge_upcoming",
-        {
-          firstName: row.user.firstName ?? "",
-          planName: row.plan.name,
-          amount: await formatChargeAmount(price.amountMinor, price.currencyCode, row.user.locale),
-          chargeAt: isoDay(row.endsAt),
-          card: cardLabel(row.mandate),
-        },
-        {
-          user: contactAddressOf(row.user),
-          dedupeKey: `membership.charge_upcoming-${row.id}-${periodKeyFor(row.endsAt)}`,
-        },
-      );
+      if (upcoming.length === 0) break;
+      cursor = upcoming[upcoming.length - 1]!.id;
+
+      // Who was told for this period already is read from the deliveries, so
+      // the hourly sweep does not price a member it has nothing to say to.
+      const told = await toldForPeriod(upcoming);
+      for (const row of upcoming) {
+        if (!row.endsAt || !row.mandate) continue;
+        const key = chargeNoticeKey(row.id, row.endsAt);
+        if (told.has(key)) continue;
+        const price = await resolveRenewalPrice({
+          userId: row.userId,
+          productEntryId: row.plan.productEntryId,
+          firstOrderId: row.orderId,
+          at,
+        });
+        // Nothing to announce when no price can be worked out: a notice without
+        // an amount is worse than none, and the renewal itself will say why.
+        if (!price) continue;
+        await notify(
+          "membership.charge_upcoming",
+          {
+            firstName: row.user.firstName ?? "",
+            planName: row.plan.name,
+            amount: await formatChargeAmount(
+              price.amountMinor,
+              price.currencyCode,
+              row.user.locale,
+            ),
+            chargeAt: isoDay(row.endsAt),
+            card: cardLabel(row.mandate),
+          },
+          { user: contactAddressOf(row.user), dedupeKey: key },
+        );
+      }
+      if (upcoming.length < pageSize) break;
     }
   } catch (error) {
     // A notice that failed must not stop the charges that follow it.

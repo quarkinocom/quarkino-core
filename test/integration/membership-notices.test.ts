@@ -11,7 +11,10 @@ import {
 const { prisma } = await import("../helpers/db.js");
 const { attemptRenewal, sweepRenewals } =
   await import("../../src/services/membership/renewal.service.js");
-const { attachMandate } = await import("../../src/services/membership/subscription.service.js");
+const priceModule = await import("../../src/services/membership/renewal-price.js");
+const { authoriseMandate } = await import("../../src/services/membership/mandate.service.js");
+const { attachMandate, activate } =
+  await import("../../src/services/membership/subscription.service.js");
 const { nextCharge } = await import("../../src/services/membership/next-charge.js");
 const { replaceMandate } = await import("../../src/services/membership/mandate.service.js");
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
@@ -85,6 +88,71 @@ describe("membership notices (#11)", () => {
     );
     expect(keys.length).toBeGreaterThanOrEqual(1);
     expect(new Set(keys).size, "a second period-key would be a second notice").toBe(1);
+  });
+
+  async function addMember(n: number) {
+    const user = await prisma.user.create({ data: { email: `m${n}@example.com`, firstName: "M" } });
+    const authorised = await authoriseMandate({
+      userId: user.id,
+      providerKey: "fake",
+      providerRef: "pi_present",
+      reference: `ref-m${n}`,
+      currencyCode: "EUR",
+    });
+    const { subscription } = await activate({
+      userId: user.id,
+      planId: world.planId,
+      source: "PURCHASED",
+      startsAt: new Date(NOW.getTime() - 28 * DAY),
+    });
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: {
+        autoRenew: true,
+        mandateId: authorised!.mandate.id,
+        endsAt: new Date(NOW.getTime() + 2 * DAY + n * 1000),
+      },
+    });
+    return subscription.id;
+  }
+
+  it("🔴 F-234: on a day with more members than a page, every one of them is told", async () => {
+    await renewingIn(2);
+    const ids = [world.subscriptionId, await addMember(1), await addMember(2), await addMember(3)];
+
+    await sweepRenewals(NOW, 2);
+
+    const told = new Set(
+      sent("membership.charge_upcoming").map(
+        (c) => (c[2] as { dedupeKey: string }).dedupeKey.split("-")[1],
+      ),
+    );
+    expect(
+      ids.filter((id) => !told.has(id.slice(0, id.length))).length,
+      "members past the first page were never told",
+    ).toBe(0);
+  });
+
+  it("🔴 F-234: a member already told for this period is not priced again", async () => {
+    await renewingIn(2);
+    const end = new Date(NOW.getTime() + 2 * DAY);
+    const key = `membership.charge_upcoming-${world.subscriptionId}-${end.toISOString().slice(0, 10)}`;
+    await prisma.notificationDelivery.create({
+      data: {
+        eventKey: "membership.charge_upcoming",
+        channelType: "smtp",
+        audience: "USER",
+        recipient: "a@example.com",
+        userId: world.userId,
+        dedupeKey: `membership.charge_upcoming:USER:email:a@example.com:en:${key}`,
+      },
+    });
+    const priced = vi.spyOn(priceModule, "resolveRenewalPrice");
+
+    await sweepRenewals(NOW);
+
+    expect(priced, "a member who had been told was priced again").not.toHaveBeenCalled();
+    expect(sent("membership.charge_upcoming")).toHaveLength(0);
   });
 
   it("F-234: not before the lead time, not for a membership that does not renew, not for a dead card", async () => {
