@@ -187,20 +187,20 @@ export type PhoneChangeOutcome = "changed" | "expired" | "unavailable";
 /**
  * Complete a change from the code the person typed back.
  *
- * Looked up BY THE CODE's hash and then checked against the caller, rather than
- * by the caller and then compared: the column is unique, so the lookup IS the
- * comparison, and a code that belongs to somebody else's pending change must
- * not complete this one.
+ * Looked up by the caller AND the code's hash. The column is not unique (two open
+ * changes can hold the same six digits, F-286), so the lookup is scoped to the
+ * caller, and a code that belongs to somebody else's pending change cannot
+ * complete this one.
  */
 export async function confirmPhoneChange(
   userId: string,
   code: string,
 ): Promise<PhoneChangeOutcome> {
   const codeHash = hashOtpCode(code.trim(), requireEnv("OTP_PEPPER"));
-  const user = await findUserByPendingPhoneCode(codeHash);
+  const user = await findUserByPendingPhoneCode(userId, codeHash);
   // A code that names no pending change, or somebody else's, gets the same
   // answer: there is nothing here to complete. Never a response that says which.
-  if (!user || user.deletedAt || user.id !== userId || !user.pendingPhone) {
+  if (!user || user.deletedAt || !user.pendingPhone) {
     throw new ValidationError(
       { code: "account.phone_code_invalid" },
       { messageKey: "account.phone_code_invalid" },

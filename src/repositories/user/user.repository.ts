@@ -724,9 +724,12 @@ export function clearPendingPhoneChange(id: string) {
   });
 }
 
-/** The account whose pending phone change this code belongs to. */
-export function findUserByPendingPhoneCode(codeHash: string) {
-  return prisma.user.findUnique({ where: { pendingPhoneCodeHash: codeHash } });
+/**
+ * This person's account, when the hash is the code of their own open change.
+ * Scoped to the person because the hash is not unique across accounts (F-286).
+ */
+export function findUserByPendingPhoneCode(userId: string, codeHash: string) {
+  return prisma.user.findFirst({ where: { id: userId, pendingPhoneCodeHash: codeHash } });
 }
 
 /** Does any account hold this number as its sign-in identifier? */
