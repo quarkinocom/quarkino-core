@@ -89,12 +89,11 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
   "src/services/membership/renewal.service.ts":
     "a renewal moves `endsAt`, `paidAt`, `graceEndsAt` and, on a restart, `startsAt` (#1040) — " +
     "all tracked — and captures the before and after of the row it renewed.",
-  "src/services/coupon/coupon-release.service.ts":
-    "hands a redemption back (M50 T50.6): nulls `couponCode`, decrements `discountCents` and " +
-    "raises `totalCents` and `netCents` on a settled order. Three of those four are tracked and " +
-    'the question a released redemption is disputed over is exactly "what did this total used ' +
-    'to be", so the capture is on the transaction client — a release that rolls back leaves no ' +
-    "record of having happened.",
+  "src/services/order/order-recompose.ts":
+    "computes a placed order's money again after a line is added or removed or a code released " +
+    "(F-113, F-114): `subtotalCents`, `discountCents`, `totalCents`, `vatCents` and `couponCode` " +
+    'move together. "What did this total used to be" is the question such an order is disputed ' +
+    "over, so the capture is on the transaction client: an edit that rolls back leaves no record.",
 };
 
 /**
@@ -173,15 +172,6 @@ const CORE_EXEMPT: Readonly<Record<string, string>> = {
     "this file and is the exception that does not need one: it writes through `updateOrder`, " +
     "which captures, because a chain-of-custody fact amended without trace is not a chain of " +
     "custody.",
-  "src/services/order/order-edit.service.ts":
-    "writes `subtotalCents`, `totalCents`, `netCents` and `shipTo` on an order that already " +
-    "exists (M39 T39.1j). It does NOT capture through the history helper, and the reason is that " +
-    "it captures something better: every edit here writes an AUDIT row carrying the field-level " +
-    "diff — what changed, the total before and after, and what the change left owed or " +
-    'refundable — which is the shape the question "who changed this settled order, and what did ' +
-    'it cost" is actually asked in. Routing it through the generic capture as well would record ' +
-    "the same fact twice, in two shapes, which is exactly what D37.4 refuses for the workflow " +
-    "next door.",
   "src/services/cart/reservation-admin.service.ts":
     "writes a DRAFT order's `expiresAt` when an operator extends one of its holds (#8: F-091): " +
     "a draft's hold ends when the draft expires, so the draft's end follows the extension. " +
@@ -191,8 +181,8 @@ const CORE_EXEMPT: Readonly<Record<string, string>> = {
   "src/services/order/order-close.service.ts":
     "writes `closedAt` and `closedByAdminId` on an order, and nulls them again on a reopen (M50 " +
     "T50.5a). Neither column is in the Order history registry’s tracked field list, so a " +
-    "generic capture would record an empty diff — but the honest reason is the one " +
-    "`order-edit.service.ts` gives next door: this captures something better. A close writes an " +
+    "generic capture would record an empty diff — but the honest reason is " +
+    "that this captures something better. A close writes an " +
     "AUDIT row naming the operator, and a reopen writes an audit row AND an `order_reopens` row " +
     "carrying the actor, the reason and the closure it reversed. Routing it through the generic " +
     "capture as well would record the same fact in three shapes, which is what D37.4 refuses for " +

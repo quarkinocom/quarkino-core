@@ -399,6 +399,7 @@ export async function createOrderFromCart(
         await claimCouponRedemption(tx, {
           code: applied.code,
           rulebookVersionId: applied.rulebookVersionId,
+          discountMinor: applied.discountMinor,
           orderId: order.id,
           userId,
           organizationId: order.organizationId,

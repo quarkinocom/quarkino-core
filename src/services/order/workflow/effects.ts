@@ -13,6 +13,7 @@ import { incrementCouponUsageByCode } from "../../../repositories/coupon/coupon.
 import { markWaitlistPurchased } from "../../inventory/waitlist.js";
 import {
   confirmRedemptionsForOrder,
+  listLiveRedemptionsForOrder,
   releaseRedemptionsForOrder,
 } from "../../../repositories/coupon/redemption.repository.js";
 import { documentInsufficiency, issueInvoiceForOrder } from "../../invoice/invoice.service.js";
@@ -350,8 +351,14 @@ define({
   // to mislead the next reader of the workflow admin, which renders it.
   description: "Bumps the coupon's displayed usage counter.",
   run: async (ctx) => {
-    if (ctx.order.couponCode) {
-      await incrementCouponUsageByCode(ctx.order.couponCode, ctx.order.organizationId, ctx.tx);
+    // Every code the order claimed, not the first (F-113): the order's column
+    // names one, and a release gives back whichever the operator asks for.
+    const claimed = (await listLiveRedemptionsForOrder(ctx.order.id, ctx.tx)).map(
+      (redemption) => redemption.coupon.code,
+    );
+    const codes = new Set([...claimed, ...(ctx.order.couponCode ? [ctx.order.couponCode] : [])]);
+    for (const code of codes) {
+      await incrementCouponUsageByCode(code, ctx.order.organizationId, ctx.tx);
     }
   },
 });

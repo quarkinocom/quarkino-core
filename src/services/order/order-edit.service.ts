@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
   appendOrderEvent,
@@ -10,7 +11,9 @@ import {
   updateOrder,
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
-import { captureChange } from "../history/capture.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { getDefaultLocale, isEnabledLocale } from "../i18n/locale-settings.js";
+import { lockPlacedOrder, rewriteOrderMoney } from "./order-recompose.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
 import type { OrderStateShape } from "./workflow/types.js";
 import {
@@ -77,7 +80,7 @@ export interface OrderEditPolicy {
 
 export function orderEditPolicy(
   state: OrderStateShape | null,
-  order: { invoiceNumber: string | null; closedAt: Date | null },
+  order: { invoiceNumber: string | null; closedAt: Date | null; reopened?: boolean },
 ): OrderEditPolicy {
   // CLOSED, and checked before anything else (M50 T50.5a, #278 AC 2).
   //
@@ -114,6 +117,34 @@ export function orderEditPolicy(
       stockFollows: false,
       amountChangesRefusedBecause: "order_desk.edit_state_unknown",
       refusedBecause: "order_desk.edit_state_unknown",
+    };
+  }
+  // A DRAFT is not an order yet (F-115). It is edited at the desk, which holds
+  // the piece, checks the version and asks for the discounts capability before
+  // it takes a typed price; none of the state's flags would refuse it here, so
+  // these routes were a way round all three.
+  if (state.isEntry) {
+    return {
+      mayEditLines: false,
+      mayEditAddress: false,
+      amountChangesNeedSettlement: false,
+      stockFollows: false,
+      amountChangesRefusedBecause: "order_desk.edit_draft",
+      refusedBecause: "order_desk.edit_draft",
+    };
+  }
+  // REOPENED (F-200). Only a finished order can be closed, so a reopen that
+  // still answered "finished" freed nothing here. What it is for is correcting
+  // the record: the address may be put right. The lines may not. Goods that
+  // have left and money that has settled are changed by a return or a refund.
+  if (state.isTerminal && order.reopened) {
+    return {
+      mayEditLines: false,
+      mayEditAddress: true,
+      amountChangesNeedSettlement: state.paid,
+      stockFollows: false,
+      amountChangesRefusedBecause: "order_desk.edit_terminal",
+      refusedBecause: null,
     };
   }
   if (state.isTerminal) {
@@ -181,7 +212,28 @@ export async function loadEditableOrder(
   const order = await findOrderInOrganization(orderId, access);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
   const state = await resolveOrderState(order.stateKey);
-  return { order, policy: orderEditPolicy(state, order) };
+  // Asked only where the answer can matter: a finished order that is open now.
+  const reopened =
+    state?.isTerminal === true &&
+    order.closedAt === null &&
+    (await prisma.orderReopen.count({ where: { orderId: order.id } })) > 0;
+  return { order, policy: orderEditPolicy(state, { ...order, reopened }) };
+}
+
+/**
+ * The order under its row lock, with the line and invoice rules asked again.
+ *
+ * `loadEditableOrder` answered from a read outside the transaction: a payment
+ * that issues the invoice, a colleague's removal of the other line, or a close
+ * can land in between. Decided here, two edits at once are one after the other.
+ */
+async function lockForLineEdit(tx: Prisma.TransactionClient, orderId: string) {
+  const locked = await lockPlacedOrder(tx, orderId);
+  if (!locked) throw new NotFoundError({ messageKey: "order.not_found" });
+  const policy = orderEditPolicy(await resolveOrderState(locked.stateKey), locked);
+  assertPolicyAllows(policy, "mayEditLines");
+  assertInvoiceAllowsAmountChange(locked);
+  return locked;
 }
 
 /**
@@ -203,32 +255,74 @@ function assertPolicyAllows(policy: OrderEditPolicy, permission: keyof OrderEdit
     throw new ConflictError({ messageKey: policy.refusedBecause });
   }
   if (permission === "mayEditLines" && !policy.mayEditLines) {
-    throw new ConflictError({ messageKey: "order_desk.edit_lines_frozen" });
+    // A reopened order's lines are finished, not on their way.
+    throw new ConflictError({
+      messageKey:
+        policy.amountChangesRefusedBecause === "order_desk.edit_terminal"
+          ? "order_desk.edit_terminal"
+          : "order_desk.edit_lines_frozen",
+    });
   }
   if (permission === "mayEditAddress" && !policy.mayEditAddress) {
     throw new ConflictError({ messageKey: "order_desk.edit_address_frozen" });
   }
 }
 
-/** Tell the customer their order changed, unless the order is suppressed. */
-async function notifyEdited(order: OrderWithDetail, summary: string): Promise<void> {
+/** What an edit was, in the words the customer is told it in. */
+type EditSummary =
+  | { key: "order_desk.edited_line_added" | "order_desk.edited_line_removed"; title: string }
+  | { key: "order_desk.edited_address" };
+
+/**
+ * Tell the customer their order changed, unless the order is suppressed.
+ *
+ * `changeId` names THIS change, so two corrections both send and one change
+ * told twice does not. The summary was that key until F-637, and a second
+ * address correction was silently not mailed.
+ */
+async function notifyEdited(
+  order: OrderWithDetail,
+  summary: EditSummary,
+  changeId: string,
+): Promise<void> {
   if (order.notificationsSuppressed) return;
   try {
+    const locale = await customerLocaleOf(order);
     await notify(
       "order.edited",
-      { orderNumber: order.orderNumber, summary },
+      {
+        orderNumber: order.orderNumber,
+        summary: resolveMessage(summary.key, locale, {
+          params: "title" in summary ? { title: summary.title } : {},
+        }),
+      },
       {
         user: order.email,
-        ...(order.locale ? { locale: order.locale } : {}),
-        // Per order and per change, so two different edits both send and the
-        // same edit retried does not.
-        dedupeKey: `order-edited:${order.id}:${summary}`,
+        // Pinned, so the sentence and the mail around it are in one language.
+        locale,
+        dedupeKey: `order-edited:${order.id}:${changeId}`,
       },
     );
   } catch (err) {
     // An edit must not fail because an SMTP host was slow.
     logger.error({ err, orderId: order.id }, "order-edited notification failed");
   }
+}
+
+/** The order's own language, else its customer's, else the instance's. */
+async function customerLocaleOf(order: OrderWithDetail): Promise<string> {
+  const candidates = [order.locale];
+  if (!order.locale && order.userId) {
+    const user = await prisma.user.findUnique({
+      where: { id: order.userId },
+      select: { locale: true },
+    });
+    candidates.push(user?.locale ?? null);
+  }
+  for (const candidate of candidates) {
+    if (candidate && (await isEnabledLocale(candidate))) return candidate;
+  }
+  return getDefaultLocale();
 }
 
 export interface EditOrderLineInput {
@@ -298,10 +392,10 @@ export async function addLineToOrder(
   }
   const productUnitId = chosen.unit?.id ?? null;
   const quantity = Math.max(1, input.quantity ?? 1);
-  const addedCents = input.unitPriceCents * quantity;
 
-  await prisma.$transaction(async (tx) => {
-    await tx.orderLine.create({
+  const lineId = await prisma.$transaction(async (tx) => {
+    const locked = await lockForLineEdit(tx, orderId);
+    const line = await tx.orderLine.create({
       data: {
         orderId,
         productEntryId: input.productEntryId,
@@ -314,27 +408,12 @@ export async function addLineToOrder(
         kind,
       },
     });
-    // The money moves with the line. Deliberately NOT a re-run of the
-    // composition pipeline: an order's frozen figures are what its invoice and
-    // its refunds are built on, and recomputing them against today's rules
-    // would rewrite the sale a year after it happened.
-    // The before-state, inside the transaction the money moves in (#756). It
-    // cannot be `order` from `loadEditableOrder` above: that was read outside
-    // this transaction, and the figures below are ATOMIC increments precisely
-    // because another writer may have moved them since.
-    const before = await tx.order.findUnique({ where: { id: orderId } });
-    const after = await tx.order.update({
-      where: { id: orderId },
-      data: {
-        subtotalCents: { increment: addedCents },
-        totalCents: { increment: addedCents },
-        netCents: { increment: addedCents },
-      },
-    });
-    // What somebody EDITED, which is exactly what the registry says an order's
-    // history is for: "the total used to be 128000" is not a transition and
-    // `order_events` does not hold it.
-    await captureChange(tx, "order", { before, after });
+    // The money is computed again under the rules the order was PLACED with,
+    // never today's: its frozen figures are what its invoice and its refunds
+    // are built on. Arithmetic on the totals is not enough (F-114): it raised
+    // the net by the gross and left the VAT where it was.
+    await rewriteOrderMoney(tx, locked);
+    return line.id;
   });
 
   if (policy.stockFollows && lineKind.holdsStock) {
@@ -357,7 +436,11 @@ export async function addLineToOrder(
 
   const updated = await findOrderById(orderId);
   if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });
-  await notifyEdited(updated, `added ${input.title}`);
+  await notifyEdited(
+    updated,
+    { key: "order_desk.edited_line_added", title: input.title },
+    `added:${lineId}`,
+  );
   return { order: updated, settlement: settlementOf(updated) };
 }
 
@@ -373,23 +456,19 @@ export async function removeLineFromOrder(
 
   const line = order.lines.find((candidate) => candidate.id === lineId);
   if (!line) throw new NotFoundError({ messageKey: "order_desk.line_not_found" });
-  if (order.lines.length === 1) {
-    throw new ConflictError({ messageKey: "order_desk.lines_required" });
-  }
-  const removedCents = line.unitPriceCents * line.quantity;
 
   await prisma.$transaction(async (tx) => {
+    const locked = await lockForLineEdit(tx, orderId);
+    // Asked under the lock: two operators taking one of two lines each saw two
+    // and left the order with none.
+    if (!locked.lines.some((candidate) => candidate.id === lineId)) {
+      throw new NotFoundError({ messageKey: "order_desk.line_not_found" });
+    }
+    if (locked.lines.length === 1) {
+      throw new ConflictError({ messageKey: "order_desk.lines_required" });
+    }
     await tx.orderLine.delete({ where: { id: lineId } });
-    const before = await tx.order.findUnique({ where: { id: orderId } });
-    const after = await tx.order.update({
-      where: { id: orderId },
-      data: {
-        subtotalCents: { decrement: removedCents },
-        totalCents: { decrement: removedCents },
-        netCents: { decrement: removedCents },
-      },
-    });
-    await captureChange(tx, "order", { before, after });
+    await rewriteOrderMoney(tx, locked);
   });
 
   if (policy.stockFollows && line.productEntryId) {
@@ -410,25 +489,35 @@ export async function removeLineFromOrder(
 
   const updated = await findOrderById(orderId);
   if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });
-  await notifyEdited(updated, `removed ${line.title}`);
+  await notifyEdited(
+    updated,
+    { key: "order_desk.edited_line_removed", title: line.title },
+    `removed:${lineId}`,
+  );
   return { order: updated, settlement: settlementOf(updated) };
 }
 
 /** Corrects where an order is going. Changes no money, so no invoice gate. */
 export async function setOrderAddress(
   orderId: string,
-  address: Prisma.InputJsonValue | null,
+  address: Prisma.InputJsonValue,
   access: OrgReach,
 ): Promise<OrderWithDetail> {
-  const { policy } = await loadEditableOrder(orderId, access);
+  const { order, policy } = await loadEditableOrder(orderId, access);
   assertPolicyAllows(policy, "mayEditAddress");
+  // A repeat of the address it already has corrects nothing, so nobody is told.
+  if (isDeepStrictEqual(order.shipTo, address)) return order;
 
   // Through the repository's own edit path, which reads the before-state inside
   // the write's transaction and captures (#756). `shipTo` is tracked as
   // `changed` rather than `values` — it is a person's address, and `Order`
   // survives an erasure as a fiscal record — so the history says that the
   // destination moved without keeping a copy of where it was.
-  const updated = await updateOrder(orderId, { shipTo: address ?? undefined });
-  await notifyEdited(updated, "address corrected");
+  const updated = await updateOrder(orderId, { shipTo: address });
+  await notifyEdited(
+    updated,
+    { key: "order_desk.edited_address" },
+    `address:${updated.updatedAt.getTime()}`,
+  );
   return updated;
 }

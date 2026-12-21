@@ -1393,6 +1393,7 @@ export async function finaliseDraftOrder(
       await claimCouponRedemption(tx, {
         code: applied.couponCode,
         rulebookVersionId: applied.rulebookVersionId,
+        discountMinor: applied.discountMinor,
         orderId,
         userId: order.userId,
         organizationId: order.organizationId,

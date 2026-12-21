@@ -42,6 +42,7 @@ import {
 import {
   draftOrderAbandonBodySchema,
   draftOrderCreateBodySchema,
+  correctOrderAddressBodySchema,
   draftOrderAddressBodySchema,
   draftOrderCouponBodySchema,
   draftOrderCouponParamsSchema,
@@ -1093,7 +1094,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
     deleteAdminOrderLine,
   );
 
-  fastify.put<{ Params: { id: string }; Body: { address: AddressSnapshot | null } }>(
+  fastify.put<{ Params: { id: string }; Body: { address: AddressSnapshot } }>(
     "/:id/address",
     {
       onRequest: edit,
@@ -1106,7 +1107,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "an address the parcel is not going to is worse than no correction.",
         security: sec,
         params: orderIdParamsSchema,
-        body: draftOrderAddressBodySchema,
+        body: correctOrderAddressBodySchema,
         response: {
           200: orderEditResponseSchema,
           400: errorRef,

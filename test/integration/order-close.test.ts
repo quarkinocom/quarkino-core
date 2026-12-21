@@ -331,9 +331,15 @@ describe("closing an order (#278)", () => {
     // `closedAt` is null now and will be a different value after the next one.
     expect(row!.closedAt.getTime()).toBe(closed.closedAt!.getTime());
 
-    // And the order is editable again, which is the point of reopening it.
+    // And its record can be corrected again, which is the point of reopening it
+    // (F-200). The goods and the money of a finished order stay as they are.
     const { policy } = await loadEditableOrder(order.id, rootReach());
-    expect(policy.refusedBecause).toBe("order_desk.edit_terminal");
+    expect(policy).toMatchObject({
+      refusedBecause: null,
+      mayEditAddress: true,
+      mayEditLines: false,
+      amountChangesRefusedBecause: "order_desk.edit_terminal",
+    });
   });
 
   it("keeps every reversal — two reopens leave two rows, and the first is untouched", async () => {

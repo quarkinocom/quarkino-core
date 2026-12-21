@@ -181,13 +181,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the before-image of the entry being soft-deleted, read by id inside the delete's own " +
     "transaction so `deletedAt` leaves a change record (#756). The authorisation is the caller's; " +
     "narrowing here would turn a missed row into a fabricated INSERT rather than a refusal.",
-  "order-edit.service.ts → addLineToOrder":
-    "the before-image of the order the line is being added to, read by id inside the transaction " +
-    "the money moves in (#756). It cannot reuse the order `loadEditableOrder` already " +
-    "authorised — that was read outside this transaction and the figures are atomic increments " +
-    "precisely because another writer may have moved them since.",
-  "order-edit.service.ts → removeLineFromOrder":
-    "the same before-image, for the same transaction, on the other half of the same edit.",
+  "order-recompose.ts → lockPlacedOrder":
+    "the order whose lines or code are being changed, read by id under its own row lock so the " +
+    "money is computed from what nobody else can be moving (F-113, F-114). Both callers, the " +
+    "line edits and the coupon release, resolved it in the caller's reach before opening the " +
+    "transaction; narrowing here would turn a missed row into an edit that did nothing.",
   "transition.service.ts → transitionOrder":
     "the before-image of the order changing state, read by id inside the transition's own " +
     "transaction so `stateKey` and `paymentStatus` leave a change record — the question the " +
@@ -976,6 +974,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "directly above: the read must be the locked one. The caller is a verified webhook with no " +
     "organisation to narrow by, and found the order by the gateway's own payment reference.",
 
+  "redemption.repository.ts → listLiveRedemptionsForOrder":
+    "the codes one order still holds, by its id: for the release, which read the order under its " +
+    "lock, and for the paid effect, inside the transition that settles it (F-113).",
   "coupon-release.service.ts → releaseOrderCoupon":
     "reads the order it is releasing the code from, under its own row lock, to decide what the " +
     "code was worth from the value nobody else can be holding (M50 T50.6, #284 AC 4). The same " +
@@ -1682,6 +1683,15 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // #8 (F-090): the sale effect, for the lines of the order being paid, and
     // a line added to an order `loadEditableOrder` resolved in scope.
     "src/services/order/order-edit.service.ts",
+    "src/services/order/workflow/effects.ts",
+  ],
+  // F-113, F-114: a placed order's money, computed again under its lock.
+  "order-recompose.ts → lockPlacedOrder": [
+    "src/services/coupon/coupon-release.service.ts",
+    "src/services/order/order-edit.service.ts",
+  ],
+  "redemption.repository.ts → listLiveRedemptionsForOrder": [
+    "src/services/coupon/coupon-release.service.ts",
     "src/services/order/workflow/effects.ts",
   ],
   "product-unit.repository.ts → projectToSisters": [
