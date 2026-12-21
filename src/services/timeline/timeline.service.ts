@@ -403,7 +403,7 @@ export async function confirmTimelineNode(
     },
   });
 
-  await notifySubject(node.targetType, node.targetId, kind.labelKey);
+  await notifySubject(node.targetType, node.targetId, kind.labelKey, nodeId);
   return confirmed;
 }
 
@@ -423,6 +423,7 @@ async function notifySubject(
   targetType: TimelineTarget,
   targetId: string,
   labelKey: string,
+  nodeId: string,
 ): Promise<void> {
   if (targetType !== "order") return;
   const order = await prisma.order.findUnique({
@@ -447,8 +448,10 @@ async function notifySubject(
       user: order.email,
       // `organization` is deliberately absent: it only selects the OPS
       // recipients, and this message goes to the customer.
-      // One confirmation, one message, however many times the request is retried.
-      dedupeKey: `timeline-confirm:${targetId}:${labelKey}`,
+      // One confirmation, one message, however many times the request is
+      // retried — and the key names the NODE, not the kind of step: an order
+      // can have two of one kind, and each is its own message (F-312).
+      dedupeKey: `timeline-confirm:${nodeId}`,
       ...(locale ? { locale } : {}),
     },
   );

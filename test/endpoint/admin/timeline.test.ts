@@ -341,6 +341,32 @@ describe("GET /admin/timeline/:targetType/:targetId", () => {
       ).toBe(0);
     });
 
+    it("🔴 F-312: two steps of one kind on one order are two messages, because the key names the node", async () => {
+      const admin = await asAdmin(app);
+      const first = await confirmableNode();
+      const second = await prisma.timelineNode.create({
+        data: {
+          targetType: "order",
+          targetId: first.targetId,
+          kind: "fulfilment",
+          type: "packed",
+          actorId: "system",
+          actorKind: "SYSTEM",
+        },
+      });
+
+      await confirm(admin.cookie, first.id);
+      await confirm(admin.cookie, second.id);
+
+      const keys = mockNotify.notify.mock.calls
+        .filter(([event]) => event === "timeline.node_confirmed")
+        .map(([, , options]) => (options as { dedupeKey: string }).dedupeKey);
+      expect(keys).toHaveLength(2);
+      expect(new Set(keys).size, "one key for two nodes would swallow the second message").toBe(2);
+      expect(keys[0]).toContain(first.id);
+      expect(keys[1]).toContain(second.id);
+    });
+
     it("distinguishes an unconfirmed node from a non-confirmable one (AC5)", async () => {
       const admin = await asAdmin(app);
       const node = await confirmableNode();
