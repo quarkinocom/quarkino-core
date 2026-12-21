@@ -144,7 +144,7 @@ stateDiagram-v2
 
 1. **Found (checked):** src/services/wallet/wallet-top-up.service.ts:737 — the store's product id is read from the product as it is **now**; changing it strands a purchase already paid (422). The deposit already keeps price and title; it should keep this too.
 2. **Found (checked):** src/services/wallet/top-up-refund-recheck.service.ts:91 — the same live id, or an empty text, is sent to the store in the daily check.
-3. **Found (checked):** src/services/payments/stripe-webhook.service.ts:166 — gateway refunds and disputes of a top-up reverse nothing.
+3. **Fixed (F-163):** src/services/payments/wallet-deposit-refund.decorator.ts — a refund the card gateway makes of a top-up (`charge.refunded`) takes the credit back, as the store's refund does: the whole refund reverses the deposit, a part reverses the same share (`wallet_deposits.reversed_minor` keeps what is taken back), a repeated or older notice takes nothing, and a credit already spent freezes the wallet and tells operators once. A dispute is not a refund and is still not acted on.
 4. The uncovered refund leaves no debt: unfreezing forgives it (checked). Proposal: record what is owed and take it from the next credit, or at least show it on the wallet.
 5. A 5xx at the start leaves a deposit the customer has no id of (checked). Answer 201 with a failed payment instead.
 6. No expiry of `PENDING` (checked).

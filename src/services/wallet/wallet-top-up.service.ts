@@ -18,10 +18,12 @@ import {
 } from "../../modules/wallet/public/receipt-providers.js";
 import {
   appendEntry,
+  appendEntryInTx,
   findWalletById,
   getWalletSummary,
   setWalletStatus,
 } from "../../repositories/wallet/wallet.repository.js";
+import { lockWalletDeposit } from "../../repositories/wallet/wallet-deposit.repository.js";
 import {
   ConflictError,
   BadRequestError,
@@ -907,5 +909,157 @@ export async function reportTopUpRefund(report: TopUpRefundReport): Promise<TopU
   await notify("wallet.top_up_reversed", context, {
     dedupeKey: `wallet-top-up-reversed:${deposit.id}`,
   });
+  return "reversed";
+}
+
+// ── A refund the card gateway reports (F-163) ────────────────────────────────
+
+export interface DepositGatewayRefund {
+  depositId: string;
+  providerKey: string;
+  /** The gateway's reference for the payment, as the operator's notice quotes it. */
+  providerRef: string;
+  /**
+   * What the gateway has refunded of the payment IN ALL so far. A notice repeats
+   * the total, not the part it adds, so a repeated or reordered notice cannot
+   * count twice.
+   */
+  refundedMinor: number;
+  /** What the payment took, in the same currency as `refundedMinor`. */
+  paidMinor: number;
+}
+
+/**
+ * The credit that goes back for what the gateway has refunded in all: all of it
+ * once the payment is refunded whole, otherwise the same share of the credit as
+ * of the payment, rounded down (a deposit may be paid in one currency and
+ * credited in another, so the share is of the credit, not of the money refunded).
+ */
+export function creditToReverse(
+  creditMinor: number,
+  refundedMinor: number,
+  paidMinor: number,
+): number {
+  if (paidMinor <= 0 || refundedMinor >= paidMinor) return creditMinor;
+  if (refundedMinor <= 0) return 0;
+  return Number((BigInt(creditMinor) * BigInt(refundedMinor)) / BigInt(paidMinor));
+}
+
+/**
+ * The card gateway gave back money paid for a top-up (F-163). The credit is
+ * debited again, as a store's refund does it ({@link reportTopUpRefund}), with
+ * three differences a card has and a store has not:
+ *
+ *  - It can be a part. The deposit remembers how much it has taken back
+ *    (`reversedMinor`) and each notice takes back the difference up to the share
+ *    the gateway's running total implies, so a repeated notice takes back nothing.
+ *  - The deposit's row is held while the difference is read and written, so two
+ *    notices of one charge arriving together are decided in turn.
+ *  - Where the balance no longer covers it nothing goes below zero: the wallet is
+ *    frozen and an operator told, once, exactly as for a store.
+ */
+export async function reportDepositGatewayRefund(
+  report: DepositGatewayRefund,
+): Promise<TopUpRefundOutcome> {
+  const first = await prisma.walletDeposit.findUnique({ where: { id: report.depositId } });
+  if (!first) return "unknown";
+  const wallet = await findWalletById(first.walletId);
+  if (!wallet) return "unknown";
+
+  type Done = {
+    outcome: TopUpRefundOutcome;
+    entry?: { id: string };
+    balanceMinor?: number;
+    debitedMinor?: number;
+    whole?: boolean;
+  };
+  let done: Done;
+  try {
+    done = await prisma.$transaction(async (tx): Promise<Done> => {
+      await lockWalletDeposit(report.depositId, tx);
+      const deposit = await tx.walletDeposit.findUniqueOrThrow({ where: { id: report.depositId } });
+      if (deposit.status === "REVERSED" || deposit.refundReportedAt) return { outcome: "already" };
+      if (deposit.status !== "PAID") return { outcome: "unknown" };
+      const target = creditToReverse(deposit.amountMinor, report.refundedMinor, report.paidMinor);
+      const delta = target - deposit.reversedMinor;
+      if (delta <= 0) return { outcome: "already" };
+      const reversal = await appendEntryInTx(tx, {
+        walletId: deposit.walletId,
+        direction: "DEBIT",
+        amountMinor: delta,
+        kind: "DEPOSIT_REVERSAL",
+        depositId: deposit.id,
+        reason: "top-up refunded",
+        // The running total the entry brings the deposit to: the same notice is
+        // the same key, a larger total another.
+        idempotencyKey: `deposit-reversal:${deposit.id}:${target}`,
+      });
+      const whole = target >= deposit.amountMinor;
+      await tx.walletDeposit.update({
+        where: { id: deposit.id },
+        data: {
+          reversedMinor: target,
+          reversalEntryId: reversal.entry.id,
+          ...(whole ? { status: "REVERSED", refundReportedAt: new Date() } : {}),
+        },
+      });
+      return {
+        outcome: reversal.created ? "reversed" : "already",
+        entry: reversal.entry,
+        balanceMinor: reversal.balanceMinor,
+        debitedMinor: delta,
+        whole,
+      };
+    });
+  } catch (error) {
+    if (!(error instanceof ConflictError) || error.messageKey !== "wallet.insufficient_funds") {
+      throw error;
+    }
+    const context = {
+      depositId: first.id,
+      walletId: first.walletId,
+      userId: wallet.ownerUserId ?? "",
+      amountMinor: String(first.amountMinor),
+      currency: first.currencyCode,
+      providerKey: report.providerKey,
+      purchaseId: report.providerRef,
+    };
+    // Only the first notice freezes and tells: the row says it was acted on.
+    const claimed = await prisma.walletDeposit.updateMany({
+      where: { id: first.id, refundReportedAt: null, status: "PAID" },
+      data: { refundReportedAt: new Date() },
+    });
+    if (claimed.count === 0) return "already";
+    await setWalletStatus(first.walletId, "FROZEN");
+    logger.error(context, "a refunded top-up was already spent; the wallet is frozen");
+    await notify("wallet.top_up_refund_uncovered", context, {
+      dedupeKey: `wallet-top-up-refund:${first.id}`,
+    });
+    return "frozen";
+  }
+
+  if (done.outcome !== "reversed" || !done.entry) return done.outcome;
+  await notifyWalletBalanceChange({
+    entryId: done.entry.id,
+    ownerUserId: wallet.ownerUserId,
+    direction: "DEBIT",
+    amountMinor: done.debitedMinor ?? 0,
+    balanceMinor: done.balanceMinor ?? 0,
+    currencyCode: first.currencyCode,
+    reason: "top-up refunded",
+  });
+  await notify(
+    "wallet.top_up_reversed",
+    {
+      depositId: first.id,
+      walletId: first.walletId,
+      userId: wallet.ownerUserId ?? "",
+      amountMinor: String(done.debitedMinor ?? 0),
+      currency: first.currencyCode,
+      providerKey: report.providerKey,
+      purchaseId: report.providerRef,
+    },
+    { dedupeKey: `wallet-top-up-reversed:${first.id}:${done.entry.id}` },
+  );
   return "reversed";
 }

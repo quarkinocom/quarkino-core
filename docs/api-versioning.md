@@ -1373,12 +1373,18 @@ role holds it, so nothing changes for an existing role.
 
 ### Money in, money out: webhook claims, wallet reversals, payment codes (#11: F-162 to F-171)
 
-| Surface | Before | Now |
-| ------- | ------ | --- |
-| `POST /webhooks/stripe` | a claim left by a process that died was answered 200 for ever and the event never applied | an unfinished claim older than ten minutes is retaken by one repeat; settlement stays conditional, so a second handling moves nothing twice (F-162) |
+| Surface                                                       | Before                                                                                    | Now                                                                                                                                                                                 |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /webhooks/stripe`                                       | a claim left by a process that died was answered 200 for ever and the event never applied | an unfinished claim older than ten minutes is retaken by one repeat; settlement stays conditional, so a second handling moves nothing twice (F-162)                                 |
+| `charge.refunded` of a wallet top-up paid at the card gateway | logged; the credit stayed                                                                 | the credit is debited again: whole for a whole refund, the same share for a part, nothing for a repeated notice; a spent credit freezes the wallet and tells operators once (F-163) |
 
 **For the maintainer.** `webhook_events` gains `claimed_at` and `handled_at`; every row that existed is
-backfilled as handled.
+backfilled as handled. `wallet_deposits` gains `reversed_minor`, how much of the credit has been taken
+back (a store's refund sets it to the whole).
+
+**A decision to weigh (F-163).** A part refunded at the gateway reverses the same share of the credit
+(rounded down), not nothing and not the whole; the order path only records a part. A dispute
+(`charge.dispute.created`) is not a refund and is still not handled.
 
 ### A trail names only the parents its reader may read (#6: F-653; #14: F-396)
 

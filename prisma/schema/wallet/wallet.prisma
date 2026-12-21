@@ -216,6 +216,8 @@ model WalletDeposit {
   supersededById     String?             @map("superseded_by_id")
   /// The DEBIT entry that took the credit back when the purchase was refunded.
   reversalEntryId    String?             @map("reversal_entry_id")
+  /// How much of `amountMinor` has been taken back so far because the payment behind it was refunded (F-163). A refund at the card gateway can be a part; the store's refund is the whole. Equal to `amountMinor` once reversed.
+  reversedMinor      Int                 @default(0) @map("reversed_minor")
   /// When the provider's refund was first acted on: reversed, or the wallet frozen because the balance no longer covered it. Set once, so ops is told once.
   refundReportedAt   DateTime?           @map("refund_reported_at")
   /// When the store last answered a re-check of this purchase (M80 T80.13). What orders the re-check, so every recent top-up is asked about in turn.
