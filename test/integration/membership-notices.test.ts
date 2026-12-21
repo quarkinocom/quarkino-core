@@ -11,8 +11,8 @@ import {
 const { prisma } = await import("../helpers/db.js");
 const { attemptRenewal, sweepRenewals } =
   await import("../../src/services/membership/renewal.service.js");
-const { attachMandate, nextCharge } =
-  await import("../../src/services/membership/subscription.service.js");
+const { attachMandate } = await import("../../src/services/membership/subscription.service.js");
+const { nextCharge } = await import("../../src/services/membership/next-charge.js");
 const { replaceMandate } = await import("../../src/services/membership/mandate.service.js");
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
 const { Money } = await import("../../src/lib/money/money.js");

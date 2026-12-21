@@ -7,8 +7,9 @@ const { authoriseMandate, chargeMandate, listOwnMandates, readOwnMandate, revoke
   await import("../../src/services/membership/mandate.service.js");
 const { createPlan, createPlanCategory } =
   await import("../../src/services/membership/plan.service.js");
-const { activate, nextCharge, setAutoRenew } =
+const { activate, setAutoRenew } =
   await import("../../src/services/membership/subscription.service.js");
+const { nextCharge } = await import("../../src/services/membership/next-charge.js");
 const { attemptRenewal } = await import("../../src/services/membership/renewal.service.js");
 const notifyModule = await import("../../src/services/notifications/notify.js");
 const { bustEntitlements } = await import("../../src/lib/cache/entitlement-cache.js");

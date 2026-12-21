@@ -17,7 +17,7 @@ const { sweepSubscriptionLifecycle } =
 const notifyModule = await import("../../src/services/notifications/notify.js");
 const settingResolution = await import("../../src/services/settings/setting-resolution.js");
 const quota = await import("../../src/services/membership/quota.service.js");
-const { nextCharge } = await import("../../src/services/membership/subscription.service.js");
+const { nextCharge } = await import("../../src/services/membership/next-charge.js");
 const { applyCustomerGroup } = await import("../../src/services/membership/grant.service.js");
 const { periodKeyFor } = await import("../../src/services/membership/renewal.service.js");
 
@@ -214,13 +214,11 @@ describe("membership renewal repairs (#11)", () => {
 
   it("🔴 F-155: recording the success and moving the end are one transaction", async () => {
     const real = settingResolution.resolveSettingValue;
-    let crashed = false;
     let reads = 0;
     vi.spyOn(settingResolution, "resolveSettingValue").mockImplementation((key, ...rest) => {
       // The first read is the cycle's period (before the claim); the second is
       // the one that moves the end, after the money is taken.
       if (key === "membership_lapse_threshold_days" && ++reads === 2) {
-        crashed = true;
         return Promise.reject(new Error("the process died here"));
       }
       return real(key, ...rest);

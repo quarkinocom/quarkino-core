@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
+import { nextCharge } from "../../services/membership/next-charge.js";
 import {
   listOwnSubscriptions,
-  nextCharge,
   readOwnSubscription,
   setAutoRenew,
 } from "../../services/membership/subscription.service.js";
@@ -12,7 +12,7 @@ import {
   revokeMandate,
   startMandateSetup,
 } from "../../services/membership/mandate.service.js";
-import { postMyMembershipCard } from "../../controllers/account/me-memberships.controller.js";
+import { postMyMembershipCard } from "../../controllers/membership/me-memberships.controller.js";
 import { resolveDefaultPaymentProviderKey } from "../../modules/payments/public/index.js";
 import {
   attachCardBodySchema,

@@ -1,4 +1,13 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vitest";
 import type { FastifyInstance } from "fastify";
 
 const mockQueues = vi.hoisted(() => ({
@@ -24,7 +33,7 @@ let app: FastifyInstance;
 let userId: string;
 let subscriptionId: string;
 let timePlanId: string;
-let notify: ReturnType<typeof vi.spyOn>;
+let notify: MockInstance<typeof notifyModule.notify>;
 
 beforeAll(async () => {
   app = await buildApp();

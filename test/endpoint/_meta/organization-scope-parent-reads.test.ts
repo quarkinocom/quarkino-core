@@ -182,7 +182,7 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "indistinguishable from one that does not exist.",
   "src/services/membership/subscription.service.ts → setAutoRenew":
     "the same shape on the write: ownership in the same query as the id.",
-  "src/services/membership/subscription.service.ts → nextCharge":
+  "src/services/membership/next-charge.ts → nextCharge":
     "the same shape again — `where: { id, userId }`.",
   "src/services/membership/subscription.service.ts → activeSubscriptionsFor":
     "the entitlement read for one account, `where: { userId, status: ACTIVE }`.",

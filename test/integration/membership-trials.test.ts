@@ -26,7 +26,6 @@ const { resolveEntitlements } =
   await import("../../src/services/membership/entitlement.service.js");
 const { bustEntitlements } = await import("../../src/lib/cache/entitlement-cache.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
-const { AppError } = await import("../../src/utils/app-error.js");
 
 // The data registries read the known units' models (M76 D76.4): this file reads them with no app.
 await composeFirstParty();
@@ -50,15 +49,6 @@ describe("membership trials (T63.4)", () => {
   let plainPlanId: string;
   let userId: string;
   let otherId: string;
-
-  async function refusal(fn: () => Promise<unknown>): Promise<string | undefined> {
-    try {
-      await fn();
-      return undefined;
-    } catch (error) {
-      return error instanceof AppError ? error.messageKey : `unexpected: ${String(error)}`;
-    }
-  }
 
   beforeEach(async () => {
     await resetDatabase();
