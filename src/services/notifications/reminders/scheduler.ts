@@ -17,7 +17,7 @@ import {
 } from "../../../repositories/notifications/reminder.repository.js";
 import { notify, type NotifyOptions } from "../notify.js";
 import type { RecipientRef } from "./define.js";
-import { getScanner, isDefinedScanner } from "./registry.js";
+import { getScanner, isDefinedScanner, registeredScanners } from "./registry.js";
 import { deferToWindowEnd, getQuietHours } from "./quiet-hours.js";
 
 /**
@@ -38,9 +38,17 @@ export interface ReminderJobData {
  * colon-joined tuple — the same constraint `deliveryJobIdFor` works around, and
  * for the same reason: the id must be derivable from the occurrence so a
  * re-enqueue collapses rather than duplicating.
+ *
+ * It carries the moment the occurrence is due as well (F-236): the queue
+ * remembers a finished job's id for a day and silently drops an `add` under
+ * it, so a deferral under the first job's id was never run. A deferral has a
+ * new due time and so a new id, and a retry of the same deferral computes the
+ * same one.
  */
-export function reminderJobIdFor(occurrenceId: string): string {
-  return createHash("sha256").update(`reminder:${occurrenceId}`).digest("hex");
+export function reminderJobIdFor(occurrenceId: string, dueAt: Date): string {
+  return createHash("sha256")
+    .update(`reminder:${occurrenceId}:${dueAt.toISOString()}`)
+    .digest("hex");
 }
 
 export interface ScanReport {
@@ -95,7 +103,12 @@ export async function scanDueReminders(now: Date = new Date()): Promise<ScanRepo
     }
 
     for (const offsetMinutes of reminder.offsetsMinutes) {
-      const due = await scanner.scan({ now, offsetMinutes, limit: reminder.batchLimit });
+      const due = await scanner.scan({
+        reminderKey: reminder.key,
+        now,
+        offsetMinutes,
+        limit: reminder.batchLimit,
+      });
       for (const occurrence of due) {
         // The claim IS the idempotency guarantee: an INSERT against a unique
         // key on (reminder, subject, offset). Checking first and inserting
@@ -114,7 +127,7 @@ export async function scanDueReminders(now: Date = new Date()): Promise<ScanRepo
         await notificationReminderQueue.add(
           "remind",
           { occurrenceId: claimed.id } satisfies ReminderJobData,
-          { jobId: reminderJobIdFor(claimed.id) },
+          { jobId: reminderJobIdFor(claimed.id, claimed.dueAt) },
         );
         report.enqueued += 1;
       }
@@ -147,7 +160,7 @@ async function redriveStranded(now: Date): Promise<number> {
   );
   let redriven = 0;
   for (const occurrence of overdue) {
-    const jobId = reminderJobIdFor(occurrence.id);
+    const jobId = reminderJobIdFor(occurrence.id, occurrence.dueAt);
     const job = await notificationReminderQueue.getJob(jobId);
     if (job) {
       if (!(await job.isFailed())) continue;
@@ -204,10 +217,19 @@ export async function fireReminder(occurrenceId: string, now: Date = new Date())
     return;
   }
 
+  // Read here, like everything else that may have changed since the scan: the
+  // address is the one the record holds now (#1330). Before the deferral
+  // below, because the frequency cap counts this person's reminders (F-245).
+  const recipient = await scanner.recipient(occurrence.subjectId);
+  if (!recipient) {
+    await markOccurrenceSkipped(occurrenceId, "there is nobody to write to");
+    return;
+  }
+
   // Quiet hours and the frequency cap, both of which DEFER rather than drop.
   const quiet = await getQuietHours();
   const deferredTo = deferToWindowEnd(now, quiet);
-  const capped = await overFrequencyCap(occurrence.subjectId, quiet, now);
+  const capped = await overFrequencyCap(recipient, quiet, now);
   if (deferredTo.getTime() !== now.getTime() || capped) {
     const target = capped
       ? new Date(Math.max(deferredTo.getTime(), now.getTime() + quiet.capWindowHours * 3_600_000))
@@ -228,7 +250,7 @@ export async function fireReminder(occurrenceId: string, now: Date = new Date())
     }
     await deferOccurrence(occurrenceId, target);
     await notificationReminderQueue.add("remind", { occurrenceId } satisfies ReminderJobData, {
-      jobId: reminderJobIdFor(occurrenceId),
+      jobId: reminderJobIdFor(occurrenceId, target),
       delay: Math.max(0, target.getTime() - now.getTime()),
     });
     return;
@@ -241,14 +263,6 @@ export async function fireReminder(occurrenceId: string, now: Date = new Date())
   }
   if ("skip" in built) {
     await markOccurrenceSkipped(occurrenceId, built.skip);
-    return;
-  }
-
-  // Read here, like everything else that may have changed since the scan: the
-  // address is the one the record holds now (#1330).
-  const recipient = await scanner.recipient(occurrence.subjectId);
-  if (!recipient) {
-    await markOccurrenceSkipped(occurrenceId, "there is nobody to write to");
     return;
   }
 
@@ -307,14 +321,28 @@ function addressing(
   };
 }
 
-/** Has this recipient already had their allowance of reminders in the window? */
+/**
+ * Has this PERSON already had their allowance of reminders in the window?
+ *
+ * Counted across subjects (F-245): two unpaid orders of one customer are one
+ * person receiving two reminders, and a count per order let each of them
+ * through. Each scanner says which of its subjects are the recipient's.
+ */
 async function overFrequencyCap(
-  subjectId: string,
+  recipient: RecipientRef,
   quiet: { capPerWindow: number; capWindowHours: number },
   now: Date,
 ): Promise<boolean> {
   const since = new Date(now.getTime() - quiet.capWindowHours * 3_600_000);
-  const sent = await countRecentSendsForSubjects([subjectId], since);
+  const subjects: { subjectType: string; subjectIds: string[] }[] = [];
+  for (const scanner of registeredScanners()) {
+    if (!scanner.subjectsOf) continue;
+    subjects.push({
+      subjectType: scanner.subjectType,
+      subjectIds: await scanner.subjectsOf(recipient),
+    });
+  }
+  const sent = await countRecentSendsForSubjects(subjects, since);
   return sent >= quiet.capPerWindow;
 }
 

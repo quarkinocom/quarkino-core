@@ -30,6 +30,8 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.buttons_not_supported_for_kind":
     "A {kind} message carries no buttons. Buttons belong to a chat message.",
   "notification.buttons_invalid": "The buttons are refused: {reason}.",
+  "notification.test_render_refused":
+    "This channel cannot send the built-in test message. A gateway that needs an approved pattern needs a test pattern set on the channel.",
   "notification.test_no_provider": "No provider is registered for this channel's type.",
   "notification.test_kind_feature_off":
     "Nothing was sent: this kind of channel is switched off for this instance. An administrator can enable it under features.",

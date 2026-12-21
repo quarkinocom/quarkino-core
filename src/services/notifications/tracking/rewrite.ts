@@ -37,12 +37,36 @@ function isTrackable(href: string): boolean {
   return !/\/(newsletter\/unsubscribe|notifications\/opt-out)\//i.test(href);
 }
 
+/**
+ * The text of an attribute value, as the browser reads it (F-243).
+ *
+ * An `href` is HTML: `?a=1&amp;b=2` is the address `?a=1&b=2`. The redirector
+ * answers with what is stored, so storing the spelling sent a reader to
+ * `?a=1&amp;b=2`, and a destination with two parameters lost the second. Only
+ * the references an attribute value can carry: the five named ones and numeric
+ * ones, each decoded once.
+ */
+function decodeAttribute(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (whole, ref: string) => {
+    const lower = ref.toLowerCase();
+    if (lower.startsWith("#x")) return fromCodePoint(Number.parseInt(lower.slice(2), 16), whole);
+    if (lower.startsWith("#")) return fromCodePoint(Number.parseInt(lower.slice(1), 10), whole);
+    return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[lower] ?? whole;
+  });
+}
+
+function fromCodePoint(code: number, fallback: string): string {
+  return Number.isInteger(code) && code > 0 && code <= 0x10ffff
+    ? String.fromCodePoint(code)
+    : fallback;
+}
+
 /** The destinations to store on the delivery, in the order the tokens index. */
 export function extractTrackableLinks(html: string): string[] {
   const out: string[] = [];
   for (const match of html.matchAll(HREF)) {
     const href = match[1] ?? "";
-    if (isTrackable(href)) out.push(href);
+    if (isTrackable(href)) out.push(decodeAttribute(href));
   }
   return out;
 }

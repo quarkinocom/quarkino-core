@@ -178,7 +178,7 @@ export const publicSettingsMapSchema = {
 
 export const publicConfigResponseSchema = {
   type: "object",
-  required: ["features", "branding", "commerce", "settings", "client", "maintenance"],
+  required: ["features", "branding", "commerce", "push", "settings", "client", "maintenance"],
   properties: {
     features: { type: "array", items: { type: "string" } },
     client: {
@@ -247,6 +247,15 @@ export const publicConfigResponseSchema = {
           },
         },
       },
+    },
+    push: {
+      type: "object",
+      required: ["vapidPublicKey"],
+      additionalProperties: false,
+      description:
+        "What a browser needs to subscribe to web push: the VAPID public key of the active push " +
+        "channel, `null` while there is none or the feature is off. Never the private key.",
+      properties: { vapidPublicKey: { type: ["string", "null"] } },
     },
     settings: publicSettingsMapSchema,
   },

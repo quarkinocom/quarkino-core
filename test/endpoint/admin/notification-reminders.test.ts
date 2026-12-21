@@ -76,13 +76,14 @@ async function unpaidOrder(hours: number) {
 }
 
 describe("GET /admin/notifications/reminders", () => {
-  it("S1 200 — the four that ship, by key, every one off", async () => {
+  it("S1 200 — the five that ship, by key, every one off", async () => {
     const res = await call("GET", BASE, (await operator()).cookie);
     expect(res.statusCode).toBe(200);
     const rows = res.json().reminders as { key: string; isEnabled: boolean }[];
     expect(rows.map((row) => row.key)).toEqual([
       "cart.abandoned",
       "customer.dormant",
+      "membership.expiring",
       "order.unpaid",
       "reservation.expiring",
     ]);
