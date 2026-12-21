@@ -193,7 +193,7 @@ export async function changeCaseStatus(
   assertTransition(config, row.status, input.status);
 
   const updated = await setCaseStatus(id, input.status);
-  await appendCaseEvent({
+  const event = await appendCaseEvent({
     caseId: id,
     type: "status_changed",
     fromStatus: row.status,
@@ -217,7 +217,10 @@ export async function changeCaseStatus(
         { caseLabel: label, trackingCode: row.trackingCode, status: input.status, caseId: id },
         {
           user: contactAddressOf(owner),
-          dedupeKey: `case-status-${id}-${input.status}`,
+          // One per MOVE, by its timeline event (F-254): a case that is sent
+          // back for more information twice is told about it twice, and a
+          // redelivered job of the same move is still one message.
+          dedupeKey: `case-status-${event.id}`,
           ...(opts.notifyOwner === false ? { onlyKinds: ["inbox" as const] } : {}),
         },
       );
