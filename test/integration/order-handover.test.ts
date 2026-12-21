@@ -266,7 +266,14 @@ describe("recording who received the goods (#280)", () => {
     // (D45.4), boot-checked against `personal-data.ts`. `handedOverTo` is not
     // on it and no member of it reaches an order, which is a stronger statement
     // than "the name is excluded": there is no shape in which it could be sent.
-    expect([...ASSIST_CONTEXT_ITEMS]).toEqual(["title", "contentType", "terms", "locale"]);
+    // `candidateTerms` are the names of the terms a type may take (F-190): content too.
+    expect([...ASSIST_CONTEXT_ITEMS]).toEqual([
+      "title",
+      "contentType",
+      "terms",
+      "candidateTerms",
+      "locale",
+    ]);
   });
 
   it("AC5/D50.7 — the person's own export carries the WHEN and not the WHO", async () => {
