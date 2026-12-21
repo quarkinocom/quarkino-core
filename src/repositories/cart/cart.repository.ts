@@ -251,12 +251,8 @@ export async function takeOrderOutOfCart(
       : [],
   );
   if (bought.length > 0) await tx.cartLine.deleteMany({ where: { cartId, OR: bought } });
-  const used = await tx.couponRedemption.findMany({
-    where: { orderId: order.id },
-    select: { couponId: true },
-  });
   await tx.cartCoupon.deleteMany({
-    where: { cartId, couponId: { in: used.map((row) => row.couponId) } },
+    where: { cartId, coupon: { redemptions: { some: { orderId: order.id } } } },
   });
   await tx.cart.updateMany({
     where: { id: cartId, lines: { none: {} } },

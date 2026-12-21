@@ -1,3 +1,4 @@
+import { makeCoupon } from "../helpers/coupons.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "../../src/generated/prisma/client.js";
 import type { FastifyInstance } from "fastify";
@@ -46,6 +47,7 @@ const { findCartByToken } = await import("../../src/repositories/cart/cart.repos
 const { handleStripeEvent } = await import("../../src/services/payments/stripe-webhook.service.js");
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
+const { takeOrderOutOfCart } = await import("../../src/repositories/cart/cart.repository.js");
 const walletRepo = await import("../../src/repositories/wallet/wallet.repository.js");
 const { walletApi } = await import("../../src/modules/wallet/public/api.js");
 const { sweepExpiredHolds } = await import("../../src/services/wallet/hold-sweep.service.js");
@@ -232,6 +234,47 @@ describe("wallet at checkout (T29.17c)", () => {
     const holds = await prisma.walletHold.findMany({ orderBy: { createdAt: "asc" } });
     expect(holds.map((hold) => hold.status)).toEqual(["RELEASED", "SETTLED"]);
     expect(holds[1]!.idempotencyKey).toBe(`wallet-hold:cart:${cart.id}:after:${first.id}`);
+  });
+
+  it("🔴 F-130: a paid order takes its pieces and its code out of the basket", async () => {
+    const { user, cookie } = await makeCustomerWithBalance(60000);
+    await cartWith(cookie, (await makeProduct("bag", 50000)).id);
+    const [used, spare] = [
+      await makeCoupon({
+        data: {
+          code: "TEN",
+          isActive: true,
+          rules: [{ type: "PERCENTAGE", config: { percent: 10 } }],
+        },
+      }),
+      await makeCoupon({ data: { code: "SPARE", isActive: true, rules: [] } }),
+    ];
+    const applied = await app.inject({
+      method: "POST",
+      url: "/cart/coupon",
+      headers: { cookie },
+      payload: { code: used.code },
+    });
+    expect(applied.statusCode, applied.body).toBe(200);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/checkout",
+      headers: { cookie },
+      payload: { shippingMethodId: pickupMethodId, consentAccepted: true, useWallet: true },
+    });
+    expect(res.json().order).toMatchObject({ paymentStatus: "PAID", totalCents: 45000 });
+    const basket = await prisma.cart.findFirstOrThrow({
+      where: { userId: user.id },
+      include: { lines: true, coupons: true },
+    });
+    expect(basket).toMatchObject({ lines: [], coupons: [] });
+
+    // A code the order did not use is the basket's still.
+    await prisma.cartCoupon.create({ data: { cartId: basket.id, couponId: spare.id } });
+    const { id } = await prisma.order.findFirstOrThrow();
+    await prisma.$transaction((tx) => takeOrderOutOfCart(basket.id, { id, lines: [] }, tx));
+    expect(await prisma.cartCoupon.count({ where: { cartId: basket.id } })).toBe(1);
   });
 
   it("🔴 F-131: a checkout that fails leaves the store credit another run of it holds", async () => {
