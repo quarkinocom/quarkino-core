@@ -35,6 +35,7 @@ import { saveCustomerTaxProfile } from "../commerce/tax/customer-tax.service.js"
 import type { MoneyCurrency } from "../../lib/money/money.js";
 import { deleteIfPresent } from "../../database/claim.js";
 import { prisma } from "../../database/prisma.js";
+import { logger } from "../../lib/logger.js";
 import type { DiscretionaryPricing } from "./order-rules-snapshot.js";
 import {
   composeOrder,
@@ -547,15 +548,22 @@ export async function expireStaleDrafts(now: Date = new Date()): Promise<number>
   });
   let expired = 0;
   for (const draft of stale) {
-    await abandonDraftOrder(
-      draft.id,
-      { kind: "system", reason: "draft-expiry" },
-      // The expiry sweep selected these ids itself, acting as the system, so
-      // its reach is every organisation — stated rather than defaulted.
-      { organizationId: ROOT_ORGANIZATION_ID, orgScope: "all_orgs" },
-      "The draft expired before it was finalised.",
-    );
-    expired += 1;
+    // One draft that cannot be abandoned (moved on meanwhile, a refusing guard)
+    // is logged and left for the next run; it must not hold back the holds of
+    // every draft behind it (F-202).
+    try {
+      await abandonDraftOrder(
+        draft.id,
+        { kind: "system", reason: "draft-expiry" },
+        // The expiry sweep selected these ids itself, acting as the system, so
+        // its reach is every organisation — stated rather than defaulted.
+        { organizationId: ROOT_ORGANIZATION_ID, orgScope: "all_orgs" },
+        "The draft expired before it was finalised.",
+      );
+      expired += 1;
+    } catch (error) {
+      logger.error({ err: error, orderId: draft.id }, "an expired draft could not be abandoned");
+    }
   }
   return expired;
 }

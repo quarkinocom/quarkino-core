@@ -141,7 +141,7 @@ stateDiagram-v2
 
 1. **Found (checked):** a move may be saved with `post.notify:` and an event that does not exist, because the save classifies the effect key and not its argument (src/services/order/workflow/workflow-admin.service.ts:319). The next boot refuses to start over it (src/services/order/workflow/stored-keys.ts:70). One typo in the panel takes the instance down at the next deploy.
 2. **Found (checked):** the timed sweep takes the oldest 50 per move and those whose guard refuses stay oldest (src/services/order/workflow/auto-transition.service.ts:40). Fifty such orders starve the rest.
-3. **Found (checked):** deleting the move `abandon_draft` makes every expired draft throw (src/services/order/order-desk.service.ts:497), and the expiry loop has no catch (src/services/order/order-desk.service.ts:522), so the job that also releases expired holds and warns customers fails every five minutes until the move is back. The workflow editor lets it happen.
+3. **Fixed (F-202):** deleting the move `abandon_draft` no longer stops the expiry run: a draft that cannot be abandoned is logged (`an expired draft could not be abandoned`) and the loop goes on, so the other drafts are abandoned and the holds and warnings in the same job are still released. The draft stays in `draft` until the move is back. The workflow editor still lets the move be deleted.
 4. **Found (checked):** `docs/order-workflow.md` does not describe `draft`, `finalise_draft` and `abandon_draft`.
 5. The audit row has no before and after. For the graph that decides when money moves, that is the first thing a dispute will ask.
 6. No check of the version sent by the editor: last write wins silently. The number is already in the read.
