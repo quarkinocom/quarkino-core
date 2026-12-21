@@ -478,6 +478,23 @@ export const draftOrderPriceLockBodySchema = {
   additionalProperties: false,
 } as const;
 
+/** A draft, with the codes the request took off it because they no longer apply (F-117). */
+export const draftOrderResponseSchema = {
+  type: "object",
+  required: ["order", "couponsDropped"],
+  properties: {
+    order: orderSchema,
+    couponsDropped: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["code", "reason"],
+        properties: { code: { type: ["string", "null"] }, reason: { type: "string" } },
+      },
+    },
+  },
+} as const;
+
 export const draftOrderAdjustmentBodySchema = {
   type: "object",
   required: ["reason"],

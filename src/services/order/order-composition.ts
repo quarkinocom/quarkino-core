@@ -320,7 +320,14 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
   // --- required customer details (M29 T29.16 AC8) ----------------------------
   // The shop can insist on fields beyond the address core; a missing one comes
   // back per-field so the storefront can point at it, and the order is refused.
-  assertRequiredCustomerFields(saleValues.customer_required_fields, selection.address ?? undefined);
+  // Not asked of a draft (F-125), which is opened before anybody has an address
+  // to type: finalisation composes with the requirement on and asks it then.
+  if (input.requireShippingSelection !== false) {
+    assertRequiredCustomerFields(
+      saleValues.customer_required_fields,
+      selection.address ?? undefined,
+    );
+  }
 
   // Entries are loaded once, up front: their weights feed the shipping quote
   // (T29.21) and their references the order lines. A line with no catalogue

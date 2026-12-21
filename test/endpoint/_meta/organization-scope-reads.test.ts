@@ -1026,6 +1026,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "other organisation's forgotten drafts holding their one-of-one pieces for ever, which is " +
     "precisely the failure the sweep exists to prevent. It selects ids and a state key and " +
     "returns a count; nothing crosses a tenant boundary because nothing is returned.",
+  "order-desk.service.ts → claimDraftVersion":
+    "the version of a draft the caller already reached: `loadDraftAt` found it through " +
+    "`findOrderInOrganization` in the same request. It is read by that id, inside the change's " +
+    "own transaction, only to say which version won when the conditional claim did not.",
   "ugc-post.repository.ts → findUgcPostForUser": "the caller's own post.",
   "ugc-post.repository.ts → listUgcPostsForUser": "the caller's own posts.",
 

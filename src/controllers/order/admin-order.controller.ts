@@ -43,6 +43,7 @@ import {
   type OrderAdjustmentInput,
   type RecordHandoverInput,
 } from "../../services/order/order-desk.service.js";
+import { sendDraft } from "./draft-answer.js";
 import { notifyDiscretionaryDiscount } from "../../services/order/order-pricing-notify.js";
 import {
   addLineToOrder,
@@ -412,7 +413,7 @@ export async function putAdminDraftOrderPriceLock(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 /** The draft an operator is building, re-priced on every read (M39 T39.1c). */
@@ -421,7 +422,7 @@ export async function getAdminDraftOrder(
   reply: FastifyReply,
 ) {
   const order = await recomputeDraft(request.params.id, reach(request, "order_desk.edit"));
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function postAdminDraftOrderLine(
@@ -435,7 +436,7 @@ export async function postAdminDraftOrderLine(
     expectedVersionOf(request),
     deskSeller(request),
   );
-  return reply.code(201).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order, 201);
 }
 
 export async function deleteAdminDraftOrderLine(
@@ -448,7 +449,7 @@ export async function deleteAdminDraftOrderLine(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 /* --- the operator's lookup surface (M39 T39.1d) --------------------------- */
@@ -523,7 +524,7 @@ export async function putAdminDraftOrderAddress(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function putAdminDraftOrderShipping(
@@ -536,7 +537,7 @@ export async function putAdminDraftOrderShipping(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function postAdminDraftOrderCoupon(
@@ -549,7 +550,7 @@ export async function postAdminDraftOrderCoupon(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function deleteAdminDraftOrderCoupon(
@@ -562,7 +563,7 @@ export async function deleteAdminDraftOrderCoupon(
     reach(request, "order_desk.edit"),
     expectedVersionOf(request),
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function postAdminFinaliseDraftOrder(
@@ -622,7 +623,7 @@ export async function postAdminDraftOrderFreeLine(
     },
     request.log,
   );
-  return reply.code(201).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order, 201);
 }
 
 /* --- discretionary pricing (M39 T39.3) ------------------------------------ */
@@ -666,7 +667,7 @@ export async function putAdminDraftOrderAdjustment(
     reason: request.body.reason,
     actor: admin.email ?? admin.id,
   });
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function deleteAdminDraftOrderAdjustment(
@@ -696,7 +697,7 @@ export async function deleteAdminDraftOrderAdjustment(
     },
     request.log,
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function putAdminDraftOrderLineOverride(
@@ -745,7 +746,7 @@ export async function putAdminDraftOrderLineOverride(
       actor: admin.email ?? admin.id,
     });
   }
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 /**
@@ -808,7 +809,7 @@ export async function putAdminDraftOrderProvenance(
       request.log,
     );
   }
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 export async function putAdminDraftOrderSuppression(
@@ -840,7 +841,7 @@ export async function putAdminDraftOrderSuppression(
     },
     request.log,
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }
 
 /* --- paying an order somebody else built (M39 T39.5) ---------------------- */

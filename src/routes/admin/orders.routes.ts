@@ -44,6 +44,7 @@ import {
   draftOrderCreateBodySchema,
   correctOrderAddressBodySchema,
   draftOrderAddressBodySchema,
+  draftOrderResponseSchema,
   draftOrderCouponBodySchema,
   draftOrderCouponParamsSchema,
   draftOrderFinaliseBodySchema,
@@ -414,7 +415,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         security: sec,
         params: orderIdParamsSchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           401: errorRef,
           403: errorRef,
           404: errorRef,
@@ -443,7 +444,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderLineBodySchema,
         response: {
-          201: orderResponseSchema,
+          201: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -477,7 +478,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderFreeLineBodySchema,
         response: {
-          201: orderResponseSchema,
+          201: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -503,7 +504,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         params: draftOrderLineParamsSchema,
         headers: draftMutationHeadersSchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -533,7 +534,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderAddressBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -566,7 +567,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderShippingBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -597,7 +598,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderCouponBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -624,7 +625,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
 
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -660,7 +661,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderAdjustmentBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -686,7 +687,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         params: orderIdParamsSchema,
         headers: draftMutationHeadersSchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -722,7 +723,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderOverrideBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -757,7 +758,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderPriceLockBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -790,7 +791,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderProvenanceBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -822,7 +823,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         headers: draftMutationHeadersSchema,
         body: draftOrderSuppressionBodySchema,
         response: {
-          200: orderResponseSchema,
+          200: draftOrderResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
