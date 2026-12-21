@@ -11,7 +11,7 @@ import { systemAccessFor } from "../authz/admin-access.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { resolveFields } from "./entry-mappers.js";
-import { updateEntryForAdmin } from "./entry-admin.service.js";
+import { unpublishEntryForAdmin, updateEntryForAdmin } from "./entry-admin.service.js";
 import { createTranslation } from "./entry-translation.service.js";
 import { assertEnabledLocale, getEnabledLocales } from "../i18n/locale-settings.js";
 import {
@@ -28,7 +28,7 @@ import {
   type ProviderErrorClass,
   type TranslateBatchResult,
 } from "../automation/providers/types.js";
-import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { getTranslationProvider } from "../automation/providers/registry.js";
 import { logger } from "../../lib/logger.js";
 import { notify } from "../notifications/notify.js";
@@ -228,17 +228,41 @@ export async function createTranslationJob(
     throw new BadRequestError({ messageKey: "translation_job.no_targets" });
   }
 
-  return prisma.translationJob.create({
-    data: {
-      entryId,
-      sourceLocale: entry.locale,
-      targetLocales: targets,
-      force: input.force ?? false,
-      onlyFields,
-      requestedById: actorId,
-      ...(bulkRunId ? { bulkRunId } : {}),
-    },
-    select: { id: true },
+  // 🔴 F-189. Two starts of one selection (a double click, two operators, a bulk
+  // run over an entry that is already queued) each created a job and each bought
+  // the translation. The check and the insert share one lock per entry, so the
+  // second start meets the first one's row and is refused.
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`translation_job:${entryId}`}))`;
+    const active = await tx.translationJob.findFirst({
+      where: {
+        entryId,
+        status: { in: ["QUEUED", "RUNNING"] },
+        targetLocales: { hasSome: targets },
+      },
+      select: { id: true, targetLocales: true },
+    });
+    if (active) {
+      throw new ConflictError({
+        messageKey: "translation_job.already_active",
+        params: { locales: active.targetLocales.filter((l) => targets.includes(l)).join(", ") },
+      });
+    }
+    return tx.translationJob.create({
+      data: {
+        entryId,
+        sourceLocale: entry.locale,
+        targetLocales: targets,
+        // F-225: `staleOnly` rewrites what a machine wrote and no person touched,
+        // in sisters that already exist, so it carries the permission to
+        // overwrite itself; without it the run met its own sister and refused.
+        force: (input.force ?? false) || input.staleOnly === true,
+        onlyFields,
+        requestedById: actorId,
+        ...(bulkRunId ? { bulkRunId } : {}),
+      },
+      select: { id: true },
+    });
   });
 }
 
@@ -423,6 +447,57 @@ export async function runTranslationJob(jobId: string): Promise<JobOutcome> {
     return { status: current.status as JobStatus, results: [], written: [], usageUnits: 0 };
   }
 
+  const results: FieldResult[] = [];
+  const written: string[] = [];
+  let usageUnits = 0;
+  // 🔴 F-188. Everything after the claim runs under one guard: a throw (a
+  // translated value the validated write refuses, a database error) used to leave
+  // the row RUNNING for ever, after the vendor had been paid and with nobody told.
+  try {
+    return await runClaimedJob(job, results, written, (units) => {
+      usageUnits += units;
+      return usageUnits;
+    });
+  } catch (error) {
+    logger.error({ err: error, jobId }, "translation job crashed");
+    const all: FieldResult[] = [
+      ...results,
+      { locale: "*", path: "*", ok: false, errorClass: "job_error" },
+    ];
+    const ended = await prisma.translationJob.updateMany({
+      where: { id: jobId, status: "RUNNING" },
+      data: {
+        status: "FAILED",
+        results: all as unknown as Prisma.InputJsonValue,
+        usageUnits,
+        finishedAt: new Date(),
+      },
+    });
+    if (ended.count > 0) {
+      const row = await prisma.translationJob.findUnique({
+        where: { id: jobId },
+        select: { entry: { select: { title: true } } },
+      });
+      await announce(row?.entry.title ?? "", job.targetLocales, "FAILED", all, written.length);
+    }
+    throw error;
+  }
+}
+
+async function runClaimedJob(
+  job: {
+    id: string;
+    entryId: string;
+    targetLocales: string[];
+    onlyFields: string[];
+    requestedById: string | null;
+    force: boolean;
+  },
+  results: FieldResult[],
+  written: string[],
+  addUnits: (units: number) => number,
+): Promise<JobOutcome> {
+  const jobId = job.id;
   const entry = await findEntryById(job.entryId, { viewer: SYSTEM_VIEWER });
   const type = entry ? await findContentTypeById(entry.contentTypeId) : null;
   if (!entry || !type) {
@@ -451,10 +526,6 @@ export async function runTranslationJob(jobId: string): Promise<JobOutcome> {
     glossaryRevisionOf(entry.organizationId),
   ]);
 
-  const results: FieldResult[] = [];
-  const written: string[] = [];
-  let usageUnits = 0;
-
   for (const locale of job.targetLocales) {
     const outcome = await translateOneSister({
       entry,
@@ -471,10 +542,11 @@ export async function runTranslationJob(jobId: string): Promise<JobOutcome> {
       glossaryRevision,
     });
     results.push(...outcome.results);
-    usageUnits += outcome.usageUnits;
+    addUnits(outcome.usageUnits);
     if (outcome.written) written.push(locale);
   }
 
+  const usageUnits = addUnits(0);
   const status = statusFor(written.length, job.targetLocales.length);
   await finish(jobId, status, results, usageUnits);
   await announce(entry.title, job.targetLocales, status, results, written.length);
@@ -666,6 +738,13 @@ async function translateOneSister(args: {
     args.actorId,
     systemAccessFor(entry.organizationId),
   );
+  // 🔴 F-187. A forced run rewrites a sister that may be LIVE, and machine text
+  // must not stay on a published page unreviewed and unlisted: the review queue
+  // is "a draft with a machine field", so the page goes back to a draft, where a
+  // person reads it beside its source and publishes it.
+  if (existing?.status === "PUBLISHED") {
+    await unpublishEntryForAdmin(sisterId, systemAccessFor(entry.organizationId), args.actorId);
+  }
 
   // The marker, PER FIELD (D45.3), with the SOURCE REVISION it was made from —
   // which is the field that makes staleness detectable at all (T45.2e). Marked
@@ -810,4 +889,52 @@ export async function currentRevisionOf(entryId: string): Promise<number> {
     _max: { versionNumber: true },
   });
   return top._max.versionNumber ?? 0;
+}
+
+/** A run that has been RUNNING this long is dead: a job is minutes of vendor calls. */
+export const TRANSLATION_JOB_RUNNING_TIMEOUT_MS = 60 * 60 * 1000;
+/** A job still QUEUED this long never reached the queue (a crash between the row and the add). */
+export const TRANSLATION_JOB_QUEUED_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Fail the jobs that can no longer finish (F-188), so they stop blocking a new
+ * start for the same locale and the operator is told. Returns how many.
+ */
+export async function sweepStaleTranslationJobs(now = new Date()): Promise<number> {
+  const stale = await prisma.translationJob.findMany({
+    where: {
+      OR: [
+        {
+          status: "RUNNING",
+          startedAt: { lt: new Date(now.getTime() - TRANSLATION_JOB_RUNNING_TIMEOUT_MS) },
+        },
+        {
+          status: "QUEUED",
+          createdAt: { lt: new Date(now.getTime() - TRANSLATION_JOB_QUEUED_TIMEOUT_MS) },
+        },
+      ],
+    },
+    select: { id: true, status: true, entry: { select: { title: true } }, targetLocales: true },
+  });
+  let failed = 0;
+  for (const row of stale) {
+    const res = await prisma.translationJob.updateMany({
+      where: { id: row.id, status: row.status },
+      data: {
+        status: "FAILED",
+        results: [{ locale: "*", path: "*", ok: false, errorClass: "job_stalled" }],
+        finishedAt: now,
+      },
+    });
+    if (res.count === 0) continue;
+    failed += 1;
+    await announce(
+      row.entry.title,
+      row.targetLocales,
+      "FAILED",
+      [{ locale: "*", path: "*", ok: false, errorClass: "job_stalled" }],
+      0,
+    );
+  }
+  return failed;
 }

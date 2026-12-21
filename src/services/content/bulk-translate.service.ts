@@ -325,6 +325,10 @@ export async function startBulkTranslation(
       // A sister made between the estimate and this line: the entry has
       // nothing left to do, which is a skip, not a failure of the run.
       // Anything else is a real fault and must not be dressed as one.
+      if (error instanceof ConflictError) {
+        raceSkipped.push({ entryId, reason: "already_running" });
+        continue;
+      }
       if (!(error instanceof BadRequestError)) throw error;
       raceSkipped.push({ entryId, reason: "already_translated" });
     }

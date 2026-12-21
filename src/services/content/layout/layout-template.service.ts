@@ -12,16 +12,17 @@ import {
   type TemplateWithStructure,
 } from "../../../repositories/content/layout-template.repository.js";
 import {
-  addRow,
   listLayoutByEntry,
+  writeTemplateRows,
+  type RowCopySpec,
 } from "../../../repositories/content/entry-layout.repository.js";
-import { addBlock } from "../../../repositories/content/entry-block.repository.js";
-import { prisma } from "../../../database/prisma.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
 import { ROOT_ORGANIZATION_ID } from "../../organization/constants.js";
 import { validateContentData } from "../field-validation.js";
 import { resolveFields } from "../entry-mappers.js";
 import { bustContentPagesForEntry } from "../content-page.service.js";
+import { syncEntryReferences } from "../reference.service.js";
+import { syncEntryAttachments } from "../attachment-mirror.js";
 import {
   BadRequestError,
   ConflictError,
@@ -226,13 +227,20 @@ export async function applyTemplateToEntry(
   const effective: AppliedTemplate["mode"] =
     existing.length === 0 ? "empty" : requireMode(mode, existingBlocks, existing.length);
 
-  let replacedRows = 0;
-  let replacedBlocks = 0;
+  const replacedRows = effective === "replace" ? existing.length : 0;
+  const replacedBlocks = effective === "replace" ? existingBlocks : 0;
+
+  // One transaction for the delete and the whole copy, at every depth (F-182).
+  const { rowsCreated, blocksCreated } = await writeTemplateRows(
+    entryId,
+    specsOfTemplate(template),
+    effective === "replace",
+  );
+
   if (effective === "replace") {
-    replacedRows = existing.length;
-    replacedBlocks = existingBlocks;
     // Audited in the same shape as `media.force_deleted`, because it destroys
-    // authored work and "somebody applied a template" does not say that.
+    // authored work and "somebody applied a template" does not say that. After
+    // the write, so a replace that failed is not recorded as one that happened.
     await recordAudit({
       action: AuditAction.LayoutReplaced,
       targetType: AuditTargetType.Entry,
@@ -243,34 +251,47 @@ export async function applyTemplateToEntry(
         discardedBlocks: replacedBlocks,
       },
     });
-    await prisma.entryRow.deleteMany({ where: { parentEntryId: entryId } });
   }
 
-  let rowsCreated = 0;
-  let blocksCreated = 0;
-  for (const row of template.rows.filter((r) => r.depth === 0)) {
-    const widths = row.columns.map((column) => column.width);
-    const created = await addRow(entryId, row.shape, widths);
-    rowsCreated += 1;
-    for (const [index, column] of row.columns.entries()) {
-      for (const block of column.blocks) {
-        await addBlock(entryId, {
-          blockTypeId: block.blockTypeId,
-          // The template's default data is COPIED, not referenced. Editing the
-          // resulting block must never reach back to the template.
-          data: block.data ?? {},
-          columnId: created.columns[index]!.id,
-        });
-        blocksCreated += 1;
-      }
-    }
-  }
-
+  // What the discarded blocks pointed at, and what the copied ones point at now.
+  await syncEntryReferences(entryId);
+  await syncEntryAttachments(entryId);
   await bustContentPagesForEntry(entryId);
   return { rowsCreated, blocksCreated, mode: effective, replacedRows, replacedBlocks };
 }
 
 // ---------------------------------------------------------------------
+
+/**
+ * A template's structure as the copy the page is written from: the top-level rows,
+ * and under each block the rows whose `parentBlockId` names it, to any depth.
+ *
+ * The template stores its rows flat, as the page does, so the tree is rebuilt
+ * from `parentBlockId`. The default data is COPIED (never referenced), and a
+ * block starts with no entitlement and no schedule.
+ */
+function specsOfTemplate(template: TemplateWithStructure): RowCopySpec[] {
+  const nestedUnder = new Map<string, TemplateWithStructure["rows"]>();
+  for (const row of template.rows) {
+    if (row.parentBlockId === null) continue;
+    nestedUnder.set(row.parentBlockId, [...(nestedUnder.get(row.parentBlockId) ?? []), row]);
+  }
+  const specOf = (row: TemplateWithStructure["rows"][number]): RowCopySpec => ({
+    shape: row.shape,
+    columns: row.columns.map((column) => ({
+      width: column.width,
+      blocks: column.blocks.map((block) => ({
+        blockTypeId: block.blockTypeId,
+        data: block.data ?? {},
+        requiresEntitlement: null,
+        visibleFrom: null,
+        visibleUntil: null,
+        nested: (nestedUnder.get(block.id) ?? []).map(specOf),
+      })),
+    })),
+  });
+  return template.rows.filter((row) => row.parentBlockId === null).map(specOf);
+}
 
 /** Absent `mode` over an existing composition is a refusal, not a default (D46.2). */
 function requireMode(

@@ -658,6 +658,10 @@ export const AuditAction = {
   UserPhoneChange: "user.phone_change",
   /** Money received by hand was given back by hand (F-101), with the reason. */
   OrderPaymentReturned: "order.payment_returned",
+  /** An external model vendor was configured, changed or removed (F-226). */
+  AutomationProviderCreate: "automation_provider.create",
+  AutomationProviderUpdate: "automation_provider.update",
+  AutomationProviderDelete: "automation_provider.delete",
 } as const;
 
 /**
@@ -752,6 +756,7 @@ export const AuditTargetType = {
   Order: "order",
   Submission: "submission",
   NotificationChannel: "notification_channel",
+  AutomationProvider: "automation_provider",
   NotificationEvent: "notification_event",
   NotificationReminder: "notification_reminder",
   Menu: "menu",

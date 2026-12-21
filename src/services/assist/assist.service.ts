@@ -82,6 +82,27 @@ async function termNamesFor(entryId: string): Promise<string[]> {
 }
 
 /**
+ * The vocabulary a suggestion may choose from (F-190): the terms of every active
+ * taxonomy that applies to the entry's type, by name. Bounded, because it is sent
+ * to a vendor and a vocabulary can be long.
+ */
+const MAX_CANDIDATE_TERMS = 200;
+async function candidateTermsFor(typeKey: string): Promise<string[]> {
+  const terms = await prisma.term.findMany({
+    where: {
+      taxonomy: {
+        isActive: true,
+        OR: [{ contentTypeKeys: { isEmpty: true } }, { contentTypeKeys: { has: typeKey } }],
+      },
+    },
+    select: { name: true },
+    orderBy: { name: "asc" },
+    take: MAX_CANDIDATE_TERMS,
+  });
+  return [...new Set(terms.map((term) => term.name))];
+}
+
+/**
  * Run one action against one entry and return what it suggested.
  *
  * The entry is read through BOTH access axes, reusing the same read the
@@ -122,6 +143,9 @@ export async function runAssistAction(
     },
     type,
     termNames: action.context.includes("terms") ? await termNamesFor(entry.id) : [],
+    candidateTermNames: action.context.includes("candidateTerms")
+      ? await candidateTermsFor(type.key)
+      : [],
   });
 
   const instructions = composeInstructions(action, await getVoice(entry.locale));
@@ -431,10 +455,10 @@ async function applyAccepted(
           .filter(Boolean),
       ),
     ];
-    if (names.length === 0) {
-      await setEntryTermsDirect(entry.id, [], access);
-      return;
-    }
+    // Accepting ADDS to what the entry has (F-190): the action is offered the
+    // vocabulary and names what applies beyond it, so replacing the assignment
+    // would remove every term a person had set.
+    if (names.length === 0) return;
     const found = await prisma.term.findMany({
       where: { name: { in: names } },
       select: { id: true, name: true },
@@ -447,7 +471,8 @@ async function applyAccepted(
         params: { name: missing.join(", ") },
       });
     }
-    await setEntryTermsDirect(entry.id, [...byName.values()], access);
+    const have = await listTermIdsForEntry(entry.id);
+    await setEntryTermsDirect(entry.id, [...new Set([...have, ...byName.values()])], access);
     return;
   }
 

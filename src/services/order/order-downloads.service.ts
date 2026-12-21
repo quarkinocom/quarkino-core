@@ -12,6 +12,7 @@ import { findOrderById } from "../../repositories/order/order.repository.js";
 import { resolveFields } from "../content/entry-mappers.js";
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
 import { requireLineKind } from "../catalog/product-kind.js";
+import { albumItemAssetId } from "../../utils/album-item.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 
 /**
@@ -33,6 +34,8 @@ import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 export interface DigitalDeliverable {
   fieldKey: string;
   itemIndex: number;
+  /** The file at that position now, which the grant keeps if the album is reordered (F-186). */
+  assetId: string | null;
 }
 
 /**
@@ -55,7 +58,11 @@ export async function resolveDigitalDeliverables(entryId: string): Promise<Digit
     const items = data[field.key];
     if (!Array.isArray(items)) continue;
     for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
-      deliverables.push({ fieldKey: field.key, itemIndex });
+      deliverables.push({
+        fieldKey: field.key,
+        itemIndex,
+        assetId: albumItemAssetId(items[itemIndex]),
+      });
     }
   }
   return deliverables;
@@ -109,6 +116,7 @@ export async function grantDownloadsForOrder(orderId: string): Promise<IssuedGra
         entryId: line.productEntryId,
         fieldKey: deliverable.fieldKey,
         itemIndex: deliverable.itemIndex,
+        assetId: deliverable.assetId,
         email: order.email,
         tokenHash: createHash("sha256").update(token).digest("hex"),
         expiresAt,

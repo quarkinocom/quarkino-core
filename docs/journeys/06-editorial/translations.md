@@ -157,16 +157,12 @@ one list, so a field stale only in French is rewritten in German too.
 
 ## Seen as a product
 
-1. **Found:** src/services/content/translate-job.service.ts:663 writes into an existing sister whatever
-   its status. With `force`, machine text goes online on a published sister; `assertHumanPublish`
-   (src/services/content/machine-origin.service.ts:181) is asked only at publishing, so neither the
-   named person nor `translation_review_required` stands in the way. Checked by reading; not run.
-2. **Found:** src/services/content/translate-job.service.ts:465 and the test before it
-   (`existing && !args.force`): `staleOnly` alone is accepted as 202 and can only fail with
-   `sister_exists`, though the comment at :113 says the flag inverts that rule. Checked.
-3. **Found:** src/services/content/translate-job.service.ts:645 and :663 are outside any catch; a
-   refusal there (409 slug, 422 length, a claimed unique value) leaves the job RUNNING for ever, with no
-   message, and possibly an untranslated copy marked as a translation. Checked.
+1. **Fixed (F-187):** a forced run that writes machine text into a published sister takes it back to a
+   draft, so it is in the review queue.
+2. **Fixed (F-225):** `staleOnly` implies `force` for the sisters it names (those with a stale,
+   machine-written, untouched field), so it rewrites the stale fields instead of failing with
+   `sister_exists`. The job's record shows `force: true` and the field list.
+3. **Fixed (F-188):** a run that throws ends FAILED and a sweep fails the ones that never end.
 4. **Found:** src/services/content/entry-translation.service.ts:211 and :268 move entries between groups
    without moving the claims on shared unique values, and without making shared values equal: a later
    save is refused as 409 `entry.shared_field_value_taken`, by the entry's own code. Checked.

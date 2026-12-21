@@ -139,6 +139,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/assist": 4,
   "/admin/audit-logs": 2,
   "/admin/auth": 6,
+  // #14: the model vendors (4) and what their answers cost (1).
+  "/admin/automation": 5,
   "/admin/bulk": 2,
   "/admin/campaigns": 4,
   "/admin/cases": 7,
@@ -315,7 +317,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   commerce: 233,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
-  content: 189,
+  content: 194,
   engagement: 71,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.

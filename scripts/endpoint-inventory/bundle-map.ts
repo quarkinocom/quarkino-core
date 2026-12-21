@@ -1798,9 +1798,12 @@ export const BUNDLES: BundleDef[] = [
     // Phase 3, appended — the ids are contiguous and phase-ordered.
     phase: 3,
     effort: "M",
-    areas: ["admin-assist"],
-    include: ["/admin/assist"],
-    routes: ["src/routes/admin/assist.routes.ts"],
+    areas: ["admin-assist", "admin-automation"],
+    include: ["/admin/assist", "/admin/automation"],
+    routes: [
+      "src/routes/admin/assist.routes.ts",
+      "src/routes/admin/automation-providers.routes.ts",
+    ],
     focus:
       "A closed set of declared actions that SUGGEST and never write (M45 T45.3). The bundle exists to hold three refusals to their word: there is no endpoint through which a caller supplies prompt text, no action sends a field it did not declare, and nothing here writes or publishes. Its scenario class is EGRESS — what leaves the system to an external vendor — which nothing else in the codebase shares.",
     extraAcs: [

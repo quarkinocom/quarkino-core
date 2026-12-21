@@ -119,9 +119,10 @@ with a new id).
 1. **Found:** src/services/content/entry-block-admin.service.ts:147 and :197 validate files against the
    root organisation. A block of another organisation's page cannot use that organisation's own files
    and can use the root's. Checked.
-2. **Found:** src/services/content/entry-block-admin.service.ts:198: an update replaces `data` without
-   putting back the fields withheld from this editor, while the entry's own update does. A restricted
-   editor who saves a block deletes what they could not see. Checked by reading; not run.
+2. **Fixed (F-181):** a block update puts back, from the stored block, every field the editor may not
+   write: those the block type's own permissions withhold and the keys the page's type withholds (the
+   page read hides blocks' data by those names). A restricted editor's save keeps what they could not
+   see; a submitted value for such a key is refused, as on the entry.
 3. **Found:** src/services/content/entry-block-admin.service.ts:110 checks the two dates of the body
    only, so a one-sided change stores a backwards period. Checked.
 4. **Found:** block changes leave no version, no audit and no change record, on a live page (checked:

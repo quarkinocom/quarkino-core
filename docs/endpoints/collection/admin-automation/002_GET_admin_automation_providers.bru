@@ -1,0 +1,20 @@
+meta {
+  name: The configured model vendors (credentials as field names only)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/automation/providers
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/automation/providers
+  Tier: authenticated-read · Auth: admin
+}

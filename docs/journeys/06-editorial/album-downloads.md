@@ -77,9 +77,10 @@ is closed. For `public` and `members`: nothing is recorded, no download is count
 **Order and time.** Everything that may refuse happens before the file is fetched; the link is spent
 after the file has been obtained and just before the bytes go out. Two opens at the same instant race
 on one conditional update: one gets the file, the other 410. A connection that breaks while the bytes
-are travelling has spent the link. Reordering the album changes what position 2 is: a mailed link is
-bound to entry, field and position, so an editor who reorders between the mail and the click sends
-the person another file.
+are travelling has spent the link. A link is bound to the file it was minted for: the grant keeps the
+asset, so an editor who reorders the album between the mail and the click does not change what the
+link opens, and a file that has left the album answers 404 and leaves the link unspent. A grant minted
+before the asset was recorded is still bound to its position.
 
 **Can it be taken back.** No.
 
@@ -134,9 +135,10 @@ leads (_unverified_ beyond this folder).
 4. **Found:** a withdrawn grant passes `assertUsable` (src/services/content/album-lead.service.ts) and
    is refused only by the spend, as 410 `album.link_used`, after the file was fetched. A refunded
    buyer is told "already used". Checked.
-5. **Found:** a grant is bound to a position, not to a file
-   (src/services/content/album-download.service.ts): reordering or replacing album items redirects
-   links already mailed or sold. Checked.
+5. **Fixed (F-186):** a grant records the asset it was minted for (`download_grants.asset_id`, filled
+   for existing grants from the album as it stands), and the download is matched on it, wherever the
+   album holds the file now. Reordering no longer redirects a link mailed or sold. When the file
+   itself is replaced, a bought link opens the new one, and a mailed link answers 404.
 6. To decide: the network binding is on by default and breaks the most ordinary path (form on a
    computer, mail on a phone). A short-lived link used once is arguably enough.
 7. Missing: a screen of leads with export, and a count of downloads.

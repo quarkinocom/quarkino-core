@@ -9,6 +9,7 @@ import {
   findGrantByTokenHash,
 } from "../../repositories/content/download-grant.repository.js";
 import { resolveFields } from "./entry-mappers.js";
+import { albumItemAssetId } from "../../utils/album-item.js";
 import { getGatedDownloadPolicy } from "../settings/media-settings.js";
 import { notify } from "../notifications/notify.js";
 import {
@@ -87,6 +88,7 @@ export async function requestLeadDownload(
     entryId: entry.id,
     fieldKey: params.fieldKey,
     itemIndex: index,
+    assetId: albumItemAssetId(items[index]),
     email,
     name: params.name?.trim() || null,
     formData:
@@ -113,6 +115,11 @@ export interface ConsumeLeadGrantInput {
   entryId: string;
   fieldKey: string;
   index: number;
+  /**
+   * The file the request resolved to (F-186), wherever the album holds it now.
+   * A grant that recorded its asset must name this one as well.
+   */
+  assetId?: string | null;
   token?: string;
   ip: string;
 }
@@ -139,12 +146,7 @@ export async function verifyLeadGrant(input: ConsumeLeadGrantInput): Promise<Gra
   if (!input.token) throw new UnauthorizedError({ messageKey: "album.link_required" });
 
   const grant = await findGrantByTokenHash(sha256(input.token));
-  if (
-    !grant ||
-    grant.entryId !== input.entryId ||
-    grant.fieldKey !== input.fieldKey ||
-    grant.itemIndex !== input.index
-  ) {
+  if (!grant || !grantIsForItem(grant, input)) {
     throw new ForbiddenError({ messageKey: "album.link_invalid" });
   }
   return assertUsable(grant, input.ip);
@@ -176,16 +178,43 @@ export async function verifyLeadGrant(input: ConsumeLeadGrantInput): Promise<Gra
 export async function verifyOrderGrant(input: ConsumeLeadGrantInput): Promise<GrantSpend | null> {
   if (!input.token) return null;
   const grant = await findGrantByTokenHash(sha256(input.token));
-  if (
-    !grant ||
-    grant.orderId === null ||
-    grant.entryId !== input.entryId ||
-    grant.fieldKey !== input.fieldKey ||
-    grant.itemIndex !== input.index
-  ) {
+  if (!grant || grant.orderId === null || !grantIsForItem(grant, input)) {
     return null;
   }
   return assertUsable(grant, input.ip);
+}
+
+/**
+ * Whether a grant was minted for what a request asks (F-186): the address it was
+ * minted with, and the file it names when it named one. A link is good for its
+ * own address only, also where another position holds the same file.
+ */
+function grantIsForItem(grant: DownloadGrant, input: ConsumeLeadGrantInput): boolean {
+  if (grant.entryId !== input.entryId || grant.fieldKey !== input.fieldKey) return false;
+  if (grant.itemIndex !== input.index) return false;
+  return grant.assetId === null || !input.assetId || grant.assetId === input.assetId;
+}
+
+/**
+ * The asset a token's grant was minted for, when the token is a grant of this
+ * entry's field that recorded one — the file the link means, wherever it sits in
+ * the album now (F-186). Null for no token, an unknown token, another entry's or
+ * field's grant, an address whose position is not the one the link was minted
+ * with, and a grant that predates the column; the caller then resolves by
+ * position, and the grant check refuses a position that is another file's.
+ */
+export async function grantAssetOfToken(input: {
+  entryId: string;
+  fieldKey: string;
+  /** The position in the address: only the link as it was minted means the grant's file. */
+  index: number;
+  token?: string;
+}): Promise<{ assetId: string; bought: boolean } | null> {
+  if (!input.token) return null;
+  const grant = await findGrantByTokenHash(sha256(input.token));
+  if (!grant || grant.entryId !== input.entryId || grant.fieldKey !== input.fieldKey) return null;
+  if (grant.itemIndex !== input.index) return null;
+  return grant.assetId ? { assetId: grant.assetId, bought: grant.orderId !== null } : null;
 }
 
 /**

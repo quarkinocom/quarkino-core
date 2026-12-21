@@ -271,6 +271,9 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
   "src/services/content/translate-job.service.ts → runTranslationJob":
     "a worker job. The id is the queue payload, and the job row records the entry it was " +
     "authorised for when it was created.",
+  "src/services/content/translate-job.service.ts → sweepStaleTranslationJobs":
+    "the sweep over jobs a dead worker left behind, bounded by age and status. It acts for nobody's " +
+    "organisation: narrowed to one, it would leave the others' jobs RUNNING for ever.",
   // 🔴 `translate-job.service.ts → readTranslationJob` was exempted here as
   // "the same job read back for its status", under the heading for worker-driven
   // jobs with no request and therefore no acting organisation. That is true of

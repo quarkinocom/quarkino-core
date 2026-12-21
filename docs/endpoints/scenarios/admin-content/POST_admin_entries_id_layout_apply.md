@@ -38,6 +38,11 @@ The response says what actually happened rather than leaving it to be inferred:
 answers `"empty"`, which is how a client tells "there was nothing to replace" from "you asked me to
 replace and I did".
 
+The delete of a `replace` and the copy happen in **one transaction**, and the copy takes every depth:
+a template's rows nested under a container block are written under the copy of that block, so
+`rowsCreated` and `blocksCreated` count the whole tree. A refusal part-way leaves the page as it was and
+writes no audit row (F-182).
+
 ## A template is a copy, never a link
 
 Applying takes a one-time copy of the structure and its default data. Editing the template

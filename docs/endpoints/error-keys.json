@@ -769,6 +769,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "automation.providers_are_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "automation.rate_limited",
       "unit": "kernel",
       "statuses": [429],
@@ -7661,6 +7667,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "translation_job.already_active",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "translation_job.no_targets",

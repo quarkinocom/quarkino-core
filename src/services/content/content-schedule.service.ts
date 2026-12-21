@@ -1,3 +1,4 @@
+import { sweepStaleTranslationJobs } from "./translate-job.service.js";
 import {
   findDuePublish,
   findDueUnpublish,
@@ -107,6 +108,8 @@ export async function runDueContentSchedules(now = new Date()): Promise<Schedule
   // schedule, this sweep already runs on one, and a second recurring job for
   // one deduped email would be machinery nobody would look at again.
   await notifyStaleTranslations(now);
+  // Translation jobs that can no longer finish are failed here (F-188).
+  await sweepStaleTranslationJobs(now);
 
   // A pin falling due is a timed content transition, exactly like the two
   // above, so it rides the same sweep rather than taking a cadence of its own

@@ -169,10 +169,11 @@ provider seen" can be answered, failed calls included. **Order and time, taking 
    (`src/services/automation/invoke.ts:192-203`), and the error handler knows no such class. A timeout,
    refused content and "all cooling down" look like a bug of ours.
 3. **Found:** accepting writes to a published entry and the text is public, unreviewed (`src/services/assist/assist.service.ts:458`; the public read serves the same row, `src/repositories/content/entry.repository.ts:188`, and the save rebuilds its pages); "Nothing here publishes" holds for drafts.
-4. **Found:** `suggest_terms` is given the terms **already on** the entry, as if they were the candidates
-   (`assist.service.ts:73` and `:124`), and told to choose only from them: it can suggest nothing new,
-   and accepting replaces the assignments by a subset. Names are matched over all taxonomies and the
-   last of two equal names wins (`assist.service.ts:439`).
+4. **Fixed (F-190):** `suggest_terms` is given `candidateTerms`, the names of the terms of every active
+   taxonomy that applies to the entry's type (at most 200), beside the `terms` it already has, and
+   accepting ADDS the named terms to the assignment instead of replacing it. Still true: names are
+   matched over all taxonomies and the last of two equal names wins (`setEntryTermsDirect` then refuses a
+   term whose taxonomy does not apply to the type).
 5. **Found:** "decorative" is an empty answer, and `accept` needs one character
    (`src/models/assist/assist.schemas.ts:30`): the right answer cannot be used.
 6. The access narrowing is the organisation and the restricted-entry rule, not "own entries only" (checked, `src/controllers/assist/assist.controller.ts:28`); the ordinary entry update does the same (`src/controllers/content/content-entry-admin.controller.ts:143`), so this is 06-editorial's question first. What differs is that a media operator with no editorial right may write an entry's `alt` field here.

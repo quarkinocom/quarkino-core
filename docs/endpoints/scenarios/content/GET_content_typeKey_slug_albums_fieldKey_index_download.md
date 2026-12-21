@@ -19,6 +19,15 @@ perf:
 
 - **Auth:** public, optional — `members` albums require a signed-in entitled caller · **Feature:** `albums` · **Test:** `test/endpoint/public/content-satellites.test.ts`
 
+## A link means a file, not a position (F-186)
+
+A grant (lead or purchase) records the asset it was minted for. When a request carries such a token, the
+file is that asset wherever the album holds it now, so reordering the album between the mail and the click
+changes nothing; if the asset has left the album the answer is 404 and the link stays unspent. The
+position in the address must be the one the link was minted with: another position resolves to another
+file, which the grant refuses (403 `album.link_invalid`). A grant minted before the asset was recorded
+is matched by position.
+
 ## The gate IS the endpoint
 
 Three access levels behind one URL, decided in one place (`resolveAlbumDownload`):

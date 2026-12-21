@@ -65,6 +65,7 @@ export async function patchBlock(
     request.params.blockId,
     { data: request.body.data, ...toVisibility(request.body) },
     adminAccess(request.adminUser!, "content.*.edit"),
+    request.adminUser!.id,
   );
   return reply.code(200).send({ entry });
 }
