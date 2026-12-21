@@ -1,6 +1,6 @@
 # Experimental operations, and when each becomes stable
 
-Decided on 2026-12-01 (A4 of #1465). An operation marked `x-stability: experimental` works and is
+Decided on 2026-12-01 (done; what is left of the panel's foundation is in #20). An operation marked `x-stability: experimental` works and is
 tested; its shape may change in a minor release, with an upgrade note
 ([support-policy.md](../support-policy.md)).
 
@@ -22,20 +22,20 @@ more condition: one exchange with the real service.
 
 ## By group
 
-| Operations                                                                       | Becomes stable with                                | Look at before promising                                           |
-| -------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
-| `/admin/wallet/deposits` (2)                                                     | The `wallets` screen                               | Filters an accountant asks for                                     |
-| `/admin/users/{id}/absorb` (1)                                                   | The `users` screen                                 | What the operator is shown before an act that cannot be undone     |
-| `/admin/service-clients` (6)                                                     | The `service-clients` screen                       | Deactivating a client (D7)                                         |
-| `/admin/webhooks` (10)                                                           | The `webhooks` screen, and one real receiver       | The event names: a receiver matches on them                        |
-| `/admin/system/extension-points` (1)                                             | The module API (M77)                               | It lists what M77 decides                                          |
-| `/admin/broadcasts` (8)                                                          | The `broadcasts` screen                            | The audience's shape, the part most likely to grow                 |
-| `/admin/i18n/review` (4), `bulk-translate` (3), `translation-memory` (2)         | The `translation` screen, and a real AI vendor     | Estimate against what was spent                                    |
-| `/admin/assist` (4)                                                              | The `form-kit`, and a real AI vendor               | Choosing among several providers and models (#1472) may add fields |
-| `/realtime/*` (5), `/admin/realtime` (1)                                         | The inbox of the panel, behind the real proxy (E7) | Reconnection and catch-up, which only a real network shows         |
-| `/auth/handoff` (1), `/me/identities` (2), `/me/security` (3), `/me/wallets` (2) | The app of the first project that calls each       | `/me/security` is also the panel's `my-account`                    |
-| `/me/payments` (6), `/payments/*` (2)                                            | The first payment through a real gateway (E1)      | The states the payer comes back to                                 |
-| `/catalog/products/{slug}/variant` (1)                                           | The first storefront                               | Nothing known                                                      |
-| `/webhooks/carrier` (1), `/webhooks/chat` (2)                                    | A live carrier, a live bot (E2)                    | Nobody's client calls them; the marker is about the sender's side  |
+| Operations                                                                       | Becomes stable with                                | Look at before promising                                                   |
+| -------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
+| `/admin/wallet/deposits` (2)                                                     | The `wallets` screen                               | Filters an accountant asks for                                             |
+| `/admin/users/{id}/absorb` (1)                                                   | The `users` screen                                 | What the operator is shown before an act that cannot be undone             |
+| `/admin/service-clients` (6)                                                     | The `service-clients` screen                       | Deactivating a client (D7)                                                 |
+| `/admin/webhooks` (10)                                                           | The `webhooks` screen, and one real receiver       | The event names: a receiver matches on them                                |
+| `/admin/system/extension-points` (1)                                             | The module API (M77)                               | It lists what M77 decides                                                  |
+| `/admin/broadcasts` (8)                                                          | The `broadcasts` screen                            | The audience's shape, the part most likely to grow                         |
+| `/admin/i18n/review` (4), `bulk-translate` (3), `translation-memory` (2)         | The `translation` screen, and a real AI vendor     | Estimate against what was spent                                            |
+| `/admin/assist` (4)                                                              | The `form-kit`, and a real AI vendor               | Choosing among several providers and models (parked in #19) may add fields |
+| `/realtime/*` (5), `/admin/realtime` (1)                                         | The inbox of the panel, behind the real proxy (E7) | Reconnection and catch-up, which only a real network shows                 |
+| `/auth/handoff` (1), `/me/identities` (2), `/me/security` (3), `/me/wallets` (2) | The app of the first project that calls each       | `/me/security` is also the panel's `my-account`                            |
+| `/me/payments` (6), `/payments/*` (2)                                            | The first payment through a real gateway (E1)      | The states the payer comes back to                                         |
+| `/catalog/products/{slug}/variant` (1)                                           | The first storefront                               | Nothing known                                                              |
+| `/webhooks/carrier` (1), `/webhooks/chat` (2)                                    | A live carrier, a live bot (E2)                    | Nobody's client calls them; the marker is about the sender's side          |
 
 [endpoints.md](endpoints.md) marks each one; it is generated, and is right where this table is old.

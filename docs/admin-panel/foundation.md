@@ -1,6 +1,6 @@
 # Admin panel: foundation
 
-What every screen relies on. Checked against contract 2.0.0 (`v2.0.0-rc.5`) on 2026-12-01.
+What every screen relies on. Checked against the API document's `info.version` 1.0.0 (tag `v1.0.0-rc.1`) on 2026-12-01.
 
 ## Where the panel lives
 
@@ -230,8 +230,8 @@ Offer a filter or a sort only where the operation declares it.
 ## Money, dates, language
 
 - Money is an integer of minor units with a currency code. `GET /config/` gives each currency's
-  `minorUnit`, symbol and symbol position. Compute nothing with floats. Amounts are 32-bit today
-  (B2 of #1467).
+  `minorUnit`, symbol and symbol position. Compute nothing with floats. Amounts are 32-bit today:
+  orders, checkout, the desk and the wallet refuse more (done; the document's side is #86).
 - Times are ISO 8601. Show them in the calendar of the operator's language. Reports and date filters
   use the instance's `reports_timezone`.
 - Language: `?locale=`, then `Accept-Language`, then the operator's `panelLocale`

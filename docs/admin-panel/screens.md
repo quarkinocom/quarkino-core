@@ -2,9 +2,8 @@
 
 One block per screen, named by its id in [endpoints.md](endpoints.md), which has its operations.
 **Nav** is the item's key in `GET /admin/navigation`; a block without one is reached from the shell
-or from another screen. Gaps `D…` are in
-#1470, `B…` in
-#1467; one marked _unverified_
+or from another screen. Gaps `D…` are those still open in #20, `B…` those of the production
+readiness list, done or in #17; one marked _unverified_
 is to be checked before it is believed.
 
 ## Phase 1: Access
