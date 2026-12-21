@@ -1,11 +1,11 @@
 meta {
-  name: Set or clear where a draft is going
+  name: Correct where an existing order is going
   type: http
   seq: 32
 }
 
 put {
-  url: {{baseUrl}}/admin/orders/drafts/:id/address
+  url: {{baseUrl}}/admin/orders/:id/address
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/drafts/{id}/address
+  PUT /admin/orders/{id}/address
   Tier: authenticated-write · Auth: admin
 }

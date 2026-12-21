@@ -10,8 +10,8 @@ import {
   type HoldScope,
 } from "../../services/cart/reservation-admin.service.js";
 import { permissionGranted } from "../../services/authz/catalog.js";
+import { sendDraft } from "../order/draft-answer.js";
 import { convertHoldToDraft } from "../../services/order/order-desk.service.js";
-import { toOrderDTO } from "../../models/order/order.mappers.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
 
@@ -132,5 +132,5 @@ export async function postAdminConvertHold(
     },
     request.log,
   );
-  return reply.code(200).send({ order: toOrderDTO(order) });
+  return sendDraft(request, reply, order);
 }

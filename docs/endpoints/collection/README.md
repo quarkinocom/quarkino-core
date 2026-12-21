@@ -4,7 +4,7 @@
 > every file is derived and an edit here is overwritten on the next run.
 > `npm run gen:collection:check` fails when this tree is stale.
 
-898 requests, grouped by the endpoint manifest's own areas. Open the folder in
+899 requests, grouped by the endpoint manifest's own areas. Open the folder in
 [Bruno](https://www.usebruno.com/) and pick the `local` environment.
 
 ## Nothing here is real, and nothing here may become real

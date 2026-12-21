@@ -65,16 +65,20 @@ The rest of AC3 — exactly one event per transition, effects firing once, a fai
 nothing behind, a post-effect failure leaving the state change standing — is proved in
 `test/integration/order-workflow.test.ts` under AC3/AC4/AC5/AC11 and is not repeated.
 
-| #   | Given / When                                                    | Then                                                                             | Class                 |
-| --- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------- |
-| S1  | a legal move on a live order                                    | 200; the order's `stateKey` changes and one `OrderEvent` records the move        | happy + round-trip    |
-| S2  | 🔴 a move the graph does not permit                             | 409; the message lists the states it CAN reach (**AC1**)                         | conflict              |
-| S3  | an unknown order id; then a schema-invalid body on the same id  | 404; then **400** — Fastify judges the body before the handler looks the id up   | notfound + validation |
-| S4  | any successful move                                             | one `AuditLog` row, `order.status_change`, carrying the acting admin's `actorId` | round-trip            |
-| S5  | no cookie; an admin without `orders.process`; a customer        | 401, 403, 403 — and the order unchanged                                          | unauth + forbidden    |
-| S6  | 🔴 a transition marked `allowAdmin: false`, invoked by an admin | 403 — **skipped, #930** (today 200, performed)                                   | forbidden             |
-| S7  | 🔴 a transition requiring a capability the admin lacks          | 403 — **skipped, #930** (today 200, performed)                                   | forbidden             |
-| S8  | 🔴 the `OrderEvent` after an admin's move                       | names the acting admin — **skipped, #930** (today `actor: "system"`, no id)      | round-trip            |
+| #   | Given / When                                                    | Then                                                                                                | Class                 |
+| --- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------- |
+| S1  | a legal move on a live order                                    | 200; the order's `stateKey` changes and one `OrderEvent` records the move                           | happy + round-trip    |
+| S2  | 🔴 a move the graph does not permit                             | 409; the message lists the states it CAN reach (**AC1**)                                            | conflict              |
+| S3  | an unknown order id; then a schema-invalid body on the same id  | 404; then **400** — Fastify judges the body before the handler looks the id up                      | notfound + validation |
+| S4  | any successful move                                             | one `AuditLog` row, `order.status_change`, carrying the acting admin's `actorId`                    | round-trip            |
+| S5  | no cookie; an admin without `orders.process`; a customer        | 401, 403, 403 — and the order unchanged                                                             | unauth + forbidden    |
+| S6  | 🔴 a transition marked `allowAdmin: false`, invoked by an admin | 403 — **skipped, #930** (today 200, performed)                                                      | forbidden             |
+| S7  | 🔴 a transition requiring a capability the admin lacks          | 403 — **skipped, #930** (today 200, performed)                                                      | forbidden             |
+| S8  | 🔴 the `OrderEvent` after an admin's move                       | names the acting admin — **skipped, #930** (today `actor: "system"`, no id)                         | round-trip            |
+| S9  | 🔴 `cancelled` for a placed order (#10: F-199)                  | 200 with a `reason`, which is kept on the order; **422** `order.cancel_reason_required` without one | happy + validation    |
+
+S9 lives in `test/integration/order-cancel-and-return.test.ts`. One order moved by its own route is the
+confirmation the cancel moves ask for; a bulk advance gives none and is still refused.
 
 **Not applicable:** `list`, `ownership` (an admin order surface is instance-wide), `feature-gate`,
 `locale`, `pii`, `ratelimit`.

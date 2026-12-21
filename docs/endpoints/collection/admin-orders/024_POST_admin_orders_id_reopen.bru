@@ -1,11 +1,11 @@
 meta {
-  name: Attach a code to a draft
+  name: Reopen a closed order, on the record
   type: http
-  seq: 26
+  seq: 24
 }
 
 post {
-  url: {{baseUrl}}/admin/orders/drafts/:id/coupons
+  url: {{baseUrl}}/admin/orders/:id/reopen
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/drafts/{id}/coupons
+  POST /admin/orders/{id}/reopen
   Tier: authenticated-write · Auth: admin
 }

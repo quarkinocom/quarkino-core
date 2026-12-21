@@ -77,7 +77,7 @@ describe("a payment's terminal status has one writer", () => {
     expect(elsewhere).not.toMatch(/data:\s*\{[^}]*\bstatus\b(?!:\s*"(PENDING|CLAIMED)")[^}]*\}/);
   });
 
-  it("nothing outside the repository writes a row, but the one site recorded here", () => {
+  it("nothing outside the repository writes a row, but the two sites recorded here", () => {
     expect(filesMatching(ROW_WRITE).filter((path) => path !== REPOSITORY)).toEqual([
       // The one exception, and decided as one (M81 T81.8): an operator
       // recording by hand money that already arrived for an order (cash, a
@@ -85,8 +85,12 @@ describe("a payment's terminal status has one writer", () => {
       // BORN confirmed inside the order's own transaction, no attempt was ever
       // open, there is no gateway's word to compare with an amount, and the
       // right to do it is a capability of its own (`order_payments:manage`).
-      // The comment at the write says the same; a second name here is a defect.
+      // The comment at the write says the same; a third name here is a defect.
       "src/services/order/order-payment-record.service.ts",
+      // The other direction of the same act (#9: F-101): the money a person
+      // took, given back by a person. An OUT row, born confirmed under the
+      // order's lock, by the same capability.
+      "src/services/order/order-payment-return.service.ts",
     ]);
   });
 

@@ -370,6 +370,21 @@ label, and a reviewer six months on has no way to find them.
 
 No shape changed; a client that showed `error` now shows a generic sentence for a fault.
 
+### A draft order changes whole or not at all (#10: F-116 to F-122, F-125, F-204)
+
+Before 1.0.0, so free. The shapes only grow; what a client sees change:
+
+- Every answer with a draft order (`/admin/orders/drafts/{id}` and its changes, and
+  `/admin/reservations/{id}/convert`) carries `couponsDropped` beside `order`: the codes this request
+  took off, each with its reason, as the cart does.
+- A refused change no longer moves the version. A client that re-read after every refusal still works.
+- `PUT …/adjustment` takes `percent` or `amountCents`, exactly one: 422 `order_desk.adjustment_one_of`.
+- `POST …/finalise` answers 409 `order_desk.coupon_lost` when a code stopped applying since the last
+  read, instead of going on at the higher total.
+- `PATCH /admin/orders/{id}/status` on a draft answers 409 `order_desk.finalise_required` for anything
+  but giving it up.
+- The customer fields a shop requires are asked at finalising, no longer at opening.
+
 ### The wallet reads publish whether the counter and the ledger agree (wave 5 — #943)
 
 | Surface                                                | Before                                         | After                                    |
@@ -837,6 +852,20 @@ before the single-use token is consumed, so a mistyped case id costs a request r
 | `POST /checkout/pay-link`                        | For a redirect gateway the 200 had an empty `clientSecret` and nothing else                                                  | The 200 carries `redirectUrl`, optional, present when the gateway finishes on its own page                                                                         |
 
 **Changes of shape.** `redirectUrl` is a new optional response property of `POST /checkout/pay-link`; `POST /admin/orders/{id}/payment-links` declares 409. The rest are new refusals on statuses the routes already declared, and a change of meaning for a request with no key, which `spec:diff` cannot see.
+
+### An operator cancels, and money received by hand goes back by hand (#9, #10, #59: F-199, F-101)
+
+Before 1.0.0, so free. The shapes only grow; what a client sees change:
+
+- `PATCH /admin/orders/{id}/status` takes `reason` and cancels a placed order: 422
+  `order.cancel_reason_required` without one. It used to answer 422 `order.cancel_must_confirm` always,
+  which is still the answer for each order of a bulk advance.
+- `POST /admin/orders/{id}/payments/returns` is new: it records money given back by hand.
+- An order cancelled after it was paid by hand keeps `paymentStatus: PAID`, with a `refund_due` event
+  naming the amount, until the return is recorded. It used to say `REFUNDED` at once.
+- `POST /admin/orders/{id}/refund` answers 422 `order.refund_return_by_hand_first` while hand-taken money
+  is held. A confirmed receipt is hand-taken money; it used to be "refunded" with nothing sent.
+- Cancelling or refunding an order after a return gives back the store credit that is left, not all of it.
 
 ### Order numbers carry entropy (#875)
 

@@ -1,11 +1,11 @@
 meta {
-  name: Give up on a draft order, releasing everything it held
+  name: Attach a code to a draft
   type: http
-  seq: 25
+  seq: 27
 }
 
 post {
-  url: {{baseUrl}}/admin/orders/drafts/:id/abandon
+  url: {{baseUrl}}/admin/orders/drafts/:id/coupons
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/drafts/{id}/abandon
+  POST /admin/orders/drafts/{id}/coupons
   Tier: authenticated-write · Auth: admin
 }

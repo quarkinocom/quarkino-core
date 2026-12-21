@@ -1,18 +1,17 @@
 meta {
-  name: Agree a price for one line, this once
+  name: Silence the customer's copies for this order
   type: http
-  seq: 34
+  seq: 39
 }
 
 put {
-  url: {{baseUrl}}/admin/orders/drafts/:id/lines/:lineId/price
+  url: {{baseUrl}}/admin/orders/drafts/:id/suppression
   body: json
   auth: none
 }
 
 params:path {
   id: replace-me-id
-  lineId: replace-me-lineId
 }
 
 headers {
@@ -24,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/drafts/{id}/lines/{lineId}/price
+  PUT /admin/orders/drafts/{id}/suppression
   Tier: authenticated-write · Auth: admin
 }

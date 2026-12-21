@@ -656,6 +656,8 @@ export const AuditAction = {
   AccountPasskeyRemove: "account.passkey.remove",
   /** An operator moved or removed an account's phone (F-068); `{ from, to }`. */
   UserPhoneChange: "user.phone_change",
+  /** Money received by hand was given back by hand (F-101), with the reason. */
+  OrderPaymentReturned: "order.payment_returned",
 } as const;
 
 /**

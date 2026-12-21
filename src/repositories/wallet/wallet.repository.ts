@@ -962,6 +962,25 @@ export function findEntryByIdempotencyKey(
   return db.walletLedgerEntry.findUnique({ where: { idempotencyKey } });
 }
 
+/** The credits written about one record under one kind, but for one key. */
+export async function sumCreditsForReference(
+  where: { referenceType: string; referenceId: string; kind: string; exceptKey?: string },
+  db: Prisma.TransactionClient = prisma,
+): Promise<number> {
+  const { exceptKey, kind, ...record } = where;
+  const legacy = legacyKind(kind);
+  const { _sum } = await db.walletLedgerEntry.aggregate({
+    where: {
+      ...record,
+      direction: "CREDIT",
+      OR: [{ kindKey: kind }, ...(legacy ? [{ kind: legacy }] : [])],
+      ...(exceptKey ? { idempotencyKey: { not: exceptKey } } : {}),
+    },
+    _sum: { amountMinor: true },
+  });
+  return _sum?.amountMinor ?? 0;
+}
+
 /** The hold a key placed, in the caller's transaction or outside one. */
 export function findHoldByIdempotencyKey(
   idempotencyKey: string,

@@ -522,6 +522,18 @@ export function appendOrderEvent(
   });
 }
 
+/** Whether an order's timeline already says this about a claim. */
+export async function hasOrderEventForClaim(
+  orderId: string,
+  type: string,
+  claimId: string,
+): Promise<boolean> {
+  const count = await prisma.orderEvent.count({
+    where: { orderId, type, metadata: { path: ["claimId"], equals: claimId } },
+  });
+  return count > 0;
+}
+
 // --- order-history helpers (wire the coupon context ports in T6.4) ---------
 
 export async function hasPaidOrderForUser(userId: string): Promise<boolean> {

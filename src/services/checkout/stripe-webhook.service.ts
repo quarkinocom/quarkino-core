@@ -1,3 +1,4 @@
+import { moneyByHand } from "../order/money-by-hand.js";
 import {
   appendOrderEvent,
   findOrderById,
@@ -139,9 +140,13 @@ async function onChargeRefunded(event: UnrecordedGatewayEvent): Promise<boolean>
   // the charge is the card's part of the order: until that part is back in
   // full the order stays where it is and the part is recorded. A notice that
   // names no amount is taken as the whole, as before.
+  // Money taken by hand is not on the charge (F-101): what is still held keeps
+  // the order from being refunded, and what went back already counts.
   const cardCaptured = Math.max(0, order.totalCents - order.walletAppliedCents);
-  if (event.amountMinor !== null && event.amountMinor < cardCaptured) {
-    await recordGatewayRefundedTotal(order.id, event.amountMinor);
+  const byHand = await moneyByHand(order.id);
+  const refundedMinor = event.amountMinor ?? cardCaptured - byHand.heldMinor - byHand.refundedMinor;
+  if (refundedMinor + byHand.refundedMinor < cardCaptured) {
+    await recordGatewayRefundedTotal(order.id, refundedMinor);
     return true;
   }
 

@@ -1,11 +1,11 @@
 meta {
-  name: Turn a draft into a real order
+  name: Set or clear where a draft is going
   type: http
-  seq: 27
+  seq: 33
 }
 
-post {
-  url: {{baseUrl}}/admin/orders/drafts/:id/finalise
+put {
+  url: {{baseUrl}}/admin/orders/drafts/:id/address
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/drafts/{id}/finalise
+  PUT /admin/orders/drafts/{id}/address
   Tier: authenticated-write · Auth: admin
 }

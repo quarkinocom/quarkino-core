@@ -478,6 +478,23 @@ export const draftOrderPriceLockBodySchema = {
   additionalProperties: false,
 } as const;
 
+/** A draft, with the codes the request took off it because they no longer apply (F-117). */
+export const draftOrderResponseSchema = {
+  type: "object",
+  required: ["order", "couponsDropped"],
+  properties: {
+    order: orderSchema,
+    couponsDropped: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["code", "reason"],
+        properties: { code: { type: ["string", "null"] }, reason: { type: "string" } },
+      },
+    },
+  },
+} as const;
+
 export const draftOrderAdjustmentBodySchema = {
   type: "object",
   required: ["reason"],
@@ -678,6 +695,17 @@ export const orderPaymentRecordBodySchema = {
     bankRef: { type: ["string", "null"], maxLength: 120 },
     receiptAssetId: { type: ["string", "null"], maxLength: 64 },
     idempotencyKey: { type: ["string", "null"], maxLength: 120 },
+  },
+  additionalProperties: false,
+} as const;
+
+/** Money given back by hand (#9: F-101). */
+export const orderPaymentReturnBodySchema = {
+  type: "object",
+  required: ["amountCents", "method", "reason"],
+  properties: {
+    ...orderPaymentRecordBodySchema.properties,
+    reason: { type: "string", minLength: 1, maxLength: 500 },
   },
   additionalProperties: false,
 } as const;
@@ -1088,6 +1116,11 @@ export const orderStatusUpdateBodySchema = {
     trackingCode: { type: ["string", "null"], maxLength: 120 },
     estimatedDeliveryAt: { type: ["string", "null"], format: "date-time" },
     note: { type: ["string", "null"], maxLength: 500 },
+    reason: {
+      type: ["string", "null"],
+      maxLength: 500,
+      description: "Why the order is cancelled. Required when a placed order is.",
+    },
   },
   additionalProperties: false,
 } as const;

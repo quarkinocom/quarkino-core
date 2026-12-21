@@ -119,6 +119,12 @@ model Order {
   /// than a report query.
   manualDiscountCents Int @default(0) @map("manual_discount_cents")
 
+  /// What the operator ASKED to take off, where `manualDiscountCents` is what
+  /// actually came off (F-121). A discount is never more than the goods, so a
+  /// draft that shrinks takes less; this is what it goes back to when the
+  /// goods grow again. Null when nobody gave one.
+  manualDiscountRequestedCents Int? @map("manual_discount_requested_cents")
+
   /// Why an operator gave it. Mandatory whenever the amount is non-zero:
   /// discretionary discounting is the textbook internal-fraud path in retail,
   /// and "what did we give away this month, and why" has to be answerable

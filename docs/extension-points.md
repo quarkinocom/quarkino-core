@@ -1397,6 +1397,7 @@ No entries yet.
 | `account.passkey.add`                  | kernel |
 | `account.passkey.remove`               | kernel |
 | `user.phone_change`                    | kernel |
+| `order.payment_returned`               | kernel |
 
 ## `clientScopes`
 

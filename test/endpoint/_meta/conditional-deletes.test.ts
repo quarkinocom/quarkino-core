@@ -106,7 +106,6 @@ const CORE_REMAINING: readonly string[] = [
   "src/services/labels/label.service.ts :: deleteLabel",
   "src/services/membership/plan.service.ts :: deletePlan",
   "src/services/membership/plan.service.ts :: deletePlanCategory",
-  "src/services/order/order-desk.service.ts :: dropDraftLine",
   "src/services/order/order-edit.service.ts :: removeLineFromOrder",
   "src/services/organization/membership-admin.service.ts :: removeMember",
   "src/services/organization/organization-admin.service.ts :: deleteOrganization",

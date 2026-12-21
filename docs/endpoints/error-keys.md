@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1414 keys.
+1420 keys.
 
 ## kernel (635)
 
@@ -659,7 +659,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (311)
+## commerce (317)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -846,6 +846,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order.cancel_deposit_held`                 | 422           | `VALIDATION_FAILED`                                      |
 | `order.cancel_must_confirm`                 | 422           | `VALIDATION_FAILED`                                      |
 | `order.cancel_not_available`                | 409           | `CONFLICT`                                               |
+| `order.cancel_reason_required`              | 422           | `VALIDATION_FAILED`                                      |
 | `order.cancel_receipt_waiting`              | 422           | `VALIDATION_FAILED`                                      |
 | `order.invalid_eta`                         | 409           | `CONFLICT`                                               |
 | `order.invalid_status_transition`           | 409           | `CONFLICT`                                               |
@@ -854,6 +855,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order.line_kind_unknown`                   | 422           | `VALIDATION_FAILED`                                      |
 | `order.not_found`                           | 404           | `NOT_FOUND`                                              |
 | `order.only_paid_refundable`                | 422           | `VALIDATION_FAILED`                                      |
+| `order.refund_return_by_hand_first`         | 422           | `VALIDATION_FAILED`                                      |
 | `order.state_moved`                         | 409           | `CONFLICT`                                               |
 | `order.state_retired`                       | 409           | `CONFLICT`                                               |
 | `order.transition_capability_required`      | 403           | `FORBIDDEN`                                              |
@@ -866,7 +868,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_close.not_finished`                  | 409           | `CONFLICT`                                               |
 | `order_close.reopen_reason_required`        | 422           | `VALIDATION_FAILED`                                      |
 | `order_close.state_unknown`                 | 409           | `CONFLICT`                                               |
+| `order_desk.adjustment_one_of`              | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.consent_required`               | 409           | `CONFLICT`                                               |
+| `order_desk.coupon_lost`                    | 409           | `CONFLICT`                                               |
 | `order_desk.customer_exists`                | 409           | `CONFLICT`                                               |
 | `order_desk.customer_not_found`             | 404           | `NOT_FOUND`                                              |
 | `order_desk.draft_not_found`                | 404           | `NOT_FOUND`                                              |
@@ -880,6 +884,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_desk.effective_at_invalid`           | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.effective_at_too_old`           | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.email_required`                 | 400           | `BAD_REQUEST`                                            |
+| `order_desk.finalise_required`              | 409           | `CONFLICT`                                               |
 | `order_desk.free_line_negative`             | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.free_line_over_bound`           | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.free_line_title_required`       | 422           | `VALIDATION_FAILED`                                      |
@@ -919,6 +924,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_payment.order_closed`                | 409           | `CONFLICT`                                               |
 | `order_payment.order_draft`                 | 409           | `CONFLICT`                                               |
 | `order_payment.order_ended`                 | 409           | `CONFLICT`                                               |
+| `order_payment.return_exceeds_held`         | 422           | `VALIDATION_FAILED`                                      |
 | `order_workflow.duplicate_edge`             | 409           | `CONFLICT`                                               |
 | `order_workflow.effect_wrong_kind`          | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.invalid_category`           | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
