@@ -1015,6 +1015,11 @@ export function findHoldByIdempotencyKey(
   return db.walletHold.findUnique({ where: { idempotencyKey } });
 }
 
+/** The ledger entry written under an idempotency key, if any. */
+export function findLedgerEntryByKey(idempotencyKey: string): Promise<WalletLedgerEntry | null> {
+  return prisma.walletLedgerEntry.findUnique({ where: { idempotencyKey } });
+}
+
 export function findWalletById(walletId: string): Promise<Wallet | null> {
   return prisma.wallet.findUnique({ where: { id: walletId } });
 }
