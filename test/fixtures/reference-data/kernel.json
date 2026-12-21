@@ -956,6 +956,15 @@
       "label": "Order delivered",
       "smsForm": "either"
     },
+    "order.download_ready": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "Sends a guest the link to a file they bought. An account finds its files in its library.",
+      "isEnabled": true,
+      "key": "order.download_ready",
+      "label": "Order download ready",
+      "smsForm": "either"
+    },
     "order.edited": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -2264,6 +2273,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "order.delivered",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.download_ready:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "order.download_ready",
       "isEnabled": true,
       "position": 0
     },
@@ -4064,6 +4081,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Your {{siteName}} order has been delivered"
+    },
+    "order.download_ready:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>Thank you for your order <strong>{{orderNumber}}</strong>.</p><p><a href=\"{{downloadUrl}}\">Download {{entryTitle}}</a></p><p>The link works {{downloads}} times, until {{availableUntil}}.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "order.download_ready",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Your download from {{siteName}}: {{entryTitle}}"
     },
     "order.edited:email:USER:en": {
       "audience": "USER",

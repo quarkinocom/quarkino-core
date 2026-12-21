@@ -311,7 +311,7 @@ define({
   kind: "post",
   description:
     "Issues a download grant for every digital line on the order, and runs each line kind's own fulfilment (idempotent).",
-  // POST, not `effect`: minting a grant emails a token, and an email cannot be
+  // POST, not `effect`: minting a grant emails a guest the token (F-133), and an email cannot be
   // rolled back. Running it after the commit means the worst case is a grant
   // for an order that definitely reached a paid state — never the reverse.
   // Idempotency is the DB's, so a retried webhook re-runs this harmlessly.
