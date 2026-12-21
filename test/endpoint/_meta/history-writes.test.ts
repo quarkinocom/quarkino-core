@@ -42,6 +42,9 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
     "captured on both. The survivor's `preferences` is the one write beside it.",
   "src/repositories/user/user.repository.ts":
     "the account: profile edits, status, email and admin-created customers.",
+  "src/repositories/account/address.repository.ts":
+    "the address book (F-280): create, edit, a default moving, promotion and delete, each " +
+    "captured on the book's own transaction, values withheld.",
   "src/repositories/settings/setting.repository.ts":
     "instance configuration: create, update, delete, and a restore from the history (T37.1d, F-035).",
   "src/repositories/content/entry.repository.ts": "editorial saves and publish-state changes.",

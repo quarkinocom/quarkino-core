@@ -929,9 +929,9 @@ export interface UpdateUserProfileInput {
  * also stamps the consent timestamp.
  */
 export function updateUserProfile(userId: string, input: UpdateUserProfileInput) {
-  // The case the milestone opens with: before this, a customer changing their
-  // own address left no trace at all, so "who changed my delivery address" had
-  // no answer — not even a wrong one.
+  // The account's own columns are traced here. A delivery ADDRESS is a row of
+  // its own and is traced by `address.repository.ts` (F-280); this comment used
+  // to claim it for the profile, where it was never recorded.
   return writeUserTracked(userId, {
     ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
     ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),

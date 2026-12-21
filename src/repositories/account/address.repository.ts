@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { captureChange } from "../../services/history/capture.js";
 
 /**
  * Returns the address to prefill at checkout: the user's default if one is
@@ -62,6 +63,24 @@ async function lockAddressBook(tx: Prisma.TransactionClient, userId: string): Pr
   await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR NO KEY UPDATE`;
 }
 
+/**
+ * Takes the default flag off the person's other addresses, recording each as a
+ * change of its own: a default moving is a change of the address that lost it.
+ */
+async function clearOtherDefaults(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  exceptId?: string,
+): Promise<void> {
+  const held = await tx.address.findMany({
+    where: { userId, isDefault: true, ...(exceptId ? { NOT: { id: exceptId } } : {}) },
+  });
+  for (const before of held) {
+    const after = await tx.address.update({ where: { id: before.id }, data: { isDefault: false } });
+    await captureChange(tx, "address", { before, after });
+  }
+}
+
 export interface AddressCreateData {
   label?: string | null;
   firstName?: string | null;
@@ -88,13 +107,10 @@ export type AddressUpdateData = Partial<AddressCreateData>;
 export function createAddress(userId: string, data: AddressCreateData, makeDefault: boolean) {
   return prisma.$transaction(async (tx) => {
     await lockAddressBook(tx, userId);
-    if (makeDefault) {
-      await tx.address.updateMany({
-        where: { userId, isDefault: true },
-        data: { isDefault: false },
-      });
-    }
-    return tx.address.create({ data: { userId, ...data, isDefault: makeDefault } });
+    if (makeDefault) await clearOtherDefaults(tx, userId);
+    const created = await tx.address.create({ data: { userId, ...data, isDefault: makeDefault } });
+    await captureChange(tx, "address", { before: null, after: created });
+    return created;
   });
 }
 
@@ -114,17 +130,12 @@ export function updateAddress(
 ) {
   return prisma.$transaction(async (tx) => {
     await lockAddressBook(tx, userId);
-    if (makeDefault) {
-      await tx.address.updateMany({
-        where: { userId, isDefault: true, NOT: { id } },
-        data: { isDefault: false },
-      });
-    }
+    if (makeDefault) await clearOtherDefaults(tx, userId, id);
+    const before = await tx.address.findUniqueOrThrow({ where: { id } });
     let isDefault = makeDefault;
     let successor: { id: string } | null = null;
     if (makeDefault === false) {
-      const current = await tx.address.findUnique({ where: { id }, select: { isDefault: true } });
-      if (current?.isDefault) {
+      if (before.isDefault) {
         successor = await tx.address.findFirst({
           where: { userId, NOT: { id } },
           orderBy: { updatedAt: "desc" },
@@ -137,8 +148,14 @@ export function updateAddress(
       where: { id },
       data: { ...data, ...(isDefault !== undefined ? { isDefault } : {}) },
     });
+    await captureChange(tx, "address", { before, after: updated });
     if (successor) {
-      await tx.address.update({ where: { id: successor.id }, data: { isDefault: true } });
+      const heir = await tx.address.findUniqueOrThrow({ where: { id: successor.id } });
+      const promoted = await tx.address.update({
+        where: { id: successor.id },
+        data: { isDefault: true },
+      });
+      await captureChange(tx, "address", { before: heir, after: promoted });
     }
     return updated;
   });
@@ -147,16 +164,21 @@ export function updateAddress(
 export function setDefaultAddress(id: string, userId: string) {
   return prisma.$transaction(async (tx) => {
     await lockAddressBook(tx, userId);
-    await tx.address.updateMany({
-      where: { userId, isDefault: true, NOT: { id } },
-      data: { isDefault: false },
-    });
-    return tx.address.update({ where: { id }, data: { isDefault: true } });
+    await clearOtherDefaults(tx, userId, id);
+    const before = await tx.address.findUniqueOrThrow({ where: { id } });
+    const after = await tx.address.update({ where: { id }, data: { isDefault: true } });
+    await captureChange(tx, "address", { before, after });
+    return after;
   });
 }
 
 export function deleteAddress(id: string) {
-  return prisma.address.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.address.findUniqueOrThrow({ where: { id } });
+    await tx.address.delete({ where: { id } });
+    await captureChange(tx, "address", { before, after: null });
+    return before;
+  });
 }
 
 /** Promotes the most-recently-updated address to default (used after deleting the default). */
@@ -171,7 +193,11 @@ export function promoteLatestAddressToDefault(userId: string) {
       orderBy: { updatedAt: "desc" },
     });
     if (latest) {
-      await tx.address.update({ where: { id: latest.id }, data: { isDefault: true } });
+      const promoted = await tx.address.update({
+        where: { id: latest.id },
+        data: { isDefault: true },
+      });
+      await captureChange(tx, "address", { before: latest, after: promoted });
     }
     return latest;
   });
