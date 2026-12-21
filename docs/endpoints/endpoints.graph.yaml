@@ -8412,8 +8412,9 @@ endpoints:
     tier: 4
     area: admin-tax
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - POST /admin/tax/rates
     settings: []
   - id: GET /admin/tax/resolve
     method: GET

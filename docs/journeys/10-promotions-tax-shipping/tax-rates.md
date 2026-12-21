@@ -122,10 +122,11 @@ stateDiagram-v2
 
 ## Operations told here
 
-| Operation                     | Where  | Scenario                                                                    |
-| ----------------------------- | ------ | --------------------------------------------------------------------------- |
-| `GET /admin/tax/rates`        | J1     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_rates.md)      |
-| `POST /admin/tax/rates`       | J1     | [scenario](../../endpoints/scenarios/admin-tax/POST_admin_tax_rates.md)     |
-| `GET /admin/tax/rates/{id}`   | J1     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_rates_id.md)   |
-| `PATCH /admin/tax/rates/{id}` | J1, J2 | [scenario](../../endpoints/scenarios/admin-tax/PATCH_admin_tax_rates_id.md) |
-| `GET /admin/tax/resolve`      | J3     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_resolve.md)    |
+| Operation                      | Where  | Scenario                                                                     |
+| ------------------------------ | ------ | ---------------------------------------------------------------------------- |
+| `GET /admin/tax/rates`         | J1     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_rates.md)       |
+| `POST /admin/tax/rates`        | J1     | [scenario](../../endpoints/scenarios/admin-tax/POST_admin_tax_rates.md)      |
+| `GET /admin/tax/rates/{id}`    | J1     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_rates_id.md)    |
+| `PATCH /admin/tax/rates/{id}`  | J1, J2 | [scenario](../../endpoints/scenarios/admin-tax/PATCH_admin_tax_rates_id.md)  |
+| `DELETE /admin/tax/rates/{id}` | J2     | [scenario](../../endpoints/scenarios/admin-tax/DELETE_admin_tax_rates_id.md) |
+| `GET /admin/tax/resolve`       | J3     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_resolve.md)     |

@@ -118,7 +118,7 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/coupon/rulebook-admin.service.ts:198-204 with :303-305: the view must be the **publisher's**. Writer and publisher apart, which the separate right is for, do not work for audiences.
+1. **Fixed (F-144):** whoever may publish may publish a promotion a colleague wrote, its audience included. Only the owner of a saved view can point a draft at it.
 2. No un-publish, no list of versions, no comparing, no going back: only the newest is readable, and an order names an id that no screen can open.
 3. Every press is a version, also of nothing new.
 4. **Found (checked):** src/services/coupon/coupon-cart.service.ts:329-344: a basket keeps its version without limit of time. That is the promise kept; but the shop has no way to end a mistake save switching codes off.

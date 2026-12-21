@@ -19,8 +19,8 @@ notes: "Delete a tax zone no rate names. Audited as tax_zone.delete. Experimenta
 A rate names its zone with `onDelete: Restrict`, so a zone with a rate cannot go: the service counts the
 rates first and answers 409 `tax.still_referenced` (S5) instead of letting the database refuse. The
 default zone is refused too (`tax.default_zone_required`, S6), as the default class is: without one a
-destination that matches nothing has nowhere to land. A rate is retired by `isActive` or an end date,
-which keeps what an order was taxed under; the order's own snapshot does not depend on the zone row.
+destination that matches nothing has nowhere to land. A rate goes by `DELETE /admin/tax/rates/{id}` (F-213);
+an order's own snapshot depends on neither row.
 
 One audit row, `tax_zone.delete`, targeting the zone's key, is written only when the zone went (S4, S5).
 

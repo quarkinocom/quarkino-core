@@ -63,9 +63,9 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **A guest who bought a file never gets it.** checked. **Found:** `src/services/order/workflow/effects.ts:234` throws away the raw tokens that `grantDownloadsForOrder` returns "once, to be emailed" (`src/services/order/order-downloads.service.ts`), and no other code reads them. With `require_account` off this sells what cannot be delivered; the comment beside it says minting emails a token.
-2. **The window does not close.** checked. **Found:** `src/services/order/download-library.service.ts:111` never compares the right's time, and `reissueGrant` (`src/repositories/content/download-grant.repository.ts:232`) overwrites it. `download_window_hours` ends nothing for an account holder, and the first link shortens it from 30 days to the link's life, so the list shows "expired" for something still good.
-3. Nothing tells the buyer the file is ready: the order's confirmation carries no link.
+1. **Fixed (F-133):** a guest is mailed a link to each file they bought (`order.download_ready`), good for all the downloads they bought and until the window closes.
+2. **Fixed (F-134):** the window ends the purchase: past `availableUntil` no link is issued (409 `downloads.window_closed`), and a link never outlives it. A purchase from before this has no end.
+3. Nothing tells a buyer with an account that the file is ready: it is in their library, and the confirmation carries no link.
 4. A spent allowance has no appeal; the desk has no "give three more".
 5. A file added later to a bought album does not reach buyers.
 6. Counting a use at the start of a broken transfer is the commonest complaint of any such shop.

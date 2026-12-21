@@ -154,7 +154,7 @@ flowchart TD
 1. **Fixed (F-141):** an order asks a method's category rules with the categories its products are filed under.
 2. **Fixed (F-142):** a basket above the last bounded tier pays that tier.
 3. **Fixed (F-143):** `maxOffers` limits the offers of its own method only.
-4. **Found (checked):** src/services/order/order-composition.ts:414 takes the first offer with the chosen method's id; a method that a carrier turns into several services cannot be chosen by service.
+4. **Fixed (F-140):** a method that a carrier turns into several services is chosen by service: `shippingMethodKey` is the offer's `key`. Without it such a method is a 422 `checkout.shipping_service_required`.
 5. **Found (checked):** src/controllers/shipping/shipping.controller.ts:10: the public question carries no lines, no sum, no buyer, no currency and no division. It is right by design that a shared answer knows no person; but there is then **no** route at all that quotes a real basket before the order is made.
 6. **Found (checked):** src/services/shipping/shipping.service.ts (`allowedMethodIds`): a dead id keeps the allow-list non-empty (J3).
 7. **Found (checked):** rate rules that forget the running fee (`flat`, tiers, per-unit, percent, carrier) make a list whose order silently erases earlier rules. The editor should show the fee after each rule for a sample parcel.
