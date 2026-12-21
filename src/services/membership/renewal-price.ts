@@ -3,7 +3,8 @@ import { logger } from "../../lib/logger.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import { resolveProductKind } from "../catalog/product-kind.js";
 import { buildPriceContext, resolvePriceFor } from "../catalog/price.service.js";
-import { composeOrder, type AddressSnapshot } from "../order/order-composition.js";
+import type { AddressSnapshot } from "../order/order-composition.js";
+import { composeSingleLine } from "../order/compose-single-line.js";
 
 /**
  * What one renewal of a membership costs this member (F-158).
@@ -95,27 +96,18 @@ export async function resolveRenewalPrice(input: RenewalPriceInput): Promise<Ren
 
     const country = first ? countryOfOrder(first) : null;
     const ship = first?.shipTo as AddressSnapshot | null;
-    const composition = await composeOrder({
+    const composition = await composeSingleLine({
       userId: input.userId,
       currency: price.currency,
       priceContext: context,
-      lines: [
-        {
-          id: entry.id,
-          productEntryId: entry.id,
-          quantity: 1,
-          unitPriceMinor: price.amountMinor,
-          kind: resolveProductKind(data),
-        },
-      ],
-      discountMinor: 0,
-      couponCodes: [],
-      // A renewal quotes no courier and asks for no customer details: nothing is
-      // being shipped, and the member is not at a checkout.
-      requireShippingSelection: false,
-      ...(ship?.address1 && ship.city && ship.zip && ship.countryCode
-        ? { shipping: { address: ship } }
-        : {}),
+      line: {
+        id: entry.id,
+        productEntryId: entry.id,
+        quantity: 1,
+        unitPriceMinor: price.amountMinor,
+        kind: resolveProductKind(data),
+      },
+      address: ship?.address1 && ship.city && ship.zip && ship.countryCode ? ship : null,
       ...(country ? { customerLocation: { billingCountry: country } } : {}),
     });
     const line = composition.money.lines[0];
