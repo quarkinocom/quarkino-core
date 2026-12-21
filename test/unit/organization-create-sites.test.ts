@@ -142,8 +142,8 @@ const DELIBERATELY_ROOT: Readonly<Record<string, string>> = {
  *   declared with `x-storefront-key`, or to root when it declared none.
  *   `createOrder` takes the CART's organisation, so that one answer fixed the
  *   storefront order path too.
- * - **Case** was here too, and F-253 answered it: a case takes the organisation
- *   of the entry it is about, and its route decides the one with no entry.
+ * - **Case** was here too, and F-253 answered it: a case is opened on an entry,
+ *   and takes that entry's organisation.
  * `Asset` was here and is not any more (#755). It looked like a third question
  * — is media instance-wide? — and the repository had already answered it, in
  * `UploadPolicy`'s own reason: "assets are scoped, the rules they are accepted
