@@ -165,8 +165,10 @@ under the same key.
    not send one, and a deactivated question cannot be added to a form (422 `form.field_inactive`); one a
    form already has stays when the form is saved. The public form still shows a retired question it
    already has.
-4. **Found:** deleting a form counts its leads and then deletes with a cascade, so one that arrives in
-   between is destroyed with it. [src/services/form/form-admin.service.ts:466 and :470] Read, not run.
+4. **Fixed (F-192):** deleting a form locks its row, counts the leads and deletes in one transaction. A
+   lead being written holds the form, so the delete waits for it, sees it and answers 409
+   `form.form_has_submissions`; a lead that comes after the lock fails on the missing form instead of being
+   deleted by the cascade. [src/repositories/form/form.repository.ts `deleteFormIfEmpty`]
 5. **Found:** renaming a question's key breaks, without a word, the conditions stored by key (the
    dependent question can never appear), files already uploaded for it, and the column of the export.
    [src/services/form/form-admin.service.ts:251 updates the key alone] Read, not run.

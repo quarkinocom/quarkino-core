@@ -109,3 +109,54 @@ describe("PATCH /admin/forms/{id} — F-191: the clash is refused whichever half
     expect(res.statusCode, res.body).toBe(200);
   });
 });
+
+describe("DELETE /admin/forms/{id} — F-192: a lead that lands while the form is deleted is not deleted with it", () => {
+  /** Waits until some backend is blocked on a lock, so the order is made, not hoped for. */
+  async function untilSomeoneWaitsOnALock(): Promise<void> {
+    for (let i = 0; i < 200; i += 1) {
+      const rows = await prisma.$queryRaw<{ n: bigint }[]>`
+        SELECT count(*)::bigint AS n FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND datname = current_database()`;
+      if (Number(rows[0]?.n) > 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error("the delete never reached the form's row lock");
+  }
+
+  it("🔴 F-192: a submission being written holds the form; the delete waits, then refuses with 409 and the lead stays", async () => {
+    const admin = await editor();
+    const form = await makeForm({ status: "PUBLISHED" });
+
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let inserted!: () => void;
+    const insertedLead = new Promise<void>((resolve) => (inserted = resolve));
+    // The visitor's insert, open: it holds a share lock on the form row until it commits.
+    const visitor = prisma.$transaction(async (tx) => {
+      await tx.formSubmission.create({
+        data: {
+          formId: form.id,
+          organizationId: form.organizationId,
+          contactEmail: "lead@example.test",
+          valuesJson: {},
+        },
+      });
+      inserted();
+      await held;
+    });
+    await insertedLead;
+
+    const deleting = send("DELETE", `/admin/forms/${form.id}`, admin.cookie);
+    await untilSomeoneWaitsOnALock();
+    release();
+    await visitor;
+    const res = await deleting;
+
+    expectError(res, 409, "CONFLICT");
+    expect(
+      await prisma.formSubmission.count({ where: { formId: form.id } }),
+      "the lead that arrived while the form was being deleted",
+    ).toBe(1);
+    expect(await prisma.form.count({ where: { id: form.id } })).toBe(1);
+  });
+});

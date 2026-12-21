@@ -252,6 +252,10 @@ export async function findReplyDeliveries(replyIds: string[]): Promise<Map<strin
  * the form within its own tenant, and a count that narrowed again could report
  * zero for rows that the cascade would still delete.
  */
-export function countSubmissionsForForm(formId: string): Promise<number> {
-  return prisma.formSubmission.count({ where: { formId } });
+export function countSubmissionsForForm(
+  formId: string,
+  /** The transaction that holds the form's row, when the count must see what is being written (F-192). */
+  db: Pick<typeof prisma, "formSubmission"> = prisma,
+): Promise<number> {
+  return db.formSubmission.count({ where: { formId } });
 }

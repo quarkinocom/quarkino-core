@@ -11,13 +11,12 @@ import {
 } from "../../repositories/form/form-field.repository.js";
 import {
   createForm,
-  deleteForm,
+  deleteFormIfEmpty,
   findFormByIdForOrg,
   listFormsPage,
   updateForm,
   type AssignmentRow,
 } from "../../repositories/form/form.repository.js";
-import { countSubmissionsForForm } from "../../repositories/form/form-submission.repository.js";
 import { toFieldDefinitionDTO, toFormDTO } from "./mappers.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { assertRangePossible } from "../content/config-validation.js";
@@ -527,9 +526,13 @@ export async function removeForm(id: string, organizationId: string): Promise<vo
   if (!existing) {
     throw new NotFoundError({ messageKey: "form.form_not_found" });
   }
-  const submissions = await countSubmissionsForForm(id);
-  if (submissions > 0) {
+  // Counted and deleted under one lock on the form (F-192), so a lead that
+  // arrives in between is refused for, not deleted with the form.
+  const outcome = await deleteFormIfEmpty(id);
+  if (outcome === "has_submissions") {
     throw new ConflictError({ messageKey: "form.form_has_submissions" });
   }
-  await deleteForm(id);
+  if (outcome === "gone") {
+    throw new NotFoundError({ messageKey: "form.form_not_found" });
+  }
 }
