@@ -66,13 +66,16 @@ interface Schema {
   [key: string]: unknown;
 }
 
+interface Parameter {
+  $ref?: string;
+  name?: string;
+  in?: string;
+  required?: boolean;
+  schema?: Schema;
+}
+
 interface Operation {
-  parameters?: {
-    name?: string;
-    in?: string;
-    required?: boolean;
-    schema?: Schema;
-  }[];
+  parameters?: Parameter[];
   requestBody?: { content?: Record<string, { schema?: Schema }> };
   responses?: Record<string, ResponseObject>;
   [key: string]: unknown;
@@ -86,7 +89,11 @@ interface ResponseObject {
 
 interface Spec {
   paths?: Record<string, Record<string, Operation>>;
-  components?: { schemas?: Record<string, Schema>; responses?: Record<string, ResponseObject> };
+  components?: {
+    schemas?: Record<string, Schema>;
+    responses?: Record<string, ResponseObject>;
+    parameters?: Record<string, Parameter>;
+  };
   [key: string]: unknown;
 }
 
@@ -730,8 +737,16 @@ function compareParameters(
 ): SpecChange[] {
   const out: SpecChange[] = [];
   const key = (p: { name?: string; in?: string }) => `${p.in ?? "query"}:${p.name ?? "?"}`;
-  const b = new Map((before.parameters ?? []).map((p) => [key(p), p]));
-  const a = new Map((after.parameters ?? []).map((p) => [key(p), p]));
+  // A parameter may be a `$ref` to `components.parameters` (#87): read what it
+  // says, or every shared header reads as the nameless `query:?`.
+  const resolved = (list: Parameter[] | undefined, spec: Spec): Parameter[] =>
+    (list ?? []).map((p) =>
+      p.$ref
+        ? (spec.components?.parameters?.[p.$ref.replace("#/components/parameters/", "")] ?? p)
+        : p,
+    );
+  const b = new Map(resolved(before.parameters, docs.before).map((p) => [key(p), p]));
+  const a = new Map(resolved(after.parameters, docs.after).map((p) => [key(p), p]));
 
   for (const [name, parameter] of a) {
     const previous = b.get(name);

@@ -7,7 +7,11 @@ import { ERROR_CODES } from "../i18n/error-codes.js";
 import { CLIENT_VERSION_EXEMPT_ROUTES } from "./client-version.plugin.js";
 import type { DomainEvent } from "../services/events/define.js";
 import { openApiWebhooksOf } from "../services/webhooks/catalogue.js";
-import { withSharedRateLimitResponse } from "./openapi-shared.js";
+import {
+  withMultipartBodies,
+  withSharedRateLimitResponse,
+  withSharedRequestHeaders,
+} from "./openapi-shared.js";
 
 /**
  * The mark of an operation whose contract is not promised yet (M75 T75.1,
@@ -497,6 +501,20 @@ export default fp(async function swaggerPlugin(
     // not as a second entry in several hundred route files that the next route
     // would forget.
     transform({ schema, url }) {
+      // A route that reads a file part must describe it (#87): the JSON-body
+      // validator cannot, and a document without the body leaves the client's
+      // generator nothing to type the upload with. Fails at boot, at the route.
+      const consumes = (schema as { consumes?: string[]; "x-multipart"?: unknown } | undefined)
+        ?.consumes;
+      if (
+        consumes?.includes("multipart/form-data") &&
+        (schema as { "x-multipart"?: unknown })["x-multipart"] === undefined
+      ) {
+        throw new Error(
+          `${url} consumes multipart/form-data and declares no "x-multipart" (multipartBody in ` +
+            "src/models/openapi-extensions.ts): the document would have no body for its upload.",
+        );
+      }
       const security = (schema as { security?: Record<string, string[]>[] } | undefined)?.security;
       if (!security?.some((entry) => "cookieAuth" in entry)) return { schema, url };
       if (security.some((entry) => "bearerAuth" in entry)) return { schema, url };
@@ -509,7 +527,9 @@ export default fp(async function swaggerPlugin(
     // serializer) changes: the real body is what the error handler writes.
     transformObject(documentObject) {
       if ("openapiObject" in documentObject) {
-        withSharedRateLimitResponse(documentObject.openapiObject as never);
+        withSharedRateLimitResponse(documentObject.openapiObject);
+        withSharedRequestHeaders(documentObject.openapiObject);
+        withMultipartBodies(documentObject.openapiObject);
         return documentObject.openapiObject;
       }
       return documentObject.swaggerObject;

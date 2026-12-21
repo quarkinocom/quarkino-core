@@ -649,11 +649,15 @@ rule in its own file — which is how the fourth came to drift away from the oth
 
 Documentation only: no request that was served is refused, no response body is written
 differently. `spec:diff` reads every 429 that moved to a shared response as unchanged (it now
-resolves a response `$ref`); what it lists is additive.
+resolves a response and a parameter `$ref`); what it lists is additive, except one line: `convertReservation` "requires a new parameter `header:if-match`", which says in the document what the service always refused with 422.
 
-| Surface                                           | Before                                       | After                                                                                                                              |
-| ------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 429 on every operation that has a rate-limit tier | declared on 47 of 898, without `Retry-After` | one `components.responses.RateLimited` (`ErrorResponse`, `Retry-After`), referenced by every operation with an `x-rate-limit-tier` |
+| Surface                                           | Before                                       | After                                                                                                                                                 |
+| ------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 429 on every operation that has a rate-limit tier | declared on 47 of 898, without `Retry-After` | one `components.responses.RateLimited` (`ErrorResponse`, `Retry-After`), referenced by every operation with an `x-rate-limit-tier`                    |
+| `Accept-Language`                                 | in prose only                                | `components.parameters.AcceptLanguage`, optional, on every operation (the locale plugin answers every response in the negotiated language)            |
+| `X-Organization`                                  | in prose only                                | `components.parameters.ActingOrganization`, optional, on every `/admin` operation but the four whose `x-authorization` is `public`                    |
+| multipart bodies                                  | no `requestBody` on ten upload operations    | `multipart/form-data` with the part names and a `format: binary` `file` (`x-multipart` on the route, turned into the body when the document is built) |
+| `If-Match` on `convertReservation`                | not declared (422 without it)                | declared, required, in the form the order-draft writes carry. Still the service's 422, not a schema 400                                               |
 
 **Why.** The panel backs off on 429 in one place; a generated client typed 851 operations as unable
 to answer it. The response is attached to the finished document (`src/plugins/openapi-shared.ts`),

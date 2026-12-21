@@ -1501,3 +1501,40 @@ describe("a response that is a $ref to components.responses (#91)", () => {
     expect(rules(before, after, "breaking")).toEqual(["response-property-removed"]);
   });
 });
+
+describe("a parameter that is a $ref to components.parameters (#87)", () => {
+  const header = {
+    name: "Accept-Language",
+    in: "header",
+    required: false,
+    schema: { type: "string" },
+  };
+
+  it("🔴 #87: a shared optional header is an optional header, not a nameless query parameter", () => {
+    const before = { paths: { "/things": { get: { responses: {} } } } };
+    const after = {
+      paths: {
+        "/things": {
+          get: { responses: {}, parameters: [{ $ref: "#/components/parameters/Lang" }] },
+        },
+      },
+      components: { parameters: { Lang: header } },
+    };
+    const [change, ...rest] = changesOf(compareSpecs(before, after), "info");
+    expect(rest).toEqual([]);
+    expect(change?.detail).toContain("header:Accept-Language");
+  });
+
+  it("a shared REQUIRED header is still a breaking addition", () => {
+    const before = { paths: { "/things": { get: { responses: {} } } } };
+    const after = {
+      paths: {
+        "/things": {
+          get: { responses: {}, parameters: [{ $ref: "#/components/parameters/Lang" }] },
+        },
+      },
+      components: { parameters: { Lang: { ...header, required: true } } },
+    };
+    expect(rules(before, after, "breaking")).toEqual(["request-parameter-added-required"]);
+  });
+});

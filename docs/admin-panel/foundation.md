@@ -246,7 +246,9 @@ Offer a filter or a sort only where the operation declares it.
 3. `POST /admin/media/uploads/{id}/confirm`. Safe to repeat. An unconfirmed object is swept.
 
 `POST /admin/media/` (library) and `POST /admin/media/editor` (rich text, returns a `url`) take
-multipart. The document shows no body for multipart operations; the scenario document does. Ask
+multipart; the document declares each such body, with its `file` part as `format: binary`, and the
+scenario document tells the rest. `Accept-Language` and `X-Organization` are shared header
+parameters of the document too. Ask
 `POST /admin/upload-policies/{id}/simulate` whether a policy would take a file.
 See [media-policies.md](../media-policies.md).
 

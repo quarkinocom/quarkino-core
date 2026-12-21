@@ -1,3 +1,4 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import {
   getMyPayment,
@@ -136,6 +137,9 @@ export default function mePaymentsRoutes(fastify: FastifyInstance) {
           "for a payment that is not an open offline one.",
         security: secured,
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: { name: "file", description: "The receipt: an image or a PDF, up to 10 MB." },
+        }),
         params: paymentIdParamsSchema,
         response: {
           201: paymentReceiptUploadedSchema,
