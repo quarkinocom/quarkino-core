@@ -3255,6 +3255,17 @@ endpoints:
     dependsOn:
       - POST /admin/commerce/customers/{userId}/memberships
     settings: []
+  - id: POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage
+    method: POST
+    path: /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage
+    tier: 4
+    area: admin-memberships
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/commerce/customers/{userId}/memberships
+    settings:
+      - membership_allowance_low_percent
   - id: GET /admin/commerce/groups
     method: GET
     path: /admin/commerce/groups

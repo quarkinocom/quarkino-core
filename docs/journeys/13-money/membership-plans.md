@@ -115,7 +115,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/membership/quota.service.ts:71 (`consumeQuota`) is called from nowhere in src. A QUOTA plan never runs out, and the message `membership.allowance_low` is never sent. Either wire it or refuse QUOTA and BOTH.
+1. **Fixed (F-151):** `POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage` (permission `subscriptions.process`, organisation-scoped like the grant and the revoke) takes `amount`, `reason` and `idempotencyKey` and calls `consumeQuota`, so the ledger row names the operator and the figure still reconciles; it is audited as `subscription.usage`, and a replay takes nothing twice. Crossing `membership_allowance_low_percent` (default 20) sends `membership.allowance_low` once per period.
 2. **Fixed (F-152):** a trial is recorded the first time only (`recordTrial` writes with `ON CONFLICT DO NOTHING` and never refuses). A second purchase of the same plan is an ordinary purchase and is no longer refused with `membership.trial_already_taken` after the money; the key is gone. `trialEligibility` still says the trial was taken and when. Nothing here makes the first period cheaper: that is the catalogue's price, as before.
 3. **Found (checked):** src/models/membership/plan.schemas.ts:205 — the contract allows three surfaces; the code declares a fourth, `fulfilment`. A client with strict types breaks on it.
 4. **Found (checked):** src/services/membership/plan.service.ts:480 — a change of price, product, term or benefits is audited by the plan's key alone.

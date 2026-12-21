@@ -147,7 +147,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
   "/admin/claims": 10,
   "/admin/collections": 9,
-  "/admin/commerce": 13,
+  "/admin/commerce": 14,
   "/admin/content-fields": 6,
   "/admin/content-types": 10,
   "/admin/coupon-rulebooks": 7,
@@ -314,8 +314,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1347: + the two routes of a product's option images.
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
-  // F-154: + `POST /me/memberships/{id}/card`.
-  commerce: 235,
+  // F-154: + `POST /me/memberships/{id}/card`; F-151: + an operator recording use.
+  commerce: 236,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,

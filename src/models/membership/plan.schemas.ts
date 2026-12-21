@@ -395,6 +395,34 @@ export const autoRenewBodySchema = {
   additionalProperties: false,
 } as const;
 
+export const recordUsageBodySchema = {
+  type: "object",
+  required: ["amount", "reason", "idempotencyKey"],
+  properties: {
+    amount: { type: "integer", minimum: 1, maximum: 1_000_000 },
+    reason: { type: "string", minLength: 1, maxLength: 500 },
+    idempotencyKey: { type: "string", minLength: 1, maxLength: 128 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const recordUsageResponseSchema = {
+  type: "object",
+  required: ["balance"],
+  properties: {
+    balance: {
+      type: "object",
+      required: ["subscriptionId", "allowance", "remaining", "depleted"],
+      properties: {
+        subscriptionId: { type: "string" },
+        allowance: { type: ["integer", "null"] },
+        remaining: { type: ["integer", "null"] },
+        depleted: { type: "boolean" },
+      },
+    },
+  },
+} as const;
+
 export const attachCardBodySchema = {
   type: "object",
   required: ["mandateId"],

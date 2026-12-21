@@ -16553,6 +16553,189 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage": {
+      "post": {
+        "description": "For use that happened outside the product (a download handed over at a counter, a session attended). Takes `amount` from the allowance through the usage ledger, with the reason and the acting operator on the row; `idempotencyKey` makes a retry take nothing twice. 409 when less than `amount` is left or the plan has no allowance. Crossing the low-allowance threshold (setting `membership_allowance_low_percent`, default 20) tells the member once for the period.",
+        "operationId": "recordCustomerMembershipUsage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "subscriptionId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "idempotencyKey": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "reason",
+                  "idempotencyKey"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "balance": {
+                      "properties": {
+                        "allowance": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "depleted": {
+                          "type": "boolean"
+                        },
+                        "remaining": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "subscriptionId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "subscriptionId",
+                        "allowance",
+                        "remaining",
+                        "depleted"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "balance"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Record use of a member's allowance",
+        "tags": [
+          "admin-memberships"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "subscriptions.process",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/commerce/groups": {
       "get": {
         "operationId": "listCustomerGroups",

@@ -529,6 +529,7 @@
       "GET /admin/commerce/customers/{userId}/memberships",
       "POST /admin/commerce/customers/{userId}/memberships",
       "POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/revoke",
+      "POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage",
       "GET /admin/commerce/groups",
       "POST /admin/commerce/groups",
       "DELETE /admin/commerce/groups/{id}",

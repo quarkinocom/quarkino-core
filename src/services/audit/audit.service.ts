@@ -667,6 +667,8 @@ export const AuditAction = {
   ContentFieldOptionRemoved: "content.field_option_removed",
   /** An operator deleted a tax rate (F-213); its name, class and zone are kept here. */
   TaxRateDelete: "tax_rate.delete",
+  /** An operator recorded use of a member's allowance (F-151): amount, reason and key. */
+  MembershipUsageRecorded: "subscription.usage",
 } as const;
 
 /**

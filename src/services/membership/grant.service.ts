@@ -6,6 +6,8 @@ import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.servic
 import { whereForOrg, type OrgScope } from "../authz/scope.js";
 import { bustEntitlements } from "../../lib/cache/entitlement-cache.js";
 import { notify } from "../notifications/notify.js";
+import { resolveSettingValue } from "../settings/setting-resolution.js";
+import { consumeQuota, type QuotaBalance } from "./quota.service.js";
 import { logger } from "../../lib/logger.js";
 import {
   activate,
@@ -153,6 +155,124 @@ export async function revokeMembership(
   });
   await notifyGrant(row.userId, subscriptionId, "membership.revoked", trimmed);
   return { subscription };
+}
+
+/** The share of the allowance at or below which a member is told it is nearly used up. */
+export const ALLOWANCE_LOW_SETTING_KEY = "membership_allowance_low_percent";
+const DEFAULT_ALLOWANCE_LOW_PERCENT = 20;
+
+/**
+ * Record use of a member's allowance that happened outside the product (F-151):
+ * a download handed over at a counter, a session attended, a voucher honoured.
+ *
+ * The only path to the allowance for an operator, and it is the ledger's own
+ * (`consumeQuota`): a row with the amount, the reason and the actor, under the
+ * subscription's row lock, so the figure still reconciles. The key makes a
+ * retried request take nothing twice, and a replay is neither audited nor
+ * announced again. Organisation-scoped like the grant and the revoke, and named
+ * under THIS customer's path or not found.
+ *
+ * Crossing the low-allowance threshold tells the member, once per period: the
+ * dedupe key carries the period, so the one message stands however many uses
+ * follow, and the next period (a renewal refills the allowance) can say it again.
+ */
+export async function recordUsage(
+  actor: GrantActor,
+  input: {
+    userId: string;
+    subscriptionId: string;
+    amount: number;
+    reason: string;
+    idempotencyKey: string;
+  },
+): Promise<{ balance: QuotaBalance }> {
+  const reason = input.reason?.trim() ?? "";
+  if (reason.length === 0) {
+    throw new ValidationError({ reason: "membership.quota_reason_required" });
+  }
+  const row = await prisma.subscription.findFirst({
+    where: {
+      id: input.subscriptionId,
+      userId: input.userId,
+      plan: whereForOrg(actor.orgScope, actor.organizationId),
+    },
+    select: {
+      id: true,
+      userId: true,
+      startsAt: true,
+      endsAt: true,
+      plan: { select: { key: true, name: true, quotaUnit: true } },
+      user: { select: { email: true, phone: true, firstName: true } },
+    },
+  });
+  if (!row) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
+
+  const replay = await prisma.membershipUsage.findFirst({
+    where: { subscriptionId: row.id, idempotencyKey: input.idempotencyKey },
+    select: { id: true },
+  });
+  const before = await prisma.subscription.findUniqueOrThrow({
+    where: { id: row.id },
+    select: { quotaRemaining: true },
+  });
+  const balance = await consumeQuota({
+    subscriptionId: row.id,
+    amount: input.amount,
+    reason,
+    actorId: actor.id,
+    idempotencyKey: input.idempotencyKey,
+  });
+  if (replay) return { balance };
+
+  await recordAudit({
+    actorId: actor.id,
+    action: AuditAction.MembershipUsageRecorded,
+    targetType: AuditTargetType.Subscription,
+    targetId: row.id,
+    organizationId: actor.organizationId,
+    metadata: {
+      plan: row.plan.key,
+      userId: row.userId,
+      amount: input.amount,
+      reason,
+      idempotencyKey: input.idempotencyKey,
+      remaining: balance.remaining,
+    },
+  });
+
+  if (balance.allowance !== null && balance.remaining !== null) {
+    const percent = await allowanceLowPercent();
+    const limit = Math.floor((balance.allowance * percent) / 100);
+    const wasAbove = (before.quotaRemaining ?? balance.allowance) > limit;
+    if (wasAbove && balance.remaining <= limit) {
+      const period = (row.endsAt ?? row.startsAt).toISOString().slice(0, 10);
+      try {
+        await notify(
+          "membership.allowance_low",
+          {
+            firstName: row.user.firstName ?? "",
+            planName: row.plan.name,
+            remaining: String(balance.remaining),
+            unit: row.plan.quotaUnit ?? "",
+          },
+          {
+            user: contactAddressOf(row.user),
+            dedupeKey: `membership.allowance_low-${row.id}-${period}`,
+          },
+        );
+      } catch (error) {
+        logger.warn({ subscriptionId: row.id, error }, "the low-allowance notice failed");
+      }
+    }
+  }
+  return { balance };
+}
+
+async function allowanceLowPercent(): Promise<number> {
+  const value = await resolveSettingValue(ALLOWANCE_LOW_SETTING_KEY);
+  return typeof value === "number" && value >= 0 && value <= 100
+    ? value
+    : DEFAULT_ALLOWANCE_LOW_PERCENT;
 }
 
 /**
