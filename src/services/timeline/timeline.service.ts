@@ -373,14 +373,19 @@ export async function confirmTimelineNode(
   // A second confirmation is refused rather than silently overwriting the
   // first: who attested, and when, is the fact — replacing it would erase the
   // person who is answerable.
-  if (node.confirmedAt) {
-    throw new ConflictError({ messageKey: "timeline.already_confirmed" });
-  }
-
-  const confirmed = await prisma.timelineNode.update({
-    where: { id: nodeId },
+  //
+  // The refusal is the WRITE's, not the read's (F-311). The read above is a
+  // statement old by the time of the write, so two confirmations at once both
+  // saw it unconfirmed and the later one replaced the first name. The claim is
+  // in the `where`: whoever finds `confirmedAt` already set writes nothing.
+  const claimed = await prisma.timelineNode.updateMany({
+    where: { id: nodeId, confirmedAt: null },
     data: { confirmedAt: new Date(), confirmedById },
   });
+  if (claimed.count === 0) {
+    throw new ConflictError({ messageKey: "timeline.already_confirmed" });
+  }
+  const confirmed = await prisma.timelineNode.findUniqueOrThrow({ where: { id: nodeId } });
 
   // Confirmation is a claim of responsibility, so it is as auditable as a
   // permission grant (AC4). Best-effort, like every other audit write: a failed

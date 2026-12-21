@@ -299,6 +299,48 @@ describe("GET /admin/timeline/:targetType/:targetId", () => {
       );
     });
 
+    it("🔴 F-311: a confirmation in flight is not overwritten by the second one (the row is held)", async () => {
+      const first = await asAdmin(app);
+      const second = await asAdmin(app);
+      const node = await confirmableNode();
+      const heldAt = new Date("2026-01-01T00:00:00.000Z");
+
+      // The first confirmation has written and not yet committed. The second
+      // reads the node as it stands on disk — unconfirmed — and comes to write.
+      let pending!: ReturnType<typeof confirm>;
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.timelineNode.update({
+            where: { id: node.id },
+            data: { confirmedAt: heldAt, confirmedById: first.id },
+          });
+          pending = confirm(second.cookie, node.id);
+          void pending.then(() => undefined);
+          await vi.waitFor(
+            async () => {
+              const waiting = await prisma.$queryRaw<{ n: number }[]>`
+                SELECT count(*)::int AS n FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+              expect(waiting[0]?.n, "the second confirmation never came to wait").toBe(1);
+            },
+            { timeout: 5000, interval: 20 },
+          );
+        },
+        { timeout: 10_000 },
+      );
+
+      expectError(await pending, 409, "CONFLICT");
+      const stored = await prisma.timelineNode.findUniqueOrThrow({ where: { id: node.id } });
+      expect(stored.confirmedById, "the first name was overwritten").toBe(first.id);
+      expect(stored.confirmedAt?.toISOString()).toBe(heldAt.toISOString());
+      expect(
+        await prisma.auditLog.count({
+          where: { action: "timeline_node.confirm", targetId: node.id },
+        }),
+        "the refused one is not recorded as a confirmation",
+      ).toBe(0);
+    });
+
     it("distinguishes an unconfirmed node from a non-confirmable one (AC5)", async () => {
       const admin = await asAdmin(app);
       const node = await confirmableNode();
