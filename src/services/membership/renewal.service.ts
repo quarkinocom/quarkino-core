@@ -1,3 +1,4 @@
+import { cardLabel, formatChargeAmount } from "./member-notices.js";
 import { contactAddressOf, contactLabelOf } from "../notifications/contact-address.js";
 import { SERVICE_KIND } from "../catalog/product-kind.js";
 import { prisma } from "../../database/prisma.js";
@@ -489,10 +490,11 @@ export async function attemptRenewal(
       subscriptionId,
       nextAttemptAt ? "membership.charge_failed" : "membership.charge_failed_final",
       {
-        amount: String(claim.amountMinor),
         nextAttemptAt: isoDay(nextAttemptAt),
         reason: declineReason ?? "",
       },
+      // The amount reads as money, in the member's language (F-525).
+      { amountMinor: claim.amountMinor, currencyCode: claim.currencyCode },
     );
     return { claimed: true, outcome, attemptId };
   }
@@ -723,7 +725,81 @@ export async function sweepRenewals(
   }
   // Paid cycles whose invoice could not be issued at the time (F-159).
   await issueMissingCycleInvoices(pageSize);
+  // The members whose card is about to be charged hear of it first (F-234).
+  await announceUpcomingCharges(at, pageSize);
   return summary;
+}
+
+/** Days ahead of a renewal's charge that the member is told, and the setting that moves it. */
+export const CHARGE_NOTICE_SETTING_KEY = "membership_charge_notice_days";
+export const DEFAULT_CHARGE_NOTICE_DAYS = 3;
+
+/**
+ * `membership.charge_upcoming`, sent from the sweep (F-234).
+ *
+ * For every membership that renews itself on a card that can be charged and
+ * whose end falls inside the lead time. A charge a member did not see coming is
+ * the one that becomes a chargeback. Once per period: the dedupe key is the
+ * subscription and the end being renewed, so the hourly sweep that finds the
+ * same membership again says nothing more, and the renewal after this one has a
+ * key of its own. The amount is the one the renewal will take, from the same
+ * pricing, and reads as money in the member's language.
+ */
+async function announceUpcomingCharges(at: Date, pageSize: number): Promise<void> {
+  try {
+    const lead = await resolveSettingValue(CHARGE_NOTICE_SETTING_KEY);
+    const days =
+      typeof lead === "number" && Number.isInteger(lead) && lead >= 0
+        ? lead
+        : DEFAULT_CHARGE_NOTICE_DAYS;
+    const upcoming = await prisma.subscription.findMany({
+      where: {
+        autoRenew: true,
+        status: "ACTIVE",
+        mandate: { is: { status: "ACTIVE" } },
+        endsAt: { gt: at, lte: new Date(at.getTime() + days * 86_400_000) },
+      },
+      select: {
+        id: true,
+        userId: true,
+        endsAt: true,
+        orderId: true,
+        plan: { select: { name: true, productEntryId: true } },
+        mandate: { select: { displayBrand: true, displayLast4: true } },
+        user: { select: { email: true, phone: true, firstName: true, locale: true } },
+      },
+      orderBy: { endsAt: "asc" },
+      take: pageSize,
+    });
+    for (const row of upcoming) {
+      const price = await resolveRenewalPrice({
+        userId: row.userId,
+        productEntryId: row.plan.productEntryId,
+        firstOrderId: row.orderId,
+        at,
+      });
+      // Nothing to announce when no price can be worked out: a notice without
+      // an amount is worse than none, and the renewal itself will say why.
+      if (!price || !row.endsAt || !row.mandate) continue;
+      await notify(
+        "membership.charge_upcoming",
+        {
+          firstName: row.user.firstName ?? "",
+          planName: row.plan.name,
+          amount: await formatChargeAmount(price.amountMinor, price.currencyCode, row.user.locale),
+          chargeAt: isoDay(row.endsAt),
+          card: cardLabel(row.mandate),
+        },
+        {
+          user: contactAddressOf(row.user),
+          dedupeKey: `membership.charge_upcoming-${row.id}-${periodKeyFor(row.endsAt)}`,
+        },
+      );
+    }
+  } catch (error) {
+    // A notice that failed must not stop the charges that follow it.
+    logger.warn({ error }, "the upcoming-charge notices failed");
+  }
 }
 
 /** The lapse threshold an instance configures, or the documented default. */
@@ -751,6 +827,7 @@ async function notifyRenewal(
   subscriptionId: string,
   eventKey: string,
   extra: Record<string, string>,
+  money?: { amountMinor: number; currencyCode: string },
 ): Promise<void> {
   try {
     const row = await prisma.subscription.findUnique({
@@ -758,7 +835,7 @@ async function notifyRenewal(
       select: {
         endsAt: true,
         graceEndsAt: true,
-        user: { select: { email: true, phone: true, firstName: true } },
+        user: { select: { email: true, phone: true, firstName: true, locale: true } },
         plan: { select: { name: true } },
       },
     });
@@ -770,6 +847,15 @@ async function notifyRenewal(
         planName: row.plan.name,
         endsAt: isoDay(row.endsAt),
         graceEndsAt: isoDay(row.graceEndsAt),
+        ...(money
+          ? {
+              amount: await formatChargeAmount(
+                money.amountMinor,
+                money.currencyCode,
+                row.user.locale,
+              ),
+            }
+          : {}),
         ...extra,
       },
       { user: contactAddressOf(row.user) },

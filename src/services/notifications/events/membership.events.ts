@@ -231,7 +231,8 @@ export const membershipEvents: NotificationEventDefinition[] = [
     key: "membership.mandate_changed",
     label: "The card we charge has changed",
     description:
-      "A mandate was replaced or revoked (M48 T48.4c AC3). Sent because a change to what may " +
+      "A card was attached to a membership, replaced, or can no longer be charged (M48 T48.4c " +
+      "AC3, F-234); `card` names the card concerned. Sent because a change to what may " +
       "take somebody's money is exactly the thing they should hear about from us before they " +
       "notice it themselves.",
     audience: { user: true },
@@ -242,8 +243,8 @@ export const membershipEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "The card for your {{siteName}} membership has changed",
       body:
-        "<p>Dear {{firstName}},</p><p>Future membership renewals at {{siteName}} will be " +
-        "charged to {{card}}.</p>",
+        "<p>Dear {{firstName}},</p><p>The card on file for your membership at {{siteName}} " +
+        "has changed: {{card}}. If this was not you, please check your account.</p>",
     },
   }),
   defineNotificationEvent({

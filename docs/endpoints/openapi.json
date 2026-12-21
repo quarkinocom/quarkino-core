@@ -66814,7 +66814,8 @@
                             "enum": [
                               "content",
                               "media",
-                              "catalog"
+                              "catalog",
+                              "fulfilment"
                             ],
                             "type": "string"
                           }

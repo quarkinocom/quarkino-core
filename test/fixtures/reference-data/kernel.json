@@ -824,7 +824,7 @@
     "membership.mandate_changed": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "A mandate was replaced or revoked (M48 T48.4c AC3). Sent because a change to what may take somebody's money is exactly the thing they should hear about from us before they notice it themselves.",
+      "description": "A card was attached to a membership, replaced, or can no longer be charged (M48 T48.4c AC3, F-234); `card` names the card concerned. Sent because a change to what may take somebody's money is exactly the thing they should hear about from us before they notice it themselves.",
       "isEnabled": true,
       "key": "membership.mandate_changed",
       "label": "The card we charge has changed",
@@ -3943,7 +3943,7 @@
     },
     "membership.mandate_changed:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>Future membership renewals at {{siteName}} will be charged to {{card}}.</p>",
+      "body": "<p>Dear {{firstName}},</p><p>The card on file for your membership at {{siteName}} has changed: {{card}}. If this was not you, please check your account.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "membership.mandate_changed",

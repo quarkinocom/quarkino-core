@@ -33,6 +33,7 @@ import {
   plansOnOrder,
   subscriptionForOrderPlan,
 } from "../../membership/subscription.service.js";
+import { notifyNewMember } from "../../membership/member-notices.js";
 import { applyMembershipPurchase } from "../../membership/repurchase.service.js";
 import { authoriseMandate, providerSupportsMandates } from "../../membership/mandate.service.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
@@ -714,6 +715,12 @@ define({
         order: ctx.order,
         at: new Date(),
       });
+      if (outcome.kind === "activated") {
+        // The operators hear it once the settlement has committed (F-234).
+        const subscriptionId = outcome.subscriptionId;
+        ctx.afterCommit.push(() => notifyNewMember(subscriptionId));
+        continue;
+      }
       if (outcome.kind !== "not_activated") continue;
       // The payment is never refused for this (F-153): the doors refuse the
       // purchase before money, so this is the race that got past them. The

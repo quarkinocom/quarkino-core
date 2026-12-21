@@ -24,7 +24,7 @@ import { addTerm, renewalStart } from "./term.js";
  *   on the order and tells the operators.
  */
 export type PurchaseOutcome =
-  | { kind: "activated" }
+  | { kind: "activated"; subscriptionId: string }
   | { kind: "extended"; subscriptionId: string }
   | { kind: "replayed" }
   | { kind: "not_activated"; heldPlanId: string };
@@ -66,12 +66,12 @@ export async function applyMembershipPurchase(
       AND "status" = 'ACTIVE'
     FOR UPDATE`;
   if (held.length === 0) {
-    await activate(
+    const { subscription } = await activate(
       { userId: input.userId, planId: plan.id, source: "PURCHASED", orderId: input.order.id },
       input.at,
       tx,
     );
-    return { kind: "activated" };
+    return { kind: "activated", subscriptionId: subscription.id };
   }
 
   const before = await tx.subscription.findUniqueOrThrow({ where: { id: held[0]!.id } });
