@@ -7,6 +7,8 @@ dependsOn:
   - GET /me/memberships
 settings: []
 i18n: n/a
+perf:
+  notBenchable: "the first download queues a Typst render; a load test measures the renderer and the queue"
 notes: "✅ F-159 — a renewal has no order, so the member could read an invoice number and not open the invoice."
 ---
 

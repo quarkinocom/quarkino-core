@@ -315,7 +315,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
   // F-154: + `POST /me/memberships/{id}/card`; F-151: + an operator recording use.
-  commerce: 236,
+  commerce: 237,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,

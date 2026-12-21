@@ -168,6 +168,7 @@ export default function meMembershipRoutes(fastify: FastifyInstance) {
         response: {
           200: fileResponse("application/pdf", "The invoice, as a PDF attachment."),
           202: orderDocumentRenderPendingSchema,
+          400: errorRef,
           401: errorRef,
           404: errorRef,
           429: errorRef,
