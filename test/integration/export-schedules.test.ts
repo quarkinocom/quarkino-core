@@ -652,6 +652,57 @@ describe("recurring exports (M57 T57.10, #370)", () => {
     });
   });
 
+  describe("an enqueue that fails after the claim", () => {
+    it("🔴 F-565: puts the firing back, so the next sweep tries again", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+      const due = (await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } }))
+        .nextRunAt;
+
+      const broken = await scanDueExportSchedules(due, () =>
+        Promise.reject(new Error("redis down")),
+      );
+
+      expect(broken.enqueued).toBe(0);
+      // Nothing is left PENDING for ever, and the schedule is due at the same
+      // instant as before the failed sweep.
+      expect(
+        await prisma.exportScheduleRun.count({ where: { scheduleId: created.id } }),
+        "a claimed run with no job behind it",
+      ).toBe(0);
+      const after = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
+      expect(after.nextRunAt.getTime()).toBe(due.getTime());
+
+      const enqueued: string[] = [];
+      const retry = await scanDueExportSchedules(due, (id) => {
+        enqueued.push(id);
+        return Promise.resolve();
+      });
+      expect(retry.enqueued).toBe(1);
+      expect(enqueued).toHaveLength(1);
+    });
+
+    it("a failing enqueue for one schedule does not stop the sweep for the next", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const target = await destination(who);
+      const first = await schedule(who, target.id, { name: "A", sendAtMinute: 100 });
+      const second = await schedule(who, target.id, { name: "B", sendAtMinute: 200 });
+      const due = new Date(Date.now() + 3 * 86_400_000);
+      let calls = 0;
+
+      const report = await scanDueExportSchedules(due, () => {
+        calls += 1;
+        return calls === 1 ? Promise.reject(new Error("redis down")) : Promise.resolve();
+      });
+
+      expect(calls).toBe(2);
+      expect(report.enqueued).toBe(1);
+      expect(await prisma.exportScheduleRun.count()).toBe(1);
+      expect([first.id, second.id]).toHaveLength(2);
+    });
+  });
+
   describe("when the far end is down", () => {
     it("fails the run, keeps the schedule enabled and retries (AC9)", async () => {
       const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);

@@ -102,6 +102,26 @@ export async function claimExportRun(scheduleId: string, dueAt: Date) {
   }
 }
 
+/**
+ * Undo a claim whose job never reached the queue (F-565).
+ *
+ * The claim row is deleted, not marked failed: the claim key is `(scheduleId,
+ * dueAt)`, so a FAILED row would still hold the instant and the next sweep
+ * could never claim it again. The schedule's `nextRunAt` goes back to the
+ * instant that was owed, in the same transaction, so it is due on the next
+ * tick. `updateMany` because the schedule may have been deleted meanwhile.
+ */
+export async function releaseExportRun(
+  runId: string,
+  scheduleId: string,
+  dueAt: Date,
+): Promise<void> {
+  await prisma.$transaction([
+    prisma.exportScheduleRun.deleteMany({ where: { id: runId } }),
+    prisma.exportSchedule.updateMany({ where: { id: scheduleId }, data: { nextRunAt: dueAt } }),
+  ]);
+}
+
 export function findExportRunById(id: string) {
   return prisma.exportScheduleRun.findUnique({ where: { id } });
 }

@@ -8339,6 +8339,7 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 
 ### Behaviour: imports, exports, reports, bulk and audit (#7, round 2)
 
-| Surface                                                             | Change    | Detail                                                                                                                              |
-| ------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /admin/export-schedules` with `cadence` `WEEKLY` or `MONTHLY` | behaviour | `dayOfWeek` (WEEKLY) or `dayOfMonth` (MONTHLY) is required: a body without it is a 400 naming the field, where it was a 500 (F-564) |
+| Surface                                                             | Change    | Detail                                                                                                                                                                                                             |
+| ------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/export-schedules` with `cadence` `WEEKLY` or `MONTHLY` | behaviour | `dayOfWeek` (WEEKLY) or `dayOfMonth` (MONTHLY) is required: a body without it is a 400 naming the field, where it was a 500 (F-564)                                                                                |
+| The scheduled-export sweep (worker)                                 | behaviour | A firing whose job cannot be queued is put back: its claim row is deleted and `nextRunAt` returns to the owed instant, so the next sweep tries again. It stayed `PENDING` for ever and the firing was lost (F-565) |

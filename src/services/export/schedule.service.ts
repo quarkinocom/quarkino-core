@@ -4,6 +4,7 @@ import { getMediaStorage } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import {
   claimExportRun,
+  releaseExportRun,
   countConsecutiveFailures,
   createExportSchedule,
   deleteExportSchedule,
@@ -392,7 +393,18 @@ export async function scanDueExportSchedules(
     await updateExportSchedule(schedule.id, {
       nextRunAt: nextRunAfter(cadenceOf(schedule), schedule.nextRunAt, period),
     });
-    await enqueue(claimed.id);
+    try {
+      await enqueue(claimed.id);
+    } catch (err) {
+      // The claim and the advanced `nextRunAt` are already written, and with no
+      // job behind them the run would sit PENDING for ever and the schedule
+      // would skip this firing. Put both back so the next sweep tries again
+      // (F-565), and go on to the schedules that are still due.
+      await releaseExportRun(claimed.id, schedule.id, schedule.nextRunAt);
+      report.claimed -= 1;
+      logger.error({ err, scheduleId: schedule.id }, "export schedule enqueue failed; released");
+      continue;
+    }
     report.enqueued += 1;
   }
   return report;
