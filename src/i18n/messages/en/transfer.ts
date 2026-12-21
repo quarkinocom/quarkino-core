@@ -91,6 +91,8 @@ export const enTransfer: Readonly<Record<string, string>> = {
   // --- failures a requester reads (T42.1e) ----------------------------------
   "transfer.failed_unknown":
     "The export failed. Try again, and tell an administrator if it recurs.",
+  "transfer.failed_stalled":
+    "The run stopped before it finished, most likely because the worker was restarted. Start it again.",
 
   // --- reading the file (T42.2a, T42.2f) ------------------------------------
   //

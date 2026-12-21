@@ -56,6 +56,8 @@ export const faTransfer: Readonly<Record<string, string>> = {
   // --- failures a requester reads (T42.1e) ----------------------------------
   "transfer.failed_unknown":
     "برون‌بری ناموفق بود. دوباره تلاش کنید و اگر تکرار شد به مدیر اطلاع دهید.",
+  "transfer.failed_stalled":
+    "اجرا پیش از پایان متوقف شد، احتمالاً به‌دلیل راه‌اندازی دوبارهٔ کارگر. دوباره آغاز کنید.",
 
   // --- reading the file (T42.2a, T42.2f) ------------------------------------
   "transfer.import.file.jsonl_line_invalid": "سطر {detail} این پرونده JSON معتبر نیست.",
