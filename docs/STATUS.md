@@ -92,9 +92,6 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
   - F-066 keeps #1126;
   - a late payment for a piece that is gone leaves the order paid, with a
     `stock_unavailable_at_sale` event for an operator.
-- **Known flaky test:** `abuse-failure-counting` › "the threshold trips a block" fails in CI now
-  and then (two blocks for one trip), which drops a pull request from the queue. It may be a real
-  double-block race. #57 has the lead; until it is fixed, re-run the failed job.
 - **Pace:** about 20 findings an hour with two lanes. Round 1 is about one to one and a half
   working days from here, and 1.0.0 about three to four.
 - Two lanes work at once, each in its own checkout with its own database and Redis ports. Two pull
@@ -143,23 +140,27 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 
 - The admin panel is being built in a repository of its own, against this API. What it finds missing
   or wrong here is opened as issues on this repository: #86 to #97.
-- Round 1, opened today, landing one at a time in this order (each touches the generated
-  `docs/endpoints/error-keys.md`, so the next one merges `main` and regenerates first):
-  - #98: editing a placed order (F-113, F-114, F-115, F-123, F-200, F-508, F-637 of #10);
-  - #99: reminders, push and channels (twelve findings of #16, and F-542);
-  - #100: draft orders (F-116 to F-122, F-125, F-204 of #10), built on #98;
-  - #101: an operator cancels (F-199), money received by hand goes back by hand (F-101 of #9), store
-    credit goes back once (#59), built on #100;
-  - the contract the panel generates its client from (#86 to #91), last and alone.
-- **Left of round 1 after them:** #3 (its S3 items), the rest of #10, #11 to #15, #17, two of #16
-  (F-240 needs a decision, F-246 is a new list), #60, and the audit trail of #7 last. Of the panel's
-  issues: #92 to #96, and #97, which asks the maintainer three questions.
+- Merged since: #98 and #100 (editing orders, drafts), #99 (reminders, push, channels), #101 (an operator
+  cancels, money received by hand, store credit), #103 (basket, first part of #12), #104 (editorial, #14),
+  #105 (content model, #13), #106 (gateway notices and wallets, first part of #11).
+- Open, landing in this order, each built on the one before: #108 (checkout, downloads, tax and promotions,
+  second part of #12), #107 (forms, reviews, newsletter, #15 and F-257), then the contract the panel generates
+  its client from (#86 to #91).
+- In work: the memberships of #11 with #60 (branch `fix/memberships`), and #3 with F-240 and F-246 of #16
+  (branch `fix/jobs-settings`).
+- **Left of round 1 after them:** the audit trail of #7 (F-024, F-039, F-040), last. F-205 of #12 waits for #68.
+  Of the panel's issues: #92 to #96, #102, and #97, which asks the maintainer three questions. Then round 2:
+  about 350 S4 and S5 items, #18 and #20.
+- F-240, decided while working: switching marketing on for somebody who never consented starts the double
+  opt-in.
 - **Fixed since the pause:** the double block of `abuse-failure-counting` (#57, #84).
 - **Do not start** #63 to #80 until the maintainer says so.
 - **Before a push**, beside the static and generators groups: the whole of `test/unit`, and
   `test/endpoint/_meta`, `test/endpoint/_conformance` and `test/contract`. A new migration owes
   `npm run db:lock`. Run `gen:inventory` a second time after `gen:error-keys`. Use at most six
   vitest workers, and one vitest run at a time in a checkout.
+- **And the whole suite once** (`npx vitest run --maxWorkers=6`, about eight minutes): the groups above do not
+  run `test/integration`, and #104, #105 and #107 failed in CI for tests that nobody had run.
 - Enqueue only when `checks` and all three `tests` shards are green.
 
 ### 3. Then
