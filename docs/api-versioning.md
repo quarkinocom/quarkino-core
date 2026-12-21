@@ -978,6 +978,25 @@ written by the service rather than the controller; there is still exactly one pe
 
 **No client exists** — see the preamble to this section.
 
+### Reminders, broadcasts, channel tests, push and cases do what they say (#16: F-235 to F-245, F-253, F-254)
+
+| Surface                                                    | Before                                                                                                         | After                                                                                                                                                                                                           |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/notifications/reminders/`                      | four reminders                                                                                                 | five: `membership.expiring`, off by default, one offset of 7 days (F-235)                                                                                                                                       |
+| Reminder scan, send-time re-check, frequency cap, deferral | claimed subjects filled the batch; cancelled unpaid orders reminded; cap per subject; a deferral's job dropped | scan excludes claimed; cancelled (by state category) refused; cap per person across subjects; a deferral has its own job (F-236, F-237, F-244, F-245)                                                           |
+| `POST /admin/broadcasts/{id}/send`                         | a refused queue left the broadcast QUEUED for ever                                                             | `503 broadcast.queue_unavailable`, the broadcast is a draft again; a sweep re-queues a stranded one (F-238)                                                                                                     |
+| `POST /admin/notifications/channels/{id}/test`             | always to the operator's email; no email: 400 for every kind                                                   | to the destination of the channel's kind; a kind the operator cannot be reached on is `400 notification.test_send_*`; a refused render is `{ok:false, error:"notification.test_render_refused"}` (F-239, F-542) |
+| Web push send                                              | all devices gone: recorded as sent                                                                             | no device received it: the delivery fails (terminal); gone devices are still removed (F-242)                                                                                                                    |
+| `GET /config/`                                             | no `push`                                                                                                      | `push: { vapidPublicKey: string \| null }`, the PUBLIC key of the active web push channel (F-241)                                                                                                               |
+| Tracked links (stored destinations)                        | `&amp;` kept in the stored address                                                                             | decoded: a link with two parameters redirects exactly (F-243)                                                                                                                                                   |
+| Case notices; a new case's organisation                    | second question / resubmission sent nothing; every case in root                                                | one notice per move; the case takes its entry's organisation (F-253, F-254)                                                                                                                                     |
+
+Not breaking: `push` is an added key, the others change what happens behind an unchanged request or
+refuse what could never have worked. A client of `/config/` that rejects unknown keys must allow it.
+
+**Existing rows are not migrated.** Cases created before this change stay in the root organisation
+(they may belong to another organisation's entry); reminders already claimed keep their job ids.
+
 ### A block on one action refuses that action, and a forged session lifts no block (#4: F-001, F-002)
 
 | Surface                                                                              | Before                           | After              |
