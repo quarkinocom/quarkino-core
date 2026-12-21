@@ -8,7 +8,7 @@ import type { AdminOrderDTO, OrderDTO } from "../../models/order/order.types.js"
 import { transitionOrder } from "./workflow/transition.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import type { TransitionActor, TransitionInput } from "./workflow/types.js";
-import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { orderListContract } from "../../models/order/order.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { pageMeta } from "../../utils/pagination.js";
@@ -81,7 +81,7 @@ export interface AdvanceOrderInput {
    * so a selection is never cancelled, and refunded, in one press.
    */
   confirm?: boolean;
-  /** Why it is cancelled. Mandatory for a confirmed cancel of a placed order. */
+  /** Why it is cancelled. The cancel moves ask an operator for it. */
   reason?: string | null;
 }
 
@@ -108,7 +108,6 @@ export async function advanceOrderStatus(
   const current = await findOrderInOrganization(orderId, reach);
   if (!current) throw new NotFoundError({ messageKey: "order.not_found" });
   await assertNotFinalisedByHand(current.stateKey, input.status);
-  if (input.confirm) await assertCancelReason(current.stateKey, input);
   if (input.estimatedDeliveryAt) {
     const eta = new Date(input.estimatedDeliveryAt);
     if (Number.isNaN(eta.getTime())) throw new ConflictError({ messageKey: "order.invalid_eta" });
@@ -135,19 +134,6 @@ export async function advanceOrderStatus(
   // everything" is not a default, and the four callers each had a real answer.
   const { order } = await transitionOrder(orderId, input.status, opts.actor, transitionInput);
   return toOrderDTO(order);
-}
-
-/** A placed order is cancelled for a reason somebody can read later (F-199). */
-async function assertCancelReason(fromKey: string, input: AdvanceOrderInput): Promise<void> {
-  const { stateByKey } = await loadOrderWorkflow();
-  if (stateByKey.get(fromKey)?.isEntry) return;
-  if (stateByKey.get(input.status)?.category !== "CANCELLED") return;
-  if (!input.reason?.trim()) {
-    throw new ValidationError(
-      { reason: "order.cancel_reason_required" },
-      { messageKey: "order.cancel_reason_required" },
-    );
-  }
 }
 
 /**

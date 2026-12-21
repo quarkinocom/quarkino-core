@@ -149,13 +149,19 @@ define({
 define({
   key: "guard.customer_confirmed",
   kind: "guard",
-  description: "The caller asked for this explicitly — a one-click cancel is refused.",
-  run: (ctx) =>
-    Promise.resolve(
-      ctx.input.confirm === true
-        ? { ok: true }
-        : { ok: false, reasonKey: "order.cancel_must_confirm" },
-    ),
+  description:
+    "The caller asked for this explicitly — a one-click cancel is refused, and an operator says why.",
+  run: (ctx) => {
+    if (ctx.input.confirm !== true) {
+      return Promise.resolve({ ok: false, reasonKey: "order.cancel_must_confirm" });
+    }
+    // An operator cancels somebody else's order, so the reason is written down
+    // (F-199). The customer owes none, and the sweep names itself.
+    if (ctx.actor.kind === "admin" && !ctx.input.reason?.trim()) {
+      return Promise.resolve({ ok: false, reasonKey: "order.cancel_reason_required" });
+    }
+    return Promise.resolve({ ok: true });
+  },
 });
 
 define({
