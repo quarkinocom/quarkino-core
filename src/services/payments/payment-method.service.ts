@@ -33,7 +33,7 @@ import { listDateContext } from "../settings/report-settings.js";
 function assertProviderRegistered(providerKey: string | undefined): void {
   if (providerKey !== undefined && !getPaymentProvider(providerKey)) {
     throw new ValidationError(
-      { providerKey: `Unknown payment provider "${providerKey}".` },
+      { providerKey: "payment.provider_not_registered" },
       { messageKey: "payment.provider_unknown" },
     );
   }

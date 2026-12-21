@@ -1,5 +1,6 @@
 import { defineShippingRule } from "./define.js";
 import { readInt, readTiers, type Tier } from "./config.js";
+import { requiredInConfig } from "./types.js";
 import type { RateResult, ShippingQuoteContext, ShippingRuleHandler } from "./types.js";
 
 /**
@@ -108,7 +109,7 @@ function shippingRule(handler: ShippingRuleHandler): void {
 shippingRule({
   type: "flat",
   kind: "rate",
-  validate: (c) => (readInt(c, "amountMinor") == null ? "amountMinor is required." : null),
+  validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
     const currency = typeof config.currency === "string" ? config.currency : null;
     return convertedAmount(ctx, readInt(config, "amountMinor") ?? 0, currency);
@@ -118,7 +119,7 @@ shippingRule({
 shippingRule({
   type: "tiered_by_price",
   kind: "rate",
-  validate: (c) => (readTiers(c, "upToMinor") ? null : "tiers[] with amountMinor is required."),
+  validate: (c) => (readTiers(c, "upToMinor") ? null : { key: "shipping.rule_tiers_required" }),
   rate: (config, ctx) => {
     const tier = tierFor(readTiers(config, "upToMinor") ?? [], ctx.subtotalMinor);
     return tier ? convertedAmount(ctx, tier.amountMinor, tier.currency) : { amountMinor: 0 };
@@ -128,7 +129,7 @@ shippingRule({
 shippingRule({
   type: "tiered_by_weight",
   kind: "rate",
-  validate: (c) => (readTiers(c, "upToGrams") ? null : "tiers[] with amountMinor is required."),
+  validate: (c) => (readTiers(c, "upToGrams") ? null : { key: "shipping.rule_tiers_required" }),
   rate: (config, ctx) => {
     const tier = tierFor(readTiers(config, "upToGrams") ?? [], totalWeight(ctx));
     return tier ? convertedAmount(ctx, tier.amountMinor, tier.currency) : { amountMinor: 0 };
@@ -139,7 +140,7 @@ shippingRule({
 shippingRule({
   type: "per_item",
   kind: "rate",
-  validate: (c) => (readInt(c, "amountMinor") == null ? "amountMinor is required." : null),
+  validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
     const currency = typeof config.currency === "string" ? config.currency : null;
     const per = convertedAmount(ctx, readInt(config, "amountMinor") ?? 0, currency);
@@ -151,7 +152,7 @@ shippingRule({
 shippingRule({
   type: "per_kg",
   kind: "rate",
-  validate: (c) => (readInt(c, "amountMinor") == null ? "amountMinor is required." : null),
+  validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
     const currency = typeof config.currency === "string" ? config.currency : null;
     const per = convertedAmount(ctx, readInt(config, "amountMinor") ?? 0, currency);
@@ -164,7 +165,8 @@ shippingRule({
 shippingRule({
   type: "free_over_threshold",
   kind: "rate",
-  validate: (c) => (readInt(c, "thresholdMinor") == null ? "thresholdMinor is required." : null),
+  validate: (c) =>
+    readInt(c, "thresholdMinor") == null ? requiredInConfig("thresholdMinor") : null,
   rate: (config, ctx, base) => {
     const threshold = readInt(config, "thresholdMinor") ?? Infinity;
     return { amountMinor: ctx.subtotalMinor >= threshold ? 0 : base };
@@ -175,7 +177,7 @@ shippingRule({
 shippingRule({
   type: "handling_fee",
   kind: "rate",
-  validate: (c) => (readInt(c, "amountMinor") == null ? "amountMinor is required." : null),
+  validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx, base) => {
     const currency = typeof config.currency === "string" ? config.currency : null;
     const fee = convertedAmount(ctx, readInt(config, "amountMinor") ?? 0, currency);
@@ -187,7 +189,7 @@ shippingRule({
 shippingRule({
   type: "percent_of_subtotal",
   kind: "rate",
-  validate: (c) => (readInt(c, "basisPoints") == null ? "basisPoints is required." : null),
+  validate: (c) => (readInt(c, "basisPoints") == null ? requiredInConfig("basisPoints") : null),
   rate: (config, ctx) => {
     const bps = readInt(config, "basisPoints") ?? 0;
     return { amountMinor: Math.round((ctx.subtotalMinor * bps) / 10000) };
@@ -202,7 +204,9 @@ shippingRule({
   type: "provider_quote",
   kind: "rate",
   validate: (c) =>
-    typeof c.carrierKey === "string" && c.carrierKey.length > 0 ? null : "carrierKey is required.",
+    typeof c.carrierKey === "string" && c.carrierKey.length > 0
+      ? null
+      : requiredInConfig("carrierKey"),
   rate: (_config, ctx) => {
     const quote = ctx.carrierQuote;
     if (!quote) {
@@ -235,12 +239,13 @@ shippingRule({
   type: "volumetric_weight",
   kind: "rate",
   validate: (c) => {
-    if (readInt(c, "amountMinorPerKg") == null) return "amountMinorPerKg is required.";
+    if (readInt(c, "amountMinorPerKg") == null) return requiredInConfig("amountMinorPerKg");
     const divisor = readInt(c, "divisor");
     // Zero or negative would divide the parcel into an infinite or negative
     // weight; there is no sensible default to fall back to, so it is refused at
     // authoring time rather than at quote time.
-    if (divisor == null || divisor <= 0) return "divisor must be a positive integer.";
+    if (divisor == null || divisor <= 0)
+      return { key: "shipping.rule_positive_integer", params: { field: "divisor" } };
     return null;
   },
   rate: (config, ctx) => {
@@ -282,7 +287,7 @@ shippingRule({
 shippingRule({
   type: "fragile_surcharge",
   kind: "rate",
-  validate: (c) => (readInt(c, "amountMinor") == null ? "amountMinor is required." : null),
+  validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx, base) => {
     if (!hasFragileLine(ctx)) return { amountMinor: base };
     const currency = typeof config.currency === "string" ? config.currency : null;

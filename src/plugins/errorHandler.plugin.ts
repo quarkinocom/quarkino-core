@@ -1,6 +1,7 @@
 import fp from "fastify-plugin";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { AppError, LimitReachedError } from "../utils/app-error.js";
+import type { FieldParams } from "../utils/app-error.js";
 import { ERROR_CODES } from "../i18n/error-codes.js";
 import { resolveErrorMessage } from "../i18n/error-catalog.js";
 import { keyExists, resolveMessage } from "../i18n/message-catalog.js";
@@ -120,10 +121,11 @@ function localizeDetails(
   if (typeof fields !== "object" || fields === null || Array.isArray(fields)) return details;
   const localized: Record<string, string> = {};
   const fieldKeys: Record<string, string> = {};
+  const own = (details.fieldParams ?? {}) as FieldParams;
   for (const [field, value] of Object.entries(fields as Record<string, unknown>)) {
     localized[field] =
       typeof value === "string"
-        ? resolveMessage(value, locale, { params, fallback: value })
+        ? resolveMessage(value, locale, { params: { ...params, ...own[field] }, fallback: value })
         : String(value);
     // A value that IS a registered key names its own rejection. One that is a
     // sentence somebody wrote at the throw site names none, and says so with

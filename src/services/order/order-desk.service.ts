@@ -13,6 +13,7 @@ import {
   updateOrder,
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
+import { findMethodById } from "../../repositories/shipping/shipping.repository.js";
 import { bookSlotAtomic } from "../../repositories/shipping/slot.repository.js";
 import {
   findProductEntriesByIds,
@@ -1139,6 +1140,16 @@ export async function setDraftShipping(
   expectedVersion?: number,
 ): Promise<DraftOrder> {
   const order = await loadDraftAt(orderId, access, expectedVersion);
+
+  // Asked here too, because composing the draft looks the method up only when a
+  // line has to be delivered: a draft of services alone stored whatever it was
+  // given, and could be finalised with it (#102).
+  if (input.shippingMethodId) {
+    const method = await findMethodById(input.shippingMethodId);
+    if (!method?.enabled) {
+      throw new BadRequestError({ messageKey: "checkout.shipping_option_invalid" });
+    }
+  }
 
   // The answers belong to the method that asked. Kept when only the slot moves,
   // and gone with the method when another one is chosen.

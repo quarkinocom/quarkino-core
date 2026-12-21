@@ -53,8 +53,10 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set([
 
 export interface SeoValidationResult {
   ok: boolean;
-  /** Per-field error messages (empty when ok). */
+  /** The message key of what is wrong with each field (empty when ok). */
   errors: Record<string, string>;
+  /** What each of those messages names. */
+  errorParams?: Record<string, Record<string, string | number>>;
   /** The normalized value (present when ok); null when the input was empty. */
   value?: SeoInput | null;
 }
@@ -77,9 +79,18 @@ function trimmedString(v: unknown): string | null {
  */
 export function validateSeo(input: unknown): SeoValidationResult {
   const errors: Record<string, string> = {};
+  const errorParams: Record<string, Record<string, string | number>> = {};
+  const refuse = (field: string, key: string, params?: Record<string, string | number>) => {
+    errors[field] = key;
+    if (params) errorParams[field] = params;
+  };
   if (input == null) return { ok: true, errors, value: null };
   if (!isRecord(input)) {
-    return { ok: false, errors: { seo: "SEO must be an object." } };
+    return {
+      ok: false,
+      errors: { seo: "validation.type" },
+      errorParams: { seo: { type: "object" } },
+    };
   }
 
   // Fold legacy keys onto the canonical ones (canonical wins if both present).
@@ -90,16 +101,16 @@ export function validateSeo(input: unknown): SeoValidationResult {
   }
 
   for (const key of Object.keys(raw)) {
-    if (!KNOWN_KEYS.has(key)) errors[key] = "Unknown SEO field.";
+    if (!KNOWN_KEYS.has(key)) refuse(key, "validation.additionalProperties");
   }
 
   const out: SeoInput = {};
 
   const metaTitle = trimmedString(raw.metaTitle);
   if (raw.metaTitle != null && metaTitle === null && typeof raw.metaTitle !== "string") {
-    errors.metaTitle = "metaTitle must be a string.";
+    refuse("metaTitle", "validation.type", { type: "string" });
   } else if (metaTitle && metaTitle.length > MAX.metaTitle) {
-    errors.metaTitle = `metaTitle must be at most ${MAX.metaTitle} characters.`;
+    refuse("metaTitle", "validation.maxLength", { limit: MAX.metaTitle });
   } else if (metaTitle) {
     out.metaTitle = metaTitle;
   }
@@ -110,32 +121,32 @@ export function validateSeo(input: unknown): SeoValidationResult {
     metaDescription === null &&
     typeof raw.metaDescription !== "string"
   ) {
-    errors.metaDescription = "metaDescription must be a string.";
+    refuse("metaDescription", "validation.type", { type: "string" });
   } else if (metaDescription && metaDescription.length > MAX.metaDescription) {
-    errors.metaDescription = `metaDescription must be at most ${MAX.metaDescription} characters.`;
+    refuse("metaDescription", "validation.maxLength", { limit: MAX.metaDescription });
   } else if (metaDescription) {
     out.metaDescription = metaDescription;
   }
 
   const ogImage = trimmedString(raw.ogImage);
   if (raw.ogImage != null && ogImage === null && typeof raw.ogImage !== "string") {
-    errors.ogImage = "ogImage must be an asset id string.";
+    refuse("ogImage", "validation.type", { type: "string" });
   } else if (ogImage) {
     out.ogImage = ogImage;
   }
 
   const ogType = trimmedString(raw.ogType);
   if (ogType && ogType.length > MAX.ogType) {
-    errors.ogType = `ogType must be at most ${MAX.ogType} characters.`;
+    refuse("ogType", "validation.maxLength", { limit: MAX.ogType });
   } else if (ogType) {
     out.ogType = ogType;
   }
 
   const canonicalPath = trimmedString(raw.canonicalPath);
   if (canonicalPath && !canonicalPath.startsWith("/")) {
-    errors.canonicalPath = "canonicalPath must be a root-relative path starting with '/'.";
+    refuse("canonicalPath", "entry.seo_path_not_rooted");
   } else if (canonicalPath && canonicalPath.length > MAX.canonicalPath) {
-    errors.canonicalPath = `canonicalPath must be at most ${MAX.canonicalPath} characters.`;
+    refuse("canonicalPath", "validation.maxLength", { limit: MAX.canonicalPath });
   } else if (canonicalPath) {
     /**
      * 🔴 Stored NORMALISED (M65 T65.2), by the same `normalisePath` the redirect
@@ -153,26 +164,26 @@ export function validateSeo(input: unknown): SeoValidationResult {
      */
     const normalised = normalisePath(canonicalPath);
     if (!normalised) {
-      errors.canonicalPath = "canonicalPath must be a root-relative path starting with '/'.";
+      refuse("canonicalPath", "entry.seo_path_not_rooted");
     } else {
       out.canonicalPath = normalised;
     }
   }
 
   if (raw.noindex !== undefined) {
-    if (typeof raw.noindex !== "boolean") errors.noindex = "noindex must be a boolean.";
+    if (typeof raw.noindex !== "boolean") refuse("noindex", "validation.type", { type: "boolean" });
     else if (raw.noindex) out.noindex = true;
   }
 
   if (raw.keywords !== undefined) {
     if (!Array.isArray(raw.keywords) || raw.keywords.some((k) => typeof k !== "string")) {
-      errors.keywords = "keywords must be an array of strings.";
+      refuse("keywords", "validation.type", { type: "array of strings" });
     } else {
       const cleaned = [...new Set(raw.keywords.map((k) => (k as string).trim()).filter(Boolean))];
       if (cleaned.length > MAX.keywords) {
-        errors.keywords = `keywords must have at most ${MAX.keywords} entries.`;
+        refuse("keywords", "validation.maxItems", { limit: MAX.keywords });
       } else if (cleaned.some((k) => k.length > MAX.keyword)) {
-        errors.keywords = `each keyword must be at most ${MAX.keyword} characters.`;
+        refuse("keywords", "entry.seo_keyword_too_long", { limit: MAX.keyword });
       } else if (cleaned.length > 0) {
         out.keywords = cleaned;
       }
@@ -181,12 +192,12 @@ export function validateSeo(input: unknown): SeoValidationResult {
 
   const twitterCard = trimmedString(raw.twitterCard);
   if (twitterCard && !TWITTER_CARDS.has(twitterCard)) {
-    errors.twitterCard = "twitterCard must be 'summary' or 'summary_large_image'.";
+    refuse("twitterCard", "validation.enum", { allowed: [...TWITTER_CARDS].join(", ") });
   } else if (twitterCard) {
     out.twitterCard = twitterCard as TwitterCard;
   }
 
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  if (Object.keys(errors).length > 0) return { ok: false, errors, errorParams };
   // An input that carried nothing usable normalizes to null (no SEO).
   return { ok: true, errors, value: Object.keys(out).length > 0 ? out : null };
 }

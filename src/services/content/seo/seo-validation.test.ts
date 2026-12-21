@@ -41,17 +41,26 @@ describe("validateSeo", () => {
   it("rejects an unknown key", () => {
     const r = validateSeo({ metaTitle: "ok", bogus: 1 });
     expect(r.ok).toBe(false);
-    expect(r.errors.bogus).toMatch(/unknown/i);
+    expect(r.errors.bogus).toBe("validation.additionalProperties");
   });
 
-  it("rejects over-length meta and a bad canonical path", () => {
-    expect(validateSeo({ metaTitle: "x".repeat(121) }).errors.metaTitle).toMatch(/at most/);
-    expect(validateSeo({ metaDescription: "x".repeat(321) }).errors.metaDescription).toMatch(
-      /at most/,
-    );
-    expect(validateSeo({ canonicalPath: "no-leading-slash" }).errors.canonicalPath).toMatch(
-      /starting with/,
-    );
+  it("rejects over-length meta and a bad canonical path, each with its key and its limit", () => {
+    const refused = (input: unknown) => {
+      const { errors, errorParams } = validateSeo(input);
+      return { errors, errorParams };
+    };
+    expect(refused({ metaTitle: "x".repeat(121) })).toEqual({
+      errors: { metaTitle: "validation.maxLength" },
+      errorParams: { metaTitle: { limit: 120 } },
+    });
+    expect(refused({ metaDescription: "x".repeat(321) })).toEqual({
+      errors: { metaDescription: "validation.maxLength" },
+      errorParams: { metaDescription: { limit: 320 } },
+    });
+    expect(refused({ canonicalPath: "no-leading-slash" })).toEqual({
+      errors: { canonicalPath: "entry.seo_path_not_rooted" },
+      errorParams: {},
+    });
   });
 
   it("rejects wrong types and a bad twitter card", () => {

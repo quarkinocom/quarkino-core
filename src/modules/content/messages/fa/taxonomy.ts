@@ -16,6 +16,7 @@ export const faTaxonomy: Readonly<Record<string, string>> = {
   "term.taxonomy_flat": "این دسته‌بندی تخت (غیرسلسله‌مراتبی) است و ترم‌ها نمی‌توانند تودرتو شوند.",
   "term.parent_other_taxonomy": "ترم والد به یک دسته‌بندی دیگر تعلق دارد.",
   "term.icon_or_image": "فقط یکی از iconSlug یا imageAssetId را بدهید، نه هر دو را.",
+  "term.of_another_taxonomy": "این واژه به «{taxonomyKey}» تعلق ندارد.",
   "term.invalid_terms": "برخی ترم‌های دسته‌بندی نامعتبر هستند.",
   "term.unknown": 'ترم "{id}" وجود ندارد.',
   "term.taxonomy_not_applicable": 'دسته‌بندی "{taxonomy}" برای نوع "{type}" کاربرد ندارد.',

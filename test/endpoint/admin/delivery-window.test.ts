@@ -202,7 +202,37 @@ describe("PUT /admin/shipping/methods/{methodId}/window — saving the calendar"
     expect(cutoff.json().error.details.fields).toHaveProperty("cutoffTime");
     expect(holiday.statusCode).toBe(422);
     expect(holiday.json().error.details.fields).toHaveProperty("holidays");
+    // 🔴 F-636: which refusal it was is a key, not an English sentence.
+    expect(cutoff.json().error.details.fieldKeys).toEqual({
+      cutoffTime: "shipping.time_malformed",
+    });
+    expect(holiday.json().error.details.fieldKeys).toEqual({
+      holidays: "shipping.window_holidays",
+    });
     expect(await prisma.shippingWindowConfig.count({ where: { methodId: m.id } })).toBe(0);
+  });
+
+  it("🔴 F-493 S5b 422 — a notice longer than the booking horizon, which offers no day at all", async () => {
+    const admin = await asAdmin(app);
+    const m = await method();
+    const url = `/admin/shipping/methods/${m.id}/window`;
+
+    const never = await put(url, admin.cookie, {
+      ...FULL_WINDOW,
+      leadDays: 20,
+      maxAdvanceDays: 10,
+    });
+    expect(never.statusCode).toBe(422);
+    expect(never.json().error.details).toMatchObject({
+      fieldKeys: { leadDays: "shipping.window_never_opens" },
+      fieldParams: { leadDays: { maxAdvanceDays: 10 } },
+    });
+    expect(never.json().error.details.fields.leadDays).toContain("10");
+    expect(await prisma.shippingWindowConfig.count({ where: { methodId: m.id } })).toBe(0);
+
+    // Equal is one day on offer, and stays allowed.
+    const one = await put(url, admin.cookie, { ...FULL_WINDOW, leadDays: 10, maxAdvanceDays: 10 });
+    expect(one.statusCode).toBe(200);
   });
 
   it("S6 400 — out of the schema's bounds is refused before the service sees it", async () => {

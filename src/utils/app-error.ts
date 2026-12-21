@@ -15,6 +15,9 @@ export interface AppErrorInit {
   params?: Record<string, string | number>;
 }
 
+/** What each field's own message interpolates, by field name. */
+export type FieldParams = Readonly<Record<string, Record<string, string | number>>>;
+
 /** Normalize a subclass argument that may be a bare message or an init object. */
 function toInit(init: string | AppErrorInit | undefined, fallbackMessage: string): AppErrorInit {
   if (typeof init === "string") return { message: init };
@@ -317,13 +320,28 @@ export class MediaTooLargeError extends AppError {
  * producers that read it directly. Field values may be plain strings OR catalog
  * message keys — the handler localizes any value that resolves to a key
  * (M27 T27.4), leaving plain strings untouched.
+ *
+ * `fieldParams` is what a field's own message interpolates (#96), for a refusal
+ * whose fields need different values. It is answered too, beside `fieldKeys`,
+ * so a client that translates for itself can name the same things.
  */
 export class ValidationError extends AppError {
   public readonly fields: Record<string, string>;
 
-  constructor(fields: Record<string, string>, init?: string | AppErrorInit) {
+  constructor(
+    fields: Record<string, string>,
+    init?: string | (AppErrorInit & { fieldParams?: FieldParams }),
+  ) {
     const o = toInit(init, "Some fields need your attention.");
-    super(422, ERROR_CODES.VALIDATION_FAILED, o.message!, { fields }, o.messageKey, o.params);
+    const fieldParams = typeof init === "object" ? init.fieldParams : undefined;
+    super(
+      422,
+      ERROR_CODES.VALIDATION_FAILED,
+      o.message!,
+      { fields, ...(fieldParams ? { fieldParams } : {}) },
+      o.messageKey,
+      o.params,
+    );
     this.fields = fields;
   }
 }

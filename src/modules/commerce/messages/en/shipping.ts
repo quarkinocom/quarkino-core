@@ -24,6 +24,28 @@ export const enShipping: Readonly<Record<string, string>> = {
   // Delivery windows & slots (T29.22).
   "shipping.window_invalid": "The delivery-window settings are invalid.",
   "shipping.slot_invalid": "The delivery-slot settings are invalid.",
+  // What is wrong with one field of a rule, a window or a slot (#96, F-636).
+  "shipping.rules_not_a_list": "The rules must be a list.",
+  "shipping.rule_malformed": "rules[{index}] must be an object with a type.",
+  "shipping.rule_type_unknown": "rules[{index}]: there is no rule type “{type}”.",
+  "shipping.rule_config_malformed": "rules[{index}] ({type}): the config must be an object.",
+  "shipping.rule_field_required": "rules[{index}] ({type}): {field} is required.",
+  "shipping.rule_one_of_required": "rules[{index}] ({type}): {first} or {second} is required.",
+  "shipping.rule_tiers_required":
+    "rules[{index}] ({type}): at least one tier with an amount is required.",
+  "shipping.rule_positive_integer":
+    "rules[{index}] ({type}): {field} must be a whole number above zero.",
+  "shipping.rule_config_invalid": "rules[{index}] ({type}): {reason}",
+  "shipping.window_lead_days": "Must be a whole number of days, zero or more.",
+  "shipping.window_max_advance_days": "Must be a whole number of days, one or more.",
+  "shipping.window_never_opens":
+    "No day could ever be chosen: the notice is longer than the {maxAdvanceDays} days booking is open.",
+  "shipping.window_weekdays": "Weekdays are numbers from 0 (Sunday) to 6 (Saturday).",
+  "shipping.window_holidays": "Each holiday must be a real date, written yyyy-mm-dd.",
+  "shipping.window_timezone": "This time zone is not known.",
+  "shipping.time_malformed": "Must be a time written HH:MM, on a 24-hour clock.",
+  "shipping.slot_ends_before_start": "The end must be after the start.",
+  "shipping.slot_capacity": "Must be a whole number, one or more.",
   "shipping.method_booked":
     "Orders are booked on this method’s slots. Switch the method off instead.",
   "shipping.slot_booked": "Orders are booked on this slot. Switch it off to stop new bookings.",

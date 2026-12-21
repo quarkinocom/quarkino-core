@@ -107,7 +107,7 @@ function validateItem(
   // it does not exist on this instance, and a 403 would say that it does.
   if (!def || !widgetFeatureOn(def, features))
     throw new ValidationError(
-      { widgets: `Unknown widget "${item.widgetKey}".` },
+      { widgets: "dashboard.unknown_widget" },
       { messageKey: "dashboard.unknown_widget", params: { key: item.widgetKey } },
     );
 

@@ -553,6 +553,33 @@ describe("POST /admin/inventory/units/{id}/movements (M79 T79.4)", () => {
     return { entryId, admin, cookie: admin.cookie, m, l };
   }
 
+  it("🔴 #95 — a repeat with the same Idempotency-Key is answered again and counted once", async () => {
+    const { cookie, l } = await sizes();
+    const send = (key: string, quantity: number) =>
+      app.inject({
+        method: "POST",
+        url: `/admin/inventory/units/${l.id}/movements`,
+        headers: { cookie, "idempotency-key": key },
+        payload: { quantity, reasonKey: "delivery" },
+      });
+    const key = "0d2b7a54-1f0e-4f7e-9a53-5d1f6b1f7c11";
+
+    const first = await send(key, 5);
+    const again = await send(key, 5);
+    expect([first.statusCode, again.statusCode]).toEqual([201, 201]);
+    expect(again.headers["idempotent-replayed"]).toBe("true");
+    expect(again.json()).toEqual(first.json());
+    const stock = () => prisma.productUnit.findUniqueOrThrow({ where: { id: l.id } });
+    expect((await stock()).quantity).toBe(5);
+    expect(await prisma.stockMovement.count({ where: { productUnitId: l.id } })).toBe(1);
+
+    // The key is that movement's: another quantity under it is refused, and a
+    // second delivery of the same size takes a key of its own.
+    expect((await send(key, 6)).statusCode).toBe(422);
+    expect((await send("7b1c3f0a-62f4-4f43-8a0e-94a1c5d0e222", 5)).statusCode).toBe(201);
+    expect((await stock()).quantity).toBe(10);
+  });
+
   it("S1 201 — a delivery for one size is that size's, puts it on sale, and says who wrote it (AC1)", async () => {
     const { entryId, admin, cookie, m, l } = await sizes();
     expect(l).toMatchObject({ quantity: 0, availability: "sold" });

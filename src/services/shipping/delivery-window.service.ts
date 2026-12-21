@@ -109,8 +109,8 @@ export async function resolveDeliverySelection(
     if (!input.deliverySlotId || !input.deliveryDate) {
       throw new ValidationError(
         {
-          ...(input.deliverySlotId ? {} : { deliverySlotId: "A delivery slot is required." }),
-          ...(input.deliveryDate ? {} : { deliveryDate: "A delivery date is required." }),
+          ...(input.deliverySlotId ? {} : { deliverySlotId: "validation.required" }),
+          ...(input.deliveryDate ? {} : { deliveryDate: "validation.required" }),
         },
         { messageKey: "checkout.delivery_slot_required" },
       );

@@ -476,7 +476,11 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: StockAdjustBody }>(
     "/units/:id/movements",
     {
-      onRequest: config,
+      // Named here as well as on the plugin: an `Idempotency-Key` is kept per
+      // person, and the route says who that is where it opts in.
+      onRequest: [fastify.authenticateAdmin, config],
+      // A repeat after a lost answer counted the same delivery twice (#95).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Record stock for a unit",
@@ -490,7 +494,9 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
           "then reads as available from its units. 422 for a reason the shop has not declared " +
           "or has deactivated, one that a sale or a return writes, a quantity of zero or of the " +
           "wrong sign, and for taking out more than the unit has; 409 when the organisation has " +
-          "no default stock location. The movement records who wrote it.",
+          "no default stock location. The movement records who wrote it. Send an " +
+          "`Idempotency-Key` header and a repeat of this request is answered with the first " +
+          "attempt's status and body, and records nothing.",
         security: sec,
         params: productUnitIdParamsSchema,
         body: stockAdjustBodySchema,

@@ -4,6 +4,7 @@ import {
   findEntryById,
   findEntryInOrganization,
   findPublishedEntryIds,
+  findReferencedTitles,
 } from "../../repositories/content/entry.repository.js";
 import {
   countIncoming,
@@ -124,11 +125,26 @@ export async function assertReferencesPublishable(entryId: string): Promise<void
   const published = await findPublishedEntryIds(targetIds);
   const offending = edges.filter((e) => !published.has(e.toEntryId));
   if (offending.length > 0) {
-    const fields: Record<string, string> = {};
+    const titles = await findReferencedTitles(entryId, [
+      ...new Set(offending.map((e) => e.toEntryId)),
+    ]);
+    const byField = new Map<string, Set<string>>();
     for (const e of offending) {
-      fields[e.fieldKey] = `Referenced entry ${e.toEntryId} is not published.`;
+      byField.set(e.fieldKey, (byField.get(e.fieldKey) ?? new Set()).add(e.toEntryId));
     }
-    throw new ValidationError(fields, { messageKey: "reference.publish_unpublished_refs" });
+    const fields: Record<string, string> = {};
+    const fieldParams: Record<string, Record<string, string>> = {};
+    for (const [fieldKey, ids] of byField) {
+      fields[fieldKey] = "reference.entries_not_published";
+      fieldParams[fieldKey] = {
+        titles: [...ids].map((id) => titles.get(id) ?? id).join(", "),
+        entryIds: [...ids].join(","),
+      };
+    }
+    throw new ValidationError(fields, {
+      messageKey: "reference.publish_unpublished_refs",
+      fieldParams,
+    });
   }
 }
 
