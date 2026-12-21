@@ -70,6 +70,12 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
     "who read the seed holds or a client nobody can call as. A demo also composes no module " +
     "with a `service` route, so there is no scope to give one. An instance has none until an " +
     "operator makes one.",
+  "/admin/automation/providers":
+    "the outside AI vendors an operator connected (F-226). One is an address and a key that costs " +
+    "money, so a demo has none until an operator adds their own.",
+  "/admin/automation/suggestion-quality":
+    "how often people kept what the assistant suggested (F-261). Nobody in a demo has been " +
+    "suggested anything, and a figure invented here is one somebody would choose a model by.",
   "/admin/webhooks/":
     "the URLs the instance tells of its events (#1246). The feature ships off, and a demo that " +
     "subscribed one would send every order and entry it makes to a stranger's server, signed " +
