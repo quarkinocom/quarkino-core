@@ -1247,7 +1247,7 @@ describe("PUT /admin/entries/{id}/terms — replace, not append", () => {
     expect((await page(from, from.one.slug)).json().entries).toEqual([]);
   });
 
-  it("S11d busts a DETACHED field's taxonomy too — the sibling path, same rule (#871)", async () => {
+  it("S11d a DETACHED field's terms stay, so the term page is unchanged (F-180 reversed #871's second half)", async () => {
     const { cookie } = await asAdmin(app);
     const H = { cookie };
     const t = await taxonomy(H);
@@ -1296,8 +1296,11 @@ describe("PUT /admin/entries/{id}/terms — replace, not append", () => {
     });
     expect(saved.statusCode, saved.body.slice(0, 240)).toBe(200);
 
-    await expectRowCount("entryTerm", { entryId: entry.id }, 0);
-    expect((await page()).json().entries).toEqual([]);
+    // A save no longer unassigns terms no field names (F-180): nothing moved,
+    // so there is nothing to bust, and the page still lists the entry. The
+    // direct setter removes it, and that bust is S11 above.
+    await expectRowCount("entryTerm", { entryId: entry.id }, 1);
+    expect((await page()).json().entries).toHaveLength(1);
   });
 
   it("S12 refuses to write a restricted entry's terms for an operator who may not see it (#867, #866)", async () => {

@@ -130,7 +130,7 @@ describe("TAXONOMY field type + reconciler (T13.5)", () => {
     expect(bad.statusCode).toBe(400);
   });
 
-  it("a DETACHED taxonomy field takes its assignments with it on the next save", async () => {
+  it("🔴 F-180: a DETACHED taxonomy field leaves its assignments, which are now set by hand", async () => {
     /*
      * The row half of #871's second instance. The CACHE half cannot be asserted
      * in this file: it stubs `createRedisConnection` to null, so `bustTaxonomy`
@@ -138,6 +138,12 @@ describe("TAXONOMY field type + reconciler (T13.5)", () => {
      * did. It is asserted in `entry-prices-specs-terms-translations.test.ts`
      * (S11d), where Redis is real — which is the only place a claim about a
      * bust means anything.
+     *
+     * F-180 reversed the rule: a save used to unassign every term no field
+     * named, so a term set by hand vanished with the next edit. A field owns
+     * its taxonomy and nothing else, and once the field is detached nothing
+     * can tell what it held from what a person set — so they stay, and the
+     * direct setter (`PUT /admin/entries/{id}/terms`) is how they go.
      */
     const entryId = (await createEntry({ categories: [news, guides] })).json().entry.id;
     expect(await prisma.entryTerm.count({ where: { entryId } })).toBe(2);
@@ -151,7 +157,7 @@ describe("TAXONOMY field type + reconciler (T13.5)", () => {
     });
     expect(patch.statusCode).toBe(200);
 
-    expect(await prisma.entryTerm.count({ where: { entryId } })).toBe(0);
+    expect(await prisma.entryTerm.count({ where: { entryId } })).toBe(2);
   });
 
   it("deleting a term removes its EntryTerm rows (entry no longer classified)", async () => {

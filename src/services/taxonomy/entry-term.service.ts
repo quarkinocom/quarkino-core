@@ -57,6 +57,26 @@ export function collectDesiredTermIds(
 }
 
 /**
+ * The assigned terms a TAXONOMY field has a say over: those whose taxonomy one of
+ * the type's fields names (F-180).
+ *
+ * 🔴 A save used to treat EVERY assigned term as the field's to remove, so a term
+ * set through `PUT /admin/entries/{id}/terms` (the way for a type with no
+ * TAXONOMY field) vanished with the next edit of the title. A field owns its
+ * taxonomy and nothing else. Used by the editor's path and by the importer, so
+ * the two answer alike.
+ */
+export async function termIdsOwnedByFields(
+  assigned: string[],
+  byField: { taxonomyKey: string }[],
+): Promise<Set<string>> {
+  if (assigned.length === 0 || byField.length === 0) return new Set();
+  const named = new Set(byField.map((f) => f.taxonomyKey));
+  const taxonomyOf = await resolveTermTaxonomyKeys(assigned);
+  return new Set(assigned.filter((id) => named.has(taxonomyOf.get(id) ?? "")));
+}
+
+/**
  * Validate the term ids in an entry's data against their TAXONOMY fields BEFORE
  * the entry is persisted — every term must exist and belong to the field's
  * `config.taxonomyKey` (else a 422). Called pre-persist so an invalid term never
@@ -122,16 +142,16 @@ export async function syncEntryTerms(entryId: string): Promise<void> {
   );
 
   const desired = new Set(ids);
-  const current = new Set(await listTermIdsForEntry(entryId));
+  const assigned = await listTermIdsForEntry(entryId);
+  const current = new Set(assigned);
+  const owned = await termIdsOwnedByFields(assigned, byField);
   const toAdd = [...desired].filter((id) => !current.has(id));
-  const toRemove = [...current].filter((id) => !desired.has(id));
+  const toRemove = [...owned].filter((id) => !desired.has(id));
   if (toAdd.length) await assignTerms(entryId, toAdd);
   if (toRemove.length) await unassignTerms(entryId, toRemove);
 
   // Bust every taxonomy whose facets/pages may have shifted: the ones this
   // entry's fields name, AND the ones the terms that actually moved belong to.
-  // The second half matters when a TAXONOMY field is removed from the type —
-  // the terms it held are unassigned here and `byField` no longer names them.
   await bustForTermChanges(
     [...toAdd, ...toRemove],
     byField.map((f) => f.taxonomyKey),
