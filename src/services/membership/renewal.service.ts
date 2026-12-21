@@ -100,7 +100,7 @@ export async function dunningPolicy(): Promise<DunningPolicy> {
   const spacingDays =
     Array.isArray(spacingList) &&
     spacingList.every((d) => typeof d === "number" && Number.isFinite(d) && d > 0)
-      ? (spacingList as number[])
+      ? spacingList
       : DEFAULT_DUNNING_SPACING_DAYS;
 
   return { attempts, spacingDays };
