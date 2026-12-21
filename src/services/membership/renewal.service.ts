@@ -197,6 +197,18 @@ export async function attemptRenewal(
     if (retryDue === 0) return { claimed: false };
   }
 
+  // 🔴 F-156 — the TERM is checked before anything is claimed. A plan edited to
+  // a metered one has no term to add, and the renewal below would take the
+  // money and leave the end date where it was: a member charged and given
+  // nothing. Nothing is charged; the row is logged for somebody to look at.
+  if (!subscription.plan.termUnit || !subscription.plan.termCount) {
+    logger.error(
+      { subscriptionId, plan: subscription.plan.key },
+      "cannot renew: the plan has no term to extend by, so nothing was charged",
+    );
+    return { claimed: false };
+  }
+
   const price = await renewalPrice(subscription.plan.productEntryId);
   if (!price) {
     // A plan whose product has lost its price cannot be renewed, and guessing
@@ -369,10 +381,11 @@ export async function attemptRenewal(
   // is far in the past would sell somebody a period that is already over, so
   // beyond a configurable threshold the membership restarts from today.
   const window = renewalStart(subscription.endsAt, at, await lapseThresholdDays());
-  const renewedUntil =
-    subscription.plan.termUnit && subscription.plan.termCount
-      ? addTerm(window.startsAt, subscription.plan.termUnit, subscription.plan.termCount)
-      : subscription.endsAt;
+  const renewedUntil = addTerm(
+    window.startsAt,
+    subscription.plan.termUnit,
+    subscription.plan.termCount,
+  );
 
   // 🔴 Captured, because this write DESTROYS the evidence of a recovery (#745).
   //
