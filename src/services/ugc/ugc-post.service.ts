@@ -19,6 +19,7 @@ import {
   userHasReviewOnEntry,
 } from "../../repositories/ugc/ugc-post.repository.js";
 import { getUgcAntiAbuseConfig } from "../settings/ugc-settings.js";
+import { organizationById } from "../settings/setting-resolution.js";
 import { screenBody } from "./ugc-spam.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
@@ -351,7 +352,8 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
   // Spam screen (Settings-driven): a banned word, too many links, or a recent
   // duplicate quietly lands the post in SPAM — kept out of public, never
   // revealed to the author (no oracle). Otherwise the moderation config decides.
-  const antiAbuse = await getUgcAntiAbuseConfig();
+  // The entry's organisation's own banned words and link limit (F-221).
+  const antiAbuse = await getUgcAntiAbuseConfig(organizationById(entry.organizationId));
   const spam =
     screenBody(`${title ?? ""} ${bodySource}`, antiAbuse).spam ||
     (await hasRecentDuplicate({

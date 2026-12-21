@@ -216,10 +216,11 @@ and the press is approved unread.
 5. **Found:** an operator with `:all_orgs` who opens another organisation's post gets an empty thread,
    because the thread is narrowed to the acting organisation while the post is not.
    [src/services/ugc/ugc-admin.service.ts:133] Checked.
-6. **Found:** the limits of an organisation (banned words, links, report threshold) are read without the
-   organisation, so its override is ignored. [src/services/ugc/ugc-engagement.service.ts:80 against
-   src/services/settings/ugc-settings.ts:54] Checked. The operators' mail about a new post is sent
-   without the organisation too [src/services/ugc/ugc-post.service.ts:404].
+6. **Fixed (F-221):** the report threshold and the spam screen (banned words, link limit) are read with the
+   organisation of the post or entry, so an organisation's own override applies to its own posts and to
+   nobody else's. [src/services/ugc/ugc-engagement.service.ts; src/services/ugc/ugc-post.service.ts] The
+   operators' mail about a new post is still sent without the organisation
+   [src/services/ugc/ugc-post.service.ts, `ugc.submitted.ops`].
 7. The screen does not get what it needs to judge: no note, no "who decided and when", no reason of the
    spam screen, no guest phone, company, website or address, no title or link of the entry.
 8. A spam verdict and a rejection write the same mail: a spammer is told with a note.
