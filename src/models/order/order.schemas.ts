@@ -863,6 +863,8 @@ export const draftOrderShippingBodySchema = {
   required: ["shippingMethodId"],
   properties: {
     shippingMethodId: { type: ["string", "null"], maxLength: 64 },
+    /** Which of the method's offers, by the offer's `methodKey`, when it has several. */
+    shippingMethodKey: { type: ["string", "null"], maxLength: 200 },
     deliverySlotId: { type: ["string", "null"], maxLength: 64 },
     deliveryDate: { type: ["string", "null"], maxLength: 10 },
     deliveryFormAnswers: { type: ["object", "null"], additionalProperties: true },
