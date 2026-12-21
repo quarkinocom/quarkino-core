@@ -142,16 +142,16 @@ knows at once [src/services/clients/client-versions.ts].
 
 **If, and else.**
 
-| What is different                             | Answer                                | What they see                         | What next                                                                |
-| --------------------------------------------- | ------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------ |
-| Unknown code                                  | 404 `reference.country_not_found`     | The field keeps the old list          | Choose from the list                                                     |
-| Lower-case code                               | 200                                   | —                                     | —                                                                        |
-| The country has no node in the tree           | 200 `[]`                              | A text field                          | Must not block the form                                                  |
-| The country's places start at cities          | 200 `[]`: only level PROVINCE is read | A text field, although places exist   | The address cannot name the city's node from here                        |
-| They change the country after choosing        | —                                     | The old province would remain         | Clear it: the server may otherwise be sent a province of another country |
-| Persian page                                  | 200, names in the Persian translation where one exists, else the base name | A Persian name | Fixed (F-227); a place nobody translated stays in its base name |
-| A province was renamed or deleted an hour ago | Old for up to 24 h                    | A name that is gone                   | The save refuses or stores free text ; re-read on refusal                |
-| The network is lost between the two calls     | none                                  | An empty select                       | Fall back to a text field and retry                                      |
+| What is different                             | Answer                                                                     | What they see                       | What next                                                                |
+| --------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
+| Unknown code                                  | 404 `reference.country_not_found`                                          | The field keeps the old list        | Choose from the list                                                     |
+| Lower-case code                               | 200                                                                        | —                                   | —                                                                        |
+| The country has no node in the tree           | 200 `[]`                                                                   | A text field                        | Must not block the form                                                  |
+| The country's places start at cities          | 200 `[]`: only level PROVINCE is read                                      | A text field, although places exist | The address cannot name the city's node from here                        |
+| They change the country after choosing        | —                                                                          | The old province would remain       | Clear it: the server may otherwise be sent a province of another country |
+| Persian page                                  | 200, names in the Persian translation where one exists, else the base name | A Persian name                      | Fixed (F-227); a place nobody translated stays in its base name          |
+| A province was renamed or deleted an hour ago | Old for up to 24 h                                                         | A name that is gone                 | The save refuses or stores free text ; re-read on refusal                |
+| The network is lost between the two calls     | none                                                                       | An empty select                     | Fall back to a text field and retry                                      |
 
 **What else changes.** Nothing.
 

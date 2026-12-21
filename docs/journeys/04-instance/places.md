@@ -45,14 +45,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different               | Answer                  | What they see                                  | What next                                                          |
-| ------------------------------- | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
-| `parentId` left out             | 200, every place, paged | A flat list                                    | Useful with `level` or `countryCode` filters                       |
-| Nothing below                   | 200, empty              | "Nothing here yet", add                        | J2                                                                 |
-| Unknown id                      | 404 `geo.not_found`     | —                                              | It was deleted: go up                                              |
-| Search of one letter, many hits | 200, paged              | Long list                                      | Add `level`. Translated names are matched among the first 500 only |
+| What is different               | Answer                  | What they see                                  | What next                                                                                |
+| ------------------------------- | ----------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `parentId` left out             | 200, every place, paged | A flat list                                    | Useful with `level` or `countryCode` filters                                             |
+| Nothing below                   | 200, empty              | "Nothing here yet", add                        | J2                                                                                       |
+| Unknown id                      | 404 `geo.not_found`     | —                                              | It was deleted: go up                                                                    |
+| Search of one letter, many hits | 200, paged              | Long list                                      | Add `level`. Translated names are matched among the first 500 only                       |
 | Persian panel                   | 200, base names         | English names, also for a hit found in Persian | The panel edits the base name; the public provinces are served in Persian (Fixed, F-227) |
-| No right                        | 403                     | —                                              | —                                                                  |
+| No right                        | 403                     | —                                              | —                                                                                        |
 
 **What else changes.** Nothing. **Order and time.** Straight from the database. **Can it be taken
 back.** Not applicable.
