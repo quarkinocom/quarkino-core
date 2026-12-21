@@ -39,6 +39,7 @@ export const enContent: Readonly<Record<string, string>> = {
   // A content type shapes every organisation's entries, so only the instance changes it (#1449).
   "content.types_are_the_instances":
     "Content types are shared by every organisation, so only the instance's own team can create one or change it and its fields.",
+  "content.field_inactive": 'The field "{key}" is deactivated and cannot be attached to a type.',
   "content.field_id_unknown": "The field id does not exist.",
   "content.field_already_attached": "That field is already attached to this content type.",
   // ── preview ────────────────────────────────────────────────────────────

@@ -160,9 +160,10 @@ under the same key.
 2. **Found:** a form whose trap has the key of one of its own questions throws away every answer while
    thanking the sender; nothing compares the two. [src/services/form/form-admin.service.ts:386 and :424;
    src/services/form/form-submission.service.ts:166] Checked.
-3. **Found:** `isActive` and `requiredByDefault` of a question do nothing: neither choosing nor the
-   public form reads them, and `required` falls to false instead.
-   [src/services/form/form-admin.service.ts:327 and src/services/form/mappers.ts:86] Checked by search.
+3. **Fixed (F-229):** `requiredByDefault` of a question is the `required` of a form assignment that does
+   not send one, and a deactivated question cannot be added to a form (422 `form.field_inactive`); one a
+   form already has stays when the form is saved. The public form still shows a retired question it
+   already has.
 4. **Found:** deleting a form counts its leads and then deletes with a cascade, so one that arrives in
    between is destroyed with it. [src/services/form/form-admin.service.ts:466 and :470] Read, not run.
 5. **Found:** renaming a question's key breaks, without a word, the conditions stored by key (the

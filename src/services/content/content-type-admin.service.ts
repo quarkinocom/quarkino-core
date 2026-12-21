@@ -386,6 +386,9 @@ export async function attachFieldToType(
     // this module under it brings this refusal with it — correctly.
     refuse("fieldId", "content.field_id_unknown", { fieldId: body.fieldId });
   }
+  // F-229: a retired definition is not offered by the picker and is not attached
+  // by a request that names it either.
+  if (!field.isActive) refuse("fieldId", "content.field_inactive", { key: field.key });
   // 🔴 T58.2 AC 5 — the condition is checked against the field list this attach
   // WOULD produce, not the one that exists now, so a field whose condition
   // names the field being attached is accepted and one that names nothing is
@@ -457,7 +460,8 @@ export async function attachFieldToType(
     await attachField(id, {
       fieldId: body.fieldId,
       sortOrder,
-      required: body.required ?? false,
+      // F-229: left unsaid, `required` is what the definition itself says.
+      required: body.required ?? field.requiredByDefault,
       labelOverride: body.labelOverride ?? null,
       group: body.group ?? null,
       visibleWhen: body.visibleWhen ?? null,

@@ -9,6 +9,7 @@ export const enForm: Readonly<Record<string, string>> = {
   "form.field_not_found": "Field not found.",
   "form.a_field_with_that_key_already": "A field with that key already exists.",
   "form.a_field_can_only_be_added": "A field can only be added to a form once.",
+  "form.field_inactive": 'The question "{key}" is deactivated and cannot be added to a form.',
   "form.one_or_more_field_ids_do": "One or more field ids do not exist.",
   "form.a_form_with_that_slug_already": "A form with that slug already exists.",
   "form.field_in_use":

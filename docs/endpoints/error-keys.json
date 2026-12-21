@@ -2059,6 +2059,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "content.field_inactive",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "content.field_item_fields_invalid",
       "unit": "content",
       "statuses": [422],
@@ -3431,6 +3437,12 @@
       "unit": "engagement",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "form.field_inactive",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "form.field_not_found",

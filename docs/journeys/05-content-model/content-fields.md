@@ -138,8 +138,8 @@ key is free.
 | A set and hand-written members together                                                  | 409 `field_set.both_sources`                                                                                                                         | a banner                             | keep one                                                                      |
 | Second click on Save                                                                     | the second answers 409 on the key                                                                                                                    | looks like a failure after a success | the screen must disable Save and, on 409, look for the key before complaining |
 
-**What else changes.** No audit row, no event, no cache. `requiredByDefault` is stored and read by
-nothing on the content side.
+**What else changes.** No audit row, no event, no cache. `requiredByDefault` is the `required` of an attach that does not
+say (F-229).
 
 **Order and time.** Two people inventing the same key: the database decides, the loser gets 409.
 
@@ -280,16 +280,15 @@ exist.
    [src/repositories/content/content-field.repository.ts:118]. The first eight are checked; saved
    searches _unverified_. A condition left naming the old key makes the type's next attach answer
    422 `field.condition_unknown_field`.
-2. **Found:** `requiredByDefault` is accepted, stored and returned and never consulted when a field is
-   attached: `required: body.required ?? false`
-   [src/services/content/content-type-admin.service.ts:428].
+2. **Fixed (F-229):** `requiredByDefault` is the `required` of an attach that does not send one
+   (`body.required ?? field.requiredByDefault`); a sent `required` still wins.
 3. **Found:** the response never carries `fieldSetKey` although the schema declares it, so an editor
    cannot show that a field follows a set [src/services/content/mappers.ts:17;
    src/models/content/content-admin.schemas.ts:125].
 4. **Found:** deactivating refreshes no facets although facets read `isActive`
    [src/services/content/content-field-admin.service.ts:509; src/services/catalog/facet-fields.ts:55].
-5. **Found:** an inactive field can be attached: attach looks the field up and never reads `isActive`
-   [src/services/content/content-type-admin.service.ts:349].
+5. **Fixed (F-229, with F-340):** attaching a deactivated field is refused, 422 `content.field_inactive`
+   on `fieldId`.
 6. **Found:** the target of REFERENCE and TAXONOMY is not checked to exist when the field is written
    [src/services/content/config-validation.ts]; the operator who mistyped it is not the author who
    finds an empty picker.

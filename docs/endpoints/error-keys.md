@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1413 keys.
+1415 keys.
 
 ## kernel (634)
 
@@ -974,7 +974,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (332)
+## content (333)
 
 | Key                                                    | Status   | Code                             |
 | ------------------------------------------------------ | -------- | -------------------------------- |
@@ -1094,6 +1094,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `content.field_group_too_deep`                         | 422      | `VALIDATION_FAILED`              |
 | `content.field_id_unknown`                             | 422      | `VALIDATION_FAILED`              |
 | `content.field_in_use`                                 | 409      | `CONFLICT`                       |
+| `content.field_inactive`                               | 422      | `VALIDATION_FAILED`              |
 | `content.field_item_fields_invalid`                    | 422      | `VALIDATION_FAILED`              |
 | `content.field_key_exists`                             | 409      | `CONFLICT`                       |
 | `content.field_key_has_values`                         | 409      | `CONFLICT`                       |
@@ -1311,7 +1312,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                    |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                    |
 
-## engagement (62)
+## engagement (63)
 
 | Key                                             | Status   | Code                      |
 | ----------------------------------------------- | -------- | ------------------------- |
@@ -1340,6 +1341,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `form.a_form_with_that_slug_already`            | 409      | `CONFLICT`                |
 | `form.an_email_address_is_required_to`          | 400      | `BAD_REQUEST`             |
 | `form.field_in_use`                             | 409      | `CONFLICT`                |
+| `form.field_inactive`                           | 422      | `VALIDATION_FAILED`       |
 | `form.field_not_found`                          | 404      | `NOT_FOUND`               |
 | `form.form_has_submissions`                     | 409      | `CONFLICT`                |
 | `form.form_not_found`                           | 404      | `NOT_FOUND`               |
