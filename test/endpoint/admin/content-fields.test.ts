@@ -27,6 +27,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithCapability, asOperatorIn, asUser } =
   await import("../../helpers/actors.js");
+const { optionSignature } = await import("../../../src/services/inventory/options.js");
 const { LOSSLESS_WIDENINGS } = await import("../../../src/services/content/field-widening.js");
 const { expectError, expectValidationError, expectFieldValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
@@ -1496,6 +1497,52 @@ describe("PATCH /admin/content-fields/{id} — the edit that can move data out f
     expect(trash.data, "an entry in the trash is orphaned by the rename").toEqual({
       headline: "beta",
     });
+  });
+
+  it("🔴 F-173 — a rename carries the options of the variants and the saved searches", async () => {
+    const { cookie } = await asAdmin(app);
+    const visitor = await prisma.user.create({ data: { email: `${unique()}@x.com` } });
+    const color = await makeField(cookie, { key: "color", label: "Color", type: "TEXT" });
+    const type = await prisma.contentType.create({
+      data: { key: `t_${unique()}`, name: "Shoe", kind: "COLLECTION" },
+    });
+    await prisma.contentTypeField.create({ data: { contentTypeId: type.id, fieldId: color.id } });
+    const product = await prisma.entry.create({
+      data: { contentTypeId: type.id, slug: `s_${unique()}`, title: "Shoe", data: {} },
+    });
+    const pieces = await prisma.unitOfMeasure.findFirstOrThrow();
+    const variant = await prisma.productUnit.create({
+      data: {
+        organizationId: product.organizationId,
+        translationGroupId: product.translationGroupId,
+        unitOfMeasureId: pieces.id,
+        optionValues: { color: "red", size: "42" },
+        optionSignature: optionSignature({ color: "red", size: "42" }),
+      },
+    });
+    const leaf = (field: string) => ({ field, op: "eq", value: "red" });
+    const save = (typeKey: string, name: string, fields: unknown) =>
+      prisma.savedSearch.create({
+        data: { userId: visitor.id, name, typeKey, filters: { fields } as never },
+      });
+    const tree = await save(type.key, "tree", { or: [leaf("color"), leaf("size")] });
+    const text = await save(type.key, "text", JSON.stringify(leaf("color")));
+    const foreign = await save("elsewhere", "foreign", leaf("color"));
+
+    const res = await patch({ cookie }, color.id, { key: "colour" });
+    expect(res.statusCode, res.body).toBe(200);
+
+    const moved = await prisma.productUnit.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(moved.optionValues, "the variant still answers the old key").toEqual({
+      colour: "red",
+      size: "42",
+    });
+    expect(moved.optionSignature).toBe(optionSignature({ colour: "red", size: "42" }));
+    const filters = async (id: string) =>
+      (await prisma.savedSearch.findUniqueOrThrow({ where: { id } })).filters;
+    expect(await filters(tree.id)).toEqual({ fields: { or: [leaf("colour"), leaf("size")] } });
+    expect(await filters(text.id)).toEqual({ fields: JSON.stringify(leaf("colour")) });
+    expect(await filters(foreign.id)).toEqual({ fields: leaf("color") });
   });
 
   it("F-173 — a rename with no stored values still carries what points at the key", async () => {

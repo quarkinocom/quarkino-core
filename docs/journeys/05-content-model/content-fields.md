@@ -277,8 +277,8 @@ exist.
    having it, the uniqueness claims (`EntryFieldClaim.fieldKey`), the reference edges
    (`EntryReference.fieldKey`) and the download grants of an album. The rewrite of the values covers
    `entries` **including the trash**, and `entry_versions`. This holds with or without stored values: a
-   rename that moves nothing still re-points conditions and the rest. Saved searches are _unverified_,
-   and a variant unit's `optionValues` (stored by field key) is **not** followed.
+   rename that moves nothing still re-points conditions and the rest. The options of every variant,
+   retired ones too, move with their signature, and so do the saved searches on a type that has it.
 2. **Fixed (F-229):** `requiredByDefault` is the `required` of an attach that does not send one
    (`body.required ?? field.requiredByDefault`); a sent `required` still wins.
 3. **Found:** the response never carries `fieldSetKey` although the schema declares it, so an editor

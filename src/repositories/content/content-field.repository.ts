@@ -1,6 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { ContentFieldType } from "../../generated/prisma/enums.js";
+import { optionSignature } from "../../services/inventory/options.js";
 import { itemMemberJsonPath } from "../../services/fields/capabilities/repeatable.js";
 
 /**
@@ -183,6 +184,76 @@ function renameInComputation(node: unknown, from: string, to: string): unknown {
   return out;
 }
 
+/** A predicate tree with `field` renamed: `{ and | or: [...] }` over `{ field, op, value }`. */
+function renameInFilterTree(node: unknown, from: string, to: string): unknown {
+  if (Array.isArray(node)) return node.map((item) => renameInFilterTree(item, from, to));
+  if (typeof node !== "object" || node === null) return node;
+  return Object.fromEntries(
+    Object.entries(node).map(([key, value]) => {
+      if (key === "field") return [key, value === from ? to : value];
+      return [key, key === "and" || key === "or" ? renameInFilterTree(value, from, to) : value];
+    }),
+  );
+}
+
+/** A saved search's filters under the new key, or null when they do not name the old one. */
+function renameInSavedFilters(filters: unknown, from: string, to: string): unknown {
+  if (typeof filters !== "object" || filters === null || Array.isArray(filters)) return null;
+  const stored = (filters as { fields?: unknown }).fields;
+  // The tree is kept as it was sent: an object, or the JSON text of one.
+  let tree = stored;
+  if (typeof stored === "string") {
+    try {
+      tree = JSON.parse(stored);
+    } catch {
+      return null;
+    }
+  }
+  const next = renameInFilterTree(tree, from, to);
+  if (JSON.stringify(next) === JSON.stringify(tree)) return null;
+  return { ...filters, fields: typeof stored === "string" ? JSON.stringify(next) : next };
+}
+
+/**
+ * A variant's option is stored under the field's key, and the signature that
+ * keeps two variants apart is made of the same keys, so both move together.
+ * Retired variants move too: orders still read them.
+ */
+async function renameVariantOption(
+  tx: Prisma.TransactionClient,
+  typeIds: string[],
+  from: string,
+  to: string,
+): Promise<void> {
+  const units = await tx.$queryRaw<{ id: string; optionValues: Record<string, unknown> }[]>`
+    SELECT u."id", u."option_values" AS "optionValues"
+    FROM "product_units" u
+    WHERE u."option_values" ? ${from}
+      AND EXISTS (
+        SELECT 1 FROM "entries" e
+        WHERE e."translation_group_id" = u."translation_group_id"
+          AND e."content_type_id" = ANY(${typeIds}::text[])
+      )
+  `;
+  for (let at = 0; at < units.length; at += 1000) {
+    const moved = units.slice(at, at + 1000).map(({ id, optionValues }) => {
+      const { [from]: value, ...rest } = optionValues;
+      const values = { ...rest, [to]: value };
+      return { id, values: JSON.stringify(values), signature: optionSignature(values) };
+    });
+    await tx.$executeRaw`
+      UPDATE "product_units" u
+      SET "option_values" = m."values"::jsonb, "option_signature" = m."signature"
+      FROM unnest(
+        ${moved.map((m) => m.id)}::text[],
+        ${moved.map((m) => m.values)}::text[],
+        ${moved.map((m) => m.signature)}::text[]
+      ) AS m("id", "values", "signature")
+      WHERE u."id" = m."id"
+    `;
+  }
+}
+
 /**
  * Everything besides the entries' own `data` that names a field by its key, moved
  * to the new key in the transaction that renames it (F-173).
@@ -293,6 +364,24 @@ export async function followFieldKeyRename(
       await tx.contentType.update({
         where: { id: type.id },
         data: { config: next as Prisma.InputJsonValue },
+      });
+    }
+  }
+
+  await renameVariantOption(tx, typeIds, oldKey, newKey);
+
+  // Saved searches: the visitor's own filter tree, on the types that have the
+  // field. Left alone, each would refuse to run with the old key's name.
+  const searches = await tx.savedSearch.findMany({
+    where: { typeKey: { in: [...typeKeys] } },
+    select: { id: true, filters: true },
+  });
+  for (const search of searches) {
+    const next = renameInSavedFilters(search.filters, oldKey, newKey);
+    if (next !== null) {
+      await tx.savedSearch.update({
+        where: { id: search.id },
+        data: { filters: next as Prisma.InputJsonValue },
       });
     }
   }
