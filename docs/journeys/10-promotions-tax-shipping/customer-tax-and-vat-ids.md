@@ -95,7 +95,7 @@ Set on the [customer group](../09-catalogue/customer-groups.md), not here. A per
 ## Seen as a product
 
 1. **Found (checked):** src/services/commerce/tax/vat-id-validator.ts:52: the function that installs a registry is called by tests only, and the setting that src/services/commerce/tax/vies.provider.ts:6 promises is read nowhere. **No instance can check a number**; every confirmation is by hand.
-2. **Found (checked):** src/services/commerce/tax/customer-tax.service.ts:182-193 and :195-202: saving or "re-checking" an unchanged number replaces a hand-made confirmation with "form only". The customer themselves, or any holder of `users.edit`, undoes what only `users.tax_confirm.create` may do, without an audit row that says so; with 1, the "re-check" button can only do harm.
+2. **Fixed (F-145):** saving a profile with the same number keeps what was found out about it, a hand-made confirmation included. A forced re-check still asks again.
 3. **Found (checked):** src/services/commerce/tax/customer-tax.service.ts:225 stores the note of a confirmation as the registered name, so "checked by phone" is later read as the company's name.
 4. **Found (checked):** src/routes/admin/customer-tax.routes.ts:49: an exemption, which takes the tax off at home too, needs only `users.edit`; confirming a number, which is weaker, has its own right. A decision is needed.
 5. **Found (checked):** src/services/commerce/tax/treatment.ts:238-256 never compares the number's country with the seller's or the destination's. Whether a number of the seller's own country may take the tax off is for a tax adviser to say.

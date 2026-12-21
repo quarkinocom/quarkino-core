@@ -109,6 +109,18 @@ describe("coupon engine — effects (T5.5)", () => {
     expect(evalDiscount(rules, ctx({ lines })).discountCents).toBe(100000);
   });
 
+  it("🔴 F-138: BUY_X_GET_Y counts pieces, so three of one thing are a group", () => {
+    const rules = [{ type: "BUY_X_GET_Y", config: { buy: 2, get: 1, discountPercent: 100 } }];
+    const three = [line({ unitPriceCents: 300000, quantity: 3 })];
+    expect(evalDiscount(rules, ctx({ lines: three })).discountCents).toBe(100000);
+    // The cheapest PIECE goes free, not the cheapest line: 5 at 100 and one at 200.
+    const mixed = [
+      line({ productId: "a", unitPriceCents: 50000, quantity: 5 }),
+      line({ productId: "b", unitPriceCents: 20000 }),
+    ];
+    expect(evalDiscount(rules, ctx({ lines: mixed })).discountCents).toBe(20000);
+  });
+
   it("GIFT_WITH_PURCHASE yields the gift id above the threshold only", () => {
     const rules = [
       { type: "GIFT_WITH_PURCHASE", config: { giftProductId: "gift-1", minCents: 200000 } },

@@ -133,12 +133,23 @@ export function updateSlot(id: string, data: SlotData) {
   });
 }
 
-/** Whether a live booking is on any slot of a method, today or later (F-147). */
-export async function methodHasBookings(methodId: string, fromDate: string): Promise<boolean> {
-  const count = await prisma.slotBooking.count({
-    where: { slot: { methodId }, status: "BOOKED", slotDate: { gte: fromDate } },
+type DeleteOutcome = "deleted" | "booked" | "missing";
+
+/**
+ * Deletes a method unless one of its slots has a delivery still to come: its
+ * slots and their bookings would go with it (F-147). Locked as a slot's own
+ * deletion is.
+ */
+export function deleteMethodUnlessBooked(id: string, fromDate: string): Promise<DeleteOutcome> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "shipping_slots" WHERE "method_id" = ${id} ORDER BY "id" FOR UPDATE`;
+    const waiting = await tx.slotBooking.count({
+      where: { slot: { methodId: id }, status: "BOOKED", slotDate: { gte: fromDate } },
+    });
+    if (waiting > 0) return "booked";
+    const { count } = await tx.shippingMethod.deleteMany({ where: { id } });
+    return count === 1 ? "deleted" : "missing";
   });
-  return count > 0;
 }
 
 /**
@@ -146,15 +157,15 @@ export async function methodHasBookings(methodId: string, fromDate: string): Pro
  * stays while a live one is on `fromDate` or later. The row lock makes a
  * booking under way finish first: it holds the slot by its foreign key.
  */
-export function deleteSlotUnlessBooked(id: string, fromDate: string): Promise<boolean> {
+export function deleteSlotUnlessBooked(id: string, fromDate: string): Promise<DeleteOutcome> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "shipping_slots" WHERE "id" = ${id} FOR UPDATE`;
     const waiting = await tx.slotBooking.count({
       where: { slotId: id, status: "BOOKED", slotDate: { gte: fromDate } },
     });
-    if (waiting > 0) return false;
-    await tx.shippingSlot.deleteMany({ where: { id } });
-    return true;
+    if (waiting > 0) return "booked";
+    const { count } = await tx.shippingSlot.deleteMany({ where: { id } });
+    return count === 1 ? "deleted" : "missing";
   });
 }
 

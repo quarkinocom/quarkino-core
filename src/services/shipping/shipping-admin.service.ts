@@ -2,7 +2,6 @@ import {
   createMethod,
   createRate,
   createZone,
-  deleteMethod,
   deleteRate,
   deleteZone,
   findMethodById,
@@ -21,7 +20,7 @@ import {
 import {
   createSlot,
   deleteSlotUnlessBooked,
-  methodHasBookings,
+  deleteMethodUnlessBooked,
   deleteWindowConfig,
   bookedSeatsByDateFrom,
   countBookedForSlots,
@@ -383,11 +382,9 @@ export async function updateShippingMethod(id: string, data: MethodData) {
 }
 export async function deleteShippingMethod(id: string) {
   // Its slots go with it, and their bookings with them (F-147).
-  if (await methodHasBookings(id, await todayAtMethod(id, new Date()))) {
-    throw new ConflictError({ messageKey: "shipping.method_booked" });
-  }
-  if (!(await deleteMethod(id)))
-    throw new NotFoundError({ messageKey: "shipping.method_not_found" });
+  const outcome = await deleteMethodUnlessBooked(id, await todayAtMethod(id, new Date()));
+  if (outcome === "booked") throw new ConflictError({ messageKey: "shipping.method_booked" });
+  if (outcome === "missing") throw new NotFoundError({ messageKey: "shipping.method_not_found" });
 }
 
 // --- rates -----------------------------------------------------------------
@@ -828,7 +825,7 @@ export async function updateShippingSlot(slotId: string, data: SlotData, now: Da
 export async function deleteShippingSlot(slotId: string, now: Date = new Date()) {
   const slot = await findSlotById(slotId);
   if (!slot) throw new NotFoundError({ messageKey: "shipping.slot_not_found" });
-  if (!(await deleteSlotUnlessBooked(slotId, await todayAtMethod(slot.methodId, now)))) {
-    throw new ConflictError({ messageKey: "shipping.slot_booked" });
-  }
+  const outcome = await deleteSlotUnlessBooked(slotId, await todayAtMethod(slot.methodId, now));
+  if (outcome === "booked") throw new ConflictError({ messageKey: "shipping.slot_booked" });
+  if (outcome === "missing") throw new NotFoundError({ messageKey: "shipping.slot_not_found" });
 }

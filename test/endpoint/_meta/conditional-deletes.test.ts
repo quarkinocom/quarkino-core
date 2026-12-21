@@ -52,7 +52,7 @@ const REPAIRED = [
   "deleteCampaign",
   "deleteCoupon",
   "deleteZone",
-  "deleteMethod",
+  "deleteMethodUnlessBooked",
   "deleteRate",
   "deleteCarrier",
 ] as const;
@@ -90,7 +90,6 @@ const CORE_REMAINING: readonly string[] = [
   "src/repositories/order/order-workflow.repository.ts :: deleteOrderTransition",
   "src/repositories/reports/report-schedule.repository.ts :: deleteSchedule",
   "src/repositories/settings/setting.repository.ts :: deleteSetting",
-  "src/repositories/shipping/slot.repository.ts :: deleteSlot",
   "src/repositories/spec/spec.repository.ts :: deleteForm",
   "src/repositories/spec/spec.repository.ts :: deleteGroup",
   "src/repositories/spec/spec.repository.ts :: deleteKey",
