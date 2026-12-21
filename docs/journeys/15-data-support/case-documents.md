@@ -104,7 +104,7 @@ flowchart LR
 | The second time the same decision on the same paper (a better note) | 200; timeline row; **no message** (same dedupe key)                                   | —                     | Write to the person another way                          |
 | Every paper approved                                                | Nothing more happens                                                                  | —                     | The officer moves the case by hand                       |
 
-**What else changes.** Timeline row `document_reviewed` with the note (the owner sees it) and, in its metadata, which paper. `case.document_reviewed` to the owner: email and inbox, with type, status and note. **No audit-log row** for a decision. The bulk actions send one message per paper.
+**What else changes.** Timeline row `document_reviewed` with the note (the owner sees it) and, in its metadata, which paper. `case.document_reviewed` to the owner: email and inbox, with type, status and note. Audit: `case_document.reviewed`, with the verdict and the note. The bulk actions send one message per paper.
 
 **Order and time.** Two officers on one paper: the last one wins; both notices go out, when the decisions differ. No claim, no version. The applicant may delete a pending paper while the officer reads it: the decision then fails.
 
@@ -115,7 +115,7 @@ flowchart LR
 1. **Found (checked):** src/services/admin-nav/engagement.nav.ts:100 — the panel's menu has "Document reviews" (`/engagement/cases/documents`) with a count, and no operation lists documents across cases: `GET /admin/cases/` has no filter on them. The screen cannot be built; the bulk actions have no list to select from.
 2. **Found (checked):** src/controllers/case/admin-case.controller.ts:163 and case-document.controller.ts:89 — the scan verdict is asked after the ticket was spent and after the audit row `case_document.downloaded` was written (src/services/case/case-document.service.ts:343-348). The log then says an identity paper was taken that never left.
 3. **Found (checked):** src/routes/admin/cases.routes.ts — deciding needs `cases.edit`, opening needs `cases.process`; `cases:author` (src/services/authz/legacy-aliases.ts:437) has only the first.
-4. **Found (checked):** src/services/case/case-document.service.ts:361 — a decision writes no audit row, though upload, delete, mint and download do.
+4. **Fixed (F-040):** a decision writes `case_document.reviewed`, with the verdict and the reason given.
 5. **Found (checked):** src/routes/case/me-cases.routes.ts (upload) declares 413 and 415; the refusals are 422.
 6. Photographs are refused by default, and the policy is shared with review attachments (checked). Give case documents a policy of their own.
 7. `type` is free text (checked): bound it to the checklist plus `other`.

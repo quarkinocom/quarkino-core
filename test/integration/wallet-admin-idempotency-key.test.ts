@@ -103,6 +103,8 @@ describe("an operator's idempotency key — F-171", () => {
     expect((await walletRepo.getWalletSummary(wallet.id))?.settledMinor).toBe(500);
     const rows = await prisma.walletLedgerEntry.findMany({ where: { walletId: wallet.id } });
     expect(rows.map((r) => r.idempotencyKey)).toEqual(["admin:invoice-77"]);
+    // 🔴 F-040: the audit log says the same, one adjustment and not two.
+    expect(await prisma.auditLog.count({ where: { action: "wallet.adjust" } })).toBe(1);
   });
 
   it("keys operators already used stay idempotent: a retry of an entry stored as typed adds nothing", async () => {
