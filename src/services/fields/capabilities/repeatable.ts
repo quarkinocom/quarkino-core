@@ -195,6 +195,73 @@ export function itemFieldKeysFrom(
     .filter((key) => key !== "");
 }
 
+/**
+ * Every item field a definition declares, at every level (F-174).
+ *
+ * `itemFieldKeysFrom` answers for the first level only, and a member may itself
+ * be a group with members of its own (up to {@link MAX_ITEM_DEPTH}). A guard
+ * that compares first levels cannot see a nested member leave. Each path names
+ * the keys from the outermost item down: `["address", "street"]` is the
+ * `street` of every `address` item inside each item of the field.
+ */
+export function itemFieldPathsFrom(
+  config: Record<string, unknown> | null | undefined,
+  fieldsKeys: readonly string[] = ["subFields", "itemFields"],
+  prefix: readonly string[] = [],
+  depth = 1,
+): string[][] {
+  const paths: string[][] = [];
+  if (depth > MAX_ITEM_DEPTH + 1) return paths;
+  for (const fieldsKey of fieldsKeys) {
+    const declared = config?.[fieldsKey];
+    if (!Array.isArray(declared)) continue;
+    for (const member of declared) {
+      if (!member || typeof member !== "object") continue;
+      const key = (member as { key?: unknown }).key;
+      if (typeof key !== "string" || key === "") continue;
+      const path = [...prefix, key];
+      paths.push(path);
+      const nested = (member as { config?: unknown }).config;
+      if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+        paths.push(...itemFieldPathsFrom(nested as Record<string, unknown>, fieldsKeys, path, depth + 1));
+      }
+    }
+  }
+  return paths;
+}
+
+/**
+ * The declared paths that `after` no longer has, outermost only (F-174).
+ *
+ * A member removed together with its own members is one removal: the count of
+ * the parent already covers what is stored below it, and listing the children
+ * as well would count one value twice.
+ */
+export function removedItemFieldPaths(
+  before: Record<string, unknown> | null | undefined,
+  after: Record<string, unknown> | null | undefined,
+): string[][] {
+  const remaining = new Set(itemFieldPathsFrom(after).map((p) => JSON.stringify(p)));
+  const gone = itemFieldPathsFrom(before).filter((p) => !remaining.has(JSON.stringify(p)));
+  const goneSet = new Set(gone.map((p) => JSON.stringify(p)));
+  return gone.filter((p) => {
+    for (let n = 1; n < p.length; n += 1) {
+      if (goneSet.has(JSON.stringify(p.slice(0, n)))) return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * A jsonpath that selects, inside a stored value, the item member at `path`.
+ * Every step goes through each array it meets (`[*]`), and keys are quoted so a
+ * key can never be read as syntax. `root` is `$` for a value that is the list
+ * itself and `$."field"` for an entry's `data`.
+ */
+export function itemMemberJsonPath(root: string, path: readonly string[]): string {
+  return path.map((key) => `[*].${JSON.stringify(key)}`).reduce((acc, step) => acc + step, root);
+}
+
 function keyOf(item: Record<string, unknown>): string | null {
   const value = item[ITEM_KEY];
   if (typeof value !== "string") return null;
