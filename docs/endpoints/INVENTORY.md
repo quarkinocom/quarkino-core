@@ -15,7 +15,7 @@
 > from the operation's `x-permission`. An empty Permission on an `/admin` row means the route still
 > uses the coarse capability gate — a fact worth seeing, not a gap to fill in by hand.
 >
-> **905 endpoints** · 905 with a scenario document.
+> **906 endpoints** · 906 with a scenario document.
 
 | ID | Method | Path | Area | Auth | Permission | Feature | Tier | DependsOn | Settings | Scenarios | Test | Status | p95 | Target | Cycles | Perf | i18n | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

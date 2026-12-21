@@ -1406,6 +1406,7 @@ No entries yet.
 | `automation_provider.delete`           | kernel |
 | `content.field_option_removed`         | kernel |
 | `tax_rate.delete`                      | kernel |
+| `form_submission.file_downloaded`      | kernel |
 
 ## `clientScopes`
 
