@@ -650,6 +650,33 @@ describe("POST /me/memberships/{id}/auto-renew — turning automatic renewal on 
     expect(wrongOwner.body).toBe(missing.body);
   });
 
+  it("S12 🔴 409 — an ended membership cannot be set to renew, and can still be set off (F-526)", async () => {
+    const me = await asUser(app);
+    for (const status of ["EXPIRED", "CANCELLED", "SUSPENDED", "PENDING"] as const) {
+      const { subscription } = await makeMembership(me.id, {
+        status,
+        ...(status === "CANCELLED" ? { cancelledAt: new Date() } : {}),
+      });
+      const on = await http.post(`/me/memberships/${subscription.id}/auto-renew`, me.cookie, {
+        autoRenew: true,
+      });
+      expect(on.statusCode, `${status}: renewal must not be armed`).toBe(409);
+      const row = await prisma.subscription.findUniqueOrThrow({ where: { id: subscription.id } });
+      expect(row.autoRenew).toBe(false);
+    }
+    // Switching it OFF stays possible on a membership that is still marked to renew.
+    const { subscription } = await makeMembership(me.id, { status: "ACTIVE", autoRenew: true });
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: { status: "CANCELLED", cancelledAt: new Date() },
+    });
+    const off = await http.post(`/me/memberships/${subscription.id}/auto-renew`, me.cookie, {
+      autoRenew: false,
+    });
+    expect(off.statusCode).toBe(200);
+    expect(off.json().subscription.autoRenew).toBe(false);
+  });
+
   it("S11 401 — no cookie and a garbage token, and nothing changes", async () => {
     const me = await asUser(app);
     const { subscription } = await makeMembership(me.id, { autoRenew: true });

@@ -11,6 +11,7 @@ import { bustEntitlements } from "../../lib/cache/entitlement-cache.js";
 import { notify } from "../notifications/notify.js";
 import { logger } from "../../lib/logger.js";
 import { applyCustomerGroup, removeCustomerGroup } from "./grant.service.js";
+import { notifyMandateChanged } from "./member-notices.js";
 import { resolveRenewalPrice } from "./renewal-price.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { isUniqueViolationOn, isUniqueViolationOnAll } from "../../database/unique-violation.js";
@@ -748,7 +749,7 @@ async function releasePlanCustomerGroup(subscriptionId: string): Promise<void> {
 export const GRACE_DAYS_SETTING_KEY = "membership_grace_days";
 export const DEFAULT_GRACE_DAYS = 14;
 
-async function defaultGraceDays(): Promise<number> {
+export async function defaultGraceDays(): Promise<number> {
   const value = await resolveSettingValue(GRACE_DAYS_SETTING_KEY);
   return typeof value === "number" && Number.isInteger(value) && value >= 0
     ? value
@@ -848,6 +849,7 @@ export async function setAutoRenew(
     where: { id: subscriptionId, userId },
     select: {
       id: true,
+      status: true,
       endsAt: true,
       mandateId: true,
       autoRenew: true,
@@ -860,6 +862,14 @@ export async function setAutoRenew(
     },
   });
   if (!row) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
+
+  // Turning it ON needs a membership that is still running (F-526): an ended one
+  // would be set to renew and be picked up by nothing, and the customer told
+  // "yes". Turning it OFF stays allowed on any status, so a membership that
+  // ended while still marked to renew can be put right.
+  if (autoRenew && row.status !== "ACTIVE") {
+    throw new ConflictError({ messageKey: "membership.not_active" });
+  }
 
   // Turning it ON needs something CHARGEABLE. `mandateId` non-null is the floor
   // — the check constraint refuses the row below that anyway, and this is the
@@ -938,6 +948,8 @@ export async function attachMandate(
     where: { id: subscription.id },
     include: SUBSCRIPTION_INCLUDE,
   });
+  // The member hears that a card now stands behind this membership (F-234).
+  await notifyMandateChanged(mandate.id, `attached:${subscription.id}`);
   return { subscription: describeSubscription(row) };
 }
 
