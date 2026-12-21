@@ -1,11 +1,11 @@
 meta {
-  name: Put a line on a draft that came from nobody's catalogue
+  name: Give up on a draft order, releasing everything it held
   type: http
-  seq: 28
+  seq: 26
 }
 
 post {
-  url: {{baseUrl}}/admin/orders/drafts/:id/free-lines
+  url: {{baseUrl}}/admin/orders/drafts/:id/abandon
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/drafts/{id}/free-lines
+  POST /admin/orders/drafts/{id}/abandon
   Tier: authenticated-write · Auth: admin
 }

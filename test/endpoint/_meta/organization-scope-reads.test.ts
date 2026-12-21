@@ -1020,6 +1020,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "unreported, which is the one thing it exists to prevent. It returns order ids and two " +
     "integers — no name, no email, no money that identifies anybody — and it reports rather than " +
     "repairs, so it cannot change another tenant's data either.",
+  "order-payment-return.service.ts → recordPaymentReturned":
+    "the locked re-read of an order the same function has just resolved with " +
+    "`findOrderInOrganization`, inside the caller's reach, and 404s without. Taken by id under " +
+    "the row lock because the amount is decided from it (#573).",
   "order-desk.service.ts → expireStaleDrafts":
     "the scheduled sweep that kills expired drafts (M39 T39.1b). It runs as the SYSTEM on a " +
     "queue, with no acting organisation to narrow by — and narrowing it to one would leave every " +
@@ -1627,6 +1631,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // through its scoped read before the transition ran. Never an operator's
     // read of an order by id.
     "src/services/order/claim/effects.ts",
+    "src/services/order/order-payment-return.service.ts",
   ],
 
   // --- #972: every exemption with more than one caller, not only the ones
@@ -1660,6 +1665,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/order/order-desk.service.ts",
     "src/services/order/workflow/auto-transition.service.ts",
     "src/services/order/order-payment-settlement.service.ts",
+    "src/services/order/order-payment-return.service.ts",
   ],
   "transfer-job.repository.ts → findTransferJobById": [
     "src/lib/queue/workers/transfer-run.worker.ts",
@@ -1748,6 +1754,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/order/order-payable-kind.ts",
     "src/services/order/order-payment-record.service.ts",
     "src/services/order/order-payment-settlement.service.ts",
+    "src/services/order/order-payment-return.service.ts",
   ],
   "cart.repository.ts → findCartById": [
     "src/services/cart/cart.service.ts",

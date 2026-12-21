@@ -853,6 +853,20 @@ before the single-use token is consumed, so a mistyped case id costs a request r
 
 **Changes of shape.** `redirectUrl` is a new optional response property of `POST /checkout/pay-link`; `POST /admin/orders/{id}/payment-links` declares 409. The rest are new refusals on statuses the routes already declared, and a change of meaning for a request with no key, which `spec:diff` cannot see.
 
+### An operator cancels, and money received by hand goes back by hand (#9, #10, #59: F-199, F-101)
+
+Before 1.0.0, so free. The shapes only grow; what a client sees change:
+
+- `PATCH /admin/orders/{id}/status` takes `reason` and cancels a placed order: 422
+  `order.cancel_reason_required` without one. It used to answer 422 `order.cancel_must_confirm` always,
+  which is still the answer for each order of a bulk advance.
+- `POST /admin/orders/{id}/payments/returns` is new: it records money given back by hand.
+- An order cancelled after it was paid by hand keeps `paymentStatus: PAID`, with a `refund_due` event
+  naming the amount, until the return is recorded. It used to say `REFUNDED` at once.
+- `POST /admin/orders/{id}/refund` answers 422 `order.refund_return_by_hand_first` while hand-taken money
+  is held. A confirmed receipt is hand-taken money; it used to be "refunded" with nothing sent.
+- Cancelling or refunding an order after a return gives back the store credit that is left, not all of it.
+
 ### Order numbers carry entropy (#875)
 
 | Surface               | Before            | After                            |

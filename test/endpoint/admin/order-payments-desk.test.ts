@@ -491,3 +491,54 @@ describe("POST /admin/orders/{id}/payments — another organisation's order (#11
     expect([mine.statusCode, mine.body]).toEqual([201, mine.body]);
   });
 });
+
+// --- POST /admin/orders/{id}/payments/returns -------------------------------
+
+describe("POST /admin/orders/{id}/payments/returns — money given back by hand (#9: F-101)", () => {
+  const BACK = { amountCents: 100, method: "cash", reason: "Paid twice." };
+  const giveBack = (orderId: string, body: unknown, headers: Record<string, string> = H()) =>
+    send("POST", `/admin/orders/${orderId}/payments/returns`, body, headers);
+
+  it("🔴 S1 writes it down, takes it off what was paid, and audits who and why", async () => {
+    const order = await makeOrder();
+    expect((await record(order.id, { amountCents: 500, method: "cash" })).statusCode).toBe(201);
+    const res = await giveBack(order.id, BACK);
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    expect(res.json()).toMatchObject({ paidCents: 400, status: "PARTIALLY_PAID" });
+
+    const out = await prisma.paymentTransaction.findFirstOrThrow({ where: { direction: "OUT" } });
+    expect(out).toMatchObject({
+      id: (res.json() as { transactionId: string }).transactionId,
+      amountMinor: 100,
+      status: "CONFIRMED",
+      reason: "Paid twice.",
+    });
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "order.payment_returned" },
+    });
+    expect(audit.metadata).toMatchObject({ amountCents: 100, reason: "Paid twice." });
+  });
+
+  it("S2 400s a body with no amount, no method or no reason", async () => {
+    const order = await makeOrder();
+    for (const field of ["amountCents", "method", "reason"] as const) {
+      const body = Object.fromEntries(Object.entries(BACK).filter(([key]) => key !== field));
+      expectError(await giveBack(order.id, body), 400, "REQUEST_VALIDATION");
+    }
+    expect(await prisma.paymentTransaction.count()).toBe(0);
+  });
+
+  it("S3 404s an unknown order; 401 with no cookie and with a garbage token", async () => {
+    expectError(await giveBack("no-such-order", BACK), 404);
+    const order = await makeOrder();
+    expectError(await send("POST", `/admin/orders/${order.id}/payments/returns`, BACK), 401);
+    expectError(await giveBack(order.id, BACK, GARBAGE), 401);
+  });
+
+  it("🔴 S4 404s another organisation's order and writes nothing", async () => {
+    const { a, theirs } = await twoOrganizations();
+    const operator = await asOperatorIn(app, a, ["order_payments:manage", "orders:manage"]);
+    expectError(await giveBack(theirs.id, BACK, operator.headers), 404);
+    expect(await prisma.paymentTransaction.count({ where: { relatedId: theirs.id } })).toBe(0);
+  });
+});

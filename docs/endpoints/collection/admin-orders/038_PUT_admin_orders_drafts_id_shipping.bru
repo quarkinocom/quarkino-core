@@ -1,11 +1,11 @@
 meta {
-  name: Reopen a closed order, on the record
+  name: Choose the courier, the delivery slot and its answers
   type: http
-  seq: 23
+  seq: 38
 }
 
-post {
-  url: {{baseUrl}}/admin/orders/:id/reopen
+put {
+  url: {{baseUrl}}/admin/orders/drafts/:id/shipping
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/{id}/reopen
+  PUT /admin/orders/drafts/{id}/shipping
   Tier: authenticated-write · Auth: admin
 }

@@ -5083,6 +5083,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order.cancel_reason_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "order.cancel_receipt_waiting",
       "unit": "commerce",
       "statuses": [422],
@@ -5126,6 +5132,12 @@
     },
     {
       "key": "order.only_paid_refundable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "order.refund_return_by_hand_first",
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
@@ -5537,6 +5549,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_payment.return_exceeds_held",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "order_workflow.duplicate_edge",

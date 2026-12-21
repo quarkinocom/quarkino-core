@@ -73,17 +73,17 @@ sequenceDiagram
 
 ## Where it breaks off, and how it is picked up
 
-| Where                                   | What is left                            | How to go on                                                                                                                      |
-| --------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| No answer to a move                     | Moved or not                            | Read the order first; a second press is 409 and mails nothing                                                                     |
-| A colleague was faster                  | 409 `order.state_moved`                 | Re-read                                                                                                                           |
-| Wrong tracking code                     | It stands in the buyer's mail           | Send the next move with the right one, or null; no mail of correction. Tell them                                                  |
-| The piece is not on the shelf           | A paid order without a piece            | [Refund](../11-order-desk/refunds.md) (only while `paid`), or a [movement](../09-catalogue/stock-movements.md) and an explanation |
-| The operator wants to cancel            | 422 `order.cancel_must_confirm`, always | Ask the buyer to press it; or refund, which puts nothing back on the shelf                                                        |
-| The parcel came back                    | `out_for_delivery` for good             | [Raise a return for the buyer](../12-buying/return-desk.md) J1; or `delivered` with a note                                        |
-| The state was taken out of the workflow | 409 `order.state_retired`               | The owner puts it back                                                                                                            |
-| The mail failed                         | The order has moved                     | [Delivery log](../14-messaging/delivery-log-and-tracking.md), then telephone                                                      |
-| Delivered by mistake                    | Cash-back given, return window running  | No move back on the seeded graph; [wallet desk](../13-money/wallet-desk.md) for the cash-back                                     |
+| Where                                   | What is left                             | How to go on                                                                                                                      |
+| --------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| No answer to a move                     | Moved or not                             | Read the order first; a second press is 409 and mails nothing                                                                     |
+| A colleague was faster                  | 409 `order.state_moved`                  | Re-read                                                                                                                           |
+| Wrong tracking code                     | It stands in the buyer's mail            | Send the next move with the right one, or null; no mail of correction. Tell them                                                  |
+| The piece is not on the shelf           | A paid order without a piece             | [Refund](../11-order-desk/refunds.md) (only while `paid`), or a [movement](../09-catalogue/stock-movements.md) and an explanation |
+| The operator wants to cancel            | 200 with a `reason`, from the order page | [Working an order](../11-order-desk/working-an-order.md); money received by hand is still to be given back                        |
+| The parcel came back                    | `out_for_delivery` for good              | [Raise a return for the buyer](../12-buying/return-desk.md) J1; or `delivered` with a note                                        |
+| The state was taken out of the workflow | 409 `order.state_retired`                | The owner puts it back                                                                                                            |
+| The mail failed                         | The order has moved                      | [Delivery log](../14-messaging/delivery-log-and-tracking.md), then telephone                                                      |
+| Delivered by mistake                    | Cash-back given, return window running   | No move back on the seeded graph; [wallet desk](../13-money/wallet-desk.md) for the cash-back                                     |
 
 ## What others see at the same moment
 

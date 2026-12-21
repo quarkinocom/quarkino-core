@@ -12,6 +12,7 @@ import {
 } from "../../invoice/credit-note.service.js";
 import { findInvoiceForOrder, type StoredDocument } from "../../invoice/invoice.service.js";
 import { walletApi } from "../../../modules/wallet/public/index.js";
+import { moneyByHand } from "../money-by-hand.js";
 import { refundOrderPayment } from "../refund-claim.js";
 import { storeCreditLeft } from "../store-credit-refund.js";
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
@@ -20,7 +21,11 @@ import { shippingGivenBackByAnotherClaim } from "./claim.repository.js";
 import { revokeDownloadsForOrder } from "../order-downloads.service.js";
 import { plansGrantedByKinds, revokeLines } from "../line-kind-hooks.js";
 import { endSubscriptionsForOrder, plansOnOrder } from "../../membership/subscription.service.js";
-import { findOrderById } from "../../../repositories/order/order.repository.js";
+import {
+  appendOrderEvent,
+  findOrderById,
+  hasOrderEventForClaim,
+} from "../../../repositories/order/order.repository.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import type { ClaimEffectDefinition } from "./claim-effects.js";
 import type { ClaimEffectContext } from "./claim-types.js";
@@ -291,6 +296,7 @@ define({
     const paid = await refundOrderPayment(ctx.claim.orderId, amountMinor, {
       key: `refund:claim:${ctx.claim.id}`,
     });
+    await sayWhatIsDueByHand(ctx, amountMinor - (paid?.allocation.amountMinor ?? 0));
     // Null means there was nothing to take back — an unsettled payment, or a
     // balance already fully returned. Neither is a refund, so neither is
     // recorded as one.
@@ -301,6 +307,23 @@ define({
     ctx.patch.refundedMinor = paid.allocation.amountMinor;
   },
 });
+
+/**
+ * What no gateway could give back because a person took it (#9: F-101): said
+ * on the order, once per claim, until an operator records the return.
+ */
+async function sayWhatIsDueByHand(ctx: ClaimEffectContext, unpaidMinor: number): Promise<void> {
+  if (unpaidMinor <= 0) return;
+  const { orderId, id: claimId } = ctx.claim;
+  const { heldMinor } = await moneyByHand(orderId);
+  const amountMinor = Math.min(unpaidMinor, heldMinor);
+  if (amountMinor <= 0 || (await hasOrderEventForClaim(orderId, "refund_due", claimId))) return;
+  await appendOrderEvent(orderId, {
+    type: "refund_due",
+    message: "Money received by hand has to be given back.",
+    metadata: { amountMinor, claimId },
+  });
+}
 
 /**
  * The stock-movement reasons a return writes. Stock reasons, not message keys:
