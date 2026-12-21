@@ -11,8 +11,7 @@ nobody can edit or delete a row through the API.
   acting in it. The organisation of a row is the one the **request acted in**, not the one its target belongs to.
 - Rows are written best effort: a failed audit write never undoes the act, and an action that no code declared is not
   written at all [src/services/audit/audit.service.ts]. Absence of a row is weak evidence.
-- What is **not** audited, met in this folder: organisations made, changed, suspended or deleted; members' roles, suspensions
-  and removals; invitations; labels put on and taken off; remarks written, edited and deleted; saved views; reads.
+- What is **not** audited, met in this folder: labels put on and taken off; remarks written, edited and deleted; saved views; reads.
 
 ## The map
 
@@ -80,8 +79,8 @@ and those that failed ([bulk actions](bulk-actions.md)).
 ## Seen as a product
 
 1. The target-id filter is missing, and "what was done to this record" is the commonest question (checked).
-2. **Found (checked):** the acts of [organisations](organizations.md) and [members](organization-members-and-invitations.md) are not here:
-   src/routes/admin/organizations.routes.ts:317 is the only call.
+2. **Fixed (F-039):** the acts of [organisations](organizations.md) and [members](organization-members-and-invitations.md) are here,
+   under `organization.*`; a member's and an invitation's are in the log of the company they concern.
 3. No catalogue of actions to filter by (checked: no operation). A panel must copy a list out of the source.
 4. Retention of this log is not told on this surface: `_unverified_` how long rows live.
 5. The row's organisation is where the operator stood. A root operator's change to a company's data is invisible to that company's

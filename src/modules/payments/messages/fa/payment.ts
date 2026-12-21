@@ -6,6 +6,7 @@
  */
 export const faPayment: Readonly<Record<string, string>> = {
   // Payment providers (T29.24).
+  "payment.provider_not_registered": "این نصب چنین ارائه‌دهندهٔ پرداختی ندارد.",
   "payment.provider_unknown": "این روش پرداخت در دسترس نیست.",
   "payment.transaction_not_found": "رکورد پرداخت یافت نشد.",
   // Payment methods / paths (T29.25).

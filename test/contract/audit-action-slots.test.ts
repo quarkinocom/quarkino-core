@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 288 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 302 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -158,14 +158,28 @@ describe("the kernel's registry, through the slot", () => {
     // F-175 of #13: + `content.field_option_removed`, appended. The 285 before it
     // are held to the digest F-226 pinned.
     //
-    // F-222 of #15: + `form_submission.file_downloaded`, appended. The 286 before it
-    // are held to the digest F-175 pinned.
+    // F-213 of #12: + `tax_rate.delete`, appended. The 286 before it are held to
+    // the digest F-175 pinned.
     //
-    // F-231 of #3: + `timeline_node.record`, appended. The 287 before it are held
-    // to the digest F-222 pinned.
+    // F-222 of #15: + `form_submission.file_downloaded`, appended. The 287 before it
+    // are held to the digest F-213 pinned.
+    //
+    // F-039 and F-040 of #7: + the nine of an organisation, its members and its
+    // invitations (`organization.*`), `history.restore`, `refund_attempt.resolve`,
+    // `case_document.reviewed` and `import.apply`, appended. The 288 before them
+    // are held to the digest F-222 pinned.
+    //
+    // F-222 of #15: + `form_submission.file_downloaded`, appended. The 301 before it
+    // are held to the digest before it pinned.
+    //
+    // F-231 of #3: + `timeline_node.record`, appended. The 301 before it are held
+    // to the digest before it pinned.
     const values = Object.values(AuditAction);
     expect(values).toHaveLength(288);
     expect(new Set(values).size).toBe(288);
+    const values = Object.values(AuditAction);
+    expect(values).toHaveLength(302);
+    expect(new Set(values).size).toBe(302);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -218,10 +232,16 @@ describe("the kernel's registry, through the slot", () => {
       "2591cebb36c85b526a375a65941b3603c79dc94b0eb5cae99a9a8ae1324a2a77",
     );
     expect(createHash("sha256").update(values.slice(0, 287).join("\n")).digest("hex")).toBe(
-      "e9fb7eb7462cb897f87203038512276493ea0c360ef63882785984aed9280627",
+      "97a0a30528c5c8de50150dcd39de33f0d2fab0cb59992556c6e5c6876239c31d",
+    );
+    expect(createHash("sha256").update(values.slice(0, 288).join("\n")).digest("hex")).toBe(
+      "e7aa60b29cf29838e0c60e1e218227d1d3df855f2aab61a3fbec1f3f5ff67514",
+    );
+    expect(createHash("sha256").update(values.slice(0, 301).join("\n")).digest("hex")).toBe(
+      "59356f3564824af39ef2234e242b2b992249a0cf3e5da2b294f6232367775ec7",
     );
     expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
-      "3538c543a6f79df723585b019c2ed493500c3bee6d99fbf96bb2ff6b600da592",
+      "2fc65e727edb5a6ba394fa544f9b685164bf3d710db75b8d6cb956c14ecd9539",
     );
   });
 

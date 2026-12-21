@@ -205,7 +205,7 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
         params.userId ?? null,
       );
       if (refusal) {
-        errors[c.key] = "Uploaded file not found — please re-upload.";
+        errors[c.key] = "form.uploaded_file_not_found";
       } else {
         referenced.push(c.value);
       }

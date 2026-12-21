@@ -90,15 +90,19 @@ export async function assertEntryDataTermsValid(
   if (ids.length === 0) return;
   const termTaxonomies = await resolveTermTaxonomyKeys(ids);
   const errors: Record<string, string> = {};
+  const fieldParams: Record<string, Record<string, string>> = {};
   for (const { taxonomyKey, ids: fieldIds } of byField) {
     for (const id of fieldIds) {
       const actual = termTaxonomies.get(id);
-      if (!actual) errors[id] = "Term does not exist.";
-      else if (actual !== taxonomyKey) errors[id] = `Term does not belong to "${taxonomyKey}".`;
+      if (!actual) errors[id] = "term.not_found";
+      else if (actual !== taxonomyKey) {
+        errors[id] = "term.of_another_taxonomy";
+        fieldParams[id] = { taxonomyKey };
+      }
     }
   }
   if (Object.keys(errors).length > 0) {
-    throw new ValidationError(errors, { messageKey: "term.invalid_terms" });
+    throw new ValidationError(errors, { messageKey: "term.invalid_terms", fieldParams });
   }
 }
 

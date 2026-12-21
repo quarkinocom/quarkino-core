@@ -119,7 +119,7 @@ stateDiagram-v2
 | Session expired between preview and apply        | `401`                                             | Nothing                                                                                         | Sign in; the token still lives if within 30 minutes and the client kept it  |
 | The thirteenth apply in a minute                 | `429`                                             | Nothing                                                                                         | Wait                                                                        |
 
-**What else changes.** History entries for tracked records. The redirects' cache is cleared row by row. Prices, entries and customers are written straight to their tables: the mails and steps the panel's own screens run are not run (Seen as a product, 5 and 6). No notification goes to anyone, and no audit entry says an import happened; only the history attribution and the ledger do.
+**What else changes.** History entries for tracked records. The redirects' cache is cleared row by row. Prices, entries and customers are written straight to their tables: the mails and steps the panel's own screens run are not run (Seen as a product, 5 and 6). No notification goes to anyone, the audit entry `import.apply` says who applied which import and what it counted, beside the history attribution and the ledger.
 
 **Order and time.** All in the request. Rows are applied top to bottom; the same record twice in a file is updated twice, the last wins.
 
@@ -147,7 +147,8 @@ stateDiagram-v2
 7. **Found:** a price row finds its product by slug alone (src/services/import/definitions/prices.import.ts:109, :203, :527). A slug is unique per type and language, so two entries that share one make the choice arbitrary, and the price may land on the wrong one. Checked.
 8. **Found:** the uploaded file is never removed. `inputPurgedAt` is read (src/services/import/import.service.ts:154) and written nowhere; the hourly sweep knows export files only. A list of customers stays in storage for good. Checked.
 9. **Found:** `recordPreview` sets `PREVIEWED` whatever the job's state is (src/services/import/preview.ts:325). Previewing a job that is `RUNNING` mints a fresh token, and a second apply can then run beside the first. Checked by reading.
-10. **Found:** an import writes no audit entry at upload or at apply, while every export writes four (no `recordAudit` in src/services/import or its controller). Checked.
+10. **Fixed (F-040):** applying an import writes `import.apply` with its mode and counts. The upload and the preview, which change no
+    record, write none.
 11. The "errors" of the preview are message keys with values, not sentences: the client must hold the catalogue. Checked.
 12. No undo, though the ledger holds exactly what one would need. An open question.
 

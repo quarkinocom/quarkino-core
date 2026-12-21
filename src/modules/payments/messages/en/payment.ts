@@ -6,6 +6,7 @@
  */
 export const enPayment: Readonly<Record<string, string>> = {
   // Payment providers (T29.24).
+  "payment.provider_not_registered": "This instance has no such payment provider.",
   "payment.provider_unknown": "That payment method isn't available.",
   "payment.transaction_not_found": "Payment record not found.",
   // Payment methods / paths (T29.25).

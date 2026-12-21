@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import {
+  deleteTaxRate,
   deleteTaxZone,
   getTaxClass,
   getTaxClasses,
@@ -175,8 +176,8 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
         summary: "Delete a tax zone no rate names",
         operationId: "deleteTaxZone",
         description:
-          "Refused with 409 while any rate names the zone, and for the default zone, and with 403 to an operator acting in another organisation. A rate is " +
-          "retired by `isActive` or an end date, which keeps what an order was taxed under.",
+          "Refused with 409 while any rate names the zone, and for the default zone, and with 403 to an operator acting in another organisation. A " +
+          "rate goes by `DELETE /admin/tax/rates/{id}`; an order keeps what it was taxed under either way.",
         security: sec,
         params: taxIdParamsSchema,
         response: { 204: { type: "null" }, 400: errorRef, ...reads, 409: errorRef },
@@ -287,6 +288,28 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
       },
     },
     patchTaxRate,
+  );
+
+  fastify.delete<{ Params: Id }>(
+    "/rates/:id",
+    {
+      onRequest: can_edit,
+      schema: {
+        "x-stability": "experimental",
+        tags: [tag],
+        summary: "Delete a tax rate",
+        operationId: "deleteTaxRate",
+        description:
+          "For a rate made by mistake, and before deleting its zone. Orders keep the rules they " +
+          "were taxed under. A sale made after it finds the zone's other rates, or none: to change " +
+          "a rate from a date on, end this one with `validTo` and add the next. Refused with 403 " +
+          "to an operator acting in another organisation.",
+        security: sec,
+        params: taxIdParamsSchema,
+        response: { 204: { type: "null" }, 400: errorRef, ...reads },
+      },
+    },
+    deleteTaxRate,
   );
 
   fastify.get<{

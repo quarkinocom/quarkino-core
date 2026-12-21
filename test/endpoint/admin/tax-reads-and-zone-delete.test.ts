@@ -23,9 +23,8 @@ const { expectError } = await import("../../helpers/contract.js");
  * One tax class, zone and rate by id, and deleting a zone nothing names (#1470 D7).
  *
  * The lists already carry every row; these are the single reads a detail screen opens,
- * in the shape of the list's row, and the one delete a zone can have. A class and a rate
- * are not deleted here: a rate is retired by `isActive` or an end date (it keeps what an
- * order was taxed under) and a class is named by products, which is a decision of its own.
+ * in the shape of the list's row, and deleting a zone or a rate (F-213). A class is not
+ * deleted: it is named by products, which is a decision of its own.
  */
 
 let app: FastifyInstance;
@@ -188,5 +187,87 @@ describe("DELETE /admin/tax/zones/{id}", () => {
     const other = await asAdminWithCapability(app, ["media:read"]);
     expectError(await call("DELETE", url, other.cookie), 403);
     expect(await prisma.taxZone.findUnique({ where: { id: zone.id } })).not.toBeNull();
+  });
+});
+
+describe("DELETE /admin/tax/rates/{id}", () => {
+  it("🔴 F-213: S1 deletes a rate, audits it, and its zone can then go", async () => {
+    const klass = await aClass();
+    const zone = await aZone();
+    const rate = await aRate(klass.id, zone.id);
+    expectError(await call("DELETE", `/admin/tax/zones/${zone.id}`), 409);
+
+    const res = await call("DELETE", `/admin/tax/rates/${rate.id}`);
+    expect(res.statusCode, res.body).toBe(204);
+    expectError(await call("GET", `/admin/tax/rates/${rate.id}`), 404);
+    const rows = await prisma.auditLog.findMany({ where: { action: "tax_rate.delete" } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      targetType: "tax_rate",
+      targetId: rate.id,
+      metadata: { name: "German VAT", taxClassKey: "standard", taxZoneKey: "de" },
+    });
+    expect((await call("DELETE", `/admin/tax/zones/${zone.id}`)).statusCode).toBe(204);
+  });
+
+  it("S2 an unknown id, and the same id twice, is a 404", async () => {
+    const rate = await aRate((await aClass()).id, (await aZone()).id);
+    expectError(await call("DELETE", "/admin/tax/rates/nope"), 404);
+    expect((await call("DELETE", `/admin/tax/rates/${rate.id}`)).statusCode).toBe(204);
+    expectError(await call("DELETE", `/admin/tax/rates/${rate.id}`), 404);
+  });
+
+  it("S3 is closed to whoever may not edit tax, and to another organisation", async () => {
+    const rate = await aRate((await aClass()).id, (await aZone()).id);
+    const url = `/admin/tax/rates/${rate.id}`;
+    expectError(await call("DELETE", url, ""), 401);
+    expectError(await call("DELETE", url, GARBAGE), 401);
+    expectError(await call("DELETE", url, (await asUser(app)).cookie), 403);
+    expectError(
+      await call("DELETE", url, (await asAdminWithCapability(app, ["media:read"])).cookie),
+      403,
+    );
+    const org = await prisma.organization.create({ data: { key: "org-y", name: "Y" } });
+    const outsider = await asOperatorIn(app, org, ["settings:manage"]);
+    const res = await app.inject({ method: "DELETE", url, headers: outsider.headers });
+    expect(expectError(res, 403).key).toBe("tax.rates_are_the_instances");
+    expect(await prisma.taxRate.count()).toBe(1);
+  });
+});
+
+describe("PATCH /admin/tax/classes/{id} — what a class's kind promises", () => {
+  it("🔴 F-212: a zero-rated or exempt class holds no rate that charges", async () => {
+    const klass = await aClass();
+    const zone = await aZone();
+    const rate = await aRate(klass.id, zone.id);
+    const send = (method: "POST" | "PATCH", url: string, payload: Record<string, unknown>) =>
+      app.inject({ method, url, headers: { cookie }, payload });
+
+    // Not while a rate of it still charges.
+    const refused = await send("PATCH", `/admin/tax/classes/${klass.id}`, { kind: "EXEMPT" });
+    expect(expectError(refused, 409).key).toBe("tax.class_still_charges");
+    await send("PATCH", `/admin/tax/rates/${rate.id}`, { isActive: false });
+    expect(
+      (await send("PATCH", `/admin/tax/classes/${klass.id}`, { kind: "EXEMPT" })).statusCode,
+    ).toBe(200);
+
+    const charging = [{ key: "vat", label: "VAT", percent: 22 }];
+    const free = [{ key: "vat", label: "VAT", percent: 0 }];
+    const make = (components: unknown) =>
+      send("POST", "/admin/tax/rates", {
+        taxClassKey: "standard",
+        taxZoneKey: "de",
+        name: "A rate",
+        components,
+      });
+    expect(expectError(await make(charging), 422).details?.fields).toHaveProperty("components");
+    const made = await make(free);
+    expect(made.statusCode, made.body).toBe(201);
+    expectError(
+      await send("PATCH", `/admin/tax/rates/${made.json().id}`, { components: charging }),
+      422,
+    );
+    // Nor can the old one be switched back on.
+    expectError(await send("PATCH", `/admin/tax/rates/${rate.id}`, { isActive: true }), 422);
   });
 });

@@ -1,4 +1,5 @@
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
+import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
 import type {
   FastifyInstance,
   FastifyReply,
@@ -191,7 +192,18 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       assertPlatformAdmin(request.adminUser!, "organizations.create");
-      return reply.code(201).send(await createOrganization(request.body));
+      const result = await createOrganization(request.body);
+      await recordAudit(
+        {
+          actorId: request.user.userId,
+          action: AuditAction.OrganizationCreate,
+          targetType: AuditTargetType.Organization,
+          targetId: result.organization.id,
+          metadata: { key: result.organization.key },
+        },
+        request.log,
+      );
+      return reply.code(201).send(result);
     },
   );
 
@@ -242,7 +254,24 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
       if (request.body.key !== undefined || request.body.status !== undefined) {
         assertPlatformAdmin(request.adminUser!, "organizations.edit");
       }
-      return reply.code(200).send(await updateOrganization(request.params.id, request.body));
+      const result = await updateOrganization(request.params.id, request.body);
+      await recordAudit(
+        {
+          actorId: request.user.userId,
+          action: AuditAction.OrganizationUpdate,
+          targetType: AuditTargetType.Organization,
+          targetId: request.params.id,
+          organizationId: request.params.id,
+          metadata: {
+            fields: Object.keys(request.body),
+            // The two that decide who can get in, as values.
+            ...(request.body.key !== undefined ? { key: result.organization.key } : {}),
+            ...(request.body.status !== undefined ? { status: result.organization.status } : {}),
+          },
+        },
+        request.log,
+      );
+      return reply.code(200).send(result);
     },
   );
 
@@ -262,7 +291,21 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
-      return reply.code(200).send(await deleteOrganization(request.params.id));
+      const { organization } = await getOrganization(request.params.id);
+      const result = await deleteOrganization(request.params.id);
+      // Kept by the instance: the company's own log goes with the company.
+      await recordAudit(
+        {
+          actorId: request.user.userId,
+          action: AuditAction.OrganizationDelete,
+          targetType: AuditTargetType.Organization,
+          targetId: request.params.id,
+          organizationId: ROOT_ORGANIZATION_ID,
+          metadata: { key: organization.key },
+        },
+        request.log,
+      );
+      return reply.code(200).send(result);
     },
   );
 
@@ -311,6 +354,17 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
       const { id, userId } = request.params;
       if (request.body.status !== undefined) {
         await setMemberStatus(id, userId, request.body.status, request.user.userId);
+        await recordAudit(
+          {
+            actorId: request.user.userId,
+            action: AuditAction.OrganizationMemberStatusChange,
+            targetType: AuditTargetType.Organization,
+            targetId: id,
+            organizationId: id,
+            metadata: { userId, status: request.body.status },
+          },
+          request.log,
+        );
       }
       // `expiresAt` may legitimately be null — removing the end date — so
       // presence decides, exactly as it does for `roleId`.
@@ -327,18 +381,34 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
             action: AuditAction.MembershipExpiry,
             targetType: AuditTargetType.Organization,
             targetId: id,
+            organizationId: id,
             metadata: { userId, expiresAt: request.body.expiresAt },
           },
           request.log,
         );
       }
       // `roleId` may legitimately be null, so presence is what decides.
+      const before =
+        request.body.roleId !== undefined ? (await getMember(id, userId)).member.roleId : null;
       const result =
         request.body.roleId !== undefined
           ? await changeMemberRole(id, userId, request.body.roleId, request.user.userId)
           : // A status-only change: re-read, so the response is the row as it now
             // stands rather than the one the request started from.
             await getMember(id, userId);
+      if (request.body.roleId !== undefined) {
+        await recordAudit(
+          {
+            actorId: request.user.userId,
+            action: AuditAction.OrganizationMemberRoleChange,
+            targetType: AuditTargetType.Organization,
+            targetId: id,
+            organizationId: id,
+            metadata: { userId, before, after: request.body.roleId },
+          },
+          request.log,
+        );
+      }
       return reply.code(200).send(result);
     },
   );
@@ -361,9 +431,20 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
-      return reply
-        .code(200)
-        .send(await removeMember(request.params.id, request.params.userId, request.user.userId));
+      const { id, userId } = request.params;
+      const result = await removeMember(id, userId, request.user.userId);
+      await recordAudit(
+        {
+          actorId: request.user.userId,
+          action: AuditAction.OrganizationMemberRemove,
+          targetType: AuditTargetType.Organization,
+          targetId: id,
+          organizationId: id,
+          metadata: { userId },
+        },
+        request.log,
+      );
+      return reply.code(200).send(result);
     },
   );
 
@@ -409,15 +490,28 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
-      return reply.code(201).send(
-        await inviteToOrganization({
+      const result = await inviteToOrganization({
+        organizationId: request.params.id,
+        email: request.body.email,
+        roleId: request.body.roleId ?? null,
+        invitedByUserId: request.adminUser!.id,
+        acceptUrlBase: `${fastify.config.PUBLIC_APP_URL}/organizations/invitations`,
+      });
+      await recordAudit(
+        {
+          actorId: request.user.userId,
+          action: AuditAction.OrganizationInvitationCreate,
+          targetType: AuditTargetType.Organization,
+          targetId: request.params.id,
           organizationId: request.params.id,
-          email: request.body.email,
-          roleId: request.body.roleId ?? null,
-          invitedByUserId: request.adminUser!.id,
-          acceptUrlBase: `${fastify.config.PUBLIC_APP_URL}/organizations/invitations`,
-        }),
+          metadata: {
+            invitationId: result.invitation.id,
+            roleId: request.body.roleId ?? null,
+          },
+        },
+        request.log,
       );
+      return reply.code(201).send(result);
     },
   );
 
@@ -439,9 +533,19 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
-      return reply
-        .code(200)
-        .send(await revokeInvitation(request.params.id, request.params.invitationId));
+      const result = await revokeInvitation(request.params.id, request.params.invitationId);
+      await recordAudit(
+        {
+          actorId: request.user.userId,
+          action: AuditAction.OrganizationInvitationRevoke,
+          targetType: AuditTargetType.Organization,
+          targetId: request.params.id,
+          organizationId: request.params.id,
+          metadata: { invitationId: request.params.invitationId },
+        },
+        request.log,
+      );
+      return reply.code(200).send(result);
     },
   );
 

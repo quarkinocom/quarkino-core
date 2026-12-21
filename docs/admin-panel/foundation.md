@@ -1,6 +1,6 @@
 # Admin panel: foundation
 
-What every screen relies on. Checked against contract 2.0.0 (`v2.0.0-rc.5`) on 2026-12-01.
+What every screen relies on. Checked against the API document's `info.version` 1.0.0 (tag `v1.0.0-rc.1`) on 2026-12-01.
 
 ## Where the panel lives
 
@@ -224,14 +224,25 @@ Offer a filter or a sort only where the operation declares it.
 - `PATCH` sends what changed, at least one field.
 - **Order drafts** need `If-Match` with the draft's `version` on every write, and so does converting a
   reservation to one, which the document does not show (422 without it).
-- **Sending a broadcast** needs an `Idempotency-Key` (a UUID per attempt). It is the one admin
-  operation that takes the header today, so never repeat another write after a timeout: reload first.
+- **Sending a broadcast** needs an `Idempotency-Key` (a UUID per attempt), and **recording a stock movement**
+  takes one: send it always, and repeat after a timeout with the same key. No other admin operation takes the
+  header today, so never repeat another write after a timeout: reload first.
 
 ## Money, dates, language
 
 - Money is an integer of minor units with a currency code. `GET /config/` gives each currency's
-  `minorUnit`, symbol and symbol position. Compute nothing with floats. Amounts are 32-bit today
-  (B2 of #1467).
+  `minorUnit`, symbol and symbol position. Compute nothing with floats.
+- The ceiling of an amount is **2 147 483 647** minor units. Every stored or authored money
+  property (`…Minor`, and the older `…Cents`) carries it as `maximum` in the document, in requests
+  and in responses, so a form can refuse the amount before sending it. Above it the service answers
+  422 `money.amount_too_large` on the field (the wallet's own key is `wallet.amount_too_large`); a
+  few request fields whose schema itself carries the maximum are refused by validation first, as a
+  400 with the field in `error.details.fields`. Sums the document does not bound are the cart's
+  computed `money`, the translation cost estimates, and a wallet's `driftMinor` and the per-kind
+  totals of its statement: they are not stored and may pass it. The rial (`IRR`) and the toman
+  (`IRT`) both have **exponent 0**: an amount is a whole number of that unit, and one toman is ten
+  rials. So the ceiling is about 2.1 billion rials, or 214.7 million tomans. `GET /config/` gives
+  the exponent of every currency the instance uses, as `minorUnit`.
 - Times are ISO 8601. Show them in the calendar of the operator's language. Reports and date filters
   use the instance's `reports_timezone`.
 - Language: `?locale=`, then `Accept-Language`, then the operator's `panelLocale`
@@ -246,7 +257,9 @@ Offer a filter or a sort only where the operation declares it.
 3. `POST /admin/media/uploads/{id}/confirm`. Safe to repeat. An unconfirmed object is swept.
 
 `POST /admin/media/` (library) and `POST /admin/media/editor` (rich text, returns a `url`) take
-multipart. The document shows no body for multipart operations; the scenario document does. Ask
+multipart; the document declares each such body, with its `file` part as `format: binary`, and the
+scenario document tells the rest. `Accept-Language` and `X-Organization` are shared header
+parameters of the document too. Ask
 `POST /admin/upload-policies/{id}/simulate` whether a policy would take a file.
 See [media-policies.md](../media-policies.md).
 

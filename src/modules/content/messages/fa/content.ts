@@ -8,6 +8,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.negative_reaction_not_offered": "این محتوا واکنش منفی نمی‌پذیرد.",
   "content.relation_type_unknown": "«{type}» رابطه‌ای نیست که این نمونه ارائه کند.",
   "content.relation_target_unknown": "«{targetType}» از انواع قابل ذخیره نیست.",
+  "entry.seo_path_not_rooted": "باید مسیری از همین سایت باشد که با «/» شروع می‌شود.",
+  "entry.seo_keyword_too_long": "هر کلیدواژه حداکثر {limit} نویسه می‌تواند داشته باشد.",
   "entry.purge_needs_trash": "فقط ورودیِ داخل سطل زباله برای همیشه حذف می‌شود.",
   "entry.purge_in_use": "این ورودی هنوز {what} دارد و حذف نمی‌شود.",
   "entry.hierarchy_not_enabled": "این نوع محتوا تودرتو نمی‌شود.",
@@ -163,6 +165,7 @@ export const faContent: Readonly<Record<string, string>> = {
   // ── reference integrity ────────────────────────────────────────────────
   "reference.publish_unpublished_refs":
     "انتشار ممکن نیست: برخی ورودی‌های ارجاع‌شده منتشر نشده‌اند.",
+  "reference.entries_not_published": "هنوز منتشر نشده: {titles}.",
   "reference.country_not_found": "کشور یافت نشد.",
   "content.field_in_use":
     "این فیلد به یک یا چند نوع محتوا متصل است. ابتدا آن را جدا کنید یا به‌جای آن غیرفعالش کنید.",

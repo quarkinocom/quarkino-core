@@ -146,7 +146,15 @@ async function runEffect(key: string, orderId: string) {
   });
   const toState = { key: "refunded" };
   await prisma.$transaction(async (tx) => {
-    await effect.run({ order, tx, patch: {}, input: {}, actor: SYSTEM, toState } as never);
+    await effect.run({
+      order,
+      tx,
+      patch: {},
+      afterCommit: [],
+      input: {},
+      actor: SYSTEM,
+      toState,
+    } as never);
   });
 }
 

@@ -80,6 +80,7 @@ interface Entitlement {
   orderNumber: string | null;
   expiresAt: string;
   expired: boolean;
+  availableUntil: string | null;
   maxUses: number;
   usedCount: number;
   remainingUses: number;
@@ -220,6 +221,62 @@ describe("the buyer's library (T62.8)", () => {
 
   const fetchFile = (url: string) =>
     app.inject({ method: "GET", url: url.replace(/^https?:\/\/[^/]+/, "") });
+
+  // --- F-133: a guest, F-134: the window --------------------------------------
+
+  it("🔴 F-133: a guest is mailed a link to each file they bought, and it opens", async () => {
+    // The panel's default asks a file's buyer for an account; this shop does not.
+    await prisma.contentType.update({
+      where: { key: "product" },
+      data: { config: { sale: { enabled: true, values: { require_account: false } } } },
+    });
+    await bustSaleRules();
+    const product = await makeProduct("manual.pdf");
+    const order = await buy([product.id], null);
+
+    const mails = mockNotify.notify.mock.calls.filter(([key]) => key === "order.download_ready");
+    expect(mails, "the guest was sent nothing").toHaveLength(1);
+    const [, context, options] = mails[0]!;
+    expect(options).toMatchObject({
+      anonymous: { address: CONSENT.email, originType: "order", originId: order.id },
+    });
+    expect(context).toMatchObject({ orderNumber: order.orderNumber, entryTitle: product.title });
+    expect((await fetchFile(context.downloadUrl)).statusCode).toBe(200);
+
+    // Nothing is sent to an account: its files are in the library.
+    mockNotify.notify.mockClear();
+    await buy([(await makeProduct()).id], (await asUser(app)).id);
+    expect(
+      mockNotify.notify.mock.calls.filter(([key]) => key === "order.download_ready"),
+    ).toHaveLength(0);
+  });
+
+  it("🔴 F-134: the window ends the purchase, and a link never moves it", async () => {
+    const buyer = await asUser(app);
+    await buy([(await makeProduct()).id], buyer.id);
+    const [before] = (await library(buyer.cookie)).downloads;
+    const link = (await mintLink(buyer.cookie, before!.id)).json() as Link;
+    expect(new Date(link.expiresAt).getTime()).toBeLessThan(Date.parse(before!.availableUntil!));
+    const [after] = (await library(buyer.cookie)).downloads;
+    expect(after!.availableUntil, "the link moved the window").toBe(before!.availableUntil);
+
+    // A link asked for near the end stops with the window, not after it.
+    const soon = new Date(Date.now() + 60_000);
+    await prisma.downloadGrant.update({
+      where: { id: before!.id },
+      data: { availableUntil: soon },
+    });
+    const late = (await mintLink(buyer.cookie, before!.id)).json() as Link;
+    expect(late.expiresAt).toBe(soon.toISOString());
+
+    await prisma.downloadGrant.update({
+      where: { id: before!.id },
+      data: { availableUntil: new Date(Date.now() - 1000) },
+    });
+    const closed = await mintLink(buyer.cookie, before!.id);
+    expect(closed.statusCode, closed.body).toBe(409);
+    expect(closed.json().error.key).toBe("downloads.window_closed");
+  });
 
   // --- AC 1: the list ------------------------------------------------------
 

@@ -200,11 +200,6 @@ export const faSaleRules: Readonly<Record<string, string>> = {
     "خاموش، همهٔ گزینه‌های ارسال را حذف و تسویه با روش ارسال را رد می‌کند.",
   "sale_rules.shipping.allowed_methods": "روش‌های مجاز",
   "sale_rules.shipping.allowed_methods_hint": "خالی یعنی هر روش فعال مجاز است.",
-  "sale_rules.shipping.free_zone": "قاعدهٔ ارسال رایگان",
-  "sale_rules.shipping.free_zone_hint": "جایی که ارسال رایگان است.",
-  "sale_rules.shipping.free_zone_none": "هیچ‌کجا",
-  "sale_rules.shipping.free_zone_eu": "داخل اتحادیهٔ اروپا",
-  "sale_rules.shipping.free_zone_domestic": "فقط داخلی",
   // مربوط به مشتری (T29.16)
   "sale_rules.customer.title": "مشتری",
   "sale_rules.customer.description": "اینکه چه کسی می‌تواند تسویه کند و چه چیزی باید بدهد.",

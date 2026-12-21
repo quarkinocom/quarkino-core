@@ -58,6 +58,18 @@ export const errorResponseSchema = {
               additionalProperties: { type: "string" },
               examples: [{ email: "validation.format" }],
             },
+            fieldParams: {
+              type: "object",
+              description:
+                "What a field's message names, keyed by the same field names, where the " +
+                "refusal has values to give: enough to build the sentence from `fieldKeys` in " +
+                "another language.",
+              additionalProperties: {
+                type: "object",
+                additionalProperties: { type: ["string", "number"] },
+              },
+              examples: [{ hero: { titles: "Summer sale", entryIds: "cmentry01" } }],
+            },
             retryAfterSeconds: {
               type: "number",
               description: "The `Retry-After` header's value, when the response carries one.",
@@ -238,7 +250,7 @@ export function fileResponse(mediaType: string, description: string) {
  * every declared path bound by the conformance sweep — so the two can no longer
  * disagree without something failing. A segment longer than THIS is still the
  * router's refusal, now in the envelope; it is a transport-level answer like
- * 413 and 429 and is not declared per operation.
+ * 413 and is not declared per operation (a 429 is: once, shared, `openapi-shared.ts`).
  */
 export const MAX_PATH_PARAM_LENGTH = 512;
 

@@ -3,6 +3,7 @@ export const enForm: Readonly<Record<string, string>> = {
   "form.questions_are_the_instances":
     "Form questions are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change or delete them.",
   "form.form_not_found": "Form not found.",
+  "form.uploaded_file_not_found": "The uploaded file was not found. Please upload it again.",
   "form.this_form_has_no_such_file": "This form has no such file field.",
   "form.an_email_address_is_required_to": "An email address is required to submit this form.",
   "form.submission_file_not_found": "Submission file not found.",

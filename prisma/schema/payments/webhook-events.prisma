@@ -8,6 +8,11 @@ model WebhookEvent {
   id        String   @id // the Stripe event id (evt_...)
   type      String
   createdAt DateTime @default(now()) @map("created_at")
+  /// When the delivery that holds this claim took it (F-162). A claim that was
+  /// never finished is retaken once it is older than the stale window.
+  claimedAt DateTime @default(now()) @map("claimed_at")
+  /// When the handler finished. Null: somebody holds the claim and has not said so.
+  handledAt DateTime? @map("handled_at")
 
   @@map("webhook_events")
 }

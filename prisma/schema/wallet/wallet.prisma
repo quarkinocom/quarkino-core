@@ -206,6 +206,8 @@ model WalletDeposit {
   product            WalletTopUpProduct? @relation(fields: [productId], references: [id], onDelete: Restrict)
   /// The receipt provider the product named when the deposit was opened. Kept on the deposit: a product edited later does not change who verifies a purchase already started.
   receiptProviderKey String?             @map("receipt_provider_key")
+  /// The store's id for the product when the deposit was opened (F-170). Kept with the provider: a product whose store id is edited later does not change what a purchase already started is verified against. Null for a deposit opened before this was kept, which reads the product as it is now.
+  providerProductId  String?             @map("provider_product_id")
   /// An opaque value the client hands to the store with the purchase, and the store hands back inside the receipt. It ties a receipt to the deposit it was bought for.
   payload            String?             @unique
   /// SHA-256 of the provider and its purchase id (the receipt itself where the provider gives none). UNIQUE: one purchase credits one deposit. The receipt is never stored.
@@ -216,6 +218,8 @@ model WalletDeposit {
   supersededById     String?             @map("superseded_by_id")
   /// The DEBIT entry that took the credit back when the purchase was refunded.
   reversalEntryId    String?             @map("reversal_entry_id")
+  /// How much of `amountMinor` has been taken back so far because the payment behind it was refunded (F-163). A refund at the card gateway can be a part; the store's refund is the whole. Equal to `amountMinor` once reversed.
+  reversedMinor      Int                 @default(0) @map("reversed_minor")
   /// When the provider's refund was first acted on: reversed, or the wallet frozen because the balance no longer covered it. Set once, so ops is told once.
   refundReportedAt   DateTime?           @map("refund_reported_at")
   /// When the store last answered a re-check of this purchase (M80 T80.13). What orders the re-check, so every recent top-up is asked about in turn.

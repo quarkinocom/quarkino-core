@@ -3,6 +3,7 @@ import {
   createTaxClassForAdmin,
   createTaxRateForAdmin,
   createTaxZoneForAdmin,
+  deleteTaxRateForAdmin,
   deleteTaxZoneForAdmin,
   getTaxClassForAdmin,
   getTaxRateForAdmin,
@@ -95,6 +96,22 @@ export async function deleteTaxZone(
     orgScope: orgScopeFor(request.adminUser!.grants, "tax.edit"),
   });
   await audit(request, AuditAction.TaxZoneDelete, AuditTargetType.TaxZone, key);
+  return reply.code(204).send();
+}
+
+export async function deleteTaxRate(
+  request: FastifyRequest<{ Params: IdParams }>,
+  reply: FastifyReply,
+) {
+  const { id, name, taxClassKey, taxZoneKey } = await deleteTaxRateForAdmin(request.params.id, {
+    organizationId: request.adminUser!.organization?.id ?? ROOT_ORGANIZATION_ID,
+    orgScope: orgScopeFor(request.adminUser!.grants, "tax.edit"),
+  });
+  await audit(request, AuditAction.TaxRateDelete, AuditTargetType.TaxRate, id, {
+    name,
+    taxClassKey,
+    taxZoneKey,
+  });
   return reply.code(204).send();
 }
 

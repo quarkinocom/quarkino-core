@@ -1,6 +1,6 @@
 import type { PaymentTransaction } from "../../generated/prisma/client.js";
 import { findAssetById, markAssetIntentsUsed } from "../../repositories/media/asset.repository.js";
-import { findPaymentMethodByKey } from "../../repositories/payments/payment-method.repository.js";
+import { findPaymentMethodsByKeys } from "../../repositories/payments/payment-method.repository.js";
 import {
   claimPaymentTransaction,
   findPaymentTransactionById,
@@ -43,7 +43,12 @@ export async function awaitsReceipt(transaction: PaymentTransaction): Promise<bo
   if (transaction.status !== "PENDING" && transaction.status !== "CLAIMED") return false;
   if (transaction.direction !== "IN") return false;
   if (transaction.methodKey) {
-    return (await findPaymentMethodByKey(transaction.methodKey))?.isOffline === true;
+    // The method the payer started it through, trashed or not (F-168): a method
+    // an operator has since put in the trash still names the payments made
+    // through it, and a payer who already holds the instructions is not turned
+    // away. A key changed since is carried to the attempts by the rename itself.
+    const [method] = await findPaymentMethodsByKeys([transaction.methodKey]);
+    return method ? method.isOffline : transaction.providerKey === "offline";
   }
   return transaction.providerKey === "offline";
 }
@@ -138,7 +143,7 @@ export async function submitReceipt(
   const receiptAssetId = input.receiptAssetId?.trim() || null;
   if (!reference && !receiptAssetId) {
     throw new ValidationError(
-      { receipt: "Provide a payment reference or a receipt image." },
+      { receipt: "payment.receipt_required" },
       { messageKey: "payment.receipt_required" },
     );
   }
@@ -156,7 +161,7 @@ export async function submitReceipt(
     const intent = options.uploadIntent ?? receiptIntentFor(transaction.id);
     if (assetReferenceRefusal(asset, intent, actor.userId) !== null) {
       throw new ValidationError(
-        { receiptAssetId: "That receipt file was not found." },
+        { receiptAssetId: "payment.receipt_asset_not_found" },
         { messageKey: "payment.receipt_asset_not_found" },
       );
     }

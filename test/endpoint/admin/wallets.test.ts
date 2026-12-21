@@ -544,6 +544,10 @@ describe("POST /admin/wallets/{id}/adjust — creating money, with a reason", ()
       direction: "CREDIT",
       amountMinor: 7500,
       ownerUserId: customer.id,
+      // 🔴 F-040: why, and the very entry it wrote.
+      reason: "goodwill",
+      entryId: (await prisma.walletLedgerEntry.findFirstOrThrow({ where: { walletId: wallet.id } }))
+        .id,
     });
   });
 

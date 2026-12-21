@@ -154,6 +154,10 @@ model Order {
   /// and courier are worth keeping; null on a draft that has not chosen yet.
   shippingMethodId String? @map("shipping_method_id")
 
+  /// Which of the method's offers, by the offer's `methodKey` (F-140): a carrier
+  /// turns one method into several services, and they share the method's id.
+  shippingMethodKey String? @map("shipping_method_key")
+
   /// The delivery slot a draft has SELECTED but not yet booked (M39 T39.1f).
   /// Validated on selection and booked at finalisation — booking on selection
   /// is the obvious implementation and it lets a week-old abandoned draft hold

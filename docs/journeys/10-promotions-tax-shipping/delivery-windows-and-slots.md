@@ -44,7 +44,7 @@ flowchart TD
 | notice larger than advance                                         | `200`; no day is ever bookable                                                                                                 | "no dates", and every order by this method refused with `checkout.delivery_date_unavailable`: **dead end** for the buyer | widen the advance          |
 | all seven weekdays closed                                          | the same                                                                                                                       |                                                                                                                          |                            |
 | over 365, a weekday 7, a date not ten characters                   | `400`                                                                                                                          |                                                                                                                          |                            |
-| an unknown zone, `25:00`, a holiday that is no date (`not-a-date`) | `422` `shipping.window_invalid`, the field with a sentence **in English**                                                      |                                                                                                                          | correct                    |
+| an unknown zone, `25:00`, a holiday that is no date (`not-a-date`) | `422` `shipping.window_invalid`, the field with a sentence in the reader's language                                            |                                                                                                                          | correct                    |
 | method gone                                                        | `404` `shipping.method_not_found`                                                                                              |                                                                                                                          |                            |
 | a second click                                                     | `200`, the same                                                                                                                |                                                                                                                          |                            |
 | two people save                                                    | the last whole form wins                                                                                                       | the other's holidays are gone                                                                                            | reload first               |
@@ -66,13 +66,13 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                          | The answer                                                                  | What the person sees                        | What they can do next           |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------- |
-| end not after start, `9:00`, seats below 1 or over 100 000 | `422` `shipping.slot_invalid` in English, or `400` for what the schema sees |                                             | correct                         |
-| a slot over midnight                                       | refused: end must be after start as text                                    |                                             | two slots                       |
-| overlapping or twin slots; a second click                  | `201` twice: nothing is unique                                              | double the seats, twice in the buyer's list | delete one before anybody books |
-| a day with other hours (short Friday)                      | not expressible: slots know no weekday                                      |                                             | a second method                 |
-| method gone                                                | `404`                                                                       |                                             |                                 |
+| What is different                                          | The answer                                                       | What the person sees                        | What they can do next           |
+| ---------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------- | ------------------------------- |
+| end not after start, `9:00`, seats below 1 or over 100 000 | `422` `shipping.slot_invalid`, or `400` for what the schema sees |                                             | correct                         |
+| a slot over midnight                                       | refused: end must be after start as text                         |                                             | two slots                       |
+| overlapping or twin slots; a second click                  | `201` twice: nothing is unique                                   | double the seats, twice in the buyer's list | delete one before anybody books |
+| a day with other hours (short Friday)                      | not expressible: slots know no weekday                           |                                             | a second method                 |
+| method gone                                                | `404`                                                            |                                             |                                 |
 
 **What else changes.** Audit `shipping.create`, `resource: slot`.
 
@@ -127,11 +127,11 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** the checkout's body has no `deliverySlotId`, `deliveryDate` or `deliveryFormAnswers` (they are only in src/models/order/order.schemas.ts:811-813, the desk's body), while a method with `requiresSlot` or a form refuses an order without them [src/services/shipping/delivery-window.service.ts:102-166]. The public offers show the calendar, and no buyer can use it. Told from the buyer's side in [checkout](../12-buying/checkout.md).
-2. **Found (checked):** src/services/shipping/shipping-admin.service.ts:640-645: start and end are compared only when both are sent.
-3. **Found (checked):** src/services/shipping/shipping-admin.service.ts:575-578 accepts notice beyond advance: an empty calendar nobody warns about.
+1. **Fixed (F-203):** the checkout takes `deliverySlotId`, `deliveryDate` and `deliveryFormAnswers`, and the public offer names its form (`formSlug`). Told from the buyer's side in [checkout](../12-buying/checkout.md).
+2. **Fixed (F-492):** a slot is judged as it will stand: moving the start alone past the stored end is refused.
+3. **Fixed (F-493):** a notice longer than the days booking is open is refused (`shipping.window_never_opens`). Equal is one day on offer.
 4. **Fixed (F-147):** a slot, or a method, with a live booking for today or later is not deleted.
-5. **Found (checked):** English sentences in the fields of `shipping.window_invalid` and `shipping.slot_invalid` [src/services/shipping/shipping-admin.service.ts:567-585, 631-650].
+5. **Fixed (F-636):** the fields of `shipping.window_invalid` and `shipping.slot_invalid` hold message keys, in the reader's language.
 6. No list "whom did this hit" for an over-full or removed hour, and no message to them.
 7. The window belongs to a method and not to a zone: one courier with other days in the islands needs two methods.
 8. Open: should notice skip closed days ("two working days")?

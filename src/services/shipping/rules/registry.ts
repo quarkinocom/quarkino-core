@@ -2,7 +2,7 @@ import { composedMap } from "../../../modules/composed.js";
 import { defineShippingRule } from "./define.js";
 import { shippingGates } from "./gates.js";
 import { shippingRates } from "./rates.js";
-import type { ShippingRule, ShippingRuleHandler } from "./types.js";
+import type { ShippingRule, ShippingRuleHandler, ShippingRuleProblem } from "./types.js";
 
 /**
  * The shipping rule registry (M29 T29.21) — the coupon registry's twin. The
@@ -38,24 +38,31 @@ export function getRule(type: string): ShippingRuleHandler | undefined {
 
 /**
  * Validate a method's rule list against the registry: every type must be known
- * and its config must pass the handler's own `validate`. Returns a field-scoped
- * error message (naming the index and the type — AC9), or null when valid.
+ * and its config must pass the handler's own `validate`. Returns the first problem
+ * as a message key with its values (naming the index and the type — AC9), or null
+ * when valid.
  */
-export function validateShippingRules(rules: unknown): string | null {
-  if (!Array.isArray(rules)) return "rules must be an array.";
+export function validateShippingRules(rules: unknown): ShippingRuleProblem | null {
+  if (!Array.isArray(rules)) return { key: "shipping.rules_not_a_list" };
   for (let i = 0; i < rules.length; i++) {
     const rule = rules[i] as Partial<ShippingRule> | null;
     if (!rule || typeof rule !== "object" || typeof rule.type !== "string") {
-      return `rules[${i}] must be an object with a string type.`;
+      return { key: "shipping.rule_malformed", params: { index: i } };
     }
     const handler = REGISTRY.get(rule.type);
-    if (!handler) return `rules[${i}]: unknown rule type "${rule.type}".`;
+    if (!handler) {
+      return { key: "shipping.rule_type_unknown", params: { index: i, type: rule.type } };
+    }
     const config = rule.config ?? {};
     if (typeof config !== "object" || Array.isArray(config)) {
-      return `rules[${i}].config must be an object.`;
+      return { key: "shipping.rule_config_malformed", params: { index: i, type: rule.type } };
     }
-    const error = handler.validate?.(config);
-    if (error) return `rules[${i}] (${rule.type}): ${error}`;
+    const problem = handler.validate?.(config);
+    if (!problem) continue;
+    const at = { index: i, type: rule.type };
+    return typeof problem === "string"
+      ? { key: "shipping.rule_config_invalid", params: { ...at, reason: problem } }
+      : { key: problem.key, params: { ...problem.params, ...at } };
   }
   return null;
 }

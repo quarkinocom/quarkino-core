@@ -286,6 +286,7 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
         params: entryIdParamsSchema,
         response: {
           200: entryResponseSchema,
+          400: errorRef,
           401: errorRef,
           403: errorRef,
           404: errorRef,

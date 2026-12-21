@@ -1,12 +1,12 @@
 meta {
-  name: One tax class
+  name: Update a tax class
   type: http
-  seq: 3
+  seq: 11
 }
 
-get {
+patch {
   url: {{baseUrl}}/admin/tax/classes/:id
-  body: none
+  body: json
   auth: none
 }
 
@@ -18,7 +18,11 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
+body:json {
+  {}
+}
+
 docs {
-  GET /admin/tax/classes/{id}
-  Tier: authenticated-read · Auth: admin
+  PATCH /admin/tax/classes/{id}
+  Tier: authenticated-write · Auth: admin
 }

@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
+import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import {
   mintDownloadToken,
@@ -119,6 +120,20 @@ export async function patchCaseDocumentReview(
     request.body,
     // #946 — the case the URL names, which these handlers used to read and drop.
     request.params.id,
+  );
+  await recordAudit(
+    {
+      actorId: admin.id,
+      action: AuditAction.CaseDocumentReviewed,
+      targetType: "case_document",
+      targetId: request.params.docId,
+      metadata: {
+        caseId: request.params.id,
+        status: request.body.status,
+        reason: request.body.note ?? null,
+      },
+    },
+    request.log,
   );
   return reply.code(200).send(doc);
 }

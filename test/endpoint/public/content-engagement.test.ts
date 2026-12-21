@@ -789,7 +789,8 @@ describe("public content engagement", () => {
         readFileSync(join(import.meta.dirname, "../../../docs/endpoints/openapi.json"), "utf8"),
       ) as { paths: Record<string, { get: { responses: Record<string, unknown> } }> };
       const declared = Object.keys(spec.paths["/content/{typeKey}/filters"]!.get.responses);
-      expect(declared.sort()).toEqual(["200", "400"]);
+      // 429 is declared on every operation that has a rate-limit tier (#91).
+      expect(declared.sort()).toEqual(["200", "400", "429"]);
     });
 
     it("S10 — an entry whose slug is `filters` is shadowed, which is why the name is reserved (#959)", async () => {

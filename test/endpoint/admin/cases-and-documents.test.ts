@@ -836,6 +836,16 @@ describe("PATCH /admin/cases/{id}/documents/{docId}/review — approve or reject
       type: string;
     }[];
     expect(timeline.filter((e) => e.type === "document_reviewed")).toHaveLength(2);
+
+    // 🔴 F-040: both decisions are in the audit log, with their reasons.
+    const audited = await prisma.auditLog.findMany({
+      where: { action: "case_document.reviewed", targetId: docId },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(audited.map((row) => row.metadata)).toEqual([
+      { caseId: kase.id, status: "approved", reason: "Clear" },
+      { caseId: kase.id, status: "rejected", reason: "Expired" },
+    ]);
   });
 
   it("S3/S5 refuses a third verdict, a missing one and an unknown document", async () => {

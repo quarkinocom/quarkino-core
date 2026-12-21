@@ -1,11 +1,11 @@
 meta {
-  name: What the engine would charge here, and why
+  name: List tax zones (paginated)
   type: http
-  seq: 7
+  seq: 9
 }
 
 get {
-  url: {{baseUrl}}/admin/tax/resolve
+  url: {{baseUrl}}/admin/tax/zones
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/tax/resolve
+  GET /admin/tax/zones
   Tier: authenticated-read · Auth: admin
 }

@@ -151,7 +151,10 @@ async function requireType(contentTypeId: string): Promise<ContentTypeWithFields
 function seoForWrite(seo: unknown): Prisma.InputJsonValue | null {
   const result = validateSeo(seo);
   if (!result.ok) {
-    throw new ValidationError(result.errors, { messageKey: "entry.seo_fields_invalid" });
+    throw new ValidationError(result.errors, {
+      messageKey: "entry.seo_fields_invalid",
+      fieldParams: result.errorParams ?? {},
+    });
   }
   return (result.value ?? null) as Prisma.InputJsonValue | null;
 }

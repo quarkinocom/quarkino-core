@@ -8426,6 +8426,16 @@ endpoints:
     dependsOn:
       - POST /admin/tax/rates
     settings: []
+  - id: DELETE /admin/tax/rates/{id}
+    method: DELETE
+    path: /admin/tax/rates/{id}
+    tier: 4
+    area: admin-tax
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/tax/rates
+    settings: []
   - id: GET /admin/tax/resolve
     method: GET
     path: /admin/tax/resolve

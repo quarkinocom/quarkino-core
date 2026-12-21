@@ -193,11 +193,11 @@ function buildIdentity(plan: UgcCollectionPlan, input: CreateUgcInput) {
     const raw = field.prefilled ? field.value : (input[column] as string | undefined);
     const value = typeof raw === "string" ? raw.trim() : "";
     if (!value) {
-      if (field.requirement === "required") errors[field.key] = "This field is required.";
+      if (field.requirement === "required") errors[field.key] = "validation.required";
       continue;
     }
     if (field.key === "email" && !EMAIL_RE.test(value)) {
-      errors.email = "Enter a valid email address.";
+      errors.email = "ugc.email_malformed";
       continue;
     }
     columns[column] = value;
@@ -208,7 +208,7 @@ function buildIdentity(plan: UgcCollectionPlan, input: CreateUgcInput) {
   let title: string | undefined;
   if (titleField) {
     const value = (input.title ?? "").trim();
-    if (!value && titleField.requirement === "required") errors.title = "This field is required.";
+    if (!value && titleField.requirement === "required") errors.title = "validation.required";
     else if (value) title = value;
   }
 

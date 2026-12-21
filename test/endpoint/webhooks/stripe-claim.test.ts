@@ -120,4 +120,62 @@ describe("POST /webhooks/stripe — the event claim, and giving it back (#882)",
     expect(await prisma.webhookEvent.count({ where: { id: "evt_claim_forged" } })).toBe(0);
     expect(mockService.handleStripeEvent).not.toHaveBeenCalled();
   });
+
+  it("🔴 F-162: a claim whose handler never finished is retaken once it is stale", async () => {
+    const raw = event("evt_claim_stale");
+    // The process that took the claim died inside the handler: the row is there,
+    // it was never finished, and it is an hour old.
+    await prisma.webhookEvent.create({
+      data: {
+        id: "evt_claim_stale",
+        type: "payment_intent.succeeded",
+        claimedAt: new Date(Date.now() - 60 * 60 * 1000),
+      },
+    });
+
+    expect((await send(raw)).statusCode).toBe(200);
+    expect(
+      mockService.handleStripeEvent,
+      "an unfinished claim an hour old was treated as a handled event. The process that took it " +
+        "died; Stripe's retry was answered 200 and the payment was never applied.",
+    ).toHaveBeenCalledTimes(1);
+    const row = await prisma.webhookEvent.findUniqueOrThrow({ where: { id: "evt_claim_stale" } });
+    expect(row.handledAt).not.toBeNull();
+
+    // And now it is finished: the next repeat is a no-op.
+    expect((await send(raw)).statusCode).toBe(200);
+    expect(mockService.handleStripeEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("F-162: a claim still being handled is not taken from its holder", async () => {
+    const raw = event("evt_claim_fresh");
+    await prisma.webhookEvent.create({
+      data: { id: "evt_claim_fresh", type: "payment_intent.succeeded", claimedAt: new Date() },
+    });
+
+    expect((await send(raw)).statusCode).toBe(200);
+    expect(mockService.handleStripeEvent).not.toHaveBeenCalled();
+  });
+
+  it("🔴 F-162: of several repeats arriving together at a stale claim, one handles it", async () => {
+    const raw = event("evt_claim_stale_race");
+    await prisma.webhookEvent.create({
+      data: {
+        id: "evt_claim_stale_race",
+        type: "payment_intent.succeeded",
+        claimedAt: new Date(Date.now() - 60 * 60 * 1000),
+      },
+    });
+    mockService.handleStripeEvent.mockImplementation(
+      () => new Promise((resolve) => setTimeout(resolve, 50)),
+    );
+
+    const results = await Promise.all(Array.from({ length: 6 }, () => send(raw)));
+
+    expect(results.map((r) => r.statusCode)).toEqual(Array(6).fill(200));
+    expect(
+      mockService.handleStripeEvent,
+      "the retake of a stale claim is not atomic: several repeats took it together and each ran the handler.",
+    ).toHaveBeenCalledTimes(1);
+  });
 });

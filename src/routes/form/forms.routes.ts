@@ -1,3 +1,4 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import { getFormBySlug } from "../../controllers/form/form-public.controller.js";
 import {
@@ -84,6 +85,13 @@ export default function formRoutes(fastify: FastifyInstance) {
           properties: { slug: { type: "string" }, fieldKey: { type: "string" } },
         },
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: {
+            name: "file",
+            description:
+              "An image or a PDF, for the form's file field. The answer carries the `assetId` to submit as the field's value.",
+          },
+        }),
         response: {
           201: editorMediaResponseSchema,
           400: errorRef,

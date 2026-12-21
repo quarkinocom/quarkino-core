@@ -1,3 +1,4 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import {
   getClaimReasons,
@@ -146,6 +147,9 @@ export function myOrderClaimRoutes(fastify: FastifyInstance) {
         security: sec,
         params: orderIdParamsSchema,
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: { name: "file", description: "The evidence: an image or a PDF, up to 10 MB." },
+        }),
         response: {
           201: claimEvidenceResponseSchema,
           400: errorRef,

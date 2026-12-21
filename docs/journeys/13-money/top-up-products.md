@@ -69,7 +69,7 @@ flowchart TD
 
 **Result.** Two prices are payable at once until the old deposits close.
 
-**If, and else.** Unknown key: 404 `wallet.top_up_product_not_found`. Empty body: 400. A store's price is the store's: changing `priceMinor` here does not change it there, and nothing compares the two. Changing the **store's product id** strands purchases in flight ([topping up](topping-up.md), first Found). Two operators: the last save wins per field.
+**If, and else.** Unknown key: 404 `wallet.top_up_product_not_found`. Empty body: 400. A store's price is the store's: changing `priceMinor` here does not change it there, and nothing compares the two. Changing the **store's product id** does not reach a purchase already begun: the deposit keeps the id it was opened with ([topping up](topping-up.md), first item). Two operators: the last save wins per field.
 
 **What else changes.** Audit without the value before. **Order and time.** Immediate. **Can it be taken back.** By another change; the old value must be known from elsewhere.
 

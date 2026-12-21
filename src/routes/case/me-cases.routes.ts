@@ -1,3 +1,4 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import { ANY_MEDIA, errorRef, fileResponse } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
@@ -161,6 +162,9 @@ export default function meCasesRoutes(fastify: FastifyInstance) {
         summary: "Upload a document to my case (multipart; ?type=identity|…)",
         operationId: "uploadMyCaseDocument",
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: { name: "file", description: "The document: an image or a PDF." },
+        }),
         security: [{ cookieAuth: [] }],
         params: caseIdParamsSchema,
         response: {

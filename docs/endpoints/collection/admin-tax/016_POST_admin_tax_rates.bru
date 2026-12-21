@@ -1,11 +1,11 @@
 meta {
-  name: Check a VAT number
+  name: Create an effective-dated tax rate
   type: http
   seq: 16
 }
 
 post {
-  url: {{baseUrl}}/admin/tax/vat-id/validate
+  url: {{baseUrl}}/admin/tax/rates
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/tax/vat-id/validate
+  POST /admin/tax/rates
   Tier: authenticated-write · Auth: admin
 }

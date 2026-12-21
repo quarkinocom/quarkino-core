@@ -104,6 +104,8 @@ export interface OrderCompositionLine {
 /** Where the order is going and how, as the caller has it so far. */
 export interface OrderCompositionShipping {
   methodId?: string | undefined;
+  /** Which of the method's offers, by the offer's `methodKey`; needed when it has several. */
+  methodKey?: string | null | undefined;
   address?: AddressSnapshot | null;
   deliverySlotId?: string | null;
   deliveryDate?: string | null;
@@ -188,6 +190,8 @@ export interface OrderCompositionShippingResult {
   /** The destination snapshot, or null when nothing is being sent. */
   shipTo: AddressSnapshot | null;
   deliveryType: DeliveryType;
+  /** What the order calls it: the method, or the carrier service chosen under it. */
+  methodTitle: string | null;
   method: ShippingMethod | null;
   /** How the fee was decided, for the rules snapshot (T29.21). */
   decision: ShippingDecision | null;
@@ -349,6 +353,8 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
   let shipTo: AddressSnapshot | null = null;
   let deliveryType: DeliveryType = "DIGITAL";
   let method: ShippingMethod | null = null;
+  // The service's own name, where a carrier gave the method several.
+  let methodTitle: string | null = null;
   let shippingDecision: ShippingDecision | null = null;
   let deliverySelection: DeliverySelection | null = null;
 
@@ -430,10 +436,22 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
       // function composes both.
       ...(input.userId ? { userId: input.userId } : {}),
     });
-    const chosen = [...offers, ...pickup].find((offer) => offer.methodId === method!.id);
+    // A carrier turns one method into several services that share its id (F-140).
+    // The first one used to be taken, at its price, whichever was picked.
+    const ofMethod = [...offers, ...pickup].filter((offer) => offer.methodId === method!.id);
+    if (ofMethod.length > 1 && !selection.methodKey) {
+      throw new ValidationError(
+        { shippingMethodKey: "checkout.shipping_service_required" },
+        { messageKey: "checkout.shipping_service_required" },
+      );
+    }
+    const chosen = selection.methodKey
+      ? ofMethod.find((offer) => offer.methodKey === selection.methodKey)
+      : ofMethod[0];
     if (!chosen) {
       throw new BadRequestError({ messageKey: "checkout.shipping_option_unavailable" });
     }
+    if (chosen.methodKey !== method.key) methodTitle = chosen.title;
     shippingCents = input.freeShipping ? 0 : chosen.amountMinor;
     shippingDecision = {
       methodKey: chosen.methodKey,
@@ -643,6 +661,7 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
       shipTo,
       deliveryType,
       method,
+      methodTitle: methodTitle ?? method?.title ?? null,
       decision: shippingDecision,
       delivery: deliverySelection,
     },

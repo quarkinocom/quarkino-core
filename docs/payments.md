@@ -459,7 +459,8 @@ money, gateway-agnostically:
   `@unique`, and `bankRef` (a verification receipt number);
 - `providerChargeId` — the gateway's own id of the charge that paid, where it
   names one apart from the attempt; unique with `providerKey` (review P3);
-- `trackingCode` `@unique` (`PAY-<year>-<seq>`) — a human code for receipts and
+- `trackingCode` `@unique` (`PAY-<year>-<seq>`, the number from the database
+  sequence `payment_transactions_tracking_seq`) — a human code for receipts and
   the admin grid; `receiptAssetId` — an offline receipt image; `claimedAt` — when
   an offline receipt was submitted;
 - `relatedType` / `relatedId` — what the payment is **for**: the key of a

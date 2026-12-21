@@ -22,7 +22,7 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 - 895 operations, all in OpenAPI, all told in [`docs/journeys/`](journeys/README.md).
 - A kernel and modules (content, commerce, payments, wallet, engagement, chat bots), English and
   Persian, multi-tenant by organisation, white-label settings per instance.
-- The gate: 20 commands (`npm run gate -- --list`), about 15 000 tests against PostgreSQL and Redis.
+- The gate: 21 commands (`npm run gate -- --list`), about 15 000 tests against PostgreSQL and Redis.
 - The admin panel's contract: [`docs/admin-panel/`](admin-panel/README.md). The panel itself is a
   separate application and will join this organisation on GitHub.
 
@@ -92,9 +92,6 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
   - F-066 keeps #1126;
   - a late payment for a piece that is gone leaves the order paid, with a
     `stock_unavailable_at_sale` event for an operator.
-- **Known flaky test:** `abuse-failure-counting` › "the threshold trips a block" fails in CI now
-  and then (two blocks for one trip), which drops a pull request from the queue. It may be a real
-  double-block race. #57 has the lead; until it is fixed, re-run the failed job.
 - **Pace:** about 20 findings an hour with two lanes. Round 1 is about one to one and a half
   working days from here, and 1.0.0 about three to four.
 - Two lanes work at once, each in its own checkout with its own database and Redis ports. Two pull
@@ -139,9 +136,32 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
   (#70, #71); a quote is an order in quote states (#75); the product finder uses content fields
   only for now (#78).
 
-The four the admin panel will meet first: an operator cannot cancel an order (F-199); a panel
-export can never be collected; file scans and link checks are never queued (F-196 to F-198); a
-counted unit is sold as one (F-092, fixed in #56).
+**2026-12-21: the findings work is resumed.** Resume from this list.
+
+- The admin panel is being built in a repository of its own, against this API. What it finds missing
+  or wrong here is opened as issues on this repository: #86 to #97.
+- Merged since: #98 and #100 (editing orders, drafts), #99 (reminders, push, channels), #101 (an operator
+  cancels, money received by hand, store credit), #103 (basket, first part of #12), #104 (editorial, #14),
+  #105 (content model, #13), #106 (gateway notices and wallets, first part of #11).
+- Open, landing in this order, each built on the one before: #108 (checkout, downloads, tax and promotions,
+  second part of #12), #107 (forms, reviews, newsletter, #15 and F-257), then the contract the panel generates
+  its client from (#86 to #91).
+- In work: the memberships of #11 with #60 (branch `fix/memberships`), and #3 with F-240 and F-246 of #16
+  (branch `fix/jobs-settings`).
+- **Left of round 1 after them:** the audit trail of #7 (F-024, F-039, F-040), last. F-205 of #12 waits for #68.
+  Of the panel's issues: #92 to #96, #102, and #97, which asks the maintainer three questions. Then round 2:
+  about 350 S4 and S5 items, #18 and #20.
+- F-240, decided while working: switching marketing on for somebody who never consented starts the double
+  opt-in.
+- **Fixed since the pause:** the double block of `abuse-failure-counting` (#57, #84).
+- **Do not start** #63 to #80 until the maintainer says so.
+- **Before a push**, beside the static and generators groups: the whole of `test/unit`, and
+  `test/endpoint/_meta`, `test/endpoint/_conformance` and `test/contract`. A new migration owes
+  `npm run db:lock`. Run `gen:inventory` a second time after `gen:error-keys`. Use at most six
+  vitest workers, and one vitest run at a time in a checkout.
+- **And the whole suite once** (`npx vitest run --maxWorkers=6`, about eight minutes): the groups above do not
+  run `test/integration`, and #104, #105 and #107 failed in CI for tests that nobody had run.
+- Enqueue only when `checks` and all three `tests` shards are green.
 
 ### 3. Then
 

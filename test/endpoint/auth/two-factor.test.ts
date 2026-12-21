@@ -112,6 +112,34 @@ describe("POST /auth/2fa — redeem a second-factor challenge for a session", ()
     );
   });
 
+  it("🔴 F-024 — an administrator's sign-in finished here sends the notice a password one sends", async () => {
+    const sent = () =>
+      mockNotify.notify.mock.calls.filter(([key]) => key === "admin.login.succeeded");
+    const customer = await enrolled("customer@b.com");
+    await redeem({
+      challengeToken: challengeFor(customer.user.id),
+      code: generateTotp(customer.secret),
+    });
+    expect(sent(), "a customer's sign-in is not the operators' news").toHaveLength(0);
+
+    const { user, secret } = await enrolled("boss@b.com");
+    await prisma.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
+    const wrong = await redeem({
+      challengeToken: challengeFor(user.id, "admin"),
+      code: "000000",
+    });
+    expect(wrong.statusCode).toBe(401);
+    expect(sent(), "nor is a refused one").toHaveLength(0);
+
+    const res = await redeem({
+      challengeToken: challengeFor(user.id, "admin"),
+      code: generateTotp(secret),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]![1]).toMatchObject({ email: "boss@b.com", ip: expect.any(String) });
+  });
+
   it("S2 200 — a DIFFERENT input: a recovery code redeems the same challenge shape", async () => {
     const { user } = await enrolled("recovery@b.com");
     const { plain, hashes } = generateRecoveryCodes();

@@ -95,7 +95,7 @@ async function payableFor(
 
 const unavailable = () =>
   new ValidationError(
-    { methodKey: "This payment method is not available." },
+    { methodKey: "payments.method_unavailable" },
     { messageKey: "payments.method_unavailable" },
   );
 
@@ -125,7 +125,7 @@ async function providerFor(
     provider.supportsCurrency?.(currencyCode) === false
   ) {
     throw new ValidationError(
-      { methodKey: "This payment method cannot take that currency." },
+      { methodKey: "payments.currency_not_supported" },
       { messageKey: "payments.currency_not_supported", params: { currency: currencyCode } },
     );
   }

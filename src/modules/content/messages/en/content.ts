@@ -8,6 +8,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.negative_reaction_not_offered": "This content does not offer a negative reaction.",
   "content.relation_type_unknown": '"{type}" is not a relation this instance offers.',
   "content.relation_target_unknown": '"{targetType}" is not a kind of thing that can be saved.',
+  "entry.seo_path_not_rooted": "Must be a path of this site, starting with “/”.",
+  "entry.seo_keyword_too_long": "Each keyword must be at most {limit} character(s).",
   "entry.purge_needs_trash": "Only an entry in the trash can be deleted for good.",
   "entry.purge_in_use": "This entry still has {what}, so it stays.",
   "entry.hierarchy_not_enabled": "This content type does not nest.",
@@ -161,6 +163,7 @@ export const enContent: Readonly<Record<string, string>> = {
   // ── reference integrity ────────────────────────────────────────────────
   "reference.publish_unpublished_refs":
     "Cannot publish: some referenced entries are not published.",
+  "reference.entries_not_published": "Not published yet: {titles}.",
   "reference.country_not_found": "Country not found.",
   "content.field_in_use":
     "This field is attached to one or more content types. Detach it first, or deactivate it instead.",

@@ -605,6 +605,8 @@ const offerSchema = {
     zoneKey: { type: ["string", "null"] },
     appliedRules: { type: "array", items: { type: "string" } },
     taxClassKey: { type: ["string", "null"] },
+    // The form the method asks its questions with: `GET /forms/{slug}`.
+    formSlug: { type: ["string", "null"] },
     // The bookable delivery calendar, present only for a slot-booking method.
     window: {
       type: ["object", "null"],

@@ -14,6 +14,8 @@ vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
+const { addTestShippingProvider, removeTestShippingProvider } =
+  await import("../../src/services/shipping/carriers/registry.js");
 const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
 
 /**
@@ -35,6 +37,7 @@ describe("draft address, shipping and coupons (M39 T39.1f)", () => {
     await app.ready();
   });
   afterAll(async () => {
+    removeTestShippingProvider("two");
     await app.close();
   });
 
@@ -288,6 +291,94 @@ describe("draft address, shipping and coupons (M39 T39.1f)", () => {
     expect(after.couponCode).toBeNull();
   });
 
+  /** A carrier that turns one method into two services, the dearer listed second. */
+  async function carrierMethod() {
+    addTestShippingProvider({
+      key: "two",
+      quote: () =>
+        Promise.resolve(
+          [
+            ["std", "Standard", 500],
+            ["exp", "Express", 1200],
+          ].map(([serviceKey, serviceName, amountMinor]) => ({
+            serviceKey: serviceKey as string,
+            serviceName: serviceName as string,
+            amountMinor: amountMinor as number,
+            currencyCode: "EUR",
+            estimatedDays: 1,
+          })),
+        ),
+      createShipment: () => Promise.reject(new Error("unused")),
+      track: () => Promise.resolve([]),
+      cancel: () => Promise.resolve(),
+    });
+    await prisma.shippingCarrier.create({
+      data: { key: "acme", name: "ACME", providerKey: "two", enabled: true },
+    });
+    return prisma.shippingMethod.create({
+      data: {
+        key: "acme",
+        title: "ACME",
+        requiresAddress: true,
+        rules: [{ type: "provider_quote", config: { carrierKey: "acme" } }],
+      },
+    });
+  }
+
+  it("🔴 F-140: a draft pays for the carrier service that was chosen", async () => {
+    const method = await carrierMethod();
+    const draft = await openDraft(100000);
+    await setAddress(draft.id, { address });
+    const unnamed = await setShipping(draft.id, { shippingMethodId: method.id });
+    expect(unnamed.statusCode, unnamed.body).toBe(422);
+    const chosen = await setShipping(draft.id, {
+      shippingMethodId: method.id,
+      shippingMethodKey: "acme:exp",
+    });
+    expect(chosen.json().order).toMatchObject({
+      shippingCents: 1200,
+      shippingMethodTitle: "ACME — Express",
+    });
+    // The next pass quotes the same service again, not the first one listed.
+    const later = await setAddress(draft.id, { address: { ...address, city: "Ostia" } });
+    expect(later.json().order.shippingCents).toBe(1200);
+    const gone = await setShipping(draft.id, {
+      shippingMethodId: method.id,
+      shippingMethodKey: "acme:none",
+    });
+    expect(gone.statusCode).toBe(400);
+  });
+
+  it("🔴 F-140: the site charges the carrier service that was chosen", async () => {
+    const method = await carrierMethod();
+    await prisma.cart.create({
+      data: {
+        token: "tok-f140",
+        userId: customerId,
+        lines: { create: [{ productEntryId: await makePiece(), unitPriceCents: 120000 }] },
+      },
+    });
+    const buy = (payload: Record<string, unknown>) =>
+      app.inject({
+        method: "POST",
+        url: "/checkout/",
+        headers: { cookie: `access_token=${app.jwt.sign({ userId: customerId })}` },
+        payload: {
+          consentAccepted: true,
+          address,
+          shippingMethodId: method.id,
+          ...payload,
+        },
+      });
+    const unnamed = await buy({});
+    expect(unnamed.statusCode, unnamed.body).toBe(422);
+    const { offers } = (await app.inject({ url: "/shipping/offers?country=IT" })).json();
+    const express = offers.find((offer: { amountMinor: number }) => offer.amountMinor === 1200);
+    const res = await buy({ shippingMethodKey: express.methodKey });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().order).toMatchObject({ shippingCents: 1200 });
+  });
+
   it("🔴 F-136: a free delivery code makes a draft's delivery free", async () => {
     const draft = await openDraft(100000);
     await setAddress(draft.id, { address });
@@ -356,6 +447,21 @@ describe("draft address, shipping and coupons (M39 T39.1f)", () => {
     expect(row.shippingCents).toBe(0);
     expect(row.shipTo).toBeNull();
     expect(row.totalCents).toBe(5000);
+
+    // 🔴 #102: nothing here is delivered, so nothing looked the method up. One that
+    // does not exist, or is switched off, was stored and could be finalised with.
+    const off = await prisma.shippingMethod.create({
+      data: { key: "off", title: "Off", deliveryType: "HOME_DELIVERY", enabled: false },
+    });
+    for (const shippingMethodId of ["no-such-method", off.id]) {
+      const refused = await setShipping(row.id, { shippingMethodId });
+      expect([refused.statusCode, refused.json().error.key], shippingMethodId).toEqual([
+        400,
+        "checkout.shipping_option_invalid",
+      ]);
+    }
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after).toMatchObject({ shippingMethodId: null, version: row.version });
   });
 
   it("AC4 — a selected slot is not booked until finalisation", async () => {
