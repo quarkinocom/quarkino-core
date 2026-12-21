@@ -157,9 +157,10 @@ under the same key.
    organisation's live forms, choices and mandatory files included.
    [src/services/form/form-admin.service.ts:166, :209 and :273 take no organisation] Checked. If intended, the
    permission should be the instance's.
-2. **Found:** a form whose trap has the key of one of its own questions throws away every answer while
-   thanking the sender; nothing compares the two. [src/services/form/form-admin.service.ts:386 and :424;
-   src/services/form/form-submission.service.ts:166] Checked.
+2. **Fixed (F-191):** saving a form whose trap (`honeypotKey`) has the key of one of its own questions is
+   refused with 422 `form.honeypot_is_a_question`, naming `honeypotKey`. The check looks at the resulting
+   form: it runs when the trap is set, when the question set is replaced, and when both change at once.
+   [src/services/form/form-admin.service.ts `assertTrapIsNoQuestion`]
 3. **Fixed (F-229):** `requiredByDefault` of a question is the `required` of a form assignment that does
    not send one, and a deactivated question cannot be added to a form (422 `form.field_inactive`); one a
    form already has stays when the form is saved. The public form still shows a retired question it

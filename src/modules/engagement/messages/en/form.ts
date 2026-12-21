@@ -16,5 +16,7 @@ export const enForm: Readonly<Record<string, string>> = {
     "This field is used by one or more forms. Remove it from those forms first, or deactivate it instead.",
   "form.form_has_submissions":
     "This form has submissions, and deleting it would delete them too. Set its status to DISABLED to stop it accepting new ones.",
+  "form.honeypot_is_a_question":
+    'The hidden trap name "{key}" is also the key of a question on this form, so every answer would be thrown away. Choose another trap name.',
   "form.invalid_email": '"{value}" is not a valid email address.',
 };

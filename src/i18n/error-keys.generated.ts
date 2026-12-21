@@ -582,6 +582,7 @@ export const ERROR_KEYS: readonly string[] = [
   "form.field_not_found",
   "form.form_has_submissions",
   "form.form_not_found",
+  "form.honeypot_is_a_question",
   "form.invalid_email",
   "form.one_or_more_field_ids_do",
   "form.questions_are_the_instances",

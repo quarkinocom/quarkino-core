@@ -400,11 +400,35 @@ export async function getForm(id: string, organizationId: string): Promise<FormD
   return toFormDTO(form);
 }
 
+/**
+ * F-191: the trap's name is a hidden input a visitor never sees. When a question
+ * has the same key the visitor's answer to it IS the trap: the submission is
+ * accepted, told "thank you", and thrown away. Refused when the form is saved,
+ * whichever half (the trap or the question) is being changed.
+ */
+async function assertTrapIsNoQuestion(
+  honeypotKey: string | null | undefined,
+  fieldIds: readonly string[],
+): Promise<void> {
+  if (!honeypotKey || fieldIds.length === 0) return;
+  const definitions = await findFieldDefinitionsByIds([...fieldIds]);
+  if (definitions.some((d) => d.key === honeypotKey)) {
+    throw new ValidationError(
+      { honeypotKey: "form.honeypot_is_a_question" },
+      { messageKey: "form.honeypot_is_a_question", params: { key: honeypotKey } },
+    );
+  }
+}
+
 export async function createNewForm(
   body: CreateFormBody,
   organizationId: string,
 ): Promise<FormDTO> {
   const assignments = await buildAssignments(body.fields ?? []);
+  await assertTrapIsNoQuestion(
+    body.honeypotKey,
+    assignments.map((a) => a.fieldId),
+  );
   try {
     const created = await createForm(
       {
@@ -446,6 +470,10 @@ export async function editForm(
     body.fields !== undefined
       ? await buildAssignments(body.fields, new Set(existing.fields.map((a) => a.fieldId)))
       : undefined;
+  await assertTrapIsNoQuestion(
+    body.honeypotKey !== undefined ? body.honeypotKey : existing.honeypotKey,
+    (assignments !== undefined ? assignments : existing.fields).map((a) => a.fieldId),
+  );
   try {
     const updated = await updateForm(
       id,

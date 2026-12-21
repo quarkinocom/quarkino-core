@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1429 keys.
+1430 keys.
 
 ## kernel (637)
 
@@ -1324,7 +1324,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                    |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                    |
 
-## engagement (63)
+## engagement (64)
 
 | Key                                             | Status   | Code                      |
 | ----------------------------------------------- | -------- | ------------------------- |
@@ -1357,6 +1357,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `form.field_not_found`                          | 404      | `NOT_FOUND`               |
 | `form.form_has_submissions`                     | 409      | `CONFLICT`                |
 | `form.form_not_found`                           | 404      | `NOT_FOUND`               |
+| `form.honeypot_is_a_question`                   | 422      | `VALIDATION_FAILED`       |
 | `form.invalid_email`                            | 422      | `VALIDATION_FAILED`       |
 | `form.one_or_more_field_ids_do`                 | 422      | `VALIDATION_FAILED`       |
 | `form.questions_are_the_instances`              | 403      | `FORBIDDEN`               |
