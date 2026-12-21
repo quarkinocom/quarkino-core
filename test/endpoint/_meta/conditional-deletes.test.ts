@@ -76,7 +76,6 @@ const CORE_REMAINING: readonly string[] = [
   "src/repositories/export/export-schedule.repository.ts :: deleteExportSchedule",
   "src/repositories/fields/field-set.repository.ts :: deleteFieldSet",
   "src/repositories/form/form-field.repository.ts :: deleteFieldDefinition",
-  "src/repositories/form/form.repository.ts :: deleteForm",
   "src/repositories/geo/division.repository.ts :: deleteDivision",
   "src/repositories/media/asset.repository.ts :: deleteAsset",
   "src/repositories/media/upload-policy.repository.ts :: deleteUploadPolicy",

@@ -11,13 +11,12 @@ import {
 } from "../../repositories/form/form-field.repository.js";
 import {
   createForm,
-  deleteForm,
+  deleteFormIfEmpty,
   findFormByIdForOrg,
   listFormsPage,
   updateForm,
   type AssignmentRow,
 } from "../../repositories/form/form.repository.js";
-import { countSubmissionsForForm } from "../../repositories/form/form-submission.repository.js";
 import { toFieldDefinitionDTO, toFormDTO } from "./mappers.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { assertRangePossible } from "../content/config-validation.js";
@@ -230,6 +229,15 @@ export async function editField(
     throw new NotFoundError({ messageKey: "form.field_not_found" });
   }
 
+  // F-193: the key is the name every answer, condition and export column is
+  // stored under. A question that a form has cannot take another name; the
+  // label is what an operator wants to change.
+  if (body.key !== undefined && body.key !== existing.key) {
+    if ((await countAssignmentsForField(id)) > 0) {
+      throw new ConflictError({ messageKey: "form.field_key_in_use" });
+    }
+  }
+
   // Re-validate options against the effective type (the new one if the type is
   // being changed, otherwise the current one).
   const effectiveType = body.type ?? existing.type;
@@ -400,11 +408,35 @@ export async function getForm(id: string, organizationId: string): Promise<FormD
   return toFormDTO(form);
 }
 
+/**
+ * F-191: the trap's name is a hidden input a visitor never sees. When a question
+ * has the same key the visitor's answer to it IS the trap: the submission is
+ * accepted, told "thank you", and thrown away. Refused when the form is saved,
+ * whichever half (the trap or the question) is being changed.
+ */
+async function assertTrapIsNoQuestion(
+  honeypotKey: string | null | undefined,
+  fieldIds: readonly string[],
+): Promise<void> {
+  if (!honeypotKey || fieldIds.length === 0) return;
+  const definitions = await findFieldDefinitionsByIds([...fieldIds]);
+  if (definitions.some((d) => d.key === honeypotKey)) {
+    throw new ValidationError(
+      { honeypotKey: "form.honeypot_is_a_question" },
+      { messageKey: "form.honeypot_is_a_question", params: { key: honeypotKey } },
+    );
+  }
+}
+
 export async function createNewForm(
   body: CreateFormBody,
   organizationId: string,
 ): Promise<FormDTO> {
   const assignments = await buildAssignments(body.fields ?? []);
+  await assertTrapIsNoQuestion(
+    body.honeypotKey,
+    assignments.map((a) => a.fieldId),
+  );
   try {
     const created = await createForm(
       {
@@ -446,6 +478,10 @@ export async function editForm(
     body.fields !== undefined
       ? await buildAssignments(body.fields, new Set(existing.fields.map((a) => a.fieldId)))
       : undefined;
+  await assertTrapIsNoQuestion(
+    body.honeypotKey !== undefined ? body.honeypotKey : existing.honeypotKey,
+    (assignments !== undefined ? assignments : existing.fields).map((a) => a.fieldId),
+  );
   try {
     const updated = await updateForm(
       id,
@@ -499,9 +535,13 @@ export async function removeForm(id: string, organizationId: string): Promise<vo
   if (!existing) {
     throw new NotFoundError({ messageKey: "form.form_not_found" });
   }
-  const submissions = await countSubmissionsForForm(id);
-  if (submissions > 0) {
+  // Counted and deleted under one lock on the form (F-192), so a lead that
+  // arrives in between is refused for, not deleted with the form.
+  const outcome = await deleteFormIfEmpty(id);
+  if (outcome === "has_submissions") {
     throw new ConflictError({ messageKey: "form.form_has_submissions" });
   }
-  await deleteForm(id);
+  if (outcome === "gone") {
+    throw new NotFoundError({ messageKey: "form.form_not_found" });
+  }
 }

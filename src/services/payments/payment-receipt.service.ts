@@ -143,7 +143,7 @@ export async function submitReceipt(
   const receiptAssetId = input.receiptAssetId?.trim() || null;
   if (!reference && !receiptAssetId) {
     throw new ValidationError(
-      { receipt: "Provide a payment reference or a receipt image." },
+      { receipt: "payment.receipt_required" },
       { messageKey: "payment.receipt_required" },
     );
   }
@@ -161,7 +161,7 @@ export async function submitReceipt(
     const intent = options.uploadIntent ?? receiptIntentFor(transaction.id);
     if (assetReferenceRefusal(asset, intent, actor.userId) !== null) {
       throw new ValidationError(
-        { receiptAssetId: "That receipt file was not found." },
+        { receiptAssetId: "payment.receipt_asset_not_found" },
         { messageKey: "payment.receipt_asset_not_found" },
       );
     }

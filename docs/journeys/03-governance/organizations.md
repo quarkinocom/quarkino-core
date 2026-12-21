@@ -67,7 +67,7 @@ from root, and cannot act inside it until they are.
 | Only root exists                                   | 200, one row                               | An instance with one company: the page may be quiet about it           | —                                                                               |
 | A search in another script                         | 200                                        | Case-insensitive contains, on name and key                             | —                                                                               |
 
-**What else changes.** Nothing: no audit row, no notification, no event (checked).
+**What else changes.** Audit: `organization.create`. No notification, no event (checked).
 
 **Order and time.** Claim and row are two writes, not one transaction.
 
@@ -122,7 +122,7 @@ members' own declared status is left as it was.
 | An order, a payment or a scheduled job is under way | 200    | What was begun at the bank goes on; what follows is each feature's own | `_unverified_` here                                              |
 | Second click                                        | 200    | No change                                                              | —                                                                |
 
-**What else changes.** No email to the members, no audit row (checked). The shop's front simply stops being a shop.
+**What else changes.** No email to the members (checked). Audit: `organization.update`, with the status it became. The shop's front simply stops being a shop.
 
 **Order and time.** No cache between this and the members' next request: memberships are read each time. A
 storefront's resolution is cached and is busted here.
@@ -168,9 +168,8 @@ media: `_unverified_`. Members' accounts stay, with one membership less. Nobody 
    an organisation's own administrator may change its `key` and its `status`. The comment at
    src/services/organization/organization-access.ts:85 says only a platform administrator may change the key;
    nothing asks.
-3. **Found (checked):** no `AuditAction` for organisations exists in src/services/audit/audit.service.ts and no route here
-   calls `recordAudit` for create, update, suspend or delete. Deleting a tenant leaves no trace of who did it, while
-   the comment at organization-admin.service.ts:345 speaks of an audit row.
+3. **Fixed (F-039):** creating, changing and deleting an organisation write `organization.create`, `.update` (the fields sent, and the
+   `key` or `status` they became) and `.delete`. The last is in the instance's own log, since the company's goes with it.
 4. **Found (checked):** src/services/organization/organization-admin.service.ts:353 — an `ARCHIVED` organisation must be brought
    to `SUSPENDED` before it can be deleted, which reads backwards: archiving is further along.
 5. The counts are in the refusal only. Offer them on the organisation, so that the confirmation can be honest after

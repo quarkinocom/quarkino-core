@@ -12,7 +12,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => mockNotify);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asUser } = await import("../../helpers/actors.js");
+const { asUser, asAdmin } = await import("../../helpers/actors.js");
 const { expectError, expectNoPii, expectValidationError } =
   await import("../../helpers/contract.js");
 const { setFeature } = await import("../../../src/services/features/feature-flags.service.js");
@@ -641,5 +641,60 @@ describe("GET /content/{typeKey}/{slug}/reviews — the list, and the aggregate 
     expect(persian.body).toContain("persian-review");
     expect(persian.body).not.toContain("english-review");
     expectError(await read(typeKey, slug, "?locale=zz"), 404);
+  });
+});
+
+describe("GET /content/{typeKey}/{slug}/reviews — F-220: an answer to a review is shown under it", () => {
+  const answer = (cookie: string, id: string, bodySource: string) =>
+    app.inject({
+      method: "POST",
+      url: `/admin/ugc/${id}/reply`,
+      headers: { cookie },
+      payload: { bodySource },
+    });
+
+  it("🔴 F-220: the official reply an operator wrote appears under its review, marked official", async () => {
+    const mod = await asAdmin(app, ["ugc:manage"]);
+    const { typeKey, slug, entry } = await ugcEntry(SCALE_TEN);
+    const review = await seedReview(entry.id, { bodySource: "Too small." });
+    const written = await answer(mod.cookie, review.id, "Thank you, a larger size is coming.");
+    expect(written.statusCode, written.body).toBe(201);
+
+    const res = await read(typeKey, slug);
+    expect(res.statusCode, res.body).toBe(200);
+    const [item] = res.json().items;
+    expect(item.id).toBe(review.id);
+    expect(item.replies, "the answer is accepted and mailed, so it must be shown").toHaveLength(1);
+    expect(item.replies[0].bodyHtml).toContain("Thank you, a larger size is coming.");
+    expect(item.replies[0].isOfficial).toBe(true);
+    expect(res.json().total, "a reply is not another review").toBe(1);
+  });
+
+  it("an answer that is private or still waiting is not shown to a reader", async () => {
+    const { typeKey, slug, entry } = await ugcEntry(SCALE_TEN);
+    const review = await seedReview(entry.id);
+    const base = {
+      kind: "COMMENT" as const,
+      entryId: entry.id,
+      parentId: review.id,
+      rootId: review.id,
+      bodySource: "hidden",
+      bodyHtml: "<p>hidden</p>",
+      bodyFormat: "plain",
+      isOfficial: true,
+    };
+    await prisma.ugcPost.create({ data: { ...base, status: "APPROVED", isPrivate: true } });
+    await prisma.ugcPost.create({ data: { ...base, status: "PENDING" } });
+    await prisma.ugcPost.create({ data: { ...base, status: "SPAM" } });
+
+    const [item] = (await read(typeKey, slug)).json().items;
+    expect(item.replies ?? [], "nothing a reader may not see").toEqual([]);
+  });
+
+  it("a review without an answer has no replies key", async () => {
+    const { typeKey, slug, entry } = await ugcEntry(SCALE_TEN);
+    await seedReview(entry.id);
+    const [item] = (await read(typeKey, slug)).json().items;
+    expect(item.replies).toBeUndefined();
   });
 });

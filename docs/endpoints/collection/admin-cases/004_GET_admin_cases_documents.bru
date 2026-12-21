@@ -1,0 +1,20 @@
+meta {
+  name: List the case documents waiting for review
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/cases/documents
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/cases/documents
+  Tier: authenticated-read · Auth: admin
+}

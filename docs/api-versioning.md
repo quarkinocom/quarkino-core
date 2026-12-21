@@ -714,6 +714,25 @@ Each row is a change of answer on an existing endpoint. Nothing here adds a fiel
 | `PATCH /admin/content-types/{id}` and `PUT /admin/content-types/{key}/sale-rules` | the two made at the same moment (F-177)                                                   | the later write replaced the whole config from its own earlier read, and took the other's section back                                                                                                                                                               | each writes its own section under the type's lock: **both changes are kept**. A sale-rules `updatedAt` is judged under that lock (409 `sale_rules.stale_write` as before). No request or response shape changes |
 | `PATCH /admin/content-fields/{id}`                                                | `{ key }` changed, with `force` when entries hold values (F-173)                          | moved the values of live entries and versions only; conditions, computed inputs, inheritance, breadcrumb, reverse relations, claims, reference edges, grants, the options of variants and saved searches kept the old key, and entries in the trash were left behind | all of those follow the new key, trash included, in the same transaction. A rename over **no** stored values now carries them too (it did nothing before). No request or response shape changes                 |
 
+### The document says once what a generated client needs (#86, #87, #91)
+
+Documentation only: no request that was served is refused, no response body is written
+differently. `spec:diff` reads every 429 that moved to a shared response as unchanged (it now
+resolves a response and a parameter `$ref`); what it lists is additive, except one line: `convertReservation` "requires a new parameter `header:if-match`", which says in the document what the service always refused with 422, and eight `request-property-max-set` lines (`PUT /admin/entries/{id}/prices`, `POST /admin/shipping/rates`, `PATCH /admin/shipping/rates/{id}`, `POST /admin/wallets/{id}/adjust`, `POST /checkout/`, `POST /me/wallets/{id}/deposits`, `POST /me/wallets/{id}/transfers`): the rule reads a new `maximum` on a request as a tightening, and here it states the ceiling the service already refuses with 422, so no request that was served is refused.
+
+| Surface                                           | Before                                       | After                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 429 on every operation that has a rate-limit tier | declared on 47 of 898, without `Retry-After` | one `components.responses.RateLimited` (`ErrorResponse`, `Retry-After`), referenced by every operation with an `x-rate-limit-tier`                                                                                                                                                               |
+| `Accept-Language`                                 | in prose only                                | `components.parameters.AcceptLanguage`, optional, on every operation (the locale plugin answers every response in the negotiated language)                                                                                                                                                       |
+| `X-Organization`                                  | in prose only                                | `components.parameters.ActingOrganization`, optional, on every `/admin` operation but the four whose `x-authorization` is `public`                                                                                                                                                               |
+| multipart bodies                                  | no `requestBody` on ten upload operations    | `multipart/form-data` with the part names and a `format: binary` `file` (`x-multipart` on the route, turned into the body when the document is built)                                                                                                                                            |
+| `If-Match` on `convertReservation`                | not declared (422 without it)                | declared, required, in the form the order-draft writes carry. Still the service's 422, not a schema 400                                                                                                                                                                                          |
+| money properties (`…Minor`, `…Cents`)             | 6 of 270 carried a `maximum`                 | `maximum: 2147483647` on every stored or authored one, request and response (webhook payloads too); the table of what is left out is `MONEY_EXCLUSIONS` in `openapi-shared.ts`. A `maximum` already there is kept. In the document only: the service's 422 `money.amount_too_large` is unchanged |
+
+**Why.** The panel backs off on 429 in one place; a generated client typed 851 operations as unable
+to answer it. The response is attached to the finished document (`src/plugins/openapi-shared.ts`),
+not to routes, so the body is what the error handler already wrote.
+
 ### Two membership endpoints answer 200 in an envelope, where they used to answer 500 (wave 5 — #889)
 
 | Surface                                | Before                              | After                               |
@@ -7777,6 +7796,60 @@ for money that bought nothing.
 
 **A client exists? No.** As of 2026-10-13 nothing consumes this API.
 
+### Engagement: forms, newsletter, moderation, leads' files and the language a read assumes (#15 F-087, F-191–F-193, F-220–F-223; #17 F-257)
+
+Additive unless stated. As of this change nothing consumes this API.
+
+**A form that names its trap after a question is refused (F-191).** `POST /admin/forms/` and
+`PATCH /admin/forms/{id}` answer `422 VALIDATION_FAILED` naming `honeypotKey`
+(`form.honeypot_is_a_question`) when the trap has the key of one of the form's questions, counted over the
+resulting set of questions. A form stored with the clash before cannot be saved again until the trap or the
+question changes. Clients that sent such a pair now get the `422` where they got a `201`.
+
+**A question that a form has keeps its key (F-193).** `PATCH /admin/form-fields/{id}` with another `key`
+answers `409 CONFLICT` (`form.field_key_in_use`) while any form has the question. A client that renamed
+questions in place must change the `label`, or take the question off its forms first. A request that
+repeats the current key is unchanged.
+
+**A form is deleted only while it has no lead (F-192).** `DELETE /admin/forms/{id}` still answers `409`
+(`form.form_has_submissions`) for a form with leads; the check and the delete now happen under a lock on the
+form, so a lead being written at that moment is refused for rather than deleted with the form.
+
+**A lead's files can be opened (F-222).** `GET /admin/submissions/{id}` gains `file` on every FILE answer
+(`assetId`, `name`, `mimeType`, `sizeBytes`, `downloadUrl`; `null` when the asset is gone) and
+`GET /admin/submissions/{id}/files/{assetId}` streams the file as an attachment (`submissions.view`, the lead's
+organisation, the asset must be one of the lead's own answers, the scan verdict applies, `404` otherwise).
+The seeded upload policy `form_file` is now **private**: the public `/media/{id}` answers `404` for files
+visitors attach. The response of the visitor's upload (`POST /forms/{slug}/upload/{fieldKey}`) still carries
+`url`; for a private file it is not served. Existing instances keep their stored policy and their files.
+
+**Answers to a review are shown (F-220).** `GET /content/{typeKey}/{slug}/reviews` gains `replies` on a
+review that has approved, public answers, shaped as a comment's replies. A client that renders only
+`items` ignores it.
+
+**An organisation's moderation limits apply (F-221).** The report threshold, banned words and link limit
+resolve with the organisation of the post or entry. An instance that had set an organisation override sees it
+take effect.
+
+**Newsletter (F-087, F-223).** Subscribing again keeps the unsubscribe link of earlier mails working, and the
+confirmation mail is sent for every request that issues a link. The address-only delivery key was also the only
+per-address throttle on this mail: the IP limiter on `POST /newsletter/subscribe` is now what stops repeated mail
+to an address.
+
+**The language a read assumes (F-257).** Where a read, a search or a write took no `locale`, it assumed `en`;
+it now assumes the instance's default language. On an instance whose default is `en` nothing changes. The
+sweep covers the page, specs, compare, breadcrumb, reverse, preview, case form and case opening, the comment,
+review and attachment calls, the lead album request and download, the unified search, the catalogue's product,
+brand and collection pages, the panel's entry list `q`, the panel's global search (now every enabled language),
+the entry create default and the entries importer's default. Left as they were, on purpose: display
+fallbacks (translated names and labels, notification copy, currency and settings reads), the cart's and shipping's
+locale (#12), `inventory/waitlist` and the repository's create default.
+
+**Why it could not be made additive.** The old answers are the defects: a `201` for a form that threw its answers
+away, and a `404` for every read of an instance without English.
+
+**A client exists? No.** As of 2026-12-21 nothing consumes this API.
+
 ### Acting on an operator's account takes rank (M81 T81.20, M81 review A1, #1418)
 
 | Endpoint                                                                                       | Change   | Detail                                                                                                                                                    |
@@ -8224,6 +8297,24 @@ have handed the channel out to every holder of it.
 | bulk action `media:delete`                       | additive | New bulk action, never forced                                                                    |
 | `DELETE /admin/users/{id}/identities/{provider}` | additive | New, experimental: an operator unlinks an outside identity and can never link one                |
 | `PUT` from another allowlisted origin            | fix      | The preflight allows `PUT` (#1473)                                                               |
+
+### Jobs, settings, labels and timeline: the fixes of the jobs-and-settings lane (#3, #16)
+
+Additive unless a row says fix. A fix changes an answer that was a defect; nothing here is a breaking change.
+
+| Surface                                                                                                                      | Change   | Detail                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| expiry of stale order drafts (worker) (F-202)                                                                                | fix      | One draft that cannot be abandoned is logged and skipped; the others are still released. No request changes                                                                                                                                                                                   |
+| `PUT /admin/order-workflow/transitions` (F-201)                                                                              | fix      | A transition naming an effect event the instance does not know is a 422 `order_workflow.unknown_event` on the column, as the boot check already refused it; it was saved and failed at the next start                                                                                         |
+| `GET /admin/settings`, `PATCH /admin/settings/{key}` (F-217)                                                                 | additive | About seventy keys the code reads and nothing offered (sign-in, automation, notifications, 404 tracking, visits, exports, inventory checks, membership, order number prefix) are listed and editable, with their limits enforced                                                              |
+| `membership_dunning_spacing_days` (F-217)                                                                                    | fix      | Read as text `3,5,7` as well as a list, so the settings screen can write it                                                                                                                                                                                                                   |
+| `GET /reference/countries/{code}/provinces` (F-227)                                                                          | fix      | `name` is in the request's language (`Accept-Language`, `?locale`), else the default language, else the base name; order and codes do not change. The admin division reads still answer the base name                                                                                         |
+| `GET /admin/navigation`, `PUT /admin/navigation/preferences` (F-228)                                                         | additive | `hidden`: the items the operator hid, each with key, label, icon, path and group, so a panel can offer them again. Only items the operator may reach                                                                                                                                          |
+| `GET`, `PATCH /me/notification-preferences` (F-240)                                                                          | additive | A marketing group carries `consent` (`granted`, `pending`, `none`). Switching marketing on for somebody with no recorded consent starts the newsletter's double opt-in; the send path still honours only the consent                                                                          |
+| `GET /admin/cases/documents` (F-246)                                                                                         | additive | New, experimental: the case documents waiting for review in the acting organisation, oldest first, paged, with the case's number and the customer's e-mail. Guarded by `cases.list`; takes `?label=`                                                                                          |
+| admin details of users, orders, entries, submissions, coupons, taxonomies, media, forms, spec forms, cases and posts (F-230) | additive | `labels` beside the record: key, name, colour and when, for the labels the operator may use                                                                                                                                                                                                   |
+| the admin lists of the same kinds (F-230)                                                                                    | additive | `?label=<key>`: only the records carrying that label, inside what the operator already sees; an unknown label, or one kept for other operators, matches nothing                                                                                                                               |
+| `POST /admin/timeline/{targetType}/{targetId}/nodes` (F-231)                                                                 | additive | New, experimental: records a declared step (`kind`, `type`, optional `note` up to 1000 characters) for whoever may confirm on that kind of record; 403, 404 outside the acting organisation, 409 for an undeclared kind; audited as `timeline_node.record`; the note never reaches a customer |
 
 ### Behaviour: memberships and their renewals (#11)
 

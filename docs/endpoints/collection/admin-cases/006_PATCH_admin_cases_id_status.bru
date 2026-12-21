@@ -1,0 +1,28 @@
+meta {
+  name: Change a case status (config-guarded → timeline + notify)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/admin/cases/:id/status
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/cases/{id}/status
+  Tier: authenticated-write · Auth: admin
+}

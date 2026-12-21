@@ -447,6 +447,21 @@ describe("draft address, shipping and coupons (M39 T39.1f)", () => {
     expect(row.shippingCents).toBe(0);
     expect(row.shipTo).toBeNull();
     expect(row.totalCents).toBe(5000);
+
+    // 🔴 #102: nothing here is delivered, so nothing looked the method up. One that
+    // does not exist, or is switched off, was stored and could be finalised with.
+    const off = await prisma.shippingMethod.create({
+      data: { key: "off", title: "Off", deliveryType: "HOME_DELIVERY", enabled: false },
+    });
+    for (const shippingMethodId of ["no-such-method", off.id]) {
+      const refused = await setShipping(row.id, { shippingMethodId });
+      expect([refused.statusCode, refused.json().error.key], shippingMethodId).toEqual([
+        400,
+        "checkout.shipping_option_invalid",
+      ]);
+    }
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after).toMatchObject({ shippingMethodId: null, version: row.version });
   });
 
   it("AC4 — a selected slot is not booked until finalisation", async () => {

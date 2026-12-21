@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1435 keys.
+1437 keys.
 
 ## kernel (637)
 
@@ -661,7 +661,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (325)
+## commerce (324)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -826,21 +826,19 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `membership.category_key_exists`            | 409           | `CONFLICT`                                               |
 | `membership.category_not_found`             | 404           | `NOT_FOUND`                                              |
 | `membership.entitlement_unknown`            | 422           | `VALIDATION_FAILED`                                      |
-| `membership.mandate_not_chargeable`         | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
+| `membership.mandate_not_chargeable`         | 400           | `BAD_REQUEST`                                            |
 | `membership.mandate_not_found`              | 404           | `NOT_FOUND`                                              |
 | `membership.mandate_setup_incomplete`       | 400           | `BAD_REQUEST`                                            |
 | `membership.mandate_unsupported`            | 400           | `BAD_REQUEST`                                            |
-| `membership.not_active`                     | 409           | `CONFLICT`                                               |
 | `membership.plan_in_use`                    | 409           | `CONFLICT`                                               |
 | `membership.plan_inactive`                  | 409           | `CONFLICT`                                               |
 | `membership.plan_key_exists`                | 409           | `CONFLICT`                                               |
 | `membership.plan_not_found`                 | 404           | `NOT_FOUND`                                              |
-| `membership.plan_not_on_sale`               | 409           | `CONFLICT`                                               |
-| `membership.quantity_must_be_one`           | 409           | `CONFLICT`                                               |
 | `membership.quota_exhausted`                | 409           | `CONFLICT`                                               |
 | `membership.quota_not_metered`              | 409           | `CONFLICT`                                               |
 | `membership.subscription_moved`             | 409           | `CONFLICT`                                               |
 | `membership.subscription_not_found`         | 404           | `NOT_FOUND`                                              |
+| `membership.trial_already_taken`            | 409           | `CONFLICT`                                               |
 | `numbering.period_closed`                   | 409           | `CONFLICT`                                               |
 | `numbering.series_not_found`                | 404           | `NOT_FOUND`                                              |
 | `numbering.series_period_mismatch`          | 409           | `CONFLICT`                                               |
@@ -944,6 +942,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_workflow.unbacked_meaning`           | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unknown_capability`         | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unknown_effect`             | 409, 422, 500 | `CONFLICT`, `INTERNAL_SERVER_ERROR`, `VALIDATION_FAILED` |
+| `order_workflow.unknown_event`              | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unreachable_state`          | 409           | `CONFLICT`                                               |
 | `payment_link.not_found`                    | 404           | `NOT_FOUND`                                              |
 | `payment_link.unusable`                     | 404           | `NOT_FOUND`                                              |
@@ -1330,7 +1329,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                    |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                    |
 
-## engagement (63)
+## engagement (66)
 
 | Key                                             | Status   | Code                      |
 | ----------------------------------------------- | -------- | ------------------------- |
@@ -1360,12 +1359,15 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `form.an_email_address_is_required_to`          | 400      | `BAD_REQUEST`             |
 | `form.field_in_use`                             | 409      | `CONFLICT`                |
 | `form.field_inactive`                           | 422      | `VALIDATION_FAILED`       |
+| `form.field_key_in_use`                         | 409      | `CONFLICT`                |
 | `form.field_not_found`                          | 404      | `NOT_FOUND`               |
 | `form.form_has_submissions`                     | 409      | `CONFLICT`                |
 | `form.form_not_found`                           | 404      | `NOT_FOUND`               |
+| `form.honeypot_is_a_question`                   | 422      | `VALIDATION_FAILED`       |
 | `form.invalid_email`                            | 422      | `VALIDATION_FAILED`       |
 | `form.one_or_more_field_ids_do`                 | 422      | `VALIDATION_FAILED`       |
 | `form.questions_are_the_instances`              | 403      | `FORBIDDEN`               |
+| `form.submission_file_not_found`                | 404      | `NOT_FOUND`               |
 | `form.submission_not_found`                     | 404      | `NOT_FOUND`               |
 | `form.this_form_has_no_such_file`               | 400      | `BAD_REQUEST`             |
 | `ugc.a_moderation_decision_must_be_approved`    | 400      | `BAD_REQUEST`             |

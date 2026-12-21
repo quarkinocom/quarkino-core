@@ -1,3 +1,4 @@
+import { IF_MATCH_REQUIRED } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import {
   getAdminHolds,
@@ -123,6 +124,7 @@ export default function adminReservationRoutes(fastify: FastifyInstance) {
         tags: ["admin-reservations"],
         summary: "Move a held piece onto a draft order",
         operationId: "convertReservation",
+        "x-if-match": IF_MATCH_REQUIRED,
         description:
           "The piece goes from held-by-cart to held-by-draft without ever becoming available in " +
           "between. The hold row is MOVED rather than released and re-taken: the obvious " +

@@ -67,7 +67,7 @@ flowchart TD
 | Asked on one network, opened on another                            | 403 `album.link_network_bound` | The commonest failure: asked on a desk computer, opened on a phone | Open it on the first network. The link is not spent                     |
 | File removed, entry unpublished, position beyond the end           | 404 `album.not_found`          |                                                                    | Nothing                                                                 |
 | File not cleared by the scan, or quarantined                       | 404 `media.media_not_found`    | "Not found"                                                        | Try later; the link is not spent                                        |
-| Entry only in another locale, no `locale` in the address           | 404 `album.not_found`          |                                                                    | The page must add `locale`; it defaults to `en`                         |
+| Entry only in another locale, no `locale` in the address           | 404 `album.not_found`          |                                                                    | The page must add `locale`; it defaults to the instance's language      |
 | Position not a number                                              | 400 `REQUEST_VALIDATION`       |                                                                    |                                                                         |
 | More than 60 in a minute                                           | 429                            |                                                                    | Wait                                                                    |
 
@@ -99,16 +99,16 @@ one-time link in the mail.
 
 **If, and else.**
 
-| What is different                         | The answer                                | What the person sees                    | What they can do                                                      |
-| ----------------------------------------- | ----------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
-| No consent, no or malformed email         | 400 `REQUEST_VALIDATION` naming the field | Error at the field                      | Correct                                                               |
-| Album `public` or `members`               | 400 `album.not_lead_gated`                | The form should not have been there     | J1                                                                    |
-| Unknown type, field or position, draft    | 404 `album.not_found`                     |                                         | Nothing                                                               |
-| Entry published only in another locale    | 404 `album.not_found`                     | A form that can never be sent           | **Dead end**: the locale is fixed to `en` and the call takes none     |
-| Eleventh in 10 minutes from one address   | 429                                       |                                         | Wait                                                                  |
-| Mail does not arrive, or a typing mistake | 200 all the same                          | Waits                                   | Send again. There is no "send again" and no way to see it was bounced |
-| Second click                              | Two leads, two mails, both links good     |                                         | Disable the button                                                    |
-| The file itself is gone or not cleared    | 200 and a mail; the link then answers 404 | Disappointment, after giving an address | **Dead end**                                                          |
+| What is different                         | The answer                                | What the person sees                    | What they can do                                                                                        |
+| ----------------------------------------- | ----------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| No consent, no or malformed email         | 400 `REQUEST_VALIDATION` naming the field | Error at the field                      | Correct                                                                                                 |
+| Album `public` or `members`               | 400 `album.not_lead_gated`                | The form should not have been there     | J1                                                                                                      |
+| Unknown type, field or position, draft    | 404 `album.not_found`                     |                                         | Nothing                                                                                                 |
+| Entry published only in another locale    | 404 `album.not_found`                     | A form that can never be sent           | **Dead end** for an entry that exists only in a language other than the instance's: the call takes none |
+| Eleventh in 10 minutes from one address   | 429                                       |                                         | Wait                                                                                                    |
+| Mail does not arrive, or a typing mistake | 200 all the same                          | Waits                                   | Send again. There is no "send again" and no way to see it was bounced                                   |
+| Second click                              | Two leads, two mails, both links good     |                                         | Disable the button                                                                                      |
+| The file itself is gone or not cleared    | 200 and a mail; the link then answers 404 | Disappointment, after giving an address | **Dead end**                                                                                            |
 
 **What else changes.** `content.gated_download` goes to the visitor with the link;
 `content.gated_download_ops` goes to the operators' addresses with the email and the entry's title
@@ -123,9 +123,11 @@ leads (_unverified_ beyond this folder).
 
 ## Seen as a product
 
-1. **Found:** src/services/content/album-lead.service.ts:63 looks the entry up in `en` only. On an
-   instance without English every lead album is dead. The mailed address carries no `locale` either,
-   and src/controllers/content/album.controller.ts (`downloadAlbumItem`) defaults to `en`. Checked.
+1. **Fixed (F-257):** the lead request and the download look the entry up in the instance's default
+   language when no `locale` is sent, no longer in `en`, so an instance without English has working lead
+   albums. The mailed address still carries no `locale`; an entry that exists only in a language other than
+   the default needs `locale` on the download link. [src/services/content/album-lead.service.ts;
+   src/controllers/content/album.controller.ts]
 2. **Found:** only the `members` branch of src/services/content/album-download.service.ts looks at the
    entry's entitlement; a `public` or `lead` album on a members-only or early-access entry is
    downloadable by anybody who knows the slug, and the storefront's organisation is not looked at

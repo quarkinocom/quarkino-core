@@ -27,10 +27,13 @@ export interface WindowConfigData {
 }
 
 /** Creates or replaces the method's window config (admin write). */
+/** What a window has where the operator said nothing: the columns' own defaults. */
+export const WINDOW_DEFAULTS = { leadDays: 0, maxAdvanceDays: 14 } as const;
+
 export function upsertWindowConfig(methodId: string, data: WindowConfigData) {
   const values = {
-    leadDays: data.leadDays ?? 0,
-    maxAdvanceDays: data.maxAdvanceDays ?? 14,
+    leadDays: data.leadDays ?? WINDOW_DEFAULTS.leadDays,
+    maxAdvanceDays: data.maxAdvanceDays ?? WINDOW_DEFAULTS.maxAdvanceDays,
     closedWeekdays: data.closedWeekdays ?? [],
     holidays: data.holidays ?? [],
     cutoffTime: data.cutoffTime ?? null,

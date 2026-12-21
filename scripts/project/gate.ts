@@ -339,6 +339,11 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     why: "it holds the core free of every client's name. A project is a client's, and carries its name by right",
   },
   { core: "deps:check", as: "project" },
+  {
+    core: "gen:admin-panel:check",
+    as: "left-out",
+    why: "the admin panel's index of the core's own operations in `docs/admin-panel/endpoints.md`, read from the core's committed document",
+  },
   { core: "format:check", as: "same" },
   {
     core: "gen:inventory:check",

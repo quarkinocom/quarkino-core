@@ -6,6 +6,7 @@ import {
 } from "../../repositories/ugc/ugc-reaction.repository.js";
 import { addReport } from "../../repositories/ugc/ugc-report.repository.js";
 import { getUgcAntiAbuseConfig } from "../settings/ugc-settings.js";
+import { organizationById } from "../settings/setting-resolution.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
@@ -77,7 +78,8 @@ export async function reportPost(
     metadata: { reason: cleanReason },
   });
 
-  const { reportThreshold } = await getUgcAntiAbuseConfig();
+  // The limit of the organisation the post belongs to (F-221), not the instance's.
+  const { reportThreshold } = await getUgcAntiAbuseConfig(organizationById(post.organizationId));
   if (updated.status === "APPROVED" && updated.reportCount >= reportThreshold) {
     await autoHoldUgcPost(postId, `Auto-held after ${updated.reportCount} community reports.`);
     await notify(

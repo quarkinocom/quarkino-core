@@ -3475,6 +3475,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "form.field_key_in_use",
+      "unit": "engagement",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "form.field_not_found",
       "unit": "engagement",
       "statuses": [404],
@@ -3493,6 +3499,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "form.honeypot_is_a_question",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "form.invalid_email",
       "unit": "engagement",
       "statuses": [422],
@@ -3509,6 +3521,12 @@
       "unit": "engagement",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "form.submission_file_not_found",
+      "unit": "engagement",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
     },
     {
       "key": "form.submission_not_found",
@@ -5693,6 +5711,12 @@
       "unit": "commerce",
       "statuses": [409, 422, 500],
       "codes": ["CONFLICT", "INTERNAL_SERVER_ERROR", "VALIDATION_FAILED"]
+    },
+    {
+      "key": "order_workflow.unknown_event",
+      "unit": "commerce",
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"]
     },
     {
       "key": "order_workflow.unreachable_state",

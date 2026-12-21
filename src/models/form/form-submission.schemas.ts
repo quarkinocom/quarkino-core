@@ -1,4 +1,5 @@
 import { slugParamsSchema } from "./form.schemas.js";
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema, openValue } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -59,6 +60,7 @@ export const listSubmissionsQuerySchema = {
   additionalProperties: false,
   properties: {
     ...submissionListContract.queryProperties,
+    label: labelFilterQueryProperty,
     formSlug: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
     isRead: { type: "boolean" },
     status: { type: "string", enum: SUBMISSION_STATUSES },
@@ -101,7 +103,25 @@ const submissionValueSchema = {
     // Any JSON scalar/array — left unconstrained so fast-json-stringify passes
     // it through as-is, and marked so the document says so (#1096).
     value: openValue("an answer's type follows its field's type — text, a number, a list"),
+    // Only on a FILE answer (F-222): what the file is and where an operator opens it.
+    file: {
+      type: ["object", "null"],
+      properties: {
+        assetId: { type: "string" },
+        name: { type: "string" },
+        mimeType: { type: "string" },
+        sizeBytes: { type: "integer" },
+        downloadUrl: { type: "string" },
+      },
+    },
   },
+} as const;
+
+export const submissionFileParamsSchema = {
+  type: "object",
+  required: ["id", "assetId"],
+  properties: { id: { type: "string", minLength: 1 }, assetId: { type: "string", minLength: 1 } },
+  additionalProperties: false,
 } as const;
 
 const submissionReplySchema = {

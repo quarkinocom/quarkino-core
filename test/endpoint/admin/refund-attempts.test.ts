@@ -291,6 +291,29 @@ describe("the refund-attempt desk (T30.150, #678)", () => {
       expect(stored.answeredAt).toBeNull();
     });
 
+    it("🔴 F-040: the decision is in the audit log, with its amount and its reason", async () => {
+      const operator = await admin(RESOLVER);
+      const order = await paidOrder();
+      const row = await attempt(order.id);
+
+      await resolve(operator.cookie, row.id, { outcome: "FAILED", note: "Never created there." });
+
+      const rows = await prisma.auditLog.findMany({ where: { action: "refund_attempt.resolve" } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        actorId: operator.id,
+        targetType: "refund_attempt",
+        targetId: row.id,
+        metadata: {
+          orderId: order.id,
+          outcome: "FAILED",
+          amountMinor: 4000,
+          currency: "EUR",
+          reason: "Never created there.",
+        },
+      });
+    });
+
     it("records an operator-entered reference as OPERATOR, never as GATEWAY (#677 AC 6)", async () => {
       const operator = await admin(RESOLVER);
       const order = await paidOrder();

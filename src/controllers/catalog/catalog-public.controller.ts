@@ -57,13 +57,14 @@ export async function getProductBySlug(
   return reply.code(200).send(
     await getProduct(
       request.params.slug,
-      "en",
+      // The row is looked up in the instance's own language (F-257); the badge
+      // below is the reader's.
+      undefined,
       PUBLIC_APP_URL,
       PUBLIC_WEB_URL,
       request.query.currency ?? null,
       request.authUserId ?? null,
       storefrontReadScope(request),
-      // The ROW is looked up in `en` as before; the badge is the reader's.
       await resolveRequestLocale(request),
     ),
   );
@@ -84,7 +85,7 @@ export async function getProductVariant(
   const PUBLIC_WEB_URL = await getStorefrontUrl(storefrontSettingsContext(request));
   const page = await getProduct(
     request.params.slug,
-    "en",
+    undefined,
     PUBLIC_APP_URL,
     PUBLIC_WEB_URL,
     request.query.currency ?? null,

@@ -572,8 +572,6 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `membership.auto_renew_off`                | commerce   |
 | `membership.new_member.ops`                | commerce   |
 | `membership.renewal_failed.ops`            | commerce   |
-| `membership.invoice_not_issued.ops`        | commerce   |
-| `membership.not_activated.ops`             | commerce   |
 | `newsletter.confirm`                       | engagement |
 | `form.submission_ack`                      | engagement |
 | `form.admin_reply`                         | engagement |
@@ -903,7 +901,6 @@ No entries yet.
 | `MembershipPlanCategory`    | commerce   |
 | `Subscription`              | commerce   |
 | `SubscriptionChargeAttempt` | commerce   |
-| `SubscriptionCycle`         | commerce   |
 | `MembershipUsage`           | commerce   |
 | `MembershipTrial`           | commerce   |
 | `Order`                     | commerce   |
@@ -1067,7 +1064,6 @@ No entries yet.
 | `commerce.order-refund-attempts`        | commerce |
 | `commerce.legal-documents`              | commerce |
 | `commerce.subscription-charge-attempts` | commerce |
-| `commerce.subscription-cycles`          | commerce |
 | `commerce.entry-prices`                 | commerce |
 | `commerce.entry-price-history`          | commerce |
 | `commerce.campaigns`                    | commerce |
@@ -1410,7 +1406,21 @@ No entries yet.
 | `automation_provider.delete`           | kernel |
 | `content.field_option_removed`         | kernel |
 | `tax_rate.delete`                      | kernel |
-| `subscription.usage`                   | kernel |
+| `form_submission.file_downloaded`      | kernel |
+| `organization.create`                  | kernel |
+| `organization.update`                  | kernel |
+| `organization.delete`                  | kernel |
+| `organization.member_role_change`      | kernel |
+| `organization.member_status_change`    | kernel |
+| `organization.member_remove`           | kernel |
+| `organization.invitation_create`       | kernel |
+| `organization.invitation_revoke`       | kernel |
+| `organization.invitation_accept`       | kernel |
+| `history.restore`                      | kernel |
+| `refund_attempt.resolve`               | kernel |
+| `case_document.reviewed`               | kernel |
+| `import.apply`                         | kernel |
+| `timeline_node.record`                 | kernel |
 
 ## `clientScopes`
 

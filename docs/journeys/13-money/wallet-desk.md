@@ -70,13 +70,13 @@ flowchart TD
 | Debit of more than is available | 409 `wallet.insufficient_funds`                                 | —                              | Less; held credit cannot be taken |
 | Over the ceiling                | 422 `wallet.amount_too_large`                                   | —                              | —                                 |
 | Drift                           | 409 `wallet.balance_drift`                                      | —                              | A developer                       |
-| Second click, same key          | 200, no second entry, no second email; a second **audit row**   | Same numbers                   | —                                 |
+| Second click, same key          | 200, no second entry, no second email; no second audit row      | Same numbers                   | —                                 |
 | Same key, other amount          | 409 `wallet.idempotency_mismatch`                               | —                              | A new key                         |
 | No key, two clicks              | Two entries                                                     | 20 given                       | Debit 10                          |
 | Frozen wallet                   | 200, also for a debit                                           | —                              | —                                 |
 | Without the capability          | 403                                                             | The button should not be drawn | —                                 |
 
-**What else changes.** Audit (direction, amount, owner; not the reason, not the entry), event `wallet.entry.appended`, email.
+**What else changes.** Audit (direction, amount, owner, reason, entry), event `wallet.entry.appended`, email.
 
 **Order and time.** Under the wallet's lock. **Can it be taken back.** By the opposite adjustment, if it was not spent.
 
@@ -130,7 +130,8 @@ flowchart TD
 
 1. **Found (checked):** src/services/wallet/wallet.service.ts:355 (`adminCreateWallet`) — an existing owner and code answers 201 with the old wallet, in whatever currency, and audits a creation that did not happen.
 2. **Found (checked):** the same function checks the currency and not the owner; the route documents 404.
-3. **Found (checked):** src/services/wallet/wallet.service.ts:267 — the audit of an adjustment has neither the reason nor the entry, and a repeat is audited again.
+3. **Fixed (F-040):** the audit of an adjustment carries its reason and the entry it wrote, and a repeat of the same key, which moves
+   nothing, is not audited again.
 4. **Fixed (F-171):** src/services/wallet/wallet.service.ts — the operator's `idempotencyKey` is written to the ledger as `admin:<key>`, so no key an operator can type is one the system writes. A key an operator used before, stored as typed, is still recognised as a retry (an adjustment entry already under that key is used as stored; nothing was rewritten).
 5. **Found (checked):** reading `GET /admin/wallets/` creates wallets: an operator with only "list" writes.
 6. Freezing has no reason and no note (checked), and nothing tells a system freeze from a human one.

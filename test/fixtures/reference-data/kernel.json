@@ -5061,6 +5061,259 @@
     }
   },
   "settings": {
+    "auth_account_merge": {
+      "config": {
+        "options": [
+          {
+            "label": "Off",
+            "value": "off"
+          },
+          {
+            "label": "On a verified identifier",
+            "value": "on_verified_identifier"
+          }
+        ]
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_account_merge",
+      "label": "Merge two accounts a person proves are theirs, without an operator",
+      "sortOrder": 93,
+      "type": "SELECT",
+      "value": "off"
+    },
+    "auth_default_calling_code": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_default_calling_code",
+      "label": "Country calling code for a phone number typed in its national form (digits, such as 98)",
+      "sortOrder": 99,
+      "type": "TEXT",
+      "value": ""
+    },
+    "auth_google_enabled": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_google_enabled",
+      "label": "Offer sign-in with Google",
+      "sortOrder": 91,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "auth_identifiers": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_identifiers",
+      "label": "What a person may type to sign in (email, phone, username; comma-separated)",
+      "sortOrder": 87,
+      "type": "TEXT",
+      "value": "email"
+    },
+    "auth_identity_providers_creating_accounts": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_identity_providers_creating_accounts",
+      "label": "Identity providers whose first sign-in may create an account (comma-separated keys)",
+      "sortOrder": 92,
+      "type": "TEXT",
+      "value": ""
+    },
+    "auth_methods": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_methods",
+      "label": "Sign-in methods offered (otp, google, password; comma-separated)",
+      "sortOrder": 88,
+      "type": "TEXT",
+      "value": "otp,google"
+    },
+    "auth_otp_code_length": {
+      "config": {
+        "integer": true,
+        "max": 8,
+        "min": 4
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_otp_code_length",
+      "label": "One-time code length (4 to 8 digits)",
+      "sortOrder": 95,
+      "type": "NUMBER",
+      "value": 6
+    },
+    "auth_otp_code_ttl_seconds": {
+      "config": {
+        "integer": true,
+        "max": 900,
+        "min": 60
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_otp_code_ttl_seconds",
+      "label": "How long a one-time code is good for (60 to 900 seconds)",
+      "sortOrder": 96,
+      "type": "NUMBER",
+      "value": 600
+    },
+    "auth_otp_identifiers": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_otp_identifiers",
+      "label": "Where a one-time code may be sent (email, phone; comma-separated)",
+      "sortOrder": 94,
+      "type": "TEXT",
+      "value": "email"
+    },
+    "auth_otp_max_attempts": {
+      "config": {
+        "integer": true,
+        "max": 10,
+        "min": 3
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_otp_max_attempts",
+      "label": "Tries a one-time code allows (3 to 10)",
+      "sortOrder": 98,
+      "type": "NUMBER",
+      "value": 5
+    },
+    "auth_otp_resend_after_seconds": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_otp_resend_after_seconds",
+      "label": "Wait before another code may be asked for (0, or 30 to 300 seconds)",
+      "sortOrder": 97,
+      "type": "NUMBER",
+      "value": 0
+    },
+    "auth_password_breach_check": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_password_breach_check",
+      "label": "Refuse a password that is known to be breached",
+      "sortOrder": 105,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "auth_password_expiry_days": {
+      "config": {
+        "integer": true,
+        "max": 3650,
+        "min": 0
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_password_expiry_days",
+      "label": "Days before a password must be changed (0 to 3650; 0 is never)",
+      "sortOrder": 104,
+      "type": "NUMBER",
+      "value": 0
+    },
+    "auth_password_max_length": {
+      "config": {
+        "integer": true,
+        "max": 1024,
+        "min": 8
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_password_max_length",
+      "label": "Longest password (8 to 1024, and not below the shortest)",
+      "sortOrder": 101,
+      "type": "NUMBER",
+      "value": 512
+    },
+    "auth_password_min_length": {
+      "config": {
+        "integer": true,
+        "max": 256,
+        "min": 8
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_password_min_length",
+      "label": "Shortest password (8 to 256; it can be raised, never lowered below 8)",
+      "sortOrder": 100,
+      "type": "NUMBER",
+      "value": 8
+    },
+    "auth_password_require_classes": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_password_require_classes",
+      "label": "A password needs a lower case letter, an upper case letter, a digit and a symbol",
+      "sortOrder": 102,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "auth_password_reuse_window": {
+      "config": {
+        "integer": true,
+        "max": 24,
+        "min": 0
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_password_reuse_window",
+      "label": "Previous passwords that may not be reused (0 to 24; 0 is no check)",
+      "sortOrder": 103,
+      "type": "NUMBER",
+      "value": 0
+    },
+    "auth_registration_open": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_registration_open",
+      "label": "A first sign-in may create an account",
+      "sortOrder": 90,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "auth_required_identifiers": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_required_identifiers",
+      "label": "What every account must have (email, phone; comma-separated)",
+      "sortOrder": 89,
+      "type": "TEXT",
+      "value": "email"
+    },
+    "auth_session_idle_days": {
+      "config": {
+        "integer": true,
+        "max": 365,
+        "min": 1
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_session_idle_days",
+      "label": "Days an unused session stays good (1 to 365; empty is the environment's)",
+      "sortOrder": 106,
+      "type": "NUMBER",
+      "value": null
+    },
+    "auth_session_max_days": {
+      "config": null,
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_session_max_days",
+      "label": "Days a session lasts whatever the activity (0, or 1 to 3650; empty is no end)",
+      "sortOrder": 107,
+      "type": "NUMBER",
+      "value": null
+    },
     "client_versions": {
       "config": null,
       "group": "clients",
@@ -5162,6 +5415,19 @@
       "sortOrder": 36,
       "type": "SELECT",
       "value": "manual"
+    },
+    "export_file_retention_days": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "security",
+      "isPublic": false,
+      "key": "export_file_retention_days",
+      "label": "Days a generated export file stays collectable (1 or more)",
+      "sortOrder": 138,
+      "type": "NUMBER",
+      "value": 7
     },
     "export_quota_period_days": {
       "config": null,
@@ -5283,6 +5549,16 @@
       "sortOrder": 1,
       "type": "TEXT",
       "value": ""
+    },
+    "impersonation_notify_customer": {
+      "config": null,
+      "group": "security",
+      "isPublic": false,
+      "key": "impersonation_notify_customer",
+      "label": "Tell a customer that support signed in as them",
+      "sortOrder": 139,
+      "type": "BOOLEAN",
+      "value": true
     },
     "instagram_url": {
       "config": null,
@@ -5445,6 +5721,207 @@
       "type": "NUMBER",
       "value": 3310
     },
+    "notifications_breaker_cooldown_seconds": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_breaker_cooldown_seconds",
+      "label": "Seconds before an open breaker is probed again (1 or more)",
+      "sortOrder": 127,
+      "type": "NUMBER",
+      "value": 300
+    },
+    "notifications_breaker_threshold": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_breaker_threshold",
+      "label": "Consecutive channel outages that open its breaker (1 or more)",
+      "sortOrder": 126,
+      "type": "NUMBER",
+      "value": 5
+    },
+    "notifications_channel_max_attempts": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_max_attempts",
+      "label": "Delivery attempts per message (empty is what its plugin declares)",
+      "sortOrder": 125,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_per_window": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_per_window",
+      "label": "Sends one channel may make per window (empty is what its plugin declares)",
+      "sortOrder": 123,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_window_seconds": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_window_seconds",
+      "label": "The rate window of a channel in seconds (empty is what its plugin declares)",
+      "sortOrder": 124,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_metered_kill_switch": {
+      "config": null,
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_metered_kill_switch",
+      "label": "Stop every metered channel at once",
+      "sortOrder": 118,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "notifications_quiet_hours_end": {
+      "config": {
+        "integer": true,
+        "max": 23,
+        "min": 0
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_quiet_hours_end",
+      "label": "Hour it ends (0 to 23; empty is no quiet hours)",
+      "sortOrder": 129,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_quiet_hours_start": {
+      "config": {
+        "integer": true,
+        "max": 23,
+        "min": 0
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_quiet_hours_start",
+      "label": "Hour a reminder-free night begins (0 to 23; empty is no quiet hours)",
+      "sortOrder": 128,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_quiet_hours_timezone": {
+      "config": null,
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_quiet_hours_timezone",
+      "label": "Time zone the quiet hours are told in (an IANA name)",
+      "sortOrder": 130,
+      "type": "TEXT",
+      "value": "UTC"
+    },
+    "notifications_rate_alert_sends": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_rate_alert_sends",
+      "label": "Alert ops when sends within the window pass this (1 or more)",
+      "sortOrder": 121,
+      "type": "NUMBER",
+      "value": 500
+    },
+    "notifications_rate_alert_window_minutes": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_rate_alert_window_minutes",
+      "label": "The window of that alert (minutes, 1 or more)",
+      "sortOrder": 122,
+      "type": "NUMBER",
+      "value": 10
+    },
+    "notifications_reminder_cap_per_window": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_reminder_cap_per_window",
+      "label": "Reminders one person may be sent per window (1 or more)",
+      "sortOrder": 131,
+      "type": "NUMBER",
+      "value": 3
+    },
+    "notifications_reminder_cap_window_hours": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_reminder_cap_window_hours",
+      "label": "That window in hours (1 or more)",
+      "sortOrder": 132,
+      "type": "NUMBER",
+      "value": 24
+    },
+    "notifications_spend_alert_minor": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_spend_alert_minor",
+      "label": "Alert ops when a month's message spend passes this (minor units of the usage currency; 0 is never)",
+      "sortOrder": 119,
+      "type": "NUMBER",
+      "value": 50000
+    },
+    "notifications_tracking_base_url": {
+      "config": null,
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_tracking_base_url",
+      "label": "Public address tracking links are built on (empty turns tracking off)",
+      "sortOrder": 133,
+      "type": "URL",
+      "value": null
+    },
+    "notifications_usage_currency": {
+      "config": {
+        "maxLength": 3,
+        "minLength": 3
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_usage_currency",
+      "label": "Currency the message spend is reported in (three letters)",
+      "sortOrder": 120,
+      "type": "TEXT",
+      "value": "EUR"
+    },
     "og_image": {
       "config": null,
       "group": "branding",
@@ -5464,6 +5941,19 @@
       "sortOrder": 0,
       "type": "TEXTAREA",
       "value": ""
+    },
+    "orphan_asset_grace_days": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "media",
+      "isPublic": false,
+      "key": "orphan_asset_grace_days",
+      "label": "Days a file must have been unused before it counts as an orphan (1 or more)",
+      "sortOrder": 137,
+      "type": "NUMBER",
+      "value": 7
     },
     "pinterest_url": {
       "config": null,
@@ -5765,6 +6255,19 @@
       "type": "TEXT",
       "value": "Quarkino Demo"
     },
+    "support_read_retention_days": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "security",
+      "isPublic": false,
+      "key": "support_read_retention_days",
+      "label": "Days the record of an operator viewing somebody's data is kept (1 or more)",
+      "sortOrder": 140,
+      "type": "NUMBER",
+      "value": 90
+    },
     "tagline": {
       "config": null,
       "group": "general",
@@ -5960,7 +6463,7 @@
         "application/pdf"
       ],
       "description": "Files submitted through a form FILE field.",
-      "isPrivate": false,
+      "isPrivate": true,
       "isSystem": true,
       "key": "form_file",
       "kindMaxBytes": {},

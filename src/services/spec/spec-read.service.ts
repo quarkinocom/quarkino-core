@@ -24,6 +24,7 @@ import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { resolveField, resolveOptionLabels } from "../../i18n/translatable.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { specDisableFilter } from "./effective-keys.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * Public spec-sheet assembly (M15 T15.5): the entry's resolved form structure
@@ -276,8 +277,9 @@ export function localizeSpecValue(
 export async function getSpecSheetForEntry(
   entryId: string,
   contentTypeId: string,
-  locale = "en",
+  requestedLocale?: string,
 ): Promise<SpecSheet> {
+  const locale = await localeOrDefault(requestedLocale);
   const form = await resolveEntrySpecForm(entryId, contentTypeId);
   if (!form) return { formKey: null, name: null, description: null, groups: [] };
 
@@ -329,7 +331,7 @@ export async function getEntrySpecSheet(
   slug: string,
   opts: { locale?: string; reader?: EntryReader } = {},
 ): Promise<SpecSheet> {
-  const locale = opts.locale ?? "en";
+  const locale = await localeOrDefault(opts.locale);
   const type = await findContentTypeByKey(typeKey);
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
   // 🔒 Through the reader's gate (F-054); a caller that names no reader is

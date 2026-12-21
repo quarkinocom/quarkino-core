@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   getSubmission,
+  getSubmissionFile,
   getSubmissions,
   patchSubmission,
   patchSubmissionStatus,
@@ -12,10 +14,11 @@ import {
   replyBodySchema,
   statusUpdateBodySchema,
   submissionDetailResponseSchema,
+  submissionFileParamsSchema,
   submissionIdParamsSchema,
   submissionListResponseSchema,
 } from "../../models/form/form-submission.schemas.js";
-import { errorRef } from "../../models/common.schemas.js";
+import { ANY_MEDIA, errorRef, fileResponse } from "../../models/common.schemas.js";
 import type {
   ListSubmissionsQuery,
   MarkReadBody,
@@ -71,7 +74,7 @@ export default function adminSubmissionRoutes(fastify: FastifyInstance) {
         security: [{ cookieAuth: [] }],
         params: submissionIdParamsSchema,
         response: {
-          200: submissionDetailResponseSchema,
+          200: withLabelsOnDetail(submissionDetailResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,
@@ -79,6 +82,31 @@ export default function adminSubmissionRoutes(fastify: FastifyInstance) {
       },
     },
     getSubmission,
+  );
+
+  fastify.get<{ Params: { id: string; assetId: string } }>(
+    "/:id/files/:assetId",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: ["admin"],
+        summary: "Download a file a visitor attached to a submission (forced attachment)",
+        operationId: "downloadSubmissionFile",
+        description:
+          "Opens one of the submission's own FILE answers, whether or not its upload policy is " +
+          "private. Checked on every request: the session, `submissions.view`, the organisation " +
+          "of the submission and that the file belongs to it. Recorded in the audit log.",
+        security: [{ cookieAuth: [] }],
+        params: submissionFileParamsSchema,
+        response: {
+          200: fileResponse(ANY_MEDIA, "The file, as an attachment under its own type."),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getSubmissionFile,
   );
 
   fastify.patch<{ Params: { id: string }; Body: MarkReadBody }>(

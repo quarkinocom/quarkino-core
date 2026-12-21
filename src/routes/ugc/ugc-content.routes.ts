@@ -1,3 +1,4 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import { publicEntryQuerySchema } from "../../models/content/content-public.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
@@ -118,6 +119,9 @@ export default function ugcContentRoutes(fastify: FastifyInstance) {
         summary: "Upload a private attachment for a UGC post (multipart)",
         operationId: "uploadUgcAttachment",
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: { name: "file", description: "The attachment, stored privately." },
+        }),
         params: typeSlugParamsSchema,
         response: {
           201: ugcAttachmentSchema,

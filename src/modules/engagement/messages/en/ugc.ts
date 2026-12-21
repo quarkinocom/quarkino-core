@@ -1,5 +1,6 @@
 /** English catalog — UGC posts/profiles (M27 T27.9 batch D). */
 export const enUgc: Readonly<Record<string, string>> = {
+  "ugc.email_malformed": "Enter a valid email address.",
   "ugc.handle_must_be_3_30_lowercase": "Handle must be 3–30 lowercase letters, digits, - or _.",
   "ugc.that_handle_is_reserved": "That handle is reserved.",
   "ugc.avatar_must_be_your_own_or_a_public_image":

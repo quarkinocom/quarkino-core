@@ -12,6 +12,8 @@ notes: "404s for a soft-deleted entry — the opposite of GET /admin/content-fie
 
 # GET /admin/entries/{id} — scenarios
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin · **Permission:** `content.*.view`
 - **Depends on:** `POST /admin/entries/`
 - **Test:** `test/endpoint/admin/entries.test.ts`

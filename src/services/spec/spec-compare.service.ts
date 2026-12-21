@@ -14,6 +14,7 @@ import {
 } from "./spec-read.service.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { specDisableFilter, type SpecDisableFilter } from "./effective-keys.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * Comparison matrix (M15 T15.6): the Amazon/Digikala "compare products" table.
@@ -83,7 +84,7 @@ export async function compareEntrySpecs(
 
   // Resolve the requested slugs to PUBLISHED entries, preserving order; a
   // draft/unknown slug is simply omitted (documented — no draft values leak).
-  const locale = opts.locale ?? "en";
+  const locale = await localeOrDefault(opts.locale);
   const columns: { slug: string; id: string; contentTypeId: string; title: string }[] = [];
   for (const slug of slugs) {
     // 🔒 A slug the reader may not read is omitted like a draft (F-054).

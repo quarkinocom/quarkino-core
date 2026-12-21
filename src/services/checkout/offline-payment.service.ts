@@ -110,7 +110,7 @@ export async function startOfflinePaymentForOrder(
   }
   if (!method.isOffline) {
     throw new ValidationError(
-      { paymentMethodKey: "This method is not an offline payment path." },
+      { paymentMethodKey: "payment.method_not_offline" },
       { messageKey: "payment.method_not_offline" },
     );
   }
@@ -122,7 +122,7 @@ export async function startOfflinePaymentForOrder(
   // payment method this instance has mis-configured.
   if (!provider) {
     throw new ValidationError(
-      { paymentMethodKey: "This method's payment provider is not available." },
+      { paymentMethodKey: "payment.provider_unknown" },
       { messageKey: "payment.provider_unknown" },
     );
   }
@@ -173,7 +173,7 @@ export async function submitOrderPaymentReceipt(
   const receiptAssetId = input.receiptAssetId?.trim() || null;
   if (!reference && !receiptAssetId) {
     throw new ValidationError(
-      { receipt: "Provide a payment reference or a receipt image." },
+      { receipt: "payment.receipt_required" },
       { messageKey: "payment.receipt_required" },
     );
   }

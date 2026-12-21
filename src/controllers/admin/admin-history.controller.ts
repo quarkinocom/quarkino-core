@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { readChangeHistory } from "../../services/history/history.service.js";
+import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
 import { restoreChange } from "../../services/history/restore.service.js";
 import { searchChangeHistory } from "../../services/history/history-search.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
@@ -54,6 +55,19 @@ export async function postRestoreChange(
       organizationId: admin.organization.id,
       organization: admin.organization,
     },
+  );
+  await recordAudit(
+    {
+      actorId: admin.id,
+      action: AuditAction.HistoryRestore,
+      targetType: request.params.targetType,
+      targetId: request.params.targetId,
+      metadata: {
+        changeRecordId: request.body.changeRecordId,
+        fields: request.body.fields ?? "all",
+      },
+    },
+    request.log,
   );
   return reply.code(200).send({ restored: true });
 }

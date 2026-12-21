@@ -1,0 +1,28 @@
+meta {
+  name: Assign / unassign a case to a case-managing admin
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin/cases/:id/assign
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/cases/{id}/assign
+  Tier: authenticated-write · Auth: admin
+}

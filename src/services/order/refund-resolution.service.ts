@@ -207,7 +207,7 @@ export async function resolveRefundAttempt(
   const note = input.note.trim();
   if (!note) {
     throw new ValidationError(
-      { note: "Say what you found out, and where." },
+      { note: "refund_resolution.note_required" },
       { messageKey: "refund_resolution.note_required" },
     );
   }

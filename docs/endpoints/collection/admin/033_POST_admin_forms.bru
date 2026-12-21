@@ -1,0 +1,24 @@
+meta {
+  name: Create a form
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{baseUrl}}/admin/forms/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/forms/
+  Tier: authenticated-write · Auth: admin
+}

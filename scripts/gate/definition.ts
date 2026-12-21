@@ -117,6 +117,14 @@ export const GATE: readonly GateStep[] = [
     why: "the module boundaries may only improve (M76 T76.1): a new runtime import cycle, kernel → module import or module → module-internal import fails, and so does a ratchet that grew since the merge base. Every pipeline; the base comparison only where there is a base",
   },
   {
+    id: "gen:admin-panel:check",
+    local: "npm run gen:admin-panel:check",
+    ci: "npm run gen:admin-panel:check",
+    group: "static",
+    ciNodeOneOnly: true,
+    why: "the admin panel's operation index in `docs/admin-panel/endpoints.md`, read from the committed API document and `screens.json`. A new admin route without the index generated again fails here, and so does an admin route that belongs to no screen. It reads committed files only, so it stays in the static group; when `gen:inventory:check` says the document is stale, regenerate that first",
+  },
+  {
     id: "format:check",
     local: "npm run format:check",
     ci: null,

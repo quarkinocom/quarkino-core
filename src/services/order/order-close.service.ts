@@ -131,7 +131,7 @@ export async function reopenOrder(
   const trimmed = reason.trim();
   if (!trimmed) {
     throw new ValidationError(
-      { reason: "A reason is required to reopen a closed order." },
+      { reason: "order_close.reopen_reason_required" },
       { messageKey: "order_close.reopen_reason_required" },
     );
   }

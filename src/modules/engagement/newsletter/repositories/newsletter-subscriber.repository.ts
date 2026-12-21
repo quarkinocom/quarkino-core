@@ -97,12 +97,31 @@ export interface UpsertPendingSubscriberInput {
 }
 
 /**
+ * A row keeps the unsubscribe token it has (F-087): mails already sent carry a
+ * link made from it, and a second subscription must not break them. Only a row
+ * with none (one made before the column was filled) takes the new one, written
+ * where it is still empty so two requests cannot replace each other's. Returns
+ * the row as it now is, so the caller can tell which of the two it holds.
+ */
+async function keepOrBackfillUnsubscribeToken<
+  T extends { id: string; unsubscribeToken: string | null },
+>(saved: T, unsubscribeTokenHash: string): Promise<T> {
+  if (saved.unsubscribeToken) return saved;
+  await prisma.newsletterSubscriber.updateMany({
+    where: { id: saved.id, unsubscribeToken: null },
+    data: { unsubscribeToken: unsubscribeTokenHash },
+  });
+  const row = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { id: saved.id } });
+  return row as unknown as T;
+}
+
+/**
  * Records (or refreshes) a not-yet-confirmed subscription. Re-subscribing a
  * PENDING/UNSUBSCRIBED email issues a fresh token and expiry; the caller
  * guarantees this is never invoked for an already-SUBSCRIBED email.
  */
-export function upsertPendingSubscriber(input: UpsertPendingSubscriberInput) {
-  return prisma.newsletterSubscriber.upsert({
+export async function upsertPendingSubscriber(input: UpsertPendingSubscriberInput) {
+  const saved = await prisma.newsletterSubscriber.upsert({
     where: { email: input.email },
     create: {
       email: input.email,
@@ -117,11 +136,11 @@ export function upsertPendingSubscriber(input: UpsertPendingSubscriberInput) {
       consentStatus: "PENDING",
       confirmationToken: input.confirmationTokenHash,
       confirmationTokenExpiresAt: input.expiresAt,
-      unsubscribeToken: input.unsubscribeTokenHash,
       confirmedAt: null,
       unsubscribedAt: null,
     },
   });
+  return keepOrBackfillUnsubscribeToken(saved, input.unsubscribeTokenHash);
 }
 
 /**
@@ -191,8 +210,8 @@ export interface UpsertSubscribedForUserInput {
  * opt-in (their email is already proven via login), linking the row to the
  * user for unified consent tracking.
  */
-export function upsertSubscribedForUser(input: UpsertSubscribedForUserInput) {
-  return prisma.newsletterSubscriber.upsert({
+export async function upsertSubscribedForUser(input: UpsertSubscribedForUserInput) {
+  const saved = await prisma.newsletterSubscriber.upsert({
     where: { email: input.email },
     create: {
       email: input.email,
@@ -202,8 +221,9 @@ export function upsertSubscribedForUser(input: UpsertSubscribedForUserInput) {
       confirmedAt: new Date(),
       unsubscribeToken: input.unsubscribeTokenHash,
     },
-    // Keep the existing unsubscribe token if the row already has one, so a link
-    // in a previously-sent email keeps working; only backfill when missing.
+    // The existing unsubscribe token is left alone, so a link in a
+    // previously-sent email keeps working (F-087); a row without one gets it
+    // from `keepOrBackfillUnsubscribeToken` below.
     update: {
       userId: input.userId,
       source: input.source,
@@ -212,7 +232,7 @@ export function upsertSubscribedForUser(input: UpsertSubscribedForUserInput) {
       confirmationToken: null,
       confirmationTokenExpiresAt: null,
       unsubscribedAt: null,
-      unsubscribeToken: input.unsubscribeTokenHash,
     },
   });
+  return keepOrBackfillUnsubscribeToken(saved, input.unsubscribeTokenHash);
 }

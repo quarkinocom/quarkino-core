@@ -172,7 +172,10 @@ describe("volumetric weight (AC 2, AC 3, AC 4)", () => {
       validateShippingRules([
         { type: "volumetric_weight", config: { amountMinorPerKg: 100, divisor: 0 } },
       ]),
-    ).toContain("divisor");
+    ).toMatchObject({
+      key: "shipping.rule_positive_integer",
+      params: { field: "divisor" },
+    });
     expect(
       validateShippingRules([
         { type: "volumetric_weight", config: { amountMinorPerKg: 100, divisor: 5000 } },

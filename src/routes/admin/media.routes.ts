@@ -1,4 +1,6 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   deleteMediaById,
   getMediaById,
@@ -58,6 +60,9 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
           "H.264 MP4 / WebM). Re-uploading identical bytes returns the existing asset.",
         security: [{ cookieAuth: [] }],
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: { name: "file", description: "An image, an SVG or a video." },
+        }),
         response: {
           201: assetResponseSchema,
           400: errorRef,
@@ -85,6 +90,12 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
           "embed. Media lives on our storage and is served via the /media proxy — no external links.",
         security: [{ cookieAuth: [] }],
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: {
+            name: "file",
+            description: "An image, an SVG or a video, from the rich-text editor.",
+          },
+        }),
         response: {
           200: editorMediaResponseSchema,
           400: errorRef,
@@ -180,7 +191,12 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
         operationId: "getMedia",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
-        response: { 200: assetResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: withLabelsOnDetail(assetResponseSchema),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
       },
     },
     getMediaById,

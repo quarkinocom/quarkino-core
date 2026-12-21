@@ -6,6 +6,7 @@ import { resolveAlbumDownload } from "../../services/content/album-download.serv
 import { requestLeadDownload } from "../../services/content/album-lead.service.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { safeFilename } from "../media/media.controller.js";
+import { getDefaultLocale } from "../../services/i18n/locale-settings.js";
 
 /**
  * Stream an album item's file (M18) after the access check passes. Always served
@@ -26,7 +27,7 @@ export async function downloadAlbumItem(
     slug,
     fieldKey,
     index: Number.parseInt(index, 10),
-    locale: request.query.locale ?? "en",
+    locale: request.query.locale ?? (await getDefaultLocale()),
     authUserId: request.authUserId,
     token: request.query.token,
     ip: request.ip,

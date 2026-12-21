@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -157,4 +158,29 @@ describe("the generator and its pin", () => {
     expect(packageJson.scripts["gen:client:check"]).toBe("tsx scripts/project/client.ts --core");
     expect(packageJson.scripts["project:client"]).toBe("tsx scripts/project/client.ts");
   });
+});
+
+describe("the command the admin panel is told to run", () => {
+  it("🔴 #90: `--core --out <dir>` writes the client of the core's own document there", () => {
+    const target = join(scratch, "panel-client");
+    const run = spawnSync("npx", ["tsx", "scripts/project/client.ts", "--core", "--out", target], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(run.status, `${run.stdout}${run.stderr}`).toBe(0);
+    expect(existsSync(join(target, MARKER)), "--out was ignored: nothing was written there").toBe(
+      true,
+    );
+    expect(readFileSync(join(target, "sdk.gen.ts"), "utf8")).toContain("export const ");
+  }, 120_000);
+
+  it("still refuses a folder git tracks with `--core --out`", () => {
+    const run = spawnSync(
+      "npx",
+      ["tsx", "scripts/project/client.ts", "--core", "--out", join(ROOT, "docs/decisions")],
+      { cwd: ROOT, encoding: "utf8" },
+    );
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(/not empty|tracks/);
+  }, 60_000);
 });

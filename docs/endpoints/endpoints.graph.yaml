@@ -3002,6 +3002,16 @@ endpoints:
     dependsOn:
       - GET /admin/cases/{id}
     settings: []
+  - id: GET /admin/cases/documents
+    method: GET
+    path: /admin/cases/documents
+    tier: 4
+    area: admin-cases
+    auth: admin
+    featureFlag: cases
+    dependsOn:
+      - PATCH /admin/cases/{id}/documents/{docId}/review
+    settings: []
   - id: POST /admin/chat-bots/channels/{channelId}/webhook
     method: POST
     path: /admin/chat-bots/channels/{channelId}/webhook
@@ -8241,6 +8251,16 @@ endpoints:
     dependsOn:
       - GET /admin/submissions/{id}
     settings: []
+  - id: GET /admin/submissions/{id}/files/{assetId}
+    method: GET
+    path: /admin/submissions/{id}/files/{assetId}
+    tier: 4
+    area: admin
+    auth: admin
+    featureFlag: forms
+    dependsOn:
+      - GET /admin/submissions/{id}
+    settings: []
   - id: POST /admin/submissions/{id}/replies
     method: POST
     path: /admin/submissions/{id}/replies
@@ -8624,6 +8644,16 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn: []
+    settings: []
+  - id: POST /admin/timeline/{targetType}/{targetId}/nodes
+    method: POST
+    path: /admin/timeline/{targetType}/{targetId}/nodes
+    tier: 4
+    area: admin-timeline
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/timeline/{targetType}/{targetId}
     settings: []
   - id: POST /admin/timeline/nodes/{nodeId}/confirm
     method: POST

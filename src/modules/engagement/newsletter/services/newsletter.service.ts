@@ -17,11 +17,21 @@ import {
   setMarketingConsent,
 } from "../../../../repositories/user/user.repository.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../../../../utils/crypto.js";
-import { buildUnsubscribeToken, readUnsubscribeToken } from "./consent-record.js";
+import { buildUnsubscribeToken, readUnsubscribeToken } from "./unsubscribe-token.js";
 
 /** Builds the public one-click unsubscribe link for an email footer. */
 function unsubscribeUrl(baseUrl: string, rawToken: string): string {
   return `${baseUrl}/newsletter/unsubscribe/${rawToken}`;
+}
+
+/**
+ * One key per link issued (F-223). The address alone made the delivery layer
+ * treat every later confirmation as a repeat for 90 days, so a person who lost
+ * the first mail was never sent another. A hash of the token stands for it, so
+ * the raw token never lands in a delivery row.
+ */
+function confirmDedupeKey(email: string, rawToken: string): string {
+  return `newsletter-confirm-${email}-${hashOpaqueToken(rawToken).slice(0, 16)}`;
 }
 
 export type SubscribeOutcome = "pending" | "subscribed";
@@ -126,11 +136,11 @@ export async function subscribe(params: SubscribeParams): Promise<{ status: Subs
         confirmUrl: `${params.confirmBaseUrl}/newsletter/confirm/${rawToken}`,
         unsubscribeUrl: unsubscribeUrl(params.confirmBaseUrl, buildUnsubscribeToken(existing.id)),
       },
-      { user: email, dedupeKey: `newsletter-confirm-${email}` },
+      { user: email, dedupeKey: confirmDedupeKey(email, rawToken) },
     );
     return { status: "pending" };
   }
-  await upsertPendingSubscriber({
+  const saved = await upsertPendingSubscriber({
     email,
     source,
     confirmationTokenHash: hashOpaqueToken(rawToken),
@@ -138,11 +148,19 @@ export async function subscribe(params: SubscribeParams): Promise<{ status: Subs
     expiresAt,
   });
 
+  // A row that already had an unsubscribe token keeps it (F-087), and the mail
+  // sent before carries a link made from it. This mail then carries the signed
+  // link, which names the row and does not need the stored token; the raw one
+  // is only for a row that took it just now.
+  const link =
+    saved.unsubscribeToken === hashOpaqueToken(rawUnsubscribe)
+      ? rawUnsubscribe
+      : buildUnsubscribeToken(saved.id);
   const confirmUrl = `${params.confirmBaseUrl}/newsletter/confirm/${rawToken}`;
   await notify(
     "newsletter.confirm",
-    { confirmUrl, unsubscribeUrl: unsubscribeUrl(params.confirmBaseUrl, rawUnsubscribe) },
-    { user: email, dedupeKey: `newsletter-confirm-${email}` },
+    { confirmUrl, unsubscribeUrl: unsubscribeUrl(params.confirmBaseUrl, link) },
+    { user: email, dedupeKey: confirmDedupeKey(email, rawToken) },
   );
 
   return { status: "pending" };

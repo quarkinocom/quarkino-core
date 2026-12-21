@@ -251,7 +251,10 @@ describe("POST /admin/payments/transactions/{id}/confirm — settling an offline
     const me = await prisma.user.findFirstOrThrow({ where: { role: "ADMIN" } });
     await request("POST", `/admin/payments/transactions/${tx.id}/confirm`);
 
-    const paid = (await eventsOf(order.id)).find((e) => e.metadata !== null);
+    // This order has no frozen figures, so "no invoice" is on its record as well (F-135).
+    const paid = (await eventsOf(order.id)).find(
+      (e) => e.metadata !== null && e.type !== "invoice_not_issued",
+    );
     const metadata = paid?.metadata as {
       actor?: string;
       adminUserId?: string;

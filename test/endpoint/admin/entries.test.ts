@@ -1042,7 +1042,13 @@ describe("DELETE /admin/entries/{id} — a soft delete that keeps the slug", () 
     // "never leaves a public read 500ing" from ever being tested in anger.
     const premature = await publish(s.H, referrer.id);
     const prematureEnvelope = expectError(premature, 422, "VALIDATION_FAILED");
-    expect(Object.keys(prematureEnvelope.details?.fields ?? {})).toContain("related");
+    // 🔴 #96: by a key, and with the title an editor knows it by, not an id alone.
+    const { title } = await prisma.entry.findUniqueOrThrow({ where: { id: target.id } });
+    expect(prematureEnvelope.details).toMatchObject({
+      fieldKeys: { related: "reference.entries_not_published" },
+      fieldParams: { related: { titles: title, entryIds: target.id } },
+    });
+    expect(prematureEnvelope.details?.fields?.related).toContain(title);
 
     expect((await publish(s.H, target.id)).statusCode).toBe(200);
     expect((await publish(s.H, referrer.id)).statusCode).toBe(200);

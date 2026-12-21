@@ -24,6 +24,27 @@ export const faShipping: Readonly<Record<string, string>> = {
   // بازه‌ها و اسلات‌های تحویل (T29.22).
   "shipping.window_invalid": "تنظیمات بازهٔ تحویل نامعتبر است.",
   "shipping.slot_invalid": "تنظیمات اسلات تحویل نامعتبر است.",
+  // What is wrong with one field of a rule, a window or a slot (#96, F-636).
+  "shipping.rules_not_a_list": "قانون‌ها باید یک فهرست باشند.",
+  "shipping.rule_malformed": "rules[{index}] باید یک شیء با نوع مشخص باشد.",
+  "shipping.rule_type_unknown": "rules[{index}]: نوع قانون «{type}» وجود ندارد.",
+  "shipping.rule_config_malformed": "rules[{index}] ({type}): پیکربندی باید یک شیء باشد.",
+  "shipping.rule_field_required": "rules[{index}] ({type}): مقدار {field} لازم است.",
+  "shipping.rule_one_of_required": "rules[{index}] ({type}): یکی از {first} یا {second} لازم است.",
+  "shipping.rule_tiers_required": "rules[{index}] ({type}): دست‌کم یک پله با مبلغ لازم است.",
+  "shipping.rule_positive_integer":
+    "rules[{index}] ({type}): مقدار {field} باید عددی صحیح و بزرگ‌تر از صفر باشد.",
+  "shipping.rule_config_invalid": "rules[{index}] ({type}): {reason}",
+  "shipping.window_lead_days": "باید تعداد روز به‌صورت عدد صحیح و صفر یا بیشتر باشد.",
+  "shipping.window_max_advance_days": "باید تعداد روز به‌صورت عدد صحیح و یک یا بیشتر باشد.",
+  "shipping.window_never_opens":
+    "هیچ روزی قابل انتخاب نمی‌شود: مهلت آماده‌سازی از {maxAdvanceDays} روزی که رزرو باز است بیشتر است.",
+  "shipping.window_weekdays": "روزهای هفته عددی از ۰ (یکشنبه) تا ۶ (شنبه) هستند.",
+  "shipping.window_holidays": "هر روز تعطیل باید یک تاریخ واقعی به شکل yyyy-mm-dd باشد.",
+  "shipping.window_timezone": "این منطقهٔ زمانی شناخته‌شده نیست.",
+  "shipping.time_malformed": "باید ساعتی به شکل HH:MM در قالب ۲۴ ساعته باشد.",
+  "shipping.slot_ends_before_start": "پایان باید بعد از شروع باشد.",
+  "shipping.slot_capacity": "باید عددی صحیح و یک یا بیشتر باشد.",
   "shipping.method_booked":
     "برای بازه‌های این روش سفارش ثبت شده است. به‌جای حذف، روش را غیرفعال کنید.",
   "shipping.slot_booked":

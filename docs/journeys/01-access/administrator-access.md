@@ -190,8 +190,7 @@ ignored.
 3. **Found:** src/controllers/auth/admin-auth.controller.ts:105. The step-up is read from the cookie only;
    elsewhere `presentedStepUp` (src/plugins/step-up-guard.ts:16) takes the header too. A panel that keeps
    its own tokens is asked for ever.
-4. **Found:** src/services/auth/admin-auth.service.ts:139. No `admin.login.succeeded` for a sign-in that
-   passed a second step (see [second-step.md](second-step.md#seen-as-a-product)).
+4. **Fixed (F-024):** a sign-in that passed a second step sends `admin.login.succeeded` too.
 5. Open question: administrators may come in by the customer's code and Google doors (checked in code:
    `accountMaySignIn(user, "customer")` does not look at the role), and that session opens the panel. A
    mailbox alone is then enough, past the password, its expiry, its forced change and the suspicion check.

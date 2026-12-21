@@ -43,12 +43,29 @@ const COLUMNS: readonly [keyof Omit<StoredTransition, "key">, EffectKind][] = [
 /** The effects that send a notification, and so name an event after the colon. */
 const NOTIFYING = new Set(["post.notify", "post.notify_ops"]);
 
-/** Every problem in these transitions, as `<transition>: <reference> (<why>)`. */
-export function storedKeyProblems(
+/** One thing the boot would refuse in a stored transition. */
+export interface StoredKeyFinding {
+  transition: string;
+  /** The column the reference sits in. */
+  column: keyof Omit<StoredTransition, "key">;
+  reference: string;
+  /** `unknown`: nothing registered; `wrong_kind`: real, in another list; `unknown_event`: a notify naming an event nobody sends. */
+  problem: "unknown" | "wrong_kind" | "unknown_event";
+  /** The kind the column holds. */
+  kind: EffectKind;
+  /** The kind the key really is, for `wrong_kind`. */
+  actual?: EffectKind;
+  /** The registry key, and its argument after the colon. */
+  key: string;
+  arg?: string;
+}
+
+/** Every problem in these transitions, structured: the boot check and the admin save both read this. */
+export function storedKeyFindings(
   transitions: readonly StoredTransition[],
   composition: Composition,
   slot: SlotName,
-): string[] {
+): StoredKeyFinding[] {
   const effects = new Map(
     composition
       .slot<EffectDefinition<unknown>>(slot)
@@ -57,23 +74,42 @@ export function storedKeyProblems(
   const events = new Set(
     composition.slot<{ key: string }>("notificationEvents").entries.map((event) => event.key),
   );
-  const problems: string[] = [];
+  const findings: StoredKeyFinding[] = [];
   for (const transition of transitions) {
     for (const [column, kind] of COLUMNS) {
       for (const reference of transition[column]) {
         const { key, arg } = parseEffectKey(reference);
         const effect = effects.get(key);
+        const base = { transition: transition.key, column, reference, kind, key, arg };
         if (!effect) {
-          problems.push(`${transition.key}: ${reference} (no ${kind} "${key}" is registered here)`);
+          findings.push({ ...base, problem: "unknown" });
         } else if (effect.kind !== kind) {
-          problems.push(`${transition.key}: ${reference} (a ${effect.kind}, listed as a ${kind})`);
+          findings.push({ ...base, problem: "wrong_kind", actual: effect.kind });
         } else if (NOTIFYING.has(key) && arg !== undefined && !events.has(arg)) {
-          problems.push(`${transition.key}: ${reference} (no event "${arg}" is sent here)`);
+          findings.push({ ...base, problem: "unknown_event" });
         }
       }
     }
   }
-  return problems;
+  return findings;
+}
+
+/** Every problem in these transitions, as `<transition>: <reference> (<why>)`. */
+export function storedKeyProblems(
+  transitions: readonly StoredTransition[],
+  composition: Composition,
+  slot: SlotName,
+): string[] {
+  return storedKeyFindings(transitions, composition, slot).map((finding) => {
+    const head = `${finding.transition}: ${finding.reference}`;
+    if (finding.problem === "unknown") {
+      return `${head} (no ${finding.kind} "${finding.key}" is registered here)`;
+    }
+    if (finding.problem === "wrong_kind") {
+      return `${head} (a ${finding.actual}, listed as a ${finding.kind})`;
+    }
+    return `${head} (no event "${finding.arg}" is sent here)`;
+  });
 }
 
 const SELECT = {

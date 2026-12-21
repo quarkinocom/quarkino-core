@@ -10,6 +10,10 @@ export interface SettingOption {
 export interface SettingConfig {
   options?: SettingOption[]; // SELECT
   maxLength?: number; // TEXT / TEXTAREA
+  minLength?: number; // TEXT / TEXTAREA
+  min?: number; // NUMBER
+  max?: number; // NUMBER
+  integer?: boolean; // NUMBER
   accept?: string[]; // IMAGE (advisory)
 }
 

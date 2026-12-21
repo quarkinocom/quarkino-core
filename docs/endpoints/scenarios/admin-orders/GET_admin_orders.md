@@ -11,6 +11,8 @@ notes: "The list contract — sort allow-list, date ranges, paging — is alread
 
 # GET /admin/orders/ — the queue
 
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+
 - **Tier:** 3 · **Auth:** admin (`orders.list`)
 - **Test:** `test/endpoint/admin/orders-and-workflow.test.ts`
 

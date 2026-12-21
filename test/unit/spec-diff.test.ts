@@ -1468,3 +1468,73 @@ describe("🔒 AC4 — the step reads two files and exits", () => {
     expect(imports.every((i) => i.startsWith("node:") || i.startsWith("./"))).toBe(true);
   });
 });
+
+describe("a response that is a $ref to components.responses (#91)", () => {
+  const envelope = {
+    type: "object",
+    properties: { error: { type: "object", properties: { code: { type: "string" } } } },
+  };
+
+  it("🔴 #91: moving a 429 from inline to a shared response loses nothing, so it breaks nothing", () => {
+    const before = {
+      paths: { "/things": { get: { responses: { "429": jsonSchema(envelope) } } } },
+    };
+    const after = {
+      paths: {
+        "/things": { get: { responses: { "429": { $ref: "#/components/responses/Limited" } } } },
+      },
+      components: { responses: { Limited: jsonSchema(envelope) } },
+    };
+    expect(rules(before, after, "breaking")).toEqual([]);
+  });
+
+  it("still sees a shared response that drops a property", () => {
+    const before = {
+      paths: { "/things": { get: { responses: { "429": jsonSchema(envelope) } } } },
+    };
+    const after = {
+      paths: {
+        "/things": { get: { responses: { "429": { $ref: "#/components/responses/Limited" } } } },
+      },
+      components: { responses: { Limited: jsonSchema({ type: "object", properties: {} }) } },
+    };
+    expect(rules(before, after, "breaking")).toEqual(["response-property-removed"]);
+  });
+});
+
+describe("a parameter that is a $ref to components.parameters (#87)", () => {
+  const header = {
+    name: "Accept-Language",
+    in: "header",
+    required: false,
+    schema: { type: "string" },
+  };
+
+  it("🔴 #87: a shared optional header is an optional header, not a nameless query parameter", () => {
+    const before = { paths: { "/things": { get: { responses: {} } } } };
+    const after = {
+      paths: {
+        "/things": {
+          get: { responses: {}, parameters: [{ $ref: "#/components/parameters/Lang" }] },
+        },
+      },
+      components: { parameters: { Lang: header } },
+    };
+    const [change, ...rest] = changesOf(compareSpecs(before, after), "info");
+    expect(rest).toEqual([]);
+    expect(change?.detail).toContain("header:Accept-Language");
+  });
+
+  it("a shared REQUIRED header is still a breaking addition", () => {
+    const before = { paths: { "/things": { get: { responses: {} } } } };
+    const after = {
+      paths: {
+        "/things": {
+          get: { responses: {}, parameters: [{ $ref: "#/components/parameters/Lang" }] },
+        },
+      },
+      components: { parameters: { Lang: { ...header, required: true } } },
+    };
+    expect(rules(before, after, "breaking")).toEqual(["request-parameter-added-required"]);
+  });
+});

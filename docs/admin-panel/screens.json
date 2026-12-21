@@ -113,7 +113,7 @@
       "phase": 2,
       "title": "Form kit: field metadata, assist",
       "navigation": null,
-      "match": ["/admin/field-metadata", "/admin/assist"]
+      "match": ["/admin/field-metadata", "/admin/assist", "/admin/automation"]
     },
     {
       "id": "dashboard",

@@ -140,7 +140,7 @@ export async function getPreviewPage(
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
 
   // Throws 404 for a missing/soft-deleted entry (any status otherwise).
-  const entry = await getEntryForPreview(typeKey, slug, opts.locale ?? "en", baseUrl, webUrl);
+  const entry = await getEntryForPreview(typeKey, slug, opts.locale, baseUrl, webUrl);
   if (entry.id !== claims.entryId) {
     throw new UnauthorizedError({ messageKey: "content.preview_token_mismatch" });
   }
@@ -154,7 +154,7 @@ export async function getPreviewPage(
   }
 
   const reverse = await getAllReverseRelations(type, entry.id);
-  const specs = await getSpecSheetForEntry(entry.id, type.id, opts.locale ?? "en");
+  const specs = await getSpecSheetForEntry(entry.id, type.id, opts.locale);
   // A draft has no published breadcrumb ancestry; best-effort, never fatal.
   let breadcrumbs: ContentPage["breadcrumbs"];
   try {

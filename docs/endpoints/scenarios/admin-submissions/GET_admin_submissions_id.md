@@ -12,6 +12,8 @@ notes: "🔴 `value` is declared as `{}` in the response schema, so nothing is s
 
 # GET /admin/submissions/{id} — one lead with its answers and thread
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin (`submissions.view` ← `submissions:manage`) · **Feature:** `forms`
 - **Test:** `test/endpoint/admin/submissions.test.ts`
 
@@ -38,7 +40,10 @@ Two consequences, and both shape how this endpoint is tested:
 
 ## AC 4 — an attachment is a handle, not a link
 
-A FILE answer carries the **asset id** the two-step upload returned. S2 asserts the id is present and
+A FILE answer carries the **asset id** the two-step upload returned, and (F-222) a `file` object
+beside it: the name, type and size, and a `downloadUrl` that is a path on this API
+(`/admin/submissions/{id}/files/{assetId}`), opened through the operator's own session; see
+[its scenario](GET_admin_submissions_id_files_assetId.md). S2 asserts the id is present and
 that no `http://`, `https://`, `s3://`, `.amazonaws.com` or `X-Amz-Signature` appears anywhere in the
 body. That is the difference between a reference the media route can refuse and a link that outlives
 every permission check — a signed URL in a JSON body is a capability, and it does not expire when the

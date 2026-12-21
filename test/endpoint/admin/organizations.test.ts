@@ -1230,3 +1230,101 @@ describe("🔴 #5: ranks on members, live administrators, old invitations, keys 
     });
   });
 });
+
+describe("🔴 F-039: who runs a company, and who is in it, is in the audit log", () => {
+  const rows = () =>
+    prisma.auditLog.findMany({
+      where: { action: { startsWith: "organization." } },
+      orderBy: { createdAt: "asc" },
+      select: { action: true, actorId: true, targetId: true, organizationId: true, metadata: true },
+    });
+
+  it("POST, PATCH and DELETE /admin/organizations each leave a row, the last in the instance's log", async () => {
+    const actor = await admin(PLATFORM);
+    const made = await call({
+      method: "POST",
+      url: "/admin/organizations",
+      cookie: actor.cookie,
+      body: { key: "acme", name: "Acme" },
+    });
+    expect(made.statusCode, made.body).toBe(201);
+    const id = made.json().organization.id as string;
+    const url = `/admin/organizations/${id}`;
+    const changed = await call({
+      method: "PATCH",
+      url,
+      cookie: actor.cookie,
+      body: { status: "SUSPENDED" },
+    });
+    expect(changed.statusCode, changed.body).toBe(200);
+    const gone = await call({ method: "DELETE", url, cookie: actor.cookie });
+    expect(gone.statusCode, gone.body).toBe(200);
+
+    const written = await rows();
+    expect(written.map((row) => [row.action, row.actorId, row.targetId])).toEqual([
+      ["organization.create", actor.id, id],
+      ["organization.update", actor.id, id],
+      ["organization.delete", actor.id, id],
+    ]);
+    expect(written[1]!.metadata).toEqual({ fields: ["status"], status: "SUSPENDED" });
+    expect(written[2]).toMatchObject({
+      organizationId: ROOT_ORGANIZATION_ID,
+      metadata: { key: "acme" },
+    });
+  });
+
+  it("a refused act leaves none", async () => {
+    const actor = await admin(PLATFORM);
+    const res = await call({
+      method: "DELETE",
+      url: `/admin/organizations/${ROOT_ORGANIZATION_ID}`,
+      cookie: actor.cookie,
+    });
+    expect(res.statusCode).toBe(409);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("a member's role, status and removal, and an invitation's whole life, are in the company's log", async () => {
+    const actor = await admin(PLATFORM);
+    const acme = await organization("acme");
+    const member = await person();
+    const roleId = await role([]);
+    await prisma.membership.create({ data: { userId: member.id, organizationId: acme.id } });
+    const url = `/admin/organizations/${acme.id}/members/${member.id}`;
+    const patch = (body: unknown) => call({ method: "PATCH", url, cookie: actor.cookie, body });
+    expect((await patch({ roleId })).statusCode).toBe(200);
+    expect((await patch({ status: "SUSPENDED" })).statusCode).toBe(200);
+    expect((await call({ method: "DELETE", url, cookie: actor.cookie })).statusCode).toBe(200);
+
+    const invitee = await person();
+    const sent = await invite(actor.cookie, acme.id, invitee.email!, roleId);
+    const invitationId = sent.json().invitation.id as string;
+    expect((await accept(tokenFromNotify(), invitee.cookie)).statusCode).toBe(200);
+    const second = await invite(actor.cookie, acme.id, "other@x.com");
+    const revoked = await call({
+      method: "DELETE",
+      url: `/admin/organizations/${acme.id}/invitations/${second.json().invitation.id}`,
+      cookie: actor.cookie,
+    });
+    expect(revoked.statusCode).toBe(200);
+
+    const written = await rows();
+    expect(written.every((row) => row.organizationId === acme.id && row.targetId === acme.id)).toBe(
+      true,
+    );
+    expect(written.map((row) => [row.action, row.actorId])).toEqual([
+      ["organization.member_role_change", actor.id],
+      ["organization.member_status_change", actor.id],
+      ["organization.member_remove", actor.id],
+      ["organization.invitation_create", actor.id],
+      ["organization.invitation_accept", invitee.id],
+      ["organization.invitation_create", actor.id],
+      ["organization.invitation_revoke", actor.id],
+    ]);
+    expect(written[0]!.metadata).toEqual({ userId: member.id, before: null, after: roleId });
+    expect(written[1]!.metadata).toEqual({ userId: member.id, status: "SUSPENDED" });
+    expect(written[3]!.metadata).toEqual({ invitationId, roleId });
+    // The log keeps ids and facts, never the address an invitation went to.
+    expect(JSON.stringify(written)).not.toContain("@");
+  });
+});

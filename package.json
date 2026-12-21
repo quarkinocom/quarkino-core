@@ -60,6 +60,8 @@
     "gen:bundles": "tsx scripts/gen-bundles.ts",
     "gen:collection": "tsx scripts/gen-collection.ts",
     "gen:index": "node scripts/gitlab/build-index.mjs",
+    "gen:admin-panel": "node scripts/gen-admin-panel-index.mjs",
+    "gen:admin-panel:check": "node scripts/gen-admin-panel-index.mjs --check",
     "bootstrap:secrets": "tsx src/cli.ts secrets:bootstrap",
     "test:impacted": "tsx scripts/test-impacted.ts",
     "gen:inventory:check": "tsx scripts/gen-endpoint-inventory.ts --check",

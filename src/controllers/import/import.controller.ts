@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { prisma } from "../../database/prisma.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
@@ -387,6 +388,16 @@ export async function applyImportJob(
       finishedAt: new Date(),
     },
   });
+  await recordAudit(
+    {
+      actorId: job.requestedById,
+      action: AuditAction.ImportApply,
+      targetType: "transfer_job",
+      targetId: job.id,
+      metadata: { definitionKey: job.definitionKey, mode: result.mode, ...result.counts },
+    },
+    request.log,
+  );
 
   return reply.code(200).send({
     mode: result.mode,

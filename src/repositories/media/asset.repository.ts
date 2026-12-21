@@ -133,6 +133,14 @@ export function findAssetsByIds(ids: string[]) {
   return prisma.asset.findMany({ where: { id: { in: ids } } });
 }
 
+/** Full asset rows for a set of ids, those the named organisation owns (F-222). */
+export function findAssetsByIdsForOrg(ids: string[], organizationId: string) {
+  if (ids.length === 0) return Promise.resolve([]);
+  return prisma.asset.findMany({
+    where: { id: { in: ids }, ...whereForOrg("own_org", organizationId) },
+  });
+}
+
 /**
  * Batch-resolves asset ids to their kind — the write-time validator's asset
  * existence/typing check (mirrors `findEntryTypeKeys` for references). Ids that

@@ -17,6 +17,8 @@ const queues = vi.hoisted(() => ({
   scheduleReservationRelease: vi.fn(),
 }));
 vi.mock("../../../src/lib/queue/queues.js", () => queues);
+const mockNotify = vi.hoisted(() => ({ notify: vi.fn() }));
+vi.mock("../../../src/services/notifications/notify.js", () => mockNotify);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
@@ -49,6 +51,7 @@ interface GroupPref {
   mandatory: boolean;
   mandatoryReason: string | null;
   marketing: boolean;
+  consent: string | null;
   digestWindowMinutes: number | null;
   channels: ChannelPref[];
 }
@@ -193,6 +196,67 @@ describe("GET /me/notification-preferences — reading what reaches me", () => {
     // above proves nothing about the asymmetry it is asserting.
     expect(list.some((g) => g.marketing)).toBe(true);
     expect(list.some((g) => !g.marketing)).toBe(true);
+  });
+
+  it("🔴 F-240: switching marketing on for somebody who never consented starts the double opt-in", async () => {
+    const me = await asUser(app);
+    const res = await patch(
+      { preferences: [{ groupKey: "marketing", channelKind: "email", enabled: true }] },
+      me.cookie,
+    );
+    expect(res.statusCode).toBe(200);
+
+    // The answer says what is true: the switch is the person's decision, the
+    // consent is pending until they follow the link.
+    expect(group(groups(res), "marketing").consent).toBe("pending");
+    const row = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { email: me.email } });
+    expect(row.consentStatus).toBe("PENDING");
+
+    // The same confirmation mail subscribing sends, to the account's address.
+    const sent = mockNotify.notify.mock.calls.filter((c) => c[0] === "newsletter.confirm");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]![2]).toMatchObject({ user: me.email });
+    expect(String((sent[0]![1] as Record<string, string>).confirmUrl)).toContain(
+      "/newsletter/confirm/",
+    );
+
+    // Nothing is marketing until the link is followed, and the account's flag waits.
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: me.id } })).marketingConsent).toBe(
+      false,
+    );
+
+    // Following the link is the consent.
+    const token = String((sent[0]![1] as Record<string, string>).confirmUrl)
+      .split("/")
+      .pop()!;
+    const followed = await app.inject({ method: "GET", url: `/newsletter/confirm/${token}` });
+    expect(followed.statusCode).toBe(302);
+    expect(group(groups(await get(me.cookie)), "marketing").consent).toBe("granted");
+  });
+
+  it("F-240: nothing is started for somebody who already consented, or who switches it off", async () => {
+    const me = await asUser(app);
+    await prisma.newsletterSubscriber.create({
+      data: { email: me.email, consentStatus: "SUBSCRIBED", confirmedAt: new Date() },
+    });
+    const on = await patch(
+      { preferences: [{ groupKey: "marketing", channelKind: "email", enabled: true }] },
+      me.cookie,
+    );
+    expect(group(groups(on), "marketing").consent).toBe("granted");
+    await patch(
+      { preferences: [{ groupKey: "marketing", channelKind: "email", enabled: false }] },
+      me.cookie,
+    );
+    const other = await asUser(app);
+    const off = await patch(
+      { preferences: [{ groupKey: "marketing", channelKind: "email", enabled: false }] },
+      other.cookie,
+    );
+    expect(group(groups(off), "marketing").consent).toBe("none");
+    expect(mockNotify.notify.mock.calls.filter((c) => c[0] === "newsletter.confirm")).toHaveLength(
+      0,
+    );
   });
 
   it("reads a newsletter subscriber's marketing switch as ON (D51.2)", async () => {

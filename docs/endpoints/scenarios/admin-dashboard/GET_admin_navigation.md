@@ -30,6 +30,11 @@ Asserted in **both directions**, and the second is the one nobody reports:
 receives only what survived. So the check maps each returned item key back to what the registry says
 it required, or it could only observe that something came back.
 
+**`hidden` (F-228).** The answer also lists what the admin hid and may still reach (`key`, `label`,
+`icon`, `path`, `group`), read off the same filtered tree: an item the capability filter or a disabled
+feature dropped is never listed, so the list can reveal nothing the groups would not. The same field is in
+the answer of `PUT /admin/navigation/preferences`.
+
 ## 🔴 Badge counts, and two caches under them
 
 Issue AC 4 asks that badge counts be scoped to what the caller may see and computed rather than

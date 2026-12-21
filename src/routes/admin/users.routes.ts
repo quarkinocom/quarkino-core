@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import type { UserRole, UserStatus } from "../../generated/prisma/enums.js";
 import {
   activateUser,
@@ -144,7 +145,12 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
         operationId: "getUser",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
-        response: { 200: adminUserResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: withLabelsOnDetail(adminUserResponseSchema),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
       },
     },
     getUserById,

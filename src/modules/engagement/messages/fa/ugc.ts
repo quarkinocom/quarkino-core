@@ -1,5 +1,6 @@
 /** Persian catalog — UGC posts/profiles (M27 T27.9 batch D). */
 export const faUgc: Readonly<Record<string, string>> = {
+  "ugc.email_malformed": "یک نشانی ایمیل درست وارد کنید.",
   "ugc.handle_must_be_3_30_lowercase": "شناسه باید ۳ تا ۳۰ حرف کوچک، رقم، - یا _ باشد.",
   "ugc.that_handle_is_reserved": "آن شناسه رزرو شده است.",
   "ugc.avatar_must_be_your_own_or_a_public_image":

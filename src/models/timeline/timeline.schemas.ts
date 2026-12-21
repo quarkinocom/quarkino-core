@@ -2,7 +2,7 @@ import { actorSchema, OPEN_REASON, openValue } from "../common.schemas.js";
 
 /** JSON schemas for the admin timeline API (M37 T37.2). */
 
-const timelineNodeSchema = {
+export const timelineNodeSchema = {
   type: "object",
   required: ["id", "source", "kind", "type", "label", "occurredAt", "confirmable", "confirmedAt"],
   properties: {
@@ -117,4 +117,20 @@ export const timelineConfirmResponseSchema = {
     confirmedAt: { type: "string", format: "date-time" },
     confirmedById: { type: "string" },
   },
+} as const;
+
+/** What a person records on a record's timeline (F-231). */
+export const recordTimelineNodeBodySchema = {
+  type: "object",
+  required: ["kind", "type"],
+  properties: {
+    kind: { type: "string", minLength: 1, maxLength: 64, examples: ["fulfilment"] },
+    type: { type: "string", minLength: 1, maxLength: 64, examples: ["packed"] },
+    note: {
+      type: "string",
+      maxLength: 1000,
+      description: "For colleagues. Kept on the node, and never shown to a customer.",
+    },
+  },
+  additionalProperties: false,
 } as const;

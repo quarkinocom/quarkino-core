@@ -15,7 +15,11 @@ import { digestWindowMinutesFor } from "../notifications/digest/plan.js";
 import { allNotificationEvents, getEventDefinition } from "../notifications/events/registry.js";
 import { UnauthorizedError, ValidationError } from "../../utils/app-error.js";
 import { findUserById, setUserTrackingOptOut } from "../../repositories/user/user.repository.js";
-import { hasMarketingConsent } from "../notifications/consent.js";
+import {
+  hasMarketingConsent,
+  recordedConsentFor,
+  requestMarketingConsent,
+} from "../notifications/consent.js";
 import { eventSilencedFor } from "./preferences.service.js";
 import { silencingPreference } from "./preferences/registry.js";
 
@@ -87,6 +91,13 @@ export interface GroupPreferenceDTO {
   mandatoryReason: string | null;
   /** Off until switched on, because `consent.ts` classifies it as marketing. */
   marketing: boolean;
+  /**
+   * Where the person's consent to this group stands, for a marketing group:
+   * `granted`, `pending` (they asked and have not confirmed yet) or `none`. The
+   * switch below is their decision; this is what the send path will honour
+   * (F-240). Null for a group that needs no consent.
+   */
+  consent: "granted" | "pending" | "none" | null;
   digestWindowMinutes: number | null;
   channels: ChannelPreferenceDTO[];
 }
@@ -122,6 +133,18 @@ async function marketingDefaultFor(userId: string): Promise<boolean> {
   // Marketing consent is recorded against an address. An account with no
   // email (M80 T80.16) has given none.
   return user?.email ? await hasMarketingConsent(user.email) : false;
+}
+
+/**
+ * Where this person's consent to marketing stands (F-240), as the consent
+ * record holds it: granted, asked for and not yet confirmed, or nothing.
+ */
+async function marketingConsentOf(userId: string): Promise<"granted" | "pending" | "none"> {
+  const user = await findUserById(userId);
+  if (!user?.email) return "none";
+  if (await hasMarketingConsent(user.email)) return "granted";
+  const recorded = await recordedConsentFor([{ userId, email: user.email.toLowerCase() }]);
+  return recorded.get(userId)?.status === "PENDING" ? "pending" : "none";
 }
 
 /**
@@ -175,6 +198,7 @@ export async function describeNotificationPreferences(
 ): Promise<GroupPreferenceDTO[]> {
   const stored = storedMap(await listPreferencesForUser(userId));
   const marketingDefault = await marketingDefaultFor(userId);
+  const consent = marketingDefault ? "granted" : await marketingConsentOf(userId);
   return NOTIFICATION_GROUP_KEYS.filter(
     // An operator group is not a personal preference: the ops audience is a
     // recipient list an organisation names (#153), so it never appears here.
@@ -188,6 +212,7 @@ export async function describeNotificationPreferences(
       mandatory: group.mandatory,
       mandatoryReason: group.mandatory ? group.mandatoryReason : null,
       marketing: group.marketing,
+      consent: group.marketing ? consent : null,
       digestWindowMinutes: group.digestible === false ? null : group.digestible.windowMinutes,
       channels: channelKindsForGroup(key).map((channelKind) => {
         const row = stored.get(`${key}:${channelKind}`);
@@ -236,8 +261,10 @@ export async function updateNotificationPreferences(
   userId: string,
   patches: readonly PreferencePatch[],
   translate: (key: string) => string,
+  baseUrl?: string,
 ): Promise<GroupPreferenceDTO[]> {
-  if (!(await findUserById(userId))) throw new UnauthorizedError({ messageKey: "auth.user_gone" });
+  const account = await findUserById(userId);
+  if (!account) throw new UnauthorizedError({ messageKey: "auth.user_gone" });
 
   // 🔒 A patch MERGES over what is stored (F-062). One that sets only a cadence
   // must not change what the switch SAYS: the value written when `enabled` is
@@ -299,7 +326,23 @@ export async function updateNotificationPreferences(
     throw new ValidationError(fields, { messageKey: "notification.preference_invalid" });
   }
 
+  // 🔒 Switching marketing on is the person asking to be written to, and the
+  // send path writes to nobody without a consent (F-240). Where they never
+  // gave one, the switch starts the record's own way of asking (the
+  // newsletter's double opt-in, the same mail subscribing sends) and the
+  // answer says it is pending; nothing goes out as marketing before they
+  // confirm. Only a switch that was not already on asks, so saving the same
+  // screen again does not mail them again.
+  const switchedOn = writes.some(
+    (write) =>
+      NOTIFICATION_GROUPS[write.groupKey as NotificationGroupKey].marketing &&
+      write.enabled &&
+      stored.get(`${write.groupKey}:${write.channelKind}`)?.enabled !== true,
+  );
   await savePreferences(userId, writes);
+  if (switchedOn && baseUrl && account.email && !marketingDefault) {
+    await requestMarketingConsent({ userId, email: account.email.toLowerCase() }, baseUrl);
+  }
   return describeNotificationPreferences(userId, translate);
 }
 
