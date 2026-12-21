@@ -1,10 +1,11 @@
 import { prisma } from "../../database/prisma.js";
-import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
+import { ForbiddenError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { resolvedReportPeriodOptions } from "../settings/report-settings.js";
 import { resolveAdminActors, type ActorRef } from "../actor/actor.js";
 import { parseMentions, resolveMentions } from "../remarks/mentions.js";
 import { holdsReportPermission } from "./permission.js";
 import { requireReport, resolveScope } from "./report.service.js";
-import type { Granularity } from "./period.js";
+import { civilDate, type Granularity } from "./period.js";
 import type { ReportActor, ReportDefinition } from "./types.js";
 
 /**
@@ -307,6 +308,53 @@ export interface CreateAnnotationInput extends ListAnnotationsInput {
   isPinned?: boolean;
 }
 
+/** The Gregorian day a `YYYY-MM-DD` names, or null when there is no such day. */
+function realDay(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const at = new Date(Date.UTC(year, month - 1, day, 12));
+  const exact =
+    at.getUTCFullYear() === year && at.getUTCMonth() === month - 1 && at.getUTCDate() === day;
+  return exact ? at : null;
+}
+
+/**
+ * The period a note is written on must be one the report can have: two real
+ * days, the end not before the start, and the start the FIRST day of a period
+ * of the chosen grouping in the report's own calendar (F-570). A note that
+ * fails any of these is stored under a key no window ever reads.
+ */
+async function assertPeriod(input: {
+  granularity: Granularity;
+  periodStart: string;
+  periodEnd: string;
+}): Promise<void> {
+  const start = realDay(input.periodStart);
+  const end = realDay(input.periodEnd);
+  const invalid: Record<string, string> = {};
+  if (!start) invalid.periodStart = "report.annotation_period_invalid";
+  if (!end) invalid.periodEnd = "report.annotation_period_invalid";
+  if (Object.keys(invalid).length > 0) throw new ValidationError(invalid);
+  if (end! < start!) {
+    throw new ValidationError({ periodEnd: "report.annotation_period_reversed" });
+  }
+  // The days are Gregorian labels; what month a day is in follows the report's
+  // calendar, so the check reads it there. Noon UTC read in UTC is the same
+  // civil day the label names.
+  const { calendar } = await resolvedReportPeriodOptions();
+  const { month, day } = civilDate(start!, { timeZone: "UTC", calendar });
+  const firstOfPeriod: Record<Granularity, boolean> = {
+    day: true,
+    month: day === 1,
+    quarter: day === 1 && (month - 1) % 3 === 0,
+    year: day === 1 && month === 1,
+  };
+  if (!firstOfPeriod[input.granularity]) {
+    throw new ValidationError({ periodStart: "report.annotation_period_misaligned" });
+  }
+}
+
 export async function createReportAnnotation(
   input: Omit<CreateAnnotationInput, "fromDay" | "toDay">,
   actor: ReportActor,
@@ -318,6 +366,7 @@ export async function createReportAnnotation(
       params: { granularity: input.granularity },
     });
   }
+  await assertPeriod(input);
   const targetId = reportPeriodKey({
     reportKey: input.reportKey,
     organizationScope,

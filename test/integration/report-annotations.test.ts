@@ -124,6 +124,49 @@ beforeEach(async () => {
   actor = await operator(["orders.report"]);
 });
 
+describe("the period is validated (F-570)", () => {
+  const refused = (field: string, messageKey: string) => ({
+    statusCode: 422,
+    details: { fields: { [field]: messageKey } },
+  });
+
+  it("🔴 F-570: refuses an end before the start, naming periodEnd", async () => {
+    await expect(
+      write({ periodStart: "2026-03-01", periodEnd: "2026-02-01" }),
+    ).rejects.toMatchObject(refused("periodEnd", "report.annotation_period_reversed"));
+    expect(await prisma.remark.count()).toBe(0);
+  });
+
+  it("🔴 F-570: refuses a day that does not exist, naming the field", async () => {
+    await expect(
+      write({ periodStart: "2026-02-30", periodEnd: "2026-03-31" }),
+    ).rejects.toMatchObject(refused("periodStart", "report.annotation_period_invalid"));
+    await expect(
+      write({ periodStart: "2026-03-01", periodEnd: "2026-13-01" }),
+    ).rejects.toMatchObject(refused("periodEnd", "report.annotation_period_invalid"));
+  });
+
+  it("🔴 F-570: refuses a start that is not the first day of its period", async () => {
+    await expect(
+      write({ periodStart: "2026-03-05", periodEnd: "2026-03-31" }),
+    ).rejects.toMatchObject(refused("periodStart", "report.annotation_period_misaligned"));
+  });
+
+  it("accepts the first day of a month, a quarter, a year and any day", async () => {
+    await write({ periodStart: "2026-03-01", periodEnd: "2026-03-31" });
+    await write({ granularity: "quarter", periodStart: "2026-04-01", periodEnd: "2026-06-30" });
+    await write({ granularity: "year", periodStart: "2026-01-01", periodEnd: "2026-12-31" });
+    await write({ granularity: "day", periodStart: "2026-03-05", periodEnd: "2026-03-05" });
+    expect(await prisma.remark.count()).toBe(4);
+  });
+
+  it("refuses a quarter that starts in the second month of one", async () => {
+    await expect(
+      write({ granularity: "quarter", periodStart: "2026-02-01", periodEnd: "2026-04-30" }),
+    ).rejects.toMatchObject(refused("periodStart", "report.annotation_period_misaligned"));
+  });
+});
+
 describe("storage — a target type, not a table (AC 1)", () => {
   it("stores the note as a Remark carrying the composed period key", async () => {
     const created = await write();
