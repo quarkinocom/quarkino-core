@@ -181,7 +181,14 @@ describe("a contact number as personal data (M54 T54.1)", () => {
     // person's model at all, which is a stronger statement than "the number is
     // excluded": there is no shape in which it could be sent. Pinned here so
     // that widening it to reach a person fails in M54's own suite too.
-    expect([...ASSIST_CONTEXT_ITEMS]).toEqual(["title", "contentType", "terms", "locale"]);
+    // `candidateTerms` are the names of the terms a type may take (F-190): content too.
+    expect([...ASSIST_CONTEXT_ITEMS]).toEqual([
+      "title",
+      "contentType",
+      "terms",
+      "candidateTerms",
+      "locale",
+    ]);
     expect([...ASSIST_CONTEXT_ITEMS]).not.toContain("phone");
   });
 });
