@@ -1043,6 +1043,73 @@ describe("PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId} — what ma
     );
   });
 
+  it("🔴 F-174 — removing a member of a GROUP key's items is refused while answers hold it, at any level", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const f = await makeForm(H);
+    const g = await makeGroup(f, { name: "Main" });
+    const members = [
+      { key: "label", label: "Label", type: "text" },
+      {
+        key: "place",
+        label: "Place",
+        type: "GROUP",
+        config: {
+          subFields: [
+            { key: "street", label: "Street", type: "text" },
+            { key: "city", label: "City", type: "text" },
+          ],
+        },
+      },
+    ];
+    const grp = await makeKey(f, g.id, {
+      key: "stops",
+      label: "Stops",
+      type: "GROUP",
+      config: { subFields: members },
+    });
+    const { entryId } = await attachedEntry(H, f.key);
+    await prisma.specValue.create({
+      data: {
+        entryId,
+        specKeyId: grp.id,
+        value: [{ label: "A", place: [{ street: "Via Roma 1" }] }],
+      },
+    });
+    const url = `${keysUrl(f, g.id)}/${grp.id}`;
+
+    // A member of the first level.
+    const first = await patch(H, url, { config: { subFields: [members[1]] } });
+    expect(first.statusCode, "a member an answer holds must not leave silently").toBe(409);
+    expect(JSON.stringify(first.json())).toContain("label");
+
+    // A member of the nested group: the first level is unchanged, so a compare
+    // of first levels sees nothing leave.
+    const nestedWithout = {
+      ...members[1],
+      config: { subFields: [{ key: "city", label: "City", type: "text" }] },
+    };
+    const nested = await patch(H, url, { config: { subFields: [members[0], nestedWithout] } });
+    expect(nested.statusCode, "a nested member an answer holds must not leave silently").toBe(409);
+    expect(JSON.stringify(nested.json())).toContain("place.street");
+
+    // The member nobody answered goes without ceremony.
+    const free = await patch(H, url, {
+      config: {
+        subFields: [
+          members[0],
+          {
+            ...members[1],
+            config: { subFields: [{ key: "street", label: "Street", type: "text" }] },
+          },
+        ],
+      },
+    });
+    expect(free.statusCode, free.body.slice(0, 300)).toBe(200);
+    const stored = await prisma.specValue.findFirstOrThrow({ where: { specKeyId: grp.id } });
+    expect(JSON.stringify(stored.value)).toContain("Via Roma 1");
+  });
+
   it("S8b an option nobody chose is retired without ceremony (#902 AC4)", async () => {
     // The guard consults only the REMOVED set, so an ordinary vocabulary edit
     // costs one set difference and no queries. A guard that made every option

@@ -139,6 +139,80 @@ describe("DELETE /admin/content-fields/{id} — removing an item field that hold
   });
 });
 
+describe("🔴 F-174 — removing a member nested inside a group", () => {
+  const NESTED = [
+    { key: "name", label: "Name", type: "TEXT" },
+    {
+      key: "place",
+      label: "Place",
+      type: "GROUP",
+      config: {
+        subFields: [
+          { key: "street", label: "Street", type: "TEXT" },
+          { key: "city", label: "City", type: "TEXT" },
+        ],
+      },
+    },
+  ];
+
+  async function groupWithNestedValues(cookie: string) {
+    const field = await app.inject({
+      method: "POST",
+      url: "/admin/content-fields",
+      headers: { cookie },
+      payload: { key: "stops", label: "Stops", type: "GROUP", config: { subFields: NESTED } },
+    });
+    expect(field.statusCode, field.payload).toBe(201);
+    const type = await prisma.contentType.create({
+      data: { key: `grp-${unique()}`, name: "Trip", kind: "COLLECTION" },
+    });
+    await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        slug: `e-${unique()}`,
+        title: "One",
+        data: { stops: [{ name: "A", place: [{ street: "Via Roma 1" }] }] },
+      },
+    });
+    return field.json().field.id as string;
+  }
+
+  it("is refused with the count, and the path says where", async () => {
+    const admin = await asAdmin(app);
+    const id = await groupWithNestedValues(admin.cookie);
+    const withoutStreet = [
+      NESTED[0],
+      { ...NESTED[1], config: { subFields: [{ key: "city", label: "City", type: "TEXT" }] } },
+    ];
+
+    const refused = await patchField(admin.cookie, id, { config: { subFields: withoutStreet } });
+    expect(refused.statusCode, refused.payload).toBe(409);
+    expect(refused.json().error.message).toMatch(/place\.street/);
+    expect(refused.json().error.message).toMatch(/1 item/);
+
+    const forced = await patchField(admin.cookie, id, {
+      force: true,
+      config: { subFields: withoutStreet },
+    });
+    expect(forced.statusCode, forced.payload).toBe(200);
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "content.item_field_removed" },
+    });
+    expect(audit.metadata).toMatchObject({ removed: ["place.street"], forced: true });
+  });
+
+  it("lets go of a nested member nobody answered", async () => {
+    const admin = await asAdmin(app);
+    const id = await groupWithNestedValues(admin.cookie);
+    const withoutCity = [
+      NESTED[0],
+      { ...NESTED[1], config: { subFields: [{ key: "street", label: "Street", type: "TEXT" }] } },
+    ];
+    const ok = await patchField(admin.cookie, id, { config: { subFields: withoutCity } });
+    expect(ok.statusCode, ok.payload).toBe(200);
+  });
+});
+
 describe("an item field's label speaks the reader's language (AC4)", () => {
   it("returns the translated label from the metadata endpoint", async () => {
     const admin = await asAdmin(app);

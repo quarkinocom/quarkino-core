@@ -1,6 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { ContentFieldType } from "../../generated/prisma/enums.js";
+import { itemMemberJsonPath } from "../../services/fields/capabilities/repeatable.js";
 
 /**
  * ContentFieldDefinition — the shared pool of reusable content fields. Sibling
@@ -61,15 +62,20 @@ function toScalarWrite(data: ContentFieldScalarData) {
  */
 export async function countEntriesHoldingItemField(
   fieldKey: string,
-  itemFieldKey: string,
+  itemFieldPath: string | readonly string[],
 ): Promise<number> {
-  const rows = await prisma.$queryRaw<{ n: bigint }[]>`
-    SELECT COUNT(*)::bigint AS n
+  const path = typeof itemFieldPath === "string" ? [itemFieldPath] : itemFieldPath;
+  // F-174: a path, not a key. `["address", "street"]` is the `street` of each
+  // `address` item inside each item, so a member nested in a group is counted
+  // as well as one at the first level. The jsonpath walks every array it meets
+  // (lax mode wraps a lone object and skips what is not one), which is what the
+  // lateral join did for the single level.
+  const jsonPath = itemMemberJsonPath(`$.${JSON.stringify(fieldKey)}`, path);
+  const rows = await prisma.$queryRaw<{ n: bigint | null }[]>`
+    SELECT COALESCE(SUM(jsonb_array_length(jsonb_path_query_array(e."data", ${jsonPath}::jsonpath))), 0)::bigint AS n
     FROM "entries" e
-    CROSS JOIN LATERAL jsonb_array_elements(e."data" -> ${fieldKey}) AS item
     WHERE e."deleted_at" IS NULL
       AND jsonb_typeof(e."data" -> ${fieldKey}) = 'array'
-      AND item ? ${itemFieldKey}
   `;
   return Number(rows[0]?.n ?? 0);
 }

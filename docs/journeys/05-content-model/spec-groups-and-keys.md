@@ -209,8 +209,9 @@ and none of the sheet's needs to be; composed pages keep the old labels.
 4. **Found:** a unit's translation is ignored when the base unit is empty
    [src/services/spec/spec-read.service.ts:242], while the write accepts it. The form's description
    next door is handled the other way, on purpose.
-5. **Found:** removing members of a GROUP key is not counted against answers, neither here nor through
-   the set [spec-admin.service.ts:413]; content fields ask.
+5. **Fixed (F-174, F-176):** removing members of a GROUP key is counted against answers, at any level:
+   409 `spec.subfield_has_values`, with no force. A set edit that removes a member a product sheet answers
+   is a 409 `field_set.member_has_values` too, and `force` keeps the answers and audits it.
 6. **Found:** a GROUP key without members is accepted: the check returns early when `subFields` is
    absent [spec-admin.service.ts:86].
 7. **Found:** the answer does not carry the key's `fieldSetKey`

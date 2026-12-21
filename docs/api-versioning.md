@@ -645,6 +645,16 @@ rule in its own file — which is how the fourth came to drift away from the oth
 
 **No client exists** — see the preamble to this section.
 
+### The content model stops losing data on edit (issue #13)
+
+Each row is a change of answer on an existing endpoint. Nothing here adds a field to a response.
+
+| Endpoint                                                 | Request                                                                                   | Was | Now                                                                                                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PATCH /admin/content-fields/{id}`                       | `config` drops a member of a group **nested inside** a group, answers hold it (F-174)     | 200 | **409 `content.item_field_has_values`** naming the path (`place.street`) and the count; `force` keeps the answers and audits it            |
+| `PATCH /admin/spec-forms/{id}/groups/{gid}/keys/{keyId}` | `config.subFields` drops a member (at any level) that stored answers hold (F-174)         | 200 | **409 `spec.subfield_has_values`**, no force (there is nowhere to move an answer)                                                          |
+| `PATCH /admin/field-sets/{id}`                           | `members` drops a member a product sheet (a spec GROUP key using the set) answers (F-176) | 200 | **409 `field_set.member_has_values`** naming the member, the key and the count; `force` keeps the answers and audits `spec.<key>.<member>` |
+
 ### Two membership endpoints answer 200 in an envelope, where they used to answer 500 (wave 5 — #889)
 
 | Surface                                | Before                              | After                               |

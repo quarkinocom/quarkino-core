@@ -31,7 +31,7 @@ import type {
 } from "../../models/content/content-admin.types.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { defaultAscendingListContract, type ListQueryInput } from "../../utils/list-query.js";
-import { itemFieldKeysFrom } from "../fields/capabilities/repeatable.js";
+import { removedItemFieldPaths } from "../fields/capabilities/repeatable.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { patchedValue } from "../../utils/patch.js";
@@ -183,13 +183,6 @@ function withoutItemFields(config: ContentFieldConfig | null): Record<string, un
   return rest;
 }
 
-function declaredItemKeys(config: ContentFieldConfig | null): string[] {
-  return [
-    ...itemFieldKeysFrom(config as Record<string, unknown> | null, "subFields"),
-    ...itemFieldKeysFrom(config as Record<string, unknown> | null, "itemFields"),
-  ];
-}
-
 /**
  * Refuse a removal that would take stored values with it.
  *
@@ -204,24 +197,29 @@ async function assertItemFieldsRemovable(
   after: ContentFieldConfig | null,
   force: boolean,
 ): Promise<string[]> {
-  const remaining = new Set(declaredItemKeys(after));
-  const removed = declaredItemKeys(before).filter((key) => !remaining.has(key));
+  // F-174: every level, not the first. A member removed from a group nested in
+  // a group is as destructive as one removed from the outer item.
+  const removed = removedItemFieldPaths(
+    before as Record<string, unknown> | null,
+    after as Record<string, unknown> | null,
+  );
   if (removed.length === 0) return [];
 
   // Only the ones that actually cost something. Removing a field nobody ever
   // answered discards nothing, so it needs no force and leaves no audit entry —
   // an audit that fires for the harmless case teaches a reader to skim it.
   const destructive: string[] = [];
-  for (const itemFieldKey of removed) {
-    const affected = await countEntriesHoldingItemField(fieldKey, itemFieldKey);
+  for (const path of removed) {
+    const affected = await countEntriesHoldingItemField(fieldKey, path);
     if (affected === 0) continue;
+    const name = path.join(".");
     if (!force) {
       throw new ConflictError({
         messageKey: "content.item_field_has_values",
-        params: { field: itemFieldKey, count: affected },
+        params: { field: name, count: affected },
       });
     }
-    destructive.push(itemFieldKey);
+    destructive.push(name);
   }
   return destructive;
 }

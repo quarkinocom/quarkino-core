@@ -164,7 +164,7 @@ those types is marked stale and rebuilt on next visit, and the catalogue's facet
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | They drop an option entries hold                            | **200**: options are not counted here (the spec sheet's are)                               | nothing                          | those entries show the old value and refuse it on their next save: warn before saving                         |
 | They remove a member of a group, and entries hold it        | 409 `content.item_field_has_values` with the member and the count                          | "12 items hold this"             | confirm and repeat with `force: true`: the values stay in the entries, unreadable, and the removal is audited |
-| They remove a member of a group **inside** the group        | 200 unasked: only the first level is counted                                               | nothing                          | see "Seen as a product"                                                                                       |
+| They remove a member of a group **inside** the group        | 409 `content.item_field_has_values` naming the path (`place.street`) and the count         | "3 items hold this"              | confirm and repeat with `force: true`                                                                         |
 | They name a set again                                       | the members are taken fresh from the set, replacing whatever is there; removal rules apply | the members change               | expected when the set has moved on                                                                            |
 | They detach from a set (`fieldSetKey: null`)                | 200; the members stay as they are, now the field's own                                     | nothing                          | —                                                                                                             |
 | New limits that today's entries break                       | 200                                                                                        | nothing                          | those entries are refused on their next save, by 06-editorial                                                 |
@@ -293,8 +293,9 @@ exist.
 6. **Found:** the target of REFERENCE and TAXONOMY is not checked to exist when the field is written
    [src/services/content/config-validation.ts]; the operator who mistyped it is not the author who
    finds an empty picker.
-7. **Found:** removing a member of a nested group is not counted: only the first level of keys is
-   compared [src/services/content/content-field-admin.service.ts:186; src/services/fields/capabilities/repeatable.ts:184; src/repositories/content/content-field.repository.ts:62].
+7. **Fixed (F-174):** removing a member of a nested group is counted like one at the first level: the
+   comparison walks every level and the count follows the path (`place.street`), so the answer is a 409
+   with the count, and `force` keeps the values and audits the removal.
 8. **Found:** removing an option that entries hold is not refused, while the same act on a spec key is
    a 409 (`spec.option_has_values`). Two answers to one question [content-field-admin.service.ts:322
    against src/services/spec/spec-admin.service.ts:369].

@@ -223,7 +223,9 @@ export function itemFieldPathsFrom(
       paths.push(path);
       const nested = (member as { config?: unknown }).config;
       if (nested && typeof nested === "object" && !Array.isArray(nested)) {
-        paths.push(...itemFieldPathsFrom(nested as Record<string, unknown>, fieldsKeys, path, depth + 1));
+        paths.push(
+          ...itemFieldPathsFrom(nested as Record<string, unknown>, fieldsKeys, path, depth + 1),
+        );
       }
     }
   }
