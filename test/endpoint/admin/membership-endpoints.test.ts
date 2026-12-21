@@ -219,6 +219,35 @@ describe("GET /me/organizations — the switcher list", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+describe("GET /me/organizations — F-590: what `status` says", () => {
+  it("🔴 F-590: the contract says `status` is the effective one, as the route returns it", async () => {
+    const org = await organization({ status: "SUSPENDED" });
+    const member = await memberOf(org.id, ["orders:manage"]);
+    const res = await app.inject({
+      method: "GET",
+      url: "/me/organizations",
+      headers: { cookie: member.cookie },
+    });
+    // The declared status of the membership is ACTIVE; what the route returns
+    // is what it means once the organisation's own status is applied.
+    expect(
+      (res.json() as { organizations: { id: string; status: string }[] }).organizations.find(
+        (o) => o.id === org.id,
+      )?.status,
+    ).toBe("SUSPENDED");
+
+    const spec = app.swagger() as unknown as {
+      paths: Record<string, Record<string, { operationId?: string; description?: string }>>;
+    };
+    const op = Object.values(spec.paths["/me/organizations"] ?? {}).find(
+      (o) => o.operationId === "listMyOrganizations",
+    );
+    expect(op?.description).not.toMatch(/membership's own/);
+    expect(op?.description).toMatch(/effective/i);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 describe("POST /me/organizations/invitations/{token}/accept — redeeming one", () => {
   it("S1 200 — the round-trip, and the response carries nothing token-shaped", async () => {
     const org = await organization();
