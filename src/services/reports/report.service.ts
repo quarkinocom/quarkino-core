@@ -7,6 +7,7 @@ import { resolvedReportPeriodOptions } from "../settings/report-settings.js";
 import { validateFilters } from "./filters.js";
 import {
   DEFAULT_REPORT_CALENDAR,
+  civilDayKey,
   civilToIsoDay,
   toGregorianCivil,
   windowBounds,
@@ -141,7 +142,8 @@ export function seesPersonalColumns(def: ReportDefinition, actor: ReportActor): 
 /**
  * The window, defaulted to the definition's own range and bounded in the
  * shop's zone (#534) — `from` at local 00:00:00.000, `to` at local
- * 23:59:59.999. Both halves matter: a window bounded in UTC while the buckets
+ * 23:59:59.999. With no `to`, the window ends on TODAY IN THAT ZONE, not on
+ * the UTC day (F-568). Both halves matter: a window bounded in UTC while the buckets
  * are local days loses its own first hour.
  *
  * A supplied day is read in `input.windowCalendar` (T62.3) and CANONICALISED
@@ -157,7 +159,8 @@ export function resolveWindow(
   timeZone: string,
   now: Date,
 ): ReportWindow {
-  const toDay = suppliedDay(input.to, "to", input.windowCalendar, timeZone) ?? isoDay(now);
+  const toDay =
+    suppliedDay(input.to, "to", input.windowCalendar, timeZone) ?? civilDayKey(now, timeZone);
   const fromDay =
     suppliedDay(input.from, "from", input.windowCalendar, timeZone) ??
     isoDay(new Date(dayStartUtc(toDay) - (def.defaultRangeDays - 1) * MS_PER_DAY));
