@@ -68,7 +68,6 @@ export const enMembership: Readonly<Record<string, string>> = {
     "This membership changed while you were working on it. Reload and try again.",
   "membership.plan_inactive": "That plan is no longer offered.",
   // Trials (T63.4).
-  "membership.trial_already_taken": "You have already used this plan's trial.",
   "membership.grant_reason_required":
     "Say why you are granting this membership. The reason is shown to the customer and kept on the record.",
   // Names the CATEGORY rather than the plan: the rule is one membership per

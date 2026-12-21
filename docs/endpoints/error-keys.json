@@ -4561,12 +4561,6 @@
       "codes": ["NOT_FOUND"]
     },
     {
-      "key": "membership.trial_already_taken",
-      "unit": "commerce",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
-    },
-    {
       "key": "menu.a_menu_with_that_slug_already",
       "unit": "content",
       "statuses": [409],

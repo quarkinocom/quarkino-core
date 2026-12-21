@@ -116,7 +116,7 @@ flowchart TD
 ## Seen as a product
 
 1. **Found (checked):** src/services/membership/quota.service.ts:71 (`consumeQuota`) is called from nowhere in src. A QUOTA plan never runs out, and the message `membership.allowance_low` is never sent. Either wire it or refuse QUOTA and BOTH.
-2. **Found (checked):** src/services/membership/subscription.service.ts:287 with src/services/membership/trial.service.ts:78 — a plan with `trialOffered` records a trial on **every** purchase and refuses the second with 409 `membership.trial_already_taken`, after the money. `trialEligibility` is asked by nobody, and nothing makes the first period cheaper: the "trial" is only a mark.
+2. **Fixed (F-152):** a trial is recorded the first time only (`recordTrial` writes with `ON CONFLICT DO NOTHING` and never refuses). A second purchase of the same plan is an ordinary purchase and is no longer refused with `membership.trial_already_taken` after the money; the key is gone. `trialEligibility` still says the trial was taken and when. Nothing here makes the first period cheaper: that is the catalogue's price, as before.
 3. **Found (checked):** src/models/membership/plan.schemas.ts:205 — the contract allows three surfaces; the code declares a fourth, `fulfilment`. A client with strict types breaks on it.
 4. **Found (checked):** src/services/membership/plan.service.ts:480 — a change of price, product, term or benefits is audited by the plan's key alone.
 5. Deactivating does not stop renewals, and the screen does not say how many still renew.

@@ -762,7 +762,6 @@ export const ERROR_KEYS: readonly string[] = [
   "membership.quota_not_metered",
   "membership.subscription_moved",
   "membership.subscription_not_found",
-  "membership.trial_already_taken",
   "menu.a_menu_with_that_slug_already",
   "menu.a_none_heading_item_must_not",
   "menu.all_ids_must_be_existing_siblings",

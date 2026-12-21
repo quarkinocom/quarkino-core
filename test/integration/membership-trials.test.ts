@@ -129,29 +129,36 @@ describe("membership trials (T63.4)", () => {
     expect(await trialUptake(trialPlanId)).toEqual({ trials: 1 });
   });
 
-  it("🔴 refuses a second trial, and CANCELLING does not restore eligibility (AC 2)", async () => {
-    const { subscription } = await activate({ userId, planId: trialPlanId, source: "PURCHASED" });
-    await transition(subscription.id, "CANCELLED", { cancelledAt: new Date() });
+  it("🔴 F-152: a second purchase is an ordinary purchase; CANCELLING does not restore the trial (AC 2)", async () => {
+    const first = await activate({ userId, planId: trialPlanId, source: "PURCHASED" });
+    await transition(first.subscription.id, "CANCELLED", { cancelledAt: new Date() });
+    const taken = (await trialEligibility(userId, trialPlanId)).takenAt;
 
-    // The defect this AC exists for. A flag on the subscription would answer
-    // "was THIS one a trial" — the cancelled row's flag is irrelevant to the
-    // fresh row about to be created, which is exactly how repeat eligibility
-    // ships.
+    // The defect AC 2 exists for is repeat ELIGIBILITY, and it is still closed:
+    // the second purchase is not a trial. What changed (F-152) is that it is not
+    // REFUSED either — it arrives after the money, where a 409 strands a payment.
+    const second = await activate({ userId, planId: trialPlanId, source: "PURCHASED" });
+    expect(second.subscription.status).toBe("ACTIVE");
     expect(await trialEligibility(userId, trialPlanId)).toMatchObject({
       offered: true,
       eligible: false,
+      takenAt: taken,
     });
-    expect(
-      await refusal(() => activate({ userId, planId: trialPlanId, source: "PURCHASED" })),
-    ).toBe("membership.trial_already_taken");
+    // One trial, recorded the first time, still pointing at the first membership.
+    expect(await trialUptake(trialPlanId)).toEqual({ trials: 1 });
+    const row = await prisma.membershipTrial.findUniqueOrThrow({
+      where: { userId_planId: { userId, planId: trialPlanId } },
+    });
+    expect(row.subscriptionId).toBe(first.subscription.id);
   });
 
-  it("EXPIRING does not restore it either", async () => {
+  it("🔴 F-152: EXPIRING does not restore it either, and buying again still works", async () => {
     const { subscription } = await activate({ userId, planId: trialPlanId, source: "PURCHASED" });
     await expireSubscription(subscription.id, userId);
-    expect(
-      await refusal(() => activate({ userId, planId: trialPlanId, source: "PURCHASED" })),
-    ).toBe("membership.trial_already_taken");
+    const again = await activate({ userId, planId: trialPlanId, source: "PURCHASED" });
+    expect(again.subscription.status).toBe("ACTIVE");
+    expect(await trialEligibility(userId, trialPlanId)).toMatchObject({ eligible: false });
+    expect(await trialUptake(trialPlanId)).toEqual({ trials: 1 });
   });
 
   it("a revoked trial is still a trial that was taken", async () => {
@@ -164,9 +171,7 @@ describe("membership trials (T63.4)", () => {
       where: { userId_planId: { userId, planId: trialPlanId } },
     });
     expect(row.takenAt).toBeInstanceOf(Date);
-    expect(
-      await refusal(() => activate({ userId, planId: trialPlanId, source: "PURCHASED" })),
-    ).toBe("membership.trial_already_taken");
+    expect(await trialEligibility(userId, trialPlanId)).toMatchObject({ eligible: false });
   });
 
   it("🔒 is keyed on the ACCOUNT and nothing broader (D63.4a)", async () => {

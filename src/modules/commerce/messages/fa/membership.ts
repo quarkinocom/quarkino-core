@@ -44,7 +44,6 @@ export const faMembership: Readonly<Record<string, string>> = {
   "membership.subscription_moved":
     "وضعیت این عضویت همین حالا عوض شد. صفحه را تازه کنید و دوباره تلاش کنید.",
   "membership.plan_inactive": "این طرح دیگر ارائه نمی‌شود.",
-  "membership.trial_already_taken": "شما پیش‌تر از دوره‌ی آزمایشی این طرح استفاده کرده‌اید.",
   "membership.grant_reason_required":
     "دلیل اعطای این عضویت را بنویسید. این دلیل به مشتری نشان داده می‌شود و در سابقه می‌ماند.",
   "membership.already_active_in_category":
