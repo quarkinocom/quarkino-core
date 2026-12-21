@@ -394,6 +394,51 @@ describe("POST /admin/organizations/{id}/invitations — inviting somebody", () 
     );
   });
 
+  it("🔴 F-300: an EXPIRED pending invitation does not block a new one", async () => {
+    const org = await organization();
+    const admin = await platform();
+    const email = `again-${unique()}@x.com`;
+    expect((await invite(admin.cookie, org.id, email)).statusCode).toBe(201);
+    await prisma.organizationInvitation.updateMany({
+      where: { organizationId: org.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+
+    const res = await invite(admin.cookie, org.id, email);
+    expect(res.statusCode).toBe(201);
+    const rows = await prisma.organizationInvitation.findMany({
+      where: { organizationId: org.id },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows).toHaveLength(2);
+    // The lapsed one is closed in the same transaction, so exactly one is live.
+    expect(rows[0]!.revokedAt).not.toBeNull();
+    expect(rows[1]!.revokedAt).toBeNull();
+
+    // A LIVE one still blocks, which is what the index is for.
+    expect((await invite(admin.cookie, org.id, email)).statusCode).toBe(409);
+  });
+
+  it("🔴 F-300: a database error that is not the unique index is not `invitation_already_pending`", async () => {
+    const org = await organization();
+    const { inviteToOrganization } =
+      await import("../../../src/services/organization/invitation.service.js");
+    // An inviter that does not exist is a foreign-key failure — a real
+    // database error that has nothing to do with a pending invitation.
+    const err = await inviteToOrganization({
+      organizationId: org.id,
+      email: `fk-${unique()}@x.com`,
+      invitedByUserId: "user_that_is_not_there",
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as { messageKey?: string }).messageKey).not.toBe(
+      "organization.invitation_already_pending",
+    );
+    expect(await prisma.organizationInvitation.count({ where: { organizationId: org.id } })).toBe(
+      0,
+    );
+  });
+
   it("S4 401 — no cookie, and nothing is written", async () => {
     const org = await organization();
     const res = await app.inject({
