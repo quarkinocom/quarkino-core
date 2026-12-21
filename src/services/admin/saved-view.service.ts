@@ -245,11 +245,15 @@ export async function updateSavedView(
     assertQueryReaches(row.resource, patch.query, actor);
   }
 
-  const updated = await updateView(id, {
-    ...(name !== undefined ? { name } : {}),
-    ...(patch.query !== undefined ? { query: patch.query as Prisma.InputJsonValue } : {}),
-    ...(patch.scope !== undefined ? { scope: patch.scope } : {}),
-  });
+  const updated = await updateView(
+    id,
+    {
+      ...(name !== undefined ? { name } : {}),
+      ...(patch.query !== undefined ? { query: patch.query as Prisma.InputJsonValue } : {}),
+      ...(patch.scope !== undefined ? { scope: patch.scope } : {}),
+    },
+    actor.roleIds,
+  );
   return toDto(updated, actor.id);
 }
 
