@@ -463,3 +463,36 @@ export async function copyRowIntoLevel(
     return { rowId, rowsCreated: tally.rows, blocksCreated: tally.blocks };
   });
 }
+
+/**
+ * Put a template's rows on a page — the whole replace-and-copy as ONE transaction
+ * (F-182).
+ *
+ * 🔴 The apply used to delete the page's rows with one statement and then write
+ * the copy row by row, each in its own transaction: a failure part-way left the
+ * author's composition gone and half a template in its place, and only the first
+ * level of the template was copied at all. Here the delete, every row and every
+ * block at every depth either all happen or none does.
+ *
+ * `replace` removes the page's existing rows first (their columns, blocks and
+ * nested rows go with them); otherwise the copy is appended after the last
+ * top-level row.
+ */
+export async function writeTemplateRows(
+  entryId: string,
+  specs: readonly RowCopySpec[],
+  replace: boolean,
+): Promise<{ rowsCreated: number; blocksCreated: number }> {
+  return prisma.$transaction(async (tx) => {
+    if (replace) await tx.entryRow.deleteMany({ where: { parentEntryId: entryId } });
+    const first = await nextSortOrder(tx, tx.entryRow, {
+      parentEntryId: entryId,
+      parentBlockId: null,
+    });
+    const tally = { rows: 0, blocks: 0 };
+    for (const [index, spec] of specs.entries()) {
+      await writeRow(tx, entryId, null, spec, first + index, tally);
+    }
+    return { rowsCreated: tally.rows, blocksCreated: tally.blocks };
+  });
+}
