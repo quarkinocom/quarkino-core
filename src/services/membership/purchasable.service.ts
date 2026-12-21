@@ -10,7 +10,8 @@ import { ConflictError } from "../../utils/app-error.js";
  *   settle, grant nothing and flag nothing: paid, with nothing to show;
  * - another plan of the category the buyer already holds is refused, and so are
  *   two plans of one category in the same basket, because only one can be
- *   active. The SAME plan is allowed: buying it again extends the term;
+ *   active. The SAME plan is allowed: buying it again extends the term, unless
+ *   the membership has no end and no allowance, which it would give nothing for;
  * - a membership is bought once at a time: its line has quantity 1.
  *
  * Costs nothing for a basket with no plan in it: one read of the plans the
@@ -24,7 +25,13 @@ export async function assertMembershipsPurchasable(input: {
   if (entryIds.length === 0) return;
   const plans = await prisma.membershipPlan.findMany({
     where: { productEntryId: { in: entryIds } },
-    select: { id: true, active: true, categoryId: true, productEntryId: true },
+    select: {
+      id: true,
+      active: true,
+      categoryId: true,
+      productEntryId: true,
+      quotaAmount: true,
+    },
   });
   if (plans.length === 0) return;
 
@@ -45,11 +52,16 @@ export async function assertMembershipsPurchasable(input: {
 
   const held = await prisma.subscription.findMany({
     where: { userId: input.userId, status: "ACTIVE", planCategoryId: { in: categories } },
-    select: { planId: true, planCategoryId: true },
+    select: { planId: true, planCategoryId: true, endsAt: true },
   });
   for (const subscription of held) {
     const wanted = plans.find((plan) => plan.categoryId === subscription.planCategoryId);
     if (wanted && wanted.id !== subscription.planId) {
+      throw new ConflictError({ messageKey: "membership.already_active_in_category" });
+    }
+    // The same plan again gives a membership with no end and no allowance
+    // nothing: there is no term to extend and nothing to refill (F-153).
+    if (wanted && subscription.endsAt === null && wanted.quotaAmount === null) {
       throw new ConflictError({ messageKey: "membership.already_active_in_category" });
     }
   }

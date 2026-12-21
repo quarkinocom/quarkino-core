@@ -269,6 +269,32 @@ describe("buying a membership again (#11)", () => {
     expect(again.lines).toHaveLength(1);
   });
 
+  it("🔴 F-153: the same plan is refused at the cart and at checkout when the membership has no end and no allowance", async () => {
+    // A membership that never ends and has no allowance: a second purchase would
+    // extend nothing and refill nothing.
+    const cart = await createUserCart(world.userId, "org_root");
+    await prisma.subscription.update({
+      where: { id: world.subscriptionId },
+      data: { status: "CANCELLED", cancelledAt: new Date() },
+    });
+    await addLineToCart(cart, world.productId);
+    await prisma.subscription.update({
+      where: { id: world.subscriptionId },
+      data: { status: "ACTIVE", cancelledAt: null, endsAt: null },
+    });
+
+    await expect(addLineToCart(cart, world.productId)).rejects.toMatchObject({
+      statusCode: 409,
+      messageKey: "membership.already_active_in_category",
+    });
+    await expect(
+      createOrderFromCart((await findCartById(cart.id))!, { consentAccepted: true }, world.userId),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      messageKey: "membership.already_active_in_category",
+    });
+  });
+
   it("🔴 F-153: another plan of the category is refused at checkout too", async () => {
     // Put the line in the cart while the member holds nothing, then they take a
     // membership in another tab: checkout is the second door.
