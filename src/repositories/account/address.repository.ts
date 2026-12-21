@@ -50,6 +50,18 @@ export function countAddressesForUser(userId: string) {
   return prisma.address.count({ where: { userId } });
 }
 
+/**
+ * Serialises every change of one person's address book (F-279). The "at most
+ * one default" rule is also held by the partial unique index
+ * `addresses_one_default_per_user`, but an index only turns the loser of a
+ * race into an error; the lock makes it wait and then see the winner's
+ * result. It is the user's row, taken `FOR NO KEY UPDATE`, so it does not block
+ * the foreign-key checks of unrelated inserts.
+ */
+async function lockAddressBook(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR NO KEY UPDATE`;
+}
+
 export interface AddressCreateData {
   label?: string | null;
   firstName?: string | null;
@@ -75,6 +87,7 @@ export type AddressUpdateData = Partial<AddressCreateData>;
  */
 export function createAddress(userId: string, data: AddressCreateData, makeDefault: boolean) {
   return prisma.$transaction(async (tx) => {
+    await lockAddressBook(tx, userId);
     if (makeDefault) {
       await tx.address.updateMany({
         where: { userId, isDefault: true },
@@ -85,7 +98,14 @@ export function createAddress(userId: string, data: AddressCreateData, makeDefau
   });
 }
 
-/** Ownership must be verified by the caller (findAddressForUser) before this runs. */
+/**
+ * Ownership must be verified by the caller (findAddressForUser) before this runs.
+ *
+ * Switching the default OFF (F-278) never leaves a book without one: the most
+ * recently updated other address becomes the default, the same rule as after a
+ * delete. The only address of a book stays the default, since a book that is
+ * not empty always has one.
+ */
 export function updateAddress(
   id: string,
   userId: string,
@@ -93,21 +113,40 @@ export function updateAddress(
   makeDefault: boolean | undefined,
 ) {
   return prisma.$transaction(async (tx) => {
+    await lockAddressBook(tx, userId);
     if (makeDefault) {
       await tx.address.updateMany({
         where: { userId, isDefault: true, NOT: { id } },
         data: { isDefault: false },
       });
     }
-    return tx.address.update({
+    let isDefault = makeDefault;
+    let successor: { id: string } | null = null;
+    if (makeDefault === false) {
+      const current = await tx.address.findUnique({ where: { id }, select: { isDefault: true } });
+      if (current?.isDefault) {
+        successor = await tx.address.findFirst({
+          where: { userId, NOT: { id } },
+          orderBy: { updatedAt: "desc" },
+          select: { id: true },
+        });
+        if (!successor) isDefault = true;
+      }
+    }
+    const updated = await tx.address.update({
       where: { id },
-      data: { ...data, ...(makeDefault !== undefined ? { isDefault: makeDefault } : {}) },
+      data: { ...data, ...(isDefault !== undefined ? { isDefault } : {}) },
     });
+    if (successor) {
+      await tx.address.update({ where: { id: successor.id }, data: { isDefault: true } });
+    }
+    return updated;
   });
 }
 
 export function setDefaultAddress(id: string, userId: string) {
   return prisma.$transaction(async (tx) => {
+    await lockAddressBook(tx, userId);
     await tx.address.updateMany({
       where: { userId, isDefault: true, NOT: { id } },
       data: { isDefault: false },
@@ -123,6 +162,10 @@ export function deleteAddress(id: string) {
 /** Promotes the most-recently-updated address to default (used after deleting the default). */
 export function promoteLatestAddressToDefault(userId: string) {
   return prisma.$transaction(async (tx) => {
+    await lockAddressBook(tx, userId);
+    if (await tx.address.findFirst({ where: { userId, isDefault: true }, select: { id: true } })) {
+      return null;
+    }
     const latest = await tx.address.findFirst({
       where: { userId },
       orderBy: { updatedAt: "desc" },

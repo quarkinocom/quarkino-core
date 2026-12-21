@@ -486,6 +486,8 @@ model Address {
   divisionId String?   @map("division_id")
   division   Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
 
+  /// At most one per person: the partial unique index `addresses_one_default_per_user`
+  /// (migration, Prisma cannot express the WHERE), and the writes lock the user row.
   isDefault Boolean @default(false) @map("is_default")
 
   createdAt DateTime @default(now()) @map("created_at")
