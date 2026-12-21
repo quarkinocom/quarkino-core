@@ -812,10 +812,19 @@
       "label": "A membership was given to you",
       "smsForm": "either"
     },
+    "membership.invoice_not_issued.ops": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "A membership renewal was charged and its invoice could not be issued (F-159). The renewal stands, because the money was taken; the sweep tries the invoice again, and this tells the operators it needs a look in the meantime.",
+      "isEnabled": true,
+      "key": "membership.invoice_not_issued.ops",
+      "label": "A paid renewal has no invoice (ops)",
+      "smsForm": "either"
+    },
     "membership.mandate_changed": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "A mandate was replaced or revoked (M48 T48.4c AC3). Sent because a change to what may take somebody's money is exactly the thing they should hear about from us before they notice it themselves.",
+      "description": "A card was attached to a membership, replaced, or can no longer be charged (M48 T48.4c AC3, F-234); `card` names the card concerned. Sent because a change to what may take somebody's money is exactly the thing they should hear about from us before they notice it themselves.",
       "isEnabled": true,
       "key": "membership.mandate_changed",
       "label": "The card we charge has changed",
@@ -828,6 +837,15 @@
       "isEnabled": true,
       "key": "membership.new_member.ops",
       "label": "A new member joined",
+      "smsForm": "either"
+    },
+    "membership.not_activated.ops": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "An order for a membership was paid and the buyer already holds another plan of its category (F-153), so nothing was activated. The payment stands; this tells the operators it needs a decision: refund it, or move the member.",
+      "isEnabled": true,
+      "key": "membership.not_activated.ops",
+      "label": "A paid membership was not activated (ops)",
       "smsForm": "either"
     },
     "membership.renewal_failed.ops": {
@@ -2157,6 +2175,14 @@
       "isEnabled": true,
       "position": 0
     },
+    "membership.invoice_not_issued.ops:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "membership.invoice_not_issued.ops",
+      "isEnabled": true,
+      "position": 0
+    },
     "membership.mandate_changed:email:USER:0": {
       "audience": "USER",
       "channel": null,
@@ -2170,6 +2196,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "membership.new_member.ops",
+      "isEnabled": true,
+      "position": 0
+    },
+    "membership.not_activated.ops:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "membership.not_activated.ops",
       "isEnabled": true,
       "position": 0
     },
@@ -3895,9 +3929,21 @@
       "patternRef": null,
       "subject": "You have been given {{planName}}"
     },
+    "membership.invoice_not_issued.ops:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>{{customerEmail}}'s {{planName}} renewal (cycle {{cycleNumber}}) was paid and no invoice could be issued: {{reason}}. It will be tried again.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "membership.invoice_not_issued.ops",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Renewal paid without an invoice: {{planName}}"
+    },
     "membership.mandate_changed:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>Future membership renewals at {{siteName}} will be charged to {{card}}.</p>",
+      "body": "<p>Dear {{firstName}},</p><p>The card on file for your membership at {{siteName}} has changed: {{card}}. If this was not you, please check your account.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "membership.mandate_changed",
@@ -3918,6 +3964,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "New member: {{planName}}"
+    },
+    "membership.not_activated.ops:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>Order {{orderNumber}} by {{customerEmail}} was paid for a membership and was not activated: they already hold another plan of that category. Refund it or move the member.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "membership.not_activated.ops",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Paid membership not activated: order {{orderNumber}}"
     },
     "membership.renewal_failed.ops:email:ADMIN:en": {
       "audience": "ADMIN",

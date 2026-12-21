@@ -1,0 +1,20 @@
+meta {
+  name: The organizations this account belongs to
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/me/organizations
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/organizations
+  Tier: authenticated-read · Auth: user
+}

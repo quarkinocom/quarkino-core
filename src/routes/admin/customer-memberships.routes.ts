@@ -3,12 +3,15 @@ import {
   getCustomerMemberships,
   postCustomerMembership,
   postCustomerMembershipRevoke,
+  postCustomerMembershipUsage,
 } from "../../controllers/admin/admin-customer-membership.controller.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
   customerMembershipParamsSchema,
   customerSubscriptionParamsSchema,
   grantMembershipBodySchema,
+  recordUsageBodySchema,
+  recordUsageResponseSchema,
   revokeMembershipBodySchema,
   subscriptionListResponseSchema,
   subscriptionResponseEnvelopeSchema,
@@ -46,6 +49,10 @@ export default function adminCustomerMembershipRoutes(fastify: FastifyInstance) 
   const grant = fastify.requirePermission(
     "subscriptions.process",
     "POST /admin/commerce/customers/:userId/memberships",
+  );
+  const usage = fastify.requirePermission(
+    "subscriptions.process",
+    "POST /admin/commerce/customers/:userId/memberships/:subscriptionId/usage",
   );
   const revoke = fastify.requirePermission(
     "subscriptions.process",
@@ -137,5 +144,41 @@ export default function adminCustomerMembershipRoutes(fastify: FastifyInstance) 
       },
     },
     postCustomerMembershipRevoke,
+  );
+
+  fastify.post<{
+    Params: { userId: string; subscriptionId: string };
+    Body: { amount: number; reason: string; idempotencyKey: string };
+  }>(
+    "/customers/:userId/memberships/:subscriptionId/usage",
+    {
+      onRequest: usage,
+      schema: {
+        "x-stability": "experimental",
+        tags: [tag],
+        summary: "Record use of a member's allowance",
+        operationId: "recordCustomerMembershipUsage",
+        description:
+          "For use that happened outside the product (a download handed over at a counter, a " +
+          "session attended). Takes `amount` from the allowance through the usage ledger, with " +
+          "the reason and the acting operator on the row; `idempotencyKey` makes a retry take " +
+          "nothing twice. 409 when less than `amount` is left or the plan has no allowance. " +
+          "Crossing the low-allowance threshold (setting `membership_allowance_low_percent`, " +
+          "default 20) tells the member once for the period.",
+        security: sec,
+        params: customerSubscriptionParamsSchema,
+        body: recordUsageBodySchema,
+        response: {
+          200: recordUsageResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    postCustomerMembershipUsage,
   );
 }

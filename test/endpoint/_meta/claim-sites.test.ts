@@ -126,9 +126,21 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "row-lock",
     why: "Every caller holds `pg_advisory_xact_lock` on the wallet, and the balance is re-derived from the ledger INSIDE it — the drift check is what makes the lock load-bearing rather than decorative.",
   },
-  "src/services/membership/renewal.service.ts::attemptRenewal::subscription.update": {
+  "src/services/membership/renewal.service.ts::attemptRenewal::subscriptionChargeAttempt.update": {
     kind: "row-lock",
-    why: '`SELECT "id" FROM "subscriptions" … FOR UPDATE` is taken before the eligibility reads, so every `return { claimed: false }` below it is a decision on locked state.',
+    why: "The attempt is answered by the one worker that claimed it under the subscription's `FOR UPDATE`; a PENDING one is taken over only inside the same lock, once it is stale.",
+  },
+  "src/services/membership/cycle.service.ts::openCycle::subscriptionCycle.update": {
+    kind: "row-lock",
+    why: "Called only from the renewal claim, inside the subscription's `FOR UPDATE`, which serialises every writer of its cycles.",
+  },
+  "src/services/membership/cycle.service.ts::issueCycleInvoice::subscriptionCycle.update": {
+    kind: "row-lock",
+    why: '`SELECT … FROM "subscription_cycles" … FOR UPDATE` is taken first, and the document is looked for under it; the unique `documentId` is the backstop.',
+  },
+  "src/services/membership/quota.service.ts::refillQuotaIn::subscription.update": {
+    kind: "row-lock",
+    why: "Called inside the renewal's transaction, which holds the subscription's `FOR UPDATE`; the figure is derived from the locked row and the ledger row is written beside it.",
   },
   "src/services/order/refund-claim.ts::claimOrderRefund::order.update": {
     kind: "row-lock",

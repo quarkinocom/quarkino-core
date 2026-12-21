@@ -1267,7 +1267,7 @@
       "isPublic": false,
       "key": "inventory_serial_verification_enabled",
       "label": "Anyone may check a serial number is genuine (public)",
-      "sortOrder": 160,
+      "sortOrder": 162,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1277,7 +1277,7 @@
       "isPublic": false,
       "key": "inventory_serial_verification_fields",
       "label": "What that check tells beyond \"genuine\" (productTitle, condition, acquiredAt, state; comma-separated)",
-      "sortOrder": 161,
+      "sortOrder": 163,
       "type": "TEXT",
       "value": ""
     },
@@ -1290,6 +1290,33 @@
       "sortOrder": 44,
       "type": "TEXT",
       "value": null
+    },
+    "membership_allowance_low_percent": {
+      "config": {
+        "integer": true,
+        "max": 100,
+        "min": 0
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "membership_allowance_low_percent",
+      "label": "Tell a member their allowance is running low at this percentage left (0 to 100)",
+      "sortOrder": 160,
+      "type": "NUMBER",
+      "value": 20
+    },
+    "membership_charge_notice_days": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "membership_charge_notice_days",
+      "label": "Days before a renewal charge that the member is told of it (0 or more)",
+      "sortOrder": 159,
+      "type": "NUMBER",
+      "value": 3
     },
     "membership_dunning_attempts": {
       "config": {
@@ -1312,7 +1339,7 @@
       "label": "Days to wait before each further renewal attempt (comma-separated whole numbers; the last repeats)",
       "sortOrder": 156,
       "type": "TEXT",
-      "value": "3,5,7"
+      "value": "2,4,7"
     },
     "membership_grace_days": {
       "config": {
@@ -1384,7 +1411,7 @@
       "isPublic": false,
       "key": "order_number_prefix",
       "label": "Prefix of every order number (capital letters, digits and hyphens)",
-      "sortOrder": 163,
+      "sortOrder": 165,
       "type": "TEXT",
       "value": "ORD"
     },
@@ -1435,7 +1462,7 @@
       "isPublic": false,
       "key": "report_source",
       "label": "Where the tax report reads its figures from",
-      "sortOrder": 162,
+      "sortOrder": 164,
       "type": "SELECT",
       "value": "orders"
     },
@@ -1753,7 +1780,7 @@
       "isPublic": false,
       "key": "waitlist_claim_window_hours",
       "label": "Hours a notified waiter may claim the piece (1 or more)",
-      "sortOrder": 159,
+      "sortOrder": 161,
       "type": "NUMBER",
       "value": 24
     },

@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1438 keys.
+1439 keys.
 
-## kernel (638)
+## kernel (637)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -149,7 +149,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `client.scope_required`                              | 403      | `FORBIDDEN`                               |
 | `client.upgrade_required`                            | 426      | `CLIENT_UPGRADE_REQUIRED`                 |
 | `clients.invalid_versions`                           | 422      | `VALIDATION_FAILED`                       |
-| `common.changed_since_read`                          | 409      | `CONFLICT`                                |
 | `contact.phone_duplicate`                            | 400      | `BAD_REQUEST`                             |
 | `contact.phone_malformed`                            | 400      | `BAD_REQUEST`                             |
 | `contact.phone_not_found`                            | 404      | `NOT_FOUND`                               |
@@ -662,7 +661,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (324)
+## commerce (326)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -827,19 +826,21 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `membership.category_key_exists`            | 409           | `CONFLICT`                                               |
 | `membership.category_not_found`             | 404           | `NOT_FOUND`                                              |
 | `membership.entitlement_unknown`            | 422           | `VALIDATION_FAILED`                                      |
-| `membership.mandate_not_chargeable`         | 400           | `BAD_REQUEST`                                            |
+| `membership.mandate_not_chargeable`         | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
 | `membership.mandate_not_found`              | 404           | `NOT_FOUND`                                              |
 | `membership.mandate_setup_incomplete`       | 400           | `BAD_REQUEST`                                            |
 | `membership.mandate_unsupported`            | 400           | `BAD_REQUEST`                                            |
+| `membership.not_active`                     | 409           | `CONFLICT`                                               |
 | `membership.plan_in_use`                    | 409           | `CONFLICT`                                               |
 | `membership.plan_inactive`                  | 409           | `CONFLICT`                                               |
 | `membership.plan_key_exists`                | 409           | `CONFLICT`                                               |
 | `membership.plan_not_found`                 | 404           | `NOT_FOUND`                                              |
+| `membership.plan_not_on_sale`               | 409           | `CONFLICT`                                               |
+| `membership.quantity_must_be_one`           | 409           | `CONFLICT`                                               |
 | `membership.quota_exhausted`                | 409           | `CONFLICT`                                               |
 | `membership.quota_not_metered`              | 409           | `CONFLICT`                                               |
 | `membership.subscription_moved`             | 409           | `CONFLICT`                                               |
 | `membership.subscription_not_found`         | 404           | `NOT_FOUND`                                              |
-| `membership.trial_already_taken`            | 409           | `CONFLICT`                                               |
 | `numbering.period_closed`                   | 409           | `CONFLICT`                                               |
 | `numbering.series_not_found`                | 404           | `NOT_FOUND`                                              |
 | `numbering.series_period_mismatch`          | 409           | `CONFLICT`                                               |

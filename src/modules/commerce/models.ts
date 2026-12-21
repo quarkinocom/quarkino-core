@@ -357,6 +357,25 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     exportSection: "memberships",
   }),
   defineModel({
+    model: "SubscriptionCycle",
+    // F-159 — one renewal cycle of one membership. It inherits the organisation
+    // through the subscription, as the attempts that point at it do.
+    scope: scoped("Subscription"),
+    personalData: {
+      holds: "personal",
+      link: { by: "parent", via: "Subscription", through: "subscription" },
+      export: "full",
+      erase: "retain",
+      reason:
+        "what this person was asked to pay for each renewal of a membership, and whether they did — see `Subscription`. The invoice issued for a paid cycle is fiscal, and the cycle is what it was issued for.",
+    },
+    retention: retained(
+      "a paid cycle is the evidence behind an invoice, and a failed one explains why a membership lapsed. It inherits the retention of the membership it belongs to.",
+    ),
+    // Beside the membership it renewed, as its attempts are.
+    exportSection: "memberships",
+  }),
+  defineModel({
     model: "MembershipUsage",
     merge: "stays",
     mergeBecause: MERGE_ACTED,
