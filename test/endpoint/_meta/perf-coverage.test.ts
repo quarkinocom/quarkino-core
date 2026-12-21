@@ -64,6 +64,8 @@ const VOLUME_NOT_BENCHABLE: Readonly<Record<string, string>> = {
     "their counts, sliced in memory. It is a grouped read, not a page of rows, so the " +
     "benchmark's row-count fixture does not describe it; the library page beside it, which " +
     "does, is measured by `GET /admin/media/`.",
+  "GET /admin/cases/documents":
+    "the benchmark's fixtures seed no case documents, so a measurement would page an empty table; the read is the badge's count plus one page of the same join, indexed on `(case_id, status)`",
   "GET /admin/reports/{key}/drill-through":
     "opens the records behind a figure the caller holds: `at` must be the `cachedAt` of that " +
     "exact cached answer, which no static request can carry. Its cost is the report's own " +

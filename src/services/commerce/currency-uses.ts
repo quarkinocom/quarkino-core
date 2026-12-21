@@ -88,6 +88,18 @@ export const subscriptionChargeCurrencyUse = defineCurrencyUse({
   },
 });
 
+/** A renewal cycle's amounts (F-159): issued figures, kept as issued. */
+export const subscriptionCycleCurrencyUse = defineCurrencyUse({
+  key: "commerce.subscription-cycles",
+  guards: ["minorUnit"],
+  async find({ code }, db) {
+    return counted(
+      "subscriptionCycles",
+      await db.subscriptionCycle.count({ where: { currencyCode: code } }),
+    );
+  },
+});
+
 /** Authored prices, and the daily price series. */
 export const entryPriceCurrencyUse = defineCurrencyUse({
   key: "commerce.entry-prices",
@@ -163,6 +175,7 @@ export const COMMERCE_CURRENCY_USES = Object.freeze([
   refundAttemptCurrencyUse,
   legalDocumentCurrencyUse,
   subscriptionChargeCurrencyUse,
+  subscriptionCycleCurrencyUse,
   entryPriceCurrencyUse,
   entryPriceHistoryCurrencyUse,
   campaignCurrencyUse,

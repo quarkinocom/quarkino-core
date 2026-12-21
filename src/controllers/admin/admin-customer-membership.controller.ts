@@ -7,6 +7,7 @@ import {
 import {
   grantMembership,
   listSubscriptionsFor,
+  recordUsage,
   revokeMembership,
   type GrantActor,
 } from "../../services/membership/grant.service.js";
@@ -65,6 +66,22 @@ export async function postCustomerMembershipRevoke(
       // THIS customer's: another's, named under this path, is not found.
       request.params.userId,
     ),
+  );
+}
+
+export async function postCustomerMembershipUsage(
+  request: FastifyRequest<{
+    Params: SubscriptionParams;
+    Body: { amount: number; reason: string; idempotencyKey: string };
+  }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(
+    await recordUsage(actor(request, "subscriptions.process"), {
+      userId: request.params.userId,
+      subscriptionId: request.params.subscriptionId,
+      ...request.body,
+    }),
   );
 }
 

@@ -411,3 +411,54 @@ export async function ownerIdsWithLabel(labelKey: string, ownerType: string): Pr
   });
   return rows.map((row) => row.ownerId);
 }
+
+/**
+ * The labels on one record as THIS operator may see them (F-230): the same
+ * visibility the label list applies, so a label kept for other operators does not
+ * show up on a record the operator opens. One query for the record, whatever the
+ * number of labels.
+ */
+export async function labelsVisibleOn(
+  operatorId: string,
+  ownerType: string,
+  ownerId: string,
+): Promise<{ key: string; name: string; colour: string | null; assignedAt: string }[]> {
+  const rows = await prisma.labelAssignment.findMany({
+    where: { ownerType, ownerId, label: usableByOperator(operatorId) },
+    include: { label: true },
+    orderBy: [{ label: { sortOrder: "asc" } }, { label: { key: "asc" } }],
+  });
+  return rows.map((row) => ({
+    key: row.label.key,
+    name: row.label.name,
+    colour: row.label.colour,
+    assignedAt: row.createdAt.toISOString(),
+  }));
+}
+
+/**
+ * A list query narrowed to the records carrying the label it names (F-230).
+ *
+ * The ids come from `ownerIdsWithLabel`, and only when the operator may see the
+ * label: a label that does not exist or is kept for others yields the empty set,
+ * so the filter narrows and never widens, and does not tell the operator the
+ * label exists. The ids are handed to the list contract, which ANDs them with
+ * the caller's own organisation and visibility rules, so those are unchanged.
+ * Whatever `labelledIds` the request carried is dropped first: it is this
+ * function's to set.
+ */
+export async function withLabelFilter<Q extends object>(
+  query: Q,
+  ownerType: string,
+  operatorId: string,
+): Promise<Omit<Q, "label"> & { labelledIds?: string[] }> {
+  const { label, ...rest } = query as { label?: string; labelledIds?: unknown };
+  delete rest.labelledIds;
+  if (label === undefined || label === "") return rest as unknown as Omit<Q, "label">;
+  const visible = await prisma.label.findFirst({
+    where: { key: label, ...usableByOperator(operatorId) },
+    select: { key: true },
+  });
+  const ids = visible ? await ownerIdsWithLabel(visible.key, ownerType) : [];
+  return { ...(rest as unknown as Omit<Q, "label">), labelledIds: ids };
+}

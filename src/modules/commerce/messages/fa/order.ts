@@ -47,6 +47,8 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order_workflow.unbacked_meaning":
     "وضعیت «{state}» ادعای {demand} دارد اما هیچ چیز آن را محقق نمی‌کند: مسیر ورود ({via}) فاقد «{effectKey}» است.",
   "order_workflow.unknown_effect": "اثر ناشناختهٔ گردش‌کار: {key}.",
+  "order_workflow.unknown_event":
+    "رویداد اعلان ناشناخته در «{key}»: این نمونه رویدادی به نام «{event}» نمی‌فرستد.",
   "order_workflow.effect_wrong_kind":
     "«{key}» یک اثر از نوع {kind} است و جای آن در {field} نیست — آن را به {home} منتقل کنید.",
   "order_workflow.unknown_capability": "دسترسی ناشناخته: {key}.",

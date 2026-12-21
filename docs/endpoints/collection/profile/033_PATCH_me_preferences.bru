@@ -1,0 +1,24 @@
+meta {
+  name: Set one or more preferences (unregistered keys are refused)
+  type: http
+  seq: 33
+}
+
+patch {
+  url: {{baseUrl}}/me/preferences
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /me/preferences
+  Tier: authenticated-write · Auth: user
+}

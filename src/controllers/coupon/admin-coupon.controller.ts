@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import {
   createCouponForAdmin,
   deleteCouponForAdmin,
@@ -32,18 +33,17 @@ export async function getCoupons(
   request: FastifyRequest<{ Querystring: ListQueryInput }>,
   reply: FastifyReply,
 ) {
-  return reply
-    .code(200)
-    .send(await listCouponsForAdmin(request.query, request.adminUser!.organization.id));
+  const query = await withLabelFilter(request.query, "coupons", request.adminUser!.id);
+  return reply.code(200).send(await listCouponsForAdmin(query, request.adminUser!.organization.id));
 }
 
 export async function getCouponById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send({
-    coupon: await getCouponForAdmin(request.params.id, request.adminUser!.organization.id),
-  });
+  const coupon = await getCouponForAdmin(request.params.id, request.adminUser!.organization.id);
+  const labels = await labelsVisibleOn(request.adminUser!.id, "coupons", request.params.id);
+  return reply.code(200).send({ coupon, labels });
 }
 
 export async function postCoupon(

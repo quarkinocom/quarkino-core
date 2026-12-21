@@ -1,4 +1,5 @@
 import { absorbAccountForOperator } from "../../services/account/merge/operator.js";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { UserRole, UserStatus } from "../../generated/prisma/enums.js";
@@ -62,7 +63,11 @@ export async function getUsers(
   }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listUsersForAdmin(request.query));
+  return reply
+    .code(200)
+    .send(
+      await listUsersForAdmin(await withLabelFilter(request.query, "users", request.adminUser!.id)),
+    );
 }
 
 export async function getUsersExport(
@@ -148,7 +153,9 @@ export async function getUserById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send({ user: await getUserForAdmin(request.params.id) });
+  const user = await getUserForAdmin(request.params.id);
+  const labels = await labelsVisibleOn(request.adminUser!.id, "users", request.params.id);
+  return reply.code(200).send({ user, labels });
 }
 
 export async function patchUser(

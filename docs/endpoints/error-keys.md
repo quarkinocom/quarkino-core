@@ -664,7 +664,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (323)
+## commerce (326)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -829,19 +829,21 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `membership.category_key_exists`            | 409           | `CONFLICT`                                               |
 | `membership.category_not_found`             | 404           | `NOT_FOUND`                                              |
 | `membership.entitlement_unknown`            | 422           | `VALIDATION_FAILED`                                      |
-| `membership.mandate_not_chargeable`         | 400           | `BAD_REQUEST`                                            |
+| `membership.mandate_not_chargeable`         | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
 | `membership.mandate_not_found`              | 404           | `NOT_FOUND`                                              |
 | `membership.mandate_setup_incomplete`       | 400           | `BAD_REQUEST`                                            |
 | `membership.mandate_unsupported`            | 400           | `BAD_REQUEST`                                            |
+| `membership.not_active`                     | 409           | `CONFLICT`                                               |
 | `membership.plan_in_use`                    | 409           | `CONFLICT`                                               |
 | `membership.plan_inactive`                  | 409           | `CONFLICT`                                               |
 | `membership.plan_key_exists`                | 409           | `CONFLICT`                                               |
 | `membership.plan_not_found`                 | 404           | `NOT_FOUND`                                              |
+| `membership.plan_not_on_sale`               | 409           | `CONFLICT`                                               |
+| `membership.quantity_must_be_one`           | 409           | `CONFLICT`                                               |
 | `membership.quota_exhausted`                | 409           | `CONFLICT`                                               |
 | `membership.quota_not_metered`              | 409           | `CONFLICT`                                               |
 | `membership.subscription_moved`             | 409           | `CONFLICT`                                               |
 | `membership.subscription_not_found`         | 404           | `NOT_FOUND`                                              |
-| `membership.trial_already_taken`            | 409           | `CONFLICT`                                               |
 | `numbering.period_closed`                   | 409           | `CONFLICT`                                               |
 | `numbering.series_not_found`                | 404           | `NOT_FOUND`                                              |
 | `numbering.series_period_mismatch`          | 409           | `CONFLICT`                                               |
@@ -945,6 +947,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_workflow.unbacked_meaning`           | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unknown_capability`         | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unknown_effect`             | 409, 422, 500 | `CONFLICT`, `INTERNAL_SERVER_ERROR`, `VALIDATION_FAILED` |
+| `order_workflow.unknown_event`              | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unreachable_state`          | 409           | `CONFLICT`                                               |
 | `payment_link.not_found`                    | 404           | `NOT_FOUND`                                              |
 | `payment_link.unusable`                     | 404           | `NOT_FOUND`                                              |

@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import { resolveAdminActors } from "../../services/actor/actor.js";
 import { releaseOrderCoupon } from "../../services/coupon/coupon-release.service.js";
@@ -83,7 +84,8 @@ export async function getAdminOrders(
   }>,
   reply: FastifyReply,
 ) {
-  const result = await listOrdersForAdmin(request.query, request.adminUser!.organization.id);
+  const query = await withLabelFilter(request.query, "orders", request.adminUser!.id);
+  const result = await listOrdersForAdmin(query, request.adminUser!.organization.id);
   return reply.code(200).send(result);
 }
 
@@ -92,7 +94,8 @@ export async function getAdminOrderById(
   reply: FastifyReply,
 ) {
   const order = await getOrderForAdmin(request.params.id, reach(request, "orders.view"));
-  return reply.code(200).send({ order });
+  const labels = await labelsVisibleOn(request.adminUser!.id, "orders", request.params.id);
+  return reply.code(200).send({ order, labels });
 }
 
 export async function patchAdminOrderStatus(

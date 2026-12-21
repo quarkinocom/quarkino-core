@@ -14,6 +14,9 @@ notes: "Per-admin hide/pin. A stored preference naming a forbidden item never re
 
 - **Auth:** admin, any · **Test:** `test/endpoint/admin/dashboard-and-navigation.test.ts`
 
+The answer carries `hidden` (F-228): what the admin hid and may still reach, so a panel can offer it again
+(showing one is a save without its key). `test/integration/admin-navigation.test.ts` covers it.
+
 ## A preference is not a permission
 
 An admin may hide an item they are allowed to see, and pin one to the top. What they may **not** do

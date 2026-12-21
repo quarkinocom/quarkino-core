@@ -12,6 +12,8 @@ notes: "🔴 #957 — the organisation id reaches the THREAD query and not the p
 
 # GET /admin/ugc/{id} — scenarios
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin · **Permission:** `ugc.view` · **Feature:** none
 - **Depends on:** `GET /admin/ugc/`
 - **Test:** `test/endpoint/admin/ugc-moderation.test.ts`

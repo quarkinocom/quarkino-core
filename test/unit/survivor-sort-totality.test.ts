@@ -81,6 +81,13 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
     rule: "total",
     why: "#697's other half: the prune keeps this many and deletes the rest",
   },
+  "src/repositories/case/case-document.repository.ts::listPendingDocumentsPage": {
+    rule: "total",
+    why:
+      "F-246. A page of the work queue: which documents an officer is shown on page two decides " +
+      "which are seen at all, so two uploads in one instant must not swap places between " +
+      "requests. The order ends on `id`",
+  },
   "src/services/content/related-entries.service.ts::relatedEntriesFor": {
     rule: "total",
     why:

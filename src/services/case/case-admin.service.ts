@@ -1,3 +1,4 @@
+import { listPendingDocumentsPage } from "../../repositories/case/case-document.repository.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { resolveCapabilities } from "../authz/capability-resolver.js";
 import type { OrgReach } from "../authz/org-reach.js";
@@ -296,4 +297,30 @@ async function allTerminalStatuses(): Promise<string[]> {
 /** Count cases awaiting officer attention (submitted, non-terminal) — the badge. */
 export async function countOpenCasesForBadge(organizationId: string): Promise<number> {
   return countOpenCases(await allTerminalStatuses(), organizationId);
+}
+
+/**
+ * The documents waiting for review, one page of them (F-246): what the
+ * "Document reviews" menu item and its badge point at. Each row names its case
+ * by the number the case list shows and its customer by the same email, so an
+ * officer can open the case and review from there.
+ */
+export async function listPendingDocumentsForAdminView(
+  organizationId: string,
+  page: { skip: number; take: number },
+  ids?: readonly string[],
+) {
+  const { rows, total } = await listPendingDocumentsPage(organizationId, page, ids);
+  return {
+    total,
+    items: rows.map((row) => ({
+      id: row.id,
+      caseId: row.caseId,
+      trackingCode: row.case?.trackingCode ?? null,
+      ownerEmail: row.case?.user.email ?? null,
+      type: row.type,
+      status: row.status,
+      createdAt: row.createdAt.toISOString(),
+    })),
+  };
 }

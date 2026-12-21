@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 301 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 303 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -168,9 +168,15 @@ describe("the kernel's registry, through the slot", () => {
     // invitations (`organization.*`), `history.restore`, `refund_attempt.resolve`,
     // `case_document.reviewed` and `import.apply`, appended. The 288 before them
     // are held to the digest F-222 pinned.
+    //
+    // F-231 of #3: + `timeline_node.record`, appended. The 301 before it are held to
+    // the digest F-040 pinned.
+    //
+    // F-151 of #11: + `subscription.usage`, appended. The 302 before it are held to
+    // the digest F-231 pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(301);
-    expect(new Set(values).size).toBe(301);
+    expect(values).toHaveLength(303);
+    expect(new Set(values).size).toBe(303);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -228,8 +234,14 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 288).join("\n")).digest("hex")).toBe(
       "e7aa60b29cf29838e0c60e1e218227d1d3df855f2aab61a3fbec1f3f5ff67514",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 301).join("\n")).digest("hex")).toBe(
       "59356f3564824af39ef2234e242b2b992249a0cf3e5da2b294f6232367775ec7",
+    );
+    expect(createHash("sha256").update(values.slice(0, 302).join("\n")).digest("hex")).toBe(
+      "2fc65e727edb5a6ba394fa544f9b685164bf3d710db75b8d6cb956c14ecd9539",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "4054a762322fe021f2845345ea09a739f5f6e90fbc7f9c904836c11808714f7d",
     );
   });
 

@@ -182,7 +182,7 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "indistinguishable from one that does not exist.",
   "src/services/membership/subscription.service.ts → setAutoRenew":
     "the same shape on the write: ownership in the same query as the id.",
-  "src/services/membership/subscription.service.ts → nextCharge":
+  "src/services/membership/next-charge.ts → nextCharge":
     "the same shape again — `where: { id, userId }`.",
   "src/services/membership/subscription.service.ts → activeSubscriptionsFor":
     "the entitlement read for one account, `where: { userId, status: ACTIVE }`.",
@@ -262,6 +262,26 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "one renewal, reached with an id the sweep above produced.",
   "src/services/membership/renewal.service.ts → notifyRenewal":
     "the notification for that attempt.",
+  "src/services/membership/subscription.service.ts → extendGraceForRetry":
+    "moves the grace of the one subscription a renewal try was just scheduled for, by its id.",
+  "src/services/membership/renewal.service.ts → completeRenewal":
+    "applies the answer of one attempt the claim above produced, by its id, under the subscription's lock.",
+  "src/services/membership/quota.service.ts → refillQuotaIn":
+    "the renewal's allowance step, reached with the subscription id the renewal holds locked.",
+  "src/services/membership/cycle.service.ts → issueCycleInvoice":
+    "the invoice of one paid cycle, reached with the id the renewal or the sweep below produced.",
+  "src/services/membership/cycle.service.ts → issueCycleInvoiceSafely":
+    "the same, with the ops notice for a failure, reached with that id.",
+  "src/services/membership/subscription.service.ts → attachMandate":
+    "the CUSTOMER's own `/me` route: the membership and the card are both read with the caller's own user id in the same query, which is a tighter bound than an organisation, and a customer has no acting organisation.",
+  "src/services/membership/member-notices.ts → notifyNewMember":
+    "the notice to operators about a purchase, reached with the id of the subscription the settlement has just written.",
+  "src/services/membership/renewal.service.ts → announceUpcomingCharges":
+    "the renewal sweep's notice ahead of a charge: every organisation's renewing memberships, bounded and ordered, as the sweep's own scan is.",
+  "src/services/membership/repurchase.service.ts → applyMembershipPurchase":
+    "reads the one subscription it has just locked by the buyer's user and the plan's category, by that id: the row is the buyer's own.",
+  "src/services/membership/cycle.service.ts → issueMissingCycleInvoices":
+    "the renewal sweep's retry of invoices not yet issued: paid cycles with no document, oldest first, bounded.",
   "src/services/membership/grant.service.ts → notifyGrant":
     "the notification for an operator grant, reached with the subscription it just wrote.",
   "src/services/order/claim/claim-sla.service.ts → sweepClaimSla":
@@ -332,6 +352,8 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "a currency blocker over refund attempts: instance-wide, a count and never a row (see above).",
   "src/services/commerce/currency-uses.ts → legalDocumentCurrencyUse.find":
     "a currency blocker over invoices and credit notes: instance-wide, a count and never a row (see above).",
+  "src/services/commerce/currency-uses.ts → subscriptionCycleCurrencyUse.find":
+    "counts every cycle in a currency across organisations, as the attempts' count does: a currency is the instance's.",
   "src/services/commerce/currency-uses.ts → subscriptionChargeCurrencyUse.find":
     "a currency blocker over subscription charge attempts: instance-wide, a count and never a row (see above).",
   "src/services/commerce/currency-uses.ts → entryPriceCurrencyUse.find":

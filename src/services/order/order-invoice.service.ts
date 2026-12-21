@@ -349,6 +349,18 @@ export async function getMyDocumentPdf(
     throw new NotFoundError({ messageKey: "invoice.document_not_found" });
   }
 
+  return documentPdf(document, locale);
+}
+
+/**
+ * The branded PDF of one document the caller was already shown to own: the
+ * file, or the render's state to retry on. Shared by every owner-scoped route
+ * that serves a document, whatever it hangs off.
+ */
+export async function documentPdf(
+  document: { id: string; documentNumber: string },
+  locale: string,
+): Promise<MyDocumentPdfResult> {
   const requested = await requestDocumentRender(document.id, locale);
   const render =
     requested.render.status === "READY" || requested.enqueueFailed

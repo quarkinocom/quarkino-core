@@ -106,9 +106,7 @@ not undo the dismissal. **Can it be taken back.** Each by the other.
 ## Seen as a product
 
 1. Works well: one row per path, sorted by harm, nothing about the visitor kept. Checked.
-2. **Found:** `not_found_max_paths` and `not_found_resurface_after_hits` are read in
-   src/services/seo/not-found.service.ts:67 and :91, but no definition in the settings specifications
-   offers them; the operator would have to create settings with these exact keys. Checked.
+2. **Fixed (F-217):** `not_found_max_paths` (5000, at least 10) and `not_found_resurface_after_hits` (0 is never) are declared in the settings specifications (src/services/settings/read-setting-specs.ts), group `seo`, so `GET /admin/settings` lists them and the operator edits them with `PATCH /admin/settings/{key}`; their defaults are what the reader used.
 3. Missing: dismiss many. Robots' requests are the usual content of such a list.
 4. Missing: patterns to ignore for ever (`*.php`).
 5. Missing: an age. A path last asked for two years ago still stands where its hits put it.

@@ -1,0 +1,29 @@
+meta {
+  name: Record a step on a record's timeline
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/admin/timeline/:targetType/:targetId/nodes
+  body: json
+  auth: none
+}
+
+params:path {
+  targetId: replace-me-targetId
+  targetType: replace-me-targetType
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/timeline/{targetType}/{targetId}/nodes
+  Tier: authenticated-write · Auth: admin
+}

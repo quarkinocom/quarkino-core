@@ -87,8 +87,8 @@ const NOT_A_REORDER: Record<string, string> = {
     "deletes every widget and creates the new set — a replacement, not a reorder.",
   "src/services/content/reference.service.ts::referenceEdgesFrom":
     "numbers derived edges in the order they were found; nothing stored is renumbered.",
-  "src/services/invoice/invoice.service.ts::issueInvoiceForOrder":
-    "numbers the lines it is creating, in the order the order holds them.",
+  "src/services/invoice/invoice.service.ts::createInvoiceDocument":
+    "numbers the lines it is creating, in the order the caller holds them (an order's, or a renewal's one).",
   "src/services/invoice/credit-note.service.ts::issueCreditNote":
     "the same, for a credit note's lines.",
 };

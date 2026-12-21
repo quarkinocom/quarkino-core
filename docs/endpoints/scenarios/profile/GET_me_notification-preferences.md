@@ -12,6 +12,8 @@ notes: "Reading creates no row: the absence of a preference must never be mistak
 
 # GET /me/notification-preferences — scenarios
 
+**`consent` (F-240).** A marketing group carries `consent`: `granted`, `pending` or `none`. A PATCH that switches one on for somebody with no recorded consent starts the double opt-in (the confirmation mail of `POST /newsletter/subscribe`) and answers `pending`; the send path still honours only the consent.
+
 - **Auth:** user
 - **Depends on:** `PATCH /me/notification-preferences`
 - **Test:** `test/endpoint/account/notification-preferences.test.ts`

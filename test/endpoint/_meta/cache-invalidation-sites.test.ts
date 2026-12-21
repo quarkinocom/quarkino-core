@@ -206,6 +206,8 @@ const SILENT_WRITES: Readonly<Record<string, string>> = {
     "revokes the stored card and turns renewal off on its subscriptions; the cached row is status, term, quota and entitlements, and carries neither `autoRenew` nor the mandate",
   "src/services/membership/mandate.service.ts::stopRenewalsOn":
     "writes `autoRenew` and `mandateId` only; neither is in the cached row, and access runs to the end of the term either way",
+  "src/services/membership/subscription.service.ts::attachMandate":
+    "writes `mandateId` only, which the cached row does not carry; access is the same on any card",
   "src/services/membership/subscription.service.ts::setAutoRenew":
     "writes `autoRenew` only, which the cached row does not carry",
   "src/services/membership/plan.service.ts::createPlan":

@@ -4509,8 +4509,8 @@
     {
       "key": "membership.mandate_not_chargeable",
       "unit": "commerce",
-      "statuses": [400],
-      "codes": ["BAD_REQUEST"]
+      "statuses": [400, 409],
+      "codes": ["BAD_REQUEST", "CONFLICT"]
     },
     {
       "key": "membership.mandate_not_found",
@@ -4529,6 +4529,12 @@
       "unit": "commerce",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "membership.not_active",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "membership.plan_in_use",
@@ -4555,6 +4561,18 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "membership.plan_not_on_sale",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "membership.quantity_must_be_one",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "membership.quota_exhausted",
       "unit": "commerce",
       "statuses": [409],
@@ -4577,12 +4595,6 @@
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
-    },
-    {
-      "key": "membership.trial_already_taken",
-      "unit": "commerce",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
     },
     {
       "key": "menu.a_menu_with_that_slug_already",
@@ -5699,6 +5711,12 @@
       "unit": "commerce",
       "statuses": [409, 422, 500],
       "codes": ["CONFLICT", "INTERNAL_SERVER_ERROR", "VALIDATION_FAILED"]
+    },
+    {
+      "key": "order_workflow.unknown_event",
+      "unit": "commerce",
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"]
     },
     {
       "key": "order_workflow.unreachable_state",
