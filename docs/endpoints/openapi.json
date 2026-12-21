@@ -1320,6 +1320,27 @@
                     ],
                     "type": "object"
                   },
+                  "fieldParams": {
+                    "additionalProperties": {
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      "type": "object"
+                    },
+                    "description": "What a field's message names, keyed by the same field names, where the refusal has values to give: enough to build the sentence from `fieldKeys` in another language.",
+                    "examples": [
+                      {
+                        "hero": {
+                          "entryIds": "cmentry01",
+                          "titles": "Summer sale"
+                        }
+                      }
+                    ],
+                    "type": "object"
+                  },
                   "fields": {
                     "additionalProperties": {
                       "type": "string"
@@ -34991,6 +35012,16 @@
             },
             "description": "Default Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "401": {
             "content": {
               "application/json": {
@@ -59097,7 +59128,7 @@
     },
     "/admin/inventory/units/{id}/movements": {
       "post": {
-        "description": "Records one stock movement for one unit: a delivery, a write-off, a correction. `reasonKey` is one of the shop's declared stock reasons and decides the kind of movement; `quantity` is positive for stock coming in and negative for stock going out, and must go the way the kind allows. A unit with no stock that receives some is put on sale, and one emptied is taken off; a held unit is left as it is. The product then reads as available from its units. 422 for a reason the shop has not declared or has deactivated, one that a sale or a return writes, a quantity of zero or of the wrong sign, and for taking out more than the unit has; 409 when the organisation has no default stock location. The movement records who wrote it.",
+        "description": "Records one stock movement for one unit: a delivery, a write-off, a correction. `reasonKey` is one of the shop's declared stock reasons and decides the kind of movement; `quantity` is positive for stock coming in and negative for stock going out, and must go the way the kind allows. A unit with no stock that receives some is put on sale, and one emptied is taken off; a held unit is left as it is. The product then reads as available from its units. 422 for a reason the shop has not declared or has deactivated, one that a sale or a return writes, a quantity of zero or of the wrong sign, and for taking out more than the unit has; 409 when the organisation has no default stock location. The movement records who wrote it. Send an `Idempotency-Key` header and a repeat of this request is answered with the first attempt's status and body, and records nothing.",
         "operationId": "recordProductUnitMovement",
         "parameters": [
           {
@@ -59107,6 +59138,15 @@
             "schema": {
               "maxLength": 64,
               "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           },

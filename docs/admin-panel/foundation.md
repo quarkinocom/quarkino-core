@@ -224,8 +224,9 @@ Offer a filter or a sort only where the operation declares it.
 - `PATCH` sends what changed, at least one field.
 - **Order drafts** need `If-Match` with the draft's `version` on every write, and so does converting a
   reservation to one, which the document does not show (422 without it).
-- **Sending a broadcast** needs an `Idempotency-Key` (a UUID per attempt). It is the one admin
-  operation that takes the header today, so never repeat another write after a timeout: reload first.
+- **Sending a broadcast** needs an `Idempotency-Key` (a UUID per attempt), and **recording a stock movement**
+  takes one: send it always, and repeat after a timeout with the same key. No other admin operation takes the
+  header today, so never repeat another write after a timeout: reload first.
 
 ## Money, dates, language
 
