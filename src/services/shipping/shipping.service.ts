@@ -17,6 +17,7 @@ import { quoteShipping, type FallbackRate } from "./quote.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import type { ShippingQuote } from "./rules/types.js";
 import { resolveMethodWindow, type DeliveryWindowOffer } from "./delivery-window.service.js";
+import { findInstanceForm } from "../organization/instance-references.js";
 import { quoteFromCarrier } from "./carrier.service.js";
 import { findDivision } from "../../repositories/geo/division.repository.js";
 import { descendantPrefix } from "../tree/materialized-path.js";
@@ -48,6 +49,11 @@ export interface ShippingOffer {
   zoneKey: string | null;
   appliedRules: string[];
   taxClassKey: string | null;
+  /**
+   * The form the method asks its questions with, for `GET /forms/{slug}`
+   * (F-203); null when it asks none. The answers go to the checkout.
+   */
+  formSlug: string | null;
   /** The bookable delivery calendar, when the method books slots (T29.22). */
   window: DeliveryWindowOffer | null;
 }
@@ -345,6 +351,8 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
 
     const rules = readRules(method);
     const window = method.requiresSlot ? await resolveMethodWindow(method) : null;
+    // Read softly: a form that is gone is refused at the checkout, by name.
+    const formSlug = method.formId ? ((await findInstanceForm(method.formId))?.slug ?? null) : null;
     const buildOffer = (
       raw: ReturnType<typeof quoteShipping>,
       over: Partial<Pick<ShippingOffer, "methodKey" | "title">> = {},
@@ -368,6 +376,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         zoneKey: isPickup ? null : (matched?.zone.id ?? null),
         appliedRules: quote.appliedRules,
         taxClassKey: method.taxClassKey,
+        formSlug,
         // Only a slot-booking method carries a calendar; everything else is null,
         // so the storefront shows a date picker exactly when there is one (AC6).
         window,

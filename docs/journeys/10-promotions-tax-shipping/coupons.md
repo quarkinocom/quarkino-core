@@ -36,7 +36,7 @@ flowchart TD
 2. A promotion was made with it: `rulebookId`, unpublished.
 3. Tell people.
 
-The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per code or per promotion), `ONE_PER_CUSTOMER`, `FIRST_ORDER`, `NEW_CUSTOMER` (the same), `CUSTOMER_ALLOWLIST`, `CUSTOMER_GROUP`, `VIP_ONLY`, `AUDIENCE`, `COUNTRY`, `SHIP_TO_DIVISION`. **On what:** `SCOPE` (products, collections, brands, in or out), `MIN_TOTAL`, `MIN_ITEMS`, `CURRENCY`. **What for:** `PERCENTAGE`, `FIXED`, `CAP`, `TIERED`, `BUY_X_GET_Y`, `FREE_SHIPPING`, `GIFT_WITH_PURCHASE`. All of the first two must hold; the last are added up, capped, and never more than the things they apply to.
+The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per code or per promotion), `ONE_PER_CUSTOMER`, `FIRST_ORDER`, `NEW_CUSTOMER` (the same), `CUSTOMER_ALLOWLIST`, `CUSTOMER_GROUP`, `VIP_ONLY`, `AUDIENCE`, `COUNTRY`, `SHIP_TO_DIVISION`. **On what:** `SCOPE` (products, collections, brands, in or out), `MIN_TOTAL`, `MIN_ITEMS`, `CURRENCY`. **What for:** `PERCENTAGE`, `FIXED`, `CAP`, `TIERED`, `BUY_X_GET_Y`, `FREE_SHIPPING`. All of the first two must hold; the last are added up, capped, and never more than the things they apply to.
 
 **Result.** Works at once, for whoever may.
 
@@ -118,12 +118,12 @@ The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per 
 1. Open the code: is the rule there, and was the code still on the order when it was placed? If so the fee is 0; an order placed before F-136 was mended has the full fee.
 2. The other ways to give free delivery: a rate of 0 for a zone, `free_over_threshold`, a [membership](../13-money/membership-plans.md), or the desk's own discount on a draft.
 
-**If, and else.** With `GIFT_WITH_PURCHASE` no gift is put in the basket or on the order; the basket's `gift` is wrapping. **Dead end** for the buyer.
+**If, and else.** `GIFT_WITH_PURCHASE` is refused on a new code (400): nothing puts a gift in the basket or on the order. A free item is `BUY_X_GET_Y` at 100 %. The basket's `gift` is wrapping.
 
 ## Seen as a product
 
 1. **Fixed (F-136):** a free delivery code makes the chosen delivery cost nothing, at the checkout and on a desk's draft.
-2. **Found (checked):** `giftProductIds` is collected (src/services/coupon/coupon-cart.service.ts:532) and shown in the preview; nobody turns it into a line.
+2. **Fixed (F-137):** a rule `GIFT_WITH_PURCHASE` is refused where it is written, since nothing puts the gift on an order. One stored before still answers in the preview.
 3. **Fixed (F-138):** `MIN_ITEMS` and `BUY_X_GET_Y` count pieces and not lines. The preview takes a `quantity` for each line.
 4. **Found (checked):** src/services/coupon/rules/gates.ts:17: the euro sign and two decimals are fixed, for every currency and language.
 5. Deleting gives the uses back: **deliberate** by its comment (prisma/schema/commerce/coupons.prisma:225-233), and still a way to spend a budget twice, also for the other codes of the promotion. The screen must say it; the scenario says the opposite.

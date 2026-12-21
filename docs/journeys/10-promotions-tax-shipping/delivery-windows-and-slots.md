@@ -127,7 +127,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** the checkout's body has no `deliverySlotId`, `deliveryDate` or `deliveryFormAnswers` (they are only in src/models/order/order.schemas.ts:811-813, the desk's body), while a method with `requiresSlot` or a form refuses an order without them [src/services/shipping/delivery-window.service.ts:102-166]. The public offers show the calendar, and no buyer can use it. Told from the buyer's side in [checkout](../12-buying/checkout.md).
+1. **Fixed (F-203):** the checkout takes `deliverySlotId`, `deliveryDate` and `deliveryFormAnswers`, and the public offer names its form (`formSlug`). Told from the buyer's side in [checkout](../12-buying/checkout.md).
 2. **Found (checked):** src/services/shipping/shipping-admin.service.ts:640-645: start and end are compared only when both are sent.
 3. **Found (checked):** src/services/shipping/shipping-admin.service.ts:575-578 accepts notice beyond advance: an empty calendar nobody warns about.
 4. **Fixed (F-147):** a slot, or a method, with a live booking for today or later is not deleted.

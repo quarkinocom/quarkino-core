@@ -174,6 +174,12 @@ export interface OrderEffectContext {
    * carries the state and everything that moved with it.
    */
   patch: Prisma.OrderUpdateInput;
+  /**
+   * Work an `effect` leaves for after the commit: a message about what it found,
+   * which must not go out for a state change that rolled back, nor hold the
+   * transaction open. Run before the post-effects; a failure is logged.
+   */
+  afterCommit: (() => Promise<unknown>)[];
 }
 
 export interface GuardOutcome {

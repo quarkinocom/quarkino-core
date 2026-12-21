@@ -1,4 +1,8 @@
-import { findContentTypeByKey } from "../../../repositories/content/content-type.repository.js";
+import {
+  findContentTypeByKey,
+  listContentTypes,
+  listTypeKeysOfEntries,
+} from "../../../repositories/content/content-type.repository.js";
 import { readContentTypeConfig } from "../../../models/content/content-relations.config.js";
 import { getFeatureStates } from "../../features/feature-flags.service.js";
 import {
@@ -234,4 +238,12 @@ export async function assertSaleEnabled(
 /** Drop a type's cached bundle (or every type's) after a write that affects it. */
 export function bustSaleRules(typeKey?: string): Promise<void> {
   return bustSaleRulesCache(typeKey);
+}
+
+/** The types these entries are of, or every type that sells when none are named. */
+export async function saleTypeKeys(of?: { entryIds: string[] }): Promise<string[]> {
+  if (of) return listTypeKeysOfEntries(of.entryIds);
+  return (await listContentTypes())
+    .filter((type) => readContentTypeConfig(type.config).sale?.enabled === true)
+    .map((type) => type.key);
 }

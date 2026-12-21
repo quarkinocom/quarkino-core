@@ -1,12 +1,12 @@
 meta {
-  name: Delete a tax zone no rate names
+  name: Update a tax rate
   type: http
-  seq: 1
+  seq: 12
 }
 
-delete {
-  url: {{baseUrl}}/admin/tax/zones/:id
-  body: none
+patch {
+  url: {{baseUrl}}/admin/tax/rates/:id
+  body: json
   auth: none
 }
 
@@ -18,7 +18,11 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
+body:json {
+  {}
+}
+
 docs {
-  DELETE /admin/tax/zones/{id}
+  PATCH /admin/tax/rates/{id}
   Tier: authenticated-write · Auth: admin
 }

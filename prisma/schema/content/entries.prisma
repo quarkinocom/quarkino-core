@@ -445,6 +445,12 @@ model DownloadGrant {
   tokenHash String    @unique @map("token_hash") // sha256(raw token)
   requestIp String?   @map("request_ip") // IP the grant was requested from
   expiresAt DateTime  @map("expires_at")
+
+  /// Until when the PURCHASE may be downloaded (F-134), where `expiresAt` is the
+  /// life of the one link in circulation. A new link never outlives it. Null on
+  /// a lead grant, and on a purchase from before it was recorded: no end.
+  availableUntil DateTime? @map("available_until")
+
   usedAt    DateTime? @map("used_at")
   usedIp    String?   @map("used_ip")
 

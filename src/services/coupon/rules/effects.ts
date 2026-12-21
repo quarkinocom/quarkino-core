@@ -177,6 +177,11 @@ couponRule({
     giftProductId: { kind: "string", required: true },
     minCents: { kind: "int", min: 0 },
   },
+  // Nothing turns the gift into a line of the basket or of the order, so a shop
+  // that promised one sent none (F-137). Refused where a rule is written; a rule
+  // stored before this keeps answering as it did, and shows in the preview.
+  validate: () =>
+    "a gift is not added to the order by itself; use BUY_X_GET_Y at 100% off for a free item.",
   apply: (config, ctx): EffectResult => {
     const giftProductId = readString(config, "giftProductId");
     const minCents = readInt(config, "minCents") ?? 0;

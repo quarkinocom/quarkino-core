@@ -108,9 +108,9 @@ flowchart TD
 
 1. **Found (checked):** src/services/commerce/tax/tax-admin.service.ts:167-172 with src/repositories/commerce/tax.repository.ts:93: creating a class is a look and then an upsert; of two at once the later one changes the earlier one's record and both are told it was made.
 2. **Found (checked):** src/repositories/commerce/tax.repository.ts:151-157: zones have no "one default" rule, neither way; classes do (:86-92).
-3. **Found (checked):** src/services/commerce/tax/tax-admin.service.ts:243 with the absence of a route deleting a rate (`removeTaxRate`, :488, is called by recipes only: src/services/commerce/recipe-kinds.ts:566): a zone that ever had a rate stays for good.
+3. **Fixed (F-213):** a rate can be deleted (`DELETE /admin/tax/rates/{id}`), so a zone that had one can go.
 4. **Found (checked):** the race of a new zone (:265-271) and of a changed zone (:273-278) reach the caller as `500`.
-5. **Found:** `kind` of a class is stored and shown, and no file of the working-out reads it.
+5. **Fixed (F-212):** a class of kind `ZERO` or `EXEMPT` holds no rate that charges: such a rate is refused (422), and so is changing the kind while an active rate charges (409 `tax.class_still_charges`).
 6. Only deletion asks for the instance's voice; creating, moving a country and unsetting the default do as much and ask for nothing.
 7. A shipping zone without a place is refused, a tax zone is not. One rule would be better.
 8. The log's "no tax rate is configured for this destination" is the only sign of an untaxed sale [src/services/commerce/tax/tax-context.service.ts:310]; a bookkeeper never sees it.

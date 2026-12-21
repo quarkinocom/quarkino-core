@@ -1,17 +1,17 @@
 meta {
-  name: Read a customer's tax details
+  name: One tax class
   type: http
   seq: 4
 }
 
 get {
-  url: {{baseUrl}}/admin/tax/customers/:userId/tax-profile
+  url: {{baseUrl}}/admin/tax/classes/:id
   body: none
   auth: none
 }
 
 params:path {
-  userId: replace-me-userId
+  id: replace-me-id
 }
 
 headers {
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/tax/customers/{userId}/tax-profile
+  GET /admin/tax/classes/{id}
   Tier: authenticated-read · Auth: admin
 }

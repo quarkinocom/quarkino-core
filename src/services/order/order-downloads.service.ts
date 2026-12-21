@@ -13,6 +13,8 @@ import { resolveFields } from "../content/entry-mappers.js";
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
 import { requireLineKind } from "../catalog/product-kind.js";
 import { albumItemAssetId } from "../../utils/album-item.js";
+import { apiBaseUrl } from "../notifications/api-base-url.js";
+import { notify } from "../notifications/notify.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 
 /**
@@ -120,6 +122,7 @@ export async function grantDownloadsForOrder(orderId: string): Promise<IssuedGra
         email: order.email,
         tokenHash: createHash("sha256").update(token).digest("hex"),
         expiresAt,
+        availableUntil: expiresAt,
         maxUses,
         orderId: order.id,
         orderLineId: line.id,
@@ -136,7 +139,75 @@ export async function grantDownloadsForOrder(orderId: string): Promise<IssuedGra
       }
     }
   }
+  if (!order.userId) await mailGuestDownloads(order, issued);
   return issued;
+}
+
+/**
+ * A guest's only way to what they bought (F-133). An account finds its files in
+ * `/me/downloads`; a guest has no library, and the raw token exists nowhere but
+ * here, so it is mailed to the address the order was placed with. One message
+ * per file, because each link opens one file.
+ *
+ * Sent for an order marked silent too: that promise is about news of the order,
+ * and this is the goods.
+ */
+async function mailGuestDownloads(
+  order: { id: string; orderNumber: string; email: string; locale: string | null },
+  issued: readonly IssuedGrant[],
+): Promise<void> {
+  for (const grant of issued) {
+    const entry = await findEntryById(grant.entryId, { viewer: SYSTEM_VIEWER });
+    if (!entry) continue;
+    const type = await findContentTypeById(entry.contentTypeId);
+    if (!type) continue;
+    await notify(
+      "order.download_ready",
+      {
+        orderNumber: order.orderNumber,
+        entryTitle: entry.title,
+        downloadUrl: albumDownloadUrl(apiBaseUrl(), {
+          typeKey: type.key,
+          slug: entry.slug,
+          locale: entry.locale,
+          fieldKey: grant.fieldKey,
+          itemIndex: grant.itemIndex,
+          token: grant.token,
+        }),
+        downloads: String(grant.maxUses),
+        availableUntil: grant.expiresAt.toISOString().slice(0, 10),
+      },
+      {
+        anonymous: {
+          address: order.email,
+          originType: "order",
+          originId: order.id,
+          ...(order.locale ? { locale: order.locale } : {}),
+        },
+        ...(order.locale ? { locale: order.locale } : {}),
+        dedupeKey: `order.download_ready-${grant.orderLineId}-${grant.fieldKey}-${grant.itemIndex}`,
+      },
+    );
+  }
+}
+
+/** The public address one grant's token opens: M18's album download route. */
+export function albumDownloadUrl(
+  baseUrl: string,
+  link: {
+    typeKey: string;
+    slug: string;
+    locale: string;
+    fieldKey: string;
+    itemIndex: number;
+    token: string;
+  },
+): string {
+  return (
+    `${baseUrl}/content/${encodeURIComponent(link.typeKey)}/${encodeURIComponent(link.slug)}` +
+    `/albums/${encodeURIComponent(link.fieldKey)}/${link.itemIndex}/download` +
+    `?locale=${encodeURIComponent(link.locale)}&token=${link.token}`
+  );
 }
 
 /**

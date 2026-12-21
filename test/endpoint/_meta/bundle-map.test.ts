@@ -323,8 +323,6 @@ describe("M30 bundle map covers the whole surface", () => {
       "T30.226",
       // #1470 D10: the privacy requests list. One read-only endpoint, no sibling.
       "T30.227",
-      // #1470 D7: three single tax reads and a zone delete, beside T30.44.
-      "T30.228",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

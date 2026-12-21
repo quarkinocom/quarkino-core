@@ -1,10 +1,10 @@
 meta {
-  name: One tax rate
+  name: Delete a tax rate
   type: http
-  seq: 6
+  seq: 1
 }
 
-get {
+delete {
   url: {{baseUrl}}/admin/tax/rates/:id
   body: none
   auth: none
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/tax/rates/{id}
-  Tier: authenticated-read · Auth: admin
+  DELETE /admin/tax/rates/{id}
+  Tier: authenticated-write · Auth: admin
 }

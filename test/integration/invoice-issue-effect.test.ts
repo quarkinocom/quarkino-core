@@ -3,6 +3,8 @@ import { composeFirstParty } from "../helpers/composition.js";
 
 const mockQueues = vi.hoisted(() => ({ transactionalEmailQueue: { add: vi.fn() } }));
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
+const mockNotify = vi.hoisted(() => ({ notify: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { makeFiscalOrder, seedSellerIdentity } = await import("../helpers/fiscal.js");
@@ -75,6 +77,28 @@ describe("issue_invoice as a workflow effect (M40 T40.2b)", () => {
     // first asked to see it.
     expect(document.issuedAt.getTime()).toBe(settled.paidAt!.getTime());
     expect(document.effectiveAt.getTime()).toBe(settled.paidAt!.getTime());
+  });
+
+  it("🔴 F-135: an order no invoice can be issued for says so, on itself and to operations", async () => {
+    const order = await pendingOrder();
+    await prisma.orderLine.updateMany({ where: { orderId: order.id }, data: { taxCents: null } });
+    await settle(order.id);
+
+    // The money counts all the same.
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).stateKey).toBe(
+      "paid",
+    );
+    expect(await prisma.legalDocument.count({ where: { orderId: order.id } })).toBe(0);
+    const events = await prisma.orderEvent.findMany({
+      where: { orderId: order.id, type: "invoice_not_issued" },
+    });
+    expect(events, "nothing on the order says it has no invoice").toHaveLength(1);
+    expect(JSON.stringify(events[0]!.metadata)).toContain("taxCents");
+    const told = mockNotify.notify.mock.calls.filter(
+      ([key]) => key === "order.invoice_not_issued.ops",
+    );
+    expect(told, "operations were not told").toHaveLength(1);
+    expect(told[0]![1]).toMatchObject({ orderNumber: order.orderNumber });
   });
 
   // --- AC1: replay ----------------------------------------------------------

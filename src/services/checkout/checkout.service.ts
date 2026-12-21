@@ -49,6 +49,8 @@ export interface CheckoutBody {
    * physical line is present, and is validated server-side either way.
    */
   shippingMethodId?: string;
+  /** Which of the method's offers, by the offer's `methodKey` (F-140). */
+  shippingMethodKey?: string;
   address?: AddressSnapshot;
   /** The country the customer is billed in (#1324). */
   billingCountry?: string;
@@ -220,6 +222,7 @@ export async function createOrderFromCart(
     })),
     shipping: {
       methodId: body.shippingMethodId,
+      methodKey: body.shippingMethodKey,
       address: body.address ?? null,
       deliverySlotId: body.deliverySlotId ?? null,
       deliveryDate: body.deliveryDate ?? null,
@@ -510,7 +513,7 @@ export async function createOrderFromCart(
         giftPackaging: view.money.giftPackaging,
         deliveryRequest: body.deliveryRequest ?? null,
         deliveryType: shipping.deliveryType,
-        shippingMethodTitle: shipping.method?.title ?? null,
+        shippingMethodTitle: shipping.methodTitle,
         shippingCourier: shipping.method?.courier ?? null,
         ...(shipping.shipTo ? { shipTo: shipping.shipTo as unknown as Prisma.InputJsonValue } : {}),
         consentAcceptedAt: new Date(),

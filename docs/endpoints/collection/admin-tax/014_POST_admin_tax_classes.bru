@@ -1,17 +1,13 @@
 meta {
-  name: Update a tax zone
+  name: Create a tax class
   type: http
-  seq: 12
+  seq: 14
 }
 
-patch {
-  url: {{baseUrl}}/admin/tax/zones/:id
+post {
+  url: {{baseUrl}}/admin/tax/classes
   body: json
   auth: none
-}
-
-params:path {
-  id: replace-me-id
 }
 
 headers {
@@ -23,6 +19,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/tax/zones/{id}
+  POST /admin/tax/classes
   Tier: authenticated-write · Auth: admin
 }

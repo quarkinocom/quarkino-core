@@ -143,7 +143,10 @@ model CustomerTaxProfile {
   vatIdValid            Boolean?  @map("vat_id_valid")
   vatIdValidatedAt      DateTime? @map("vat_id_validated_at")
   vatIdValidationSource String?   @map("vat_id_validation_source") // format | vies | manual
+  /// The name the REGISTRY returned, and nothing else (F-146).
   vatIdRegisteredName   String?   @map("vat_id_registered_name")
+  /// What an operator wrote when they confirmed the number by hand.
+  vatIdConfirmationNote String?   @map("vat_id_confirmation_note")
 
   /// A tax-exemption certificate (a US resale certificate, a diplomatic
   /// exemption). Expired certificates stop exempting — checked against an

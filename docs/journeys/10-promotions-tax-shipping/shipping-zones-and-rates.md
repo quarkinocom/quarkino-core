@@ -130,7 +130,7 @@ flowchart TD
 ## Seen as a product
 
 1. **Found (checked):** `src/services/shipping/shipping.service.ts` (`matchZone`, `findRatesForZone(matched.zone.id)`): only the best zone is asked. A postcode zone made for one island surcharge hides every method without its own rate there. People expect "the special case, else the general one".
-2. The sale rule `shipping_free_zone` can be chosen on the panel and nothing reads it. **Found (checked):** src/services/shipping/shipping.panel.ts:40 and :56 are its only mentions in running code.
+2. **Fixed (F-211):** `shipping_free_zone` is no longer on the panel. Where delivery is free is a rate of 0 in a zone.
 3. No `GET` for one zone or one rate, and no filter by method or zone on the list of rates.
 4. No preview "which zone is this address in, and why not that one".
 5. Deleting a zone says nothing about the rates it takes.

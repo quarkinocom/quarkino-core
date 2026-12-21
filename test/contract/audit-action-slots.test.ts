@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 286 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 287 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -157,9 +157,12 @@ describe("the kernel's registry, through the slot", () => {
     //
     // F-175 of #13: + `content.field_option_removed`, appended. The 285 before it
     // are held to the digest F-226 pinned.
+    //
+    // F-213 of #12: + `tax_rate.delete`, appended. The 286 before it are held to
+    // the digest F-175 pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(286);
-    expect(new Set(values).size).toBe(286);
+    expect(values).toHaveLength(287);
+    expect(new Set(values).size).toBe(287);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -208,8 +211,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 285).join("\n")).digest("hex")).toBe(
       "186c0afb44b252a5da6b89323db36ac65c3fb0fdc3c653b6d0bbb5adbce36743",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 286).join("\n")).digest("hex")).toBe(
       "2591cebb36c85b526a375a65941b3603c79dc94b0eb5cae99a9a8ae1324a2a77",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "97a0a30528c5c8de50150dcd39de33f0d2fab0cb59992556c6e5c6876239c31d",
     );
   });
 

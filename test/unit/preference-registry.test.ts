@@ -85,6 +85,7 @@ describe("what may be switched off is a closed list", () => {
       // --- the message IS the thing (D51.10) --------------------------------
       "newsletter.confirm",
       "content.gated_download",
+      "order.download_ready",
       "organization.invitation_sent", // and not the rest of `organization.`
       "account.data_export_ready",
     ]) {
