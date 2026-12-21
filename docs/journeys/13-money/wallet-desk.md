@@ -131,7 +131,7 @@ flowchart TD
 1. **Found (checked):** src/services/wallet/wallet.service.ts:355 (`adminCreateWallet`) — an existing owner and code answers 201 with the old wallet, in whatever currency, and audits a creation that did not happen.
 2. **Found (checked):** the same function checks the currency and not the owner; the route documents 404.
 3. **Found (checked):** src/services/wallet/wallet.service.ts:267 — the audit of an adjustment has neither the reason nor the entry, and a repeat is audited again.
-4. **Found (checked):** the caller's `idempotencyKey` shares one namespace with the system's own keys (`deposit:<id>` and the like): a hand-made key of that form blocks a later deposit's entry.
+4. **Fixed (F-171):** src/services/wallet/wallet.service.ts — the operator's `idempotencyKey` is written to the ledger as `admin:<key>`, so no key an operator can type is one the system writes. A key an operator used before, stored as typed, is still recognised as a retry (an adjustment entry already under that key is used as stored; nothing was rewritten).
 5. **Found (checked):** reading `GET /admin/wallets/` creates wallets: an operator with only "list" writes.
 6. Freezing has no reason and no note (checked), and nothing tells a system freeze from a human one.
 7. Opening, freezing and backfilling are `users.create`: a person who may register customers may stop their money.

@@ -200,7 +200,7 @@ export const AuditAction = {
   /// are recorded and not only the confirm: a rejection is what sends a paying
   /// customer back to the start, and "who refused this receipt, and why" is the
   /// question asked of it afterwards. The reason is on the entry because the
-  /// transaction row keeps it in `bankRef`, where it reads as a bank reference.
+  /// transaction row's own `reason` is what the payer is shown, not the audit.
   PaymentTransactionConfirmed: "payment_transaction.confirmed",
   PaymentTransactionRejected: "payment_transaction.rejected",
   /// M39 T39.1j — an operator changed an order after it was placed. Editing a

@@ -3,6 +3,7 @@ import { constructWebhookEvent } from "../../lib/stripe/stripe.js";
 import { handleStripeEvent } from "../../services/payments/stripe-webhook.service.js";
 import {
   claimWebhookEvent,
+  markWebhookEventHandled,
   releaseWebhookEvent,
 } from "../../repositories/payments/webhook-event.repository.js";
 
@@ -23,6 +24,12 @@ import {
  * outlives a failed handler is worse than no claim at all: Stripe's retry would
  * arrive, find the row, and be told the event was handled. The 500 that follows
  * is what asks for that retry.
+ *
+ * **A claim that was never finished can be retaken (F-162).** A process that
+ * dies inside the handler cannot release anything. The row carries when it was
+ * claimed and whether the handler ended; a repeat that finds an unfinished claim
+ * older than `WEBHOOK_CLAIM_STALE_MS` takes it over, and one still fresh is left
+ * to its holder.
  */
 export async function postStripeWebhook(request: FastifyRequest, reply: FastifyReply) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
@@ -65,6 +72,7 @@ export async function postStripeWebhook(request: FastifyRequest, reply: FastifyR
 
   try {
     await handleStripeEvent(event);
+    await markWebhookEventHandled(event.id);
   } catch (error) {
     await releaseWebhookEvent(event.id);
     throw error;

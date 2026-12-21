@@ -64,6 +64,8 @@ const { asUser } = await import("../../helpers/actors.js");
 const { expectError, expectValidationError } = await import("../../helpers/contract.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
 const { setFeature } = await import("../../helpers/features.js");
+const { updatePaymentMethodAdmin } =
+  await import("../../../src/services/payments/payment-method.service.js");
 const { createInvoice, findInvoice } =
   await import("../../fixtures/modules/payable-invoices/module.js");
 const { METHOD, MODULES, notifications, prepareStorage, resetAll, started, uploadReceipt } =
@@ -290,6 +292,55 @@ describe("POST /me/payments/{id}/receipt — the claim that an offline payment w
     expect(expectError(spent, 422, "VALIDATION_FAILED").key).toBe(
       "payment.receipt_asset_not_found",
     );
+  });
+
+  it("🔴 F-168: a method trashed or renamed after the payer started still takes their receipt", async () => {
+    const trashed = await awaitingReceipt();
+    await prisma.paymentMethod.update({
+      where: { key: METHOD.offline },
+      data: { deletedAt: new Date() },
+    });
+    // The payer's own view says the same as the route: still awaiting, instructions kept.
+    const view = await app.inject({
+      method: "GET",
+      url: `/me/payments/${trashed.payment.transactionId}`,
+      headers: { cookie: trashed.owner.cookie },
+    });
+    expect(view.json()).toMatchObject({
+      payment: { awaitingReceipt: true, instructions: expect.stringContaining("IBAN") },
+    });
+    const upload = await uploadReceipt(app, trashed.owner.cookie, trashed.payment.transactionId);
+    expect(
+      upload.statusCode,
+      "a payer who had started a transfer was told it no longer awaits a receipt, because the " +
+        "method it was started through is in the trash",
+    ).toBe(201);
+    const claimed = await claim(trashed.owner.cookie, trashed.payment.transactionId, {
+      receiptAssetId: (upload.json() as { assetId: string }).assetId,
+    });
+    expect(claimed.statusCode, claimed.body.slice(0, 300)).toBe(200);
+    await expectPersisted(
+      "paymentTransaction",
+      { id: trashed.payment.transactionId },
+      { status: "CLAIMED" },
+    );
+
+    // Renamed: the attempt names a key no method has any more.
+    await prisma.paymentMethod.update({
+      where: { key: METHOD.offline },
+      data: { deletedAt: null },
+    });
+    const renamed = await awaitingReceipt();
+    // As the operator does it: through the method's own update, which carries the
+    // new key to the payments made through the old one.
+    const method = await prisma.paymentMethod.findUniqueOrThrow({ where: { key: METHOD.offline } });
+    await updatePaymentMethodAdmin(method.id, { key: "pay_transfer_v2" });
+    const afterRename = await uploadReceipt(
+      app,
+      renamed.owner.cookie,
+      renamed.payment.transactionId,
+    );
+    expect(afterRename.statusCode, afterRename.body.slice(0, 300)).toBe(201);
   });
 
   it("AC9 — another person's payment is a 404 and is not claimed; an anonymous caller is 401", async () => {

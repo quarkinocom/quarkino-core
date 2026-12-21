@@ -126,8 +126,8 @@ export async function postRejectTransaction(
         relatedType: transaction.relatedType,
         relatedId: transaction.relatedId,
         // The REASON is recorded: "why was this customer's transfer refused" is
-        // the question asked of a rejection months later, and the transaction
-        // row keeps it in `bankRef`, which reads as a bank reference.
+        // the question asked of a rejection months later. The row keeps it in
+        // its own `reason` as well.
         reason: request.body?.reason ?? null,
       },
     },

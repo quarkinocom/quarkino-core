@@ -294,6 +294,27 @@ describe("POST /webhooks/stripe — the authoritative paid signal", () => {
     expect(mailsOfThePayment()).toHaveLength(2);
   });
 
+  it("F-162: an event retaken after a crash that came AFTER its effects moves the order once", async () => {
+    // The worst crash is the late one: the order was settled and the process died
+    // before the claim was finished. The retake runs the handler again, and the
+    // second run must find the work done.
+    const order = await pendingOrder();
+    const raw = stripeEvent("evt_f162_late", "payment_intent.succeeded", {
+      id: `pi_${order.id}`,
+      metadata: { orderId: order.id },
+    });
+    expect((await send(raw)).statusCode).toBe(200);
+    await prisma.webhookEvent.update({
+      where: { id: "evt_f162_late" },
+      data: { handledAt: null, claimedAt: new Date(Date.now() - 60 * 60 * 1000) },
+    });
+
+    expect((await send(raw)).statusCode).toBe(200);
+
+    await expectRowCount("orderEvent", { orderId: order.id, type: "paid" }, 1);
+    expect(mockNotify.notify.mock.calls.length).toBe(2);
+  });
+
   it("S9 200 — two DISTINCT event ids for one intent are two failures, and both are recorded", async () => {
     const order = await pendingOrder();
     const object = { id: `pi_${order.id}`, metadata: { orderId: order.id } };

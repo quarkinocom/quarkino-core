@@ -721,6 +721,7 @@ No entries yet.
 | `wallet.new-accounts`                           | wallet   |
 | `payments.wallet-top-up-payment`                | payments |
 | `payments.wallet-deposit-payments`              | payments |
+| `payments.deposit-takes-gateway-refund`         | payments |
 | `commerce.entry-availability`                   | commerce |
 | `commerce.product-variants`                     | commerce |
 | `commerce.wallet-conversion-fee`                | commerce |

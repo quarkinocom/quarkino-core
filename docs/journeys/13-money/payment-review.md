@@ -90,7 +90,7 @@ flowchart TD
 | Confirmed or withdrawn                            | 409 `payment.not_rejectable`          | —                                              | —         |
 | Reason in another language than the payer's       | Sent as typed                         | The payer reads the operator's language        | —         |
 
-**What else changes.** Audit `PaymentTransactionRejected` with the reason. The reason is also written over the bank reference the payer gave. An order becomes payable again; a top-up closes when no attempt is open.
+**What else changes.** Audit `PaymentTransactionRejected` with the reason. The reason is kept in the attempt's `reason` only; the bank reference the payer gave stays. An order becomes payable again; a top-up closes when no attempt is open.
 
 **Order and time.** An operator's "confirm" cannot reopen it; a gateway's notice can.
 
@@ -125,7 +125,7 @@ flowchart TD
 ## Seen as a product
 
 1. **Found (checked):** src/services/payments/payment-settlement.service.ts:754 (`confirmInReach`) — it refuses only `FAILED` and `CANCELLED`: an operator can confirm an online attempt nobody paid, while the route speaks of `CLAIMED → CONFIRMED`. Direction is not checked either.
-2. **Found (checked):** src/services/payments/payment-settlement.service.ts:807 — a rejection overwrites the payer's bank reference with the reason, or with null when an order is refused without one.
+2. **Fixed (F-165):** src/services/payments/payment-settlement.service.ts — a rejection writes its reason to the attempt's `reason` and leaves the payer's bank reference.
 3. **Found (checked):** src/controllers/payments/offline-payment.controller.ts:90 and :118 — "confirmed" and "rejected" are audited even when another settlement won the race, and again on every repeat.
 4. **Found (checked):** `payments.amount_mismatch` is never cleared by the confirmation that settles it; only `apply_refused` is [payment-settlement.service.ts:428].
 5. No single-transaction read: a link in a message cannot open a row (checked).

@@ -1,6 +1,6 @@
 import type { PaymentTransaction } from "../../generated/prisma/client.js";
 import {
-  findPaymentMethodByKey,
+  findPaymentMethodsByKeys,
   listActivePaymentMethods,
 } from "../../repositories/payments/payment-method.repository.js";
 import {
@@ -51,7 +51,11 @@ export interface PaymentRecord {
 }
 
 export async function toPaymentRecord(transaction: PaymentTransaction): Promise<PaymentRecord> {
-  const method = transaction.methodKey ? await findPaymentMethodByKey(transaction.methodKey) : null;
+  // Trashed or not (F-168): a payment made through a method still names it, and
+  // its payer still reads its instructions and may still send a receipt.
+  const [method = null] = transaction.methodKey
+    ? await findPaymentMethodsByKeys([transaction.methodKey])
+    : [];
   const offline = method ? method.isOffline : transaction.providerKey === "offline";
   const open = transaction.status === "PENDING" || transaction.status === "CLAIMED";
   return {

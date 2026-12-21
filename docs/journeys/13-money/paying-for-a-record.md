@@ -161,7 +161,7 @@ stateDiagram-v2
 ## Seen as a product
 
 1. **Found (checked):** src/services/payments/payment-receipt.service.ts:167 with src/repositories/payments/payment-transaction.repository.ts:142 — a second proof writes null over the half it does not carry: send a file after a reference and the reference is lost, and the desk's receipt link can become 404.
-2. **Found (checked):** src/repositories/payments/payment-transaction.repository.ts:32 — the code is a count plus one with five retries; a deleted row or a burst makes every next number collide. Nothing was seen that deletes rows, so today this is a burst limit. _Whether retention ever deletes is unverified._
+2. **Fixed (F-167):** src/repositories/payments/payment-transaction.repository.ts — the number in the code comes from a database sequence (`payment_transactions_tracking_seq`), started above every code already issued. Attempts started together each get their own; the code keeps its form `PAY-<year>-<six digits>`, and the number no longer starts again each year.
 3. Nothing closes an abandoned `PENDING`. A person with ten abandoned attempts has ten open ones. Proposal: an age after which an attempt with no receipt is closed; a late notice would still reopen it.
 4. Cancel does not tell the gateway (checked). A double payment is found by an operator, not prevented.
 5. Withdrawing a **claimed** receipt should at least leave a mark for the desk: the payer says money was sent.

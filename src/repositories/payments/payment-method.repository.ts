@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { renameMethodKeyInTx } from "./payment-transaction.repository.js";
 import type { Prisma, PaymentMethod } from "../../generated/prisma/client.js";
 
 /**
@@ -75,6 +76,30 @@ export function updatePaymentMethod(
   data: Prisma.PaymentMethodUpdateInput,
 ): Promise<PaymentMethod> {
   return prisma.paymentMethod.update({ where: { id }, data });
+}
+
+/**
+ * Change a method's key and carry it to what names the method by it (F-168):
+ * the payments made through it, and the top-ups bought through it. A payment is
+ * known to be one that awaits a receipt by the method it was started through, so
+ * a key changed under it would strand the payer who is holding its instructions.
+ */
+export function renamePaymentMethod(
+  id: string,
+  fromKey: string,
+  data: Prisma.PaymentMethodUpdateInput & { key: string },
+): Promise<PaymentMethod> {
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.paymentMethod.update({ where: { id }, data });
+    if (updated.key !== fromKey) {
+      await renameMethodKeyInTx(tx, fromKey, updated.key);
+      await tx.walletDeposit.updateMany({
+        where: { paymentMethodKey: fromKey },
+        data: { paymentMethodKey: updated.key },
+      });
+    }
+    return updated;
+  });
 }
 
 /** Soft-delete (move to trash) or restore. */
