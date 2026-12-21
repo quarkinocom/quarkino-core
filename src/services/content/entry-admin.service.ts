@@ -751,6 +751,11 @@ export async function rollbackEntryForAdmin(
       sortOrder: version.sortOrder,
       status: "DRAFT",
       publishedAt: null,
+      // F-184: a draft with a publish time in the past is published by the next
+      // sweep, so a restore that keeps the schedule is a publication nobody
+      // pressed. The unpublish time means nothing on a draft.
+      scheduledPublishAt: null,
+      scheduledUnpublishAt: null,
     });
     await releaseStaleClaims(prisma, {
       organizationId: existing.organizationId,
