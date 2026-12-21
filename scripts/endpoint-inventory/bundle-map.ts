@@ -4014,7 +4014,7 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.228",
-    title: "Tax rows by id, and a tax zone deleted",
+    title: "Tax rows by id, and a tax zone or rate deleted",
     lane: "L6",
     phase: 3,
     effort: "S",
@@ -4024,15 +4024,17 @@ export const BUNDLES: BundleDef[] = [
       "GET /admin/tax/zones/{id}",
       "GET /admin/tax/rates/{id}",
       "DELETE /admin/tax/zones/{id}",
+      "DELETE /admin/tax/rates/{id}",
     ],
     routes: ["src/routes/admin/tax.routes.ts"],
     focus:
-      "The single reads and the one delete the tax desk lacked (#1470 D7). The scenario class is " +
+      "The single reads and the deletes the tax desk lacked (#1470 D7, F-213). The scenario class is " +
       "A DELETE THE DATABASE WOULD REFUSE: a zone a rate names is a 409 the service raises first, " +
       "and the default zone is kept.",
     extraAcs: [
       "Each single read equals its list row, and an unknown id is a 404.",
       "A zone no rate names is deleted with a `tax_zone.delete` audit row; one a rate names, or the default, is refused and writes none.",
+      "A rate is deleted with a `tax_rate.delete` audit row that keeps its name, class and zone, and its zone can then go.",
     ],
   },
 ];
