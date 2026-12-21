@@ -39,6 +39,14 @@ customer-facing action is ever put behind step-up, and none is today.
 rather than silent, and it is asserted per branch because a single reason for both would make the log
 say the wrong thing about which credential was wrong.
 
+## When there is nothing to give
+
+Step-up accepts a password, an authenticator code or a recovery code, and no passkey assertion (that
+would be a ceremony of its own, and is not built). So the refusal says what is true (F-275): an
+account with no password and no second step is `400 security.step_up_nothing_to_prove` and nothing
+is counted against it; an account whose second step is a passkey alone, given a wrong or missing
+code, is `400 security.step_up_passkey_only` (a recovery code works), counted as a failed code.
+
 ## The lenses
 
 - **customer** — one call, and the sensitive action they were trying to do proceeds.
