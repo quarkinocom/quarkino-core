@@ -86,6 +86,7 @@ describe("a coupon redemption's lifecycle (#829)", () => {
       await claimCouponRedemption(tx, {
         code,
         rulebookVersionId: null,
+        discountMinor: 0,
         orderId: order.id,
         userId,
         organizationId: order.organizationId,
