@@ -136915,6 +136915,22 @@
                         "null"
                       ]
                     },
+                    "push": {
+                      "additionalProperties": false,
+                      "description": "What a browser needs to subscribe to web push: the VAPID public key of the active push channel, `null` while there is none or the feature is off. Never the private key.",
+                      "properties": {
+                        "vapidPublicKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "vapidPublicKey"
+                      ],
+                      "type": "object"
+                    },
                     "settings": {
                       "additionalProperties": {
                         "additionalProperties": {
@@ -136929,6 +136945,7 @@
                     "features",
                     "branding",
                     "commerce",
+                    "push",
                     "settings",
                     "client",
                     "maintenance"

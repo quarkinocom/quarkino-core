@@ -90,6 +90,12 @@ export const DECLARED_SITES: readonly DeclaredSite[] = [
     why: "a broadcast's preview goes to the operator's own address, found by the test send's channel check, which returns its refusal as data",
   },
   {
+    file: "src/services/notifications/channel-admin.service.ts",
+    expression: "own.refusal",
+    from: [{ property: "refusal", under: ["src/services/notifications/test-send.service.ts"] }],
+    why: "a channel's test goes to the operator's own destination, found by the test send's channel check, which returns its refusal as data",
+  },
+  {
     file: "src/services/notifications/test-send.service.ts",
     expression: "own.refusal",
     from: [{ property: "refusal", under: ["src/services/notifications/test-send.service.ts"] }],
