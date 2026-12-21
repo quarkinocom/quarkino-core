@@ -206,6 +206,8 @@ model WalletDeposit {
   product            WalletTopUpProduct? @relation(fields: [productId], references: [id], onDelete: Restrict)
   /// The receipt provider the product named when the deposit was opened. Kept on the deposit: a product edited later does not change who verifies a purchase already started.
   receiptProviderKey String?             @map("receipt_provider_key")
+  /// The store's id for the product when the deposit was opened (F-170). Kept with the provider: a product whose store id is edited later does not change what a purchase already started is verified against. Null for a deposit opened before this was kept, which reads the product as it is now.
+  providerProductId  String?             @map("provider_product_id")
   /// An opaque value the client hands to the store with the purchase, and the store hands back inside the receipt. It ties a receipt to the deposit it was bought for.
   payload            String?             @unique
   /// SHA-256 of the provider and its purchase id (the receipt itself where the provider gives none). UNIQUE: one purchase credits one deposit. The receipt is never stored.

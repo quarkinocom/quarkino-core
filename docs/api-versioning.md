@@ -1383,10 +1383,12 @@ role holds it, so nothing changes for an existing role.
 | `POST /me/wallets/{id}/transfers` met by a freeze between the status check and the move                                                  | 201, the money left the frozen wallet                                                                          | 422 `wallet.frozen` (F-166)                                                                                                                                                         |
 | A payment's `trackingCode`                                                                                                               | `PAY-<year>-<count of the year + 1>`; attempts started together collided and the start failed after five tries | `PAY-<year>-<number>` from a database sequence started above every code issued; the form is the same, the number does not restart each year (F-167)                                 |
 | `POST /me/payments/{id}/receipt` and `/receipt/upload`, `GET /me/payments/{id}`, after the offline method was trashed or its key renamed | 409 `payments.not_awaiting_receipt` while the payment still said it was awaiting one                           | the receipt is taken, and the payment keeps its instructions; `PATCH /admin/payments/methods/{id}` with a new `key` also moves `methodKey` on its payments and top-ups (F-168)      |
+| `POST /me/wallets/{id}/deposits/{depositId}/confirm` after the product's store id was edited                                             | 422 `wallet.receipt_provider_unavailable`, or a verdict refused as another product                             | the store is asked about the id the deposit was opened with; a deposit already open has none stored and falls back to the product's id as it is, as before (F-170)                  |
 
 **For the maintainer.** `webhook_events` gains `claimed_at` and `handled_at`; every row that existed is
 backfilled as handled. `wallet_deposits` gains `reversed_minor`, how much of the credit has been taken
-back (a store's refund sets it to the whole). The sequence `payment_transactions_tracking_seq` is
+back (a store's refund sets it to the whole); `wallet_deposits.provider_product_id` is the store's id
+for the product when the deposit was opened (null on a deposit that was open before). The sequence `payment_transactions_tracking_seq` is
 started by its migration at the highest number already in a `PAY-<year>-<number>` code, plus one.
 
 **A decision to weigh (F-163).** A part refunded at the gateway reverses the same share of the credit

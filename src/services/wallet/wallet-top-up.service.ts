@@ -617,6 +617,9 @@ export async function startTopUp(userId: string, input: StartTopUpInput): Promis
       ...(store
         ? {
             receiptProviderKey: store.providerKey,
+            // And the store's id for the product, as it is now (F-170): editing it
+            // later does not strand a purchase already begun.
+            providerProductId: store.providerProductId,
             // Unguessable, and the store hands it back inside the receipt: a receipt
             // bought for one deposit cannot be passed off as another person's.
             payload: randomBytes(24).toString("base64url"),
@@ -734,9 +737,11 @@ export async function confirmTopUp(
   const providerKey = deposit.receiptProviderKey;
   const provider = usableProvider(providerKey);
   const product = await prisma.walletTopUpProduct.findUnique({ where: { id: deposit.productId } });
-  // The store's id for the product is read now: a product that is no longer
-  // sold at a store has none, and a purchase of it cannot be asked about.
-  const storeProductId = product?.providerProductId ?? null;
+  // The store's id for the product is the one the deposit was opened with
+  // (F-170). A deposit opened before that was kept reads the product as it is
+  // now: a product that is no longer sold at a store has none, and a purchase of
+  // it cannot be asked about.
+  const storeProductId = deposit.providerProductId ?? product?.providerProductId ?? null;
   if (!provider || !product || storeProductId === null) {
     throw new ValidationError(
       { depositId: "wallet.receipt_provider_unavailable" },
