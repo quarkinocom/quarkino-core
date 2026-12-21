@@ -4034,7 +4034,6 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "Each single read equals its list row, and an unknown id is a 404.",
       "A zone no rate names is deleted with a `tax_zone.delete` audit row; one a rate names, or the default, is refused and writes none.",
-      "A rate is deleted with a `tax_rate.delete` audit row that keeps its name, class and zone, and its zone can then go.",
     ],
   },
 ];

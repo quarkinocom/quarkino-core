@@ -5,11 +5,8 @@ import {
   updateCampaign,
   listCampaignsPage,
 } from "../../repositories/catalog/campaign.repository.js";
-import { listContentTypes } from "../../repositories/content/content-type.repository.js";
-import { listTypeKeysOfEntries } from "../../repositories/content/entry.repository.js";
-import { readContentTypeConfig } from "../../models/content/content-relations.config.js";
 import { findCurrency } from "../currency/currency.service.js";
-import { resolveSaleRules } from "./sale-rules/resolve.js";
+import { resolveSaleRules, saleTypeKeys } from "./sale-rules/resolve.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { isRecordNotFound } from "../../database/record-not-found.js";
@@ -126,14 +123,10 @@ function parseDate(value: string | null | undefined, field: string): Date | null
  * with rules of its own has the panel's defaults.
  */
 async function rulesInReach(scope: CampaignScope, targets: string[]) {
-  let typeKeys: string[];
-  if (scope === "CONTENT_TYPE") typeKeys = targets;
-  else if (scope === "ENTRY") typeKeys = await listTypeKeysOfEntries(targets);
-  else {
-    typeKeys = (await listContentTypes())
-      .filter((type) => readContentTypeConfig(type.config).sale?.enabled === true)
-      .map((type) => type.key);
-  }
+  const typeKeys =
+    scope === "CONTENT_TYPE"
+      ? targets
+      : await saleTypeKeys(scope === "ENTRY" ? { entryIds: targets } : undefined);
   if (typeKeys.length === 0) return [(await resolveSaleRules()).values];
   return Promise.all(typeKeys.map(async (key) => (await resolveSaleRules(key)).values));
 }
