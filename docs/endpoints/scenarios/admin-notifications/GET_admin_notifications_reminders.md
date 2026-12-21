@@ -37,7 +37,7 @@ notice setting, so it can be switched and has no offsets to set (S2).
 
 | #   | Given / When                                     | Then                                                                           | Class    |
 | --- | ------------------------------------------------ | ------------------------------------------------------------------------------ | -------- |
-| S1  | a fresh instance                                 | 200; the four reminders by key, every one off; nothing but `reminders`         | happy    |
+| S1  | a fresh instance                                 | 200; the five reminders by key, every one off; nothing but `reminders`         | happy    |
 | S2  | the same list                                    | the hold reminder says `usesOffsets: false` with no offsets; the others `true` | happy    |
 | S3  | a row whose trigger no enabled unit scans        | not listed; reading or setting it is a 404                                     | notfound |
 | S4  | a guest; an admin without `notifications:manage` | 401; 403                                                                       | unauth   |
