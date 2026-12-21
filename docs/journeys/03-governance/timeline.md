@@ -13,8 +13,7 @@ A record's story in one column: what the order desk, the case workflow and the s
 
 - The record is in the acting organisation.
 - A node of the timeline's own table has `source: "node"`; a borrowed one `order_event` or `case_event` and can never be confirmed.
-- **Nothing in this repository writes a node of its own.** `recordTimelineNode` has no caller outside the tests. Until a module calls it, the
-  column shows borrowed events only, an entry's is always empty, and there is nothing to confirm.
+- A person records a step with `POST /admin/timeline/{targetType}/{targetId}/nodes`: one of the kinds the table above lists for that record, with an optional note for colleagues. The note stays on the node and is not on the customer's tracker, which is built from the kind alone. Only the person who may confirm on that kind of record may record one.
 
 ## The map
 
@@ -90,8 +89,7 @@ same order (two parcels) is confirmed in silence, by the dedupe key.
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/timeline/timeline.service.ts:138 — `recordTimelineNode` has no caller in `src`, and no operation writes a node. The
-   confirm operation, its permissions, its letter and its four translated steps can never be reached on a shipped instance.
+1. **Fixed (F-231):** a step can be recorded: `POST /admin/timeline/{targetType}/{targetId}/nodes` with `kind`, `type` and an optional `note` of at most 1000 characters answers 201 with the node as the read shows it. It needs the target's confirm permission (403), the record in the acting organisation (404 `timeline.target_not_found`) and a declared kind (409 `timeline.kind_not_declared`); it writes the audit row `timeline_node.record`. The step then appears in the read and, where its kind is confirmable, can be confirmed.
 2. **Found (checked):** src/services/timeline/timeline.service.ts:363-370 — read, then update by id alone; the claim `confirmedAt: null` is not in the
    `where`. Two confirmations at once both succeed and the first name is overwritten, which the comment above says must never happen.
 3. **Found (checked):** docs/endpoints/scenarios/admin-timeline/POST_admin_timeline_nodes_nodeId_confirm.md says nobody can confirm an entry's node and that reading

@@ -120625,6 +120625,238 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/timeline/{targetType}/{targetId}/nodes": {
+      "post": {
+        "description": "One of the kinds the target declares, for whoever may confirm on it. An undeclared kind is refused 409; a record outside the acting organisation is 404. The optional note is for colleagues and never reaches the customer's tracker. Audited.",
+        "operationId": "recordTimelineNode",
+        "parameters": [
+          {
+            "examples": {
+              "case": {
+                "value": "case"
+              },
+              "entry": {
+                "value": "entry"
+              },
+              "order": {
+                "value": "order"
+              }
+            },
+            "in": "path",
+            "name": "targetType",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "examples": [
+                      "fulfilment"
+                    ],
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "note": {
+                    "description": "For colleagues. Kept on the node, and never shown to a customer.",
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "type": {
+                    "examples": [
+                      "packed"
+                    ],
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "type"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "actor": {
+                      "$ref": "#/components/schemas/Actor"
+                    },
+                    "actorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "actorKind": {
+                      "enum": [
+                        "ADMIN",
+                        "CUSTOMER",
+                        "SYSTEM",
+                        "IMPERSONATED",
+                        null
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "confirmable": {
+                      "type": "boolean"
+                    },
+                    "confirmedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "confirmedBy": {
+                      "$ref": "#/components/schemas/Actor"
+                    },
+                    "confirmedById": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "occurredAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "payload": {
+                      "description": "Open by design — an event's payload is shaped by its event kind"
+                    },
+                    "source": {
+                      "enum": [
+                        "node",
+                        "order_event",
+                        "case_event"
+                      ],
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "source",
+                    "kind",
+                    "type",
+                    "label",
+                    "occurredAt",
+                    "confirmable",
+                    "confirmedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Record a step on a record's timeline",
+        "tags": [
+          "admin-timeline"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/ugc/": {
       "get": {
         "operationId": "listUgcPosts",

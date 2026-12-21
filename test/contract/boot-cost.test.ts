@@ -218,7 +218,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/system": 5,
   "/admin/tax": 18,
   "/admin/taxonomies": 10,
-  "/admin/timeline": 2,
+  // F-231: + recording a step by hand.
+  "/admin/timeline": 3,
   "/admin/ugc": 7,
   "/admin/upload-policies": 7,
   "/admin/users": 12,
@@ -332,7 +333,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1246 T7: + its event catalogue.
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
-  kernel: 357,
+  // F-231: + recording a step on a timeline.
+  kernel: 358,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

@@ -667,6 +667,8 @@ export const AuditAction = {
   ContentFieldOptionRemoved: "content.field_option_removed",
   /** An operator opened a file a visitor attached to a lead (F-222). */
   FormSubmissionFileDownloaded: "form_submission.file_downloaded",
+  /** An operator recorded a step on a record's timeline (F-231). */
+  TimelineNodeRecord: "timeline_node.record",
 } as const;
 
 /**

@@ -55,6 +55,7 @@ const PANEL_GAPS =
 
 export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/cases/documents": PANEL_GAPS,
+  "POST /admin/timeline/{targetType}/{targetId}/nodes": PANEL_GAPS,
   "GET /admin/media/folders": PANEL_GAPS,
   "PATCH /admin/media/{id}": PANEL_GAPS,
   "GET /admin/notifications/deliveries/": PANEL_GAPS,

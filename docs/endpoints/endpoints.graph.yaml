@@ -8603,6 +8603,16 @@ endpoints:
     featureFlag: —
     dependsOn: []
     settings: []
+  - id: POST /admin/timeline/{targetType}/{targetId}/nodes
+    method: POST
+    path: /admin/timeline/{targetType}/{targetId}/nodes
+    tier: 4
+    area: admin-timeline
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/timeline/{targetType}/{targetId}
+    settings: []
   - id: POST /admin/timeline/nodes/{nodeId}/confirm
     method: POST
     path: /admin/timeline/nodes/{nodeId}/confirm
