@@ -10,13 +10,14 @@ import {
   changeCaseStatus,
   getCaseForAdminView,
   listCasesForAdminView,
+  listPendingDocumentsForAdminView,
 } from "../../services/case/case-admin.service.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { safeFilename } from "../media/media.controller.js";
 import { isServableToAuthorised } from "../../services/media/scan/resolution.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { caseListContract } from "../../models/case/case.schemas.js";
-import { pageMeta } from "../../utils/pagination.js";
+import { pageMeta, resolvePage } from "../../utils/pagination.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { listDateContext } from "../../services/settings/report-settings.js";
 
@@ -171,4 +172,17 @@ export async function getAdminCaseDocumentDownload(
     .header("Cache-Control", "private, no-store")
     .type(object.contentType ?? asset.mimeType)
     .send(object.body);
+}
+
+/** The case documents waiting for review in the acting organisation (F-246). */
+export async function getPendingCaseDocuments(
+  request: FastifyRequest<{ Querystring: { page?: number; pageSize?: number } }>,
+  reply: FastifyReply,
+) {
+  const page = resolvePage(request.query);
+  const result = await listPendingDocumentsForAdminView(request.adminUser!.organization.id, page);
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(200)
+    .send({ ...result, ...pageMeta(result.total, page) });
 }

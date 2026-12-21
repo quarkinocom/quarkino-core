@@ -10095,6 +10095,161 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/cases/documents": {
+      "get": {
+        "operationId": "listPendingCaseDocuments",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "caseId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "ownerEmail": {
+                            "description": "The case's customer.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "trackingCode": {
+                            "description": "The case's number.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "status",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the case documents waiting for review",
+        "tags": [
+          "admin-cases"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "cases.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/cases/{id}": {
       "get": {
         "operationId": "getCase",
@@ -68958,6 +69113,39 @@
                       },
                       "type": "array"
                     },
+                    "hidden": {
+                      "description": "What the admin hid and may still reach, so a panel can offer it again. Never an item the admin's capabilities or the instance's features exclude.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "group": {
+                            "description": "The key of the group the item belongs to.",
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "icon",
+                          "path",
+                          "group"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "quickCreate": {
                       "items": {
                         "additionalProperties": false,
@@ -69146,6 +69334,39 @@
                           "label",
                           "icon",
                           "items"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "hidden": {
+                      "description": "What the admin hid and may still reach, so a panel can offer it again. Never an item the admin's capabilities or the instance's features exclude.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "group": {
+                            "description": "The key of the group the item belongs to.",
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "icon",
+                          "path",
+                          "group"
                         ],
                         "type": "object"
                       },
@@ -148682,6 +148903,19 @@
                             },
                             "type": "array"
                           },
+                          "consent": {
+                            "description": "A marketing group only: whether the person's consent is recorded, asked for and awaiting their confirmation, or absent. The switch is their decision; this is what the send path honours.",
+                            "enum": [
+                              "granted",
+                              "pending",
+                              "none",
+                              null
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "description": {
                             "type": "string"
                           },
@@ -148952,6 +149186,19 @@
                               "type": "object"
                             },
                             "type": "array"
+                          },
+                          "consent": {
+                            "description": "A marketing group only: whether the person's consent is recorded, asked for and awaiting their confirmation, or absent. The switch is their decision; this is what the send path honours.",
+                            "enum": [
+                              "granted",
+                              "pending",
+                              "none",
+                              null
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "description": {
                             "type": "string"

@@ -383,3 +383,35 @@ export const caseTrackSchema = {
     timeline: { type: "array", items: publicCaseTimelineEventSchema },
   },
 } as const;
+
+/** One document waiting for review, in the list an officer works through (F-246). */
+export const pendingCaseDocumentListSchema = {
+  type: "object",
+  required: ["items", "total", "page", "pageSize"],
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "type", "status", "createdAt"],
+        properties: {
+          id: { type: "string" },
+          caseId: { type: ["string", "null"] },
+          trackingCode: { type: ["string", "null"], description: "The case's number." },
+          ownerEmail: { type: ["string", "null"], description: "The case's customer." },
+          type: { type: "string" },
+          status: { type: "string" },
+          createdAt: { type: "string" },
+        },
+        additionalProperties: false,
+      },
+    },
+    ...paginationMetaProperties,
+  },
+} as const;
+
+export const pendingCaseDocumentQuerySchema = {
+  type: "object",
+  properties: { ...paginationQueryProperties },
+  additionalProperties: false,
+} as const;

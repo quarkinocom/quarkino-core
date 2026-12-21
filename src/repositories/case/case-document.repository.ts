@@ -63,3 +63,36 @@ export function countPendingDocuments(organizationId: string): Promise<number> {
     where: { status: "pending", case: { ...whereForOrg("own_org", organizationId) } },
   });
 }
+
+/**
+ * One page of the documents waiting for review (F-246), oldest first: it is a
+ * work queue. Narrowed through the case exactly as the badge above counts them,
+ * so the list shows what the badge promised.
+ */
+export async function listPendingDocumentsPage(
+  organizationId: string,
+  page: { skip: number; take: number },
+) {
+  const where = {
+    status: "pending",
+    case: { ...whereForOrg("own_org", organizationId) },
+  } as const;
+  const [rows, total] = await Promise.all([
+    prisma.caseDocument.findMany({
+      where,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      skip: page.skip,
+      take: page.take,
+      select: {
+        id: true,
+        caseId: true,
+        type: true,
+        status: true,
+        createdAt: true,
+        case: { select: { trackingCode: true, user: { select: { email: true } } } },
+      },
+    }),
+    prisma.caseDocument.count({ where }),
+  ]);
+  return { rows, total };
+}

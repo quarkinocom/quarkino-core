@@ -2981,6 +2981,16 @@ endpoints:
     dependsOn:
       - GET /admin/cases/{id}
     settings: []
+  - id: GET /admin/cases/documents
+    method: GET
+    path: /admin/cases/documents
+    tier: 4
+    area: admin-cases
+    auth: admin
+    featureFlag: cases
+    dependsOn:
+      - PATCH /admin/cases/{id}/documents/{docId}/review
+    settings: []
   - id: POST /admin/chat-bots/channels/{channelId}/webhook
     method: POST
     path: /admin/chat-bots/channels/{channelId}/webhook
