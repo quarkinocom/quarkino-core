@@ -50,15 +50,15 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                | Answer                          | What the operator sees                                                      | What they can do next                            |
-| ------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
-| A form slug that does not exist, or is another's | 200, empty                      | No leads; a typing error looks like silence                                 | Choose from the list of forms                    |
-| Another organisation's lead                      | 404 `form.submission_not_found` | Not there                                                                   | Reload                                           |
-| An answer is a file                              | 200                             | The file's name, type, size and a link that opens it                        | Open it                                          |
-| Two operators take it                            | 200, 200                        | Both think it is theirs: nobody is assigned by a status                     | Agree outside                                    |
-| `ownerId` of the sender, without supervising     | 403                             | Refused for asking which leads one customer sent                            | Search the email with `q`                        |
-| The sender erased the account                    | 200                             | The lead without personal parts                                             | Nothing to answer to                             |
-| Twenty to close                                  | —                               | Select and use the bulk actions                                             | [Bulk actions](../03-governance/bulk-actions.md) |
+| What is different                                | Answer                          | What the operator sees                                  | What they can do next                            |
+| ------------------------------------------------ | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------ |
+| A form slug that does not exist, or is another's | 200, empty                      | No leads; a typing error looks like silence             | Choose from the list of forms                    |
+| Another organisation's lead                      | 404 `form.submission_not_found` | Not there                                               | Reload                                           |
+| An answer is a file                              | 200                             | The file's name, type, size and a link that opens it    | Open it                                          |
+| Two operators take it                            | 200, 200                        | Both think it is theirs: nobody is assigned by a status | Agree outside                                    |
+| `ownerId` of the sender, without supervising     | 403                             | Refused for asking which leads one customer sent        | Search the email with `q`                        |
+| The sender erased the account                    | 200                             | The lead without personal parts                         | Nothing to answer to                             |
+| Twenty to close                                  | —                               | Select and use the bulk actions                         | [Bulk actions](../03-governance/bulk-actions.md) |
 
 **What else changes.** A status writes audit `SubmissionStatusChange` with from and to, read under a lock
 on the row. Read and unread write none. The bulk form writes one summary with the ids and the failures
