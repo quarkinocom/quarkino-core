@@ -48,7 +48,7 @@ flowchart LR
 3. They see the wrong page was scanned → `DELETE /me/cases/{id}/documents/{docId}` → 204. Row, file and thumbnails go. They upload again.
 4. They check what arrived: "View" → `POST /me/cases/{id}/documents/{docId}/download-token` → 201 `token`, `expiresInSeconds: 120`; at once `GET /me/cases/{id}/documents/{docId}/download?token=…` → the file, always as a download, never shown inside the page.
 
-**Result.** Three rows, pending. The officers' "Document reviews" badge is three higher.
+**Result.** Three rows, pending. The officers' "Document reviews" badge is three higher, and `GET /admin/cases/documents` lists the three.
 
 **If, and else.**
 
@@ -112,7 +112,7 @@ flowchart LR
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/admin-nav/engagement.nav.ts:100 — the panel's menu has "Document reviews" (`/engagement/cases/documents`) with a count, and no operation lists documents across cases: `GET /admin/cases/` has no filter on them. The screen cannot be built; the bulk actions have no list to select from.
+1. **Fixed (F-246):** the menu's "Document reviews" (`/engagement/cases/documents`) now has its list: `GET /admin/cases/documents` pages the documents waiting for review in the acting organisation, oldest first, each with its type, upload time, `caseId`, the case's number (`trackingCode`) and the customer's e-mail, behind `cases.list` (the menu item's own; deciding still needs `cases.edit`). Its total is the badge's count. An officer opens the case from a row and decides there; the bulk actions can select from this list.
 2. **Found (checked):** src/controllers/case/admin-case.controller.ts:163 and case-document.controller.ts:89 — the scan verdict is asked after the ticket was spent and after the audit row `case_document.downloaded` was written (src/services/case/case-document.service.ts:343-348). The log then says an identity paper was taken that never left.
 3. **Found (checked):** src/routes/admin/cases.routes.ts — deciding needs `cases.edit`, opening needs `cases.process`; `cases:author` (src/services/authz/legacy-aliases.ts:437) has only the first.
 4. **Fixed (F-040):** a decision writes `case_document.reviewed`, with the verdict and the reason given.
@@ -135,3 +135,4 @@ flowchart LR
 | `POST /admin/cases/{id}/documents/{docId}/download-token` | J2      | [scenario](../../endpoints/scenarios/admin-cases/POST_admin_cases_id_documents_docId_download-token.md) |
 | `GET /admin/cases/{id}/documents/{docId}/download`        | J2      | [scenario](../../endpoints/scenarios/admin-cases/GET_admin_cases_id_documents_docId_download.md)        |
 | `PATCH /admin/cases/{id}/documents/{docId}/review`        | J2      | [scenario](../../endpoints/scenarios/admin-cases/PATCH_admin_cases_id_documents_docId_review.md)        |
+| `GET /admin/cases/documents`                              | J2      | [scenario](../../endpoints/scenarios/admin-cases/GET_admin_cases_documents.md)                          |

@@ -102,6 +102,9 @@ const ENTITY_AS_RESPONSE: readonly string[] = [
   "taxClassSchema",
   "taxRateSchema",
   "taxZoneSchema",
+  // F-231: recording a step answers the node as the timeline read lists it, so a
+  // panel adds it to the column without a second read.
+  "timelineNodeSchema",
 ];
 
 function walk(dir: string): string[] {

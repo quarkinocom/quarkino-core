@@ -142,16 +142,16 @@ knows at once [src/services/clients/client-versions.ts].
 
 **If, and else.**
 
-| What is different                             | Answer                                | What they see                         | What next                                                                |
-| --------------------------------------------- | ------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------ |
-| Unknown code                                  | 404 `reference.country_not_found`     | The field keeps the old list          | Choose from the list                                                     |
-| Lower-case code                               | 200                                   | —                                     | —                                                                        |
-| The country has no node in the tree           | 200 `[]`                              | A text field                          | Must not block the form                                                  |
-| The country's places start at cities          | 200 `[]`: only level PROVINCE is read | A text field, although places exist   | The address cannot name the city's node from here                        |
-| They change the country after choosing        | —                                     | The old province would remain         | Clear it: the server may otherwise be sent a province of another country |
-| Persian page                                  | 200, names in the base language       | English names on a right-to-left form | **Dead end** for a reader of one script: see Found 2                     |
-| A province was renamed or deleted an hour ago | Old for up to 24 h                    | A name that is gone                   | The save refuses or stores free text ; re-read on refusal                |
-| The network is lost between the two calls     | none                                  | An empty select                       | Fall back to a text field and retry                                      |
+| What is different                             | Answer                                                                     | What they see                       | What next                                                                |
+| --------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
+| Unknown code                                  | 404 `reference.country_not_found`                                          | The field keeps the old list        | Choose from the list                                                     |
+| Lower-case code                               | 200                                                                        | —                                   | —                                                                        |
+| The country has no node in the tree           | 200 `[]`                                                                   | A text field                        | Must not block the form                                                  |
+| The country's places start at cities          | 200 `[]`: only level PROVINCE is read                                      | A text field, although places exist | The address cannot name the city's node from here                        |
+| They change the country after choosing        | —                                                                          | The old province would remain       | Clear it: the server may otherwise be sent a province of another country |
+| Persian page                                  | 200, names in the Persian translation where one exists, else the base name | A Persian name                      | Fixed (F-227); a place nobody translated stays in its base name          |
+| A province was renamed or deleted an hour ago | Old for up to 24 h                                                         | A name that is gone                 | The save refuses or stores free text ; re-read on refusal                |
+| The network is lost between the two calls     | none                                                                       | An empty select                     | Fall back to a text field and retry                                      |
 
 **What else changes.** Nothing.
 
@@ -164,8 +164,8 @@ knows at once [src/services/clients/client-versions.ts].
 1. **Found:** the scenario document of `GET /config/` still says its answer has no serialisation net;
    the route declares a closed schema now (checked:
    `src/models/settings/setting.schemas.ts:179` against `docs/endpoints/scenarios/config/GET_config.md:29`). The document is stale.
-2. **Found:** a place's translated name is stored and never served here: the provinces are read by
-   their base name (checked; see [places](places.md), Found 3).
+2. **Fixed (F-227):** the provinces are served in the request's locale: a place's translated name, else the
+   default language's, else the base name (see [places](places.md), Found 3).
 3. Settings an organisation overrides never reach its site: both public answers read the instance's
    values (checked [src/services/config/config.service.ts, src/services/settings/settings.service.ts]).
    For a multi-brand instance the brand is therefore one.

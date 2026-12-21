@@ -2,9 +2,12 @@ import type { FastifyInstance } from "fastify";
 import {
   getTimeline,
   postConfirmTimelineNode,
+  postRecordTimelineNode,
 } from "../../controllers/admin/admin-timeline.controller.js";
 import {
+  recordTimelineNodeBodySchema,
   timelineConfirmResponseSchema,
+  timelineNodeSchema,
   timelineNodeParamsSchema,
   timelineParamsSchema,
   timelineQuerySchema,
@@ -50,6 +53,37 @@ export default function adminTimelineRoutes(fastify: FastifyInstance) {
       },
     },
     getTimeline,
+  );
+
+  fastify.post<{
+    Params: { targetType: string; targetId: string };
+    Body: { kind: string; type: string; note?: string };
+  }>(
+    "/:targetType/:targetId/nodes",
+    {
+      schema: {
+        tags: ["admin-timeline"],
+        summary: "Record a step on a record's timeline",
+        operationId: "recordTimelineNode",
+        "x-stability": "experimental",
+        description:
+          "One of the kinds the target declares, for whoever may confirm on it. An undeclared kind " +
+          "is refused 409; a record outside the acting organisation is 404. The optional note is " +
+          "for colleagues and never reaches the customer's tracker. Audited.",
+        security: [{ cookieAuth: [] }],
+        params: timelineParamsSchema,
+        body: recordTimelineNodeBodySchema,
+        response: {
+          201: timelineNodeSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    postRecordTimelineNode,
   );
 
   fastify.post<{ Params: { nodeId: string } }>(

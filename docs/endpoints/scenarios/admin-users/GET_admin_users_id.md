@@ -12,6 +12,8 @@ notes: "🔴 The PII guard is the RESPONSE SCHEMA, not the mapper — a mapper t
 
 # GET /admin/users/{id} — scenarios
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Tier:** 4 · **Auth:** admin (`users.view` ← `users:manage`) · **p95:** 46 ms
 - **Test:** `test/endpoint/admin/admin-users.test.ts`
 

@@ -1,4 +1,5 @@
 import { slugParamsSchema } from "./form.schemas.js";
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema, openValue } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -59,6 +60,7 @@ export const listSubmissionsQuerySchema = {
   additionalProperties: false,
   properties: {
     ...submissionListContract.queryProperties,
+    label: labelFilterQueryProperty,
     formSlug: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
     isRead: { type: "boolean" },
     status: { type: "string", enum: SUBMISSION_STATUSES },

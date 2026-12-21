@@ -148,3 +148,28 @@ export const labelOperatorsResponseSchema = {
     userIds: { type: "array", items: { type: "string" } },
   },
 } as const;
+
+/**
+ * The labels on a record, as an admin detail carries them (F-230): the same
+ * chips the label writes answer with, for the labels this operator may see.
+ */
+export const labelsOnDetailProperty = labelsOnRecordResponseSchema.properties.labels;
+
+/** `?label=<key>`: only the records carrying that label. */
+export const labelFilterQueryProperty = {
+  type: "string",
+  minLength: 1,
+  maxLength: 100,
+  description:
+    "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+} as const;
+
+/** A detail's response schema, with the record's labels beside the record. */
+export function withLabelsOnDetail<S extends { properties?: Record<string, unknown> }>(
+  schema: S,
+): S & { properties: Record<string, unknown> } {
+  return {
+    ...schema,
+    properties: { ...(schema.properties ?? {}), labels: labelsOnDetailProperty },
+  };
+}

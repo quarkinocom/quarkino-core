@@ -54,12 +54,32 @@ const quickCreateItemSchema = {
   additionalProperties: false,
 } as const;
 
+const hiddenItemSchema = {
+  type: "object",
+  required: ["key", "label", "icon", "path", "group"],
+  properties: {
+    key: { type: "string" },
+    label: { type: "string" },
+    icon: { type: "string" },
+    path: { type: "string" },
+    group: { type: "string", description: "The key of the group the item belongs to." },
+  },
+  additionalProperties: false,
+} as const;
+
 export const navigationResponseSchema = {
   type: "object",
   required: ["groups", "quickCreate"],
   properties: {
     groups: { type: "array", items: navGroupSchema },
     quickCreate: { type: "array", items: quickCreateItemSchema },
+    hidden: {
+      type: "array",
+      items: hiddenItemSchema,
+      description:
+        "What the admin hid and may still reach, so a panel can offer it again. Never an item " +
+        "the admin's capabilities or the instance's features exclude.",
+    },
   },
 } as const;
 

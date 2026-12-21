@@ -688,6 +688,8 @@ export const AuditAction = {
   CaseDocumentReviewed: "case_document.reviewed",
   /** F-040: a previewed file was written into the instance. */
   ImportApply: "import.apply",
+  /** An operator recorded a step on a record's timeline (F-231). */
+  TimelineNodeRecord: "timeline_node.record",
 } as const;
 
 /**

@@ -608,6 +608,13 @@ export function defineListContract(def: ListContractDefinition): ListContract {
           OR: def.search.map((column) => ({ [column]: { contains, mode: "insensitive" } })),
         });
       }
+      // The ids a label filter named (F-230), already resolved by the caller from
+      // the label's assignments and the labels the caller may see. A closed set
+      // under the same `AND`, so it narrows whatever scope the caller adds and an
+      // empty set (an unknown or hidden label) is an empty page, not everything.
+      if (Array.isArray(query.labelledIds)) {
+        owned.push({ [tiebreaker]: { in: query.labelledIds } });
+      }
       if (owned.length > 0) where.AND = owned;
 
       for (const dateColumn of def.dateRanges ?? []) {
