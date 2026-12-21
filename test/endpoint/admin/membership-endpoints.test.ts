@@ -709,6 +709,36 @@ describe("PATCH /admin/organizations/{id}/members/{userId} — changing one", ()
     expect(await capabilities()).not.toContain("instance:manage");
   });
 
+  it("🔴 F-299: a refused role leaves the status and the end date unwritten too", async () => {
+    const org = await organization();
+    const orgAdmin = await memberOf(org.id, ORG_ADMIN);
+    // Below the actor, so the status and the date are theirs to set and only
+    // the role is refused.
+    const member = await memberOf(org.id, []);
+    const junior = await role(["orders:manage"], 10);
+    await prisma.membership.update({
+      where: { userId_organizationId: { userId: member.id, organizationId: org.id } },
+      data: { roleId: junior },
+    });
+    member.roleId = junior;
+    const elevated = await role(["memberships:manage", "settings:manage"], 90);
+
+    const res = await app.inject({
+      method: "PATCH",
+      url: `/admin/organizations/${org.id}/members/${member.id}`,
+      headers: headers(orgAdmin.cookie, org.key),
+      payload: { status: "SUSPENDED", expiresAt: "2099-01-01T00:00:00.000Z", roleId: elevated },
+    });
+    expect(res.statusCode).toBe(403);
+    const stored = await prisma.membership.findFirstOrThrow({
+      where: { userId: member.id, organizationId: org.id },
+    });
+    expect(stored.status).toBe("ACTIVE");
+    expect(stored.expiresAt).toBeNull();
+    expect(stored.roleId).toBe(member.roleId);
+    expect(await prisma.auditLog.count({ where: { targetId: org.id } })).toBe(0);
+  });
+
   it("S6 200 — a role BELOW the actor is still assignable (#978)", async () => {
     // The control. An organisation admin administering their own organisation
     // is the case the guard must not break — and it nearly did: rank comes from

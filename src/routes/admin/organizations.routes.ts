@@ -15,12 +15,10 @@ import {
   type OrganizationBody,
 } from "../../services/organization/organization-admin.service.js";
 import {
-  changeMemberRole,
   getMember,
   listMembers,
   removeMember,
-  setMemberExpiry,
-  setMemberStatus,
+  updateMember,
 } from "../../services/organization/membership-admin.service.js";
 import {
   inviteToOrganization,
@@ -91,6 +89,26 @@ import {
  * enumerating every tenant is the disclosure T33.4b spent an error message
  * preventing.
  */
+/** The audit row of one change to a member, kept by the organisation it happened in. */
+function auditMemberChange(
+  request: FastifyRequest,
+  organizationId: string,
+  action: Parameters<typeof recordAudit>[0]["action"],
+  metadata: Record<string, string | number | boolean | null>,
+) {
+  return recordAudit(
+    {
+      actorId: request.user.userId,
+      action,
+      targetType: AuditTargetType.Organization,
+      targetId: organizationId,
+      organizationId,
+      metadata,
+    },
+    request.log,
+  );
+}
+
 export default function adminOrganizationRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
 
@@ -352,62 +370,38 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
     async (request, reply) => {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
       const { id, userId } = request.params;
-      if (request.body.status !== undefined) {
-        await setMemberStatus(id, userId, request.body.status, request.user.userId);
-        await recordAudit(
-          {
-            actorId: request.user.userId,
-            action: AuditAction.OrganizationMemberStatusChange,
-            targetType: AuditTargetType.Organization,
-            targetId: id,
-            organizationId: id,
-            metadata: { userId, status: request.body.status },
-          },
-          request.log,
-        );
-      }
-      // `expiresAt` may legitimately be null — removing the end date — so
-      // presence decides, exactly as it does for `roleId`.
-      if (request.body.expiresAt !== undefined) {
-        await setMemberExpiry(
-          id,
+      const { status, expiresAt, roleId } = request.body;
+      // One write for the three (F-299): a refusal of any of them leaves none
+      // of the others standing behind the error. `expiresAt` and `roleId` may
+      // legitimately be null, so presence decides.
+      const { member, before } = await updateMember(
+        id,
+        userId,
+        {
+          ...(status !== undefined ? { status } : {}),
+          ...(expiresAt !== undefined
+            ? { expiresAt: expiresAt === null ? null : new Date(expiresAt) }
+            : {}),
+          ...(roleId !== undefined ? { roleId } : {}),
+        },
+        request.user.userId,
+      );
+      const result = { member };
+      if (status !== undefined) {
+        await auditMemberChange(request, id, AuditAction.OrganizationMemberStatusChange, {
           userId,
-          request.body.expiresAt === null ? null : new Date(request.body.expiresAt),
-          request.user.userId,
-        );
-        await recordAudit(
-          {
-            actorId: request.user.userId,
-            action: AuditAction.MembershipExpiry,
-            targetType: AuditTargetType.Organization,
-            targetId: id,
-            organizationId: id,
-            metadata: { userId, expiresAt: request.body.expiresAt },
-          },
-          request.log,
-        );
+          status,
+        });
       }
-      // `roleId` may legitimately be null, so presence is what decides.
-      const before =
-        request.body.roleId !== undefined ? (await getMember(id, userId)).member.roleId : null;
-      const result =
-        request.body.roleId !== undefined
-          ? await changeMemberRole(id, userId, request.body.roleId, request.user.userId)
-          : // A status-only change: re-read, so the response is the row as it now
-            // stands rather than the one the request started from.
-            await getMember(id, userId);
-      if (request.body.roleId !== undefined) {
-        await recordAudit(
-          {
-            actorId: request.user.userId,
-            action: AuditAction.OrganizationMemberRoleChange,
-            targetType: AuditTargetType.Organization,
-            targetId: id,
-            organizationId: id,
-            metadata: { userId, before, after: request.body.roleId },
-          },
-          request.log,
-        );
+      if (expiresAt !== undefined) {
+        await auditMemberChange(request, id, AuditAction.MembershipExpiry, { userId, expiresAt });
+      }
+      if (roleId !== undefined) {
+        await auditMemberChange(request, id, AuditAction.OrganizationMemberRoleChange, {
+          userId,
+          before: before.roleId,
+          after: roleId,
+        });
       }
       return reply.code(200).send(result);
     },
