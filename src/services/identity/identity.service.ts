@@ -28,6 +28,8 @@ import { readOtpIdentifier } from "../auth/otp.service.js";
 import { accountMaySignIn } from "../auth/sign-in-gate.js";
 import {
   accountMergeMode,
+  enabledIdentifiers,
+  enabledMethods,
   identityProvidersCreatingAccounts,
   otpPolicy,
   registrationOpen,
@@ -315,8 +317,9 @@ export async function linkIdentity(
 /**
  * Remove an account's identity of one provider.
  *
- * Refused with 409 `identity.last_identifier` where the account has no email,
- * no phone and no other identity: what is left could be neither written to nor
+ * Refused with 409 `identity.last_identifier` where the account has no email
+ * or phone it can sign in with (only those whose door is switched on count,
+ * F-271) and no other identity: what is left could be neither written to nor
  * signed in to. A provider that is no longer composed can still be unlinked,
  * so a person is not left holding a link to a module that was removed.
  */
@@ -325,7 +328,19 @@ export async function unlinkIdentity(
   provider: string,
   options: { actorId?: string; logger?: FastifyBaseLogger } = {},
 ): Promise<void> {
-  const outcome = await unlinkIdentityIfNotLast(userId, provider);
+  const [methods, identifiers, otp] = await Promise.all([
+    enabledMethods(),
+    enabledIdentifiers(),
+    otpPolicy(),
+  ]);
+  const byCode = methods.includes("otp");
+  const byPassword = methods.includes("password");
+  const outcome = await unlinkIdentityIfNotLast(userId, provider, {
+    emailCode: byCode && otp.identifiers.includes("email"),
+    phoneCode: byCode && otp.identifiers.includes("phone"),
+    emailPassword: byPassword && identifiers.includes("email"),
+    phonePassword: byPassword && identifiers.includes("phone"),
+  });
   if (outcome === "not_linked") throw new NotFoundError({ messageKey: "identity.not_linked" });
   if (outcome === "last_identifier") {
     throw new ConflictError({ messageKey: "identity.last_identifier" });
