@@ -34,6 +34,7 @@ vi.mock("../../src/services/i18n/translation-store.js", async (importOriginal) =
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { setFeature } = await import("../helpers/features.js");
 const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
 const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
 const { buildPriceContext, resolvePricesFor } =
@@ -175,6 +176,16 @@ describe("campaigns (M29 T29.11)", () => {
       });
       await bustSaleRules();
       expect((await listProducts()).json().products[0].price.amountMinor).toBe(120000);
+    });
+
+    it("🔴 F-139: with the codes feature off no campaign discounts anything", async () => {
+      await makeCampaign();
+      await setFeature("coupons", false);
+      try {
+        expect((await listProducts()).json().products[0].price.amountMinor).toBe(120000);
+      } finally {
+        await setFeature("coupons", true);
+      }
     });
 
     it("AC2 — an ENTRY-scoped campaign leaves other products alone", async () => {

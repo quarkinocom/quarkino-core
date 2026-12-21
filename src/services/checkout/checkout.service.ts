@@ -211,6 +211,7 @@ export async function createOrderFromCart(
     })),
     discountMinor: view.money.discountMinor,
     couponCodes: view.coupons.map((coupon) => coupon.code),
+    freeShipping: view.coupons.some((coupon) => coupon.freeShipping),
     // WHICH rules each code was redeemed under, frozen with the money (#687).
     couponVersions: view.coupons.map((coupon) => ({
       code: coupon.code,

@@ -20,7 +20,8 @@ import {
 } from "../../repositories/shipping/shipping.repository.js";
 import {
   createSlot,
-  deleteSlot,
+  deleteSlotUnlessBooked,
+  methodHasBookings,
   deleteWindowConfig,
   bookedSeatsByDateFrom,
   countBookedForSlots,
@@ -381,6 +382,10 @@ export async function updateShippingMethod(id: string, data: MethodData) {
   }
 }
 export async function deleteShippingMethod(id: string) {
+  // Its slots go with it, and their bookings with them (F-147).
+  if (await methodHasBookings(id, await todayAtMethod(id, new Date()))) {
+    throw new ConflictError({ messageKey: "shipping.method_booked" });
+  }
   if (!(await deleteMethod(id)))
     throw new NotFoundError({ messageKey: "shipping.method_not_found" });
 }
@@ -784,14 +789,19 @@ export interface OverSubscribedDate {
  * own timezone, because a delivery already made is not something anyone can act
  * on.
  */
+/** Today where the method delivers, as a booking writes its date. */
+async function todayAtMethod(methodId: string, now: Date): Promise<string> {
+  const window = await findWindowConfigForMethod(methodId);
+  return todayInTimezone(now, window?.timezone ?? "UTC");
+}
+
 async function overSubscribedAfter(
   slotId: string,
   methodId: string,
   capacity: number,
   now: Date,
 ): Promise<OverSubscribedDate[]> {
-  const window = await findWindowConfigForMethod(methodId);
-  const from = todayInTimezone(now, window?.timezone ?? "UTC");
+  const from = await todayAtMethod(methodId, now);
   const counts = await bookedSeatsByDateFrom(slotId, from);
   return counts
     .filter((count) => count.booked > capacity)
@@ -815,8 +825,10 @@ export async function updateShippingSlot(slotId: string, data: SlotData, now: Da
   return { slot, overSubscribed };
 }
 
-export async function deleteShippingSlot(slotId: string) {
-  if (!(await findSlotById(slotId)))
-    throw new NotFoundError({ messageKey: "shipping.slot_not_found" });
-  await deleteSlot(slotId);
+export async function deleteShippingSlot(slotId: string, now: Date = new Date()) {
+  const slot = await findSlotById(slotId);
+  if (!slot) throw new NotFoundError({ messageKey: "shipping.slot_not_found" });
+  if (!(await deleteSlotUnlessBooked(slotId, await todayAtMethod(slot.methodId, now)))) {
+    throw new ConflictError({ messageKey: "shipping.slot_booked" });
+  }
 }

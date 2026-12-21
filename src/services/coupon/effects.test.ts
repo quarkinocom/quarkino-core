@@ -6,6 +6,7 @@ function line(over: Partial<CouponLine> = {}): CouponLine {
   return {
     productId: over.productId ?? "p1",
     unitPriceCents: over.unitPriceCents ?? 100000,
+    quantity: over.quantity ?? 1,
     brandId: over.brandId ?? null,
     collectionIds: over.collectionIds ?? [],
   };

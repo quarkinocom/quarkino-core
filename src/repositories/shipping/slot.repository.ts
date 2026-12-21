@@ -133,8 +133,29 @@ export function updateSlot(id: string, data: SlotData) {
   });
 }
 
-export function deleteSlot(id: string) {
-  return prisma.shippingSlot.delete({ where: { id } });
+/** Whether a live booking is on any slot of a method, today or later (F-147). */
+export async function methodHasBookings(methodId: string, fromDate: string): Promise<boolean> {
+  const count = await prisma.slotBooking.count({
+    where: { slot: { methodId }, status: "BOOKED", slotDate: { gte: fromDate } },
+  });
+  return count > 0;
+}
+
+/**
+ * Deletes a slot nobody is waiting for (F-147). Its bookings go with it, so it
+ * stays while a live one is on `fromDate` or later. The row lock makes a
+ * booking under way finish first: it holds the slot by its foreign key.
+ */
+export function deleteSlotUnlessBooked(id: string, fromDate: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "shipping_slots" WHERE "id" = ${id} FOR UPDATE`;
+    const waiting = await tx.slotBooking.count({
+      where: { slotId: id, status: "BOOKED", slotDate: { gte: fromDate } },
+    });
+    if (waiting > 0) return false;
+    await tx.shippingSlot.deleteMany({ where: { id } });
+    return true;
+  });
 }
 
 // --- capacity + booking ----------------------------------------------------

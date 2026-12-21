@@ -7,6 +7,7 @@ function line(over: Partial<CouponLine> = {}): CouponLine {
   return {
     productId: over.productId ?? "p1",
     unitPriceCents: over.unitPriceCents ?? 100000,
+    quantity: over.quantity ?? 1,
     brandId: over.brandId ?? null,
     collectionIds: over.collectionIds ?? [],
   };
@@ -59,6 +60,12 @@ describe("coupon engine — gates (T5.4)", () => {
     expect(
       evaluateCoupon(coupon(rules), ctx({ lines: [line(), line({ productId: "p2" })] })).eligible,
     ).toBe(true);
+  });
+
+  it("🔴 F-138: MIN_ITEMS counts pieces, so two of one thing are two items", () => {
+    const rules = [{ type: "MIN_ITEMS", config: { count: 2 } }];
+    const two = ctx({ lines: [line({ quantity: 2 })] });
+    expect(evaluateCoupon(coupon(rules), two).eligible).toBe(true);
   });
 
   it("SCOPE limits eligibility to matching lines and rejects when none match", () => {

@@ -47,6 +47,7 @@ describe("basket lines, holds and codes (#12)", () => {
         data: {
           translationGroupId: entry.translationGroupId,
           optionSignature: sku,
+          isImplicit: false,
           organizationId: ROOT_ORGANIZATION_ID,
           unitOfMeasureId: (
             await prisma.unitOfMeasure.findFirstOrThrow({ where: { key: "piece" } })
