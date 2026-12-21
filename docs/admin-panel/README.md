@@ -98,8 +98,8 @@ instance does not run is not built for it: the routes answer 404 and the sidebar
 `endpoints.md` is generated:
 
 ```bash
-node scripts/gen-admin-panel-index.mjs
+npm run gen:admin-panel
 ```
 
 It fails when an `/admin` operation belongs to no screen. A new endpoint needs its path prefix in
-`screens.json` and the page generated again. No gate runs it: `--check` says whether it is stale.
+`screens.json` and the page generated again. The gate runs `npm run gen:admin-panel:check` in its static group, so a new operation without the page generated again fails.

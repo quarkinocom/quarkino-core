@@ -20,7 +20,7 @@
 
 - **One core, many products.** A white-label kernel (accounts, sign-in, roles, settings, media, notifications) with modules you switch on per instance: a content engine, a shop, payments, a wallet, engagement and chat bots.
 - **895 documented operations.** Every endpoint is described in OpenAPI, told as part of a [user journey](docs/journeys/README.md), and covered by tests against a real PostgreSQL and Redis.
-- **Guards, not good intentions.** A 20-step gate (`npm run gate`) with registries that fail the build when a new table forgets its privacy class, its tenant scope, its retention rule or its audit trail. That is what makes it safe to hand to a coding agent: a mistake goes red instead of shipping.
+- **Guards, not good intentions.** A 21-step gate (`npm run gate`) with registries that fail the build when a new table forgets its privacy class, its tenant scope, its retention rule or its audit trail. That is what makes it safe to hand to a coding agent: a mistake goes red instead of shipping.
 - **Agent-ready.** The repository carries its own working instructions ([`AGENTS.md`](AGENTS.md)) and skills (`.claude/skills/`) that an agent reads before it writes a line.
 - **Built for real operations.** Signed releases, install, upgrade and rollback tested on every release, scheduled backups, multilingual from day one (English and Persian built in).
 
