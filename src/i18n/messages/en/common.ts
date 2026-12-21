@@ -181,4 +181,6 @@ export const enCommon: Readonly<Record<string, string>> = {
     'Broadcasts of this class are switched off: the notification event "{event}" is disabled.',
   "broadcast.kind_feature_off": "This kind of channel is switched off on this instance.",
   "broadcast.kill_switch": "Metered channels are switched off (kill switch).",
+  "broadcast.queue_unavailable":
+    "This broadcast could not be queued, so it was not sent and is still a draft. Try again in a moment.",
 };

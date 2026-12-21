@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { logger } from "../../../lib/logger.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import { broadcastFanOutQueue, notificationDeliveryQueue } from "../../../lib/queue/queues.js";
 import {
@@ -11,6 +12,7 @@ import {
   listBroadcastDeliveries as readBroadcastDeliveries,
   listBroadcastsPage,
   queueDraftBroadcast,
+  revertQueuedBroadcast,
   updateDraftBroadcast,
   type BroadcastCounts,
   type BroadcastStatus,
@@ -26,6 +28,7 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
+  ServiceUnavailableError,
   ValidationError,
 } from "../../../utils/app-error.js";
 import {
@@ -644,6 +647,35 @@ export async function previewBroadcast(
 export const fanOutJobId = (broadcastId: string): string => `broadcast-${broadcastId}`;
 
 /**
+ * Put a broadcast's one fan-out job on the queue.
+ *
+ * Under {@link fanOutJobId}, which has no `:` (BullMQ refuses one) and is the
+ * broadcast's alone, so a second add, by a retry or by the sweep that gives a
+ * stranded broadcast its job again, is one job; and the fan-out resumes at the
+ * page it had not finished and writes each delivery under a unique key, so no
+ * recipient is sent it twice.
+ */
+export async function enqueueFanOut(
+  id: string,
+  scheduledAt: Date | null,
+  now: Date = new Date(),
+): Promise<void> {
+  const delay = scheduledAt ? Math.max(0, scheduledAt.getTime() - now.getTime()) : 0;
+  await broadcastFanOutQueue.add(
+    "fan-out",
+    { broadcastId: id },
+    {
+      jobId: fanOutJobId(id),
+      delay,
+      // A fan-out is resumed, not restarted, so trying again is cheap; eight
+      // tries a minute apart at the longest outlast a database's restart.
+      attempts: 8,
+      backoff: { type: "exponential", delay: 5_000 },
+    },
+  );
+}
+
+/**
  * Send a draft: check it once more as it stands, take it out of `DRAFT`, and
  * put its one fan-out job on the queue.
  *
@@ -682,19 +714,17 @@ export async function sendBroadcast(id: string, operatorId: string, now: Date = 
   if (!(await queueDraftBroadcast(id, operatorId, now))) {
     throw new ConflictError({ messageKey: "broadcast.not_a_draft" });
   }
-  const delay = row.scheduledAt ? Math.max(0, row.scheduledAt.getTime() - now.getTime()) : 0;
-  await broadcastFanOutQueue.add(
-    "fan-out",
-    { broadcastId: id },
-    {
-      jobId: fanOutJobId(id),
-      delay,
-      // A fan-out is resumed, not restarted, so trying again is cheap; eight
-      // tries a minute apart at the longest outlast a database's restart.
-      attempts: 8,
-      backoff: { type: "exponential", delay: 5_000 },
-    },
-  );
+  try {
+    await enqueueFanOut(id, row.scheduledAt, now);
+  } catch (err) {
+    // The queue refused, so nothing will run this broadcast: it goes back to a
+    // draft, which is what it is, and the operator is told to send it again
+    // (F-238). A process that dies between the write above and the add leaves it
+    // QUEUED, and `redriveStrandedBroadcasts` gives it its job.
+    await revertQueuedBroadcast(id);
+    logger.error({ err, broadcastId: id }, "the fan-out job could not be queued");
+    throw new ServiceUnavailableError({ messageKey: "broadcast.queue_unavailable" });
+  }
   return { ...(await viewOf(await loaded(id))), audienceCount };
 }
 
