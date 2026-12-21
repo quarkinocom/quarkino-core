@@ -11,6 +11,8 @@ import {
 const { prisma } = await import("../helpers/db.js");
 const { attemptRenewal, sweepRenewals } =
   await import("../../src/services/membership/renewal.service.js");
+const { issueMissingCycleInvoices } =
+  await import("../../src/services/membership/cycle.service.js");
 const { readOwnSubscription } =
   await import("../../src/services/membership/subscription.service.js");
 const { listSubscriptionsFor } = await import("../../src/services/membership/grant.service.js");
@@ -141,6 +143,49 @@ describe("renewal cycles (#11 F-159)", () => {
     await sweepRenewals(NOW);
     expect((await cycles())[0]!.document).not.toBeNull();
     expect(moneyTaken()).toBe(1);
+  });
+
+  it("🔴 F-159: purchase cycles with no document of their own do not hide a renewal that is missing its invoice", async () => {
+    const series = await prisma.numberingSeries.findMany();
+    await prisma.numberingSeries.deleteMany();
+    await attemptRenewal(world.subscriptionId, NOW);
+    await prisma.numberingSeries.createMany({ data: series.map(({ id: _id, ...row }) => row) });
+    // Three cycles a purchase paid: no period key, no document, paid EARLIER.
+    for (let n = 0; n < 3; n += 1) {
+      const order = await prisma.order.create({
+        data: {
+          orderNumber: `ORD-CYC-${n}`,
+          email: "a@example.com",
+          organizationId: "org_root",
+          currency: "EUR",
+          subtotalCents: 0,
+          totalCents: 0,
+          netCents: 0,
+          vatCents: 0,
+          consentDocVersion: "1.0",
+          consentAcceptedAt: new Date(),
+        },
+      });
+      await prisma.subscriptionCycle.create({
+        data: {
+          orderId: order.id,
+          subscriptionId: world.subscriptionId,
+          cycleNumber: 10 + n,
+          periodStart: world.endsAt,
+          periodEnd: world.endsAt,
+          netMinor: 100,
+          taxMinor: 0,
+          grossMinor: 100,
+          currencyCode: "EUR",
+          status: "PAID",
+          paidAt: new Date(NOW.getTime() - (n + 1) * 86_400_000),
+        },
+      });
+    }
+
+    const issued = await issueMissingCycleInvoices(2);
+
+    expect(issued, "three purchases in front hid the renewal that was missing its invoice").toBe(1);
   });
 
   it("🔴 F-159: the member's own read and the operator's show the history, never the provider's reference", async () => {

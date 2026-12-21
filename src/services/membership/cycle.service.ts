@@ -252,15 +252,16 @@ export async function issueCycleInvoiceSafely(cycleId: string): Promise<void> {
 /** The sweep's share: paid cycles that still have no invoice. */
 export async function issueMissingCycleInvoices(limit = 100): Promise<number> {
   const rows = await prisma.subscriptionCycle.findMany({
-    where: { status: "PAID", documentId: null },
-    select: { id: true, orderId: true },
+    // A renewal's cycle has a period key; a purchase's has none and is invoiced
+    // by its order. In the WHERE, so a page of purchases cannot hide the
+    // renewals that are missing theirs.
+    where: { status: "PAID", documentId: null, periodKey: { not: null } },
+    select: { id: true },
     orderBy: { paidAt: "asc" },
     take: limit,
   });
   let issued = 0;
   for (const row of rows) {
-    // A purchase paid its cycle with an order, which has its own invoice.
-    if (row.orderId) continue;
     await issueCycleInvoiceSafely(row.id);
     const after = await prisma.subscriptionCycle.findUnique({
       where: { id: row.id },
