@@ -644,6 +644,27 @@ describe("DELETE /admin/organizations/{id} — removing one", () => {
     await expectGone("organization", { id: target.id });
   });
 
+  it("🔴 F-301: an ARCHIVED organisation is deleted directly, as a SUSPENDED one is", async () => {
+    const a = await platform();
+    const target = await org(`old-${unique()}`, { status: "ARCHIVED" });
+    const res = await app.inject({
+      method: "DELETE",
+      url: `/admin/organizations/${target.id}`,
+      headers: { cookie: a.cookie },
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    await expectGone("organization", { id: target.id });
+
+    // And an ACTIVE one still has to be put out of use first.
+    const live = await org(`live-${unique()}`);
+    const refused = await app.inject({
+      method: "DELETE",
+      url: `/admin/organizations/${live.id}`,
+      headers: { cookie: a.cookie },
+    });
+    expect(refused.statusCode).toBe(409);
+  });
+
   it("S2 409 — the root organisation is refused, and survives", async () => {
     const a = await platform();
     const root = await prisma.organization.findFirstOrThrow({ where: { isRoot: true } });
