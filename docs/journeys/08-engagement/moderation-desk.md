@@ -198,11 +198,12 @@ and the press is approved unread.
 
 ## Seen as a product
 
-1. **Found:** an answer to a review is accepted, counted as a comment, mailed to the author and never
-   shown: the public reviews are read without their answers. The case that most needs an official
-   answer is the one that cannot have it. A visitor's comment under a review has the same fate.
-   [src/services/ugc/ugc-read.service.ts:204 and src/repositories/ugc/ugc-post.repository.ts:187;
-   the write at src/services/ugc/ugc-admin.service.ts:247] Checked.
+1. **Fixed (F-220):** the public reviews list returns the approved, public answers under each review in
+   `replies`, nested to the type's depth like a comment's thread, so an official answer to a review is
+   shown. Private, waiting and spam answers stay out. An answer is still stored as a comment and so still
+   counts in the page's comment total (F-442 is about that count). A visitor cannot thread under a
+   review (`ugc.only_comments_can_be_threaded`), so the only answers are the operator's.
+   [src/services/ugc/ugc-read.service.ts `getPublicReviews`]
 2. **Found:** approve, reject, approve tells the author of the rejection and never of the last word; the
    profile's second approval, the normal case because every edit returns it to the queue, is silent in
    the same way. [src/services/ugc/ugc-admin.service.ts:192, :197, :404, :410] Checked: the keys carry

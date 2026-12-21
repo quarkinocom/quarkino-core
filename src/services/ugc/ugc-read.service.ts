@@ -219,13 +219,20 @@ export async function getPublicReviews(
         listApprovedReviews(entry.id, { skip, take, sort: opts.sort }),
         countApprovedReviews(entry.id),
       ]);
+      // The operator's official answer to a review is a comment filed under it
+      // (F-220). It was accepted, mailed to the reviewer and then never read
+      // back; the same nesting as the comments' thread shows it, to the same
+      // depth.
+      const descendants = await listApprovedDescendants(reviews.map((r) => r.id));
       const myReactions = opts.viewerId
         ? await myReactionsFor(
-            reviews.map((r) => r.id),
+            [...reviews.map((r) => r.id), ...descendants.map((d) => d.id)],
             opts.viewerId,
           )
         : {};
-      const items = reviews.map((r) => toPublicItem(r, myReactions));
+      const items = reviews.map((r) =>
+        nestThread(r, descendants as RawPost[], config.maxDepth, myReactions),
+      );
       return { items, summary: { ...summaryAgg, breakdown }, total, page, pageSize };
     },
   );
