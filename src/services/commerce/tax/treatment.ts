@@ -18,8 +18,16 @@ import { suppliesGoods, type SupplyKind } from "./place-of-supply.js";
  * carries the reason it was refused.
  */
 
-export type TaxTreatmentKind =
-  "standard" | "reverse_charge" | "export" | "exempt_customer" | "domestic";
+/** Every treatment a sale can get; the type below and the API's enum are derived from this one list. */
+export const TAX_TREATMENT_KINDS = [
+  "standard",
+  "reverse_charge",
+  "export",
+  "exempt_customer",
+  "domestic",
+] as const;
+
+export type TaxTreatmentKind = (typeof TAX_TREATMENT_KINDS)[number];
 
 /** Why a reverse charge was NOT granted — always recorded, never silent. */
 export type ReverseChargeDenial =
