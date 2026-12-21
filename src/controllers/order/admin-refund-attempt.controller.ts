@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
 import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
 import { orgScopeFor } from "../../services/authz/scope.js";
 import {
@@ -117,5 +118,21 @@ export async function postResolveRefundAttempt(
     organizationId,
     orgScope,
   });
+  await recordAudit(
+    {
+      actorId: id,
+      action: AuditAction.RefundAttemptResolve,
+      targetType: "refund_attempt",
+      targetId: attempt.id,
+      metadata: {
+        orderId: attempt.orderId,
+        outcome: attempt.outcome,
+        amountMinor: attempt.amountMinor,
+        currency: attempt.currencyCode,
+        reason: request.body.note,
+      },
+    },
+    request.log,
+  );
   return reply.code(200).send({ attempt: toDTO(attempt) });
 }

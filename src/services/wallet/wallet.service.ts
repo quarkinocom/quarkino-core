@@ -338,22 +338,26 @@ export async function adminAdjustWallet(
       currencyCode: wallet.currencyCode,
       reason: input.reason.trim(),
     });
-  }
 
-  await recordAudit(
-    {
-      actorId: input.adminId,
-      action: AuditAction.WalletAdjust,
-      targetType: "wallet",
-      targetId: input.walletId,
-      metadata: {
-        direction: input.direction,
-        amountMinor: input.amountMinor,
-        ownerUserId: wallet.ownerUserId,
+    // F-040: a repeat of the same key moved nothing, so it is no second adjustment.
+    await recordAudit(
+      {
+        actorId: input.adminId,
+        action: AuditAction.WalletAdjust,
+        targetType: "wallet",
+        targetId: input.walletId,
+        metadata: {
+          direction: input.direction,
+          amountMinor: input.amountMinor,
+          ownerUserId: wallet.ownerUserId,
+          // F-040: why, and the entry it wrote.
+          reason: input.reason.trim(),
+          entryId: adjustment.entry.id,
+        },
       },
-    },
-    logger,
-  );
+      logger,
+    );
+  }
 
   const summary = await getWalletSummary(input.walletId);
   if (!summary) throw new NotFoundError({ messageKey: "wallet.not_found" });

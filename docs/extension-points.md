@@ -1407,6 +1407,19 @@ No entries yet.
 | `content.field_option_removed`         | kernel |
 | `tax_rate.delete`                      | kernel |
 | `form_submission.file_downloaded`      | kernel |
+| `organization.create`                  | kernel |
+| `organization.update`                  | kernel |
+| `organization.delete`                  | kernel |
+| `organization.member_role_change`      | kernel |
+| `organization.member_status_change`    | kernel |
+| `organization.member_remove`           | kernel |
+| `organization.invitation_create`       | kernel |
+| `organization.invitation_revoke`       | kernel |
+| `organization.invitation_accept`       | kernel |
+| `history.restore`                      | kernel |
+| `refund_attempt.resolve`               | kernel |
+| `case_document.reviewed`               | kernel |
+| `import.apply`                         | kernel |
 
 ## `clientScopes`
 

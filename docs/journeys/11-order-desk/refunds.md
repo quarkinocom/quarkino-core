@@ -82,7 +82,7 @@ stateDiagram-v2
 | `stalePendingMinutes` 0 or over 20 160                                  | 400                                                       | —                                                                | —                                     |
 | No power to decide                                                      | 403                                                       | Read only                                                        | —                                     |
 
-**What else changes.** The attempt, and the order's refunded amount on `FAILED`. **No audit row.** No mail.
+**What else changes.** The attempt, and the order's refunded amount on `FAILED`. Audit: `refund_attempt.resolve`, with the amount and the note. No mail.
 
 **Order and time.** Under the order's lock and read again inside it. If the gateway answers a "stale" one while the operator decides, whoever takes the lock first decides (_unverified_ for the late answer's write).
 
@@ -116,7 +116,7 @@ stateDiagram-v2
 ## Seen as a product
 
 1. **Found (checked):** a second press after an unanswered refund finds nothing left to reserve, returns no claim (src/services/order/refund-claim.ts:185), and the pre effect ignores that (src/services/order/workflow/effects.ts:165), so the order becomes `refunded` although nobody knows whether money moved. If the attempt is then decided `FAILED`, the customer has no money and the order has no move that could send it. The null answer is right after `SUCCEEDED` and wrong after `ERROR`; the claim must look at open attempts.
-2. **Found (checked):** deciding an attempt writes no audit row (src/controllers/order/admin-refund-attempt.controller.ts:108); it is a decision about money by one person.
+2. **Fixed (F-040):** deciding an attempt writes `refund_attempt.resolve`, with the outcome, the amount and the reason.
 3. **Found (checked):** `answeredAt` is written also for `ERROR` (src/services/order/refund-claim.ts:368), so a decided row has both `answeredAt` and `resolvedAt`, which the schema calls impossible (prisma/schema/commerce/orders.prisma:944).
 4. **Fixed (F-101):** money received by hand is given back by hand and recorded (J3). An order is `REFUNDED` only when its money is back.
 5. Refund does not restock. An unsent piece is sold for ever after a refund, and an operator cannot cancel instead ([working an order](working-an-order.md)). Decide: restock when nothing was dispatched.

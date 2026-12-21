@@ -121,9 +121,8 @@ None of these moves stock or money, and none drops a page.
 ## What the table shows
 
 1. **Acts about people's rights are the least recorded**: invitations, memberships of organisations, role hand-outs
-   tell nobody, and some leave no audit row.
-2. **Money leaves without an audit row in three places**: a return's finalising, a refund attempt's decision, a
-   buyer's own cancellation.
+   tell few people. They are in the audit log.
+2. **Money leaves without an audit row in two places**: a return's finalising and a buyer's own cancellation.
 3. **The payer is the last to hear**: a refund by the desk, money that fits nothing, a frozen wallet, a renewal before
    it is charged.
 4. **Nothing outside hears of** an erasure, a refund as such (only the state's change), a stock level, a membership.

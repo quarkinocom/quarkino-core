@@ -74,7 +74,7 @@ flowchart TD
 | They never got it                                                                             | —                                                    | No _send again_                                       | Revoke and invite anew                                                   |
 | A person with a phone and no email                                                            | —                                                    | They cannot be invited: **dead end**                  | Give the account an email first (02-people)                              |
 
-**What else changes.** One email, to that address, in the channel configuration of 14-messaging. No audit row.
+**What else changes.** One email, to that address, in the channel configuration of 14-messaging. Audit: `organization.invitation_create`.
 
 **Order and time.** Rank is checked at the moment of inviting, not at accepting: an inviter demoted the next hour has still
 given the role.
@@ -131,7 +131,7 @@ given the role.
 | Another language                                                  | Same keys                                                                       | Sentences in theirs                       | —                                                                                                         |
 
 **What else changes.** The inviter, if they have an email, gets `organization.invitation_accepted`. The person's cached
-rights are dropped. Nothing is audited.
+rights are dropped. Audit: `organization.invitation_accept`.
 
 **Order and time.** The invitation is claimed first, the membership written second, not in one transaction: if the second
 fails, the invitation is spent and the person is out; they must be invited again.
@@ -164,8 +164,8 @@ fails, the invitation is spent and the person is out; they must be invited again
 | Already past date                                                | 200                                                  | Expired at once                                           | Extend it before the sweep takes the row                     |
 
 **What else changes.** Letters: `organization.role_changed` (carries the role's **key**, "—" for none) and
-`organization.membership_suspended`. None for reactivating, none for a date. Audit: `membership.expiry` for a date and nothing
-for the other two. Caches dropped.
+`organization.membership_suspended`. None for reactivating, none for a date. Audit: `membership.expiry` for a date,
+`organization.member_status_change` and `organization.member_role_change` for the other two. Caches dropped.
 
 **Order and time.** An end date is judged at each read; the sweep deletes expired rows later and writes `authz.grant_expired` with no
 actor. A date extended between the sweep's read and its delete is lost
@@ -190,7 +190,7 @@ check, which is not under a lock (checked by reading).
 | The last administrator        | 409 `organization.would_leave_no_administrator` | —                      | Make another first |
 | Not a member, or second click | 404 `organization.member_not_found`             | Gone already           | Reload             |
 
-**What else changes.** Letter `organization.membership_removed`. Their work stays under their name. No audit row.
+**What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`.
 
 **Order and time.** A request of theirs already past the gate finishes.
 
@@ -236,8 +236,8 @@ check, which is not under a lock (checked by reading).
 5. **Found (checked):** src/services/organization/invitation.service.ts:367-384 — accept claims the invitation and writes the membership in
    two statements; and the upsert re-activates a membership that was suspended while the invitation was out, keeps an old end date, and
    overwrites its role.
-6. **Found (checked):** no `recordAudit` in invitations, role change, suspension or removal (src/routes/admin/organizations.routes.ts has one
-   call, at :317, for dates). Who gave whom the keys of a company is not answerable.
+6. **Fixed (F-039):** invitations (sent, revoked, accepted), role changes (from which role to which), suspensions and removals each
+   write a row under `organization.*`. An invitation is named by its id, never by the address it went to.
 7. **Found (checked):** `GET /me/organizations` describes `status` as the membership's own and returns the effective one.
 8. An invited person cannot see who invited them, to what, or as what, before accepting (checked: no read by token).
 9. A customer who accepts is in and can do nothing. Either the invitation should say "you need an operator account", or accepting

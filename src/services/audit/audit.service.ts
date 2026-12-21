@@ -669,6 +669,25 @@ export const AuditAction = {
   TaxRateDelete: "tax_rate.delete",
   /** An operator opened a file a visitor attached to a lead (F-222). */
   FormSubmissionFileDownloaded: "form_submission.file_downloaded",
+  /// F-039: who runs a company, and who is in it. An invitation is recorded by
+  /// its id and role, never by the address it was sent to.
+  OrganizationCreate: "organization.create",
+  OrganizationUpdate: "organization.update",
+  OrganizationDelete: "organization.delete",
+  OrganizationMemberRoleChange: "organization.member_role_change",
+  OrganizationMemberStatusChange: "organization.member_status_change",
+  OrganizationMemberRemove: "organization.member_remove",
+  OrganizationInvitationCreate: "organization.invitation_create",
+  OrganizationInvitationRevoke: "organization.invitation_revoke",
+  OrganizationInvitationAccept: "organization.invitation_accept",
+  /** F-039: an operator put a recorded value back. Which fields, never the values. */
+  HistoryRestore: "history.restore",
+  /** F-040: an operator decided what became of a refund the gateway never answered. */
+  RefundAttemptResolve: "refund_attempt.resolve",
+  /** F-040: an operator approved or rejected a case's document. */
+  CaseDocumentReviewed: "case_document.reviewed",
+  /** F-040: a previewed file was written into the instance. */
+  ImportApply: "import.apply",
 } as const;
 
 /**

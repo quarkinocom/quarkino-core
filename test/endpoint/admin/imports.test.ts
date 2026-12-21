@@ -916,6 +916,16 @@ describe("POST /admin/imports/jobs/{id}/apply — apply the file that was previe
     expect(row.previewExpiresAt).toBeNull();
     expect(row.status).toBe("READY");
     expect(row.finishedAt).not.toBeNull();
+
+    // 🔴 F-040: one row for the apply that wrote, none for the refused one.
+    const audited = await prisma.auditLog.findMany({ where: { action: "import.apply" } });
+    expect(audited).toHaveLength(1);
+    expect(audited[0]).toMatchObject({
+      actorId: row.requestedById,
+      targetType: "transfer_job",
+      targetId: jobId,
+      metadata: { definitionKey: IMPORTER, mode: "all_or_nothing", created: 1, failed: 0 },
+    });
   });
 
   // Written for #1003 and skipped, because the nonce was spent AFTER the apply
