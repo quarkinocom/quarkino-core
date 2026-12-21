@@ -304,12 +304,12 @@ describe("draft orders (M39 T39.1b)", () => {
     // A second "stale draft" that vanishes before the sweep reaches it: the
     // sweep selected its id, and abandoning it throws. It comes first.
     const realFindMany = prisma.order.findMany.bind(prisma.order);
-    const spy = vi
-      .spyOn(prisma.order, "findMany")
-      .mockImplementationOnce((async (args: unknown) => {
-        const rows = (await realFindMany(args as never)) as { id: string }[];
-        return [{ id: "00000000-0000-4000-8000-00000000dead" }, ...rows];
-      }) as never);
+    const spy = vi.spyOn(prisma.order, "findMany").mockImplementationOnce((async (
+      args: unknown,
+    ) => {
+      const rows = (await realFindMany(args as never)) as { id: string }[];
+      return [{ id: "00000000-0000-4000-8000-00000000dead" }, ...rows];
+    }) as never);
     try {
       expect(await expireStaleDrafts()).toBe(1);
     } finally {

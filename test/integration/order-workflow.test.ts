@@ -307,6 +307,27 @@ describe("order workflow (T29.13)", () => {
       expect(res.json().error?.message ?? res.json().message).toContain("effect.drop_the_database");
     });
 
+    it("🔴 F-201: refuses an event argument the boot check would refuse, naming the field", async () => {
+      for (const reference of ["post.notify:nope", "post.notify_ops:nope"]) {
+        const res = await put("transitions", {
+          key: "hand_to_courier",
+          label: "Handed to the courier",
+          fromKey: "paid",
+          toKey: "handed_to_courier",
+          postEffectKeys: [reference],
+        });
+        expect(res.statusCode).toBe(422);
+        const body = res.json();
+        expect(JSON.stringify(body)).toContain("postEffectKeys");
+        expect(JSON.stringify(body)).toContain("nope");
+      }
+      // Nothing was written: the stored move still has the seeded effects.
+      const stored = await prisma.orderTransition.findUniqueOrThrow({
+        where: { key: "hand_to_courier" },
+      });
+      expect(stored.postEffectKeys).not.toContain("post.notify:nope");
+    });
+
     it("🔒 AC13 — refuses an effect used in the wrong phase", async () => {
       // `post.notify` is a post-effect; it cannot be smuggled into the transaction.
       const res = await put("transitions", {
