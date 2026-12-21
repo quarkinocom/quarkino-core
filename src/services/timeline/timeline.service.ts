@@ -12,6 +12,7 @@ import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import {
   TIMELINE_TARGETS,
   isTimelineTarget,
@@ -432,16 +433,20 @@ async function notifySubject(
   });
   if (!order?.email) return;
 
-  const locale = order.userId
+  // The customer's own preference; for a guest, who has none, the instance's
+  // default language — the order itself records none (F-592). Without it a
+  // guest's step was rendered in English whatever the instance speaks.
+  const preferred = order.userId
     ? ((await prisma.user.findUnique({ where: { id: order.userId }, select: { locale: true } }))
         ?.locale ?? undefined)
     : undefined;
+  const locale = preferred ?? (await getDefaultLocale());
 
   await notify(
     "timeline.node_confirmed",
     {
       // Rendered in the RECIPIENT's language, not the operator's.
-      stepLabel: resolveMessage(labelKey, locale ?? "en", { fallback: labelKey }),
+      stepLabel: resolveMessage(labelKey, locale, { fallback: labelKey }),
       reference: order.orderNumber,
     },
     {
@@ -452,7 +457,7 @@ async function notifySubject(
       // retried — and the key names the NODE, not the kind of step: an order
       // can have two of one kind, and each is its own message (F-312).
       dedupeKey: `timeline-confirm:${nodeId}`,
-      ...(locale ? { locale } : {}),
+      locale,
     },
   );
 }

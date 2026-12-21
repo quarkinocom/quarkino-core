@@ -341,6 +341,33 @@ describe("GET /admin/timeline/:targetType/:targetId", () => {
       ).toBe(0);
     });
 
+    it("🔴 F-592: a guest is told in the instance's default language, not in English", async () => {
+      await prisma.setting.upsert({
+        where: { key: "i18n_default_locale" },
+        update: { value: "fa" },
+        create: {
+          key: "i18n_default_locale",
+          label: "Default locale",
+          group: "locales",
+          type: "TEXT",
+          value: "fa",
+          isPublic: false,
+        },
+      });
+      const { bustLocaleConfigCache } = await import("../../../src/lib/cache/locale-cache.js");
+      await bustLocaleConfigCache();
+      const admin = await asAdmin(app);
+      const node = await confirmableNode();
+
+      await confirm(admin.cookie, node.id);
+
+      expect(mockNotify.notify).toHaveBeenCalledWith(
+        "timeline.node_confirmed",
+        expect.objectContaining({ stepLabel: "بسته‌بندی شد" }),
+        expect.objectContaining({ locale: "fa" }),
+      );
+    });
+
     it("🔴 F-312: two steps of one kind on one order are two messages, because the key names the node", async () => {
       const admin = await asAdmin(app);
       const first = await confirmableNode();
