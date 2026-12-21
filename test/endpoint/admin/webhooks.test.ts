@@ -1,3 +1,4 @@
+import { MONEY_AMOUNT_MAX } from "../../../src/lib/money/amount-ceiling.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import {
@@ -742,7 +743,15 @@ describe("GET /admin/webhooks/events — what a receiver can be sent", () => {
       const envelope = post.requestBody.content["application/json"].schema;
       expect(envelope.required, entry.key).toEqual(["type", "timestamp", "data"]);
       expect(envelope.properties.type.const).toBe(entry.key);
-      expect(envelope.properties.data).toEqual(entry.schema);
+      // The document adds one thing: the ceiling on every money property (#86).
+      const data = structuredClone(envelope.properties.data) as {
+        properties?: Record<string, { maximum?: number }>;
+      };
+      for (const [name, property] of Object.entries(data.properties ?? {})) {
+        if (name.endsWith("Minor") && property.maximum === MONEY_AMOUNT_MAX)
+          delete property.maximum;
+      }
+      expect(data).toEqual(entry.schema);
       expect(post["x-stability"]).toBe(entry.stability === "stable" ? undefined : "experimental");
       expect(post.parameters.map((header) => [header.in, header.name, header.required])).toEqual([
         ["header", "webhook-id", true],
