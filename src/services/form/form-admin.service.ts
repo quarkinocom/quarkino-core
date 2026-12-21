@@ -229,6 +229,15 @@ export async function editField(
     throw new NotFoundError({ messageKey: "form.field_not_found" });
   }
 
+  // F-193: the key is the name every answer, condition and export column is
+  // stored under. A question a form has, or whose answers are stored, cannot
+  // take another name; the label is what an operator wants to change.
+  if (body.key !== undefined && body.key !== existing.key) {
+    if ((await countAssignmentsForField(id)) > 0) {
+      throw new ConflictError({ messageKey: "form.field_key_in_use" });
+    }
+  }
+
   // Re-validate options against the effective type (the new one if the type is
   // being changed, otherwise the current one).
   const effectiveType = body.type ?? existing.type;

@@ -169,9 +169,10 @@ under the same key.
    lead being written holds the form, so the delete waits for it, sees it and answers 409
    `form.form_has_submissions`; a lead that comes after the lock fails on the missing form instead of being
    deleted by the cascade. [src/repositories/form/form.repository.ts `deleteFormIfEmpty`]
-5. **Found:** renaming a question's key breaks, without a word, the conditions stored by key (the
-   dependent question can never appear), files already uploaded for it, and the column of the export.
-   [src/services/form/form-admin.service.ts:251 updates the key alone] Read, not run.
+5. **Fixed (F-193):** the key of a question that any form has cannot change: `PATCH /admin/form-fields/{id}`
+   answers 409 `form.field_key_in_use`. Conditions, uploads and export columns are stored under the key, so
+   the label is what is changed instead. A question no form has can still be renamed. Answers kept after a
+   question was taken off every form are not looked at: nothing reads them by that key again.
 6. **Found:** the public form translates title and description and leaves every label, help text and
    choice in the base language, although these can be translated in the panel.
    [src/services/form/form-public.service.ts:23] Checked.

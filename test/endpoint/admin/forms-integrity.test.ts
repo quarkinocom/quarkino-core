@@ -110,6 +110,38 @@ describe("PATCH /admin/forms/{id} — F-191: the clash is refused whichever half
   });
 });
 
+describe("PATCH /admin/form-fields/{id} — F-193: a question that is in use keeps its key", () => {
+  it("🔴 F-193: renaming a question that a form has is a conflict, and the key stays", async () => {
+    const admin = await editor();
+    const field = await makeField("full_name");
+    await makeForm({ fields: { create: [{ fieldId: field.id }] } });
+    const res = await send("PATCH", `/admin/form-fields/${field.id}`, admin.cookie, {
+      key: "name",
+    });
+    expectError(res, 409, "CONFLICT");
+    expect(
+      (await prisma.formFieldDefinition.findUniqueOrThrow({ where: { id: field.id } })).key,
+    ).toBe("full_name");
+  });
+
+  it("a question no form has can be renamed, and changing its label alone is allowed while in use", async () => {
+    const admin = await editor();
+    const free = await makeField("free_one");
+    const res = await send("PATCH", `/admin/form-fields/${free.id}`, admin.cookie, {
+      key: "free_two",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+
+    const used = await makeField("used_one");
+    await makeForm({ fields: { create: [{ fieldId: used.id }] } });
+    const same = await send("PATCH", `/admin/form-fields/${used.id}`, admin.cookie, {
+      key: "used_one",
+      label: "Renamed label",
+    });
+    expect(same.statusCode, same.body).toBe(200);
+  });
+});
+
 describe("DELETE /admin/forms/{id} — F-192: a lead that lands while the form is deleted is not deleted with it", () => {
   /** Waits until some backend is blocked on a lock, so the order is made, not hoped for. */
   async function untilSomeoneWaitsOnALock(): Promise<void> {

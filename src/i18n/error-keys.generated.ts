@@ -579,6 +579,7 @@ export const ERROR_KEYS: readonly string[] = [
   "form.an_email_address_is_required_to",
   "form.field_in_use",
   "form.field_inactive",
+  "form.field_key_in_use",
   "form.field_not_found",
   "form.form_has_submissions",
   "form.form_not_found",

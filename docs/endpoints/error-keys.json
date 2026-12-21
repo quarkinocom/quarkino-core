@@ -3463,6 +3463,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "form.field_key_in_use",
+      "unit": "engagement",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "form.field_not_found",
       "unit": "engagement",
       "statuses": [404],
