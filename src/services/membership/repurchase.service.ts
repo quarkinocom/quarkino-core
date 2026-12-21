@@ -77,9 +77,15 @@ export async function applyMembershipPurchase(
   if (before.planId !== plan.id) return { kind: "not_activated", heldPlanId: before.planId };
 
   const line = input.order.lines.find((l) => l.productEntryId === plan.productEntryId);
-  const gross = line ? line.unitPriceCents * line.quantity : input.order.totalCents;
-  const net = line?.netCents ?? input.order.netCents ?? gross;
-  const tax = line?.taxCents ?? input.order.vatCents ?? 0;
+  const listed = line ? line.unitPriceCents * line.quantity : input.order.totalCents;
+  const knownNet = line?.netCents ?? input.order.netCents ?? null;
+  const knownTax = line?.taxCents ?? input.order.vatCents ?? null;
+  // Gross is net plus tax whenever both are known: with prices that exclude tax
+  // the unit price is the NET one, and a gross taken from it would not add up
+  // beside the net and the tax the line states.
+  const gross = knownNet !== null && knownTax !== null ? knownNet + knownTax : listed;
+  const net = knownNet ?? gross;
+  const tax = knownTax ?? 0;
 
   const lapseDays = await lapseThresholdDays();
   const window =

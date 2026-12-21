@@ -153,6 +153,44 @@ describe("buying a membership again (#11)", () => {
     ).toBe(true);
   });
 
+  it("🔴 F-153: with tax-exclusive prices the cycle's gross is net plus tax", async () => {
+    seq += 1;
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: `REP-${seq}`,
+        email: "a@example.com",
+        userId: world.userId,
+        organizationId: "org_root",
+        stateKey: "pending_payment",
+        currency: "EUR",
+        subtotalCents: 10000,
+        totalCents: 12200,
+        netCents: 10000,
+        vatCents: 2200,
+        paymentIntentId: `pi_REP-${seq}`,
+        lines: {
+          create: [
+            {
+              productEntryId: world.productId,
+              title: "Line",
+              // The unit price EXCLUDES tax: it is the net.
+              unitPriceCents: 10000,
+              netCents: 10000,
+              taxCents: 2200,
+              taxClassKey: "standard",
+              kind: "SERVICE",
+            },
+          ],
+        },
+      },
+    });
+
+    await transitionOrder(order.id, "paid", SYSTEM);
+
+    const [cycle] = await cycles();
+    expect(cycle).toMatchObject({ netMinor: 10000, taxMinor: 2200, grossMinor: 12200 });
+  });
+
   it("🔴 F-153: a replayed payment effect extends nothing twice", async () => {
     const order = await makeOrder(world.productId);
     await transitionOrder(order.id, "paid", SYSTEM);
