@@ -8297,3 +8297,11 @@ have handed the channel out to every holder of it.
 | bulk action `media:delete`                       | additive | New bulk action, never forced                                                                    |
 | `DELETE /admin/users/{id}/identities/{provider}` | additive | New, experimental: an operator unlinks an outside identity and can never link one                |
 | `PUT` from another allowlisted origin            | fix      | The preflight allows `PUT` (#1473)                                                               |
+
+### Behaviour: sign-in, second factor, sessions and abuse blocks, round 2 (#4)
+
+| Surface                                    | Change | Detail                                                                                                                                                                                                                           |
+| ------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Automatic abuse blocks (F-264)             | fix    | A second automatic block for one address inside 24 hours, and a cross-action trip that coincides with a single-action trip, are a block on every action (`*`); the first block stays on its action                               |
+| `POST /admin/security/ip-blocks/{id}/lift` | fix    | Conditional on the block not being lifted: two lifts at once are one 200 and one 409. The note is added after the earlier note. The counters the block was earned from are reset, and so are they when a block is earned (F-265) |
+| `POST /admin/security/ip-blocks`           | fix    | `address` must be an IPv4 or IPv6 address, else a 422 on `address` (`ip_block.address_invalid`) (F-266)                                                                                                                          |

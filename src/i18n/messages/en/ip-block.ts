@@ -19,6 +19,7 @@ export const enIpBlock: Readonly<Record<string, string>> = {
   "ip_block.not_found": "That block does not exist.",
   "ip_block.already_lifted": "That block has already been lifted.",
   "ip_block.target_exactly_one": "Block either one address or one range, not both and not neither.",
+  "ip_block.address_invalid": "That is not a valid IP address.",
   "ip_block.cidr_invalid": "That is not a valid address range.",
   "ip_block.action_unknown": "That is not one of the declared sensitive actions.",
   "ip_block.reason_required": "Give a reason. Somebody will read it months from now.",
