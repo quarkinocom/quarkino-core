@@ -487,6 +487,22 @@ describe("PUT /admin/roles/{id}/capabilities — a grant may carry a scope (#989
     expect(await rowScope(roleId)).toBeNull();
   });
 
+  it("🔴 F-305: a scope change leaves both values in the grant's history", async () => {
+    const actor = await admin();
+    const roleId = (await createWith(actor.cookie, ["orders:manage@own"])).json().role.id;
+
+    expect((await put(actor.cookie, roleId, ["orders:manage"])).statusCode).toBe(200);
+
+    const record = await prisma.changeRecord.findFirstOrThrow({
+      where: { targetType: "role_capability", targetId: `${roleId}:orders:manage` },
+      include: { fields: true },
+      orderBy: { occurredAt: "desc" },
+    });
+    const scope = record.fields.find((f) => f.field === "scope");
+    expect(scope, "the scope is a tracked field").toBeDefined();
+    expect(scope).toMatchObject({ oldValue: "own", newValue: null, valuesRecorded: true });
+  });
+
   it("S3 422 — one capability named twice is refused, not guessed at", async () => {
     const actor = await admin();
     const roleId = (await createWith(actor.cookie, ["orders:manage"])).json().role.id;
