@@ -26,7 +26,20 @@ export const actor = {
 export const gateway: {
   outcome: MandateChargeOutcome | Error;
   charges: { idempotencyKey: string; amountMinor: number; currencyCode: string }[];
-} = { outcome: { kind: "succeeded", providerRef: "pi_ok", status: "succeeded" }, charges: [] };
+  /** What the gateway answered per idempotency key: a replay gets the FIRST answer. */
+  seen: Map<string, MandateChargeOutcome>;
+  /** The next call takes the money and then fails to answer (a timeout). */
+  timeoutAfterCharge: boolean;
+} = {
+  outcome: { kind: "succeeded", providerRef: "pi_ok", status: "succeeded" },
+  charges: [],
+  seen: new Map(),
+  timeoutAfterCharge: false,
+};
+
+/** How many times the money really moved: one per key that was answered with success. */
+export const moneyTaken = (): number =>
+  [...gateway.seen.values()].filter((answer) => answer.kind === "succeeded").length;
 
 const fake: PaymentProvider = {
   key: "fake",
@@ -48,9 +61,20 @@ const fake: PaymentProvider = {
       amountMinor: input.amountMinor,
       currencyCode: input.currencyCode,
     });
-    return gateway.outcome instanceof Error
-      ? Promise.reject(gateway.outcome)
-      : Promise.resolve(gateway.outcome);
+    const first = gateway.seen.get(input.idempotencyKey);
+    if (first) return Promise.resolve(first);
+    if (gateway.timeoutAfterCharge) {
+      gateway.timeoutAfterCharge = false;
+      gateway.seen.set(input.idempotencyKey, {
+        kind: "succeeded",
+        providerRef: "pi_taken",
+        status: "succeeded",
+      });
+      return Promise.reject(new Error("the gateway timed out"));
+    }
+    if (gateway.outcome instanceof Error) return Promise.reject(gateway.outcome);
+    gateway.seen.set(input.idempotencyKey, gateway.outcome);
+    return Promise.resolve(gateway.outcome);
   },
   revokeMandate: () => Promise.resolve(),
 };
@@ -79,6 +103,8 @@ export async function buildRenewalWorld(
   await composeFirstParty();
   await resetDatabase();
   gateway.charges = [];
+  gateway.seen = new Map();
+  gateway.timeoutAfterCharge = false;
   gateway.outcome = { kind: "succeeded", providerRef: "pi_ok", status: "succeeded" };
   addTestPaymentProvider(fake);
 

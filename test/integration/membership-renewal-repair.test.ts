@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import {
   buildRenewalWorld,
   DAY,
   gateway,
+  moneyTaken,
   NOW,
   removeFakeGateway,
   type RenewalWorld,
@@ -14,6 +15,8 @@ const { attemptRenewal, sweepRenewals } =
 const { sweepSubscriptionLifecycle } =
   await import("../../src/services/membership/subscription.service.js");
 const notifyModule = await import("../../src/services/notifications/notify.js");
+const settingResolution = await import("../../src/services/settings/setting-resolution.js");
+const { periodKeyFor } = await import("../../src/services/membership/renewal.service.js");
 
 /**
  * The renewal run's repairs (#11): what it must refuse before money, and what
@@ -21,7 +24,7 @@ const notifyModule = await import("../../src/services/notifications/notify.js");
  */
 describe("membership renewal repairs (#11)", () => {
   let world: RenewalWorld;
-  let notify: ReturnType<typeof vi.spyOn>;
+  let notify: MockInstance<typeof notifyModule.notify>;
 
   beforeEach(async () => {
     world = await buildRenewalWorld();
@@ -121,5 +124,118 @@ describe("membership renewal repairs (#11)", () => {
     expect(sub.status).toBe("ACTIVE");
     expect(sub.graceEndsAt!.getTime()).toBeGreaterThanOrEqual(at.getTime());
     expect(sent("membership.charge_failed_final")).toHaveLength(1);
+  });
+
+  // --- F-155: a crash after a charge ----------------------------------------
+
+  const MINUTE = 60_000;
+
+  /** The state the old code left after a crash between the two writes. */
+  async function attemptRow(outcome: "SUCCEEDED" | "PENDING", attemptedAt: Date) {
+    const key = `sub:${world.subscriptionId}:period:${periodKeyFor(world.endsAt)}:attempt:1`;
+    await prisma.subscriptionChargeAttempt.create({
+      data: {
+        subscriptionId: world.subscriptionId,
+        periodKey: periodKeyFor(world.endsAt),
+        attemptNumber: 1,
+        outcome,
+        amountMinor: 12000,
+        currencyCode: "EUR",
+        mandateId: world.mandateId,
+        idempotencyKey: key,
+        attemptedAt,
+        ...(outcome === "SUCCEEDED" ? { answeredAt: attemptedAt, providerRef: "pi_ok" } : {}),
+      },
+    });
+    gateway.seen.set(key, { kind: "succeeded", providerRef: "pi_ok", status: "succeeded" });
+    return key;
+  }
+
+  const endOf = async () =>
+    (await prisma.subscription.findUniqueOrThrow({ where: { id: world.subscriptionId } })).endsAt!;
+
+  it("🔴 F-155: an attempt left SUCCEEDED while the end never moved is completed by the sweep", async () => {
+    await attemptRow("SUCCEEDED", new Date(NOW.getTime() - 5 * MINUTE));
+
+    const summary = await sweepRenewals(NOW);
+
+    expect(
+      (await endOf()).getTime(),
+      "the member paid and the end date never moved",
+    ).toBeGreaterThan(world.endsAt.getTime());
+    expect(gateway.charges, "completing a paid renewal must not charge again").toHaveLength(0);
+    expect(summary.succeeded).toBe(1);
+    expect(sent("membership.renewed")).toHaveLength(1);
+  });
+
+  it("🔴 F-155: a PENDING attempt with no answer is retried with the SAME key after the stale window", async () => {
+    const key = await attemptRow("PENDING", new Date(NOW.getTime() - 31 * MINUTE));
+
+    await sweepRenewals(NOW);
+
+    expect(gateway.charges.map((c) => c.idempotencyKey)).toEqual([key]);
+    expect(moneyTaken(), "the member was charged twice").toBe(1);
+    expect((await endOf()).getTime()).toBeGreaterThan(world.endsAt.getTime());
+    const row = await prisma.subscriptionChargeAttempt.findFirstOrThrow({
+      where: { subscriptionId: world.subscriptionId },
+    });
+    expect(row.outcome).toBe("SUCCEEDED");
+    expect(await prisma.subscriptionChargeAttempt.count()).toBe(1);
+  });
+
+  it("F-155: a PENDING attempt still inside the stale window is left alone", async () => {
+    await attemptRow("PENDING", new Date(NOW.getTime() - 5 * MINUTE));
+    await sweepRenewals(NOW);
+    expect(gateway.charges).toHaveLength(0);
+    expect((await endOf()).getTime()).toBe(world.endsAt.getTime());
+  });
+
+  it("🔴 F-155: after an ERROR the next try reuses that attempt's key, so nobody is charged twice", async () => {
+    gateway.timeoutAfterCharge = true;
+    await attemptRenewal(world.subscriptionId, NOW);
+    const failed = await prisma.subscriptionChargeAttempt.findFirstOrThrow({
+      where: { subscriptionId: world.subscriptionId, attemptNumber: 1 },
+    });
+    expect(failed.outcome).toBe("ERROR");
+    expect(moneyTaken()).toBe(1);
+
+    await attemptRenewal(world.subscriptionId, failed.nextAttemptAt!);
+
+    const keys = gateway.charges.map((c) => c.idempotencyKey);
+    expect(keys).toHaveLength(2);
+    expect(keys[1], "the retry after an error used a new key").toBe(keys[0]);
+    expect(moneyTaken(), "the member was charged twice").toBe(1);
+    expect((await endOf()).getTime()).toBeGreaterThan(world.endsAt.getTime());
+    expect(await prisma.subscriptionChargeAttempt.count()).toBe(2);
+  });
+
+  it("🔴 F-155: recording the success and moving the end are one transaction", async () => {
+    const real = settingResolution.resolveSettingValue;
+    let crashed = false;
+    vi.spyOn(settingResolution, "resolveSettingValue").mockImplementation((key, ...rest) => {
+      if (!crashed && key === "membership_lapse_threshold_days") {
+        crashed = true;
+        return Promise.reject(new Error("the process died here"));
+      }
+      return real(key, ...rest);
+    });
+
+    await expect(attemptRenewal(world.subscriptionId, NOW)).rejects.toThrow("died here");
+    expect(moneyTaken()).toBe(1);
+
+    const rows = await prisma.subscriptionChargeAttempt.findMany();
+    const moved = (await endOf()).getTime() > world.endsAt.getTime();
+    expect(
+      rows.some((row) => row.outcome === "SUCCEEDED") && !moved,
+      "an attempt was recorded as paid while the end date never moved",
+    ).toBe(false);
+
+    // The sweep after the stale window finishes the job with the same key.
+    // The claim was stamped with the real clock, so the stale window is
+    // measured from it.
+    const claimedAt = (await prisma.subscriptionChargeAttempt.findFirstOrThrow()).attemptedAt;
+    await sweepRenewals(new Date(claimedAt.getTime() + 31 * MINUTE));
+    expect(moneyTaken(), "the member was charged twice").toBe(1);
+    expect((await endOf()).getTime()).toBeGreaterThan(world.endsAt.getTime());
   });
 });

@@ -682,6 +682,12 @@ model SubscriptionChargeAttempt {
   /// if it somehow gets past the unique index above.
   idempotencyKey String @unique @map("idempotency_key")
 
+  /// The key the GATEWAY is asked with, when it is not this row's own: a retry
+  /// after an ERROR (the call failed, the charge may have been taken) carries
+  /// the key of the attempt that errored, so the gateway answers with its first
+  /// result and nobody is charged twice. Null means `idempotencyKey` (F-155).
+  gatewayKey String? @map("gateway_key")
+
   attemptedAt DateTime  @default(now()) @map("attempted_at")
   answeredAt  DateTime? @map("answered_at")
 

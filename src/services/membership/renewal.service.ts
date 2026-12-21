@@ -117,11 +117,36 @@ export interface RenewalAttemptResult {
 }
 
 /**
+ * How long an attempt may sit PENDING before it is taken for a crash (F-155).
+ *
+ * The claim commits, the gateway is called, and the answer is written back: a
+ * process that died in between leaves a row that is PENDING for ever. A live
+ * worker is inside the gateway call for seconds; half an hour is far past any
+ * timeout we set, and well inside a day, so nobody waits for a retry.
+ */
+export const STALE_PENDING_MS = 30 * 60 * 1000;
+
+interface ClaimedAttempt {
+  attemptId: string;
+  attemptNumber: number;
+  /** The key the claim is stored under. */
+  idempotencyKey: string;
+  /** The key the gateway is asked with: the claim's own, or an earlier attempt's. */
+  gatewayKey: string;
+  amountMinor: number;
+  currencyCode: string;
+}
+
+/**
  * Attempt one renewal charge for one subscription.
  *
  * Returns `claimed: false` — having called nothing — when another worker holds
  * the attempt for this period. That is the exactly-once guarantee, and it is
  * the database's rather than this function's.
+ *
+ * It also finishes what a crash left (F-155): a charge answered SUCCEEDED whose
+ * end date never moved is completed, and an attempt that never got an answer is
+ * asked again with the SAME key.
  */
 export async function attemptRenewal(
   subscriptionId: string,
@@ -143,6 +168,22 @@ export async function attemptRenewal(
     },
   });
   if (!subscription?.endsAt) return { claimed: false };
+
+  const periodKey = periodKeyFor(subscription.endsAt);
+
+  // 🔒 A charge that was answered and never applied (F-155). Before every guard
+  // below, because the money has already been taken: a member who switched
+  // renewal off a moment later is still owed the period they paid for.
+  const answered = await prisma.subscriptionChargeAttempt.findFirst({
+    where: { subscriptionId, periodKey, outcome: "SUCCEEDED" },
+    select: { id: true },
+  });
+  if (answered) {
+    const renewedUntil = await completeRenewal(subscriptionId, answered.id, at);
+    return renewedUntil
+      ? { claimed: true, outcome: "SUCCEEDED", attemptId: answered.id, renewedUntil }
+      : { claimed: false };
+  }
 
   // A GRANTED membership has no mandate, and that is a state to SKIP rather
   // than a failed charge (D48.4). Treating it as a failure would put somebody
@@ -173,7 +214,6 @@ export async function attemptRenewal(
     return { claimed: false };
   }
 
-  const periodKey = periodKeyFor(subscription.endsAt);
   const policy = await dunningPolicy();
 
   // 🔒 IS IT ACTUALLY DUE? Checked here and not only in the sweep's query.
@@ -213,15 +253,6 @@ export async function attemptRenewal(
   }
 
   const price = await renewalPrice(subscription.plan.productEntryId);
-  if (!price) {
-    // A plan whose product has lost its price cannot be renewed, and guessing
-    // an amount is the one thing that must never happen on a money path.
-    logger.error(
-      { subscriptionId, plan: subscription.plan.key },
-      "cannot renew: the plan's product has no resolvable price",
-    );
-    return { claimed: false };
-  }
 
   // --- claim ---------------------------------------------------------------
   //
@@ -239,16 +270,32 @@ export async function attemptRenewal(
   // is-a-retry-due test and the insert all happen behind it. A second worker
   // blocks, wakes with the first one's attempt already recorded, finds no retry
   // due, and returns without calling anything.
-  const claim = await prisma.$transaction(async (tx) => {
+  const claim = await prisma.$transaction(async (tx): Promise<ClaimedAttempt | null> => {
     await tx.$queryRaw`SELECT "id" FROM "subscriptions" WHERE "id" = ${subscriptionId} FOR UPDATE`;
 
     const prior = await tx.subscriptionChargeAttempt.findMany({
       where: { subscriptionId, periodKey },
       orderBy: { attemptNumber: "desc" },
       take: 1,
-      select: { attemptNumber: true, outcome: true, nextAttemptAt: true },
     });
     const last = prior[0];
+
+    // 🔒 An attempt nobody answered (F-155): the process died after the claim
+    // committed. Asked AGAIN with the same key and the same amount, on the same
+    // row, so a gateway that already took the money answers with its first
+    // result. Within the stale window it is simply in flight, and is left alone.
+    if (last?.outcome === "PENDING") {
+      if (last.attemptedAt.getTime() > at.getTime() - STALE_PENDING_MS) return null;
+      return {
+        attemptId: last.id,
+        attemptNumber: last.attemptNumber,
+        idempotencyKey: last.idempotencyKey,
+        gatewayKey: last.gatewayKey ?? last.idempotencyKey,
+        amountMinor: last.amountMinor,
+        currencyCode: last.currencyCode,
+      };
+    }
+
     const attemptNumber = (last?.attemptNumber ?? 0) + 1;
     if (attemptNumber > policy.attempts) return null;
 
@@ -263,21 +310,47 @@ export async function attemptRenewal(
       if (!retryDue) return null;
     }
 
+    // After an ERROR the charge may have been taken (F-155): the retry asks the
+    // gateway with the failed attempt's key, for the same amount, so that
+    // answer is the first one rather than a second charge.
+    const replay = last?.outcome === "ERROR" ? last : null;
+    const amount = replay
+      ? { amountMinor: replay.amountMinor, currencyCode: replay.currencyCode }
+      : price;
+    if (!amount) {
+      // A plan whose product has lost its price cannot be renewed, and guessing
+      // an amount is the one thing that must never happen on a money path.
+      logger.error(
+        { subscriptionId, plan: subscription.plan.key },
+        "cannot renew: the plan's product has no resolvable price",
+      );
+      return null;
+    }
+
     const idempotencyKey = `sub:${subscriptionId}:period:${periodKey}:attempt:${attemptNumber}`;
+    const gatewayKey = replay ? (replay.gatewayKey ?? replay.idempotencyKey) : idempotencyKey;
     try {
       const created = await tx.subscriptionChargeAttempt.create({
         data: {
           subscriptionId,
           periodKey,
           attemptNumber,
-          amountMinor: price.amountMinor,
-          currencyCode: price.currencyCode,
+          amountMinor: amount.amountMinor,
+          currencyCode: amount.currencyCode,
           mandateId: subscription.mandateId,
           idempotencyKey,
+          ...(gatewayKey === idempotencyKey ? {} : { gatewayKey }),
         },
         select: { id: true },
       });
-      return { attemptId: created.id, attemptNumber, idempotencyKey };
+      return {
+        attemptId: created.id,
+        attemptNumber,
+        idempotencyKey,
+        gatewayKey,
+        amountMinor: amount.amountMinor,
+        currencyCode: amount.currencyCode,
+      };
     } catch (error) {
       // The index remains the backstop for anything that reaches here without
       // the lock — a path added later, or a second process on another node.
@@ -286,7 +359,7 @@ export async function attemptRenewal(
     }
   });
   if (!claim) return { claimed: false };
-  const { attemptId, attemptNumber, idempotencyKey } = claim;
+  const { attemptId, attemptNumber, gatewayKey } = claim;
 
   // --- charge --------------------------------------------------------------
   //
@@ -299,12 +372,13 @@ export async function attemptRenewal(
     const answer = await chargeMandate(
       subscription.mandateId,
       {
-        amountMinor: price.amountMinor,
-        currencyCode: price.currencyCode,
-        reference: idempotencyKey,
-        // The SAME key the claim used, so a gateway that has already seen this
-        // attempt returns its first answer rather than charging again.
-        idempotencyKey,
+        amountMinor: claim.amountMinor,
+        currencyCode: claim.currencyCode,
+        reference: claim.idempotencyKey,
+        // The SAME key the claim used (or the failed attempt's, after an
+        // error), so a gateway that has already seen this attempt returns its
+        // first answer rather than charging again.
+        idempotencyKey: gatewayKey,
       },
       { subscriptionId, periodKey },
     );
@@ -348,15 +422,15 @@ export async function attemptRenewal(
         )
       : null;
 
-  await prisma.subscriptionChargeAttempt.update({
-    where: { id: attemptId },
-    data: { outcome, providerRef, declineReason, nextAttemptAt, answeredAt: new Date() },
-  });
-  // A schedule longer than the grace is not cut short (F-157): the grace lasts
-  // until the last try the schedule makes.
-  if (nextAttemptAt) await extendGraceForRetry(subscriptionId, nextAttemptAt);
-
   if (outcome !== "SUCCEEDED") {
+    await prisma.subscriptionChargeAttempt.update({
+      where: { id: attemptId },
+      data: { outcome, providerRef, declineReason, nextAttemptAt, answeredAt: new Date() },
+    });
+    // A schedule longer than the grace is not cut short (F-157): the grace lasts
+    // until the last try the schedule makes.
+    if (nextAttemptAt) await extendGraceForRetry(subscriptionId, nextAttemptAt);
+
     // A hard decline stops auto-renewal immediately — `chargeMandate` already
     // marked the mandate unusable and detached it from its subscriptions. A
     // soft decline leaves everything standing; the schedule decides.
@@ -369,7 +443,7 @@ export async function attemptRenewal(
       subscriptionId,
       nextAttemptAt ? "membership.charge_failed" : "membership.charge_failed_final",
       {
-        amount: String(price.amountMinor),
+        amount: String(claim.amountMinor),
         nextAttemptAt: isoDay(nextAttemptAt),
         reason: declineReason ?? "",
       },
@@ -379,67 +453,113 @@ export async function attemptRenewal(
 
   // --- renewed -------------------------------------------------------------
   //
-  // D48.3: the new end date extends from the ORIGINAL end, never from today.
-  // Charging on the renewal date while extending from it would give away a free
-  // period on every cycle, and the incentive would be to always renew late.
-  //
-  // …and the exception D48.3 carries: a lapse long enough that the original end
-  // is far in the past would sell somebody a period that is already over, so
-  // beyond a configurable threshold the membership restarts from today.
-  const window = renewalStart(subscription.endsAt, at, await lapseThresholdDays());
-  const renewedUntil = addTerm(
-    window.startsAt,
-    subscription.plan.termUnit,
-    subscription.plan.termCount,
-  );
+  // 🔒 The answer and the new end date are ONE transaction (F-155). Written
+  // apart, a crash between them left money taken, the attempt SUCCEEDED and the
+  // end where it was — and the attempt blocked every further try for the period.
+  const renewedUntil = await completeRenewal(subscriptionId, attemptId, at, {
+    providerRef,
+    declineReason,
+  });
+  return renewedUntil
+    ? { claimed: true, outcome, attemptId, renewedUntil }
+    : { claimed: true, outcome, attemptId };
+}
 
-  // 🔴 Captured, because this write DESTROYS the evidence of a recovery (#745).
-  //
-  // `graceEndsAt: null` is the success path of the grace period — a member
-  // lapsed, then paid — and it was the only record that they had ever been in
-  // grace at all. Clearing it silently made the one outcome anybody wants to
-  // count the one outcome nothing could see.
-  //
-  // What made the gap hard to notice is that it is asymmetric.
-  // `expireSubscription` does NOT clear the column, so the LOST half of the
-  // population stays readable: a row-only "did grace work" query returns a
-  // confident, plausible 0% about the very feature it exists to judge. M59
-  // T59.8 hit exactly that and read its numerator from
-  // `SubscriptionChargeAttempt` instead, saying in the report's own description
-  // that a member who renews BY HAND writes no attempt and the rate is
-  // therefore a floor.
-  //
-  // The registry already declares `graceEndsAt: "values"` on `Subscription`, so
-  // this needed no column and no new reader: the transition was tracked, this
-  // one writer just never recorded it. Grace entry and grace exit are both
-  // events now, which is the general answer the issue asked for — a hand
-  // renewal records one as surely as a swept one, because the record is made
-  // where the row changes rather than where the money does.
-  const beforeRenewal = await prisma.subscription.findUniqueOrThrow({
-    where: { id: subscriptionId },
+/**
+ * Apply a charge that was answered SUCCEEDED: record it, and move the end.
+ *
+ * One transaction under the subscription's row lock, so the attempt is never
+ * SUCCEEDED while the end stands where it was — and, called again for such an
+ * attempt, finishes the job without charging anything. Returns the new end, or
+ * null when it was already applied.
+ */
+async function completeRenewal(
+  subscriptionId: string,
+  attemptId: string,
+  at: Date,
+  answer?: { providerRef: string | null; declineReason: string | null },
+): Promise<Date | null> {
+  // Read BEFORE the transaction: a failure here must leave nothing half written.
+  const lapseDays = await lapseThresholdDays();
+
+  const done = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "subscriptions" WHERE "id" = ${subscriptionId} FOR UPDATE`;
+    const attempt = await tx.subscriptionChargeAttempt.findUniqueOrThrow({
+      where: { id: attemptId },
+    });
+    const before = await tx.subscription.findUniqueOrThrow({
+      where: { id: subscriptionId },
+      include: { plan: { select: { key: true, termUnit: true, termCount: true } } },
+    });
+    // Already applied: the end has moved past the period this charge was for.
+    if (!before.endsAt || periodKeyFor(before.endsAt) !== attempt.periodKey) {
+      if (answer) {
+        await tx.subscriptionChargeAttempt.update({
+          where: { id: attemptId },
+          data: { outcome: "SUCCEEDED", ...answer, nextAttemptAt: null, answeredAt: new Date() },
+        });
+      }
+      return null;
+    }
+    if (answer) {
+      await tx.subscriptionChargeAttempt.update({
+        where: { id: attemptId },
+        data: { outcome: "SUCCEEDED", ...answer, nextAttemptAt: null, answeredAt: new Date() },
+      });
+    }
+    if (!before.plan.termUnit || !before.plan.termCount) {
+      // The money moved and the plan lost its term in the meantime. The answer
+      // is recorded above and the sweep comes back to it, loudly.
+      logger.error(
+        { subscriptionId, plan: before.plan.key },
+        "a renewal was charged and its plan has no term to extend by: nobody was given the period",
+      );
+      return null;
+    }
+
+    // D48.3: the new end date extends from the ORIGINAL end, never from today.
+    // Charging on the renewal date while extending from it would give away a free
+    // period on every cycle, and the incentive would be to always renew late.
+    //
+    // …and the exception D48.3 carries: a lapse long enough that the original end
+    // is far in the past would sell somebody a period that is already over, so
+    // beyond a configurable threshold the membership restarts from today.
+    const window = renewalStart(before.endsAt, at, lapseDays);
+    const renewedUntil = addTerm(window.startsAt, before.plan.termUnit, before.plan.termCount);
+
+    // 🔴 Captured, because this write DESTROYS the evidence of a recovery (#745).
+    //
+    // `graceEndsAt: null` is the success path of the grace period — a member
+    // lapsed, then paid — and it was the only record that they had ever been in
+    // grace at all. Clearing it silently made the one outcome anybody wants to
+    // count the one outcome nothing could see. The registry already declares
+    // `graceEndsAt: "values"` on `Subscription`, so this needed no column: the
+    // transition was tracked, this one writer just never recorded it.
+    const renewed = await tx.subscription.update({
+      where: { id: subscriptionId },
+      data: {
+        endsAt: renewedUntil,
+        // A restart moves the START too, so the row says what was actually sold
+        // rather than claiming an unbroken term it did not have.
+        ...(window.restarted ? { startsAt: window.startsAt } : {}),
+        graceEndsAt: null,
+        paidAt: new Date(),
+      },
+    });
+    await captureChange(tx, HistoryTargetType.Subscription, {
+      before: trackedSubscription(before),
+      after: trackedSubscription(renewed),
+    });
+    return { renewedUntil, userId: before.userId };
   });
-  const renewed = await prisma.subscription.update({
-    where: { id: subscriptionId },
-    data: {
-      endsAt: renewedUntil,
-      // A restart moves the START too, so the row says what was actually sold
-      // rather than claiming an unbroken term it did not have.
-      ...(window.restarted ? { startsAt: window.startsAt } : {}),
-      graceEndsAt: null,
-      paidAt: new Date(),
-    },
-  });
-  await captureChange(prisma, HistoryTargetType.Subscription, {
-    before: trackedSubscription(beforeRenewal),
-    after: trackedSubscription(renewed),
-  });
-  await bustEntitlements(subscription.userId);
+  if (!done) return null;
+
+  await bustEntitlements(done.userId);
   // The new END DATE is the fact a member renewing late most wants confirmed:
   // D48.3 extends from the original end, and a customer who does not see that
   // stated assumes they lost the days.
   await notifyRenewal(subscriptionId, "membership.renewed", {});
-
-  return { claimed: true, outcome, attemptId, renewedUntil };
+  return done.renewedUntil;
 }
 
 /**
@@ -472,7 +592,25 @@ export async function sweepRenewals(
     take: pageSize,
   });
 
-  const ids = [...new Set([...due.map((d) => d.id), ...retries.map((r) => r.subscriptionId)])];
+  // A charge that was answered SUCCEEDED and never applied (F-155): the period
+  // key it was for is still the one the subscription's end names.
+  const unapplied = await prisma.$queryRaw<{ subscription_id: string }[]>`
+    SELECT a."subscription_id"
+      FROM "subscription_charge_attempts" a
+      JOIN "subscriptions" s ON s."id" = a."subscription_id"
+     WHERE a."outcome" = 'SUCCEEDED'
+       AND s."status" = 'ACTIVE'
+       AND a."period_key" = to_char(s."ends_at", 'YYYY-MM-DD')
+     LIMIT ${pageSize}
+  `;
+
+  const ids = [
+    ...new Set([
+      ...due.map((d) => d.id),
+      ...retries.map((r) => r.subscriptionId),
+      ...unapplied.map((r) => r.subscription_id),
+    ]),
+  ];
   for (const id of ids) {
     const result = await attemptRenewal(id, at);
     if (!result.claimed) continue;

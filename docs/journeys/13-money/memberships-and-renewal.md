@@ -184,7 +184,7 @@ stateDiagram-v2
 
 1. **Found (checked):** src/services/order/workflow/effects.ts:548 with src/services/membership/subscription.service.ts:294 — a holder (also in grace) who buys again, or a second purchase of a plan with a trial, is refused **after** the money, and no check at cart or checkout asks. The commonest wish in grace, "let me pay now", ends in a paid order that cannot be paid.
 2. **Found (checked):** src/services/membership/mandate.service.ts:494 and :258; the only writer of a membership's card is src/services/order/workflow/effects.ts:668. Replacing a card stops renewal and nothing can start it again: 409 for good.
-3. **Found (checked):** src/services/membership/renewal.service.ts:336 and :402 — attempt marked `SUCCEEDED` in one write and the end moved in another: a crash between charges without extending, and the attempt blocks every further try. An attempt without an outcome (crash before the answer) blocks the period as well (:245).
+3. **Fixed (F-155):** the attempt's answer and the new end date are written in one transaction under the subscription's lock. The sweep finishes a charge that was answered `SUCCEEDED` whose end never moved (without charging again), and asks an attempt that never got an answer again, on the same row with the same key, once it is 30 minutes old. After an `ERROR` the next try asks the gateway with that attempt's key and amount (`gatewayKey`), so a charge that was taken but never answered is not taken twice.
 4. **Fixed (F-156):** src/services/membership/renewal.service.ts — a plan with no term (a time plan edited to a metered one) is checked before anything is claimed: nothing is charged, and the row is logged for somebody to look at.
 5. **Fixed (F-157):** the default spacing is 2, 4 and 7 days, so the fourth try falls on day 13 and its final message goes out inside the default grace of 14. A configured schedule that runs past a plan's grace is not cut: the grace is moved out to a day after the last scheduled try.
 6. **Found (checked):** src/services/membership/entitlement.service.ts:258 — after the end and before the hourly sweep there is neither period nor grace: up to an hour without access at every renewal.
@@ -194,7 +194,7 @@ stateDiagram-v2
 10. **Found (checked):** a renewal writes no payment, order or invoice. Money without a document: a question for the owner and for the law of the place.
 11. **Found (checked):** src/services/membership/renewal.service.ts:402 — the allowance is not refilled on renewal of a plan with both.
 12. **Found (checked):** subscription.service.ts `setAutoRenew` does not look at the status: an ended membership can be set to renew.
-13. After an error the next try uses another idempotency key (checked): a charge that was taken but whose answer was lost is taken again in three days.
+13. After an error the next try asks the gateway with the key of the attempt that errored, so a charge taken but never answered is not taken again (F-155).
 14. A customer cannot end a membership, only its renewal.
 15. No page to confirm a charge the bank wants confirmed.
 16. The operator's list shows no names and no renewal trouble, and has no menu item.
