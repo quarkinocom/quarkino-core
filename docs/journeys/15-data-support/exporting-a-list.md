@@ -51,7 +51,7 @@ flowchart TD
 3. They may have ticked a personal column (email, phone). The screen asks for a reason, 3 to 500 characters.
 4. `POST /admin/exports/` → `202 { job }`, status `QUEUED`, always, even for ten rows.
 5. `GET /admin/exports/jobs/{id}` every few seconds: `progress`, `rowCount`, then `READY` with `fileName`, `sizeBytes`, `expiresAt`. Nothing is pushed and no message is sent; polling is the only way to know.
-6. `GET /admin/exports/download/{token}` → the file, as an attachment, named like `customers-2026-11-30.csv`.
+6. `GET /admin/exports/jobs/{id}/download` → the file, as an attachment, named like `customers-2026-11-30.csv`. This is how the panel collects what the worker built: the link's token reaches only the runner that built the file, so a queued export is collected by its job instead. Only the operator who requested it may; another operator's job is the `404` an unknown id gets, one not finished is `403 transfer.download_refused` and a file past its days is `404 transfer.download_expired`.
 
 **Result.** A file of exactly the rows this person may list, in exactly the columns they may see. The audit log holds the request, the personal disclosure with its reason (a separate entry), the completion with the row count, and each download.
 
@@ -98,7 +98,7 @@ flowchart TD
 
 1. `GET /admin/exports/jobs` → own jobs only, newest first, paged, filter `status`. It mixes directions: exports, imports and report files, and each nightly run of a schedule this person created.
 2. `GET /admin/exports/jobs/{id}` → one job. `errorKey` when it failed; `expiresAt`; `filePurgedAt` when the file has been removed.
-3. `GET /admin/exports/download/{token}` → the file again, as often as wanted until it expires. Each time is an audit entry.
+3. `GET /admin/exports/jobs/{id}/download` → the file again, as often as wanted until it expires. Each time is an audit entry. (`GET /admin/exports/download/{token}` is the same file by the link a runner returned, which a report schedule mails.)
 
 **Result.** They collect it or ask again.
 
@@ -167,12 +167,13 @@ flowchart TD
 
 ## Operations told here
 
-| Operation                              | Journey | Scenario                                                                                 |
-| -------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `GET /admin/exports/`                  | J1      | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports.md)                 |
-| `POST /admin/exports/`                 | J1      | [scenario](../../endpoints/scenarios/admin-exports/POST_admin_exports.md)                |
-| `GET /admin/exports/jobs`              | J2      | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_jobs.md)            |
-| `GET /admin/exports/jobs/{id}`         | J1, J2  | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_jobs_id.md)         |
-| `GET /admin/exports/download/{token}`  | J1, J2  | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_download_token.md)  |
-| `POST /admin/exports/jobs/{id}/cancel` | J3      | [scenario](../../endpoints/scenarios/admin-exports/POST_admin_exports_jobs_id_cancel.md) |
-| `GET /admin/exports/quota`             | J4      | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_quota.md)           |
+| Operation                               | Journey | Scenario                                                                                  |
+| --------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `GET /admin/exports/`                   | J1      | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports.md)                  |
+| `POST /admin/exports/`                  | J1      | [scenario](../../endpoints/scenarios/admin-exports/POST_admin_exports.md)                 |
+| `GET /admin/exports/jobs`               | J2      | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_jobs.md)             |
+| `GET /admin/exports/jobs/{id}`          | J1, J2  | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_jobs_id.md)          |
+| `GET /admin/exports/download/{token}`   | J1, J2  | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_download_token.md)   |
+| `GET /admin/exports/jobs/{id}/download` | J1, J2  | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_jobs_id_download.md) |
+| `POST /admin/exports/jobs/{id}/cancel`  | J3      | [scenario](../../endpoints/scenarios/admin-exports/POST_admin_exports_jobs_id_cancel.md)  |
+| `GET /admin/exports/quota`              | J4      | [scenario](../../endpoints/scenarios/admin-exports/GET_admin_exports_quota.md)            |

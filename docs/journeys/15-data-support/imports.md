@@ -66,6 +66,7 @@ stateDiagram-v2
    - `all_or_nothing` (default): one bad row and nothing is written; up to 20 000 rows.
    - `best_effort`: each row stands alone; the bad ones are left out.
 5. The answer carries the counts, `failedRows` and `abortedWithoutWriting`.
+6. After `best_effort`, `GET /admin/imports/jobs/{id}/failures` → the refused rows as a file: the operator's own upload in its own header with one column added that says why each row was refused (a spreadsheet comes back as XLSX, anything else as CSV, with a first line saying so when the report is cut at the stored bound). Correcting it and uploading it again imports what was refused. Only their own job, and only while they may still run its importer; a job with no failed rows is a `404`.
 
 **Result.** The records are changed, each with its history entry grouped as one batch ([change history](../03-governance/change-history.md)), and a ledger says which were touched (J3).
 
@@ -159,4 +160,5 @@ stateDiagram-v2
 | `POST /admin/imports/{key}`             | J2      | [scenario](../../endpoints/scenarios/admin-imports/POST_admin_imports_key.md)             |
 | `POST /admin/imports/jobs/{id}/preview` | J2      | [scenario](../../endpoints/scenarios/admin-imports/POST_admin_imports_jobs_id_preview.md) |
 | `POST /admin/imports/jobs/{id}/apply`   | J2      | [scenario](../../endpoints/scenarios/admin-imports/POST_admin_imports_jobs_id_apply.md)   |
+| `GET /admin/imports/jobs/{id}/failures` | J2      | [scenario](../../endpoints/scenarios/admin-imports/GET_admin_imports_jobs_id_failures.md) |
 | `GET /admin/imports/jobs/{id}/records`  | J3      | [scenario](../../endpoints/scenarios/admin-imports/GET_admin_imports_jobs_id_records.md)  |

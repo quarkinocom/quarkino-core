@@ -578,7 +578,8 @@
       "GET /inventory/verify/{serial}",
       "POST /inventory/waitlist",
       "GET /inventory/waitlist/unsubscribe/{token}",
-      "POST /inventory/warranty/register"
+      "POST /inventory/warranty/register",
+      "GET /admin/inventory/items/{serial}/warranty"
     ]
   },
   "10-promotions-tax-shipping": {
@@ -970,6 +971,8 @@
       "GET /me/cases/{id}/documents/{docId}/download",
       "POST /me/cases/{id}/documents/{docId}/download-token",
       "POST /me/cases/{id}/submit",
+      "GET /admin/exports/jobs/{id}/download",
+      "GET /admin/imports/jobs/{id}/failures",
       "GET /admin/cases/documents"
     ]
   }
