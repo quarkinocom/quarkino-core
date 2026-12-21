@@ -1454,6 +1454,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "entry.repository.ts → findEntryPageKeys": "cache-key busting; the caller already holds the ids.",
   "entry.repository.ts → findEntryTypeKeys":
     "write-time REFERENCE validation — maps id to type key and exposes no content.",
+  "entry.repository.ts → findReferencedTitles":
+    "narrowed to the organisation of the entry being published, which the caller reached through " +
+    "its own scoped read; its first read takes only that organisation, by that id.",
   "entry.repository.ts → findPublishedEntryIds":
     "a publish-time guard over ids the caller supplied; narrowing it would let a restricted " +
     "target silently fail validation instead of being refused.",

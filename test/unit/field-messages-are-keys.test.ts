@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { withoutComments } from "../endpoint/_meta/org-scope-predicates.js";
 
 /**
  * What a refused field is told is a message key, never a sentence (#96, F-636).
@@ -23,9 +24,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
 const LITERAL = /(["`])((?:(?!\1)[^\\]|\\.)*)\1/g;
 
 function sentencesIn(source: string): string[] {
-  const text = source
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "")
+  const text = withoutComments(source)
     // A value computed into a key says nothing about the words around it.
     .replace(/\$\{[^{}]*\}/g, "…");
   const found: string[] = [];

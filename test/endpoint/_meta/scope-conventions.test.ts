@@ -63,6 +63,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "product and nowhere else.",
   findEntryTypeKeys: "write-time REFERENCE validation — maps id to type key, exposes no content",
   findEntryPageKeys: "cache-key busting; the caller already holds the ids",
+  findReferencedTitles:
+    "titles for a refused publish, of entries the published one already points at and of its own " +
+    "organisation: the editor who placed the reference chose them by title",
   findPublishedEntryIds:
     "a publish-time guard over ids the caller supplied; narrowing it would let a " +
     "restricted target silently fail validation instead of being refused",
