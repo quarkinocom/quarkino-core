@@ -84,8 +84,8 @@ stateDiagram-v2
 
 1. Support thinks in persons. The log should open on a person's page with all kinds together, skips included.
 2. **Found:** skipped rows are written without the account (src/services/notifications/notify.ts:586–600, and :822, :864, :887, :915), so "why did she not get it" finds nothing by `userId`; they also all claim `EMAIL_SMTP` as their transport.
-3. **Found:** the tracker stores the link as it stands in the HTML, with `&amp;` (src/services/notifications/tracking/rewrite.ts:40), and redirects to that text. Every link with two parameters loses the second.
-4. **Found:** only the newsletter's own unsubscribe path is spared (rewrite.ts:34). The account's one-click way out, `/notifications/opt-out/…`, **is** routed through the tracker, though the file says such a link never is, and stops working when the delivery is purged: the person lands on the front page and is still subscribed.
+3. **Fixed (F-243):** `decodeAttribute` (notifications/tracking/rewrite.ts) decodes the HTML entities of an `href` before it is stored, so a link with two parameters keeps both.
+4. **Fixed (F-063):** `isTrackable` (notifications/tracking/rewrite.ts) spares the account's `/notifications/opt-out/` link as well as the newsletter's unsubscribe, so it no longer dies with the delivery row.
 5. **Found:** a receipt that the gateway should send has no horizon; only those asked for become `unknown` (receipt-poll.service.ts:174).
 6. A tracking host shared with the site means a filter that dislikes the tracker dislikes the site. The setting allows another; say it where it is set.
 7. Open: 90 days for "did you tell me" is short for a dispute over a hold or a renewal notice.

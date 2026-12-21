@@ -109,11 +109,11 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** without a client key the key is order + amount + method (src/services/order/order-payment-record.service.ts:114), so an equal second instalment is swallowed with a 201; and the look-up by key does not ask which order it was for (line 115).
-2. **Found (checked):** there is no question about the state: a cancelled order takes money, and `driveOrderToPaid` answers `no_paid_state`, which this caller drops (src/services/order/order-payment-record.service.ts:209). A part payment also marks a cancelled order or a draft `PARTIALLY_PAID` (line 218).
-3. **Found (checked):** the payment row is committed before the move, and the retry returns early on the key (src/services/order/order-payment-record.service.ts:176, 116), so a failed move strands the order; the payment review does not list it, since it is confirmed.
+1. **Fixed (F-107):** Without a client key each request gets its own random key, and a replayed key spent on another order answers 409 `order_payment.key_reused` (src/services/order/order-payment-record.service.ts:114-125).
+2. **Fixed (F-108):** `recordOrderPayment` refuses a closed order, a draft and an order in a terminal state before writing any money (src/services/order/order-payment-record.service.ts:157-176).
+3. **Fixed (F-109):** A replayed key on a still-payable order drives it to paid again (`assertMayDriveOrderToPaid`, `driveOrderToPaid`), and a settling payment asks the permission before the ledger row is written (src/services/order/order-payment-record.service.ts:128-143, 213).
 4. **Found (checked):** a link is minted in any state (src/services/checkout/payment-link.service.ts:97). For a draft it is **payable**, since a draft's category is pending (src/services/order/order-payable-kind.ts:112), and the paid draft has no move to paid: the money ends in the review queue as not applied.
-5. **Found (checked):** `effectiveAt` is not bounded here (src/services/order/order-payment-record.service.ts:159), while a draft's is bounded to the last 30 days.
+5. **Fixed (F-111):** `parsePaymentDate` bounds `effectiveAt` to the desk's backdating window and refuses a future date (`assertPaymentDateInWindow`, src/services/order/order-payment-record.service.ts:307-345).
 6. **Found (checked):** `checkout.order_not_payable` can never be answered: with nothing owed every amount is "more than owed" first (src/services/order/order-payment-record.service.ts:135-141).
 7. `method` is free text: "cash", "Cash" and "نقد" are three methods in a report. Offer the list of [payment methods](../13-money/payment-methods.md).
 8. `receiptAssetId` is stored as sent and not looked up.

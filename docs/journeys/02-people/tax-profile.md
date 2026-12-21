@@ -67,9 +67,7 @@ person when an operator decides, nor the operator when the person changes a conf
 
 ## Seen as a product
 
-1. **Found:** saving an unchanged id validates it again and overwrites the source `manual`
-   (`src/services/commerce/tax/customer-tax.service.ts:170`): a form that sends all its fields takes away an
-   operator's confirmation, and the person is charged VAT.
+1. **Fixed (F-145):** `saveCustomerTaxProfile` (`src/services/commerce/tax/customer-tax.service.ts`) leaves the stored validation alone when the number sent back is the one on file.
 2. **Fixed (F-146):** an operator's note on a manual confirmation is kept apart from the registered name,
    and the person is not served it.
 3. The person reads the operator's exemption note and reference as they were written. Decide whether the

@@ -99,15 +99,13 @@ customer group. Price history is 06-editorial's.
 
 1. **Found:** [src/services/commerce/customer-group-admin.service.ts:277-293] an edit checks neither that the group
    exists (the database's refusal becomes `500`) nor the new date against the stored one.
-2. **Found:** [src/services/commerce/customer-group-admin.service.ts:296-302] a delete takes every price with it,
-   without a guard or a count; a group in use is refused, a list in use is not.
+2. **Fixed (F-150):** `deletePriceListForAdmin` in `src/services/commerce/customer-group-admin.service.ts` counts the list's prices and refuses with `price_list.has_prices` unless `force` is given.
 3. **Found:** [src/routes/admin/customer-groups.routes.ts:288] a list's audit rows have target type `CustomerGroup`, and
    a deletion's holds no key: a search by what was deleted finds nothing.
 4. **Found:** [src/repositories/commerce/customer-group.repository.ts:186-200] with
    [src/services/catalog/price-resolver.ts:258-261]: only the first list is asked. A staff list of three products takes
    from its people every price of the list beneath it. It may be meant; nothing on the way says so.
-5. **Found:** [src/services/catalog/price-resolver.ts:267-284] a buyer who switches currency loses the list
-   ([browsing](browsing-the-shop.md), point 3).
+5. **Fixed (F-148):** `resolveBeforeCampaigns` in `src/services/catalog/price-resolver.ts` tries the list's and the entry's price in the base currency before converting the base price, so a buyer who switches currency keeps the list.
 6. Missing: the prices in a list, seen together; a copy of a list; "price as this customer"; a percentage off instead
    of typing each.
 7. Works well: the group comes from the session and nothing else; dates need no job; the currency cannot drift.

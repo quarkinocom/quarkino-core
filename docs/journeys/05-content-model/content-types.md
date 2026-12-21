@@ -233,11 +233,7 @@ mention the type's `isActive`. So public pages stay up and authors can still add
 
 ## Seen as a product
 
-1. **Found:** PATCH `config` writes any sale rule with a shape check only: not the panel's range, not
-   its options, not its capability, no `SaleRulesUpdate` audit and no alert
-   [src/models/content/content-relations.config.ts:794, called at :714;
-   src/services/content/content-type-admin.service.ts:316]. An operator with `content:manage` and no
-   `settings:manage` can set tax and payment rules.
+1. **Fixed (F-042):** PATCH `config` no longer writes the `sale` section: `editContentTypeDef` refuses a changed one with 422 `content.sale_rules_have_their_own_endpoint`, so sale rules are written only through the sale-rules save, which checks panel, range, capability and audits.
 2. **Found:** the config is replaced whole and unknown or unsent sections are dropped
    [content-relations.config.ts:591; content-type-admin.service.ts:322], with no version to send. The
    screen must read, merge and send all; better would be a section-wise PATCH. The `sale` section is the

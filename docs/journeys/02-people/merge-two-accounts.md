@@ -93,8 +93,7 @@ account's order finds the moved order by its own id.
 2. Names, profile answers and consent of the absorbed account vanish, also where the survivor has none.
    Checked: no step takes them, and the tombstone is scrubbed. Losing a **refusal** of marketing on the
    absorbed side is a question of law as well.
-3. **Found:** an unproved identifier of the survivor can be shown as proved, since a changed phone keeps
-   its old proof (`src/repositories/user/user.repository.ts:938`), and the merge decides by that column.
+3. **Fixed (F-069):** `updateUserProfile` (`src/repositories/user/user.repository.ts`) clears `phoneVerifiedAt` whenever the number is written, so the merge no longer reads a stale proof.
 4. The absorbed id is a plain 404 in the panel, without its survivor (see
    [find-and-open-a-person.md](find-and-open-a-person.md)).
 5. `merge_blocked` names the first thing in the way. Three things cost three tries, each perhaps with a

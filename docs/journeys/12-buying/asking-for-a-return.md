@@ -98,8 +98,8 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **A refused return, or a return of one of three, closes the line for good.** checked. **Found:** `src/services/order/claim/claim.service.ts:291-300` counts any claim that is not cancelled, whole line.
-2. **A reason without a window can be used on an order that was never paid.** checked. **Found:** `src/services/order/claim/claim.service.ts:138` answers before the state is asked; a hidden draft is refused only at the desk and by `loadMyOrder`.
+1. **Fixed (F-126):** claims are counted by quantity per line: a refused item, a rejected or cancelled claim counts nothing, so the rest of a line can be returned or asked again (`src/services/order/claim/claim.service.ts`).
+2. **Fixed (F-127):** `claimEligibility` asks the order's state before answering for a reason without a window, and refuses a pending or unpaid order (`src/services/order/claim/claim.service.ts`).
 3. **The withdrawal notes are fixed English about one kind of shop.** checked. **Found:** `src/services/order/order-cancel.service.ts:33`.
 4. **A withdrawal's answer has no claim number**, and a claim without a deadline answers "now": `src/services/order/order-cancel.service.ts:175`.
 5. Names of reasons are stored in one language with a key a client has to know.

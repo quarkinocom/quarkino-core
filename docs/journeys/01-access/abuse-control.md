@@ -140,10 +140,7 @@ copy of the list. Ends by itself at its time.
 
 ## Seen as a product
 
-1. **Found:** src/plugins/abuse-gate.ts:152. The gate enforces `*` only, and its comment says that other
-   blocks are enforced where the action happens, but `isBlocked` has no other caller. Automatic blocks
-   for password guessing (`auth.sign_in`) and reactions are written, announced to operations, shown as
-   active, and refuse nobody.
+1. **Fixed (F-001):** a route names its `abuseActions`, and `buildAbuseGate` in `src/plugins/abuse-gate.ts` refuses it when an active block covers one of them, as well as for a `*` block.
 2. **Found:** src/services/security/ip-block.service.ts:126-136. A `*` block comes only when the total
    passes 60 and the single action does not pass its own threshold. Sign-in trips at 25, so guessing
    passwords alone never earns one.
@@ -152,12 +149,8 @@ copy of the list. Ends by itself at its time.
    `liftedAt`, and a new note overwrites the old.
 4. **Found:** src/services/security/ip-block.service.ts:363 (`createManualBlock`). `cidr` is checked, `address` is not:
    any text of 3 to 45 characters is hashed and stored.
-5. **Found:** src/plugins/abuse-gate.ts:113. A request with any `access_token=` cookie or `Bearer` text
-   passes the gate unread. The public doors verify neither, so one made-up header undoes a block.
-6. **Found:** src/services/security/sensitive-actions.ts declares eight actions, and only two are ever
-   counted (src/services/security/login-attempt.service.ts:74,
-   src/controllers/content/content-public.controller.ts:380). The screen shows thresholds for codes,
-   password reset, payment, uploads and forms that cannot trip.
+5. **Fixed (F-002):** `provesSession` in `src/plugins/abuse-gate.ts` verifies the signature of the presented token, so a made-up cookie or `Bearer` text no longer lifts a `*` block.
+6. **Fixed (F-260):** each of the eight sensitive actions is now counted: routes name `abuseActions` and `abuseFailureStatuses`, and `buildAbuseFailureCounter` in `src/plugins/abuse-gate.ts` records their refusals.
 7. Both halves of J3 hurt: the customer is told "too many requests" by design, and the operator cannot
    find the block by the customer's address. A search that hashes what is typed would keep the secrecy.
    (checked in code)

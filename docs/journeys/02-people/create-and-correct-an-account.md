@@ -225,10 +225,7 @@ default.
    Where sign-in by phone is on, it moves a way into a customer's account, as the email does, and has
    none of what the email has: no notice, no from and to in the audit, no limit of its own, no entry in
    the activity feed.
-2. **Found:** `phoneVerifiedAt` is not cleared when the number changes or goes
-   (`src/repositories/user/user.repository.ts:938`), so a number nobody proved is shown as proved. A merge
-   hands it on as proved, and, where accounts merge on a verified identifier, a messenger that vouches
-   for that number absorbs its account into this one (`src/services/identity/identity.service.ts:483`).
+2. **Fixed (F-069):** `updateUserForAdmin` passes the phone to `updateUserProfile` only when it moves, and `updateUserProfile` then clears `phoneVerifiedAt`.
 3. **Found:** every unique violation of the edit is reported as `account.phone_in_use`
    (`src/services/user/admin-user.service.ts:213`), also the one of a unique profile field.
 4. **Found:** the notice of an email change is sent before the write that may still lose to a 409

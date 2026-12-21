@@ -156,7 +156,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found:** a file asked for in the panel cannot be collected. The worker throws away what the runner returns [src/lib/queue/workers/transfer-run.worker.ts:69 and :72]; the only copy of the raw token is in that return value (src/services/export/run-file.ts:155 keeps the hash alone), the job answer has no token (`toJobDto`, src/controllers/export/export.controller.ts), and no message carries it. Only a report schedule mails it (src/services/reports/schedule.service.ts:629). The same holds for the `202` road of form submissions and of a heavy `GET /admin/reports/{key}?format=csv`. Checked by reading every use of the token; worth confirming by hand first.
+1. **Fixed (F-249):** a file the worker built is collected by its job id: `GET /admin/exports/jobs/{id}/download` (`downloadExportJob`, src/controllers/export/export.controller.ts) resolves it for the requester through `resolveDownloadByJob` (src/services/export/export.service.ts).
 2. No notice on ready or failed. A person waiting for a long file must keep the page open. Checked: no `notify` call in the run path.
 3. **Found:** a worker killed in the middle leaves the job `RUNNING` for ever; the claim accepts only `QUEUED` and no sweep looks for stuck jobs [src/services/export/run-file.ts, src/lib/queue/workers/transfer-run.worker.ts].
 4. The catalogue does not list late columns (profile fields, form fields, a type's own fields, taxes), although the request accepts them. A screen built from the catalogue alone cannot offer them. Checked [src/services/export/registry.ts].

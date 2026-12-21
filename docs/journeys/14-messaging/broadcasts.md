@@ -106,7 +106,7 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found:** `sendBroadcast` writes `QUEUED` and then adds the job (src/services/notifications/broadcasts/broadcast.service.ts:686). When the queue refuses, nothing puts the job back: it is added nowhere else, although fan-out.ts:75 says a job lost with its queue is started again from the row. The broadcast waits for ever and looks sent.
+1. **Fixed (F-238):** a broadcast whose queue refuses its job is put back to its previous state and the sender gets a 503 (`sendBroadcast`, `revertQueuedBroadcast`, broadcast.service.ts), and `redriveStrandedBroadcasts` (broadcasts/redrive.ts) gives a stranded `QUEUED` one its job.
 2. **Found:** when the fan-out gives up, the broadcast is `FAILED`, the sender is not told (a log line, src/lib/queue/workers/broadcast-fan-out.worker.ts:47), and its queued deliveries can no longer be cancelled.
 3. **Found:** `service` asks no consent and nothing looks at the words. One wrong radio button is an advertisement to people who said no. Make marketing the more comfortable choice, and ask "does this sell something?".
 4. **Found:** the preview of a marketing message carries another link than the real one: the operator's **own** [account way out](preferences-and-opt-out.md) (`marketingOptOutUrl`, broadcast.service.ts, `previewBroadcast`), where recipients get the newsletter's. It is live: whoever tests it has switched marketing off for themselves, and so does a mail scanner.

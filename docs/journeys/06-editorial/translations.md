@@ -166,13 +166,10 @@ one list, so a field stale only in French is rewritten in German too.
 4. **Found:** src/services/content/entry-translation.service.ts:211 and :268 move entries between groups
    without moving the claims on shared unique values, and without making shared values equal: a later
    save is refused as 409 `entry.shared_field_value_taken`, by the entry's own code. Checked.
-5. **Found:** src/services/content/entry-admin.service.ts:122: creating an entry with `translationOf`
-   finds the source without organisation or visibility, so an id of another organisation joins its group
-   and its existence is told by the answer. Checked.
+5. **Fixed (F-050):** `resolveTranslationGroup` in src/services/content/entry-admin.service.ts finds the `translationOf` source through the caller's reach (`findEntryInOrganization`), so an entry of another organisation or restricted to other roles is a 404 and cannot be joined.
 6. **Found:** no rule in the database keeps one entry per group and locale; J2's race makes two. Checked
    in src/services/content/entry-translation.service.ts:103 (read, then write).
-7. **Found:** the group view and the coverage are not narrowed by the caller's visibility
-   (src/services/content/entry-translation.service.ts, `findSisters`). Checked.
+7. **Fixed (F-046):** `getTranslationGroup` (src/services/content/entry-translation.service.ts) and the coverage (src/services/content/entry-coverage.service.ts) leave out sisters the caller may not see, through `maySeeSister`.
 8. Titles and addresses are never translated by the machine. A Persian page with an English title looks
    finished in the list.
 9. Missing: cancel, and retry one language.

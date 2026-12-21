@@ -108,9 +108,9 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found:** a non-personal schedule saved with a reason is accepted and then fails at every firing with `transfer.reason_not_required` (src/services/export/schedule.service.ts, `createSchedule` checks only that a needed reason is present; src/services/export/gate.ts, `resolveExportReason` refuses one that is not needed; the stored reason is passed on firing). Checked by reading.
+1. **Fixed (F-247):** `createSchedule` runs the reason through `resolveExportReason`, so a reason on a non-personal column set is refused at save; firing passes the stored reason only when the set is personal (src/services/export/schedule.service.ts).
 2. **Found:** `WEEKLY` without `dayOfWeek` or `MONTHLY` without `dayOfMonth` is a `500`: the body schema does not ask for it (src/models/export/export.schemas.ts:535) and `nextRunAfter` throws a plain error (src/services/reports/schedule-cadence.ts:114). Checked.
-3. **Found:** firing calls `requestExport`, which puts the job on the worker queue, and then runs it itself (src/services/export/schedule.service.ts:520). If the queue's worker claims it first, the firing finds no file and records `FAILED`, while the file is built a moment later and never delivered. Checked by reading; not reproduced.
+3. **Fixed (F-248):** a firing calls `requestExport` with `enqueue: false` and runs the job itself, so no queue worker can claim it first (src/services/export/schedule.service.ts).
 4. **Found:** a run whose enqueue fails after the claim stays `PENDING` for ever: the claim and the new `nextRunAt` are already written (src/services/export/schedule.service.ts, `scanDueExportSchedules`). Checked.
 5. **Found:** the list honours the cross-organization grant, `requireOwnExportSchedule` does not, so a listed schedule opens as `404` (src/services/export/schedule.service.ts). The same function's `requireExporter` makes a schedule of a switched-off module impossible to delete, which then blocks deleting its destination.
 6. Filters are literal, so a "yesterday" or "this month" schedule does not exist; the file grows or goes stale. Checked: no relative value in the filter schemas.

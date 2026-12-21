@@ -96,11 +96,8 @@ authenticator, the second step is off; unused recovery codes stay in the store a
 
 ## Seen as a product
 
-1. **Found:** src/services/security/webauthn.service.ts:223. Removing a passkey, the last second step
-   included, needs no code, no password and no step-up, and leaves no audit line and no notice. Turning
-   off the authenticator needs all of them.
-2. **Found:** src/services/security/webauthn.service.ts:131. Adding one needs no proof either and tells nobody. A
-   session left open lets somebody add a key of their own, which then passes every second step.
+1. **Fixed (F-009):** `deleteWebAuthnCredential` calls `assertFactorChangeProven`, writes an audit row and tells the owner through `announcePasskeyChange` (`src/services/security/webauthn.service.ts`).
+2. **Fixed (F-009):** `beginWebAuthnRegistration` calls `assertFactorChangeProven`, and `finishWebAuthnRegistration` writes an audit row and tells the owner through `announcePasskeyChange` (`src/services/security/webauthn.service.ts`).
 3. **Found:** src/services/security/webauthn.service.ts:149. `verifyRegistrationResponse` is awaited with
    no `catch`. The library throws, rather than answering false, for a wrong origin or challenge, so the
    misconfigured instance answers with a server error and not with `security.webauthn_verify_failed`.

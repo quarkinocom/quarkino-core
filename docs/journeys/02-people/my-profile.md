@@ -156,13 +156,9 @@ A code lives on the row after its time until something touches it.
    unique column (`prisma/schema/kernel/identity.prisma:106`, `src/services/auth/phone-change.service.ts:145`,
    `src/utils/crypto.ts:17`). Two open changes with the same code collide, and since lapsed ones are not
    cleared the odds grow with every abandoned change: 500 to the second person, before any message goes out; the try is counted among the six of the hour.
-2. **Found:** the phone change asks for no step-up with the reason that a phone needs the password beside
-   it (`src/routes/account/phone-change.routes.ts`), which is no longer so where sign-in by phone code is on.
-   A stolen session moves a way in.
-3. **Found:** removing or replacing a number leaves `phoneVerifiedAt`
-   (`src/repositories/user/user.repository.ts:938`).
-4. **Found:** the route of `PATCH /me/profile` describes a taken phone as a 400 and says that no
-   verification exists (`src/routes/account/profile.routes.ts:60`), and the API documents carry that text.
+2. **Fixed (F-070):** moving or removing the number through `PATCH /me/profile` asks a fresh step-up (`src/services/account/profile.service.ts`).
+3. **Fixed (F-069):** `updateUserProfile` (`src/repositories/user/user.repository.ts`) sets `phoneVerifiedAt` to null whenever the number is written.
+4. **Fixed (F-585):** the route of `PATCH /me/profile` (`src/routes/account/profile.routes.ts`) says that a new phone opens a pending change confirmed by a code, and that a step-up is needed.
 5. **Found:** a unique profile field lost in a race is an uncaught 500
    (`src/services/account/profile.service.ts:203`, where a comment says that no collision is possible).
 6. The limit of phone changes is told as "too often" when it is the counter that is down. Checked.

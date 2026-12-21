@@ -159,11 +159,7 @@ provider seen" can be answered, failed calls included. **Order and time, taking 
 
 ## Seen as a product
 
-1. **Found:** no operation, command or seed configures a provider. `createProviderForAdmin`,
-   `updateProviderForAdmin`, `listProvidersForAdmin` and `deleteProviderForAdmin`
-   (`src/services/automation/provider-config.service.ts:255-376`) are called from nowhere outside their
-   file. Without a row in the database, every assist action and every translation answers
-   `automation.not_configured`, and the only way in is the database.
+1. **Fixed (F-226):** providers are configured through `GET/POST/PATCH/DELETE` in `src/routes/admin/automation-providers.routes.ts`, which call `provider-config.service.ts`.
 2. **Found:** a provider's failure is a 500 without a reason: `ProviderError` extends `Error`
    (`src/services/automation/providers/types.ts:200`), the run lets it through
    (`src/services/automation/invoke.ts:192-203`), and the error handler knows no such class. A timeout,
@@ -177,9 +173,7 @@ provider seen" can be answered, failed calls included. **Order and time, taking 
 5. **Found:** "decorative" is an empty answer, and `accept` needs one character
    (`src/models/assist/assist.schemas.ts:30`): the right answer cannot be used.
 6. The access narrowing is the organisation and the restricted-entry rule, not "own entries only" (checked, `src/controllers/assist/assist.controller.ts:28`); the ordinary entry update does the same (`src/controllers/content/content-entry-admin.controller.ts:143`), so this is 06-editorial's question first. What differs is that a media operator with no editorial right may write an entry's `alt` field here.
-7. **Found:** the figure "cost per kept suggestion" is computed and read by nobody:
-   `suggestionQualityByAction` (`src/services/automation/suggestion-quality.service.ts:182`) has no
-   caller.
+7. **Fixed (F-261):** `suggestionQualityByAction` is read by `getSuggestionQuality` (`src/controllers/automation/automation-provider.controller.ts`), served at `GET /suggestion-quality` in `src/routes/admin/automation-providers.routes.ts`.
 8. Alt text goes to the entry's field, one per entry, while a gallery has ten pictures and an image has
    an alt text of its own (07-site): the suggestion cannot reach it.
 9. An action is offered whatever the type; the first sign that it cannot be used is a refusal after the

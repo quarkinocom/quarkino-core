@@ -183,11 +183,7 @@ delete's question and its write keeps the reason: the database refuses, as `500`
 
 ## Seen as a product
 
-1. **Found:** [src/repositories/cart/reservation.repository.ts:242-275] a sale sets the whole unit to `sold` and
-   writes one out, whatever its quantity and whatever the line's: after the first of five sells, four are in the
-   ledger and none can be bought until somebody records another movement, which brings it back. An order line of
-   three writes one out [src/services/order/workflow/effects.ts:210; src/services/order/order-edit.service.ts:341].
-   A hold does the same to the whole unit, while the file's own heading says a counted unit may be held by several carts at once (:35). Nothing else in `src` puts it back: only a movement, a stocktake that differs, or a cancelled sale.
+1. **Fixed (F-092):** a unit with `tracksQuantity` is held and sold by quantity: `moveUnitAvailability` and the counted-unit paths in `src/repositories/cart/reservation.repository.ts` (`settleCountedUnit`) move the count, not the whole unit.
 2. **Found:** [src/services/commerce/ops-alerts.service.ts:175-181] the low-stock warning ignores `tracksQuantity`, so a
    unit nobody counts can be reported low every day.
 3. **Found:** [src/services/inventory/stock-adjust.service.ts:35] only two kinds are kept from an operator, so

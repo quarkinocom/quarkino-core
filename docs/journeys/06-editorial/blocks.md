@@ -116,9 +116,7 @@ with a new id).
 
 ## Seen as a product
 
-1. **Found:** src/services/content/entry-block-admin.service.ts:147 and :197 validate files against the
-   root organisation. A block of another organisation's page cannot use that organisation's own files
-   and can use the root's. Checked.
+1. **Fixed (F-051):** a block's files are checked against the page's own organisation, as the entry's other fields are. `addBlockToEntry` and `updateEntryBlock` in src/services/content/entry-block-admin.service.ts pass `entry.organizationId` to `validateBlockData`.
 2. **Fixed (F-181):** a block update puts back, from the stored block, every field the editor may not
    write: those the block type's own permissions withhold and the keys the page's type withholds (the
    page read hides blocks' data by those names). A restricted editor's save keeps what they could not

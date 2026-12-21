@@ -74,12 +74,12 @@ flowchart LR
 
 ## Seen as a product
 
-1. **Found:** signing out leaves the registration. On a shared computer the next person sees the first one's order messages. Tie a device to the session that registered it, or remove it on signing out. (No sign-out code touches the table; searched by its name in src.)
-2. **Found:** when every device answers "gone", no failure is counted and the delivery is `SENT`: src/services/notifications/providers/push.provider.ts:188 returns without a failure and the check compares failures with all devices. The route's next channel is not tried.
+1. **Fixed (F-064):** a push registration records its session (`upsertPushSubscription` `sessionId`), and sign-out removes it (`deletePushSubscriptionsForSession`, and `deletePushSubscriptionsForUser` on sign-out everywhere, auth/auth.service.ts).
+2. **Fixed (F-242):** when no device received the push, `push.provider.ts` throws a `ChannelSendError` (`every push device was gone`), so the delivery is not recorded as sent.
 3. **Found:** a repeated registration without `label` clears the label (src/repositories/notifications/notification.repository.ts, `upsertPushSubscription`).
 4. The 403 on a shared browser is a dead end for the second person; the site should end the old subscription and make a new one.
 5. Registrations are limited by rate and not in number; an account can hold thousands, each a call per message.
-6. **Found:** a browser needs the public key to subscribe and no public answer carries it (searched `publicKey` and the key's name in src: the provider alone). Changing the channel's key silently orphans each browser, and the site must be rebuilt.
+6. **Fixed (F-241):** the public config carries `push.vapidPublicKey`, the public key of the active web push channel (`vapidPublicKey`, config/config.service.ts).
 7. Wanted: "send a test to this device" for the person; "this device" in the list.
 
 ## Operations told here

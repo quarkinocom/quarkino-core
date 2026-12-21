@@ -144,9 +144,7 @@ time.** At once. **Can it be taken back.** Approve.
    place, and no reason can be given (`translation-review.service.ts:306`).
 4. **Found:** marks named `seo` and `terms` are not cleared by a person's edit:
    it is called only when `data` is in the body (`src/services/content/entry-admin.service.ts:537`) and compares the fields of `data` (`src/services/content/machine-origin.service.ts:219`); search strings and terms live elsewhere.
-5. **Found:** the queue and the sheet ask for the organisation but not for who may see a restricted
-   entry (`translation-review.service.ts:73` and `:116` use `whereForOrg` alone): an operator with
-   `content.*.view` reads the title and text of an entry restricted to other roles.
+5. **Fixed (F-046):** the queue and the sheet narrow by the viewer as well as the organisation (`whereFor(viewer)` in `reviewQueue` and `reviewableEntry`, `src/services/content/translation-review.service.ts`), so an entry restricted to other roles is not listed or opened.
 6. No filter by language, type or who wrote it; no "mine"; no claim, so two reviewers read one page.
 7. The refusal's words speak of translation also when the mark is an assist suggestion's.
 

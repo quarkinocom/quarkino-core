@@ -159,11 +159,7 @@ media: `_unverified_`. Members' accounts stay, with one membership less. Nobody 
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/organization/organization-admin.service.ts:129-150 — on create the row is written
-   first and the key claimed second, outside a transaction, under a comment that says "The claim FIRST". A
-   **retired** key is free in `organizations` and taken in the claims, so the caller is answered 409 while an
-   organisation with that key now exists. A client still sending the old tenant's key is one membership away from
-   being served the new tenant: the exact accident the claim exists to prevent.
+1. **Fixed (F-031):** `createOrganization` (`src/services/organization/organization-admin.service.ts`) writes the row and claims the key in one transaction, so a refused key leaves no organisation.
 2. **Found (checked):** src/services/organization/organization-admin.service.ts:232 and src/routes/admin/organizations.routes.ts —
    an organisation's own administrator may change its `key` and its `status`. The comment at
    src/services/organization/organization-access.ts:85 says only a platform administrator may change the key;

@@ -210,9 +210,7 @@ and time.** As J4. **Can it be taken back.** Delete the draft.
    bulk run skips such an entry as `already_running`.
 4. **Found:** the start does not ask whether `content_automation` is on; the check is in the call to
    the provider (`src/services/automation/invoke.ts:102`). The operator sees 202 and later FAILED.
-5. **Found:** `setting` is registered with `settings:manage` and none of its reads asks for the
-   group (`src/services/i18n/kernel.translatables.ts:45-63`): labels of the developer's groups can be
-   read, listed through coverage, and rewritten by an operator to whom those settings do not exist.
+5. **Fixed (F-045):** the `setting` translatable asks the group of each row (`allows: canAccessGroup(...)` in `src/services/i18n/kernel.translatables.ts`), so the labels of the developer's groups are not read, listed or rewritten by an operator without that group.
 6. **Found:** a run can be accepted that cannot finish within the person's own hourly limit. Each target language of each entry is one call counted against the operator's 60 an hour (`src/services/automation/settings.ts:93`, asked at `src/services/automation/invoke.ts:120`). Thirty-one pages into two further languages, fifty pages after a morning of assist, or a raised `bulk_translate_max_entries`, go past it. The rest fails, is not tried later, and is recorded as `provider_error` (`translate-job.service.ts:588`): neither estimate nor start counts what is left of the hour. Memory serves do not count.
 7. The title of a page is not translated (checked: only the type's fields are collected): every draft
    carries the source's title and slug.

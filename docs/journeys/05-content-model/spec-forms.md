@@ -165,7 +165,7 @@ _unverified_.
 4. **Found:** deleting a sheet leaves `config.specFormKey` behind on types
    [spec-admin.service.ts:169], after which that type's whole config cannot be saved until it is
    cleared [src/services/content/content-type-admin.service.ts:246].
-5. **Found:** no instance check on any write of this family [spec-admin.service.ts:147 to :175].
+5. **Fixed (F-041):** every write of this family takes the caller's reach and refuses one who does not speak for the instance (`assertSpeaksForTheInstance` in `src/services/spec/spec-admin.service.ts`).
 6. **Found:** two scenarios are behind the code: one says nothing renders a form's translated name
    [docs/endpoints/scenarios/admin-specs/GET_admin_spec-forms.md], another that a group's PATCH answers
    `keys: []` [PATCH_admin_spec-forms_id_groups_groupId_keys_reorder.md]. Both are repaired.

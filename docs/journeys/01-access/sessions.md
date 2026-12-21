@@ -214,24 +214,13 @@ leaves the visit open.
 
 ## Seen as a product
 
-1. **Found:** src/plugins/impersonation-denylist.ts:196. The rule of what a visit may never do, and the
-   read-only rule, read the token from the cookie alone, while the guards take the same token from
-   `Authorization: Bearer`. An operator who copies the visit's token into a header is refused nothing
-   and no denial is recorded.
-2. **Found:** src/services/auth/token.service.ts:152. A revoked token is treated as replayed, whether it
-   was exchanged (`replacedByTokenId`) or ended by its owner, a sign-out, a password change or support.
-   A lost phone ended in J4 tries to refresh by itself and signs the owner out on every device.
+1. **Fixed (F-011):** the visit's token is read the way the guards read it, from the `Authorization` header or the cookie, so the deny list and the read-only rule bind a visit that sends `Bearer` too (`src/plugins/impersonation-denylist.ts`, the `jwtVerify` in the hook).
+2. **Fixed (F-013):** a token that was ended, not exchanged (`replacedByTokenId` empty), is only refused as invalid; only a rotated token that is replayed revokes every session (`rotateRefreshToken` in `src/services/auth/token.service.ts`).
 3. Recorded in the scenario and still true: a client that repeats a refresh after a timeout is signed
    out everywhere. A short grace for the immediately previous token would end most of it.
-4. **Found:** src/services/auth/token.service.ts:191-201. Check, issue, then revoke, with no condition on
-   the revoke: two refreshes at the same moment make two living chains, and the second overwrites the
-   first's link.
-5. **Found:** src/plugins/auth.plugin.ts:779. In `authenticateOptional` the check of an ended visit
-   throws inside the `try` whose `catch` makes the request a guest, which is what its comment says must
-   not happen. The same guard never asks whether the session is live, so a revoked token still links a
-   form or an order to the account until it expires.
-6. **Found:** src/services/auth/token.service.ts:146. Refresh does not read the account's status; a
-   disabled account's chain can be renewed for ever, though every guarded request refuses it.
+4. **Fixed (F-014):** `rotateRefreshToken` claims the presented token with one conditional write (`claimRefreshToken`) before issuing a pair, so the loser of two refreshes at one moment is refused and only one chain lives.
+5. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` is forgiven, the live-session check (`sessionIsLive`) is asked, and the refusal of an ended visit (`assertImpersonationStillLive`) is outside any `catch`.
+6. **Fixed (F-016):** `rotateRefreshToken` reads the account and, when it is missing, deleted or not `ACTIVE`, revokes the chain and refuses the refresh (`src/services/auth/token.service.ts`).
 7. The denylist names `/me/security` and `/me/profile/email`, and leaves
    [contact numbers](contact-numbers.md) and [outside identities](identities-and-hand-off.md) open to an
    ordinary visit. Removing the customer's outside identity is closing one of their doors. (checked in code)

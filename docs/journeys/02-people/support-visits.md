@@ -136,9 +136,7 @@ the person as if they had done it.
 
 ## Seen as a product
 
-1. **Found:** an acting visit may confirm and cancel the person's phone change
-   (`src/plugins/impersonation-denylist.ts:69`: the list names `PATCH /me/profile` because it moves the
-   phone, and not the two routes that finish and drop the move).
+1. **Fixed (F-010):** `DENIED_PREFIXES` in `src/plugins/impersonation-denylist.ts` names `/me/profile`, so an acting visit cannot confirm or cancel a phone change.
 2. **Found:** a visit ended by expiry is `live: true` for ever
    (`src/services/security/support-visit.service.ts:224`), although the start row holds its end.
 3. **Found:** `recording.reads` is `false` with a note that reads are not recorded

@@ -123,18 +123,11 @@ It is in the person's privacy export.
 
 ## Seen as a product
 
-1. **Found:** [src/services/inventory/warranty.service.ts:161-165] the registration asks for an order line that names
-   the piece, and nothing in `src` writes a piece on an order line: the sale marks the piece `SOLD` and names it on the
-   stock movement only [src/repositories/cart/reservation.repository.ts:262-275], and no hold names one either. So as
-   built every registration is refused with `422`, and J1 shows no orders for any piece. The tests write the column
-   themselves. Searched for in the whole of `src`; not run.
-2. **Found:** [src/services/inventory/warranty.service.ts:147-155, :200] the order's own e-mail is read and not
-   compared. Whoever has the number and the order reference (both on the box's papers) registers it under any address,
-   and the buyer is refused for good.
+1. **Fixed (F-214):** a sale writes the piece it sold onto the order line (`reservation.repository.ts`, the line update after `markProductSold`'s serial branch), so the registration in `warranty.service.ts` `registerWarranty` finds its line.
+2. **Fixed (F-072):** `registerWarranty` in `src/services/inventory/warranty.service.ts` compares the order's e-mail with the one given and refuses a mismatch, unless the signed-in account is the one that placed the order.
 3. **Found:** [src/services/inventory/warranty.service.ts:194] the create is unguarded on a unique piece: a double
    submit likely answers `500`. _Unverified_ by a run.
-4. **Found:** [src/services/inventory/warranty.service.ts:213, :238] the operator's reads have no route: the shop
-   cannot see its own registrations.
+4. **Fixed (F-215):** `warrantyForSerial` in `src/services/inventory/warranty.service.ts` is served by the route `GET /admin/inventory/items/:serial/warranty` (`src/routes/admin/inventory.routes.ts`), so the shop can read a registration.
 5. **Found:** [src/services/inventory/verification.ts:162-163] with a reach over all organisations `findFirst` answers
    any of those that share a number. And `acquisitionCostMinor` is shown to whoever holds `inventory.view`, though cost
    has a permission of its own, and without a currency.
