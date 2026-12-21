@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   deleteEntryById,
   deleteEntryTranslationLink,
@@ -140,7 +141,12 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
         operationId: "getEntry",
         security: [{ cookieAuth: [] }],
         params: entryIdParamsSchema,
-        response: { 200: entryResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: withLabelsOnDetail(entryResponseSchema),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
       },
     },
     getEntryById,

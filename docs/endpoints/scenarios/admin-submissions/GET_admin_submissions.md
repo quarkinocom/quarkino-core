@@ -12,6 +12,8 @@ notes: "Organisation-scoped in rows AND in total. An unknown formSlug is an empt
 
 # GET /admin/submissions/ — the lead inbox
 
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+
 - **Auth:** admin (`submissions.list` ← `submissions:manage`), plus the supervisory permission to
   name another person in `?ownerId=` · **Feature:** `forms`
 - **Test:** `test/endpoint/admin/submissions.test.ts`

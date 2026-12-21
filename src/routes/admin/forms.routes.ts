@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   deleteFormById,
   getFormById,
@@ -18,7 +19,7 @@ import { errorRef } from "../../models/common.schemas.js";
 import { inlineExportPendingSchema } from "../../models/export/export.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import type { CreateFormBody, UpdateFormBody } from "../../models/form/form.types.js";
-import { ascendingListQuerySchema } from "../../models/list.schemas.js";
+import { formListQuerySchema } from "../../models/list.schemas.js";
 
 /**
  * Admin CRUD for forms. A form picks fields from the shared pool via the
@@ -46,7 +47,7 @@ export default function adminFormRoutes(fastify: FastifyInstance) {
         tags: ["admin"],
         summary: "List all forms (paginated)",
         operationId: "listForms",
-        querystring: ascendingListQuerySchema,
+        querystring: formListQuerySchema,
         security: [{ cookieAuth: [] }],
         response: { 200: formListResponseSchema, 400: errorRef, 401: errorRef, 403: errorRef },
       },
@@ -90,7 +91,12 @@ export default function adminFormRoutes(fastify: FastifyInstance) {
         operationId: "getForm",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
-        response: { 200: formResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: withLabelsOnDetail(formResponseSchema),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
       },
     },
     getFormById,

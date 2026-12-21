@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import {
   getUgcForAdmin,
@@ -31,6 +32,7 @@ export async function listUgc(
       entryId?: string;
       userId?: string;
       reportedOnly?: boolean;
+      label?: string;
       page?: number;
       pageSize?: number;
     };
@@ -40,6 +42,7 @@ export async function listUgc(
   const q = request.query;
   const page = Math.max(q.page ?? 1, 1);
   const take = Math.min(Math.max(q.pageSize ?? 20, 1), 100);
+  const { labelledIds } = await withLabelFilter(q, "ugc", request.adminUser!.id);
   const result = await listUgcForAdmin({
     organizationId: request.adminUser!.organization.id,
     status: q.status,
@@ -47,6 +50,7 @@ export async function listUgc(
     entryId: q.entryId,
     userId: q.userId,
     reportedOnly: q.reportedOnly,
+    ...(labelledIds ? { ids: labelledIds } : {}),
     take,
     skip: (page - 1) * take,
   });
@@ -68,7 +72,11 @@ export async function getUgcDetail(
     request.adminUser!.organization.id,
     adminAccess(request.adminUser!, "ugc.view"),
   );
-  return reply.header("cache-control", "private, no-store").code(200).send(detail);
+  const labels = await labelsVisibleOn(request.adminUser!.id, "ugc", request.params.id);
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(200)
+    .send({ ...detail, labels });
 }
 
 export async function patchModerate(

@@ -132,9 +132,25 @@ export interface QuickCreateItem {
   path: string;
 }
 
+/** An item the admin hid and may still reach: what a panel offers to show again (F-228). */
+export interface HiddenNavItem {
+  key: string;
+  label: string;
+  icon: string;
+  path: string;
+  /** The key of the group the item belongs to, for placing it back. */
+  group: string;
+}
+
 export interface NavigationResponse {
   groups: NavGroup[];
   quickCreate: QuickCreateItem[];
+  /**
+   * What the admin hid and may still reach. Absent from `groups` by their own
+   * choice, listed here so the way back exists; never an item the capability
+   * filter dropped (F-228).
+   */
+  hidden: HiddenNavItem[];
 }
 
 /**

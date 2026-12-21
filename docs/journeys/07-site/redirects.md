@@ -12,8 +12,8 @@ itself when a published page changes its address. Addresses that nobody has a ru
 - **Visitor** who asks for an address that no route of the API answers.
 - **The system**, when a page moves.
 - Settings: the storefront's address; `redirect_allowed_hosts`, a list of outside hosts split by comma or
-  line, where `.example.org` allows its subdomains. No such setting exists until somebody makes it (see
-  below), so out of the box only the site's own host is allowed.
+  line, where `.example.org` allows its subdomains. It is offered by the settings screen and empty by
+  default, so out of the box only the site's own host is allowed.
 - Rules belong to the instance.
 
 ## The map
@@ -190,10 +190,7 @@ the [page tree](../06-editorial/page-tree.md).
 
 1. Works well: unsafe targets are refused when typed and again when used; a ring is refused when typed.
    Checked.
-2. **Found:** the list of outside hosts is read from `redirect_allowed_hosts`
-   (src/services/seo/redirect-target.ts:45), for which no definition exists in the settings
-   specifications: the settings screen does not offer it. The operator has to create a setting with
-   exactly that key. Until then no redirect to a partner's site is possible. Checked.
+2. **Fixed (F-217):** the list of outside hosts, `redirect_allowed_hosts`, is declared among the settings (group `seo`, empty by default, src/services/settings/read-setting-specs.ts) and the settings screen offers it; no key has to be created by hand. The instance alone answers it, never a company.
 3. **Found:** an answer from the cache returns before a hit is counted
    (src/services/seo/redirect-resolver.ts:91), so `hitCount` grows about once per path and cache hour. A
    rule used ten thousand times a day shows a couple of dozen. Checked.

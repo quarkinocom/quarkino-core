@@ -662,7 +662,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (323)
+## commerce (324)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -943,6 +943,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_workflow.unbacked_meaning`           | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unknown_capability`         | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unknown_effect`             | 409, 422, 500 | `CONFLICT`, `INTERNAL_SERVER_ERROR`, `VALIDATION_FAILED` |
+| `order_workflow.unknown_event`              | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `order_workflow.unreachable_state`          | 409           | `CONFLICT`                                               |
 | `payment_link.not_found`                    | 404           | `NOT_FOUND`                                              |
 | `payment_link.unusable`                     | 404           | `NOT_FOUND`                                              |

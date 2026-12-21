@@ -12,6 +12,8 @@ notes: "Templates are listed BY DEFAULT — a deliberate choice; soft-deleted en
 
 # GET /admin/entries/ — scenarios
 
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+
 - **Auth:** admin · **Permission:** `content.*.list`
 - **Depends on:** `POST /admin/entries/`
 - **Test:** `test/endpoint/admin/entries.test.ts`

@@ -12,6 +12,8 @@ notes: "🔴 A mandatory group is REFUSED, never accepted-and-ignored: somebody 
 
 # PATCH /me/notification-preferences — scenarios
 
+**`consent` (F-240).** A marketing group carries `consent`: `granted`, `pending` or `none`. A PATCH that switches one on for somebody with no recorded consent starts the double opt-in (the confirmation mail of `POST /newsletter/subscribe`) and answers `pending`; the send path still honours only the consent.
+
 - **Auth:** user
 - **Depends on:** `GET /me/notification-preferences`
 - **Test:** `test/endpoint/account/notification-preferences.test.ts`

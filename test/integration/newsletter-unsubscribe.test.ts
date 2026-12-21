@@ -15,7 +15,7 @@ const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { hashOpaqueToken } = await import("../../src/utils/crypto.js");
 const { buildUnsubscribeToken } =
-  await import("../../src/modules/engagement/newsletter/services/consent-record.js");
+  await import("../../src/modules/engagement/newsletter/services/unsubscribe-token.js");
 
 // T7.4 — one-click GDPR unsubscribe (tokenized, idempotent, branded redirect).
 

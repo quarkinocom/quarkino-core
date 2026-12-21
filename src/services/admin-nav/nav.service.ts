@@ -11,6 +11,7 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
 import type {
   NavBadgeDefinition,
   NavGroup,
+  HiddenNavItem,
   NavPref,
   NavigationResponse,
   QuickCreateItem,
@@ -86,9 +87,24 @@ export async function buildNavigation(
     .map((item) => ({ key: item.key, label: labelOf(item), icon: item.icon, path: item.path }));
 
   const pref = await getNavPref(admin.id);
+  // What the admin hid and may still reach (F-228), read off the filtered tree:
+  // an item the capability filter or a disabled feature dropped is not in it.
+  const hiddenKeys = new Set(pref?.hidden ?? []);
+  const hidden: HiddenNavItem[] = outGroups.flatMap((group) =>
+    group.items
+      .filter((item) => hiddenKeys.has(item.key))
+      .map((item) => ({
+        key: item.key,
+        label: item.label,
+        icon: item.icon,
+        path: item.path,
+        group: group.key,
+      })),
+  );
   return {
     groups: applyNavPrefs(outGroups, pref, resolveMessage("nav.group.pinned", opts.locale)),
     quickCreate,
+    hidden,
   };
 }
 

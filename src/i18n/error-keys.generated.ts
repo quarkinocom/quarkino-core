@@ -953,6 +953,7 @@ export const ERROR_KEYS: readonly string[] = [
   "order_workflow.unbacked_meaning",
   "order_workflow.unknown_capability",
   "order_workflow.unknown_effect",
+  "order_workflow.unknown_event",
   "order_workflow.unreachable_state",
   "organization.already_a_member",
   "organization.cannot_leave_root",

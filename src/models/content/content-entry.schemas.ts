@@ -1,5 +1,6 @@
 import { expectedVersionSchema, recordVersionSchema } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { actorSchema, OPEN_REASON, openResponse } from "../common.schemas.js";
 import { COPY_CONCERNS } from "../../services/content/duplicate/scope.js";
@@ -162,6 +163,7 @@ export const listEntriesQuerySchema = {
   type: "object",
   properties: {
     ...entryListContract.queryProperties,
+    label: labelFilterQueryProperty,
     ...ADMIN_ENTRY_FILTER_PROPERTIES,
     ...paginationQueryProperties,
   },

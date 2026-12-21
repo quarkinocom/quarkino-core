@@ -12,6 +12,8 @@ notes: "Data, documents and the timeline in one read. The timeline is the audit 
 
 # GET /admin/cases/{id} — scenarios
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin · **Permission:** `cases.view` · **Feature:** `cases`
 - **Depends on:** `GET /admin/cases/`
 - **Test:** `test/endpoint/admin/cases-and-documents.test.ts`

@@ -369,6 +369,8 @@ export interface ModerationFilter {
   entryId?: string;
   userId?: string;
   reportedOnly?: boolean;
+  /** Only these posts (a label filter's ids, F-230). */
+  ids?: readonly string[];
   skip?: number;
   take?: number;
 }
@@ -381,6 +383,7 @@ function moderationWhere(filter: ModerationFilter): Prisma.UgcPostWhereInput {
     ...(filter.entryId ? { entryId: filter.entryId } : {}),
     ...(filter.userId ? { userId: filter.userId } : {}),
     ...(filter.reportedOnly ? { reportCount: { gt: 0 } } : {}),
+    ...(filter.ids ? { id: { in: [...filter.ids] } } : {}),
   };
 }
 

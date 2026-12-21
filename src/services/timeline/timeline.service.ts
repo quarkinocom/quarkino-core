@@ -140,7 +140,7 @@ export async function recordTimelineNode(
   targetType: string,
   targetId: string,
   node: { kind: string; type: string; payload?: Prisma.InputJsonValue; occurredAt?: Date },
-): Promise<void> {
+): Promise<{ id: string }> {
   definitionFor(targetType);
   if (!timelineKind(targetType, node.kind, node.type)) {
     throw new ConflictError({
@@ -149,7 +149,8 @@ export async function recordTimelineNode(
     });
   }
   const actor = currentActor();
-  await client.timelineNode.create({
+  return client.timelineNode.create({
+    select: { id: true },
     data: {
       targetType,
       targetId,
@@ -161,6 +162,37 @@ export async function recordTimelineNode(
       ...(node.occurredAt ? { occurredAt: node.occurredAt } : {}),
     },
   });
+}
+
+type OwnNodeRow = Prisma.TimelineNodeGetPayload<object>;
+
+/** One declared node as the read returns it; the write answers with the same shape. */
+function declaredNodeDTO(
+  targetType: TimelineTarget,
+  row: OwnNodeRow,
+  locale: string,
+  actors: ReadonlyMap<string, ActorRef>,
+): TimelineNodeDTO {
+  const kind = timelineKind(targetType, row.kind, row.type);
+  return {
+    id: row.id,
+    source: "node",
+    kind: row.kind,
+    type: row.type,
+    label: resolveMessage(kind?.labelKey ?? "", locale, { fallback: `${row.kind}.${row.type}` }),
+    occurredAt: row.occurredAt.toISOString(),
+    actorId: row.actorId,
+    actorKind: row.actorKind,
+    // `null` for the system sentinel, which `resolveAdminActors` deliberately
+    // leaves unresolved rather than tombstoning: `actorKind` is what a client
+    // renders an automated step from.
+    actor: actors.get(row.actorId) ?? null,
+    payload: row.payload ?? null,
+    confirmable: kind?.confirmable === true,
+    confirmedAt: row.confirmedAt?.toISOString() ?? null,
+    confirmedById: row.confirmedById,
+    confirmedBy: row.confirmedById ? (actors.get(row.confirmedById) ?? null) : null,
+  };
 }
 
 /** The borrowed rows: the tables that were already recording this target's story. */
@@ -264,28 +296,9 @@ export async function readTimeline(
     ...borrowed.map((row) => row.actorId),
   ]);
 
-  const declared: TimelineNodeDTO[] = own.map((row) => {
-    const kind = timelineKind(targetType, row.kind, row.type);
-    return {
-      id: row.id,
-      source: "node",
-      kind: row.kind,
-      type: row.type,
-      label: resolveMessage(kind?.labelKey ?? "", locale, { fallback: `${row.kind}.${row.type}` }),
-      occurredAt: row.occurredAt.toISOString(),
-      actorId: row.actorId,
-      actorKind: row.actorKind,
-      // `null` for the system sentinel, which `resolveAdminActors` deliberately
-      // leaves unresolved rather than tombstoning: `actorKind` is what a client
-      // renders an automated step from.
-      actor: actors.get(row.actorId) ?? null,
-      payload: row.payload ?? null,
-      confirmable: kind?.confirmable === true,
-      confirmedAt: row.confirmedAt?.toISOString() ?? null,
-      confirmedById: row.confirmedById,
-      confirmedBy: row.confirmedById ? (actors.get(row.confirmedById) ?? null) : null,
-    };
-  });
+  const declared: TimelineNodeDTO[] = own.map((row) =>
+    declaredNodeDTO(targetType, row, locale, actors),
+  );
 
   const adapted: TimelineNodeDTO[] = borrowed.map((row) => ({
     ...row,
@@ -434,4 +447,47 @@ async function notifySubject(
       ...(locale ? { locale } : {}),
     },
   );
+}
+
+/**
+ * Record a step on a record's timeline by hand (F-231).
+ *
+ * For whoever may CONFIRM on the target (the same permission, since recording
+ * a step is the other half of vouching for it), of a kind the target declared;
+ * the target has to be visible in the acting organisation or it is a 404, as
+ * on the read. The optional note is kept in the node's payload for colleagues:
+ * the customer's tracker is built from the declared kind and never from it.
+ * Audited, like the confirmation.
+ */
+export async function recordTimelineNodeForAdmin(
+  targetType: string,
+  targetId: string,
+  reader: TimelineReader,
+  actor: { id: string },
+  input: { kind: string; type: string; note?: string | undefined },
+  locale: string,
+): Promise<TimelineNodeDTO> {
+  definitionFor(targetType);
+  const held = permissionsForCapabilities(reader.capabilities);
+  if (!permissionGranted(held, TIMELINE_TARGETS[targetType].confirmPermission)) {
+    throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
+  }
+  await assertTargetVisible(targetType, targetId, reader);
+
+  const note = input.note?.trim();
+  const { id } = await recordTimelineNode(prisma, targetType, targetId, {
+    kind: input.kind,
+    type: input.type,
+    ...(note ? { payload: { note } } : {}),
+  });
+  await recordAudit({
+    actorId: actor.id,
+    action: AuditAction.TimelineNodeRecord,
+    targetType: AuditTargetType.TimelineNode,
+    targetId: id,
+    metadata: { targetType, targetId, kind: input.kind, type: input.type },
+  });
+  const row = await prisma.timelineNode.findUniqueOrThrow({ where: { id } });
+  const actors = await resolveAdminActors([row.actorId]);
+  return declaredNodeDTO(targetType, row, locale, actors);
 }

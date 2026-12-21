@@ -1420,6 +1420,7 @@ No entries yet.
 | `refund_attempt.resolve`               | kernel |
 | `case_document.reviewed`               | kernel |
 | `import.apply`                         | kernel |
+| `timeline_node.record`                 | kernel |
 
 ## `clientScopes`
 

@@ -158,6 +158,9 @@ describe("the override classification (#153)", () => {
       "ugc_max_links",
       "ugc_report_threshold",
       "vat_number",
+      // F-217: the trending window is read through `getVisitConfig(organization)`, which
+      // `setting-reader-overlay.test.ts` holds to the overlay, so it stays overridable.
+      "visit_trending_window_days",
       "warranty_months",
     ]);
   });

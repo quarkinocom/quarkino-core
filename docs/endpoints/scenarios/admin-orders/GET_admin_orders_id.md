@@ -11,6 +11,8 @@ notes: "Lines and events come with the order. `orders.view` is a different capab
 
 # GET /admin/orders/{id} — one order, with its history
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Tier:** 3 · **Auth:** admin (`orders.view`)
 - **Test:** `test/endpoint/admin/orders-and-workflow.test.ts`
 

@@ -48,6 +48,7 @@ export function settingOwner(spec: Pick<SettingSpec, "key" | "group">): string {
     case "ugc":
       return "engagement";
     case "seo":
+    case "visits":
     case "automation":
     case "frontend":
     case "search":

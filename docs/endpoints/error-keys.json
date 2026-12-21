@@ -5707,6 +5707,12 @@
       "codes": ["CONFLICT", "INTERNAL_SERVER_ERROR", "VALIDATION_FAILED"]
     },
     {
+      "key": "order_workflow.unknown_event",
+      "unit": "commerce",
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+    },
+    {
       "key": "order_workflow.unreachable_state",
       "unit": "commerce",
       "statuses": [409],

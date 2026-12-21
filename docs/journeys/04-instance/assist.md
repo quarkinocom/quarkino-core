@@ -177,9 +177,7 @@ provider seen" can be answered, failed calls included. **Order and time, taking 
 5. **Found:** "decorative" is an empty answer, and `accept` needs one character
    (`src/models/assist/assist.schemas.ts:30`): the right answer cannot be used.
 6. The access narrowing is the organisation and the restricted-entry rule, not "own entries only" (checked, `src/controllers/assist/assist.controller.ts:28`); the ordinary entry update does the same (`src/controllers/content/content-entry-admin.controller.ts:143`), so this is 06-editorial's question first. What differs is that a media operator with no editorial right may write an entry's `alt` field here.
-7. **Found:** the figure "cost per kept suggestion" is computed and read by nobody:
-   `suggestionQualityByAction` (`src/services/automation/suggestion-quality.service.ts:182`) has no
-   caller.
+7. **Fixed (F-261):** the figure "cost per kept suggestion" is read by `GET /admin/automation/suggestion-quality`, which answers what each assist action cost and how much of it was kept (`suggestionQualityByAction`, `src/services/automation/suggestion-quality.service.ts`).
 8. Alt text goes to the entry's field, one per entry, while a gallery has ten pictures and an image has
    an alt text of its own (07-site): the suggestion cannot reach it.
 9. An action is offered whatever the type; the first sign that it cannot be used is a refusal after the
@@ -189,9 +187,10 @@ provider seen" can be answered, failed calls included. **Order and time, taking 
 
 ## Operations told here
 
-| Operation                                    | Journey | Scenario document                                                                             |
-| -------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `GET /admin/assist/actions`                  | J1      | [scenario](../../endpoints/scenarios/admin-assist/GET_admin_assist_actions.md)                |
-| `POST /admin/assist/actions/{action}/run`    | J1, J4  | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_run.md)    |
-| `POST /admin/assist/actions/{action}/accept` | J2      | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_accept.md) |
-| `POST /admin/assist/suggestions/discard`     | J3      | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_suggestions_discard.md)   |
+| Operation                                    | Journey              | Scenario document                                                                                 |
+| -------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
+| `GET /admin/assist/actions`                  | J1                   | [scenario](../../endpoints/scenarios/admin-assist/GET_admin_assist_actions.md)                    |
+| `POST /admin/assist/actions/{action}/run`    | J1, J4               | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_run.md)        |
+| `POST /admin/assist/actions/{action}/accept` | J2                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_accept.md)     |
+| `POST /admin/assist/suggestions/discard`     | J3                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_suggestions_discard.md)       |
+| `GET /admin/automation/suggestion-quality`   | Seen as a product, 7 | [scenario](../../endpoints/scenarios/admin-automation/GET_admin_automation_suggestion-quality.md) |

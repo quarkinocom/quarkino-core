@@ -39,6 +39,14 @@ const groupPreferenceSchema = {
     mandatory: { type: "boolean" },
     mandatoryReason: { type: ["string", "null"] },
     marketing: { type: "boolean" },
+    consent: {
+      type: ["string", "null"],
+      enum: ["granted", "pending", "none", null],
+      description:
+        "A marketing group only: whether the person's consent is recorded, asked for and " +
+        "awaiting their confirmation, or absent. The switch is their decision; this is what the " +
+        "send path honours.",
+    },
     digestWindowMinutes: { type: ["integer", "null"] },
     channels: { type: "array", items: channelPreferenceSchema },
   },

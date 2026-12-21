@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   deleteSpecFormHandler,
   deleteSpecGroupHandler,
@@ -124,7 +125,7 @@ export default function adminSpecRoutes(fastify: FastifyInstance) {
         security: sec,
         params: idParamsSchema,
         response: {
-          200: specFormDetailResponseSchema,
+          200: withLabelsOnDetail(specFormDetailResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,
