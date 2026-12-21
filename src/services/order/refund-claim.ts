@@ -10,6 +10,7 @@ import {
   requirePaymentProvider,
   type RefundReference,
 } from "../../modules/payments/public/index.js";
+import { gatewayRefundableMinor, moneyByHand } from "./money-by-hand.js";
 import {
   currencyFromSnapshot,
   readOrderRulesSnapshot,
@@ -135,6 +136,8 @@ export function allocateRefundForOrder(
     "currency" | "totalCents" | "vatCents" | "walletAppliedCents" | "refundedCents"
   > & { rulesSnapshot: unknown; taxBreakdown: unknown },
   requestedMinor: number | undefined,
+  /** Taken by hand and still held: the gateway never had it (#9: F-101). */
+  heldByHandMinor = 0,
 ): RefundAllocation {
   const snapshot = readOrderRulesSnapshot(order.rulesSnapshot);
   const currency = currencyFromSnapshot(snapshot, order.currency);
@@ -144,8 +147,7 @@ export function allocateRefundForOrder(
   // the gateway to refund it would exceed what it captured and be rejected. For
   // a card-only order `walletAppliedCents` is 0, so this is byte-for-byte the
   // old behaviour.
-  const cardCaptured = Math.max(0, order.totalCents - order.walletAppliedCents);
-  const remaining = Math.max(0, cardCaptured - order.refundedCents);
+  const remaining = gatewayRefundableMinor(order, heldByHandMinor);
   return allocateRefund(
     {
       currency,
@@ -260,7 +262,11 @@ export async function claimOrderRefund(
       throw new ConflictError({ messageKey: "refund_resolution.attempt_unanswered" });
     }
 
-    const allocation = allocateRefundForOrder(order, requestedMinor);
+    // What a person took is a person's to return: cash beside a card payment
+    // was asked of the card's gateway, and a confirmed transfer was "refunded"
+    // by a provider that moves nothing.
+    const { heldMinor } = await moneyByHand(orderId, tx);
+    const allocation = allocateRefundForOrder(order, requestedMinor, heldMinor);
     if (allocation.amountMinor === 0) return null;
 
     await tx.order.update({
@@ -349,11 +355,11 @@ export async function recordGatewayRefundedTotal(
       where: { id: orderId },
       select: { refundedCents: true },
     });
-    if (!order || refundedTotalMinor <= order.refundedCents) return false;
-    await tx.order.update({
-      where: { id: orderId },
-      data: { refundedCents: refundedTotalMinor },
-    });
+    if (!order) return false;
+    // The gateway counts its own refunds; what went back by hand is on top.
+    const refundedCents = refundedTotalMinor + (await moneyByHand(orderId, tx)).refundedMinor;
+    if (refundedCents <= order.refundedCents) return false;
+    await tx.order.update({ where: { id: orderId }, data: { refundedCents } });
     await appendOrderEvent(
       orderId,
       {

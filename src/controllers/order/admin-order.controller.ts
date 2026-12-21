@@ -44,6 +44,10 @@ import {
   type RecordHandoverInput,
 } from "../../services/order/order-desk.service.js";
 import { sendDraft } from "./draft-answer.js";
+import {
+  recordPaymentReturned,
+  type ReturnPaymentInput,
+} from "../../services/order/order-payment-return.service.js";
 import { notifyDiscretionaryDiscount } from "../../services/order/order-pricing-notify.js";
 import {
   addLineToOrder,
@@ -99,6 +103,7 @@ export async function patchAdminOrderStatus(
       trackingCode?: string | null;
       estimatedDeliveryAt?: string | null;
       note?: string | null;
+      reason?: string | null;
     };
   }>,
   reply: FastifyReply,
@@ -106,7 +111,9 @@ export async function patchAdminOrderStatus(
   const admin = request.adminUser!;
   const order = await advanceOrderStatus(
     request.params.id,
-    request.body,
+    // One order, named in the address, moved by a person: that is the
+    // confirmation a cancel asks for (F-199). The reason comes with it.
+    { ...request.body, confirm: true },
     reach(request, "orders.process"),
     // The NAMED actor (#930). Without one the service defaults to
     // `{ kind: "system" }`, and `permitted()` returns null on that branch
@@ -121,7 +128,10 @@ export async function patchAdminOrderStatus(
       action: AuditAction.OrderStatusChange,
       targetType: AuditTargetType.Order,
       targetId: order.id,
-      metadata: { status: request.body.status },
+      metadata: {
+        status: request.body.status,
+        ...(request.body.reason ? { reason: request.body.reason } : {}),
+      },
     },
     request.log,
   );
@@ -943,6 +953,39 @@ export async function postAdminRecordPayment(
       metadata: {
         amountCents: request.body.amountCents,
         method: request.body.method,
+        effectiveAt: request.body.effectiveAt ?? null,
+        bankRef: request.body.bankRef ?? null,
+        paidCents: result.paidCents,
+        status: result.status,
+      },
+    },
+    request.log,
+  );
+  return reply.code(201).send(result);
+}
+
+/** Money given back by hand (#9: F-101), audited as closely as money received. */
+export async function postAdminReturnPayment(
+  request: FastifyRequest<{ Params: { id: string }; Body: ReturnPaymentInput }>,
+  reply: FastifyReply,
+) {
+  const admin = request.adminUser!;
+  const result = await recordPaymentReturned(
+    request.params.id,
+    reach(request, "order_desk.payments.create"),
+    request.body,
+    { adminUserId: admin.id, capabilities: admin.capabilities },
+  );
+  await recordAudit(
+    {
+      actorId: admin.id,
+      action: AuditAction.OrderPaymentReturned,
+      targetType: AuditTargetType.Order,
+      targetId: request.params.id,
+      metadata: {
+        amountCents: request.body.amountCents,
+        method: request.body.method,
+        reason: request.body.reason,
         effectiveAt: request.body.effectiveAt ?? null,
         bankRef: request.body.bankRef ?? null,
         paidCents: result.paidCents,

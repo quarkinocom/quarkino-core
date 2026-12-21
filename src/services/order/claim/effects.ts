@@ -13,6 +13,7 @@ import {
 import { findInvoiceForOrder, type StoredDocument } from "../../invoice/invoice.service.js";
 import { walletApi } from "../../../modules/wallet/public/index.js";
 import { refundOrderPayment } from "../refund-claim.js";
+import { storeCreditLeft } from "../store-credit-refund.js";
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
 import { PRODUCT_TYPE_KEY } from "../../catalog/catalog-read.service.js";
 import { shippingGivenBackByAnotherClaim } from "./claim.repository.js";
@@ -474,7 +475,12 @@ define({
 
     // The wallet's share of THIS claim, from the split the card's refund read
     // (#9: F-097), and 0 where the shop does not give store credit back.
-    const { walletMinor: walletShare } = await claimRefundSplit(ctx);
+    // One credit per claim however many times finalisation is replayed, and
+    // never more than the order's reversal and other claims left (#59).
+    const idempotencyKey = `wallet-refund:claim:${ctx.claim.id}`;
+    const { walletMinor } = await claimRefundSplit(ctx);
+    if (walletMinor <= 0) return;
+    const walletShare = Math.min(walletMinor, await storeCreditLeft(ctx.tx, order, idempotencyKey));
     if (walletShare <= 0) return;
 
     await walletApi.creditInTx(ctx.tx, {
@@ -483,8 +489,7 @@ define({
       amountMinor: walletShare,
       kind: "order_refund",
       reference: { type: "order", id: order.id },
-      // One credit per claim however many times finalisation is replayed.
-      idempotencyKey: `wallet-refund:claim:${ctx.claim.id}`,
+      idempotencyKey,
     });
     // What the claim gave back is what moved: the card's share, recorded by
     // `pre.refund_claim`, and this.

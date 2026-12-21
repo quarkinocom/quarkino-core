@@ -196,6 +196,7 @@ export const AuditAction = {
   PaymentLinkRevoked: "payment_link.revoked",
   PaymentLinkUsed: "payment_link.used",
   OrderPaymentRecorded: "order.payment_recorded",
+  OrderPaymentReturned: "order.payment_returned",
   /// #987 — an operator said a bank transfer arrived, or said it had not. Both
   /// are recorded and not only the confirm: a rejection is what sends a paying
   /// customer back to the start, and "who refused this receipt, and why" is the

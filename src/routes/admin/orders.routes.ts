@@ -1,3 +1,4 @@
+import type { ReturnPaymentInput } from "../../services/order/order-payment-return.service.js";
 import type { FastifyInstance } from "fastify";
 import {
   getAdminOrderById,
@@ -20,6 +21,7 @@ import {
   postAdminOrderLine,
   postAdminPaymentLink,
   postAdminRecordPayment,
+  postAdminReturnPayment,
   postAdminDraftOrderCoupon,
   postAdminFinaliseDraftOrder,
   postAdminDraftOrderFreeLine,
@@ -55,6 +57,7 @@ import {
   draftOrderPriceLockBodySchema,
   draftOrderProvenanceBodySchema,
   orderPaymentRecordBodySchema,
+  orderPaymentReturnBodySchema,
   orderEditLineBodySchema,
   orderEditPolicyResponseSchema,
   couponReleaseBodySchema,
@@ -218,6 +221,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       trackingCode?: string | null;
       estimatedDeliveryAt?: string | null;
       note?: string | null;
+      reason?: string | null;
     };
   }>(
     "/:id/status",
@@ -1008,6 +1012,38 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       },
     },
     postAdminRecordPayment,
+  );
+
+  fastify.post<{ Params: { id: string }; Body: ReturnPaymentInput }>(
+    "/:id/payments/returns",
+    {
+      onRequest: deskPay,
+      schema: {
+        tags: [tag],
+        summary: "Record money that was given back by hand",
+        operationId: "recordOrderPaymentReturn",
+        description:
+          "For money no gateway holds: what an operator recorded, and a transfer whose receipt was " +
+          "confirmed. Nothing is sent; it states that the shop has returned it. Refuses more than " +
+          "is held. A deposit given back leaves the order unpaid, so it can be cancelled. When a " +
+          "paid order's last money goes back it becomes refunded, by its own move where the " +
+          "workflow has one. Repeating a request with its `idempotencyKey` records nothing twice.",
+        security: sec,
+        params: orderIdParamsSchema,
+        body: orderPaymentReturnBodySchema,
+        response: {
+          201: orderPaymentRecordResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+          422: errorRef,
+          503: errorRef,
+        },
+      },
+    },
+    postAdminReturnPayment,
   );
 
   // Editing an order that already EXISTS (M39 T39.1j). A separate surface from

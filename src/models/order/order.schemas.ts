@@ -699,6 +699,17 @@ export const orderPaymentRecordBodySchema = {
   additionalProperties: false,
 } as const;
 
+/** Money given back by hand (#9: F-101). */
+export const orderPaymentReturnBodySchema = {
+  type: "object",
+  required: ["amountCents", "method", "reason"],
+  properties: {
+    ...orderPaymentRecordBodySchema.properties,
+    reason: { type: "string", minLength: 1, maxLength: 500 },
+  },
+  additionalProperties: false,
+} as const;
+
 export const orderPaymentRecordResponseSchema = {
   type: "object",
   required: ["transactionId", "paidCents", "status"],
@@ -1105,6 +1116,11 @@ export const orderStatusUpdateBodySchema = {
     trackingCode: { type: ["string", "null"], maxLength: 120 },
     estimatedDeliveryAt: { type: ["string", "null"], format: "date-time" },
     note: { type: ["string", "null"], maxLength: 500 },
+    reason: {
+      type: ["string", "null"],
+      maxLength: 500,
+      description: "Why the order is cancelled. Required when a placed order is.",
+    },
   },
   additionalProperties: false,
 } as const;
