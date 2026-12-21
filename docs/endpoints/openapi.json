@@ -41282,6 +41282,56 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "cadence": {
+                          "enum": [
+                            "WEEKLY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cadence"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "dayOfWeek": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "dayOfWeek"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "cadence": {
+                          "enum": [
+                            "MONTHLY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cadence"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "dayOfMonth": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "dayOfMonth"
+                      ]
+                    }
+                  }
+                ],
                 "properties": {
                   "cadence": {
                     "enum": [
