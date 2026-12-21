@@ -1,6 +1,7 @@
 /** English catalog — admin user management (M27 T27.6 batch A). */
 export const enUser: Readonly<Record<string, string>> = {
   "user.not_found": "User not found.",
+  "user.merged": "This account was merged into another one.",
   "user.password_required_promote": "A password is required to promote a user to admin.",
   "user.no_self_demote": "You cannot demote your own account.",
   "user.last_admin": "At least one active admin is required.",

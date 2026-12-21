@@ -33,7 +33,14 @@ beforeEach(async () => {
   });
 });
 
-const MILAN = { firstName: "Sofia", lastName: "Rossi", address1: "Via Roma 8", city: "Milano", countryCode: "IT", zip: "20121" };
+const MILAN = {
+  firstName: "Sofia",
+  lastName: "Rossi",
+  address1: "Via Roma 8",
+  city: "Milano",
+  countryCode: "IT",
+  zip: "20121",
+};
 
 describe("PATCH /me/addresses/{id} — F-280: the change history of an address", () => {
   it("🔴 F-280: an edit of the street leaves a change record naming the actor, without the values", async () => {

@@ -283,7 +283,9 @@ export type UserForExport = Prisma.UserGetPayload<{ include: typeof userExportIn
  */
 export function listUsersForExport(p: ListUsersParams = {}): Promise<UserForExport[]> {
   return prisma.user.findMany({
-    where: toUsersWhere(p),
+    // AND, as the list does (#694): the contract's fragment and the rule's cannot
+    // silence one another (F-285).
+    where: { AND: [p.filter ?? {}, toUsersWhere(p)] },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: userExportInclude,
   });

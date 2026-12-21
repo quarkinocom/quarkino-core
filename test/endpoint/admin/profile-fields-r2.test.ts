@@ -109,6 +109,7 @@ describe("DELETE /admin/profile-fields/{id} — F-292: cleared answers do not bl
       headers: { cookie: admin.cookie },
     });
     expect(res.statusCode, res.body).toBe(204);
+    expect(await prisma.profileFieldDefinition.count({ where: { id } })).toBe(0);
   });
 
   it("F-292: one real answer still blocks it", async () => {
@@ -153,6 +154,8 @@ describe("a unique profile field that was deactivated still holds its values —
     });
     expect(res.statusCode, res.body).toBe(409);
     expect(res.json().error.key).toBe("profile_field.value_taken");
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: person.id } });
+    expect(row.metadata).toBeNull();
   });
 
   it("🔴 F-290: the person is told it is taken, not given a 500", async () => {

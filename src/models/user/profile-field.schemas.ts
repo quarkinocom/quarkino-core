@@ -14,6 +14,7 @@ import { PROFILE_SURFACES } from "../../services/user/profile-fields/effective.j
  * `key`. It used to be the day of creation, and `sortOrder` was stored and never read.
  */
 export const profileFieldListContract = defineListContract({
+  model: "ProfileFieldDefinition",
   sortable: { sortOrder: "sortOrder", key: "key", createdAt: "createdAt" },
   defaultSort: ["sortOrder", "key"],
   dateRanges: ["createdAt"],

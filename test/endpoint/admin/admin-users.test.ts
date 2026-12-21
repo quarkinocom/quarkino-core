@@ -405,7 +405,7 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
 
     const res = await call("PATCH", `/admin/users/${person.id}`, admin.cookie, {
       firstName: "Sofía",
-      preferredLocale: "it",
+      preferredLocale: "fa",
       marketingConsent: true,
     });
 
@@ -413,7 +413,7 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
     await expectPersisted(
       "user",
       { id: person.id },
-      { firstName: "Sofía", locale: "it", marketingConsent: true },
+      { firstName: "Sofía", locale: "fa", marketingConsent: true },
     );
     const audit = await prisma.auditLog.findMany({ where: { targetType: "user" } });
     expect(audit.map((a) => a.action)).toContain("user.update");

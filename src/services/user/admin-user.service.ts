@@ -37,6 +37,7 @@ import { toAddressDTO } from "../../models/account/address.mappers.js";
 import {
   BadRequestError,
   ConflictError,
+  GoneError,
   NotFoundError,
   RateLimitedError,
 } from "../../utils/app-error.js";
@@ -54,6 +55,7 @@ import { countAndCheck } from "../security/degradable-counter.js";
 import { assertOutranksEveryRoleOf } from "../authz/guards.js";
 import { profileValueCollision } from "./profile-fields/values.js";
 import { profileKeyOfUniqueViolation } from "./profile-fields/unique-index.js";
+import { assertEnabledLocale, getDefaultLocale } from "../i18n/locale-settings.js";
 import { liveGrantFilter } from "../authz/grant-expiry.js";
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 import { listDateContext } from "../settings/report-settings.js";
@@ -92,19 +94,38 @@ export async function getUserForAdmin(id: string): Promise<AdminUserDetail> {
   };
 }
 
-export interface ExportUsersQuery {
-  q?: string;
-  role?: UserRole;
-  status?: UserStatus;
+/**
+ * `getUserForAdmin` for the read of one account by its id: an account absorbed by
+ * a merge answers 410 and names the one it became part of (F-284), so every
+ * bookmark, order note and ticket made before the merge can follow it. 410, not
+ * 404: the id did exist, and the answer is final. Writes keep the plain 404.
+ */
+export async function readUserForAdmin(id: string): Promise<AdminUserDetail> {
+  try {
+    return await getUserForAdmin(id);
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) throw error;
+    const absorbed = await findUserById(id);
+    if (absorbed?.mergedIntoId) {
+      throw new GoneError({
+        messageKey: "user.merged",
+        details: { mergedIntoId: absorbed.mergedIntoId },
+      });
+    }
+    throw error;
+  }
 }
 
+/** Every filter the list takes (F-285); the page and the sort are accepted and ignored. */
+export type ExportUsersQuery = ListUsersQuery;
+
 /**
- * Builds a CSV of the filtered user set (the same q/role/status filters as the
- * list, but the whole set — not a page). Columns are an explicit, safe
- * whitelist: no passwordHash or token material ever appears.
- */
-/**
- * Every account in the instance, as a file.
+ * The filtered user set as a file: the SAME filters as the list (search, role,
+ * status, label and the date ranges, F-285), the whole set rather than a page.
+ * Columns are an explicit, safe whitelist: no passwordHash or token material ever
+ * appears.
+ *
+ * Every account in the instance, when unfiltered.
  *
  * Returns the row count beside the document (#814). The count is not
  * decoration: it is the difference between an audit entry that says somebody
@@ -115,7 +136,14 @@ export interface ExportUsersQuery {
 export async function exportUsersCsv(
   query: ExportUsersQuery,
 ): Promise<{ csv: string; rowCount: number }> {
-  const rows = await listUsersForExport({ q: query.q, role: query.role, status: query.status });
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where } = userListContract.resolve(query, dateContext);
+  const rows = await listUsersForExport({
+    q: query.q,
+    role: query.role,
+    status: query.status,
+    filter: where,
+  });
   const header = [
     "id",
     "email",
@@ -182,6 +210,12 @@ export async function updateUserForAdmin(
 ): Promise<AdminUserDetail> {
   const user = await findUserById(id);
   if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+
+  // The person's own edit refuses a language the instance has not enabled; so
+  // does this one (F-283). Absent means unchanged.
+  if (body.preferredLocale !== undefined) {
+    await assertEnabledLocale(body.preferredLocale, "preferredLocale");
+  }
 
   const phoneMoves = body.phone !== undefined && body.phone !== user.phone;
   if (phoneMoves) {
@@ -306,6 +340,9 @@ export async function createUserForAdmin(
     throw new ConflictError({ messageKey: "account.email_in_use" });
   }
 
+  if (body.locale !== undefined) await assertEnabledLocale(body.locale, "locale");
+  const locale = body.locale ?? (await getDefaultLocale());
+
   let user;
   try {
     user = await createUserByAdmin({
@@ -313,7 +350,7 @@ export async function createUserForAdmin(
       firstName: body.firstName ?? null,
       lastName: body.lastName ?? null,
       phone: body.phone ?? null,
-      locale: body.locale,
+      locale,
       marketingConsent: body.marketingConsent,
       emailVerified: body.emailVerified,
     });
@@ -433,20 +470,11 @@ export async function changeUserEmailForAdmin(
   // Nobody can vouch for an address that is not there.
   const verified = email !== null && body.markVerified === true;
 
-  // BEFORE the write. After it, `user.email` is the new address and the old one
-  // exists nowhere the send could reach — and a failure here must not leave the
-  // account moved with nobody told.
-  if (!user.deletedAt) {
-    await notify(
-      "account.email_changed_by_support",
-      {
-        firstName: user.firstName ?? "",
-        newEmail: email ?? "",
-        at: new Date().toISOString(),
-      },
-      { user: contactAddressOf(user), dedupeKey: `email-moved-${id}-${Date.now()}` },
-    );
-  }
+  // The address being left, captured before the write: `user` is the row as it
+  // was, and the notice goes after the write has succeeded (F-282) so that a
+  // request that loses the race for the new address, and changes nothing, tells
+  // nobody anything.
+  const leftBehind = contactAddressOf(user);
 
   try {
     await setUserEmail(id, { email, verified });
@@ -455,10 +483,6 @@ export async function changeUserEmailForAdmin(
       throw new ConflictError({ messageKey: "account.email_in_use" });
     }
     throw error;
-  }
-
-  if (!verified && email !== null) {
-    await issueEmailVerification({ userId: id, email, firstName: user.firstName, baseUrl });
   }
 
   // Both addresses, because one of them is the answer to "where did the account
@@ -476,6 +500,23 @@ export async function changeUserEmailForAdmin(
     actor.log,
   );
 
+  // The OLD address is the last place the real owner can be reached, and it is
+  // told now that the account has moved: after the write and after the record
+  // of it, so a notice that fails to queue loses neither.
+  await notify(
+    "account.email_changed_by_support",
+    {
+      firstName: user.firstName ?? "",
+      newEmail: email ?? "",
+      at: new Date().toISOString(),
+    },
+    { user: leftBehind, dedupeKey: `email-moved-${id}-${Date.now()}` },
+  );
+
+  if (!verified && email !== null) {
+    await issueEmailVerification({ userId: id, email, firstName: user.firstName, baseUrl });
+  }
+
   return getUserForAdmin(id);
 }
 
@@ -489,6 +530,10 @@ export interface RoleChangeResult {
   user: AdminUserDetail;
   /** The role grants the account holds AFTER the change (#817). */
   roleKeys: string[];
+  /** False when the account already had the role asked for: nothing was written (F-293). */
+  changed: boolean;
+  /** The grants it held BEFORE the change. */
+  previousRoleKeys: string[];
 }
 
 /**
@@ -535,9 +580,10 @@ export async function changeUserRoleForAdmin(
   const user = await findUserById(id);
   if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
 
+  const previousRoleKeys = await liveRoleKeys(id);
   if (body.role === user.role) {
-    // Idempotent: nothing to change.
-    return withRoleKeys(id);
+    // Idempotent: nothing to change, and nothing for the audit log to say (F-293).
+    return { ...(await withRoleKeys(id)), changed: false, previousRoleKeys };
   }
 
   if (body.role === "ADMIN") {
@@ -551,7 +597,7 @@ export async function changeUserRoleForAdmin(
     // The same policy an admin's own change goes through. A password set FOR
     // somebody is not a lesser password.
     await promoteUserToAdmin(id, await acceptPassword(body.password, id));
-    return withRoleKeys(id);
+    return { ...(await withRoleKeys(id)), changed: true, previousRoleKeys };
   }
 
   // Demotion (ADMIN → CUSTOMER).
@@ -565,22 +611,28 @@ export async function changeUserRoleForAdmin(
   if (outcome === "last_instance_admin") {
     throw new ConflictError({ messageKey: "user.last_instance_admin" });
   }
-  return withRoleKeys(id);
+  return { ...(await withRoleKeys(id)), changed: true, previousRoleKeys };
+}
+
+/**
+ * The grants an account holds now.
+ *
+ * #150: an EXPIRED assignment is not a role they hold, so it must not be
+ * reported as one. An operator reading `roleKeys` is being told what this
+ * account can do if it is promoted again, and a lapsed grant is not that.
+ */
+async function liveRoleKeys(id: string): Promise<string[]> {
+  const assignments = await prisma.roleAssignment.findMany({
+    where: { userId: id, ...liveGrantFilter() },
+    select: { role: { select: { key: true } } },
+  });
+  return assignments.map((a) => a.role.key).sort();
 }
 
 /** The account and the grants it holds, read together so they cannot disagree. */
-async function withRoleKeys(id: string): Promise<RoleChangeResult> {
-  const [user, assignments] = await Promise.all([
-    getUserForAdmin(id),
-    prisma.roleAssignment.findMany({
-      // #150: an EXPIRED assignment is not a role they hold, so it must not be
-      // reported as one. An operator reading `roleKeys` is being told what this
-      // account can do if it is promoted again, and a lapsed grant is not that.
-      where: { userId: id, ...liveGrantFilter() },
-      select: { role: { select: { key: true } } },
-    }),
-  ]);
-  return { user, roleKeys: assignments.map((a) => a.role.key).sort() };
+async function withRoleKeys(id: string): Promise<{ user: AdminUserDetail; roleKeys: string[] }> {
+  const [user, roleKeys] = await Promise.all([getUserForAdmin(id), liveRoleKeys(id)]);
+  return { user, roleKeys };
 }
 
 /**
