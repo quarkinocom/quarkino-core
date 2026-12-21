@@ -49,6 +49,8 @@ export const enOrder: Readonly<Record<string, string>> = {
   "order_workflow.unbacked_meaning":
     'The state "{state}" declares {demand}, and nothing brings that about: the way in ({via}) does not carry `{effectKey}`.',
   "order_workflow.unknown_effect": "Unknown workflow effect: {key}.",
+  "order_workflow.unknown_event":
+    'Unknown notification event in "{key}": this instance sends no event "{event}".',
   "order_workflow.effect_wrong_kind":
     '"{key}" is a {kind}-effect, so it does not belong in {field} — move it to {home}.',
   "order_workflow.unknown_capability": "Unknown capability: {key}.",

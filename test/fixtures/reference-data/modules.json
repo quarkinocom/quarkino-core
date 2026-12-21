@@ -995,6 +995,135 @@
     }
   },
   "settings": {
+    "automation_actor_calls_per_hour": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_actor_calls_per_hour",
+      "label": "Assist calls one operator may make per action per hour",
+      "sortOrder": 112,
+      "type": "NUMBER",
+      "value": 60
+    },
+    "automation_breaker_cooldown_seconds": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_breaker_cooldown_seconds",
+      "label": "Seconds before an open breaker is probed again (1 or more)",
+      "sortOrder": 115,
+      "type": "NUMBER",
+      "value": 300
+    },
+    "automation_breaker_threshold": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_breaker_threshold",
+      "label": "Consecutive provider outages that open its breaker (1 or more)",
+      "sortOrder": 114,
+      "type": "NUMBER",
+      "value": 5
+    },
+    "automation_instance_calls_per_hour": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_instance_calls_per_hour",
+      "label": "Assist calls the whole instance may make per hour",
+      "sortOrder": 113,
+      "type": "NUMBER",
+      "value": 600
+    },
+    "automation_rate_alert_calls": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_rate_alert_calls",
+      "label": "Alert ops when assist calls within the window pass this (1 or more)",
+      "sortOrder": 110,
+      "type": "NUMBER",
+      "value": 200
+    },
+    "automation_rate_alert_window_minutes": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_rate_alert_window_minutes",
+      "label": "The window of that alert (minutes, 1 or more)",
+      "sortOrder": 111,
+      "type": "NUMBER",
+      "value": 10
+    },
+    "automation_spend_alert_minor": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_spend_alert_minor",
+      "label": "Alert ops when a month's assist spend passes this (minor units of the usage currency; 0 is never)",
+      "sortOrder": 108,
+      "type": "NUMBER",
+      "value": 50000
+    },
+    "automation_usage_currency": {
+      "config": {
+        "maxLength": 3,
+        "minLength": 3
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_usage_currency",
+      "label": "Currency the assist spend is reported in (three letters)",
+      "sortOrder": 109,
+      "type": "TEXT",
+      "value": "EUR"
+    },
+    "automation_voice": {
+      "config": {
+        "maxLength": 1000
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "automation_voice",
+      "label": "The voice assist writes in, for every language (up to 1000 characters; empty is the neutral voice)",
+      "sortOrder": 117,
+      "type": "TEXTAREA",
+      "value": ""
+    },
+    "bulk_translate_max_entries": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "automation",
+      "isPublic": false,
+      "key": "bulk_translate_max_entries",
+      "label": "Most entries one bulk translation may select (1 or more)",
+      "sortOrder": 116,
+      "type": "NUMBER",
+      "value": 50
+    },
     "case_tracking_prefix": {
       "config": null,
       "group": "cases",
@@ -1025,6 +1154,89 @@
       "type": "BOOLEAN",
       "value": false
     },
+    "commerce_discretionary_discount_alert": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "commerce_discretionary_discount_alert",
+      "label": "Alert ops when an operator gives a discretionary discount",
+      "sortOrder": 154,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "commerce_exchange_rate_stale_alert": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "commerce_exchange_rate_stale_alert",
+      "label": "Alert ops when an exchange rate has gone stale",
+      "sortOrder": 147,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "commerce_sale_rules_changed_alert": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "commerce_sale_rules_changed_alert",
+      "label": "Alert ops when the sale rules are changed",
+      "sortOrder": 153,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "commerce_shipping_rate_unquotable_alert": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "commerce_shipping_rate_unquotable_alert",
+      "label": "Alert ops when a shipping method cannot quote a rate",
+      "sortOrder": 152,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "commerce_stock_drift_alert": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "commerce_stock_drift_alert",
+      "label": "Alert ops when counted stock and recorded stock drift apart",
+      "sortOrder": 150,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "commerce_stock_low_alert": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "commerce_stock_low_alert",
+      "label": "Alert ops when a product runs low",
+      "sortOrder": 151,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "commerce_tax_rate_expiring_alert": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "commerce_tax_rate_expiring_alert",
+      "label": "Alert ops when a tax rate is about to end with no successor",
+      "sortOrder": 148,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "commerce_tax_rate_expiring_days": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "commerce_tax_rate_expiring_days",
+      "label": "Days ahead that alert looks (1 or more)",
+      "sortOrder": 149,
+      "type": "NUMBER",
+      "value": 30
+    },
     "content_version_keep": {
       "config": null,
       "group": "frontend",
@@ -1034,6 +1246,40 @@
       "sortOrder": 65,
       "type": "NUMBER",
       "value": 50
+    },
+    "engagement_reactions_per_minute": {
+      "config": {
+        "integer": true,
+        "max": 10000,
+        "min": 1
+      },
+      "group": "ugc",
+      "isPublic": false,
+      "key": "engagement_reactions_per_minute",
+      "label": "Reactions one reader may leave per minute (1 to 10000)",
+      "sortOrder": 146,
+      "type": "NUMBER",
+      "value": 20
+    },
+    "inventory_serial_verification_enabled": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "inventory_serial_verification_enabled",
+      "label": "Anyone may check a serial number is genuine (public)",
+      "sortOrder": 162,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "inventory_serial_verification_fields": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "inventory_serial_verification_fields",
+      "label": "What that check tells beyond \"genuine\" (productTitle, condition, acquiredAt, state; comma-separated)",
+      "sortOrder": 163,
+      "type": "TEXT",
+      "value": ""
     },
     "lead_notification_emails": {
       "config": null,
@@ -1045,6 +1291,108 @@
       "type": "TEXT",
       "value": null
     },
+    "membership_allowance_low_percent": {
+      "config": {
+        "integer": true,
+        "max": 100,
+        "min": 0
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "membership_allowance_low_percent",
+      "label": "Tell a member their allowance is running low at this percentage left (0 to 100)",
+      "sortOrder": 160,
+      "type": "NUMBER",
+      "value": 20
+    },
+    "membership_charge_notice_days": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "membership_charge_notice_days",
+      "label": "Days before a renewal charge that the member is told of it (0 or more)",
+      "sortOrder": 159,
+      "type": "NUMBER",
+      "value": 3
+    },
+    "membership_dunning_attempts": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "membership_dunning_attempts",
+      "label": "Renewal attempts in all, the first included (1 or more)",
+      "sortOrder": 155,
+      "type": "NUMBER",
+      "value": 4
+    },
+    "membership_dunning_spacing_days": {
+      "config": null,
+      "group": "commerce",
+      "isPublic": false,
+      "key": "membership_dunning_spacing_days",
+      "label": "Days to wait before each further renewal attempt (comma-separated whole numbers; the last repeats)",
+      "sortOrder": 156,
+      "type": "TEXT",
+      "value": "2,4,7"
+    },
+    "membership_grace_days": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "membership_grace_days",
+      "label": "Days a lapsed membership keeps its access (0 or more)",
+      "sortOrder": 157,
+      "type": "NUMBER",
+      "value": 14
+    },
+    "membership_lapse_threshold_days": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "membership_lapse_threshold_days",
+      "label": "Days unpaid before a membership lapses (0 or more)",
+      "sortOrder": 158,
+      "type": "NUMBER",
+      "value": 30
+    },
+    "not_found_max_paths": {
+      "config": {
+        "integer": true,
+        "min": 10
+      },
+      "group": "seo",
+      "isPublic": false,
+      "key": "not_found_max_paths",
+      "label": "Distinct broken addresses collected before the sweep runs (10 or more)",
+      "sortOrder": 134,
+      "type": "NUMBER",
+      "value": 5000
+    },
+    "not_found_resurface_after_hits": {
+      "config": {
+        "integer": true,
+        "min": 0
+      },
+      "group": "seo",
+      "isPublic": false,
+      "key": "not_found_resurface_after_hits",
+      "label": "Hits that bring a dismissed broken address back to the queue (0 is never)",
+      "sortOrder": 135,
+      "type": "NUMBER",
+      "value": 0
+    },
     "order_close_after_days": {
       "config": null,
       "group": "commerce",
@@ -1054,6 +1402,18 @@
       "sortOrder": 27,
       "type": "NUMBER",
       "value": null
+    },
+    "order_number_prefix": {
+      "config": {
+        "maxLength": 20
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "order_number_prefix",
+      "label": "Prefix of every order number (capital letters, digits and hyphens)",
+      "sortOrder": 165,
+      "type": "TEXT",
+      "value": "ORD"
     },
     "payment_term_days": {
       "config": null,
@@ -1074,6 +1434,37 @@
       "sortOrder": 43,
       "type": "TEXT",
       "value": "stripe"
+    },
+    "redirect_allowed_hosts": {
+      "config": null,
+      "group": "seo",
+      "isPublic": false,
+      "key": "redirect_allowed_hosts",
+      "label": "External hosts a redirect may point at (one per line or comma-separated)",
+      "sortOrder": 136,
+      "type": "TEXTAREA",
+      "value": ""
+    },
+    "report_source": {
+      "config": {
+        "options": [
+          {
+            "label": "Orders",
+            "value": "orders"
+          },
+          {
+            "label": "Fiscal documents",
+            "value": "documents"
+          }
+        ]
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "report_source",
+      "label": "Where the tax report reads its figures from",
+      "sortOrder": 164,
+      "type": "SELECT",
+      "value": "orders"
     },
     "reserve_enabled": {
       "config": null,
@@ -1310,6 +1701,88 @@
       "sortOrder": 35,
       "type": "SELECT",
       "value": "none"
+    },
+    "visit_aggregation_batch_days": {
+      "config": {
+        "integer": true,
+        "max": 90,
+        "min": 1
+      },
+      "group": "visits",
+      "isPublic": false,
+      "key": "visit_aggregation_batch_days",
+      "label": "Days one aggregation run may fold (1 to 90)",
+      "sortOrder": 143,
+      "type": "NUMBER",
+      "value": 7
+    },
+    "visit_dedupe_window_minutes": {
+      "config": {
+        "integer": true,
+        "max": 525600,
+        "min": 1
+      },
+      "group": "visits",
+      "isPublic": false,
+      "key": "visit_dedupe_window_minutes",
+      "label": "Minutes one reader counts once for a piece (1 or more, and not beyond the salt rotation)",
+      "sortOrder": 141,
+      "type": "NUMBER",
+      "value": 720
+    },
+    "visit_retention_days": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "visits",
+      "isPublic": false,
+      "key": "visit_retention_days",
+      "label": "Days a raw visit row is kept (1 or more)",
+      "sortOrder": 145,
+      "type": "NUMBER",
+      "value": 90
+    },
+    "visit_salt_rotation_days": {
+      "config": {
+        "integer": true,
+        "max": 365,
+        "min": 1
+      },
+      "group": "visits",
+      "isPublic": false,
+      "key": "visit_salt_rotation_days",
+      "label": "Days an anonymous visitor's hash stays reproducible (1 to 365)",
+      "sortOrder": 142,
+      "type": "NUMBER",
+      "value": 30
+    },
+    "visit_trending_window_days": {
+      "config": {
+        "integer": true,
+        "max": 90,
+        "min": 1
+      },
+      "group": "visits",
+      "isPublic": false,
+      "key": "visit_trending_window_days",
+      "label": "Days \"trending\" looks back over (1 to 90, and not beyond the retention)",
+      "sortOrder": 144,
+      "type": "NUMBER",
+      "value": 7
+    },
+    "waitlist_claim_window_hours": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "waitlist_claim_window_hours",
+      "label": "Hours a notified waiter may claim the piece (1 or more)",
+      "sortOrder": 161,
+      "type": "NUMBER",
+      "value": 24
     },
     "wallet_auto_currencies": {
       "config": null,

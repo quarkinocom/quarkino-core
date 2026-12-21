@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { toAssetDto } from "../../models/media/media-view.js";
 import {
   deleteMedia,
@@ -97,8 +98,9 @@ export async function getMediaList(
   // between the schema and the service — the schema advertised a filter the
   // runtime ignored, which is the shape #544 exists to remove and the one a
   // schema-level rule cannot see.
+  const query = await withLabelFilter(request.query, "media", request.adminUser!.id);
   const result = await listMedia({
-    ...request.query,
+    ...query,
     organizationId: request.adminUser!.organization.id,
   });
   return reply.code(200).send({
@@ -152,7 +154,8 @@ export async function getMediaById(
   const asset = await withPoster(
     await getMediaInOrganization(request.params.id, actingIn(request)),
   );
-  return reply.code(200).send({ asset: toAssetDto(asset, baseUrl(request), ADMIN) });
+  const labels = await labelsVisibleOn(request.adminUser!.id, "media", request.params.id);
+  return reply.code(200).send({ asset: toAssetDto(asset, baseUrl(request), ADMIN), labels });
 }
 
 /**

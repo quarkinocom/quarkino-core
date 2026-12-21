@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import {
   createTaxonomyForAdmin,
   deleteTaxonomyForAdmin,
@@ -60,17 +61,20 @@ interface TaxonomyBody {
 }
 
 export async function getTaxonomies(
-  request: FastifyRequest<{ Querystring: PageRequest }>,
+  request: FastifyRequest<{ Querystring: PageRequest & { label?: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listTaxonomiesForAdmin(request.query));
+  const query = await withLabelFilter(request.query, "taxonomies", request.adminUser!.id);
+  return reply.code(200).send(await listTaxonomiesForAdmin(query));
 }
 
 export async function getTaxonomy(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send({ taxonomy: await getTaxonomyDetailForAdmin(request.params.id) });
+  const taxonomy = await getTaxonomyDetailForAdmin(request.params.id);
+  const labels = await labelsVisibleOn(request.adminUser!.id, "taxonomies", request.params.id);
+  return reply.code(200).send({ taxonomy, labels });
 }
 
 export async function postTaxonomy(

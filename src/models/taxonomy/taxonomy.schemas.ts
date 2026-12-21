@@ -1,4 +1,5 @@
 /** JSON schemas for the admin taxonomy/term CRUD (T13.2–T13.4) + public reads (T13.6). */
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { openResponse, paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
@@ -17,7 +18,11 @@ export const taxonomyListContract = defineListContract({
 export const taxonomyListQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { ...taxonomyListContract.queryProperties, ...paginationQueryProperties },
+  properties: {
+    ...taxonomyListContract.queryProperties,
+    label: labelFilterQueryProperty,
+    ...paginationQueryProperties,
+  },
 } as const;
 
 const KEY_PATTERN = "^[a-z0-9]+(?:[_-][a-z0-9]+)*$"; // taxonomy key: allows _ and -

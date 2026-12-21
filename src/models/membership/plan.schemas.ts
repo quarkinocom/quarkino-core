@@ -202,7 +202,7 @@ export const entitlementListResponseSchema = {
         required: ["key", "surface", "description"],
         properties: {
           key: { type: "string" },
-          surface: { type: "string", enum: ["content", "media", "catalog"] },
+          surface: { type: "string", enum: ["content", "media", "catalog", "fulfilment"] },
           description: { type: "string" },
         },
       },
@@ -243,6 +243,64 @@ export const subscriptionResponseSchema = {
     cancelledAt: { type: ["string", "null"], format: "date-time" },
     entitlements: { type: "array", items: { type: "string" } },
     createdAt: { type: "string", format: "date-time" },
+    /**
+     * The renewal history, newest last (F-159). On a single read and on the
+     * operator's list of one customer's memberships; absent from the lists that
+     * would cost a query more per row.
+     */
+    renewals: {
+      type: "array",
+      items: {
+        type: "object",
+        required: [
+          "cycleNumber",
+          "periodStart",
+          "periodEnd",
+          "amountMinor",
+          "currencyCode",
+          "status",
+          "attempts",
+        ],
+        properties: {
+          cycleNumber: { type: "integer", minimum: 1 },
+          periodStart: { type: "string", format: "date-time" },
+          periodEnd: { type: "string", format: "date-time" },
+          amountMinor: { type: "integer", description: "What was asked, tax included." },
+          netMinor: { type: "integer" },
+          taxMinor: { type: "integer" },
+          currencyCode: { type: "string" },
+          status: { type: "string", enum: ["OPEN", "PAID", "FAILED"] },
+          paidAt: { type: ["string", "null"], format: "date-time" },
+          documentNumber: {
+            type: ["string", "null"],
+            description: "The number of the invoice issued for it; null until it is issued.",
+          },
+          attempts: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["attemptNumber", "outcome", "attemptedAt"],
+              properties: {
+                attemptNumber: { type: "integer", minimum: 1 },
+                outcome: {
+                  type: "string",
+                  enum: [
+                    "PENDING",
+                    "SUCCEEDED",
+                    "SOFT_DECLINE",
+                    "HARD_DECLINE",
+                    "AUTHENTICATION_REQUIRED",
+                    "ERROR",
+                  ],
+                },
+                attemptedAt: { type: "string", format: "date-time" },
+                answeredAt: { type: ["string", "null"], format: "date-time" },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 } as const;
 
@@ -271,6 +329,17 @@ export const subscriptionResponseEnvelopeSchema = {
   type: "object",
   required: ["subscription"],
   properties: { subscription: subscriptionResponseSchema },
+} as const;
+
+/** A renewal's invoice: the membership and the cycle's number within it (F-159). */
+export const renewalInvoiceParamsSchema = {
+  type: "object",
+  required: ["id", "cycleNumber"],
+  properties: {
+    id: { type: "string", maxLength: 64 },
+    cycleNumber: { type: "integer", minimum: 1, maximum: 100000 },
+  },
+  additionalProperties: false,
 } as const;
 
 export const subscriptionIdParamsSchema = {
@@ -334,6 +403,41 @@ export const autoRenewBodySchema = {
   type: "object",
   required: ["autoRenew"],
   properties: { autoRenew: { type: "boolean" } },
+  additionalProperties: false,
+} as const;
+
+export const recordUsageBodySchema = {
+  type: "object",
+  required: ["amount", "reason", "idempotencyKey"],
+  properties: {
+    amount: { type: "integer", minimum: 1, maximum: 1_000_000 },
+    reason: { type: "string", minLength: 1, maxLength: 500 },
+    idempotencyKey: { type: "string", minLength: 1, maxLength: 128 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const recordUsageResponseSchema = {
+  type: "object",
+  required: ["balance"],
+  properties: {
+    balance: {
+      type: "object",
+      required: ["subscriptionId", "allowance", "remaining", "depleted"],
+      properties: {
+        subscriptionId: { type: "string" },
+        allowance: { type: ["integer", "null"] },
+        remaining: { type: ["integer", "null"] },
+        depleted: { type: "boolean" },
+      },
+    },
+  },
+} as const;
+
+export const attachCardBodySchema = {
+  type: "object",
+  required: ["mandateId"],
+  properties: { mandateId: { type: "string", minLength: 1, maxLength: 64 } },
   additionalProperties: false,
 } as const;
 

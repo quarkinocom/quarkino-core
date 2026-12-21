@@ -11,6 +11,8 @@ notes: "The one endpoint on this surface that narrows by organisation. Every by-
 
 # GET /admin/ugc/ — scenarios
 
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+
 - **Auth:** admin · **Permission:** `ugc.list` · **Feature:** none
 - **Test:** `test/endpoint/admin/ugc-moderation.test.ts`
 

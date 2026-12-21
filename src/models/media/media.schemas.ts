@@ -1,4 +1,5 @@
 import { defineListContract } from "../../utils/list-query.js";
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 /**
  * JSON schemas for the media admin API + the public /media proxy. The response
@@ -252,6 +253,7 @@ export const listMediaQuerySchema = {
   type: "object",
   properties: {
     ...mediaListContract.queryProperties,
+    label: labelFilterQueryProperty,
     kind: { type: "string", enum: ["IMAGE", "VIDEO", "RAW", "SVG"] },
     q: {
       type: "string",

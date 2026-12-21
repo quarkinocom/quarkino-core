@@ -237,68 +237,22 @@ export async function issueInvoiceForOrder(
     options.paymentTermDays !== undefined
       ? Math.max(0, Math.trunc(options.paymentTermDays))
       : await resolvePaymentTermDays(order.paymentTermDays);
-  const dueAt = new Date(issuedAt.getTime() + termDays * 24 * 60 * 60 * 1000);
 
-  const seller = await getSellerIdentity();
   const buyer = buyerFrom(order);
-  const allocated = options.reuseNumber
-    ? await reuseAllocation(tx, options.reuseNumber)
-    : await allocateNumber(tx, INVOICE_SERIES_KEY, issuedAt);
-
-  const lines = order.lines.map((line, index) => {
-    const netMinor = line.netCents ?? 0;
-    const taxMinor = line.taxCents ?? 0;
-    return {
-      sortOrder: index,
-      title: line.title,
-      reference: line.reference,
-      quantity: line.quantity,
-      // The unit the quantity is counted in (Art. 226(6)). `piece` is the
-      // instance-wide default every order line was counted in before M38's
-      // units reached checkout; storing it rather than leaving it null keeps the
-      // document self-describing.
-      unit: "piece",
-      unitPriceMinor: line.unitPriceCents,
-      discountMinor: 0,
-      netMinor,
-      taxMinor,
-      grossMinor: netMinor + taxMinor,
-      taxClassKey: line.taxClassKey,
-      taxPercentBasis: linePercentBasis(netMinor, taxMinor),
-      kind: line.kind,
-      reversesLineId: null,
-    };
-  });
-
-  const documentFields = {
-    kind: "INVOICE" as const,
-    documentNumber: allocated.formatted,
-    periodKey: allocated.periodKey,
-    number: allocated.number,
+  return createInvoiceDocument(tx, {
+    orderId: order.id,
     issuedAt,
     effectiveAt,
-    // "When it was posted to the books" — the same instant as the issue for an
-    // automatic issue, and a distinct column so a backfill or a later manual
-    // posting can say otherwise without moving the issue date.
-    documentedAt: issuedAt,
-    dueAt,
-    paymentTermDays: termDays,
-    sellerLegalName: seller.legalName,
-    sellerVatNumber: seller.vatNumber,
-    sellerRegistrationNumber: seller.registrationNumber,
-    sellerAddress: seller.address,
-    sellerPostalCode: seller.postalCode,
-    sellerCity: seller.city,
-    sellerCountryCode: seller.countryCode,
-    sellerPhone: seller.phone,
-    sellerGoverningLaw: seller.governingLaw,
-    buyerName: buyer.name,
-    buyerEmail: order.email,
-    buyerVatNumber: buyerVatNumber(order),
-    buyerAddress: buyer.address,
-    buyerPostalCode: buyer.postalCode,
-    buyerCity: buyer.city,
-    buyerCountryCode: buyer.countryCode,
+    termDays,
+    buyer: {
+      name: buyer.name,
+      email: order.email,
+      vatNumber: buyerVatNumber(order),
+      address: buyer.address,
+      postalCode: buyer.postalCode,
+      city: buyer.city,
+      countryCode: buyer.countryCode,
+    },
     currency: currency.code,
     netMinor: order.netCents,
     taxMinor: order.vatCents,
@@ -309,28 +263,166 @@ export async function issueInvoiceForOrder(
     jurisdictions: jurisdictionsFromSnapshot(snapshot),
     reverseCharge: isReverseCharge(snapshot),
     taxNoteKey: taxNoteKeyFromSnapshot(snapshot),
+    paymentReference: order.paymentIntentId,
+    lines: order.lines.map((line) => {
+      const netMinor = line.netCents ?? 0;
+      const taxMinor = line.taxCents ?? 0;
+      return {
+        title: line.title,
+        reference: line.reference,
+        quantity: line.quantity,
+        unitPriceMinor: line.unitPriceCents,
+        netMinor,
+        taxMinor,
+        taxClassKey: line.taxClassKey,
+        kind: line.kind,
+      };
+    }),
+    ...(options.reuseNumber ? { reuseNumber: options.reuseNumber } : {}),
+  });
+}
+
+/** What an invoice states, whatever it was issued for. */
+export interface InvoiceFacts {
+  /** The order behind it, or null for a renewal cycle's invoice (F-159). */
+  orderId: string | null;
+  issuedAt: Date;
+  effectiveAt: Date;
+  termDays: number;
+  buyer: {
+    name: string | null;
+    email: string | null;
+    vatNumber: string | null;
+    address: string | null;
+    postalCode: string | null;
+    city: string | null;
+    countryCode: string | null;
+  };
+  currency: string;
+  netMinor: number;
+  taxMinor: number;
+  grossMinor: number;
+  discountMinor: number;
+  shippingMinor: number;
+  taxBreakdown: ReturnType<typeof readTaxBreakdown>;
+  jurisdictions: ReturnType<typeof jurisdictionsFromSnapshot>;
+  reverseCharge: boolean;
+  taxNoteKey: string | null;
+  paymentReference: string | null;
+  lines: {
+    title: string;
+    reference: string | null;
+    quantity: number;
+    unitPriceMinor: number;
+    netMinor: number;
+    taxMinor: number;
+    taxClassKey: string | null;
+    kind: string;
+  }[];
+  reuseNumber?: IssueInvoiceOptions["reuseNumber"];
+}
+
+/**
+ * The part of issuing an invoice that does not depend on what it is for: the
+ * seller as it is now, the number, the content hash, the row (F-159).
+ *
+ * An order's invoice and a renewal cycle's invoice are one thing with two
+ * origins, and one function writes both — a second copy would be a second place
+ * for the numbering and the hash to drift. The document's fields are assembled
+ * in the same order and the same shape as they always were, so the content hash
+ * of an order's invoice is what it was.
+ */
+export async function createInvoiceDocument(
+  tx: Prisma.TransactionClient,
+  facts: InvoiceFacts,
+): Promise<{ id: string; documentNumber: string }> {
+  const dueAt = new Date(facts.issuedAt.getTime() + facts.termDays * 24 * 60 * 60 * 1000);
+  const seller = await getSellerIdentity();
+  const allocated = facts.reuseNumber
+    ? await reuseAllocation(tx, facts.reuseNumber)
+    : await allocateNumber(tx, INVOICE_SERIES_KEY, facts.issuedAt);
+
+  const lines = facts.lines.map((line, index) => ({
+    sortOrder: index,
+    title: line.title,
+    reference: line.reference,
+    quantity: line.quantity,
+    // The unit the quantity is counted in (Art. 226(6)). `piece` is the
+    // instance-wide default every order line was counted in before M38's
+    // units reached checkout; storing it rather than leaving it null keeps the
+    // document self-describing.
+    unit: "piece",
+    unitPriceMinor: line.unitPriceMinor,
+    discountMinor: 0,
+    netMinor: line.netMinor,
+    taxMinor: line.taxMinor,
+    grossMinor: line.netMinor + line.taxMinor,
+    taxClassKey: line.taxClassKey,
+    taxPercentBasis: linePercentBasis(line.netMinor, line.taxMinor),
+    kind: line.kind,
+    reversesLineId: null,
+  }));
+
+  const documentFields = {
+    kind: "INVOICE" as const,
+    documentNumber: allocated.formatted,
+    periodKey: allocated.periodKey,
+    number: allocated.number,
+    issuedAt: facts.issuedAt,
+    effectiveAt: facts.effectiveAt,
+    // "When it was posted to the books" — the same instant as the issue for an
+    // automatic issue, and a distinct column so a backfill or a later manual
+    // posting can say otherwise without moving the issue date.
+    documentedAt: facts.issuedAt,
+    dueAt,
+    paymentTermDays: facts.termDays,
+    sellerLegalName: seller.legalName,
+    sellerVatNumber: seller.vatNumber,
+    sellerRegistrationNumber: seller.registrationNumber,
+    sellerAddress: seller.address,
+    sellerPostalCode: seller.postalCode,
+    sellerCity: seller.city,
+    sellerCountryCode: seller.countryCode,
+    sellerPhone: seller.phone,
+    sellerGoverningLaw: seller.governingLaw,
+    buyerName: facts.buyer.name,
+    buyerEmail: facts.buyer.email,
+    buyerVatNumber: facts.buyer.vatNumber,
+    buyerAddress: facts.buyer.address,
+    buyerPostalCode: facts.buyer.postalCode,
+    buyerCity: facts.buyer.city,
+    buyerCountryCode: facts.buyer.countryCode,
+    currency: facts.currency,
+    netMinor: facts.netMinor,
+    taxMinor: facts.taxMinor,
+    grossMinor: facts.grossMinor,
+    discountMinor: facts.discountMinor,
+    shippingMinor: facts.shippingMinor,
+    taxBreakdown: facts.taxBreakdown,
+    jurisdictions: facts.jurisdictions,
+    reverseCharge: facts.reverseCharge,
+    taxNoteKey: facts.taxNoteKey,
     reversesDocumentId: null,
     reasonKey: null,
     reasonNote: null,
-    paymentReference: order.paymentIntentId,
+    paymentReference: facts.paymentReference,
   };
 
   const contentHash = hashDocument(documentFields, lines, CURRENT_HASH_VERSION);
 
-  const created = await tx.legalDocument.create({
+  return tx.legalDocument.create({
     data: {
       ...documentFields,
       taxBreakdown: documentFields.taxBreakdown as unknown as Prisma.InputJsonValue,
       jurisdictions: documentFields.jurisdictions,
       seriesId: allocated.seriesId,
-      orderId: order.id,
+      orderId: facts.orderId,
       contentHash,
       hashVersion: CURRENT_HASH_VERSION,
       lines: { create: lines },
     },
     select: { id: true, documentNumber: true },
   });
-  return created;
 }
 
 /** A stored document with its lines, ordered as it prints. */

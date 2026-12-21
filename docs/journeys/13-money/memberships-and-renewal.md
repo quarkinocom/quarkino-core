@@ -7,7 +7,7 @@ Holding a membership: it starts when an order is paid, unlocks things until its 
 - **Signed-in customer**: their own memberships and cards. No switch.
 - **Operator** with `subscriptions.list` (`subscriptions:manage`): every membership of the organisation, `GET /admin/memberships/` (experimental; it has no menu item of its own). Granting and revoking happen on the customer's page (02-people and 10-promotions-tax-shipping neighbours).
 - A plan ([membership plans](membership-plans.md)), and for cards a default provider that can keep them: the card gateway.
-- Settings: `membership_grace_days` (14), `membership_dunning_attempts` (4), `membership_dunning_spacing_days` ([3, 5, 7]), `membership_lapse_threshold_days` (30). A plan's own `graceDays` wins.
+- Settings: `membership_grace_days` (14), `membership_dunning_attempts` (4), `membership_dunning_spacing_days` ([2, 4, 7]), `membership_lapse_threshold_days` (30). A plan's own `graceDays` wins.
 - The hourly job: first charges, then grace and expiry [src/lib/queue/workers/subscription-lifecycle.worker.ts].
 
 ## The map
@@ -24,7 +24,7 @@ stateDiagram-v2
   GRACE --> CANCELLED: "same"
   note right of GRACE
     Stored as ACTIVE with graceEndsAt.
-    Buying again is refused here, after payment.
+    Buying the same plan again extends the term.
   end note
 ```
 
@@ -43,17 +43,17 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                         | Answer                                                                                                     | What the person sees                       | What next                                                                                              |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Not signed in                                             | 403 `membership.account_required` at the checkout                                                          | Sign in                                    | —                                                                                                      |
-| **They already hold one of that category, also in grace** | Checkout accepts. After paying, the move to "paid" is refused: 409 `membership.already_active_in_category` | Money taken, order not paid, no new period | **Dead end**: payment flagged `payments.follow_up_failed`; confirming again fails the same way. Refund |
-| The plan was deactivated before they paid                 | Order paid, no membership, no error, no flag: an inactive plan is not looked for (`plansOnOrder`)          | Paid, nothing to show                      | Support: activate the plan, then grant by hand, or refund                                              |
-| A plan with `trialOffered` bought a second time, ever     | Same, 409 `membership.trial_already_taken`                                                                 | Same                                       | Same                                                                                                   |
-| The gateway kept no card                                  | Membership without a card                                                                                  | `autoRenew` cannot be put on               | J2                                                                                                     |
-| Payment confirmed twice                                   | One membership per order and plan                                                                          | —                                          | —                                                                                                      |
-| Two units of the plan                                     | One membership                                                                                             | Paid twice for one period                  | Refund                                                                                                 |
-| Another's membership                                      | 404 `membership.subscription_not_found`                                                                    | —                                          | —                                                                                                      |
-| None                                                      | 200, empty                                                                                                 | —                                          | —                                                                                                      |
+| What is different                                         | Answer                                                                                                                                                                                            | What the person sees                     | What next                                                                                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Not signed in                                             | 403 `membership.account_required` at the checkout                                                                                                                                                 | Sign in                                  | —                                                                                                                 |
+| **They already hold one of that category, also in grace** | The same plan: buying it extends the term from its end (a paid cycle with the order). Another plan: 409 `membership.already_active_in_category` at the cart and at checkout, before money (F-153) | A new period, or a refusal before paying | If a race still gets past: the order stays paid, says so, and operators are told (`membership.not_activated.ops`) |
+| The plan was deactivated before they paid                 | 409 `membership.plan_not_on_sale` at the cart and at checkout, before money (F-161)                                                                                                               | A refusal before paying                  | Remove the line                                                                                                   |
+| A plan with `trialOffered` bought a second time, ever     | An ordinary purchase: the trial was recorded the first time only (F-152)                                                                                                                          | A new period                             | None                                                                                                              |
+| The gateway kept no card                                  | Membership without a card                                                                                                                                                                         | `autoRenew` cannot be put on             | J2                                                                                                                |
+| Payment confirmed twice                                   | One membership per order and plan                                                                                                                                                                 | —                                        | —                                                                                                                 |
+| Two units of the plan                                     | One membership                                                                                                                                                                                    | Paid twice for one period                | Refund                                                                                                            |
+| Another's membership                                      | 404 `membership.subscription_not_found`                                                                                                                                                           | —                                        | —                                                                                                                 |
+| None                                                      | 200, empty                                                                                                                                                                                        | —                                        | —                                                                                                                 |
 
 **What else changes.** History of the membership; group; cached rights dropped; the order's own effects. No "welcome" message is sent on a purchase.
 
@@ -67,7 +67,7 @@ stateDiagram-v2
 
 1. `GET /me/payment-cards` → brand and last four of each kept card. The token is never shown.
 2. `GET /me/memberships/{id}/next-charge` → all empty: it does not renew.
-3. "Renew automatically" → `POST /me/memberships/{id}/auto-renew` `true` → 200.
+3. "Renew automatically" → `POST /me/memberships/{id}/auto-renew` `true` → 200. After a card was replaced, `POST /me/memberships/{id}/card` first chooses the new one.
 4. `next-charge` again: when (its end), how much (the product's price **now**), which card.
 
 **Result.** At the end, the card is charged.
@@ -134,7 +134,7 @@ stateDiagram-v2
 
 1. One attempt per period and number is written, then the kept card is charged by the price in force now.
 2. Paid: the end moves one term from the **old** end (from now, if more than 30 days late), grace is cleared, email `membership.renewed`.
-3. Refused for now: email `membership.charge_failed` with the day of the next try; in the same run the membership enters grace, email `membership.grace_started`. Tries follow after 3, 5 and 7 days.
+3. Refused for now: email `membership.charge_failed` with the day of the next try; in the same run the membership enters grace, email `membership.grace_started`. Tries follow after 2, 4 and 7 days.
 4. Refused for good: the card becomes unusable, every membership on it stops renewing, `membership.charge_failed_final`, operators told `membership.renewal_failed.ops`.
 5. The bank wants the person: the same final message; there is no page where they could confirm.
 6. Grace over: `EXPIRED`, out of the group, email `membership.expired`.
@@ -182,35 +182,37 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/order/workflow/effects.ts:548 with src/services/membership/subscription.service.ts:294 — a holder (also in grace) who buys again, or a second purchase of a plan with a trial, is refused **after** the money, and no check at cart or checkout asks. The commonest wish in grace, "let me pay now", ends in a paid order that cannot be paid.
-2. **Found (checked):** src/services/membership/mandate.service.ts:494 and :258; the only writer of a membership's card is src/services/order/workflow/effects.ts:668. Replacing a card stops renewal and nothing can start it again: 409 for good.
-3. **Found (checked):** src/services/membership/renewal.service.ts:336 and :402 — attempt marked `SUCCEEDED` in one write and the end moved in another: a crash between charges without extending, and the attempt blocks every further try. An attempt without an outcome (crash before the answer) blocks the period as well (:245).
-4. **Found (checked):** src/services/membership/renewal.service.ts:372 — a renewing member of a plan that lost its term is charged and gets nothing.
-5. **Found (checked):** src/services/membership/renewal.service.ts:65 with src/services/membership/subscription.service.ts:633 — spacing 3+5+7 = 15 days, grace 14: the fourth try and the final message never happen.
-6. **Found (checked):** src/services/membership/entitlement.service.ts:258 — after the end and before the hourly sweep there is neither period nor grace: up to an hour without access at every renewal.
-7. **Found (checked):** src/services/membership/renewal.service.ts:354 — the failed-charge message gives raw minor units and no currency.
-8. **Found (checked):** src/services/notifications/events/membership.events.ts:171 — `membership.charge_upcoming` is sent by nobody, while the reminder at src/services/notifications/reminders/scanners.ts:309 leaves out renewing members because of it: they get no notice before a charge. `membership.mandate_changed` (:231) and `membership.new_member.ops` (:269) are sent by nobody either.
-9. **Found (checked):** src/services/membership/renewal.service.ts:476 — price from the product's raw field; no tax, group, coupon or currency choice; "EUR" when unset. The same in `nextCharge`, subscription.service.ts:829, with a date that may be past.
-10. **Found (checked):** a renewal writes no payment, order or invoice. Money without a document: a question for the owner and for the law of the place.
-11. **Found (checked):** src/services/membership/renewal.service.ts:402 — the allowance is not refilled on renewal of a plan with both.
-12. **Found (checked):** subscription.service.ts `setAutoRenew` does not look at the status: an ended membership can be set to renew.
-13. After an error the next try uses another idempotency key (checked): a charge that was taken but whose answer was lost is taken again in three days.
+1. **Fixed (F-153):** buying the same plan again (also in grace) extends the term from its end by the renewal's rule, lapse threshold included, refills the allowance and records a paid cycle carrying the order; a replayed effect does nothing twice. Another plan of the category is refused 409 `membership.already_active_in_category` at the cart add and at checkout, before money. If a race still gets past, the order stays paid, an order event says the membership was not activated and operators get `membership.not_activated.ops`; the payment is never refused. A membership line has quantity 1 (409 `membership.quantity_must_be_one`). A repeat purchase of a trial plan is no longer refused (F-152).
+2. **Fixed (F-154):** `POST /me/memberships/{id}/card` puts one of the customer's own ACTIVE cards on one of their ACTIVE memberships (404 for another account's card or membership, 409 for a card that cannot be charged or a membership that is not active). It only chooses the card: renewal is still switched on at `/auto-renew`. A membership already renewing is moved with its renewal left as it was, so removing the card it replaces no longer switches renewal off.
+3. **Fixed (F-155):** the attempt's answer and the new end date are written in one transaction under the subscription's lock. The sweep finishes a charge that was answered `SUCCEEDED` whose end never moved (without charging again), and asks an attempt that never got an answer again, on the same row with the same key, once it is 30 minutes old. After an `ERROR` the same row is asked again an hour later with the same key and amount, silently and without using an attempt number, while it is under 20 hours old (a gateway forgets a key after about a day); past that the schedule goes on with a new attempt and a key of its own, and an error is logged so an operator can check the gateway.
+4. **Fixed (F-156):** src/services/membership/renewal.service.ts — a plan with no term (a time plan edited to a metered one) is checked before anything is claimed: nothing is charged, and the row is logged for somebody to look at.
+5. **Fixed (F-157):** the default spacing is 2, 4 and 7 days, so the fourth try falls on day 13 and its final message goes out inside the default grace of 14. A configured schedule that runs past a plan's grace is not cut: the grace is moved out to a day after the last scheduled try.
+6. **Fixed (F-524):** the entitlement answer derives the grace from the end when the sweep has not written it (the plan's own `graceDays`, else `membership_grace_days`), the same sum the sweep makes, so there is no gap of up to an hour without access after the end; a written `graceEndsAt` still wins.
+7. **Fixed (F-525):** the failed-charge message carries the amount as money, with the currency's symbol and separators, in the member's own language.
+8. **Fixed (F-234):** `membership.charge_upcoming` is sent from the sweep `membership_charge_notice_days` (default 3) before the end, once per period, with the amount formatted as money; `membership.mandate_changed` is sent when a card is attached to a membership, replaced, or becomes unusable (its copy now says the card on file changed and names it); `membership.new_member.ops` is sent when a membership is bought, after the settlement commits.
+9. **Fixed (F-158):** a renewal is priced as checkout prices an order (`resolveRenewalPrice`): the catalogue's price for this member (group, price list) in the currency of the subscription's first order, else the instance's default, with the tax `composeOrder` works out from the member's tax profile and the place of the first order. A price that cannot be resolved charges nothing and is logged. `nextCharge` shows the same figure through the same function, and never a date in the past.
+10. **Fixed (F-159):** every renewal is a cycle (`SubscriptionCycle`): its number, period, amount (net, tax, gross, currency), status `OPEN`/`PAID`/`FAILED`, and the attempts that tried to take it. A paid cycle gets one invoice, through the numbering and content hash an order's uses, with no order behind it and none created; the invoice is issued after the money is recorded and a failure to issue it never undoes the renewal (it is logged, `membership.invoice_not_issued.ops` tells operators, and the sweep issues it later). The member's own read and the operator's list of one customer's memberships show the history (cycle number, period, amount, status, document number, each attempt's state and date; never the provider's reference). The member opens a renewal's invoice as a PDF at `GET /me/memberships/{id}/renewals/{cycleNumber}/invoice` (the same render as an order's document; owner only, and the same 404 for another account's membership, a cycle that does not exist and one not yet paid). Cycles count renewals; the first purchase is the membership's own order.
+11. **Fixed (F-160):** a renewal gives the new period the plan's whole allowance: the cached figure is set to it and the difference is written as one adjustment row in the same transaction, so the ledger still reconciles. Nothing is written when the allowance is untouched.
+12. **Fixed (F-526):** turning renewal ON for a membership that is not ACTIVE is refused 409 `membership.not_active`; turning it off stays allowed on any status.
+13. After an error the next try asks the gateway with the key of the attempt that errored, so a charge taken but never answered is not taken again (F-155).
 14. A customer cannot end a membership, only its renewal.
 15. No page to confirm a charge the bank wants confirmed.
 16. The operator's list shows no names and no renewal trouble, and has no menu item.
-17. **Found (checked):** src/services/membership/subscription.service.ts:430 (`plansOnOrder`) finds active plans only: the product of a deactivated plan stays on sale, is paid, and gives nothing, with no word to anybody. The guest check at the checkout asks the same function, so a guest passes too.
+17. **Fixed (F-161):** the product of an inactive plan is refused at the cart add and at checkout with 409 `membership.plan_not_on_sale`, before money.
 18. Several units of one plan in an order make one membership: limit the quantity to one.
 
 ## Operations told here
 
-| Operation                              | Journey | Scenario document                                                                  |
-| -------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `GET /me/memberships`                  | J1      | [scenario](../../endpoints/scenarios/profile/GET_me_memberships.md)                |
-| `GET /me/memberships/{id}`             | J1      | [scenario](../../endpoints/scenarios/profile/GET_me_memberships_id.md)             |
-| `POST /me/memberships/{id}/auto-renew` | J2      | [scenario](../../endpoints/scenarios/profile/POST_me_memberships_id_auto-renew.md) |
-| `GET /me/memberships/{id}/next-charge` | J2, J5  | [scenario](../../endpoints/scenarios/profile/GET_me_memberships_id_next-charge.md) |
-| `GET /me/payment-cards`                | J2, J3  | [scenario](../../endpoints/scenarios/profile/GET_me_payment-cards.md)              |
-| `POST /me/payment-cards`               | J3      | [scenario](../../endpoints/scenarios/profile/POST_me_payment-cards.md)             |
-| `POST /me/payment-cards/setup`         | J3      | [scenario](../../endpoints/scenarios/profile/POST_me_payment-cards_setup.md)       |
-| `DELETE /me/payment-cards/{id}`        | J4      | [scenario](../../endpoints/scenarios/profile/DELETE_me_payment-cards_id.md)        |
-| `GET /admin/memberships/`              | J6      | [scenario](../../endpoints/scenarios/admin-memberships/GET_admin_memberships.md)   |
+| Operation                                                 | Journey | Scenario document                                                                                   |
+| --------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `GET /me/memberships`                                     | J1      | [scenario](../../endpoints/scenarios/profile/GET_me_memberships.md)                                 |
+| `GET /me/memberships/{id}`                                | J1      | [scenario](../../endpoints/scenarios/profile/GET_me_memberships_id.md)                              |
+| `POST /me/memberships/{id}/auto-renew`                    | J2      | [scenario](../../endpoints/scenarios/profile/POST_me_memberships_id_auto-renew.md)                  |
+| `POST /me/memberships/{id}/card`                          | J2      | [scenario](../../endpoints/scenarios/profile/POST_me_memberships_id_card.md)                        |
+| `GET /me/memberships/{id}/next-charge`                    | J2, J5  | [scenario](../../endpoints/scenarios/profile/GET_me_memberships_id_next-charge.md)                  |
+| `GET /me/memberships/{id}/renewals/{cycleNumber}/invoice` | J5      | [scenario](../../endpoints/scenarios/profile/GET_me_memberships_id_renewals_cycleNumber_invoice.md) |
+| `GET /me/payment-cards`                                   | J2, J3  | [scenario](../../endpoints/scenarios/profile/GET_me_payment-cards.md)                               |
+| `POST /me/payment-cards`                                  | J3      | [scenario](../../endpoints/scenarios/profile/POST_me_payment-cards.md)                              |
+| `POST /me/payment-cards/setup`                            | J3      | [scenario](../../endpoints/scenarios/profile/POST_me_payment-cards_setup.md)                        |
+| `DELETE /me/payment-cards/{id}`                           | J4      | [scenario](../../endpoints/scenarios/profile/DELETE_me_payment-cards_id.md)                         |
+| `GET /admin/memberships/`                                 | J6      | [scenario](../../endpoints/scenarios/admin-memberships/GET_admin_memberships.md)                    |

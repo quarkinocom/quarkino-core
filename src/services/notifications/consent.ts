@@ -120,3 +120,18 @@ export function recordedConsentFor(
   if (subjects.length === 0) return Promise.resolve(new Map());
   return consentRecord().recordedFor(subjects);
 }
+
+/**
+ * The person switched marketing on and the record holds no consent (F-240):
+ * start the record's own way of asking, and say what became of it. `none` where
+ * no enabled module keeps a record that can ask: the switch stays a preference,
+ * and nothing is sent as marketing without a consent, as before.
+ */
+export async function requestMarketingConsent(
+  subject: ConsentSubject,
+  baseUrl: string,
+): Promise<"pending" | "none"> {
+  const record = consentRecord();
+  if (!record.requestConsent) return "none";
+  return (await record.requestConsent(subject, baseUrl)).status;
+}

@@ -1,4 +1,5 @@
 /** JSON schemas for the admin coupon API. */
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { OPEN_REASON, openResponse, paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
@@ -76,7 +77,11 @@ export const couponListContract = defineListContract({
 export const couponListQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { ...couponListContract.queryProperties, ...paginationQueryProperties },
+  properties: {
+    ...couponListContract.queryProperties,
+    label: labelFilterQueryProperty,
+    ...paginationQueryProperties,
+  },
 } as const;
 
 export const couponResponseSchema = {

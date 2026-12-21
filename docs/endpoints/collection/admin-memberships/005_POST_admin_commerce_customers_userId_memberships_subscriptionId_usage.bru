@@ -1,0 +1,29 @@
+meta {
+  name: Record use of a member's allowance
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/commerce/customers/:userId/memberships/:subscriptionId/usage
+  body: json
+  auth: none
+}
+
+params:path {
+  subscriptionId: replace-me-subscriptionId
+  userId: replace-me-userId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage
+  Tier: authenticated-write · Auth: admin
+}

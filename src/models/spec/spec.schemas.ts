@@ -1,4 +1,5 @@
 /** JSON schemas for the admin spec-form/group/key CRUD + reorder (M15 T15.2). */
+import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import {
   OPEN_REASON,
   openResponse,
@@ -22,7 +23,11 @@ export const specFormListContract = defineListContract({
 export const specFormListQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { ...specFormListContract.queryProperties, ...paginationQueryProperties },
+  properties: {
+    ...specFormListContract.queryProperties,
+    label: labelFilterQueryProperty,
+    ...paginationQueryProperties,
+  },
 } as const;
 
 const KEY_PATTERN = "^[a-z0-9]+(?:[_-][a-z0-9]+)*$";

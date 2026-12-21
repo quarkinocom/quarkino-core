@@ -183,7 +183,8 @@
       "POST /admin/timeline/nodes/{nodeId}/confirm",
       "GET /admin/timeline/{targetType}/{targetId}",
       "GET /me/organizations",
-      "POST /me/organizations/invitations/{token}/accept"
+      "POST /me/organizations/invitations/{token}/accept",
+      "POST /admin/timeline/{targetType}/{targetId}/nodes"
     ]
   },
   "04-instance": {
@@ -253,7 +254,8 @@
       "GET /realtime/ws",
       "GET /reference/countries",
       "GET /reference/countries/{code}/provinces",
-      "GET /settings/"
+      "GET /settings/",
+      "GET /admin/automation/suggestion-quality"
     ]
   },
   "05-content-model": {
@@ -529,6 +531,7 @@
       "GET /admin/commerce/customers/{userId}/memberships",
       "POST /admin/commerce/customers/{userId}/memberships",
       "POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/revoke",
+      "POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage",
       "GET /admin/commerce/groups",
       "POST /admin/commerce/groups",
       "DELETE /admin/commerce/groups/{id}",
@@ -577,7 +580,8 @@
       "GET /inventory/verify/{serial}",
       "POST /inventory/waitlist",
       "GET /inventory/waitlist/unsubscribe/{token}",
-      "POST /inventory/warranty/register"
+      "POST /inventory/warranty/register",
+      "GET /admin/inventory/items/{serial}/warranty"
     ]
   },
   "10-promotions-tax-shipping": {
@@ -807,7 +811,9 @@
       "GET /me/memberships",
       "GET /me/memberships/{id}",
       "POST /me/memberships/{id}/auto-renew",
+      "POST /me/memberships/{id}/card",
       "GET /me/memberships/{id}/next-charge",
+      "GET /me/memberships/{id}/renewals/{cycleNumber}/invoice",
       "GET /me/payment-cards",
       "POST /me/payment-cards",
       "POST /me/payment-cards/setup",
@@ -972,7 +978,10 @@
       "DELETE /me/cases/{id}/documents/{docId}",
       "GET /me/cases/{id}/documents/{docId}/download",
       "POST /me/cases/{id}/documents/{docId}/download-token",
-      "POST /me/cases/{id}/submit"
+      "POST /me/cases/{id}/submit",
+      "GET /admin/exports/jobs/{id}/download",
+      "GET /admin/imports/jobs/{id}/failures",
+      "GET /admin/cases/documents"
     ]
   }
 }

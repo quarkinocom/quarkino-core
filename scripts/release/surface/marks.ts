@@ -54,12 +54,15 @@ const PANEL_GAPS =
   "new after 1.0 (#1470) for the admin panel, which is the only client written against it: the shapes follow what the screens it serves need once they are built";
 
 export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
+  "GET /admin/cases/documents": PANEL_GAPS,
+  "POST /admin/timeline/{targetType}/{targetId}/nodes": PANEL_GAPS,
   "GET /admin/media/folders": PANEL_GAPS,
   "PATCH /admin/media/{id}": PANEL_GAPS,
   "GET /admin/notifications/deliveries/": PANEL_GAPS,
   "GET /admin/notifications/deliveries/{id}": PANEL_GAPS,
   "GET /admin/audit-logs/{id}": PANEL_GAPS,
   "GET /admin/memberships/": PANEL_GAPS,
+  "POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage": PANEL_GAPS,
   "GET /admin/privacy/requests": PANEL_GAPS,
   "GET /admin/tax/classes/{id}": PANEL_GAPS,
   "GET /admin/tax/zones/{id}": PANEL_GAPS,

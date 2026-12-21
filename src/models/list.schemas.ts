@@ -1,4 +1,5 @@
 import { defaultAscendingListContract, defaultListContract } from "../utils/list-query.js";
+import { labelFilterQueryProperty } from "./labels/label.schemas.js";
 import { paginationQueryProperties } from "./common.schemas.js";
 
 /**
@@ -42,6 +43,17 @@ export const ascendingListQuerySchema = {
   additionalProperties: false,
   properties: {
     ...defaultAscendingListContract.queryProperties,
+    ...paginationQueryProperties,
+  },
+} as const;
+
+/** The forms list: the ascending contract, and the label filter beside it (F-230). */
+export const formListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...defaultAscendingListContract.queryProperties,
+    label: labelFilterQueryProperty,
     ...paginationQueryProperties,
   },
 } as const;

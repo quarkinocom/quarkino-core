@@ -10263,6 +10263,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "status",
             "required": false,
@@ -10472,6 +10483,181 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/cases/documents": {
+      "get": {
+        "operationId": "listPendingCaseDocuments",
+        "parameters": [
+          {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "caseId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "ownerEmail": {
+                            "description": "The case's customer.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "trackingCode": {
+                            "description": "The case's number.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "status",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the case documents waiting for review",
+        "tags": [
+          "admin-cases"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "cases.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/cases/{id}": {
       "get": {
         "operationId": "getCase",
@@ -10576,6 +10762,34 @@
                     },
                     "id": {
                       "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "ownerEmail": {
                       "type": [
@@ -16333,6 +16547,112 @@
                           "planName": {
                             "type": "string"
                           },
+                          "renewals": {
+                            "items": {
+                              "properties": {
+                                "amountMinor": {
+                                  "description": "What was asked, tax included.",
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                },
+                                "attempts": {
+                                  "items": {
+                                    "properties": {
+                                      "answeredAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "attemptNumber": {
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "attemptedAt": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "enum": [
+                                          "PENDING",
+                                          "SUCCEEDED",
+                                          "SOFT_DECLINE",
+                                          "HARD_DECLINE",
+                                          "AUTHENTICATION_REQUIRED",
+                                          "ERROR"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptNumber",
+                                      "outcome",
+                                      "attemptedAt"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "currencyCode": {
+                                  "type": "string"
+                                },
+                                "cycleNumber": {
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "documentNumber": {
+                                  "description": "The number of the invoice issued for it; null until it is issued.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                },
+                                "paidAt": {
+                                  "format": "date-time",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "periodEnd": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "periodStart": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "OPEN",
+                                    "PAID",
+                                    "FAILED"
+                                  ],
+                                  "type": "string"
+                                },
+                                "taxMinor": {
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cycleNumber",
+                                "periodStart",
+                                "periodEnd",
+                                "amountMinor",
+                                "currencyCode",
+                                "status",
+                                "attempts"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "source": {
                             "enum": [
                               "PURCHASED",
@@ -16555,6 +16875,112 @@
                         },
                         "planName": {
                           "type": "string"
+                        },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "source": {
                           "enum": [
@@ -16806,6 +17232,112 @@
                         "planName": {
                           "type": "string"
                         },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "source": {
                           "enum": [
                             "PURCHASED",
@@ -16928,6 +17460,198 @@
         "x-authorization": "permission",
         "x-permission": "subscriptions.process",
         "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage": {
+      "post": {
+        "description": "For use that happened outside the product (a download handed over at a counter, a session attended). Takes `amount` from the allowance through the usage ledger, with the reason and the acting operator on the row; `idempotencyKey` makes a retry take nothing twice. 409 when less than `amount` is left or the plan has no allowance. Crossing the low-allowance threshold (setting `membership_allowance_low_percent`, default 20) tells the member once for the period.",
+        "operationId": "recordCustomerMembershipUsage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "subscriptionId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "idempotencyKey": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "reason",
+                  "idempotencyKey"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "balance": {
+                      "properties": {
+                        "allowance": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "depleted": {
+                          "type": "boolean"
+                        },
+                        "remaining": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "subscriptionId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "subscriptionId",
+                        "allowance",
+                        "remaining",
+                        "depleted"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "balance"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Record use of a member's allowance",
+        "tags": [
+          "admin-memberships"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "subscriptions.process",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
       }
     },
     "/admin/commerce/groups": {
@@ -25011,6 +25735,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -25584,6 +26319,34 @@
                         "createdAt"
                       ],
                       "type": "object"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -31571,6 +32334,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "contentTypeId",
             "required": false,
@@ -32218,6 +32992,34 @@
                   "properties": {
                     "entry": {
                       "$ref": "#/components/schemas/Entry"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "type": "object"
@@ -48425,6 +49227,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -49481,6 +50294,34 @@
                         }
                       },
                       "type": "object"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "type": "object"
@@ -66905,6 +67746,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "kind",
             "required": false,
@@ -68105,6 +68957,34 @@
                   "properties": {
                     "asset": {
                       "$ref": "#/components/schemas/Asset"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -69833,7 +70713,8 @@
                             "enum": [
                               "content",
                               "media",
-                              "catalog"
+                              "catalog",
+                              "fulfilment"
                             ],
                             "type": "string"
                           }
@@ -70938,6 +71819,112 @@
                           },
                           "planName": {
                             "type": "string"
+                          },
+                          "renewals": {
+                            "items": {
+                              "properties": {
+                                "amountMinor": {
+                                  "description": "What was asked, tax included.",
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                },
+                                "attempts": {
+                                  "items": {
+                                    "properties": {
+                                      "answeredAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "attemptNumber": {
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "attemptedAt": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "enum": [
+                                          "PENDING",
+                                          "SUCCEEDED",
+                                          "SOFT_DECLINE",
+                                          "HARD_DECLINE",
+                                          "AUTHENTICATION_REQUIRED",
+                                          "ERROR"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptNumber",
+                                      "outcome",
+                                      "attemptedAt"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "currencyCode": {
+                                  "type": "string"
+                                },
+                                "cycleNumber": {
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "documentNumber": {
+                                  "description": "The number of the invoice issued for it; null until it is issued.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                },
+                                "paidAt": {
+                                  "format": "date-time",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "periodEnd": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "periodStart": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "OPEN",
+                                    "PAID",
+                                    "FAILED"
+                                  ],
+                                  "type": "string"
+                                },
+                                "taxMinor": {
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cycleNumber",
+                                "periodStart",
+                                "periodEnd",
+                                "amountMinor",
+                                "currencyCode",
+                                "status",
+                                "attempts"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
                           },
                           "source": {
                             "enum": [
@@ -72597,6 +73584,39 @@
                       },
                       "type": "array"
                     },
+                    "hidden": {
+                      "description": "What the admin hid and may still reach, so a panel can offer it again. Never an item the admin's capabilities or the instance's features exclude.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "group": {
+                            "description": "The key of the group the item belongs to.",
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "icon",
+                          "path",
+                          "group"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "quickCreate": {
                       "items": {
                         "additionalProperties": false,
@@ -72796,6 +73816,39 @@
                           "label",
                           "icon",
                           "items"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "hidden": {
+                      "description": "What the admin hid and may still reach, so a panel can offer it again. Never an item the admin's capabilities or the instance's features exclude.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "group": {
+                            "description": "The key of the group the item belongs to.",
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "icon",
+                          "path",
+                          "group"
                         ],
                         "type": "object"
                       },
@@ -81565,6 +82618,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "status",
             "required": false,
@@ -85598,6 +86662,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "order": {
                       "$ref": "#/components/schemas/AdminOrder"
                     }
@@ -115358,6 +116450,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -115897,6 +117000,34 @@
                         "groups"
                       ],
                       "type": "object"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "type": "object"
@@ -118506,6 +119637,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "formSlug",
             "required": false,
@@ -118707,6 +119849,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "submission": {
                       "properties": {
                         "contactEmail": {
@@ -125181,6 +126351,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -125621,6 +126802,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "taxonomy": {
                       "properties": {
                         "contentTypeKeys": {
@@ -127024,6 +128233,247 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/timeline/{targetType}/{targetId}/nodes": {
+      "post": {
+        "description": "One of the kinds the target declares, for whoever may confirm on it. An undeclared kind is refused 409; a record outside the acting organisation is 404. The optional note is for colleagues and never reaches the customer's tracker. Audited.",
+        "operationId": "recordTimelineNode",
+        "parameters": [
+          {
+            "examples": {
+              "case": {
+                "value": "case"
+              },
+              "entry": {
+                "value": "entry"
+              },
+              "order": {
+                "value": "order"
+              }
+            },
+            "in": "path",
+            "name": "targetType",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "examples": [
+                      "fulfilment"
+                    ],
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "note": {
+                    "description": "For colleagues. Kept on the node, and never shown to a customer.",
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "type": {
+                    "examples": [
+                      "packed"
+                    ],
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "type"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "actor": {
+                      "$ref": "#/components/schemas/Actor"
+                    },
+                    "actorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "actorKind": {
+                      "enum": [
+                        "ADMIN",
+                        "CUSTOMER",
+                        "SYSTEM",
+                        "IMPERSONATED",
+                        null
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "confirmable": {
+                      "type": "boolean"
+                    },
+                    "confirmedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "confirmedBy": {
+                      "$ref": "#/components/schemas/Actor"
+                    },
+                    "confirmedById": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "occurredAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "payload": {
+                      "description": "Open by design — an event's payload is shaped by its event kind"
+                    },
+                    "source": {
+                      "enum": [
+                        "node",
+                        "order_event",
+                        "case_event"
+                      ],
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "source",
+                    "kind",
+                    "type",
+                    "label",
+                    "occurredAt",
+                    "confirmable",
+                    "confirmedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Record a step on a record's timeline",
+        "tags": [
+          "admin-timeline"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/ugc/": {
       "get": {
         "operationId": "listUgcPosts",
@@ -127076,6 +128526,17 @@
             "required": false,
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
             }
           },
           {
@@ -127712,6 +129173,34 @@
                     },
                     "kind": {
                       "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "likeCount": {
                       "type": "integer"
@@ -130180,6 +131669,17 @@
             }
           },
           {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "q",
             "required": false,
@@ -130999,6 +132499,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "user": {
                       "properties": {
                         "addresses": {
@@ -156238,6 +157766,112 @@
                           "planName": {
                             "type": "string"
                           },
+                          "renewals": {
+                            "items": {
+                              "properties": {
+                                "amountMinor": {
+                                  "description": "What was asked, tax included.",
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                },
+                                "attempts": {
+                                  "items": {
+                                    "properties": {
+                                      "answeredAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "attemptNumber": {
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "attemptedAt": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "enum": [
+                                          "PENDING",
+                                          "SUCCEEDED",
+                                          "SOFT_DECLINE",
+                                          "HARD_DECLINE",
+                                          "AUTHENTICATION_REQUIRED",
+                                          "ERROR"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptNumber",
+                                      "outcome",
+                                      "attemptedAt"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "currencyCode": {
+                                  "type": "string"
+                                },
+                                "cycleNumber": {
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "documentNumber": {
+                                  "description": "The number of the invoice issued for it; null until it is issued.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                },
+                                "paidAt": {
+                                  "format": "date-time",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "periodEnd": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "periodStart": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "enum": [
+                                    "OPEN",
+                                    "PAID",
+                                    "FAILED"
+                                  ],
+                                  "type": "string"
+                                },
+                                "taxMinor": {
+                                  "maximum": 2147483647,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cycleNumber",
+                                "periodStart",
+                                "periodEnd",
+                                "amountMinor",
+                                "currencyCode",
+                                "status",
+                                "attempts"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "source": {
                             "enum": [
                               "PURCHASED",
@@ -156402,6 +158036,112 @@
                         },
                         "planName": {
                           "type": "string"
+                        },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "source": {
                           "enum": [
@@ -156605,6 +158345,112 @@
                         "planName": {
                           "type": "string"
                         },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "source": {
                           "enum": [
                             "PURCHASED",
@@ -156704,6 +158550,330 @@
         "tags": [
           "profile"
         ],
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/me/memberships/{id}/card": {
+      "post": {
+        "description": "Puts one of this account's own ACTIVE cards on one of its ACTIVE memberships. It is only the choice of card: whether the membership renews stays the separate consent given at `/auto-renew`, and a membership already renewing on another card is moved with its renewal left as it was, so the replaced card can be removed afterwards without stopping it. Another account's card or membership is a 404, and an ended membership or a card that can no longer be charged is a 409.",
+        "operationId": "setMyMembershipCard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "mandateId": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "mandateId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "subscription": {
+                      "properties": {
+                        "autoRenew": {
+                          "type": "boolean"
+                        },
+                        "cancelledAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "endsAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "entitlements": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "graceEndsAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "inGrace": {
+                          "type": "boolean"
+                        },
+                        "orderId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "paidAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "planCategoryId": {
+                          "type": "string"
+                        },
+                        "planId": {
+                          "type": "string"
+                        },
+                        "planKey": {
+                          "type": "string"
+                        },
+                        "planName": {
+                          "type": "string"
+                        },
+                        "renewals": {
+                          "items": {
+                            "properties": {
+                              "amountMinor": {
+                                "description": "What was asked, tax included.",
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "attempts": {
+                                "items": {
+                                  "properties": {
+                                    "answeredAt": {
+                                      "format": "date-time",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "attemptNumber": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "attemptedAt": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "enum": [
+                                        "PENDING",
+                                        "SUCCEEDED",
+                                        "SOFT_DECLINE",
+                                        "HARD_DECLINE",
+                                        "AUTHENTICATION_REQUIRED",
+                                        "ERROR"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "attemptNumber",
+                                    "outcome",
+                                    "attemptedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "currencyCode": {
+                                "type": "string"
+                              },
+                              "cycleNumber": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "documentNumber": {
+                                "description": "The number of the invoice issued for it; null until it is issued.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "netMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "paidAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "periodEnd": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "periodStart": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "OPEN",
+                                  "PAID",
+                                  "FAILED"
+                                ],
+                                "type": "string"
+                              },
+                              "taxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cycleNumber",
+                              "periodStart",
+                              "periodEnd",
+                              "amountMinor",
+                              "currencyCode",
+                              "status",
+                              "attempts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "source": {
+                          "enum": [
+                            "PURCHASED",
+                            "GRANTED"
+                          ],
+                          "type": "string"
+                        },
+                        "startsAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "ACTIVE",
+                            "EXPIRED",
+                            "CANCELLED",
+                            "SUSPENDED"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "planId",
+                        "planKey",
+                        "status",
+                        "inGrace",
+                        "startsAt",
+                        "source"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "subscription"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Choose the stored card this membership renews on",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 20,
+          "timeWindow": "1 minute"
+        },
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -156835,6 +159005,136 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/me/memberships/{id}/renewals/{cycleNumber}/invoice": {
+      "get": {
+        "description": "The invoice issued when a renewal was paid, which has no order to hang off. Rendered in the background in the requester's language: answers with the file when it is ready in time, otherwise 202 with the state to retry on. Another account's membership, a renewal that does not exist, one not yet paid and one paid by an order (whose invoice is the order's) are all the same 404.",
+        "operationId": "downloadMyMembershipRenewalInvoicePdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cycleNumber",
+            "required": true,
+            "schema": {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The invoice, as a PDF attachment."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "render": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "RUNNING",
+                            "FAILED"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "render"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Download the invoice of one of my membership's renewals as a PDF",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 30,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/me/notification-preferences": {
       "get": {
         "operationId": "listMyNotificationPreferences",
@@ -156903,6 +159203,19 @@
                               "type": "object"
                             },
                             "type": "array"
+                          },
+                          "consent": {
+                            "description": "A marketing group only: whether the person's consent is recorded, asked for and awaiting their confirmation, or absent. The switch is their decision; this is what the send path honours.",
+                            "enum": [
+                              "granted",
+                              "pending",
+                              "none",
+                              null
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "description": {
                             "type": "string"
@@ -157182,6 +159495,19 @@
                               "type": "object"
                             },
                             "type": "array"
+                          },
+                          "consent": {
+                            "description": "A marketing group only: whether the person's consent is recorded, asked for and awaiting their confirmation, or absent. The switch is their decision; this is what the send path honours.",
+                            "enum": [
+                              "granted",
+                              "pending",
+                              "none",
+                              null
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "description": {
                             "type": "string"
@@ -177580,15 +179906,17 @@
     "membership.mandate_not_found",
     "membership.mandate_setup_incomplete",
     "membership.mandate_unsupported",
+    "membership.not_active",
     "membership.plan_in_use",
     "membership.plan_inactive",
     "membership.plan_key_exists",
     "membership.plan_not_found",
+    "membership.plan_not_on_sale",
+    "membership.quantity_must_be_one",
     "membership.quota_exhausted",
     "membership.quota_not_metered",
     "membership.subscription_moved",
     "membership.subscription_not_found",
-    "membership.trial_already_taken",
     "menu.a_menu_with_that_slug_already",
     "menu.a_none_heading_item_must_not",
     "menu.all_ids_must_be_existing_siblings",
@@ -177775,6 +180103,7 @@
     "order_workflow.unbacked_meaning",
     "order_workflow.unknown_capability",
     "order_workflow.unknown_effect",
+    "order_workflow.unknown_event",
     "order_workflow.unreachable_state",
     "organization.already_a_member",
     "organization.cannot_leave_root",

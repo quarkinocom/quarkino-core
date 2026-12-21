@@ -82,19 +82,20 @@ another table, so a `CHECK` cannot express it; a trigger could, but it would hav
 a customer's card deletion because a membership points at it. Both are worse than the rule living
 where the rest of the rule lives.
 
-| #   | Given / When                                                    | Then                                                                              | Class      |
-| --- | --------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------- |
-| S1  | 🔴 `{"autoRenew": false}` on a membership renewing normally     | 200 whose body carries `autoRenew: false`, and the row agrees (**#889**, fixed)   | happy      |
-| S2  | 🔴 the same write                                               | `endsAt`, `status`, `cancelledAt`, `graceEndsAt` all unchanged — AC 4             | round-trip |
-| S3  | 🔴 off, then on again before the end date                       | same `mandateId`, same `endsAt`; no re-entry, no lost period — AC 5               | round-trip |
-| S4  | `{"autoRenew": true}` on a membership with no card              | 409 `CONFLICT` `membership.auto_renew_needs_card`                                 | conflict   |
-| S5  | 🔴 `{"autoRenew": true}` on a membership whose card was revoked | 409, byte-identical to S4; nothing is written (**#890**, fixed)                   | conflict   |
-| S6  | `{"autoRenew": "yes"}`                                          | 400 `REQUEST_VALIDATION`, `details.fields.autoRenew` = "Must be of type boolean." | validation |
-| S7  | `{}`                                                            | 400, `details.fields.autoRenew` = "This field is required."                       | validation |
-| S8  | `{"autoRenew": false, "admin": true}`                           | 400, `details.fields.admin` = "Unknown field." — the body is closed               | validation |
-| S9  | 🔴 another customer's membership id                             | 404, and their row is untouched — AC 1                                            | ownership  |
-| S10 | 🔴 an id that does not exist                                    | 404 **byte-identical** to S9 — AC 2                                               | notfound   |
-| S11 | no cookie, then a garbage token                                 | 401 both times, and no row anywhere changes                                       | unauth     |
+| #   | Given / When                                                                       | Then                                                                                                      | Class      |
+| --- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | 🔴 `{"autoRenew": false}` on a membership renewing normally                        | 200 whose body carries `autoRenew: false`, and the row agrees (**#889**, fixed)                           | happy      |
+| S2  | 🔴 the same write                                                                  | `endsAt`, `status`, `cancelledAt`, `graceEndsAt` all unchanged — AC 4                                     | round-trip |
+| S3  | 🔴 off, then on again before the end date                                          | same `mandateId`, same `endsAt`; no re-entry, no lost period — AC 5                                       | round-trip |
+| S4  | `{"autoRenew": true}` on a membership with no card                                 | 409 `CONFLICT` `membership.auto_renew_needs_card`                                                         | conflict   |
+| S5  | 🔴 `{"autoRenew": true}` on a membership whose card was revoked                    | 409, byte-identical to S4; nothing is written (**#890**, fixed)                                           | conflict   |
+| S6  | `{"autoRenew": "yes"}`                                                             | 400 `REQUEST_VALIDATION`, `details.fields.autoRenew` = "Must be of type boolean."                         | validation |
+| S7  | `{}`                                                                               | 400, `details.fields.autoRenew` = "This field is required."                                               | validation |
+| S8  | `{"autoRenew": false, "admin": true}`                                              | 400, `details.fields.admin` = "Unknown field." — the body is closed                                       | validation |
+| S9  | 🔴 another customer's membership id                                                | 404, and their row is untouched — AC 1                                                                    | ownership  |
+| S10 | 🔴 an id that does not exist                                                       | 404 **byte-identical** to S9 — AC 2                                                                       | notfound   |
+| S12 | 🔴 `{"autoRenew": true}` on an EXPIRED, CANCELLED, SUSPENDED or PENDING membership | 409 `membership.not_active`; nothing is written. Switching it **off** stays 200 on any status (**F-526**) | conflict   |
+| S11 | no cookie, then a garbage token                                                    | 401 both times, and no row anywhere changes                                                               | unauth     |
 
 **Not applicable:** `forbidden` (ownership is the whole authorisation and it answers 404),
 `feature-gate`, `list`, `locale` (the 404 message translation is asserted on the sibling read; this

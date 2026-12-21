@@ -6,7 +6,7 @@ test: test/endpoint/reference/provinces-shape.test.ts
 dependsOn:
   - GET /reference/countries
 settings: []
-i18n: names are seeded in English
+i18n: names are seeded in English; a place with a translated name (PUT /admin/divisions/{id}/translations/{locale}) is answered in the request locale (F-227), else the default language, else the base name
 notes: "404 (unknown country) and [] (no subdivisions) are DIFFERENT answers — AC 5."
 ---
 

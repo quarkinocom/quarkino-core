@@ -1,3 +1,4 @@
+import { assertMembershipsPurchasable } from "../membership/purchasable.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
   findProductEntriesByIds,
@@ -174,6 +175,13 @@ export async function createOrderFromCart(
       throw new ForbiddenError({ messageKey: "membership.account_required" });
     }
   }
+
+  // The memberships in it can be sold to this buyer (F-153, F-161): refused
+  // before any pricing, and before any money.
+  await assertMembershipsPurchasable({
+    userId,
+    lines: cart.lines.map((l) => ({ productEntryId: l.productEntryId, quantity: l.quantity })),
+  });
 
   // A variant retired while it sat in the cart (M79 D79.5). Asked of the cart
   // as it is stored, before the view prunes the line: a customer who is about

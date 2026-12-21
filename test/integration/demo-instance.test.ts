@@ -142,6 +142,10 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
   "/admin/reservations/":
     "stock held for carts that are open right now. A hold is a live thing with a timer on it, and " +
     "a seeded one is either already expired or permanently about to be.",
+  "/admin/cases/documents":
+    "the papers applicants uploaded and nobody has reviewed yet (F-246). It is `/admin/cases/` " +
+    "above, one level down: a document is an identity paper of a named applicant, so there is " +
+    "no honest one to invent, and a queue of invented ones would be a queue of work for nobody.",
   "/admin/cases/":
     "applications customers submitted (M22). It reaches this census only now: its 200 declared " +
     "an open root until #922, so no array was visible to look for. The `/admin/claims/` argument " +

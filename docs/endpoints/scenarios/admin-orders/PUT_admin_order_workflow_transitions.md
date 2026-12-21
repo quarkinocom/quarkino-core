@@ -6,7 +6,7 @@ test: test/endpoint/admin/orders-and-workflow.test.ts
 dependsOn: [PUT /admin/order-workflow/states]
 settings: []
 i18n: error messages only
-notes: "Upsert by key, and a FULL replace of the transition's effect lists. Every effect key is checked against the code registry; an unknown one is 422 naming it. `requiredCapability` is checked against the capability registry too."
+notes: "Upsert by key, and a FULL replace of the transition's effect lists. Every effect key is checked against the code registry; an unknown one is 422 naming it, and so is a `post.notify`/`post.notify_ops` argument naming an event this instance does not send (`order_workflow.unknown_event`, the boot check's own finding). `requiredCapability` is checked against the capability registry too."
 ---
 
 # PUT /admin/order-workflow/transitions — declaring a move that may be made

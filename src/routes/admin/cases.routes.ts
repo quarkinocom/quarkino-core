@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import { ANY_MEDIA, errorRef, fileResponse } from "../../models/common.schemas.js";
 import {
   adminCaseDetailSchema,
@@ -7,12 +8,15 @@ import {
   adminCaseSummarySchema,
   caseDocumentSchema,
   caseDownloadTokenSchema,
+  pendingCaseDocumentListSchema,
+  pendingCaseDocumentQuerySchema,
 } from "../../models/case/case.schemas.js";
 import type { AdminCaseListQuery } from "../../controllers/case/admin-case.controller.js";
 import {
   getAdminCase,
   getAdminCaseDocumentDownload,
   getAdminCases,
+  getPendingCaseDocuments,
   patchAdminCaseStatus,
   patchCaseDocumentReview,
   postAdminCaseAssign,
@@ -59,6 +63,32 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
     getAdminCases,
   );
 
+  // The documents waiting for review (F-246). Behind `cases.list`, the permission
+  // of the menu item and badge it serves: a GET may not name the write the review
+  // asks (`cases.edit`), and the rows say no more than the case list beside it.
+  // A static path, so `/:id` below never sees `documents`.
+  fastify.get<{ Querystring: { page?: number; pageSize?: number; label?: string } }>(
+    "/documents",
+    {
+      onRequest: can_list,
+      schema: {
+        tags: ["admin-cases"],
+        summary: "List the case documents waiting for review",
+        operationId: "listPendingCaseDocuments",
+        "x-stability": "experimental",
+        security: [{ cookieAuth: [] }],
+        querystring: pendingCaseDocumentQuerySchema,
+        response: {
+          200: pendingCaseDocumentListSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+        },
+      },
+    },
+    getPendingCaseDocuments,
+  );
+
   fastify.get<{ Params: { id: string } }>(
     "/:id",
     {
@@ -69,7 +99,7 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
         operationId: "getCase",
         security: [{ cookieAuth: [] }],
         response: {
-          200: adminCaseDetailSchema,
+          200: withLabelsOnDetail(adminCaseDetailSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,

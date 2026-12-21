@@ -1,3 +1,4 @@
+import { notifyMandateChanged } from "./member-notices.js";
 import { prisma } from "../../database/prisma.js";
 import type { PaymentMandateStatus } from "../../generated/prisma/enums.js";
 import { logger } from "../../lib/logger.js";
@@ -288,6 +289,9 @@ export async function replaceMandate(
       );
     }
   }
+  // The new card is the news (F-234): the member hears it from us before they
+  // find it out themselves.
+  await notifyMandateChanged(authorised.mandate.id, "replaced");
   return authorised;
 }
 
@@ -377,6 +381,7 @@ export async function chargeMandate(
     // The membership itself is untouched — the customer has paid for the period
     // they are in, and T48.4b's dunning decides what happens at the end of it.
     await stopRenewalsOn(row.id);
+    await notifyMandateChanged(row.id, "unusable");
   }
   return outcome;
 }
