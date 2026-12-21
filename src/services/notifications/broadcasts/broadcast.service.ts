@@ -669,8 +669,8 @@ export async function enqueueFanOut(
   now: Date = new Date(),
 ): Promise<void> {
   const delay = scheduledAt ? Math.max(0, scheduledAt.getTime() - now.getTime()) : 0;
-  await broadcastFanOutQueue
-    .add(
+  try {
+    await broadcastFanOutQueue.add(
       "fan-out",
       { broadcastId: id },
       {
@@ -681,10 +681,10 @@ export async function enqueueFanOut(
         attempts: 8,
         backoff: { type: "exponential", delay: 5_000 },
       },
-    )
-    .catch((err: unknown) => {
-      throw new FanOutNotQueuedError(err);
-    });
+    );
+  } catch (err) {
+    throw new FanOutNotQueuedError(err);
+  }
 }
 
 /**
