@@ -28,7 +28,7 @@ perf:
 2. **Lift the children to the grandparent** — not a cascade (one confirm would destroy an invisible
    amount of work) and not a refusal (an operator with a deep tree could then delete nothing). A
    root's children become roots, and the count comes back so the response can say how many moved.
-3. **Bust the page cache while the outgoing edges still exist**, so the targets' pages refresh.
+3. **Bust the page cache while the outgoing edges still exist**, so the targets' pages refresh. Bust it again once the row is soft-deleted, so a page a reader stored in between is dropped (F-185).
 4. **Soft-delete**, then re-anchor collection items onto a surviving sister — a curated rail points at
    one locale's entry and renders the reader's sister, so deleting the anchor would take the member
    out of every locale's rail rather than its own.
