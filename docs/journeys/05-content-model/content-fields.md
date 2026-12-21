@@ -271,15 +271,14 @@ exist.
 
 ## Seen as a product
 
-1. **Found:** nine things a forced rename does not follow: conditions that name the field
-   (`visibleWhen.field`), computed inputs, `config.inheritsFrom`, `config.breadcrumbParentField`,
-   `config.reverseRelations`, the uniqueness claims (`EntryFieldClaim.fieldKey`), reference edges
-   (`EntryReference.fieldKey`), entries in the trash (the statement is limited to live ones, so a
-   restored entry is orphaned), and saved searches. The rename rewrites `entries` and
-   `entry_versions` and nothing else
-   [src/repositories/content/content-field.repository.ts:118]. The first eight are checked; saved
-   searches _unverified_. A condition left naming the old key makes the type's next attach answer
-   422 `field.condition_unknown_field`.
+1. **Fixed (F-173):** a rename carries what names the key, in the transaction that renames it:
+   conditions that name the field (`visibleWhen.field`), computed inputs, `config.inheritsFrom`,
+   `config.breadcrumbParentField`, the reverse relations of any type that read the field through a type
+   having it, the uniqueness claims (`EntryFieldClaim.fieldKey`), the reference edges
+   (`EntryReference.fieldKey`) and the download grants of an album. The rewrite of the values covers
+   `entries` **including the trash**, and `entry_versions`. This holds with or without stored values: a
+   rename that moves nothing still re-points conditions and the rest. Saved searches are _unverified_,
+   and a variant unit's `optionValues` (stored by field key) is **not** followed.
 2. **Fixed (F-229):** `requiredByDefault` is the `required` of an attach that does not send one
    (`body.required ?? field.requiredByDefault`); a sent `required` still wins.
 3. **Found:** the response never carries `fieldSetKey` although the schema declares it, so an editor
@@ -302,9 +301,8 @@ exist.
 9. **Found:** "has values" counts a stored `null`: the predicate is key presence
    [src/repositories/content/content-field.repository.ts:91], so nearly every saved entry counts and a
    type change is refused on an instance where nobody ever typed anything.
-10. **Found:** the guard's count is outside the transaction that rewrites
-    [content-field-admin.service.ts:394]. A value saved between the two keeps the old key or the old
-    shape.
+10. **Fixed (F-173):** the guard's count of a rename or retype is read inside the transaction that
+    rewrites, no longer before it.
 11. **Found:** a lossless widening rewrites entries and their versions and leaves no audit row
     [content-field-admin.service.ts:424 to :440].
 12. **Found:** the scenario for PATCH says every type change with values is refused; widenings are now

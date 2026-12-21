@@ -110,8 +110,11 @@ export async function countEntriesHoldingOption(fieldKey: string, option: string
  * the state an unguarded rename produces. Counting attachments would report `0`
  * for exactly the rows a previous rename orphaned.
  */
-export async function countEntriesHoldingField(fieldKey: string): Promise<number> {
-  const rows = await prisma.$queryRaw<{ n: bigint }[]>`
+export async function countEntriesHoldingField(
+  fieldKey: string,
+  client: Prisma.TransactionClient | typeof prisma = prisma,
+): Promise<number> {
+  const rows = await client.$queryRaw<{ n: bigint }[]>`
     SELECT COUNT(*)::bigint AS n
     FROM "entries" e
     WHERE e."deleted_at" IS NULL
@@ -147,11 +150,14 @@ export async function renameFieldKeyInEntries(
   oldKey: string,
   newKey: string,
 ): Promise<number> {
+  // F-173: the trash is rewritten too. The count that guards a rename leaves it
+  // out on purpose (a trashed entry is no reason to refuse an operator), but the
+  // rewrite is another matter: an entry restored from the trash would otherwise
+  // come back holding values at an address nothing claims.
   const entries = await tx.$executeRaw`
     UPDATE "entries"
     SET "data" = ("data" - ${oldKey}) || jsonb_build_object(${newKey}::text, "data" -> ${oldKey})
-    WHERE "deleted_at" IS NULL
-      AND "data" ? ${oldKey}
+    WHERE "data" ? ${oldKey}
   `;
   await tx.$executeRaw`
     UPDATE "entry_versions"
@@ -159,6 +165,175 @@ export async function renameFieldKeyInEntries(
     WHERE "data" ? ${oldKey}
   `;
   return entries;
+}
+
+function renameInComputation(node: unknown, from: string, to: string): unknown {
+  if (Array.isArray(node)) return node.map((item) => renameInComputation(item, from, to));
+  if (typeof node !== "object" || node === null) return node;
+  const record = node as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(record)) {
+    out[key] =
+      key === "field" && value === from
+        ? to
+        : key === "args"
+          ? renameInComputation(value, from, to)
+          : value;
+  }
+  return out;
+}
+
+/**
+ * Everything besides the entries' own `data` that names a field by its key, moved
+ * to the new key in the transaction that renames it (F-173).
+ *
+ * The rename moved the stored values and nothing that points at them, so each of
+ * these was left naming a field that no longer exists: a condition that can
+ * never be met (and a type whose next attach answers 422), a computation whose
+ * input is gone, an inheritance or breadcrumb that climbs nothing, a reverse
+ * relation that finds nothing, a uniqueness claim and a reference edge that
+ * belong to no field, and a download grant for an album nobody declares. All
+ * of them are written in the caller's transaction, so a rename that fails
+ * half-way moves none of them.
+ *
+ * Scoped to the types that attach THIS definition, because a key names a field
+ * only inside the type that has it: another type's own field of the same key is
+ * a different thing. Claims, reference edges and grants carry the key alone and
+ * no type, so they follow the same address the entries' data does.
+ *
+ * Returns the types whose config changed, so the caller can drop their composed
+ * pages.
+ *
+ * Where the new key is already held by an orphan (data left by an earlier
+ * rename), the old key's row wins and the orphan row is dropped, the rule the
+ * entries' own values follow.
+ */
+export async function followFieldKeyRename(
+  tx: Prisma.TransactionClient,
+  fieldId: string,
+  oldKey: string,
+  newKey: string,
+): Promise<string[]> {
+  const configsChanged: string[] = [];
+  const attached = await tx.contentTypeField.findMany({
+    where: { fieldId },
+    select: { contentTypeId: true, contentType: { select: { key: true } } },
+  });
+  const typeIds = attached.map((row) => row.contentTypeId);
+  const typeKeys = new Set(attached.map((row) => row.contentType.key));
+
+  // Conditions: `{ field, equals }` on every assignment of a type that has the field.
+  await tx.$executeRaw`
+    UPDATE "content_type_fields"
+    SET "visible_when" = jsonb_set("visible_when", '{field}', to_jsonb(${newKey}::text))
+    WHERE "content_type_id" = ANY(${typeIds}::text[])
+      AND jsonb_typeof("visible_when") = 'object'
+      AND "visible_when" ->> 'field' = ${oldKey}
+  `;
+
+  // Computed inputs: a tree, so rewritten here and not in SQL.
+  const computed = await tx.contentTypeField.findMany({
+    where: { contentTypeId: { in: typeIds }, computed: { not: Prisma.DbNull } },
+    select: { id: true, computed: true },
+  });
+  for (const row of computed) {
+    const next = renameInComputation(row.computed, oldKey, newKey);
+    if (JSON.stringify(next) !== JSON.stringify(row.computed)) {
+      await tx.contentTypeField.update({
+        where: { id: row.id },
+        data: { computed: next as Prisma.InputJsonValue },
+      });
+    }
+  }
+
+  // The type configs: inheritance and breadcrumb of the types that have the
+  // field, and the reverse relations of ANY type that read it through them.
+  const types = await tx.contentType.findMany({
+    where: { config: { not: Prisma.DbNull } },
+    select: { id: true, config: true },
+  });
+  for (const type of types) {
+    const config = type.config;
+    if (typeof config !== "object" || config === null || Array.isArray(config)) continue;
+    const next: Record<string, unknown> = { ...(config as Record<string, unknown>) };
+    let changed = false;
+    if (typeIds.includes(type.id)) {
+      const inherits = next.inheritsFrom;
+      if (
+        typeof inherits === "object" &&
+        inherits !== null &&
+        (inherits as { fieldKey?: unknown }).fieldKey === oldKey
+      ) {
+        next.inheritsFrom = { ...(inherits as object), fieldKey: newKey };
+        changed = true;
+      }
+      if (next.breadcrumbParentField === oldKey) {
+        next.breadcrumbParentField = newKey;
+        changed = true;
+      }
+    }
+    if (Array.isArray(next.reverseRelations)) {
+      next.reverseRelations = next.reverseRelations.map((relation: unknown) => {
+        const r = relation as { fromTypeKey?: unknown; fromFieldKey?: unknown };
+        if (
+          typeof r === "object" &&
+          r !== null &&
+          r.fromFieldKey === oldKey &&
+          typeof r.fromTypeKey === "string" &&
+          typeKeys.has(r.fromTypeKey)
+        ) {
+          changed = true;
+          return { ...r, fromFieldKey: newKey };
+        }
+        return relation;
+      });
+    }
+    if (changed) {
+      configsChanged.push(type.id);
+      await tx.contentType.update({
+        where: { id: type.id },
+        data: { config: next as Prisma.InputJsonValue },
+      });
+    }
+  }
+
+  await tx.$executeRaw`
+    DELETE FROM "entry_field_claims" n
+    WHERE n."field_key" = ${newKey}
+      AND EXISTS (
+        SELECT 1 FROM "entry_field_claims" o
+        WHERE o."field_key" = ${oldKey}
+          AND o."organization_id" = n."organization_id"
+          AND o."value" = n."value"
+      )
+  `;
+  await tx.$executeRaw`
+    UPDATE "entry_field_claims" SET "field_key" = ${newKey} WHERE "field_key" = ${oldKey}
+  `;
+  await tx.$executeRaw`
+    DELETE FROM "entry_references" n
+    WHERE n."field_key" = ${newKey}
+      AND EXISTS (
+        SELECT 1 FROM "entry_references" o
+        WHERE o."field_key" = ${oldKey}
+          AND o."from_entry_id" = n."from_entry_id"
+          AND o."to_entry_id" = n."to_entry_id"
+      )
+  `;
+  await tx.$executeRaw`
+    UPDATE "entry_references" SET "field_key" = ${newKey} WHERE "field_key" = ${oldKey}
+  `;
+  await tx.$executeRaw`
+    UPDATE "download_grants" g SET "field_key" = ${newKey}
+    WHERE g."field_key" = ${oldKey}
+      AND NOT EXISTS (
+        SELECT 1 FROM "download_grants" o
+        WHERE o."order_line_id" = g."order_line_id"
+          AND o."field_key" = ${newKey}
+          AND o."item_index" = g."item_index"
+      )
+  `;
+  return configsChanged;
 }
 
 /**

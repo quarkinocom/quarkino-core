@@ -1365,6 +1365,165 @@ describe("PATCH /admin/content-fields/{id} — the edit that can move data out f
     });
   });
 
+  it("🔴 F-173 — a forced rename carries everything that names the key, the trash included", async () => {
+    const { cookie } = await asAdmin(app);
+    const subject = await makeField(cookie, { key: "subject", label: "Subject", type: "TEXT" });
+    const toggle = await makeField(cookie, { key: "toggle", label: "Toggle", type: "TEXT" });
+    const parent = await makeField(cookie, { key: "parent", label: "Parent", type: "TEXT" });
+    const slugged = await makeField(cookie, { key: "slugged", label: "Slugged", type: "TEXT" });
+
+    const type = await prisma.contentType.create({
+      data: { key: `t_${unique()}`, name: "Article", kind: "COLLECTION" },
+    });
+    // A condition on a sibling, a computation reading the field, and the field.
+    await prisma.contentTypeField.createMany({
+      data: [
+        { contentTypeId: type.id, fieldId: subject.id, sortOrder: 0 },
+        {
+          contentTypeId: type.id,
+          fieldId: toggle.id,
+          sortOrder: 1,
+          visibleWhen: { field: "subject", equals: "x" },
+        },
+        {
+          contentTypeId: type.id,
+          fieldId: slugged.id,
+          sortOrder: 2,
+          computed: { op: "concat", args: [{ field: "subject" }, "-", { field: "parent" }] },
+        },
+        { contentTypeId: type.id, fieldId: parent.id, sortOrder: 3 },
+      ],
+    });
+    // Inheritance and breadcrumb of the type, and a reverse relation of ANOTHER
+    // type reading the field through this one. Written as stored, past the
+    // checks, because the subject is what happens to them on a rename.
+    await prisma.contentType.update({
+      where: { id: type.id },
+      data: {
+        config: {
+          inheritsFrom: { fieldKey: "subject" },
+          breadcrumbParentField: "subject",
+          specFormKey: "keep_me",
+        },
+      },
+    });
+    const other = await prisma.contentType.create({
+      data: {
+        key: `o_${unique()}`,
+        name: "Other",
+        kind: "COLLECTION",
+        config: {
+          reverseRelations: [
+            { key: "mine", fromTypeKey: type.key, fromFieldKey: "subject" },
+            { key: "theirs", fromTypeKey: "elsewhere", fromFieldKey: "subject" },
+          ],
+        },
+      },
+    });
+
+    const live = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        slug: `e_${unique()}`,
+        title: "Live",
+        data: { subject: "alpha" },
+      },
+    });
+    const trashed = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        slug: `t_${unique()}`,
+        title: "Trashed",
+        data: { subject: "beta" },
+        deletedAt: new Date(),
+      },
+    });
+    await prisma.entryFieldClaim.create({
+      data: {
+        organizationId: "org_root",
+        fieldKey: "subject",
+        value: "alpha",
+        translationGroupId: live.translationGroupId,
+      },
+    });
+    await prisma.entryReference.create({
+      data: { fromEntryId: live.id, toEntryId: trashed.id, fieldKey: "subject" },
+    });
+
+    // The guard still asks first.
+    const refused = await patch({ cookie }, subject.id, { key: "headline" });
+    expectError(refused, 409, "CONFLICT");
+
+    const res = await patch({ cookie }, subject.id, { key: "headline", force: true });
+    expect(res.statusCode, res.body).toBe(200);
+
+    const rows = await prisma.contentTypeField.findMany({ where: { contentTypeId: type.id } });
+    const byField = (id: string) => rows.find((r) => r.fieldId === id);
+    expect(byField(toggle.id)?.visibleWhen, "the condition still names the old key").toEqual({
+      field: "headline",
+      equals: "x",
+    });
+    expect(
+      JSON.stringify(byField(slugged.id)?.computed),
+      "the computation still reads the old key",
+    ).toBe(
+      JSON.stringify({ op: "concat", args: [{ field: "headline" }, "-", { field: "parent" }] }),
+    );
+    const config = (await prisma.contentType.findUniqueOrThrow({ where: { id: type.id } }))
+      .config as Record<string, unknown>;
+    expect(config.inheritsFrom, "inheritance still climbs the old key").toEqual({
+      fieldKey: "headline",
+    });
+    expect(config.breadcrumbParentField).toBe("headline");
+    expect(config.specFormKey, "an unrelated section is left alone").toBe("keep_me");
+    const relations = (
+      (await prisma.contentType.findUniqueOrThrow({ where: { id: other.id } })).config as {
+        reverseRelations: { key: string; fromFieldKey: string }[];
+      }
+    ).reverseRelations;
+    expect(relations.find((r) => r.key === "mine")?.fromFieldKey).toBe("headline");
+    expect(
+      relations.find((r) => r.key === "theirs")?.fromFieldKey,
+      "a relation of a type that does not have the field is not this field's",
+    ).toBe("subject");
+    expect(await prisma.entryFieldClaim.findMany({ select: { fieldKey: true } })).toEqual([
+      { fieldKey: "headline" },
+    ]);
+    expect(await prisma.entryReference.findMany({ select: { fieldKey: true } })).toEqual([
+      { fieldKey: "headline" },
+    ]);
+    const trash = await prisma.entry.findUniqueOrThrow({ where: { id: trashed.id } });
+    expect(trash.data, "an entry in the trash is orphaned by the rename").toEqual({
+      headline: "beta",
+    });
+  });
+
+  it("F-173 — a rename with no stored values still carries what points at the key", async () => {
+    const { cookie } = await asAdmin(app);
+    const subject = await makeField(cookie, { key: "subject2", label: "S", type: "TEXT" });
+    const toggle = await makeField(cookie, { key: "toggle2", label: "T", type: "TEXT" });
+    const type = await prisma.contentType.create({
+      data: { key: `t_${unique()}`, name: "A", kind: "COLLECTION" },
+    });
+    await prisma.contentTypeField.createMany({
+      data: [
+        { contentTypeId: type.id, fieldId: subject.id, sortOrder: 0 },
+        {
+          contentTypeId: type.id,
+          fieldId: toggle.id,
+          sortOrder: 1,
+          visibleWhen: { field: "subject2", equals: true },
+        },
+      ],
+    });
+    const res = await patch({ cookie }, subject.id, { key: "headline2" });
+    expect(res.statusCode, res.body).toBe(200);
+    const row = await prisma.contentTypeField.findFirstOrThrow({ where: { fieldId: toggle.id } });
+    expect(row.visibleWhen).toEqual({ field: "headline2", equals: true });
+    // No audit row: nothing stored moved, so nothing was forced.
+    expect(await prisma.auditLog.count({ where: { action: "content.field_key_renamed" } })).toBe(0);
+  });
+
   it("S8c a rename with no stored values needs no force and writes no audit row (#825)", async () => {
     // The guard costs nothing when it costs nothing. A typo fixed before anybody
     // answers the field is an ordinary edit, and an audit entry that fires for

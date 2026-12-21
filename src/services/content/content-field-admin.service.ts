@@ -9,6 +9,7 @@ import {
   deactivateContentField,
   deleteContentField,
   findContentFieldById,
+  followFieldKeyRename,
   listContentFieldsPage,
   listTypeIdsAttachingField,
   renameFieldKeyInEntries,
@@ -311,20 +312,27 @@ async function assertOptionsMayShrink(
  * the data it has.**
  */
 type DeclarationMove =
-  | { renameFrom: string; renameTo: string; widen?: undefined }
+  | { renameFrom: string; renameTo: string; widen?: undefined; forced: boolean }
   | { widen: Widening; renameFrom?: undefined };
 
 async function assertDeclarationMayMove(
   existing: { key: string; type: string },
   body: UpdateContentFieldBody,
+  tx: Prisma.TransactionClient,
 ): Promise<DeclarationMove | null> {
   const renaming = body.key !== undefined && body.key !== existing.key;
   const retyping = body.type !== undefined && body.type !== existing.type;
   if (!renaming && !retyping) return null;
 
   // One count, under the address the values actually have, for both questions.
-  const affected = await countEntriesHoldingField(existing.key);
-  if (affected === 0) return null;
+  // F-173: taken in the transaction that then writes, so the answer and the
+  // act are one unit, and an entry saved in between is moved with the rest
+  // rather than judged by a number that is already out of date.
+  const affected = await countEntriesHoldingField(existing.key, tx);
+  if (affected === 0) {
+    // Nothing is stored, but a rename still has to carry what POINTS at the key.
+    return renaming ? { renameFrom: existing.key, renameTo: body.key!, forced: false } : null;
+  }
 
   if (retyping) {
     // 🔴 A declared widening is allowed; everything else keeps the refusal
@@ -359,7 +367,7 @@ async function assertDeclarationMayMove(
       params: { key: existing.key, count: affected },
     });
   }
-  return { renameFrom: existing.key, renameTo: body.key! };
+  return { renameFrom: existing.key, renameTo: body.key!, forced: true };
 }
 
 export async function editContentFieldDef(
@@ -444,10 +452,10 @@ export async function editContentFieldDef(
 
   // Refused before anything is written, and the count is taken under the old
   // address (#825). A forced rename returns what has to move.
-  const move = await assertDeclarationMayMove(existing, body);
-
   try {
-    const { updated, moved } = await prisma.$transaction(async (tx) => {
+    const { updated, moved, move, retargeted } = await prisma.$transaction(async (tx) => {
+      // F-173: judged INSIDE the transaction that writes, not before it.
+      const move = await assertDeclarationMayMove(existing, body, tx);
       const row = await updateContentField(
         id,
         {
@@ -477,12 +485,16 @@ export async function editContentFieldDef(
         : move?.widen?.migrate
           ? await migrateFieldValuesInEntries(tx, existing.key, move.widen.migrate)
           : 0;
-      return { updated: row, moved: rows };
+      // …and everything that NAMES the key follows it, with the values (F-173).
+      const retargeted = move?.renameFrom
+        ? await followFieldKeyRename(tx, id, move.renameFrom, move.renameTo)
+        : [];
+      return { updated: row, moved: rows, move, retargeted };
     });
-    if (move?.renameFrom) {
-      // Only reached with `force`: without it the assertion above threw. The
-      // count is in the entry because "a rename was forced" says nothing about
-      // how much moved.
+    if (move?.renameFrom && move.forced) {
+      // Only a rename over stored values is audited: without `force` the
+      // assertion threw. The count is in the entry because "a rename was forced"
+      // says nothing about how much moved.
       await recordAudit({
         actorId,
         action: AuditAction.ContentFieldKeyRenamed,
@@ -512,6 +524,7 @@ export async function editContentFieldDef(
       });
     }
     await bustTypesAttaching(updated.id);
+    for (const typeId of retargeted) await bustPageDependency("content_type", typeId);
     return toContentFieldDTO(updated);
   } catch (error) {
     if (isUniqueViolation(error)) {
