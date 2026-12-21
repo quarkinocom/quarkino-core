@@ -646,6 +646,7 @@ describe("a refund the store reports after the credit", () => {
     expect(await settled(walletId)).toBe(0);
     const row = await prisma.walletDeposit.findUniqueOrThrow({ where: { id: deposit.depositId } });
     expect(row.status).toBe("REVERSED");
+    expect(row.reversedMinor).toBe(row.amountMinor);
     expect(row.reversalEntryId).toBeTruthy();
     const entries = await prisma.walletLedgerEntry.findMany({
       where: { walletId },

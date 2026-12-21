@@ -899,7 +899,12 @@ export async function reportTopUpRefund(report: TopUpRefundReport): Promise<TopU
 
   await prisma.walletDeposit.updateMany({
     where: { id: deposit.id, status: "PAID" },
-    data: { status: "REVERSED", reversalEntryId: reversal.entry.id, refundReportedAt: new Date() },
+    data: {
+      status: "REVERSED",
+      reversedMinor: deposit.amountMinor,
+      reversalEntryId: reversal.entry.id,
+      refundReportedAt: new Date(),
+    },
   });
   if (!reversal.created) return "already";
   await notifyWalletBalanceChange({
