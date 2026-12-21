@@ -248,6 +248,56 @@ describe("PUT /admin/roles/{id}/capabilities — what is this resource's own (M3
     expect(after.json().capabilities).toEqual(["shipping:manage"]);
   });
 
+  it("🔴 F-302: a role used only inside an organisation is still assigned, and its members move with it", async () => {
+    const actor = await admin();
+    const mk = async (name: string) =>
+      (
+        await app.inject({
+          method: "POST",
+          url: "/admin/roles",
+          headers: { cookie: actor.cookie },
+          payload: { key: freshKey(), name, capabilities: ["orders:manage"] },
+        })
+      ).json().role.id as string;
+    const doomed = await mk("Doomed");
+    const successor = await mk("Successor");
+    const org = await prisma.organization.create({ data: { key: `o-${freshKey()}`, name: "O" } });
+    const member = await asBareAdmin(app);
+    await prisma.membership.create({
+      data: { userId: member.id, organizationId: org.id, roleId: doomed },
+    });
+
+    const refused = await app.inject({
+      method: "DELETE",
+      url: `/admin/roles/${doomed}`,
+      headers: { cookie: actor.cookie },
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.key).toBe("role.still_assigned");
+    expect(await prisma.role.findUnique({ where: { id: doomed } })).not.toBeNull();
+    expect(
+      (
+        await prisma.membership.findFirstOrThrow({
+          where: { userId: member.id, organizationId: org.id },
+        })
+      ).roleId,
+    ).toBe(doomed);
+
+    const moved = await app.inject({
+      method: "DELETE",
+      url: `/admin/roles/${doomed}?reassignTo=${successor}`,
+      headers: { cookie: actor.cookie },
+    });
+    expect(moved.statusCode).toBe(204);
+    expect(
+      (
+        await prisma.membership.findFirstOrThrow({
+          where: { userId: member.id, organizationId: org.id },
+        })
+      ).roleId,
+    ).toBe(successor);
+  });
+
   it("refuses to delete a system role", async () => {
     const actor = await admin();
     await syncReference(systemRoles);

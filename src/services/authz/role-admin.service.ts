@@ -418,7 +418,7 @@ export async function deleteRoleForAdmin(
       key: true,
       level: true,
       isSystem: true,
-      _count: { select: { assignments: true } },
+      _count: { select: { assignments: true, memberships: true } },
     },
   });
   if (!role) throw new NotFoundError({ messageKey: "role.not_found" });
@@ -427,7 +427,10 @@ export async function deleteRoleForAdmin(
   const actor = await resolveActorAuthority(actorId);
   assertOutranks(actor, role.level, role.key);
 
-  const holders = role._count.assignments;
+  // A membership is a way of holding the role too (F-302): deleting it would
+  // null the role of everybody who holds it inside an organisation, which is
+  // the silent loss of access this refusal exists to prevent.
+  const holders = role._count.assignments + role._count.memberships;
   if (holders > 0 && !reassignTo) {
     throw new ConflictError({
       messageKey: "role.still_assigned",
@@ -438,6 +441,11 @@ export async function deleteRoleForAdmin(
   const affected = await prisma.roleAssignment.findMany({
     where: { roleId: id },
     select: { userId: true, expiresAt: true },
+  });
+
+  const affectedMembers = await prisma.membership.findMany({
+    where: { roleId: id },
+    select: { userId: true },
   });
 
   let moveTo: string | null = null;
@@ -504,6 +512,7 @@ export async function deleteRoleForAdmin(
       // too (M33 T33.3b) — otherwise the very operators who were just reassigned
       // lose the entries the old role could see, which is the opposite of what
       // reassigning meant. `DISTINCT` handles a row that already listed both.
+      await tx.membership.updateMany({ where: { roleId: id }, data: { roleId: moveTo } });
       await tx.$executeRaw`
         UPDATE entries
            SET visible_to_role_ids = (
@@ -517,6 +526,7 @@ export async function deleteRoleForAdmin(
     await assertFloorSurvives(tx, holdersBefore);
   });
   for (const a of affected) await invalidateUser(a.userId);
+  for (const m of affectedMembers) await invalidateUser(m.userId);
 }
 
 /**

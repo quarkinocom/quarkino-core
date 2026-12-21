@@ -279,6 +279,7 @@ const ASSIGNS_A_ROLE: readonly string[] = [
   // name, so the comment beside it was free to drift and did. The key carries
   // the name now, which is one fewer thing that can be quietly wrong.
   "src/services/authz/role-admin.service.ts::deleteRoleForAdmin::roleAssignment.createMany#1of1", // the reassignment (#965)
+  "src/services/authz/role-admin.service.ts::deleteRoleForAdmin::membership.updateMany#1of1", // the same reassignment, for the members of organisations (F-302)
   "src/services/authz/role-admin.service.ts::setUserRoles::roleAssignment.createMany#1of1",
   "src/services/authz/role-admin.service.ts::setRoleAssignmentExpiry::roleAssignment.update#1of1",
   "src/services/organization/invitation.service.ts::acceptInvitation::membership.upsert#1of1", // carries the minted roleId
@@ -368,6 +369,12 @@ const GUARD_DELEGATED_TO: Readonly<Record<string, string>> = {
  * guard added cancel out in a total.
  */
 const RANK_GUARDS: Readonly<Record<string, readonly string[]>> = {
+  "src/services/authz/role-admin.service.ts::deleteRoleForAdmin::membership.updateMany#1of1": [
+    "the role being DELETED — an operator may not remove a role that outranks them, which is the " +
+      "ordinary rank rule applied to the object of the call.",
+    "the role holders are REASSIGNED ONTO. The members of organisations move with the people " +
+      "holding the role directly (F-302), under the same check as the move above it.",
+  ],
   "src/services/authz/role-admin.service.ts::deleteRoleForAdmin::roleAssignment.createMany#1of1": [
     "the role being DELETED — an operator may not remove a role that outranks them, which is the " +
       "ordinary rank rule applied to the object of the call.",
