@@ -109,7 +109,6 @@ const CORE_REMAINING: readonly string[] = [
   "src/services/organization/organization-admin.service.ts :: deleteOrganization",
   "src/services/privacy/deferred-erasure.service.ts :: dischargeDueErasures",
   "src/services/remarks/remark.service.ts :: deleteRemark",
-  "src/services/reports/annotations.ts :: deleteReportAnnotation",
   "src/services/seo/redirect.service.ts :: deleteRedirect",
   "src/services/seo/short-link.service.ts :: deleteShortLink",
 ];

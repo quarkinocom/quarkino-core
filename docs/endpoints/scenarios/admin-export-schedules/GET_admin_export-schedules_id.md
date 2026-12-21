@@ -54,3 +54,7 @@ is the whole of `S7`. `conflict`, `round-trip` — read-only. `locale`, `list`, 
 create.
 
 **Perf:** pending — the coordinator benches per area after merge.
+
+## Round 2 of #7
+
+The open uses the same organisation reach as the list (F-566): a caller holding `export_destinations.list:all_orgs` opens a schedule of another organisation that the list shows. `PATCH` and `DELETE` stay inside the caller's own organisation. Asserted in `test/integration/export-schedules.test.ts`.

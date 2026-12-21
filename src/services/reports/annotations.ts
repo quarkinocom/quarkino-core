@@ -1,12 +1,11 @@
 import { prisma } from "../../database/prisma.js";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../utils/app-error.js";
-import { resolvedReportPeriodOptions } from "../settings/report-settings.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { resolveAdminActors, type ActorRef } from "../actor/actor.js";
 import { parseMentions, resolveMentions } from "../remarks/mentions.js";
 import { holdsReportPermission } from "./permission.js";
 import { requireReport, resolveScope } from "./report.service.js";
-import { civilDate, type Granularity } from "./period.js";
+import { REPORT_CALENDARS, civilDate, type Granularity } from "./period.js";
 import type { ReportActor, ReportDefinition } from "./types.js";
 
 /**
@@ -340,18 +339,21 @@ async function assertPeriod(input: {
   if (end! < start!) {
     throw new ValidationError({ periodEnd: "report.annotation_period_reversed" });
   }
-  // The days are Gregorian labels; what month a day is in follows the report's
-  // calendar, so the check reads it there. Noon UTC read in UTC is the same
-  // civil day the label names.
-  const { calendar } = await resolvedReportPeriodOptions();
-  const { month, day } = civilDate(start!, { timeZone: "UTC", calendar });
-  const firstOfPeriod: Record<Granularity, boolean> = {
-    day: true,
-    month: day === 1,
-    quarter: day === 1 && (month - 1) % 3 === 0,
-    year: day === 1 && month === 1,
-  };
-  if (!firstOfPeriod[input.granularity]) {
+  // The days are Gregorian labels; what month a day is in follows the calendar
+  // the report is grouped in, and a run may pick either one per request, so a
+  // start that opens a period in ANY of them is a start (a Persian month begins
+  // on a Gregorian 21st). Noon UTC read in UTC is the day the label names.
+  const aligned = REPORT_CALENDARS.some((calendar) => {
+    const { month, day } = civilDate(start!, { timeZone: "UTC", calendar });
+    const firstOfPeriod: Record<Granularity, boolean> = {
+      day: true,
+      month: day === 1,
+      quarter: day === 1 && (month - 1) % 3 === 0,
+      year: day === 1 && month === 1,
+    };
+    return firstOfPeriod[input.granularity];
+  });
+  if (!aligned) {
     throw new ValidationError({ periodStart: "report.annotation_period_misaligned" });
   }
 }

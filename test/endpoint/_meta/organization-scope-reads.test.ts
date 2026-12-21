@@ -43,6 +43,11 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- F-567: the sweep of a job a dead worker left RUNNING ------------------
+  "src/repositories/transfer/transfer-job.repository.ts → findStalledTransfers":
+    "the worker's own sweep reads every organisation's jobs left RUNNING past the bound, with no " +
+    "actor, to end them as FAILED. There is no organisation to narrow by, and a narrowed read " +
+    "would leave the others stuck.",
   // --- M81 T81.12: a merge is of two accounts, wherever they belong ----------
   "src/services/account/merge/absorb.ts → refuseAcrossOrganizations":
     "it reads the memberships of the two accounts being merged, by their ids, in order to refuse " +

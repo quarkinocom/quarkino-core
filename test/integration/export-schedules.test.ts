@@ -687,8 +687,8 @@ describe("recurring exports (M57 T57.10, #370)", () => {
     it("a failing enqueue for one schedule does not stop the sweep for the next", async () => {
       const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
       const target = await destination(who);
-      const first = await schedule(who, target.id, { name: "A", sendAtMinute: 100 });
-      const second = await schedule(who, target.id, { name: "B", sendAtMinute: 200 });
+      await schedule(who, target.id, { name: "A", sendAtMinute: 100 });
+      await schedule(who, target.id, { name: "B", sendAtMinute: 200 });
       const due = new Date(Date.now() + 3 * 86_400_000);
       let calls = 0;
 
@@ -700,7 +700,6 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       expect(calls).toBe(2);
       expect(report.enqueued).toBe(1);
       expect(await prisma.exportScheduleRun.count()).toBe(1);
-      expect([first.id, second.id]).toHaveLength(2);
     });
   });
 
