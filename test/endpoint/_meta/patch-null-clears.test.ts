@@ -115,6 +115,11 @@ const SAFE: Record<string, string> = {
     "explicit null; there is no way to ask for a session's device to be cleared, and none is " +
     "wanted.",
 
+  "src/services/reference/reference.service.ts::getProvinces::row.id":
+    "Not a PATCH — a read of the subdivisions list. `row.isoCode` is the ISO code of a place; one an " +
+    "operator added without a code answers with its id instead, so a client always has something to " +
+    "key on. Both operands come from the database and there is no request body to send a null in.",
+
   "src/services/export/definitions/submissions.export.ts::formFieldColumns::row.key":
     "Not a PATCH and not a column write — it is a HEADER label for an export column (#849). " +
     "`row.label` is the label an answer was stored with in `values_json`; it falls back to the " +
