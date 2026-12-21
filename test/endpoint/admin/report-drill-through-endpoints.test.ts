@@ -10,6 +10,9 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedClaimWorkflowForTest } = await import("../../helpers/db.js");
 const { asAdminWithCapability } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
+const { defineReport } = await import("../../../src/services/reports/define.js");
+const { addTestReports, removeTestReports } =
+  await import("../../../src/services/reports/registry.js");
 const { invalidateReportDataset } = await import("../../../src/services/reports/report-cache.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 
@@ -505,5 +508,65 @@ describe("DELETE /admin/reports/annotations/{id} — removing your own note", ()
     expectError(await send("DELETE", url), 401);
     expectError(await send("DELETE", url, undefined, GARBAGE), 401);
     expect(await prisma.remark.findUnique({ where: { id } })).not.toBeNull();
+  });
+});
+
+// --- F-569: a cell whose key is null ------------------------------------------
+
+/** One row with a NAMED group and one whose group is null — a real bucket. */
+const withNullGroup = defineReport({
+  key: "commerce.test_null_group",
+  label: "A null bucket",
+  category: "commerce",
+  permission: "orders.report",
+  filterSchema: { type: "object", properties: {}, additionalProperties: false },
+  defaultRangeDays: 30,
+  granularities: ["month"],
+  cachePolicy: { dataset: "orders", openPeriodTtlSeconds: 60 },
+  scope: { kind: "scoped", permission: "orders.report", ownerNote: "nothing is read" },
+  columns: [
+    { key: "group", label: "Group", type: "text" },
+    { key: "n", label: "N", type: "integer" },
+  ],
+  drillThrough: {
+    keys: ["group"],
+    measures: ["n"],
+    recordPermission: "orders.view",
+    columns: [{ key: "name", label: "Name", type: "text" }],
+    run(ctx) {
+      const named = ctx.cell.group !== null;
+      return Promise.resolve({
+        records: [{ name: named ? "in a group" : "in no group" }],
+        total: 1,
+        measure: named ? 2 : 5,
+      });
+    },
+  },
+  run() {
+    return Promise.resolve({
+      rows: [
+        { group: "a", n: 2 },
+        { group: null, n: 5 },
+      ],
+    });
+  },
+});
+
+describe("GET /admin/reports/{key}/drill-through — F-569: the empty key is the null bucket", () => {
+  beforeAll(() => addTestReports([withNullGroup]));
+  afterAll(() => removeTestReports([withNullGroup.key]));
+
+  it("🔴 F-569: `cell.group=` opens the row whose group is null, and `cell.group=a` still opens its own", async () => {
+    const ran = await runReportVia(withNullGroup.key, full);
+    expect([ran.statusCode, ran.body]).toEqual([200, ran.body]);
+    const at = ran.json().cache?.cachedAt;
+
+    const empty = await drillVia(withNullGroup.key, { "cell.group": "", measure: "n", at }, full);
+    expect([empty.statusCode, empty.body]).toEqual([200, empty.body]);
+    expect(empty.json().reconstructed).toBe(true);
+    expect(empty.json().records).toEqual([{ name: "in no group" }]);
+
+    const named = await drillVia(withNullGroup.key, { "cell.group": "a", measure: "n", at }, full);
+    expect(named.json().records).toEqual([{ name: "in a group" }]);
   });
 });
