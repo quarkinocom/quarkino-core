@@ -94,6 +94,8 @@ describe("every optional feature is read by something (M72 T72.9)", () => {
     expect(where("web_push_notifications")).toEqual([
       "channel kind push",
       "src/routes/account/inbox.routes.ts",
+      // The public key a browser subscribes with is null while it is off (F-241).
+      "src/services/config/config.service.ts",
     ]);
     expect(where("sms_notifications")).toEqual(["channel kind sms"]);
     expect(where("scheduled_exports")).toEqual(["src/services/export/schedule.service.ts"]);

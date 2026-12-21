@@ -67,6 +67,25 @@ export async function queueDraftBroadcast(
   return count === 1;
 }
 
+/** A broadcast whose job could not be queued is a draft again (F-238). */
+export async function revertQueuedBroadcast(id: string): Promise<boolean> {
+  const { count } = await prisma.broadcast.updateMany({
+    where: { id, status: "QUEUED" },
+    data: { status: "DRAFT", sentById: null, queuedAt: null },
+  });
+  return count === 1;
+}
+
+/** Broadcasts that have been QUEUED since before `before`: each is meant to have a job. */
+export function listQueuedBroadcastsBefore(before: Date, take: number) {
+  return prisma.broadcast.findMany({
+    where: { status: "QUEUED", queuedAt: { lte: before } },
+    orderBy: { queuedAt: "asc" },
+    take,
+    select: { id: true, scheduledAt: true },
+  });
+}
+
 /** The fan-out takes a QUEUED broadcast. False: it was taken already, or stopped. */
 export async function startBroadcastFanOut(id: string, at: Date): Promise<boolean> {
   const { count } = await prisma.broadcast.updateMany({

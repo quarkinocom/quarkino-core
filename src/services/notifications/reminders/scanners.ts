@@ -1,3 +1,4 @@
+import { Prisma } from "../../../generated/prisma/client.js";
 import { contactAddressOf } from "../contact-address.js";
 import { prisma } from "../../../database/prisma.js";
 import {
@@ -34,6 +35,30 @@ async function hasPurchased(address: string): Promise<boolean> {
   });
   return count > 0;
 }
+
+/**
+ * `NOT EXISTS` for a subject this reminder already claimed at this offset
+ * (F-237). In the scan's own query, ahead of its `LIMIT`: the claim stays
+ * PENDING while its job waits, and a scan that returned it again would spend
+ * its whole batch on subjects that cannot be claimed twice.
+ */
+function unclaimed(
+  subject: Prisma.Sql,
+  subjectType: string,
+  reminderKey: string,
+  offsetMinutes: number,
+): Prisma.Sql {
+  return Prisma.sql`NOT EXISTS (
+    SELECT 1 FROM notification_reminder_occurrences r
+     WHERE r.reminder_key = ${reminderKey}
+       AND r.subject_type = ${subjectType}
+       AND r.subject_id = ${subject}
+       AND r.offset_minutes = ${offsetMinutes}
+  )`;
+}
+
+/** The most subjects of one person the frequency cap looks at. */
+const SUBJECTS_PER_PERSON = 500;
 
 async function recipientForAddress(
   address: string | null,
@@ -102,23 +127,40 @@ export const holdExpiringScanner = defineReminderScanner({
 export const orderUnpaidScanner = defineReminderScanner({
   key: "order_unpaid",
   subjectType: "order",
-  async scan({ now, offsetMinutes, limit }) {
+  async scan({ reminderKey, now, offsetMinutes, limit }) {
     const dueBefore = new Date(now.getTime() - offsetMinutes * 60_000);
-    const orders = await prisma.order.findMany({
-      where: {
-        paymentStatus: "PENDING",
-        notificationsSuppressed: false,
-        createdAt: { lte: dueBefore },
-      },
-      orderBy: { createdAt: "asc" },
-      take: limit,
-      select: { id: true, createdAt: true },
-    });
+    // Cancelled is what the state's CATEGORY says, never a key: a shop's own
+    // `called_off` is as cancelled as the built-in one (F-244).
+    // An ENTRY state is a draft at the desk: the customer has no order yet.
+    const orders = await prisma.$queryRaw<{ id: string; createdAt: Date }[]>(Prisma.sql`
+      SELECT o.id, o.created_at AS "createdAt"
+        FROM orders o
+       WHERE o.payment_status = 'PENDING'
+         AND o.notifications_suppressed = false
+         AND o.created_at <= ${dueBefore}
+         AND o.state_key NOT IN (SELECT s.key FROM order_states s WHERE s.category = 'CANCELLED' OR s.is_entry)
+         AND ${unclaimed(Prisma.sql`o.id`, "order", reminderKey, offsetMinutes)}
+       ORDER BY o.created_at ASC
+       LIMIT ${limit}
+    `);
     return orders.map((order): DueOccurrence => ({
       subjectType: "order",
       subjectId: order.id,
       anchorAt: order.createdAt,
     }));
+  },
+  async subjectsOf(recipient) {
+    const rows = await prisma.order.findMany({
+      where: {
+        OR: [
+          { email: { equals: recipient.address, mode: "insensitive" } },
+          ...(recipient.userId ? [{ userId: recipient.userId }] : []),
+        ],
+      },
+      select: { id: true },
+      take: SUBJECTS_PER_PERSON,
+    });
+    return rows.map((row) => row.id);
   },
   async recipient(subjectId) {
     const order = await prisma.order.findUnique({
@@ -130,10 +172,18 @@ export const orderUnpaidScanner = defineReminderScanner({
   async stillDue(subjectId) {
     const order = await prisma.order.findUnique({
       where: { id: subjectId },
-      select: { paymentStatus: true, notificationsSuppressed: true },
+      select: { paymentStatus: true, notificationsSuppressed: true, stateKey: true },
     });
     if (!order) return { due: false, reason: "the order no longer exists" };
     if (order.notificationsSuppressed) return { due: false, reason: "the order is silenced" };
+    // Cancelled before it was paid leaves `paymentStatus` as it was (F-244): the
+    // state's category is what says so, and a state the shop retired says nothing.
+    const state = await prisma.orderState.findUnique({
+      where: { key: order.stateKey },
+      select: { category: true, isEntry: true },
+    });
+    if (state?.isEntry) return { due: false, reason: "the order is still a draft" };
+    if (state?.category === "CANCELLED") return { due: false, reason: "the order was cancelled" };
     // The whole point of the re-check: a payment that landed after the job was
     // queued must stop the message, and the payment path cancelling is an
     // optimisation rather than the guarantee.
@@ -173,19 +223,31 @@ export const orderUnpaidScanner = defineReminderScanner({
 export const cartAbandonedScanner = defineReminderScanner({
   key: "cart_abandoned",
   subjectType: "cart",
-  async scan({ now, offsetMinutes, limit }) {
+  async scan({ reminderKey, now, offsetMinutes, limit }) {
     const idleSince = new Date(now.getTime() - offsetMinutes * 60_000);
-    const carts = await prisma.cart.findMany({
-      where: { updatedAt: { lte: idleSince }, lines: { some: {} } },
-      orderBy: { updatedAt: "asc" },
-      take: limit,
-      select: { id: true, updatedAt: true },
-    });
+    const carts = await prisma.$queryRaw<{ id: string; updatedAt: Date }[]>(Prisma.sql`
+      SELECT c.id, c.updated_at AS "updatedAt"
+        FROM carts c
+       WHERE c.updated_at <= ${idleSince}
+         AND EXISTS (SELECT 1 FROM cart_lines l WHERE l.cart_id = c.id)
+         AND ${unclaimed(Prisma.sql`c.id`, "cart", reminderKey, offsetMinutes)}
+       ORDER BY c.updated_at ASC
+       LIMIT ${limit}
+    `);
     return carts.map((cart): DueOccurrence => ({
       subjectType: "cart",
       subjectId: cart.id,
       anchorAt: cart.updatedAt,
     }));
+  },
+  async subjectsOf(recipient) {
+    if (!recipient.userId) return [];
+    const rows = await prisma.cart.findMany({
+      where: { userId: recipient.userId },
+      select: { id: true },
+      take: SUBJECTS_PER_PERSON,
+    });
+    return rows.map((row) => row.id);
   },
   async recipient(subjectId) {
     const cart = await prisma.cart.findUnique({
@@ -231,26 +293,32 @@ export const cartAbandonedScanner = defineReminderScanner({
 export const customerDormantScanner = defineReminderScanner({
   key: "customer_dormant",
   subjectType: "user",
-  async scan({ now, offsetMinutes, limit }) {
+  async scan({ reminderKey, now, offsetMinutes, limit }) {
     const since = new Date(now.getTime() - offsetMinutes * 60_000);
-    const users = await prisma.user.findMany({
-      where: {
-        deletedAt: null,
-        marketingConsent: true,
-        orders: {
-          some: { paymentStatus: { in: ["PAID", "PARTIALLY_PAID"] } },
-          none: { paymentStatus: { in: ["PAID", "PARTIALLY_PAID"] }, createdAt: { gt: since } },
-        },
-      },
-      orderBy: { createdAt: "asc" },
-      take: limit,
-      select: { id: true, createdAt: true },
-    });
+    const users = await prisma.$queryRaw<{ id: string; createdAt: Date }[]>(Prisma.sql`
+      SELECT u.id, u.created_at AS "createdAt"
+        FROM users u
+       WHERE u.deleted_at IS NULL
+         AND u.marketing_consent = true
+         AND EXISTS (
+           SELECT 1 FROM orders o
+            WHERE o.user_id = u.id AND o.payment_status IN ('PAID', 'PARTIALLY_PAID'))
+         AND NOT EXISTS (
+           SELECT 1 FROM orders o
+            WHERE o.user_id = u.id AND o.payment_status IN ('PAID', 'PARTIALLY_PAID')
+              AND o.created_at > ${since})
+         AND ${unclaimed(Prisma.sql`u.id`, "user", reminderKey, offsetMinutes)}
+       ORDER BY u.created_at ASC
+       LIMIT ${limit}
+    `);
     return users.map((user) => ({
       subjectType: "user",
       subjectId: user.id,
       anchorAt: user.createdAt,
     }));
+  },
+  subjectsOf(recipient) {
+    return Promise.resolve(recipient.userId ? [recipient.userId] : []);
   },
   async recipient(subjectId) {
     const user = await prisma.user.findUnique({
@@ -312,31 +380,38 @@ export const customerDormantScanner = defineReminderScanner({
 export const membershipExpiringScanner = defineReminderScanner({
   key: "membership_expiring",
   subjectType: "subscription",
-  async scan({ now, offsetMinutes, limit }) {
+  async scan({ reminderKey, now, offsetMinutes, limit }) {
     const until = new Date(now.getTime() + offsetMinutes * 60_000);
+    // Inside the window and not already past it — a membership that has
+    // ALREADY ended is the grace notice's business, not this one's. Nothing to
+    // remind about when it renews itself: the advance CHARGE notice (T48.4c) is
+    // what an auto-renewing member gets instead, and sending both would be
+    // telling them the same thing twice in different words.
+    const rows = await prisma.$queryRaw<{ id: string; endsAt: Date }[]>(Prisma.sql`
+      SELECT s.id, s.ends_at AS "endsAt"
+        FROM subscriptions s
+       WHERE s.status = 'ACTIVE'
+         AND s.ends_at > ${now}
+         AND s.ends_at <= ${until}
+         AND s.auto_renew = false
+         AND ${unclaimed(Prisma.sql`s.id`, "subscription", reminderKey, offsetMinutes)}
+       ORDER BY s.ends_at ASC
+       LIMIT ${limit}
+    `);
+    return rows.map((row) => ({
+      subjectType: "subscription",
+      subjectId: row.id,
+      anchorAt: row.endsAt,
+    }));
+  },
+  async subjectsOf(recipient) {
+    if (!recipient.userId) return [];
     const rows = await prisma.subscription.findMany({
-      where: {
-        status: "ACTIVE",
-        // Inside the window and not already past it — a membership that has
-        // ALREADY ended is the grace notice's business, not this one's.
-        endsAt: { gt: now, lte: until },
-        // Nothing to remind about when it renews itself: the advance CHARGE
-        // notice (T48.4c) is what an auto-renewing member gets instead, and
-        // sending both would be telling them the same thing twice in different
-        // words.
-        autoRenew: false,
-      },
-      orderBy: { endsAt: "asc" },
-      take: limit,
-      select: { id: true, endsAt: true },
+      where: { userId: recipient.userId },
+      select: { id: true },
+      take: SUBJECTS_PER_PERSON,
     });
-    return rows
-      .filter((row) => row.endsAt !== null)
-      .map((row) => ({
-        subjectType: "subscription",
-        subjectId: row.id,
-        anchorAt: row.endsAt!,
-      }));
+    return rows.map((row) => row.id);
   },
   async recipient(subjectId) {
     const row = await prisma.subscription.findUnique({

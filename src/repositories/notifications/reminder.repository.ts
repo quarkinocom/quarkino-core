@@ -156,9 +156,24 @@ export function listOccurrencesForSubject(subjectType: string, subjectId: string
   });
 }
 
-/** How many reminders this recipient has already been sent in a window (T41.5c). */
-export function countRecentSendsForSubjects(subjectIds: string[], since: Date): Promise<number> {
+/**
+ * How many reminders a person has already been sent in a window (T41.5c,
+ * F-245): the SENT occurrences of the subjects that are theirs, per type.
+ */
+export function countRecentSendsForSubjects(
+  subjects: { subjectType: string; subjectIds: string[] }[],
+  since: Date,
+): Promise<number> {
+  const of = subjects.filter((group) => group.subjectIds.length > 0);
+  if (of.length === 0) return Promise.resolve(0);
   return prisma.notificationReminderOccurrence.count({
-    where: { subjectId: { in: subjectIds }, status: "SENT", sentAt: { gte: since } },
+    where: {
+      status: "SENT",
+      sentAt: { gte: since },
+      OR: of.map((group) => ({
+        subjectType: group.subjectType,
+        subjectId: { in: group.subjectIds },
+      })),
+    },
   });
 }

@@ -958,6 +958,18 @@
       ],
       "trigger": "customer_dormant"
     },
+    "membership.expiring": {
+      "batchLimit": 200,
+      "description": "Fires once at each offset before a membership that does not renew itself ends, so a lapse becomes a renewal. A member whose membership renews itself is told about the charge instead.",
+      "eventKey": "membership.expiring",
+      "isEnabled": false,
+      "key": "membership.expiring",
+      "label": "A membership is about to end",
+      "offsetsMinutes": [
+        10080
+      ],
+      "trigger": "membership_expiring"
+    },
     "order.unpaid": {
       "batchLimit": 200,
       "description": "Fires at each offset after the order was placed. The last one must precede the workflow's auto-cancel: a reminder to pay for an order that has already been cancelled is worse than no reminder.",

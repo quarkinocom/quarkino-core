@@ -114,6 +114,8 @@ export const faCommon: Readonly<Record<string, string>> = {
     "پیام‌های همگانی این دسته خاموش‌اند: رویداد اعلان «{event}» غیرفعال است.",
   "broadcast.kind_feature_off": "این نوع کانال در این نمونه خاموش است.",
   "broadcast.kill_switch": "کانال‌های هزینه‌دار خاموش‌اند (کلید قطع).",
+  "broadcast.queue_unavailable":
+    "این پخش به صف نرفت، پس ارسال نشد و هنوز پیش‌نویس است. کمی بعد دوباره تلاش کنید.",
   "idempotency.key_required": "این درخواست به سرآیند Idempotency-Key نیاز دارد.",
   "idempotency.key_invalid": "سرآیند Idempotency-Key باید بین ۱۶ تا ۱۲۸ نویسه باشد.",
   "idempotency.key_reused":

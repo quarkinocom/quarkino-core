@@ -203,6 +203,7 @@ describe("membership reminders and lifecycle notices (M48 T48.3c)", () => {
     });
     // Ends in 5 days; a 7-day offset window should find it.
     const due = await membershipExpiringScanner.scan({
+      reminderKey: "membership.expiring",
       now,
       offsetMinutes: 7 * 24 * 60,
       limit: 50,
@@ -223,6 +224,7 @@ describe("membership reminders and lifecycle notices (M48 T48.3c)", () => {
     });
     // Ends in 25 days; a 7-day window must not reach it.
     const due = await membershipExpiringScanner.scan({
+      reminderKey: "membership.expiring",
       now,
       offsetMinutes: 7 * 24 * 60,
       limit: 50,
@@ -248,6 +250,7 @@ describe("membership reminders and lifecycle notices (M48 T48.3c)", () => {
     // The advance CHARGE notice is what an auto-renewing member gets instead;
     // sending both would tell them the same thing twice in different words.
     const due = await membershipExpiringScanner.scan({
+      reminderKey: "membership.expiring",
       now,
       offsetMinutes: 7 * 24 * 60,
       limit: 50,
