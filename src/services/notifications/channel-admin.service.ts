@@ -33,7 +33,8 @@ import {
 } from "../../utils/app-error.js";
 import { findProvider, resolveProvider } from "./providers/registry.js";
 import type { ChannelConfigField, NotificationChannelProvider } from "./providers/types.js";
-import { renderForContract } from "./render/for-contract.js";
+import { renderForContract, RenderContractError } from "./render/for-contract.js";
+import { ownDestinationFor } from "./test-send.service.js";
 import { getEmailBrand } from "./email-brand.js";
 import { BUILT_IN_COPY_LOCALE } from "./events/define.js";
 import { CHANNEL_KIND_FEATURE, type ChannelKind } from "./channels/kinds.js";
@@ -792,17 +793,43 @@ export async function testRecipientFor(
   return reach.to;
 }
 
-/** Sends a test notification through this channel to the acting admin. */
+/**
+ * Where a channel's test goes, by the kind of the channel (F-239, F-542).
+ *
+ * An email test goes to the operator's email, and only an email test needs
+ * one. A text goes to their verified phone, a push to the account (with a
+ * registered browser), an inbox test to the account, a chat to their subject
+ * at the channel's identity provider. Never an address somebody typed. A kind
+ * the operator cannot be reached on is refused as a 400 with a message of its
+ * own.
+ */
+async function testDestinationFor(
+  provider: Pick<NotificationChannelProvider, "kind" | "reaches" | "addressedIdentity">,
+  config: unknown,
+  operator: { id: string; email: string | null },
+): Promise<string> {
+  if (provider.kind === "email") {
+    if (!operator.email) {
+      throw new BadRequestError({ messageKey: "notification.the_acting_admin_has_no_email" });
+    }
+    return operator.email;
+  }
+  if (provider.kind === "chat") {
+    return testRecipientFor(provider, config, "", operator.id);
+  }
+  const own = await ownDestinationFor(operator.id, provider.kind);
+  if ("refusal" in own) throw new BadRequestError({ messageKey: own.refusal });
+  return own.to;
+}
+
+/** Sends a test notification through this channel to the acting admin, on the channel's kind. */
 export async function testChannelForAdmin(
   id: string,
-  recipient: string,
-  operatorId?: string,
+  operator: { id: string; email: string | null },
 ): Promise<TestResult> {
   const channel = await findChannelById(id);
   if (!channel)
     throw new NotFoundError({ messageKey: "notification.notification_channel_not_found" });
-  if (!recipient)
-    throw new BadRequestError({ messageKey: "notification.the_acting_admin_has_no_email" });
 
   const provider = findProvider(channel.type);
   if (!provider) {
@@ -812,29 +839,33 @@ export async function testChannelForAdmin(
   const stopped = await kindStoppedBecause(provider.kind);
   if (stopped) return { ok: false, blockedBy: stopped.by, error: KIND_STOP_MESSAGE[stopped.by] };
 
-  const to = await testRecipientFor(provider, channel.config, recipient, operatorId);
+  const to = await testDestinationFor(provider, channel.config, operator);
 
   const brand = await getEmailBrand();
-  const message = renderForContract(
-    {
-      subject: "Test notification — {{siteName}}",
-      body: "<p>This is a test notification sent from the <strong>{{channelName}}</strong> channel.</p><p>If you received it, this channel is configured correctly.</p>",
-      // A pattern-approved gateway cannot render an arbitrary test body, so the
-      // test uses whatever reference the operator put on the channel; without
-      // one the render refuses and the operator is told, which is the honest
-      // answer rather than a message the gateway would reject.
-      patternRef: (channel.config as StoredConfig)?.testPatternRef as string | undefined,
-      patternArgs: [],
-      locale: BUILT_IN_COPY_LOCALE,
-    },
-    { channelName: channel.name, siteName: brand.name },
-    { contract: provider.renderContract, to, brand },
-  );
-
   try {
+    const message = renderForContract(
+      {
+        subject: "Test notification — {{siteName}}",
+        body: "<p>This is a test notification sent from the <strong>{{channelName}}</strong> channel.</p><p>If you received it, this channel is configured correctly.</p>",
+        // A pattern-approved gateway cannot render an arbitrary test body, so the
+        // test uses whatever reference the operator put on the channel; without
+        // one the render refuses and the operator is told, which is the honest
+        // answer rather than a message the gateway would reject.
+        patternRef: (channel.config as StoredConfig)?.testPatternRef as string | undefined,
+        patternArgs: [],
+        locale: BUILT_IN_COPY_LOCALE,
+      },
+      { channelName: channel.name, siteName: brand.name },
+      { contract: provider.renderContract, to, brand },
+    );
     await provider.send(channel.config, message);
     return { ok: true, blockedBy: null };
   } catch (err) {
+    // The contract refusing the test text is an answer about the channel, not a
+    // fault of the server (F-239).
+    if (err instanceof RenderContractError) {
+      return { ok: false, blockedBy: null, error: "notification.test_render_refused" };
+    }
     return providerFailure(err, {
       channelId: channel.id,
       channelType: channel.type,

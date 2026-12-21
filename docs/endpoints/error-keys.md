@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1416 keys.
+1414 keys.
 
-## kernel (634)
+## kernel (635)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -138,6 +138,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `broadcast.not_a_draft`                              | 409      | `CONFLICT`                                |
 | `broadcast.not_cancellable`                          | 409      | `CONFLICT`                                |
 | `broadcast.not_found`                                | 404      | `NOT_FOUND`                               |
+| `broadcast.queue_unavailable`                        | 503      | `SERVICE_UNAVAILABLE`                     |
 | `broadcast.schedule_invalid`                         | 422      | `VALIDATION_FAILED`                       |
 | `broadcast.subject_required`                         | 422      | `VALIDATION_FAILED`                       |
 | `broadcast.text_required`                            | 422      | `VALIDATION_FAILED`                       |
@@ -658,7 +659,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (314)
+## commerce (311)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -865,9 +866,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_close.not_finished`                  | 409           | `CONFLICT`                                               |
 | `order_close.reopen_reason_required`        | 422           | `VALIDATION_FAILED`                                      |
 | `order_close.state_unknown`                 | 409           | `CONFLICT`                                               |
-| `order_desk.adjustment_one_of`              | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.consent_required`               | 409           | `CONFLICT`                                               |
-| `order_desk.coupon_lost`                    | 409           | `CONFLICT`                                               |
 | `order_desk.customer_exists`                | 409           | `CONFLICT`                                               |
 | `order_desk.customer_not_found`             | 404           | `NOT_FOUND`                                              |
 | `order_desk.draft_not_found`                | 404           | `NOT_FOUND`                                              |
@@ -881,7 +880,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_desk.effective_at_invalid`           | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.effective_at_too_old`           | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.email_required`                 | 400           | `BAD_REQUEST`                                            |
-| `order_desk.finalise_required`              | 409           | `CONFLICT`                                               |
 | `order_desk.free_line_negative`             | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.free_line_over_bound`           | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.free_line_title_required`       | 422           | `VALIDATION_FAILED`                                      |

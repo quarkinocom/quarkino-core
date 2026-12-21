@@ -907,6 +907,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "broadcast.queue_unavailable",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "broadcast.schedule_invalid",
       "unit": "kernel",
       "statuses": [422],

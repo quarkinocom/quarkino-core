@@ -7687,6 +7687,16 @@
               }
             },
             "description": "Standard error envelope returned by every failing request."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -137282,6 +137292,22 @@
                         "null"
                       ]
                     },
+                    "push": {
+                      "additionalProperties": false,
+                      "description": "What a browser needs to subscribe to web push: the VAPID public key of the active push channel, `null` while there is none or the feature is off. Never the private key.",
+                      "properties": {
+                        "vapidPublicKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "vapidPublicKey"
+                      ],
+                      "type": "object"
+                    },
                     "settings": {
                       "additionalProperties": {
                         "additionalProperties": {
@@ -137296,6 +137322,7 @@
                     "features",
                     "branding",
                     "commerce",
+                    "push",
                     "settings",
                     "client",
                     "maintenance"
@@ -166494,6 +166521,7 @@
     "broadcast.not_a_draft",
     "broadcast.not_cancellable",
     "broadcast.not_found",
+    "broadcast.queue_unavailable",
     "broadcast.schedule_invalid",
     "broadcast.subject_required",
     "broadcast.text_required",

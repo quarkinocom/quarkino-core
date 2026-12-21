@@ -153,6 +153,7 @@ export const ERROR_KEYS: readonly string[] = [
   "broadcast.not_a_draft",
   "broadcast.not_cancellable",
   "broadcast.not_found",
+  "broadcast.queue_unavailable",
   "broadcast.schedule_invalid",
   "broadcast.subject_required",
   "broadcast.text_required",

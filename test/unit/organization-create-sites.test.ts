@@ -142,9 +142,8 @@ const DELIBERATELY_ROOT: Readonly<Record<string, string>> = {
  *   declared with `x-storefront-key`, or to root when it declared none.
  *   `createOrder` takes the CART's organisation, so that one answer fixed the
  *   storefront order path too.
- * - **Case** is the same question wearing different clothes: a case is opened
- *   by a signed-in customer, its `contentType` is instance-wide (`global_`),
- *   and its `entry` is nullable — so neither parent can supply the answer.
+ * - **Case** was here too, and F-253 answered it: a case is opened on an entry,
+ *   and takes that entry's organisation.
  * `Asset` was here and is not any more (#755). It looked like a third question
  * — is media instance-wide? — and the repository had already answered it, in
  * `UploadPolicy`'s own reason: "assets are scoped, the rules they are accepted
@@ -153,9 +152,7 @@ const DELIBERATELY_ROOT: Readonly<Record<string, string>> = {
  * real work rather than threading is that per-policy dedupe (#739) becomes a
  * cross-tenant leak the moment the column stops being a constant.
  */
-const KNOWN_PINNED: Readonly<Record<string, string>> = {
-  "src/repositories/case/case.repository.ts \u2192 Case": "#707",
-};
+const KNOWN_PINNED: Readonly<Record<string, string>> = {};
 
 describe("an org-scoped row is written where the caller is acting (#707)", () => {
   it("reads the declaration and finds the accessors", () => {

@@ -77,6 +77,9 @@ export async function createCaseForUser(
 
   const data = await validateCaseData(config, input.data);
   const created = await createCase({
+    // The entry's organisation (F-253): its officers are the ones who work the
+    // case, and the ops inbox is resolved as that organisation sees it.
+    organizationId: entry.organizationId,
     userId: actor.id,
     contentTypeId: type.id,
     entryId: entry.id,
@@ -126,7 +129,7 @@ export async function submitCaseForUser(actor: CaseActor, id: string) {
    * the first submission, which is what it has always meant.
    */
   const updated = await setCaseStatus(id, nextStatus, row.submittedAt ? undefined : new Date());
-  await appendCaseEvent({
+  const event = await appendCaseEvent({
     caseId: id,
     type: row.submittedAt ? "resubmitted" : "submitted",
     fromStatus: row.status,
@@ -145,7 +148,7 @@ export async function submitCaseForUser(actor: CaseActor, id: string) {
       // declares via `inboxData`. It is a declared variable, so a template may
       // use it too.
       { caseLabel: label, trackingCode: updated.trackingCode, caseId: id },
-      { user: contactAddressOf(owner), dedupeKey: `case-submitted-${id}` },
+      { user: contactAddressOf(owner), dedupeKey: `case-submitted-${event.id}` },
     );
     await notify(
       "case.submitted.ops",
@@ -156,7 +159,9 @@ export async function submitCaseForUser(actor: CaseActor, id: string) {
         email: owner.email ?? owner.phone ?? "",
       },
       {
-        dedupeKey: `case-submitted-ops-${id}`,
+        // By the timeline event, so a case sent back and answered again notifies
+        // the owner and the officers again (F-254).
+        dedupeKey: `case-submitted-ops-${event.id}`,
         // The ops inbox is resolved as the CASE's organisation sees it (#153):
         // a company's cases reach that company's staff, and one that has not
         // named its own inbox still reaches the instance's.

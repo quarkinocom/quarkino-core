@@ -23,6 +23,7 @@ import {
   closeDigestWindow,
   sweepDigestWindows,
 } from "../../../services/notifications/digest/close.js";
+import { redriveStrandedBroadcasts } from "../../../services/notifications/broadcasts/redrive.js";
 import { notificationReminderQueue } from "../queues.js";
 import { isKnownJob, jobHandlerFor } from "../job-handlers.js";
 
@@ -142,6 +143,13 @@ export async function processNotificationReminder(
       }
     } catch (err) {
       logger.error({ err }, "notification receipt poll failed");
+    }
+    // F-238: a broadcast that was queued and lost its fan-out job gets one.
+    try {
+      const redriven = await redriveStrandedBroadcasts();
+      if (redriven > 0) logger.info({ redriven }, "stranded broadcast sweep");
+    } catch (err) {
+      logger.error({ err }, "stranded broadcast sweep failed");
     }
     // M51 T51.5b, the fourth feature on this clock. The sweep only ENQUEUES:
     // the claim that decides who sends belongs in the job, so two sweeps that
