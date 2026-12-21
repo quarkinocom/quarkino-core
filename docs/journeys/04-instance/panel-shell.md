@@ -90,7 +90,7 @@ flowchart TD
 | A group unknown, in the order                          | 400 `admin.unknown_nav_group`                | The same                                                | —                                                             |
 | The same item hidden and pinned                        | 200                                          | It is hidden                                            | —                                                             |
 | A right was taken away after they pinned               | The menu leaves it out; the stored pin stays | A panel that sends back its own list gets the 400 above | It has to send only what the last menu showed                 |
-| They want to see what they have hidden                 | No operation answers it                      | Nothing to un-hide                                      | **Dead end** (Found 1): start again from an empty arrangement |
+| They want to see what they have hidden                 | 200, `hidden` in the menu's answer (F-228)   | A "hidden" list with a way to show each again           | Send the arrangement without that key                         |
 | Two tabs                                               | 200, 200                                     | The last one wins, silently                             | —                                                             |
 | Step-up required for writes                            | 403 `STEP_UP_REQUIRED`                       | The confirmation dialog                                 | Confirm, send again (01-access)                               |
 | Cookie session from an address that is not the panel's | 403 `auth.origin_not_allowed`                | —                                                       | A deployment setting                                          |
@@ -138,10 +138,10 @@ are not searched.
 
 ## Seen as a product
 
-1. **Found:** an operator's stored arrangement is never served: the menu's answer has the hidden
-   items already taken out and no field lists them (checked: `src/services/admin-nav/apply-prefs.ts:20-22`). A "show
-   hidden" screen cannot be built, and a partial change is impossible because the write replaces
-   everything.
+1. **Fixed (F-228):** the menu's answer, and the answer of the save, carry `hidden`: the items the operator hid
+   that they may still reach (key, label, icon, path and the key of their group), taken from the filtered tree,
+   so an item their rights or a disabled feature already dropped is never listed. A "show hidden" screen can be
+   built; the write still replaces the whole arrangement, so showing one again is a save without its key.
 2. **Fixed (F-257):** the panel's search looks in every enabled language, each with its own text-search
    configuration, so entries in a language other than `en` are found. [src/services/admin-search/entries.search.ts]
 3. **Found:** `src/services/admin-search/cases.search.ts:40` prints the account's e-mail, which may be
