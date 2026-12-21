@@ -437,6 +437,8 @@ model Order {
   subscriptions         Subscription[]
   /// The renewal attempt that produced this order (M48 T48.4b).
   chargeAttempts        SubscriptionChargeAttempt[]
+  /// The renewal cycles this order paid (F-153).
+  subscriptionCycles    SubscriptionCycle[]
   /// Every attempt to send money back for this order (M50 T50.3, #667).
   refundAttempts        OrderRefundAttempt[]
   /// Which workflow effects have run against this order (M50 T50.4, #285).

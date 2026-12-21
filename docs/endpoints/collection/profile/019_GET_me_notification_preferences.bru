@@ -1,0 +1,20 @@
+meta {
+  name: Every notification group, its channels, and what this person chose
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/me/notification-preferences
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/notification-preferences
+  Tier: authenticated-read · Auth: user
+}

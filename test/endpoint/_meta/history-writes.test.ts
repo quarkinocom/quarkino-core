@@ -86,6 +86,10 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
     "capture beside the write, and the sweep's grace and expiry capture through " +
     "`recordSweepTransition` after the conditional update wins. `setAutoRenew` writes " +
     "`autoRenew` alone, which is not a tracked field.",
+  "src/services/membership/repurchase.service.ts":
+    "a second purchase of the same plan moves `endsAt`, `paidAt`, `graceEndsAt` and, on a " +
+    "restart, `startsAt` (F-153) — all tracked — and captures the before and after of the row " +
+    "it extended, on the transaction client beside the write.",
   "src/services/membership/renewal.service.ts":
     "a renewal moves `endsAt`, `paidAt`, `graceEndsAt` and, on a restart, `startsAt` (#1040) — " +
     "all tracked — and captures the before and after of the row it renewed.",

@@ -1260,6 +1260,17 @@ endpoints:
     dependsOn:
       - GET /me/memberships
     settings: []
+  - id: POST /me/memberships/{id}/card
+    method: POST
+    path: /me/memberships/{id}/card
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - GET /me/memberships
+      - GET /me/payment-cards
+    settings: []
   - id: GET /me/memberships/{id}/next-charge
     method: GET
     path: /me/memberships/{id}/next-charge
@@ -1270,6 +1281,16 @@ endpoints:
     dependsOn:
       - GET /me/memberships
       - GET /me/payment-cards
+    settings: []
+  - id: GET /me/memberships/{id}/renewals/{cycleNumber}/invoice
+    method: GET
+    path: /me/memberships/{id}/renewals/{cycleNumber}/invoice
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - GET /me/memberships
     settings: []
   - id: GET /me/notification-preferences
     method: GET
@@ -3254,6 +3275,17 @@ endpoints:
     dependsOn:
       - POST /admin/commerce/customers/{userId}/memberships
     settings: []
+  - id: POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage
+    method: POST
+    path: /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage
+    tier: 4
+    area: admin-memberships
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/commerce/customers/{userId}/memberships
+    settings:
+      - membership_allowance_low_percent
   - id: GET /admin/commerce/groups
     method: GET
     path: /admin/commerce/groups

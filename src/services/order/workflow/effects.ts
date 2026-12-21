@@ -29,11 +29,13 @@ import { hasClaimedPaymentFor } from "../../../modules/payments/public/index.js"
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
 import { PRODUCT_TYPE_KEY } from "../../catalog/catalog-read.service.js";
 import {
-  activate as activateSubscription,
   endSubscriptionsForOrder,
   plansOnOrder,
   subscriptionForOrderPlan,
 } from "../../membership/subscription.service.js";
+import { bustEntitlements } from "../../../lib/cache/entitlement-cache.js";
+import { notifyNewMember } from "../../membership/member-notices.js";
+import { applyMembershipPurchase } from "../../membership/repurchase.service.js";
 import { authoriseMandate, providerSupportsMandates } from "../../membership/mandate.service.js";
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import { localizedOrderStateName } from "./state-label.js";
@@ -708,15 +710,46 @@ define({
     for (const plan of plans) {
       const existing = await subscriptionForOrderPlan(ctx.tx, ctx.order.id, plan.id);
       if (existing) continue;
-      await activateSubscription(
+      const outcome = await applyMembershipPurchase(ctx.tx, {
+        userId: ctx.order.userId,
+        planId: plan.id,
+        order: ctx.order,
+        at: new Date(),
+      });
+      // What the member may open changes with the commit, not before it: a read
+      // in between would cache the old answer (F-153).
+      if (outcome.kind === "activated" || outcome.kind === "extended") {
+        const userId = ctx.order.userId;
+        ctx.afterCommit.push(() => bustEntitlements(userId));
+      }
+      if (outcome.kind === "activated") {
+        // The operators hear it once the settlement has committed (F-234).
+        const subscriptionId = outcome.subscriptionId;
+        ctx.afterCommit.push(() => notifyNewMember(subscriptionId));
+        continue;
+      }
+      if (outcome.kind !== "not_activated") continue;
+      // The payment is never refused for this (F-153): the doors refuse the
+      // purchase before money, so this is the race that got past them. The
+      // order says so, and the people who can put it right are told.
+      await appendOrderEvent(
+        ctx.order.id,
         {
-          userId: ctx.order.userId,
-          planId: plan.id,
-          source: "PURCHASED",
-          orderId: ctx.order.id,
+          type: "membership_not_activated",
+          message:
+            "The order was paid, and the membership was not activated: the buyer already " +
+            "holds another plan of its category.",
+          metadata: { planId: plan.id, heldPlanId: outcome.heldPlanId },
         },
-        new Date(),
         ctx.tx,
+      );
+      const order = ctx.order;
+      ctx.afterCommit.push(() =>
+        notify(
+          "membership.not_activated.ops",
+          { orderNumber: order.orderNumber, customerEmail: order.email },
+          { dedupeKey: `membership.not_activated.ops-${order.id}-${plan.id}` },
+        ),
       );
     }
   },

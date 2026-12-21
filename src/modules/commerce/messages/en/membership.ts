@@ -67,8 +67,10 @@ export const enMembership: Readonly<Record<string, string>> = {
   "membership.subscription_moved":
     "This membership changed while you were working on it. Reload and try again.",
   "membership.plan_inactive": "That plan is no longer offered.",
+  "membership.plan_not_on_sale":
+    "A membership in your basket is no longer on sale. Remove it to continue.",
+  "membership.quantity_must_be_one": "A membership is bought one at a time.",
   // Trials (T63.4).
-  "membership.trial_already_taken": "You have already used this plan's trial.",
   "membership.grant_reason_required":
     "Say why you are granting this membership. The reason is shown to the customer and kept on the record.",
   // Names the CATEGORY rather than the plan: the rule is one membership per
@@ -81,6 +83,7 @@ export const enMembership: Readonly<Record<string, string>> = {
   "membership.mandate_unsupported":
     "The {provider} payment method cannot store a card for automatic renewal. Choose another payment method, or renew this membership yourself each period.",
   "membership.mandate_not_found": "That stored card does not exist.",
+  "membership.not_active": "This membership is not active.",
   "membership.mandate_not_chargeable":
     "That stored card can no longer be charged. Add a new one to keep the membership renewing.",
   // #891 — the browser said the card was stored and the gateway says otherwise.

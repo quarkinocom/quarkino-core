@@ -231,7 +231,8 @@ export const membershipEvents: NotificationEventDefinition[] = [
     key: "membership.mandate_changed",
     label: "The card we charge has changed",
     description:
-      "A mandate was replaced or revoked (M48 T48.4c AC3). Sent because a change to what may " +
+      "A card was attached to a membership, replaced, or can no longer be charged (M48 T48.4c " +
+      "AC3, F-234); `card` names the card concerned. Sent because a change to what may " +
       "take somebody's money is exactly the thing they should hear about from us before they " +
       "notice it themselves.",
     audience: { user: true },
@@ -242,8 +243,8 @@ export const membershipEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "The card for your {{siteName}} membership has changed",
       body:
-        "<p>Dear {{firstName}},</p><p>Future membership renewals at {{siteName}} will be " +
-        "charged to {{card}}.</p>",
+        "<p>Dear {{firstName}},</p><p>The card on file for your membership at {{siteName}} " +
+        "has changed: {{card}}. If this was not you, please check your account.</p>",
     },
   }),
   defineNotificationEvent({
@@ -294,6 +295,45 @@ export const membershipEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Renewal failed: {{planName}}",
       body: "<p>{{customerEmail}}'s {{planName}} renewal failed: {{reason}}.</p>",
+    },
+  }),
+  defineNotificationEvent({
+    key: "membership.invoice_not_issued.ops",
+    label: "A paid renewal has no invoice (ops)",
+    description:
+      "A membership renewal was charged and its invoice could not be issued (F-159). The " +
+      "renewal stands, because the money was taken; the sweep tries the invoice again, and " +
+      "this tells the operators it needs a look in the meantime.",
+    audience: { admin: true },
+    group: "ops_commerce",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["planName", "customerEmail", "cycleNumber", "reason"],
+    defaults: {
+      subject: "Renewal paid without an invoice: {{planName}}",
+      body:
+        "<p>{{customerEmail}}'s {{planName}} renewal (cycle {{cycleNumber}}) was paid and no " +
+        "invoice could be issued: {{reason}}. It will be tried again.</p>",
+    },
+  }),
+  defineNotificationEvent({
+    key: "membership.not_activated.ops",
+    label: "A paid membership was not activated (ops)",
+    description:
+      "An order for a membership was paid and the buyer already holds another plan of its " +
+      "category (F-153), so nothing was activated. The payment stands; this tells the " +
+      "operators it needs a decision: refund it, or move the member.",
+    audience: { admin: true },
+    group: "ops_commerce",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["orderNumber", "customerEmail"],
+    defaults: {
+      subject: "Paid membership not activated: order {{orderNumber}}",
+      body:
+        "<p>Order {{orderNumber}} by {{customerEmail}} was paid for a membership and was not " +
+        "activated: they already hold another plan of that category. Refund it or move the " +
+        "member.</p>",
     },
   }),
 ];

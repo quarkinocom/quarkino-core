@@ -99,6 +99,13 @@ The row stays.
 
 **Can it be taken back.** Give another (J2), which starts anew: the term and the quota left are not restored.
 
+## Recording use of an allowance
+
+An operator takes `amount` from a metered membership with a reason and an idempotency key:
+`POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage` (J4; experimental).
+The ledger row names the operator, the action is audited as `subscription.usage`, a replay takes
+nothing twice, and crossing `membership_allowance_low_percent` mails the member once for the period.
+
 ## Seen as a product
 
 1. **Found:** [src/services/membership/grant.service.ts:138-153] revoke reads no status: an ended or revoked membership
@@ -123,3 +130,4 @@ The row stays.
 | `GET /admin/commerce/customers/{userId}/memberships`                          | J1      | [scenario](../../endpoints/scenarios/admin-memberships/GET_admin_commerce_customers_userId_memberships.md)                        |
 | `POST /admin/commerce/customers/{userId}/memberships`                         | J2      | [scenario](../../endpoints/scenarios/admin-memberships/POST_admin_commerce_customers_userId_memberships.md)                       |
 | `POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/revoke` | J3      | [scenario](../../endpoints/scenarios/admin-memberships/POST_admin_commerce_customers_userId_memberships_subscriptionId_revoke.md) |
+| `POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage`  | J4      | [scenario](../../endpoints/scenarios/admin-memberships/POST_admin_commerce_customers_userId_memberships_subscriptionId_usage.md)  |

@@ -1,0 +1,20 @@
+meta {
+  name: List the user's contact numbers
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/me/phones/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/phones/
+  Tier: authenticated-read · Auth: user
+}

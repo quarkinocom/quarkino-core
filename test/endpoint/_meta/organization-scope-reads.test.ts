@@ -463,6 +463,14 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "plan id does not come from a caller either — it comes from the order line that was already " +
     "composed under the buyer's organisation, or from an operator's grant that passed a scoped " +
     "check first. Narrowing here would mean choosing an organisation arbitrarily inside a worker.",
+  "purchasable.service.ts → assertMembershipsPurchasable":
+    "answers 'does any entry in this basket price a membership plan, and can it be sold' (F-153, " +
+    "F-161). The entries are the basket's own lines, resolved under the buyer's storefront " +
+    "upstream; the answer is a refusal or nothing, and no plan's data comes back.",
+  "repurchase.service.ts → applyMembershipPurchase":
+    "reads the plan a paid order's line was already matched to, by its id, inside the settlement " +
+    "transaction of that order: the `plansOnOrder` shape, for the same reason. A worker has no " +
+    "acting organisation to narrow by.",
   "subscription.service.ts → plansOnOrder":
     "answers 'which of these catalogue entries price a membership plan' (M48 T48.1c). The " +
     "entries are ALREADY the order's own lines, composed under the buyer's organisation, so the " +
@@ -480,15 +488,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the RETURNED lines bought, to end only those. The lines are the claim's own order's, which " +
     "the transition resolved through the claim's scoped read; the same reason as the order's own " +
     "effect, and the failure direction of a wrong narrowing is a membership NOT ended.",
-  "subscription.service.ts → nextCharge":
-    "reads the product that prices the CALLER'S OWN membership (M48 T48.4c AC1), to show them " +
-    "what they are about to be charged. The subscription was already narrowed by ownership in " +
-    "the same query as its id, and the entry it reaches is the one that subscription's own plan " +
-    "points at — scoped when the plan was created. There is no acting organisation on a `/me` " +
-    "read to narrow by, and narrowing by the wrong one would blank the amount rather than leak " +
-    "one: the failure direction is a customer told nothing about a charge that is coming, which " +
-    "is the outcome this endpoint exists to prevent.",
-  // --- M63 T63.4 (#518): the trial offer, asked about ONE plan the asker holds
   "trial.service.ts → trialEligibility":
     "reads the PLAN to answer whether it offers a trial at all, by the id the asker already " +
     "holds — the `subscription.service.ts → activateIn` shape directly above, for the same plan " +
@@ -497,8 +496,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "second half is the asker's own user id, which is tighter than any tenant filter. Nothing " +
     "about the plan comes back: the return is two booleans and, when the answer is no, the date " +
     "of the asker\u0027s own earlier trial.",
-  "renewal.service.ts → renewalPrice":
-    "reads the product that prices a plan being RENEWED (M48 T48.4b). Runs in a worker with no " +
+  "src/services/membership/renewal-price.ts → resolveRenewalPrice":
+    "reads the product that prices a plan being RENEWED (M48 T48.4b, F-158), and the order that sold the membership. Runs in a worker with no " +
     "request and no acting organisation, and the entry is not chosen by a caller — it is the one " +
     "the subscription's own plan already points at, which was scoped when the plan was created " +
     "(`plan.service.ts` refuses a product from another organisation). Narrowing here would mean " +
@@ -1675,6 +1674,11 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/export/schedule.service.ts",
     "src/services/reports/report-export.service.ts",
   ],
+  "purchasable.service.ts → assertMembershipsPurchasable": [
+    "src/services/cart/cart.service.ts",
+    "src/services/checkout/checkout.service.ts",
+  ],
+  "repurchase.service.ts → applyMembershipPurchase": ["src/services/order/workflow/effects.ts"],
   "subscription.service.ts → plansOnOrder": [
     "src/services/checkout/checkout.service.ts",
     "src/services/checkout/payment.service.ts",

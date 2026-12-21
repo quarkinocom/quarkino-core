@@ -1,7 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import { ConflictError } from "../../utils/app-error.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { isUniqueViolation } from "../../database/unique-violation.js";
 
 /**
  * Trials, as a RULE rather than as a model (M63 T63.4, #518, D63.4).
@@ -65,34 +63,35 @@ export async function trialEligibility(userId: string, planId: string): Promise<
 }
 
 /**
- * Record that this account took this plan's trial.
+ * Record that this account took this plan's trial, the FIRST time only (F-152).
  *
- * Refuses a second one. The refusal comes from the unique index rather than
- * from the read above it: the read is for telling somebody BEFORE they buy, and
- * a decision made on a read is a decision made a moment before the write.
+ * A second purchase of the same plan is an ordinary purchase. It used to be
+ * refused here with a 409, and since this runs inside the settlement of an
+ * order that is already paid, the refusal arrived after the money: a customer
+ * who bought again was charged and given nothing. Repeat eligibility is closed
+ * where it is decided, by {@link trialEligibility} and the price the catalogue
+ * charges; this only keeps the one record true, and never refuses.
  *
- * Takes a transaction client, because the trial and the subscription it belongs
- * to must land together — a subscription sold at the trial price with no trial
- * row is a second free term waiting to be taken.
+ * `ON CONFLICT DO NOTHING` rather than a catch: a unique violation inside the
+ * caller's transaction would abort it, and two first purchases racing is
+ * exactly the shape this has to survive. Takes a transaction client, because
+ * the trial and the subscription it belongs to must land together.
  */
 export async function recordTrial(
   tx: Prisma.TransactionClient,
   input: { userId: string; planId: string; subscriptionId?: string },
-): Promise<void> {
-  try {
-    await tx.membershipTrial.create({
-      data: {
+): Promise<boolean> {
+  const created = await tx.membershipTrial.createMany({
+    data: [
+      {
         userId: input.userId,
         planId: input.planId,
         ...(input.subscriptionId ? { subscriptionId: input.subscriptionId } : {}),
       },
-    });
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      throw new ConflictError({ messageKey: "membership.trial_already_taken" });
-    }
-    throw error;
-  }
+    ],
+    skipDuplicates: true,
+  });
+  return created.count === 1;
 }
 
 /**

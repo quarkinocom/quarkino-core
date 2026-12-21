@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { addTestPaymentProvider, removeTestPaymentProvider } =
   await import("../../src/services/payments/providers/registry.js");
 const { authoriseMandate } = await import("../../src/services/membership/mandate.service.js");
@@ -90,6 +90,12 @@ describe("membership renewal charges (M48 T48.4b)", () => {
 
   beforeEach(async () => {
     await resetDatabase();
+    // A renewal is priced as an order is (F-158): the instance needs a currency
+    // and the order workflow a first state.
+    await seedOrderWorkflowForTest();
+    await prisma.currency.create({
+      data: { code: "EUR", name: "Euro", symbol: "€", isDefault: true },
+    });
     charges = [];
     lockHeldDuringCharge = false;
     lockIsCurrentlyHeld = false;
@@ -152,9 +158,19 @@ describe("membership renewal charges (M48 T48.4b)", () => {
     removeTestPaymentProvider("fake");
   });
 
-  /** Resolves once some session in THIS worker's database is waiting on a lock. */
+  /**
+   * Resolves once some session in THIS worker's database is waiting on a lock.
+   *
+   * Bounded by WALL TIME, not by a count of polls (#60). It was 400 turns of the
+   * event loop, and each turn is one round trip to Postgres: the claim only
+   * reaches the lock after pricing the renewal (F-158: some forty queries), and
+   * the run needed about 45 of the 400 turns on an idle machine and 24 to 58
+   * under load. A count measures how fast the database answers, which is what
+   * two busy workers change; a deadline measures whether the claim got there.
+   */
   async function waitForABlockedSession(): Promise<void> {
-    for (let attempt = 0; attempt < 400; attempt += 1) {
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
       const [row] = await prisma.$queryRaw<{ blocked: number }[]>`
         SELECT count(*)::int AS blocked
           FROM pg_stat_activity
@@ -162,7 +178,7 @@ describe("membership renewal charges (M48 T48.4b)", () => {
            AND cardinality(pg_blocking_pids(pid)) > 0
       `;
       if ((row?.blocked ?? 0) > 0) return;
-      await new Promise((resolve) => setImmediate(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 5));
     }
     throw new Error("no session ever blocked — the barrier did not order anything");
   }
