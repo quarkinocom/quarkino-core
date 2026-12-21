@@ -15,7 +15,6 @@ import {
   type OrganizationBody,
 } from "../../services/organization/organization-admin.service.js";
 import {
-  getMember,
   listMembers,
   removeMember,
   updateMember,
