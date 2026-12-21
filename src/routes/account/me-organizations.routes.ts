@@ -91,7 +91,10 @@ export default function meOrganizationRoutes(fastify: FastifyInstance) {
       });
       if (!user)
         throw new UnauthorizedError({ messageKey: "auth.missing_or_invalid_access_token" });
-      const result = await acceptInvitation(request.params.token, user);
+      const result = await acceptInvitation(request.params.token, {
+        id: user.id,
+        email: user.email,
+      });
       await recordAudit(
         {
           actorId: request.user.userId,
