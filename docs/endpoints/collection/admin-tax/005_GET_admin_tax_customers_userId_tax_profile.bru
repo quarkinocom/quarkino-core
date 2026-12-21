@@ -1,12 +1,12 @@
 meta {
-  name: Write a customer's tax details
+  name: Read a customer's tax details
   type: http
-  seq: 18
+  seq: 5
 }
 
-put {
+get {
   url: {{baseUrl}}/admin/tax/customers/:userId/tax-profile
-  body: json
+  body: none
   auth: none
 }
 
@@ -18,11 +18,7 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
-body:json {
-  {}
-}
-
 docs {
-  PUT /admin/tax/customers/{userId}/tax-profile
-  Tier: authenticated-write · Auth: admin
+  GET /admin/tax/customers/{userId}/tax-profile
+  Tier: authenticated-read · Auth: admin
 }
