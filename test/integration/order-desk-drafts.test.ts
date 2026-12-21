@@ -293,6 +293,33 @@ describe("draft orders (M39 T39.1b)", () => {
     expect(second.statusCode).toBe(409);
   });
 
+  it("🔴 F-202: one draft that cannot be abandoned does not stop the release of the others", async () => {
+    const entryId = await makePiece();
+    const draft = (await openDraft([entryId])).json().order;
+    await prisma.order.update({
+      where: { id: draft.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+
+    // A second "stale draft" that vanishes before the sweep reaches it: the
+    // sweep selected its id, and abandoning it throws. It comes first.
+    const realFindMany = prisma.order.findMany.bind(prisma.order);
+    const spy = vi.spyOn(prisma.order, "findMany").mockImplementationOnce((async (
+      args: unknown,
+    ) => {
+      const rows = (await realFindMany(args as never)) as { id: string }[];
+      return [{ id: "00000000-0000-4000-8000-00000000dead" }, ...rows];
+    }) as never);
+    try {
+      expect(await expireStaleDrafts()).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: draft.id } });
+    expect(after.stateKey).toBe("cancelled");
+    expect(await availabilityOf(entryId)).toBe("in_stock");
+  });
+
   it("AC4 — the expiry sweep kills a stale draft once, and twice changes nothing", async () => {
     const entryId = await makePiece();
     const draft = (await openDraft([entryId])).json().order;

@@ -77,7 +77,7 @@ const GATE_KEYS: Readonly<Record<string, "capability" | "permission">> = {
 
 /** A value that is not a gate, with the reason. Keyed `file:line`. */
 const NOT_A_GATE: Readonly<Record<string, string>> = {
-  "src/services/order/workflow/workflow-admin.service.ts:351":
+  "src/services/order/workflow/workflow-admin.service.ts:382":
     'a VALIDATION-ERROR field map, not a gate: `{ requiredCapability: "order_workflow.' +
     'unknown_capability" }` names the field that is wrong and the i18n key explaining why. It is ' +
     "the code that REJECTS an unknown capability, which is the check this rule generalises.",
@@ -174,7 +174,7 @@ describe("a gate written into a registry resolves against the vocabulary (#1028,
     const expected: Readonly<Record<string, string>> = {
       // The KEY and the value, not the value alone: `messageKey:` two lines
       // down carries the same string, and matched it after the line moved.
-      "src/services/order/workflow/workflow-admin.service.ts:351":
+      "src/services/order/workflow/workflow-admin.service.ts:382":
         'requiredCapability: "order_workflow.unknown_capability"',
       "src/services/history/registry.ts:211": 'capability: "values"',
     };

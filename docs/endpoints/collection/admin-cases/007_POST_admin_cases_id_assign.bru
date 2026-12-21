@@ -1,17 +1,17 @@
 meta {
-  name: Confirm a timeline node
+  name: Assign / unassign a case to a case-managing admin
   type: http
-  seq: 2
+  seq: 7
 }
 
 post {
-  url: {{baseUrl}}/admin/timeline/nodes/:nodeId/confirm
+  url: {{baseUrl}}/admin/cases/:id/assign
   body: json
   auth: none
 }
 
 params:path {
-  nodeId: replace-me-nodeId
+  id: replace-me-id
 }
 
 headers {
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/timeline/nodes/{nodeId}/confirm
+  POST /admin/cases/{id}/assign
   Tier: authenticated-write · Auth: admin
 }

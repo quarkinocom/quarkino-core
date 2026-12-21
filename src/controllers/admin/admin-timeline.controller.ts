@@ -1,5 +1,9 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { confirmTimelineNode, readTimeline } from "../../services/timeline/timeline.service.js";
+import {
+  confirmTimelineNode,
+  readTimeline,
+  recordTimelineNodeForAdmin,
+} from "../../services/timeline/timeline.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 
 /** Admin timeline reads and confirmations (M37 T37.2). */
@@ -20,6 +24,26 @@ export async function getTimeline(
     request.query,
   );
   return reply.header("content-language", locale).code(200).send(result);
+}
+
+export async function postRecordTimelineNode(
+  request: FastifyRequest<{
+    Params: { targetType: string; targetId: string };
+    Body: { kind: string; type: string; note?: string };
+  }>,
+  reply: FastifyReply,
+) {
+  const admin = request.adminUser!;
+  const locale = await resolveRequestLocale(request);
+  const node = await recordTimelineNodeForAdmin(
+    request.params.targetType,
+    request.params.targetId,
+    { capabilities: admin.capabilities, organizationId: admin.organization.id },
+    admin,
+    request.body,
+    locale,
+  );
+  return reply.header("content-language", locale).code(201).send(node);
 }
 
 export async function postConfirmTimelineNode(

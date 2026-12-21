@@ -1,11 +1,11 @@
 meta {
-  name: Mint a single-use download token for a case document
+  name: Review a case document (approve / reject + note)
   type: http
-  seq: 7
+  seq: 5
 }
 
-post {
-  url: {{baseUrl}}/admin/cases/:id/documents/:docId/download-token
+patch {
+  url: {{baseUrl}}/admin/cases/:id/documents/:docId/review
   body: json
   auth: none
 }
@@ -24,6 +24,6 @@ body:json {
 }
 
 docs {
-  POST /admin/cases/{id}/documents/{docId}/download-token
+  PATCH /admin/cases/{id}/documents/{docId}/review
   Tier: authenticated-write · Auth: admin
 }

@@ -1,5 +1,6 @@
 import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   deleteMediaById,
   getMediaById,
@@ -190,7 +191,12 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
         operationId: "getMedia",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
-        response: { 200: assetResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: withLabelsOnDetail(assetResponseSchema),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
       },
     },
     getMediaById,

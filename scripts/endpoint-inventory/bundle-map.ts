@@ -1592,7 +1592,7 @@ export const BUNDLES: BundleDef[] = [
     areas: ["admin-timeline"],
     routes: ["src/routes/admin/timeline.routes.ts"],
     focus:
-      "The generalised timeline (M37 T37.2): what the WORK did, as opposed to what the data did. The bundle is the scope guard — the order workflow is ADAPTED, never migrated — and the confirmation semantics, where who attested and when is the fact being recorded. Two endpoints, under the floor of five, because there is nothing else that belongs beside them: padding it with unrelated routes would make a worse unit of work than a small one.",
+      "The generalised timeline (M37 T37.2): what the WORK did, as opposed to what the data did. The bundle is the scope guard — the order workflow is ADAPTED, never migrated — and the confirmation semantics, where who attested and when is the fact being recorded. Three endpoints, under the floor of five, because there is nothing else that belongs beside them: padding it with unrelated routes would make a worse unit of work than a small one.",
     extraAcs: [
       "An undeclared `(kind, type)` for a target type is refused at the write; the vocabulary is declared per target, never a free string.",
       "An order's existing `order_events` rows appear in its timeline through the adapter, and the order suites pass unmodified — `order_events` and `order_transitions` are not migrated away.",

@@ -52,6 +52,15 @@ export interface MarketingConsentRecord {
    * page of accounts asks once (#1310).
    */
   recordedFor(subjects: readonly ConsentSubject[]): Promise<ReadonlyMap<string, RecordedConsent>>;
+  /**
+   * The person asks to be on the list (F-240): start the record's own way of
+   * asking, which for the newsletter is the double opt-in, the confirmation
+   * mail subscribing sends. The consent exists only once the person has
+   * answered it, so this never reports `subscribed` for an account that has not
+   * proved the address to the record. Optional: a record that cannot ask on its
+   * own, or a fork's older one, leaves the person's switch a preference only.
+   */
+  requestConsent?(subject: ConsentSubject, baseUrl: string): Promise<{ status: "pending" }>;
 }
 
 /**

@@ -4,6 +4,10 @@ import {
   listProvinces,
 } from "../../repositories/reference/reference.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { mergeRecord } from "../../i18n/translatable.js";
+import { divisionTranslatable } from "../i18n/kernel.translatables.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
+import { loadEntityTranslations } from "../i18n/translation-store.js";
 
 export interface CountryDTO {
   code: string;
@@ -34,9 +38,38 @@ export async function getCountries(): Promise<{ countries: CountryDTO[] }> {
   };
 }
 
-export async function getProvinces(countryCode: string): Promise<{ provinces: ProvinceDTO[] }> {
+/**
+ * A country's subdivisions, each named in the request's language (F-227): the
+ * translation an operator wrote, else the default language's, else the base
+ * name. One batched load for the whole list. Order and codes stay the base
+ * name's, so a client's list does not reshuffle with the language.
+ */
+export async function getProvinces(
+  countryCode: string,
+  locale?: string,
+): Promise<{ provinces: ProvinceDTO[] }> {
   const country = await findCountry(countryCode);
   if (!country) throw new NotFoundError({ messageKey: "reference.country_not_found" });
   const rows = await listProvinces(countryCode);
-  return { provinces: rows.map((p) => ({ code: p.isoCode ?? p.id, name: p.name })) };
+  const [bundle, defaultLocale] = await Promise.all([
+    loadEntityTranslations(
+      "division",
+      rows.map((row) => row.id),
+    ),
+    getDefaultLocale(),
+  ]);
+  return {
+    provinces: rows.map((row) => ({
+      code: row.isoCode ?? row.id,
+      name: locale
+        ? mergeRecord(
+            { name: row.name },
+            bundle.get(row.id) ?? {},
+            divisionTranslatable.fields,
+            locale,
+            defaultLocale,
+          ).name
+        : row.name,
+    })),
+  };
 }

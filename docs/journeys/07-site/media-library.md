@@ -159,8 +159,7 @@ from `orphan_asset_grace_days`. **Can it be taken back.** Reading yes; deletion 
    Checked.
 3. **Found:** the second refusal names nothing (src/services/media/media.service.ts:598), searches the raw
    text of all organisations and of trashed entries, and the usages may be empty beside it. Checked.
-4. **Found:** `orphan_asset_grace_days` is read (src/services/media/orphans.ts:118) without a definition
-   among the settings. Checked.
+4. **Fixed (F-217):** `orphan_asset_grace_days` (7 days, at least 1) is declared among the settings (group `media`, src/services/settings/read-setting-specs.ts), so the screen offers it and the save holds the minimum.
 5. **Found:** the search of the panel and bulk deletion ask for `media:manage`
    (src/services/admin-search/media.search.ts:12, src/services/admin-bulk/media.bulk.ts:17); a writer who
    may delete one by one, and a reader who may list, are refused there. Checked.

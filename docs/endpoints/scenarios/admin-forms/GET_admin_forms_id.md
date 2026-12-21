@@ -12,6 +12,8 @@ notes: "🔴 Not narrowed by organisation: another tenant's form reads out in fu
 
 # GET /admin/forms/{id} — one form with its fields
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin (`forms.view` ← `forms:manage`) · **Feature:** `forms`
 - **Test:** `test/endpoint/admin/forms.test.ts`
 

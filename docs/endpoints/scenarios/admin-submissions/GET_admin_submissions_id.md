@@ -12,6 +12,8 @@ notes: "🔴 `value` is declared as `{}` in the response schema, so nothing is s
 
 # GET /admin/submissions/{id} — one lead with its answers and thread
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin (`submissions.view` ← `submissions:manage`) · **Feature:** `forms`
 - **Test:** `test/endpoint/admin/submissions.test.ts`
 

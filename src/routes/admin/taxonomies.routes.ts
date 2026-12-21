@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   deleteTaxonomyHandler,
   deleteTermHandler,
@@ -95,7 +96,7 @@ export default function adminTaxonomyRoutes(fastify: FastifyInstance) {
         security: sec,
         params: idParamsSchema,
         response: {
-          200: taxonomyDetailResponseSchema,
+          200: withLabelsOnDetail(taxonomyDetailResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,

@@ -12,6 +12,8 @@ import {
 import { CAPABILITIES } from "../../authz/capabilities.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { classifyEffectKeys, listOrderEffects } from "./effect-registry.js";
+import { currentComposition } from "../../../modules/composed.js";
+import { storedKeyFindings } from "./stored-keys.js";
 import {
   bumpWorkflowVersion,
   bustWorkflowCache,
@@ -341,6 +343,35 @@ export async function saveOrderTransition(
         },
       },
     );
+  }
+
+  // The boot refuses a notify naming an event this instance does not send; the
+  // save asks the same check (F-201), so a typo in the panel is a 422 now and
+  // not the next deploy's failure.
+  const composition = currentComposition();
+  if (composition) {
+    const unknownEvent = storedKeyFindings(
+      [
+        {
+          key: transition.key,
+          guardKeys: transition.guardKeys,
+          preEffectKeys: transition.preEffectKeys,
+          effectKeys: transition.effectKeys,
+          postEffectKeys: transition.postEffectKeys,
+        },
+      ],
+      composition,
+      "orderEffects",
+    ).find((finding) => finding.problem === "unknown_event");
+    if (unknownEvent) {
+      throw new ValidationError(
+        { [unknownEvent.column]: "order_workflow.unknown_event" },
+        {
+          messageKey: "order_workflow.unknown_event",
+          params: { key: unknownEvent.reference, event: unknownEvent.arg ?? "" },
+        },
+      );
+    }
   }
 
   if (

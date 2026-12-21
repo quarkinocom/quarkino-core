@@ -143,7 +143,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/automation": 5,
   "/admin/bulk": 2,
   "/admin/campaigns": 4,
-  "/admin/cases": 7,
+  // F-246: + the documents waiting for review.
+  "/admin/cases": 8,
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
   "/admin/claims": 10,
   "/admin/collections": 9,
@@ -217,7 +218,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/system": 5,
   "/admin/tax": 19,
   "/admin/taxonomies": 10,
-  "/admin/timeline": 2,
+  // F-231: + recording a step by hand.
+  "/admin/timeline": 3,
   "/admin/ugc": 7,
   "/admin/upload-policies": 7,
   "/admin/users": 12,
@@ -318,7 +320,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
-  engagement: 72,
+  // F-246: + the case documents waiting for review.
+  engagement: 73,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.
   // M81 T81.17: + the eight of a broadcast.
@@ -330,7 +333,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #1246 T7: + its event catalogue.
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
-  kernel: 357,
+  // F-231: + recording a step on a timeline.
+  kernel: 358,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { scopedQuery } from "../../services/authz/scope.js";
 import { viewerForAdmin } from "../../services/authz/visibility.js";
@@ -95,7 +96,13 @@ export async function getEntries(
   );
   return reply
     .code(200)
-    .send(await listEntriesForAdmin(request.query, scope, viewerForAdmin(admin)));
+    .send(
+      await listEntriesForAdmin(
+        await withLabelFilter(request.query, "entries", admin.id),
+        scope,
+        viewerForAdmin(admin),
+      ),
+    );
 }
 
 export async function postEntry(
@@ -118,12 +125,12 @@ export async function getEntryById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send({
-    entry: await getEntryForAdmin(
-      request.params.id,
-      adminAccess(request.adminUser!, "content.*.view"),
-    ),
-  });
+  const entry = await getEntryForAdmin(
+    request.params.id,
+    adminAccess(request.adminUser!, "content.*.view"),
+  );
+  const labels = await labelsVisibleOn(request.adminUser!.id, "entries", request.params.id);
+  return reply.code(200).send({ entry, labels });
 }
 
 export async function getEntryEffective(

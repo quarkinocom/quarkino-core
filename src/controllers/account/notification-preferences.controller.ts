@@ -35,7 +35,12 @@ export async function patchMyNotificationPreferences(
     await setTrackingPreference(request.user.userId, request.body.tracking.enabled);
   }
   const groups = request.body.preferences
-    ? await updateNotificationPreferences(request.user.userId, request.body.preferences, translate)
+    ? await updateNotificationPreferences(
+        request.user.userId,
+        request.body.preferences,
+        translate,
+        request.server.config.PUBLIC_APP_URL,
+      )
     : await describeNotificationPreferences(request.user.userId, translate);
   const tracking = await describeTrackingPreference(request.user.userId);
   return reply.code(200).send({ groups, tracking });
