@@ -1,3 +1,4 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import { postCheckout, postPay } from "../../controllers/checkout/checkout.controller.js";
 import { postPaymentLinkLanding } from "../../controllers/checkout/payment-link.controller.js";
@@ -232,6 +233,9 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
           "id is single-use and only THIS order's payment may cite it.",
         params: orderIdParamsSchema,
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: { name: "file", description: "The receipt: an image or a PDF, up to 10 MB." },
+        }),
         response: {
           201: paymentReceiptUploadResponseSchema,
           400: errorRef,

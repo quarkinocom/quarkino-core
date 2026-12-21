@@ -366,6 +366,21 @@ describe("holds: extend, release, convert (M39 T39.4)", () => {
     expect((await convert(released!.id, draft.id)).statusCode).toBe(409);
   });
 
+  it("#87 — a convert without If-Match is still the service's 422, though the document now declares the header", async () => {
+    const draft = await openDraft();
+    const entryId = await makePiece();
+    const hold = await reserveProduct(entryId, null, new Date(Date.now() + 3_600_000));
+    const res = await app.inject({
+      method: "POST",
+      url: `/admin/reservations/${hold!.id}/convert`,
+      headers: H(),
+      payload: { orderId: draft.id },
+    });
+    // 422, not the 400 a schema-required header would have made of it.
+    expect(res.statusCode, res.body).toBe(422);
+    expect(Object.keys(res.json().error.details.fields)).toEqual(["version"]);
+  });
+
   it("AC6 — the documented expiry rule: the draft never outlives the hold", async () => {
     const entryId = await makePiece();
     // A hold that ends well before the draft's own expiry.

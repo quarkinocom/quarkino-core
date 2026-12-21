@@ -3,10 +3,17 @@ import fastifySwaggerUi from "@fastify/swagger-ui";
 import fp from "fastify-plugin";
 import type { FastifyInstance } from "fastify";
 import type { SharedSchema } from "../models/shared.schemas.js";
+import { MONEY_AMOUNT_MAX } from "../lib/money/amount-ceiling.js";
 import { ERROR_CODES } from "../i18n/error-codes.js";
 import { CLIENT_VERSION_EXEMPT_ROUTES } from "./client-version.plugin.js";
 import type { DomainEvent } from "../services/events/define.js";
 import { openApiWebhooksOf } from "../services/webhooks/catalogue.js";
+import {
+  withMoneyCeiling,
+  withMultipartBodies,
+  withSharedRateLimitResponse,
+  withSharedRequestHeaders,
+} from "./openapi-shared.js";
 
 /**
  * The mark of an operation whose contract is not promised yet (M75 T75.1,
@@ -502,10 +509,43 @@ export default fp(async function swaggerPlugin(
     // not as a second entry in several hundred route files that the next route
     // would forget.
     transform({ schema, url }) {
+      // A route that reads a file part must describe it (#87): the JSON-body
+      // validator cannot, and a document without the body leaves the client's
+      // generator nothing to type the upload with. Fails at boot, at the route.
+      const consumes = (schema as { consumes?: string[]; "x-multipart"?: unknown } | undefined)
+        ?.consumes;
+      if (
+        consumes?.includes("multipart/form-data") &&
+        (schema as { "x-multipart"?: unknown })["x-multipart"] === undefined
+      ) {
+        throw new Error(
+          `${url} consumes multipart/form-data and declares no "x-multipart" (multipartBody in ` +
+            "src/models/openapi-extensions.ts): the document would have no body for its upload.",
+        );
+      }
       const security = (schema as { security?: Record<string, string[]>[] } | undefined)?.security;
       if (!security?.some((entry) => "cookieAuth" in entry)) return { schema, url };
       if (security.some((entry) => "bearerAuth" in entry)) return { schema, url };
       return { schema: { ...schema, security: [...security, { bearerAuth: [] }] }, url };
+    },
+    // The 429 every operation can answer, said once (#91). Every route gets a
+    // rate-limit tier from `rateLimit.plugin.ts`, which stamps it as
+    // `x-rate-limit-tier`, so the tier is the condition. Done on the finished
+    // document, not on the routes, so no route schema (and so no validator or
+    // serializer) changes: the real body is what the error handler writes.
+    transformObject(documentObject) {
+      if ("openapiObject" in documentObject) {
+        withSharedRateLimitResponse(documentObject.openapiObject);
+        withSharedRequestHeaders(documentObject.openapiObject);
+        withMultipartBodies(documentObject.openapiObject);
+        // Last, and a COPY: it adds `maximum` to money properties, which must
+        // never reach the schemas the routes validate with (#86).
+        return withMoneyCeiling(
+          documentObject.openapiObject,
+          MONEY_AMOUNT_MAX,
+        ) as typeof documentObject.openapiObject;
+      }
+      return documentObject.swaggerObject;
     },
     // Name shared components by their $id (e.g. "ErrorResponse") instead of the
     // default "def-0", so the generated docs read cleanly.

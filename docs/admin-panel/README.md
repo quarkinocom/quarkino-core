@@ -48,10 +48,10 @@ Never guess a path, a field or a status. Look the operation up, in this order:
 Generate it. Do not write types by hand.
 
 ```bash
-npm run project:client -- --out <dir>
+npm run project:client -- --core --out <dir>
 ```
 
-writes a TypeScript client over `fetch`, one function per `operationId`
+after `npm ci` (the generator, `@hey-api/openapi-ts`, is pinned in `package.json`), writes the client of the committed document, `--core` naming the core's own, into a new or empty folder, never one the repository tracks. It is a TypeScript client over `fetch`, one function per `operationId`
 ([the guide, step 14](../building-a-project.md#14-the-api-document-and-a-typed-client)).
 `openapi-typescript` and `@hey-api/openapi-ts` read the document as well. Most response types are
 anonymous today (24 named schemas), so give a screen's model a name in the panel and derive it from
@@ -98,8 +98,8 @@ instance does not run is not built for it: the routes answer 404 and the sidebar
 `endpoints.md` is generated:
 
 ```bash
-node scripts/gen-admin-panel-index.mjs
+npm run gen:admin-panel
 ```
 
 It fails when an `/admin` operation belongs to no screen. A new endpoint needs its path prefix in
-`screens.json` and the page generated again. No gate runs it: `--check` says whether it is stale.
+`screens.json` and the page generated again. The gate runs `npm run gen:admin-panel:check` in its static group, so a new operation without the page generated again fails.

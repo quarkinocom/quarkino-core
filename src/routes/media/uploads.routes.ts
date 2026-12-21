@@ -1,3 +1,4 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import { postLocalUpload } from "../../controllers/media/local-upload.controller.js";
 import { LOCAL_UPLOAD_PATH } from "../../lib/storage/local-storage.js";
@@ -40,6 +41,10 @@ export default function mediaUploadRoutes(fastify: FastifyInstance) {
           "path answers 404, because there it is not an endpoint that refuses but one that does " +
           "not exist.",
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: { name: "file", description: "The object, after every signed field of the grant." },
+          anyField: "A signed field of the grant, sent before the file part.",
+        }),
         response: {
           204: {},
           400: errorRef,

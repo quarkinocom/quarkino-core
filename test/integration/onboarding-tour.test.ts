@@ -402,12 +402,14 @@ describe("the first-run tour (T62.7)", () => {
         Record<string, { parameters?: { name: string }[]; requestBody?: unknown }>
       >;
     };
+    // The answer is in the reader's language (#87), which names nobody.
+    const onlyTheLanguage = [{ $ref: "#/components/parameters/AcceptLanguage" }];
     const read = spec.paths["/me/onboarding"]!.get!;
-    expect(read.parameters ?? []).toEqual([]);
+    expect(read.parameters ?? []).toEqual(onlyTheLanguage);
     expect(read.requestBody).toBeUndefined();
 
     const write = spec.paths["/me/onboarding/complete"]!.post!;
-    expect(write.parameters ?? []).toEqual([]);
+    expect(write.parameters ?? []).toEqual(onlyTheLanguage);
     expect(JSON.stringify(write.requestBody)).not.toMatch(/user|account|customer/i);
   });
 });

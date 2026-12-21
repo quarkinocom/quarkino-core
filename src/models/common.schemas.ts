@@ -238,7 +238,7 @@ export function fileResponse(mediaType: string, description: string) {
  * every declared path bound by the conformance sweep — so the two can no longer
  * disagree without something failing. A segment longer than THIS is still the
  * router's refusal, now in the envelope; it is a transport-level answer like
- * 413 and 429 and is not declared per operation.
+ * 413 and is not declared per operation (a 429 is: once, shared, `openapi-shared.ts`).
  */
 export const MAX_PATH_PARAM_LENGTH = 512;
 

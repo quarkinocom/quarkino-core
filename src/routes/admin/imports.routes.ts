@@ -1,3 +1,4 @@
+import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import {
   applyImportJob,
@@ -162,6 +163,19 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
           "them are required.",
         security: [secured],
         consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: {
+            name: "file",
+            description:
+              "The spreadsheet (CSV or XLSX), bounded by the `import_file` upload policy.",
+          },
+          fields: {
+            params: {
+              description:
+                "A JSON object: the values a data-dependent importer asks for (`GET /admin/imports/` names them). Sent before the file.",
+            },
+          },
+        }),
         params: {
           type: "object",
           required: ["key"],

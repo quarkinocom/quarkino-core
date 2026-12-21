@@ -363,7 +363,7 @@ export const CODED_STATUSES = Object.keys(CODE_FOR_STATUS).map(Number);
  *
  * The status Fastify chose is kept — 400 for a bad URL, 414 for an over-long
  * segment — because it is the right one; only the body changes. 414 is a
- * transport-level answer like 413 and 429 and is not declared per operation.
+ * transport-level answer like 413 and is not declared per operation (a 429 is: once, shared).
  * Its CODE is `URI_TOO_LONG`, not `BAD_REQUEST`: the code names the status it
  * arrives on, here and in the handler, from one table (#1038).
  */

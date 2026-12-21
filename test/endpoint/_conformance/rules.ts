@@ -33,7 +33,7 @@ export interface SweptParameter {
 export interface SweptSpec {
   paths: Record<string, Record<string, SweptOperation>>;
   /** Present in the real document; the hollow-response rule resolves `$ref` through it. */
-  components?: { schemas?: Record<string, unknown> };
+  components?: { schemas?: Record<string, unknown>; responses?: Record<string, unknown> };
 }
 
 export interface OperationRef {
@@ -51,8 +51,19 @@ export function listOperations(spec: SweptSpec): OperationRef[] {
   const out: OperationRef[] = [];
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     for (const method of HTTP_METHODS) {
-      const op = item[method];
-      if (!op) continue;
+      const declared = item[method];
+      if (!declared) continue;
+      // A response may be a `$ref` to `components.responses` (the shared 429,
+      // #91). The rules read what a response SAYS, so it is resolved here,
+      // once, and not taught to every rule.
+      const responses = Object.fromEntries(
+        Object.entries(declared.responses ?? {}).map(([code, response]) => {
+          const ref = (response as { $ref?: string } | undefined)?.$ref;
+          const name = ref?.replace("#/components/responses/", "");
+          return [code, (name && spec.components?.responses?.[name]) || response];
+        }),
+      );
+      const op = { ...declared, responses } as SweptOperation;
       out.push({ id: `${method.toUpperCase()} ${path}`, method: method.toUpperCase(), path, op });
     }
   }
