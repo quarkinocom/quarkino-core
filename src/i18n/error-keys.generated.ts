@@ -1110,6 +1110,7 @@ export const ERROR_KEYS: readonly string[] = [
   "security.trusted_device_not_found",
   "security.webauthn_challenge_expired",
   "security.webauthn_challenge_invalid",
+  "security.webauthn_challenge_used",
   "security.webauthn_credential_not_found",
   "security.webauthn_no_passkeys",
   "security.webauthn_verification_failed",

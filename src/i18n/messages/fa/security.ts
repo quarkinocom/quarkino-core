@@ -6,6 +6,7 @@ export const faSecurity: Readonly<Record<string, string>> = {
   "security.password_incorrect": "رمز عبور شما نادرست است.",
   "security.code_invalid": "این کد نامعتبر است.",
   "security.webauthn_challenge_expired": "چالش ثبت‌نام منقضی شد — دوباره شروع کنید.",
+  "security.webauthn_challenge_used": "این ثبت‌نام پیش‌تر استفاده شده است؛ دوباره شروع کنید.",
   "security.webauthn_challenge_invalid": "چالش ثبت‌نام نامعتبر است.",
   "security.webauthn_verify_failed": "تأیید کلید امنیتی ممکن نشد.",
   "security.webauthn_credential_not_found": "اعتبارنامه یافت نشد.",

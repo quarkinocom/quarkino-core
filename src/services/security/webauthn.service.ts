@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { spendChallenge } from "./challenge-spend.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 import { signInNameOf } from "../auth/sign-in-name.js";
 import { assertFactorChangeProven } from "./factor-change.js";
 import { AuditAction, recordAudit } from "../audit/audit.service.js";
@@ -43,6 +46,7 @@ import { BadRequestError, NotFoundError, UnauthorizedError } from "../../utils/a
  */
 
 const CHALLENGE_TTL = "5m";
+const CHALLENGE_TTL_SECONDS = 300;
 
 function parseTransports(value: string | null): string[] | undefined {
   if (!value) return undefined;
@@ -155,27 +159,57 @@ export async function finishWebAuthnRegistration(
   }
 
   const config = await getWebauthnConfig();
-  const verification = await verifyRegistrationResponse({
-    response,
-    expectedChallenge: payload.challenge,
-    expectedOrigin: config.origin,
-    expectedRPID: config.rpID,
-    requireUserVerification: false,
-  });
+  let verification;
+  try {
+    verification = await verifyRegistrationResponse({
+      response,
+      expectedChallenge: payload.challenge,
+      expectedOrigin: config.origin,
+      expectedRPID: config.rpID,
+      requireUserVerification: false,
+    });
+  } catch {
+    // The library throws, rather than answering false, for a wrong origin or
+    // challenge, and a malformed attestation: that is the same refusal as a
+    // verification that said no (F-272), not a server error.
+    throw new BadRequestError({ messageKey: "security.webauthn_verify_failed" });
+  }
 
   if (!verification.verified || !verification.registrationInfo) {
     throw new BadRequestError({ messageKey: "security.webauthn_verify_failed" });
   }
 
+  // The token is spent here, after the attestation verified (a typo or a
+  // cancelled prompt does not burn it) and before the credential is written
+  // (F-273). It carries no `jti`, so the claim is on the token's own digest.
+  if (
+    !(await spendChallenge(
+      `webauthn-reg:${createHash("sha256").update(token).digest("hex")}`,
+      CHALLENGE_TTL_SECONDS,
+    ))
+  ) {
+    throw new BadRequestError({ messageKey: "security.webauthn_challenge_used" });
+  }
+
   const { credential } = verification.registrationInfo;
-  const stored = await createWebAuthnCredential({
-    userId,
-    credentialId: credential.id,
-    publicKey: Buffer.from(credential.publicKey).toString("base64"),
-    counter: BigInt(credential.counter),
-    transports: credential.transports?.join(",") ?? null,
-    label: label?.trim() || null,
-  });
+  let stored;
+  try {
+    stored = await createWebAuthnCredential({
+      userId,
+      credentialId: credential.id,
+      publicKey: Buffer.from(credential.publicKey).toString("base64"),
+      counter: BigInt(credential.counter),
+      transports: credential.transports?.join(",") ?? null,
+      label: label?.trim() || null,
+    });
+  } catch (error) {
+    // Where the claim above could not be made (it fails open with no Redis),
+    // the unique index on the credential id is still the net.
+    if (isUniqueViolation(error)) {
+      throw new BadRequestError({ messageKey: "security.webauthn_challenge_used" });
+    }
+    throw error;
+  }
 
   const recoveryCodes = await issueRecoveryCodesIfUnrecoverable(userId);
   await announcePasskeyChange(userId, "added", stored.id);
@@ -213,16 +247,23 @@ export async function finishWebAuthnRegistration(
  * Returned **once**, at the moment the dependency is created, which is the only
  * moment the person can be told what they now depend on.
  *
- * 🔴 Only when there are none already. An account that enrolled TOTP first has
- * ten codes and a second set would silently invalidate the ten it printed —
- * replacing a recovery path is not the same as creating one.
+ * 🔴 Not when the account already has a second step with its codes. An account
+ * that enrolled TOTP first has ten codes, and one that holds another passkey
+ * has the set it printed at that one: a second set would silently invalidate
+ * it — replacing a recovery path is not the same as creating one. Codes with no
+ * second step behind them (F-274) are stale, and are replaced.
  */
 export async function issueRecoveryCodesIfUnrecoverable(
   userId: string,
 ): Promise<string[] | undefined> {
   const user = await findUserById(userId);
   if (user?.twoFactorSecret && user.twoFactorEnabledAt) return undefined;
-  if ((await countActiveRecoveryCodes(userId)) > 0) return undefined;
+  // Codes still in use are kept only while there is a second step they stand
+  // behind: another passkey than the one just written. With this the only one,
+  // the unused codes are the leftovers of keys removed long ago, the person
+  // may not have the paper, and a new set is issued (F-274).
+  const otherPasskeys = (await listWebAuthnCredentialsForUser(userId)).length - 1;
+  if (otherPasskeys > 0 && (await countActiveRecoveryCodes(userId)) > 0) return undefined;
 
   const { plain, hashes } = generateRecoveryCodes();
   await replaceRecoveryCodes(userId, hashes);

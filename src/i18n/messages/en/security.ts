@@ -6,6 +6,7 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.password_incorrect": "Your password is incorrect.",
   "security.code_invalid": "That code is invalid.",
   "security.webauthn_challenge_expired": "Registration challenge expired — start again.",
+  "security.webauthn_challenge_used": "This registration was already used — start again.",
   "security.webauthn_challenge_invalid": "Invalid registration challenge.",
   "security.webauthn_verify_failed": "Could not verify the security key.",
   "security.webauthn_credential_not_found": "Credential not found.",

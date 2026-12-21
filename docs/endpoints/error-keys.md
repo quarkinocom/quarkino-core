@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1436 keys.
+1437 keys.
 
-## kernel (637)
+## kernel (638)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -476,6 +476,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.trusted_device_not_found`                  | 404      | `NOT_FOUND`                               |
 | `security.webauthn_challenge_expired`                | 400      | `BAD_REQUEST`                             |
 | `security.webauthn_challenge_invalid`                | 400      | `BAD_REQUEST`                             |
+| `security.webauthn_challenge_used`                   | 400      | `BAD_REQUEST`                             |
 | `security.webauthn_credential_not_found`             | 404      | `NOT_FOUND`                               |
 | `security.webauthn_no_passkeys`                      | 400      | `BAD_REQUEST`                             |
 | `security.webauthn_verification_failed`              | 401      | `UNAUTHORIZED`                            |

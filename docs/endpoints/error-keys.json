@@ -6649,6 +6649,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "security.webauthn_challenge_used",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
       "key": "security.webauthn_credential_not_found",
       "unit": "kernel",
       "statuses": [404],
