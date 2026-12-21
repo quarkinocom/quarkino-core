@@ -106,7 +106,7 @@ flowchart TD
 3. **Fixed (F-063):** `isTrackable` (notifications/tracking/rewrite.ts) spares both the newsletter's unsubscribe and the account's `/notifications/opt-out/` link, so neither is rewritten by the tracker.
 4. **Found:** the way out acts on GET. A page with one button, and the one-click header for mail programs, keep scanners from deciding.
 5. **Found:** the page ignores the older preference bag which the send reads (`describeNotificationPreferences` reads rows and consent only, `deliveryDecisionFor` reads the bag third): it may show "on" for what is muted.
-6. **Found:** switching marketing on records no consent; the send asks the consent record (src/services/notifications/notify.ts, `marketingBasisFor`) and skips. Either ask for consent there, with the double opt-in, or say "subscribe" instead of a switch.
+6. **Fixed (F-240):** switching a marketing group on for somebody with no recorded consent starts the newsletter's double opt-in (the same confirmation mail subscribing sends, through the consent record's `requestConsent`), and the answer's `consent` says `pending` until they follow the link (`granted` after, `none` where nothing was asked). The switch stays their decision; the send still honours only the consent, so nothing goes out as marketing before the confirmation. Saving the screen again does not mail them again.
 7. A group that holds nothing on this instance (`membership_reminders`, see [reminders](reminders.md)) need not be shown.
 8. Open: should the rhythm have an hour ("every evening at seven")?
 

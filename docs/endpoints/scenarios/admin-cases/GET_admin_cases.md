@@ -11,6 +11,8 @@ notes: "The staff queue. Behind the `cases` feature flag, which 404s ahead of au
 
 # GET /admin/cases/ — scenarios
 
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+
 - **Auth:** admin · **Permission:** `cases.list` · **Feature:** `cases`
 - **Test:** `test/endpoint/admin/cases-and-documents.test.ts`
 

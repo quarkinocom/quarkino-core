@@ -12,6 +12,8 @@ notes: "The editor's view of the whole template — INACTIVE groups and keys inc
 
 # GET /admin/spec-forms/{id} — scenarios
 
+**Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
+
 - **Auth:** admin · **Permission:** `specs.view`
 - **Depends on:** `POST /admin/spec-forms/`
 - **Test:** `test/endpoint/admin/spec-forms.test.ts`

@@ -1,4 +1,5 @@
 import type { ReturnPaymentInput } from "../../services/order/order-payment-return.service.js";
+import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import type { FastifyInstance } from "fastify";
 import {
   getAdminOrderById,
@@ -208,7 +209,12 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "The customer's own read of the same order carries `handedOverAt` and not the name.",
         security: sec,
         params: orderIdParamsSchema,
-        response: { 200: adminOrderResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: withLabelsOnDetail(adminOrderResponseSchema),
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
       },
     },
     getAdminOrderById,

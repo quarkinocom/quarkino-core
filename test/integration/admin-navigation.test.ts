@@ -197,6 +197,52 @@ describe("GET /admin/navigation (M21 T21.1)", () => {
       return __u;
     }
 
+    it("🔴 F-228: GET /admin/navigation and the save list what the admin hid, so a panel can offer it again", async () => {
+      const u = await adminRow(null);
+      const cookie = `access_token=${app.jwt.sign({ userId: u.id })}`;
+      const saved = await putPrefs(cookie, { hidden: ["engagement.newsletter"] });
+      expect(saved.statusCode).toBe(200);
+      const expected = {
+        key: "engagement.newsletter",
+        label: expect.any(String),
+        icon: expect.any(String),
+        path: expect.any(String),
+        group: expect.any(String),
+      };
+      expect(saved.json().hidden).toEqual([expect.objectContaining(expected)]);
+
+      const read = await app.inject({
+        method: "GET",
+        url: "/admin/navigation/",
+        headers: { cookie },
+      });
+      expect(read.json().hidden.map((item: { key: string }) => item.key)).toEqual([
+        "engagement.newsletter",
+      ]);
+      // It is still absent from the groups: `hidden` is the way back, not a leak.
+      expect(itemKeys(read.json().groups as NavGroup[])).not.toContain("engagement.newsletter");
+
+      // Showing it again is a save without it.
+      const shown = await putPrefs(cookie, { hidden: [] });
+      expect(shown.json().hidden).toEqual([]);
+      expect(itemKeys(shown.json().groups as NavGroup[])).toContain("engagement.newsletter");
+    });
+
+    it("🔒 F-228: an item the admin may not reach is never listed as hidden", async () => {
+      const u = await adminRow("EDITOR");
+      const cookie = `access_token=${app.jwt.sign({ userId: u.id })}`;
+      // A stale preference naming an item the role no longer reaches (a later demotion).
+      await prisma.adminNavPref.create({
+        data: { adminId: u.id, pinned: [], hidden: ["commerce.orders"], order: {} },
+      });
+      const read = await app.inject({
+        method: "GET",
+        url: "/admin/navigation/",
+        headers: { cookie },
+      });
+      expect(read.json().hidden).toEqual([]);
+    });
+
     it("saves a pref and the recomposed tree reflects hide + pin", async () => {
       const u = await adminRow(null);
       const cookie = `access_token=${app.jwt.sign({ userId: u.id })}`;

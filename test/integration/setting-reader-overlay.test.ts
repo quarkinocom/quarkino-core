@@ -203,7 +203,7 @@ const CASES: Case[] = [
   {
     module: "engagement-settings.ts",
     key: engagement.VISIT_TRENDING_WINDOW_DAYS_KEY,
-    group: "engagement",
+    group: "visits",
     type: "NUMBER",
     base: 5,
     baseResult: 5,
@@ -214,7 +214,7 @@ const CASES: Case[] = [
   {
     module: "engagement-settings.ts",
     key: engagement.VISIT_SALT_ROTATION_DAYS_KEY,
-    group: "engagement",
+    group: "visits",
     type: "NUMBER",
     base: 20,
     baseResult: 20,

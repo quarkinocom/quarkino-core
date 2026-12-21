@@ -45,14 +45,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different               | Answer                  | What they see                                  | What next                                                          |
-| ------------------------------- | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
-| `parentId` left out             | 200, every place, paged | A flat list                                    | Useful with `level` or `countryCode` filters                       |
-| Nothing below                   | 200, empty              | "Nothing here yet", add                        | J2                                                                 |
-| Unknown id                      | 404 `geo.not_found`     | —                                              | It was deleted: go up                                              |
-| Search of one letter, many hits | 200, paged              | Long list                                      | Add `level`. Translated names are matched among the first 500 only |
-| Persian panel                   | 200, base names         | English names, also for a hit found in Persian | Found 3                                                            |
-| No right                        | 403                     | —                                              | —                                                                  |
+| What is different               | Answer                  | What they see                                  | What next                                                                                |
+| ------------------------------- | ----------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `parentId` left out             | 200, every place, paged | A flat list                                    | Useful with `level` or `countryCode` filters                                             |
+| Nothing below                   | 200, empty              | "Nothing here yet", add                        | J2                                                                                       |
+| Unknown id                      | 404 `geo.not_found`     | —                                              | It was deleted: go up                                                                    |
+| Search of one letter, many hits | 200, paged              | Long list                                      | Add `level`. Translated names are matched among the first 500 only                       |
+| Persian panel                   | 200, base names         | English names, also for a hit found in Persian | The panel edits the base name; the public provinces are served in Persian (Fixed, F-227) |
+| No right                        | 403                     | —                                              | —                                                                                        |
 
 **What else changes.** Nothing. **Order and time.** Straight from the database. **Can it be taken
 back.** Not applicable.
@@ -140,7 +140,7 @@ already placed keep their price. **Can it be taken back.** Move it back; the ord
 
 1. → `PUT /admin/divisions/{id}/translations/fa` `{name}` → 200 with the place.
 
-**Result.** It is found by that name in the panel's search. It is shown by it nowhere (Found 3).
+**Result.** It is found by that name in the panel's search. It is shown by it in the public provinces for that language (F-227); the panel keeps the base name.
 
 **If, and else.**
 
@@ -185,10 +185,11 @@ deleted province for a day. **Can it be taken back.** No: adding it again makes 
    creation has.
 2. **Found:** ordering demands every sibling and allows 500 (`src/models/geo/division.schemas.ts:136`):
    a set above that can never be ordered.
-3. **Found:** translated names can be written and never read: one place's answer has none,
-   `GET /admin/i18n/translatable/division/{id}` is 404 (the type has no surface,
-   `src/services/i18n/kernel.translatables.ts:72`), the public provinces use the base name. Only the
-   search sees them, and it answers the base name.
+3. **Fixed (F-227):** a translated name is read now: `GET /reference/countries/{code}/provinces` answers each
+   province in the request's locale (the translation, else the default language's, else the base name; the
+   order and the codes stay the base name's), and tells caches it varies by `Accept-Language`. The admin
+   reads keep the base name, because that is the one a `PATCH` edits; the search still matches every
+   language. `GET /admin/i18n/translatable/division/{id}` stays 404: the type has no surface of its own.
 4. **Found:** deletion ignores shipping zones, which keep places as bare ids
    (`prisma/schema/commerce/shipping.prisma:47`; the guard at
    `division-admin.service.ts:363` asks promotions only). A zone that covered one province covers

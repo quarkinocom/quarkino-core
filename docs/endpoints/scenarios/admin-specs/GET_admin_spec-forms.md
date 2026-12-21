@@ -12,6 +12,8 @@ notes: "A flat paginated list of the templates themselves — the group→key tr
 
 # GET /admin/spec-forms/ — scenarios
 
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+
 - **Auth:** admin · **Permission:** `specs.list` (expanded from `specs:manage`)
 - **Depends on:** `POST /admin/spec-forms/`
 - **Test:** `test/endpoint/admin/spec-forms.test.ts`

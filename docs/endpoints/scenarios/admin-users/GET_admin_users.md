@@ -12,6 +12,8 @@ notes: "The filter narrows `total` as well as the rows — a count over a differ
 
 # GET /admin/users/ — scenarios
 
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+
 - **Tier:** 4 · **Auth:** admin (`users.list` ← `users:manage`) · **p95:** 45 ms over 2,000 accounts
 - **Test:** `test/endpoint/admin/admin-users.test.ts`
 

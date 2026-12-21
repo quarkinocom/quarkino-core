@@ -1,11 +1,11 @@
 meta {
-  name: Assign / unassign a case to a case-managing admin
+  name: Change a case status (config-guarded → timeline + notify)
   type: http
   seq: 6
 }
 
-post {
-  url: {{baseUrl}}/admin/cases/:id/assign
+patch {
+  url: {{baseUrl}}/admin/cases/:id/status
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/cases/{id}/assign
+  PATCH /admin/cases/{id}/status
   Tier: authenticated-write · Auth: admin
 }

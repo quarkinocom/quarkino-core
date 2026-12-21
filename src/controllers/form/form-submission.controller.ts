@@ -1,4 +1,5 @@
 import { storefrontReadScope } from "../../services/organization/storefront-key.service.js";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { submitForm, uploadFormFieldFile } from "../../services/form/form-submission.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
@@ -79,18 +80,22 @@ export async function getSubmissions(
   request: FastifyRequest<{ Querystring: ListSubmissionsQuery }>,
   reply: FastifyReply,
 ) {
+  const query = await withLabelFilter(request.query, "submissions", request.adminUser!.id);
   return reply
     .code(200)
-    .send(await listSubmissionsForAdmin(request.query, request.adminUser!.organization.id));
+    .send(await listSubmissionsForAdmin(query, request.adminUser!.organization.id));
 }
 
 export async function getSubmission(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send({
-    submission: await getSubmissionForAdmin(request.params.id, request.adminUser!.organization.id),
-  });
+  const submission = await getSubmissionForAdmin(
+    request.params.id,
+    request.adminUser!.organization.id,
+  );
+  const labels = await labelsVisibleOn(request.adminUser!.id, "submissions", request.params.id);
+  return reply.code(200).send({ submission, labels });
 }
 
 /** A lead's attached file, as a forced download under its own type (F-222). */

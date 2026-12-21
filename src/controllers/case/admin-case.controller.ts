@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import {
@@ -11,13 +12,14 @@ import {
   changeCaseStatus,
   getCaseForAdminView,
   listCasesForAdminView,
+  listPendingDocumentsForAdminView,
 } from "../../services/case/case-admin.service.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { safeFilename } from "../media/media.controller.js";
 import { isServableToAuthorised } from "../../services/media/scan/resolution.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { caseListContract } from "../../models/case/case.schemas.js";
-import { pageMeta } from "../../utils/pagination.js";
+import { pageMeta, resolvePage } from "../../utils/pagination.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { listDateContext } from "../../services/settings/report-settings.js";
 
@@ -41,7 +43,8 @@ export async function getAdminCases(
   // unparseable date rather than quietly ignoring it (#544, #558, #560). It
   // also replaces the hand-rolled clamp this used to carry.
   const dateContext = q.dateCalendar !== undefined ? await listDateContext() : undefined;
-  const { where, orderBy, page } = caseListContract.resolve(q, dateContext);
+  const narrowed = await withLabelFilter(q, "cases", request.adminUser!.id);
+  const { where, orderBy, page } = caseListContract.resolve(narrowed, dateContext);
   const result = await listCasesForAdminView({
     organizationId: request.adminUser!.organization.id,
     ...(q.status ? { status: q.status } : {}),
@@ -66,7 +69,11 @@ export async function getAdminCase(
     request.params.id,
     adminAccess(request.adminUser!, "cases.view"),
   );
-  return reply.header("cache-control", "private, no-store").code(200).send(detail);
+  const labels = await labelsVisibleOn(request.adminUser!.id, "cases", request.params.id);
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(200)
+    .send({ ...detail, labels });
 }
 
 /** Change a case's status (cases:manage) — config-guarded, notifies the owner. */
@@ -186,4 +193,26 @@ export async function getAdminCaseDocumentDownload(
     .header("Cache-Control", "private, no-store")
     .type(object.contentType ?? asset.mimeType)
     .send(object.body);
+}
+
+/** The case documents waiting for review in the acting organisation (F-246). */
+export async function getPendingCaseDocuments(
+  request: FastifyRequest<{ Querystring: { page?: number; pageSize?: number; label?: string } }>,
+  reply: FastifyReply,
+) {
+  const page = resolvePage(request.query);
+  const { labelledIds } = await withLabelFilter(
+    request.query,
+    "case_documents",
+    request.adminUser!.id,
+  );
+  const result = await listPendingDocumentsForAdminView(
+    request.adminUser!.organization.id,
+    page,
+    labelledIds,
+  );
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(200)
+    .send({ ...result, ...pageMeta(result.total, page) });
 }

@@ -94,17 +94,17 @@ records wherever the record's labels are shown.
 
 **If, and else.**
 
-| What is different                             | Answer                                       | What they see                                                            | What next                                                                               |
-| --------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Unknown kind                                  | 400 `admin.unknown_resource`                 | A client fault                                                           | —                                                                                       |
-| Not their kind of record                      | 403 `admin.missing_capability_resource`      | No control                                                               | —                                                                                       |
-| The record is gone, or another organisation's | 404 `label.owner_not_found`                  | Reload                                                                   | —                                                                                       |
-| The label is gone                             | 404 `label.not_found`                        | Reload the choices                                                       | —                                                                                       |
-| Not for this kind                             | 422 `label.not_applicable_to`                | Should not have been offered                                             | Filter by `applicableOwnerTypes`                                                        |
-| Kept for others                               | 403 `label.not_yours_to_use`, taking off too | A chip with a cross that refuses                                         | Compare with their own J1 before drawing the cross                                      |
-| Page opened just now                          | —                                            | **No read of a record's labels**: the chips are known only after a write | See Found 1                                                                             |
-| Second click, lost answer                     | 200                                          | —                                                                        | Press again: harmless                                                                   |
-| Forty orders at once                          | —                                            | —                                                                        | [Bulk](bulk-actions.md): `apply_label`, `remove_label` on entries, orders, users, cases |
+| What is different                             | Answer                                       | What they see                                   | What next                                                                               |
+| --------------------------------------------- | -------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Unknown kind                                  | 400 `admin.unknown_resource`                 | A client fault                                  | —                                                                                       |
+| Not their kind of record                      | 403 `admin.missing_capability_resource`      | No control                                      | —                                                                                       |
+| The record is gone, or another organisation's | 404 `label.owner_not_found`                  | Reload                                          | —                                                                                       |
+| The label is gone                             | 404 `label.not_found`                        | Reload the choices                              | —                                                                                       |
+| Not for this kind                             | 422 `label.not_applicable_to`                | Should not have been offered                    | Filter by `applicableOwnerTypes`                                                        |
+| Kept for others                               | 403 `label.not_yours_to_use`, taking off too | A chip with a cross that refuses                | Compare with their own J1 before drawing the cross                                      |
+| Page opened just now                          | 200, `labels` beside the record              | The chips, for the labels this operator may use | A list narrows by `?label=<key>`                                                        |
+| Second click, lost answer                     | 200                                          | —                                               | Press again: harmless                                                                   |
+| Forty orders at once                          | —                                            | —                                               | [Bulk](bulk-actions.md): `apply_label`, `remove_label` on entries, orders, users, cases |
 
 **What else changes.** Nothing: no audit row, no history line, no event, no notification (checked). Who put "fraud" on a customer is
 stored on the mark (`assignedById`) and served by no operation; the answer says only when.
@@ -133,8 +133,7 @@ with `content:manage` who knows its id.
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/labels/label.service.ts:385 — `labelsFor` is reached only from the two writes. No operation reads a record's labels and
-   no list filters by one: `ownerIdsWithLabel` at :407 has no caller. A mark that cannot be seen or searched is not yet a feature.
+1. **Fixed (F-230):** a record's labels are read back and searched. Every admin detail of a kind a label can be put on answers `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record (users, orders, entries, form submissions, coupons, taxonomies, media, forms, spec forms, cases, posts), and every one of those admin lists takes `?label=<key>` (so does the list of case documents waiting for review). The filter narrows the list the operator already sees, so organisation and visibility rules are unchanged; a label that does not exist, or is kept for other operators, matches nothing, and is not shown on a detail either. Case documents and public profiles have no detail of their own, so nothing answers their labels but the marking writes.
 2. **Found (checked):** src/services/labels/label.service.ts:279-299 — children and their marks go by cascade and are not counted in the audit row.
 3. **Found (checked):** src/routes/admin/labels.routes.ts — `POST /admin/labels/` can answer 404 `label.parent_not_found` and does not declare it.
 4. **Found (checked):** src/services/labels/label.service.ts:136 — the vocabulary of a thing used by orders, cases and users desks is gated on

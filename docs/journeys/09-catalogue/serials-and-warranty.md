@@ -42,6 +42,7 @@ flowchart TD
 1. They type it → `GET /admin/inventory/items/{serial}` → its state, condition, when it was acquired, what it cost, the
    note, its unit, and the order lines that name it, with number and date (none, as built: _Seen as a product_ 1).
 2. From the order they would reach the buyer (11-order-desk); until the line names the piece, they search orders by product.
+3. If the buyer registered cover, `GET /admin/inventory/items/{serial}/warranty` → who registered it (`email`), against which order (`orderId`), the period (`startsAt`, `endsAt`, `months`) and when (`registeredAt`). The piece is found as in step 1, inside the caller's reach; a piece nobody registered is `404 inventory.warranty_not_found`, and so is a serial outside the reach. The cost is not on it.
 
 **Result.** Whether it was sold or should be on the shelf.
 
@@ -134,7 +135,7 @@ It is in the person's privacy export.
 6. **Found:** [src/services/inventory/verification.ts:163] the scenario document of the [operator's lookup](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_items_serial.md) still says it ignores the organisation (its S7); the code
    narrows. That of the public check says root only; the code reads the storefront's
    [src/routes/inventory/verification.routes.ts:71].
-7. **Found:** [src/services/inventory/verification.ts:35-37] the two settings that open the check are not declared in [src/services/settings/setting-specs.ts], so no settings screen offers them.
+7. **Fixed (F-217):** `inventory_serial_verification_enabled` (off) and `inventory_serial_verification_fields` (empty) are declared in [src/services/settings/read-setting-specs.ts], group `commerce`, so the settings screen offers them.
 8. **Found:** [src/services/inventory/verification.ts:128-137] the scenario document
    [GET_inventory_verify_serial](../../endpoints/scenarios/inventory/GET_inventory_verify_serial.md) says a serial whose product is gone answers
    `404`; the code answers `200` without the title.
@@ -146,8 +147,9 @@ It is in the person's privacy export.
 
 ## Operations told here
 
-| Operation                             | Journey | Scenario document                                                                         |
-| ------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `GET /admin/inventory/items/{serial}` | J1      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_items_serial.md) |
-| `GET /inventory/verify/{serial}`      | J2      | [scenario](../../endpoints/scenarios/inventory/GET_inventory_verify_serial.md)            |
-| `POST /inventory/warranty/register`   | J3      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_warranty_register.md)       |
+| Operation                                      | Journey | Scenario document                                                                                  |
+| ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `GET /admin/inventory/items/{serial}`          | J1      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_items_serial.md)          |
+| `GET /inventory/verify/{serial}`               | J2      | [scenario](../../endpoints/scenarios/inventory/GET_inventory_verify_serial.md)                     |
+| `GET /admin/inventory/items/{serial}/warranty` | J1      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_items_serial_warranty.md) |
+| `POST /inventory/warranty/register`            | J3      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_warranty_register.md)                |

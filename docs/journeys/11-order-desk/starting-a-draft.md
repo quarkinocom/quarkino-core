@@ -149,7 +149,7 @@ flowchart TD
 3. **Found (checked):** the first prices are resolved for nobody (`userId: null`, src/services/order/order-desk.service.ts:291), so a customer of a price group is quoted the public price at creation and another one at the next read. A phone quote given in between is wrong.
 4. **Fixed (F-090):** `effect.release_reservations` calls `releaseOrderReservations` for this order's own holds (src/services/order/workflow/effects.ts:348), so giving up a draft frees only what the draft holds.
 5. **Found (checked):** a hold is one unit whatever the line's quantity; `markProductSold` writes −1 (src/repositories/cart/reservation.repository.ts:271). A line of three takes one off the shelf.
-6. **Found (checked):** one draft that cannot be abandoned stops the loop, and with it the release of expired holds and the warnings, at every run (src/services/order/order-desk.service.ts:522, src/lib/queue/workers/reservation-release.worker.ts:42); the comment above the loop says the opposite.
+6. **Fixed (F-202):** one draft that cannot be abandoned is logged and left for the next run; the loop goes on, so the other drafts, the release of expired holds and the warnings are not held back (src/services/order/order-desk.service.ts `expireStaleDrafts`).
 7. **Fixed (F-084):** `resolveDraftLines` refuses an unpublished product unless the operator holds the unpublished right (`mayAddUnpublished`, src/services/order/order-desk.service.ts:277).
 8. A customer with a phone and no email cannot be served at all, though such accounts exist.
 9. **Found (checked):** a draft carries no author until it is finalised (src/services/order/order-desk.service.ts:1315 is the only write), so "my open drafts" cannot be asked with `createdBy`, and the list has no expiry column.

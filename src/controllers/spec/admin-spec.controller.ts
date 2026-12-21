@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import {
   createSpecFormForAdmin,
   createSpecGroupForAdmin,
@@ -64,14 +65,17 @@ type Reorder = { orderedIds: string[] };
 // --- forms -----------------------------------------------------------------
 
 export async function getSpecForms(
-  request: FastifyRequest<{ Querystring: PageRequest }>,
+  request: FastifyRequest<{ Querystring: PageRequest & { label?: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listSpecFormsForAdmin(request.query));
+  const query = await withLabelFilter(request.query, "specs", request.adminUser!.id);
+  return reply.code(200).send(await listSpecFormsForAdmin(query));
 }
 
 export async function getSpecForm(request: FastifyRequest<{ Params: Id }>, reply: FastifyReply) {
-  return reply.code(200).send({ form: await getSpecFormForAdmin(request.params.id) });
+  const form = await getSpecFormForAdmin(request.params.id);
+  const labels = await labelsVisibleOn(request.adminUser!.id, "specs", request.params.id);
+  return reply.code(200).send({ form, labels });
 }
 
 export async function postSpecForm(
