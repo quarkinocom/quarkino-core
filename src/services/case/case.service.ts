@@ -31,6 +31,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { defaultListContract, type ListQueryInput } from "../../utils/list-query.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 export interface CaseActor {
   id: string;
@@ -69,7 +70,7 @@ export async function createCaseForUser(
   if (!config) throw new BadRequestError({ messageKey: "case.this_content_type_does_not_accept" });
   // 🔒 A case is opened on an entry its author may read (F-054). An account is
   // a person's across every shop, so no storefront narrows it.
-  const entry = await findReadableEntry(type.id, input.slug, input.locale ?? "en", {
+  const entry = await findReadableEntry(type.id, input.slug, await localeOrDefault(input.locale), {
     userId: actor.id,
     storefront: null,
   });

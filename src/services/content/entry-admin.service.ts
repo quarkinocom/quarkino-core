@@ -96,6 +96,7 @@ import {
 import { resolveSlugTransliteration, slugify } from "./entry-slug.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The validation context, bound to the acting organisation (M33 T33.5b).
@@ -206,6 +207,8 @@ export async function listEntriesForAdmin(
     contentTypeId: query.contentTypeId,
     status: query.status,
     q: query.q,
+    // The language `q` searches: the instance's own (F-257), as the panel names none.
+    ...(query.q ? { locale: await localeOrDefault(null) } : {}),
     // The trash (#1103). Its capability is checked by the controller, which
     // holds the grants; here it is a clause like any other.
     ...(query.deleted ? { deleted: query.deleted } : {}),
@@ -388,7 +391,7 @@ export async function createEntryForAdmin(
   const generatedCode = await resolveGeneratedProductCode(type.key, dataRecord.reference);
   if (generatedCode !== null) dataRecord.reference = generatedCode;
   const slug = slugify(body.slug, await resolveSlugTransliteration());
-  const locale = body.locale ?? "en";
+  const locale = await localeOrDefault(body.locale);
   // Optionally create this entry directly into an existing entry's sisterhood
   // group (link-at-creation, D4): same content type, and no sister already in
   // this locale.

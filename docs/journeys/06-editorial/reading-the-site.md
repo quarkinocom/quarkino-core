@@ -62,7 +62,7 @@ and they lead a search as well.
 | No entries                                           | 200, empty                                                 | "Nothing here yet"                             |                                                    |
 | Unknown type                                         | 404 `content.not_found`                                    | Page not found                                 |                                                    |
 | `q` with `sort`                                      | 400 `content.sort_with_search`                             | The sort menu must be disabled while searching | Drop one                                           |
-| `q` without `locale`                                 | 200, searched in `en`                                      | No results on a Persian site                   | The page must send `locale`                        |
+| `q` without `locale`                                 | 200, searched in the instance's default language           | No results for entries in another language     | The page must send `locale`                        |
 | No `q`                                               | 200, entries of **all** locales mixed; `locale` is ignored | The same article twice, in two languages       | Filter by locale, if the surface offers one        |
 | A term that does not exist, `and`                    | 200, empty                                                 | Nothing                                        | Remove it                                          |
 | A term that does not exist, `or`                     | 200, the term is ignored; all unknown gives empty          | A wider list than chosen                       |                                                    |
@@ -106,15 +106,15 @@ score moves with the 15-minute fold [src/config/constants.ts:353].
 
 Which reads look at what:
 
-| Read                                            | Locale                             | Entitlement | Storefront's shop |
-| ----------------------------------------------- | ---------------------------------- | ----------- | ----------------- |
-| entry, by-url, related, depth                   | negotiated                         | yes         | yes               |
-| react                                           | negotiated                         | no          | no                |
-| page                                            | `?locale`, else `en`               | yes         | yes               |
-| list                                            | none; `q` uses `?locale` else `en` | yes         | yes               |
-| singleton                                       | none                               | as a guest  | yes               |
-| reverse                                         | `?locale`, else `en`               | no          | yes               |
-| breadcrumb, specs, compare, case form, opinions | `?locale`, else `en`               | no          | no                |
+| Read                                            | Locale                                    | Entitlement | Storefront's shop |
+| ----------------------------------------------- | ----------------------------------------- | ----------- | ----------------- |
+| entry, by-url, related, depth                   | negotiated                                | yes         | yes               |
+| react                                           | negotiated                                | no          | no                |
+| page                                            | `?locale`, else the default               | yes         | yes               |
+| list                                            | none; `q` uses `?locale` else the default | yes         | yes               |
+| singleton                                       | none                                      | as a guest  | yes               |
+| reverse                                         | `?locale`, else the default               | no          | yes               |
+| breadcrumb, specs, compare, case form, opinions | `?locale`, else the default               | no          | no                |
 
 **What else changes.** One visit job per read; `view_count` follows the daily fold, so today's reads
 are not in it yet.
@@ -136,8 +136,8 @@ ugc?}`. `layout` only for types with layout on; `specs` only when a form applies
 **Result.** One answer, from the page cache when it is there.
 
 **If, and else.** As J2 for 404s. A teaser is cached per audience like any answer. Without `locale` the
-call means `en`, whatever the browser says: a Persian-only site that forgets it answers 404 to
-everybody, with a list of the locales that exist.
+call means the instance's default language, whatever the browser says: a read of an entry that exists
+only in another language answers 404 to everybody, with a list of the locales that exist.
 
 **What else changes.** Nothing is recorded: **this read does not count a visit.**
 
@@ -215,7 +215,7 @@ browser's minute. **Can it be taken back.** Not a write.
 **Result.** The person knows before they begin.
 
 **If, and else.** Not a case type → 404 `case.this_content_type_is_not_a`; inactive type → 404
-`content.type_not_found`; entry not published in the locale (`en` unless sent) → 404
+`content.type_not_found`; entry not published in the locale (the default language unless sent) → 404
 `entry.not_found`; the form behind it is a draft or is gone → 404 `form.form_not_found`, the same as
 the form's own address. No form at all → 200 with no fields: only documents. Unchanged → 304. Field
 labels come in the form's stored language; whether the form's translations apply here is _unverified_.
@@ -233,9 +233,10 @@ that case's next save (`15-data-support`). **Can it be taken back.** Not a write
    src/repositories/content/content-query.repository.ts).
 3. **Found:** src/services/content/content-read.service.ts:764: a singleton has no locale and is read
    as a guest, so a translated header cannot be asked for. Checked.
-4. **Found:** src/services/content/content-page.service.ts (`locale = opts.locale ?? "en"`) and the
-   specs, compare, trail, reverse and case-form reads default to `en` while the entry read beside them
-   negotiates. Checked.
+4. **Fixed (F-257):** the page, specs, compare, trail, reverse, case-form and preview reads default to the
+   instance's language when no `locale` is sent, no longer to `en`. The entry read beside them still
+   negotiates from the browser; these do not, on purpose (a cached page is keyed by the language it was
+   asked for). [src/services/content/content-page.service.ts and the services named in the row of J1]
 5. **Found:** the composed page holds price, opinions and ancestors' titles, and none of these is
    written to its dependency list (src/services/content/content-page.service.ts): a price write
    (src/services/catalog/entry-price-admin.service.ts) and a renamed tree ancestor leave it old for up

@@ -46,6 +46,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The customer authoring lifecycle for UGC (M24 T24.3): post a comment/review
@@ -275,7 +276,7 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
 
   // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
   // is the same 404 as one that does not exist.
-  const entry = await findReadableEntry(type.id, ctx.slug, ctx.locale ?? "en", {
+  const entry = await findReadableEntry(type.id, ctx.slug, await localeOrDefault(ctx.locale), {
     userId: actor.userId ?? null,
     storefront: ctx.storefront ?? null,
   });

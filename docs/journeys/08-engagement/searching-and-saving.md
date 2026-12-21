@@ -146,9 +146,9 @@ savedAt}], total, page, pageSize}`, newest first. The dashboard shows the number
    with an event handler is not, which hides it from a quick test. Known as #937 and still so.
    [src/repositories/content/search.repository.ts:114 and :122] Checked: nothing between the query and
    the answer escapes.
-2. **Found:** the language falls back to `en` and not to the negotiated language, where every neighbour
-   negotiates: an instance in Persian only finds no entry unless the client sends `locale`.
-   [src/services/search/search.service.ts:155] Checked.
+2. **Fixed (F-257):** with no `locale` the search uses the instance's default language, no longer `en`: an
+   instance in Persian only finds entries without the client sending `locale`. It does not negotiate from
+   the browser, as before. [src/services/search/search.service.ts]
 3. **Found:** a saved article that was unpublished or restricted afterwards still tells its current title
    and slug, because the list looks only at deletion; and saving does not look at who may see it, only
    at PUBLISHED. [src/repositories/case/saved-article.repository.ts, `listSavedArticles`;

@@ -222,10 +222,11 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
    `Vary` names the session. A shared cache in front of the API may serve one customer's price, or a members-only
    product, to the next visitor. Read in the code; not reproduced.
 2. **Found:** [src/repositories/catalog/product-query.repository.ts:144-151] the list has no language filter, so each
-   translation of a product is its own card, and facet counts count it twice; and the product page looks the slug up
-   in `"en"` only [src/controllers/catalog/catalog-public.controller.ts:60, :87], as brand and collection pages do
-   [src/services/catalog/catalog-read.service.ts:230, :278]. A card in another language leads to `404`. A shop with
-   no English has a grid and no product pages.
+   translation of a product is its own card, and facet counts count it twice; and (F-257, fixed) the product page, the brand and
+   the collection pages look the slug up in the instance's default language and no longer in `"en"`
+   [src/controllers/catalog/catalog-public.controller.ts; src/services/catalog/catalog-read.service.ts]: a shop with no
+   English has product pages. A card in a language other than the default still leads to `404`, because the list
+   has no language filter.
 3. **Fixed (F-148):** in another currency the buyer's list price, or the variant's own, is what is converted; the base
    price only when there is neither.
 4. **Found:** [src/controllers/catalog/catalog-public.controller.ts:44] the facets are counted for a visitor even

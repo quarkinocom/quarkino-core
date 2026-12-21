@@ -142,8 +142,8 @@ are not searched.
    items already taken out and no field lists them (checked: `src/services/admin-nav/apply-prefs.ts:20-22`). A "show
    hidden" screen cannot be built, and a partial change is impossible because the write replaces
    everything.
-2. **Found:** `src/services/admin-search/entries.search.ts:24` fixes `locale = "en"`: entries in any
-   other language are never found.
+2. **Fixed (F-257):** the panel's search looks in every enabled language, each with its own text-search
+   configuration, so entries in a language other than `en` are found. [src/services/admin-search/entries.search.ts]
 3. **Found:** `src/services/admin-search/cases.search.ts:40` prints the account's e-mail, which may be
    null, so the subtitle reads "null · …". The comment above says prefix; line 24 searches anywhere.
 4. The menu is filtered by the fine permission, the search by the coarse capability (checked). A role

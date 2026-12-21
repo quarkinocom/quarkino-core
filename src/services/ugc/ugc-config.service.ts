@@ -10,6 +10,7 @@ import {
 } from "../../models/content/content-relations.config.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The UGC configuration layer (M24 T24.2) — the Quark `Commenting`+`Rate`
@@ -175,7 +176,7 @@ export async function getUgcFormView(
   if (!config) throw new NotFoundError({ messageKey: "ugc.this_content_type_does_not_accept" });
   // 🔒 The reader's own gate (F-054): a members-only entry, or another shop's,
   // is the same 404 as one that does not exist.
-  const entry = await findReadableEntry(type.id, slug, opts.locale ?? "en", {
+  const entry = await findReadableEntry(type.id, slug, await localeOrDefault(opts.locale), {
     userId: viewer.userId ?? null,
     storefront: opts.storefront ?? null,
   });

@@ -5,6 +5,7 @@ import { sqlFor } from "../authz/visibility.js";
 import { sqlForOrg } from "../authz/scope.js";
 import { defineAdminSearchProvider } from "./define.js";
 import type { AdminSearchHit } from "./types.js";
+import { getEnabledLocales } from "../i18n/locale-settings.js";
 
 /**
  * Content entries — reuses the M17 weighted `search_vector` (the same ranked FTS
@@ -21,18 +22,31 @@ export const entriesSearchProvider = defineAdminSearchProvider({
   run: async (query, limit, ctx): Promise<AdminSearchHit[]> => {
     const tsquery = buildSearchQuery(query);
     if (!tsquery) return [];
-    const locale = "en";
-    const tsq = tsQuerySql(locale, tsquery);
+    // Every language the instance has, each with its own text-search
+    // configuration (F-257): entries in any other language than `en` were
+    // never found.
+    const locales = await getEnabledLocales();
+    const matches = locales.map(
+      (locale) =>
+        Prisma.sql`(e.locale = ${locale} AND e.search_vector @@ ${tsQuerySql(locale, tsquery)})`,
+    );
+    const rank = Prisma.join(
+      locales.map(
+        (locale) =>
+          Prisma.sql`WHEN e.locale = ${locale} THEN ts_rank(e.search_vector, ${tsQuerySql(locale, tsquery)})`,
+      ),
+      " ",
+    );
     const rows = await prisma.$queryRaw<
       { id: string; title: string; status: string; type_key: string }[]
     >(Prisma.sql`
       SELECT e.id, e.title, e.status::text AS status, t.key AS type_key
       FROM entries e
       JOIN content_types t ON t.id = e.content_type_id
-      WHERE e.deleted_at IS NULL AND e.locale = ${locale} AND e.search_vector @@ ${tsq}
+      WHERE e.deleted_at IS NULL AND (${Prisma.join(matches, " OR ")})
         AND ${sqlFor(ctx.viewer, Prisma.raw('e."visible_to_role_ids"'))}
         AND ${sqlForOrg("own_org", ctx.organizationId, Prisma.raw('e."organization_id"'))}
-      ORDER BY ts_rank(e.search_vector, ${tsq}) DESC, e.created_at DESC
+      ORDER BY CASE ${rank} ELSE 0 END DESC, e.created_at DESC
       LIMIT ${limit}
     `);
     return rows.map((r) => ({

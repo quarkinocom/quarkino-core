@@ -82,6 +82,7 @@ import { CONTENT_ENGAGEMENT_INTERVAL_MS } from "../../config/constants.js";
 import { resolveEngagement, type PublicEngagement } from "./engagement-read.service.js";
 import { engagementConfigFor } from "../../models/content/content-relations.config.js";
 import { withheldFromPublic } from "./entry-field-access.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /** Content's own part of `content.entry.readVariants`: it sells nothing in variants. */
 const knowsNoVariants: ReadEntryVariants = () => Promise.resolve(null);
@@ -623,7 +624,7 @@ export async function assertReadableEntry(
 export async function getPublishedEntry(
   typeKey: string,
   slug: string,
-  locale = "en",
+  requestedLocale?: string,
   baseUrl = "",
   webUrl = "",
   currency: string | null = null,
@@ -638,8 +639,11 @@ export async function getPublishedEntry(
    * unless the caller looks the row up in one language and serves another
    * reader, as the product detail does.
    */
-  badgeLocale: string = locale,
+  requestedBadgeLocale?: string,
 ): Promise<PublicEntry> {
+  // The language the caller named, else the instance's own (F-257).
+  const locale = await localeOrDefault(requestedLocale);
+  const badgeLocale = requestedBadgeLocale ?? locale;
   const type = await findContentTypeByKey(typeKey);
   if (!type) {
     throw new NotFoundError({ messageKey: "content.not_found" });
@@ -686,7 +690,7 @@ export async function getPublishedEntry(
 export async function getPublishedEntryByUrl(
   typeKey: string,
   urlEncode: string,
-  locale = "en",
+  requestedLocale?: string,
   baseUrl = "",
   webUrl = "",
   currency: string | null = null,
@@ -694,6 +698,7 @@ export async function getPublishedEntryByUrl(
   /** As for {@link getPublishedEntry} (#1106). */
   storefront: string | null = null,
 ): Promise<PublicEntry> {
+  const locale = await localeOrDefault(requestedLocale);
   const type = await findContentTypeByKey(typeKey);
   if (!type) {
     throw new NotFoundError({ messageKey: "content.not_found" });
@@ -734,12 +739,13 @@ export async function getPublishedEntryByUrl(
 export async function getEntryForPreview(
   typeKey: string,
   slug: string,
-  locale = "en",
+  requestedLocale?: string,
   baseUrl = "",
   webUrl = "",
   currency: string | null = null,
   userId: string | null = null,
 ): Promise<PublicEntry> {
+  const locale = await localeOrDefault(requestedLocale);
   const type = await findContentTypeByKey(typeKey);
   if (!type) {
     throw new NotFoundError({ messageKey: "content.not_found" });
@@ -1033,7 +1039,7 @@ export async function listPublishedEntries(
   if (opts.q && opts.sort) {
     throw new BadRequestError({ messageKey: "content.sort_with_search" });
   }
-  const searchLocale = opts.locale ?? "en";
+  const searchLocale = await localeOrDefault(opts.locale);
   const search = tsquery ? { tsquery, locale: searchLocale } : undefined;
 
   // Pinning changes the ORDER, and the order is expressed in SQL because a

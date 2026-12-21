@@ -37,6 +37,7 @@ import { assembleLayout, layoutEnabledFor, type PublicLayoutRow } from "./layout
 import { SEO_SETTING_KEYS } from "../settings/seo-settings.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { bustCatalogFacets } from "../../lib/cache/catalog-facets-cache.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * Single-request page composition (M14 T14.5): the entry (with inherited fields,
@@ -92,7 +93,10 @@ export async function getContentPage(
    */
   storefront: string | null = null,
 ): Promise<ContentPage> {
-  const locale = opts.locale ?? "en";
+  const locale = await localeOrDefault(opts.locale);
+  // Everything below, the cache key and a rebuild behind a stale body included,
+  // works with the language that was resolved here (F-257).
+  opts = { ...opts, locale };
   // 🔴 The audience is part of the key. Resolved BEFORE the cache is consulted,
   // because a page read is a cache read first and there is nothing later to
   // correct a wrong hit.
@@ -134,7 +138,7 @@ function scheduleRevalidation(
   // Keyed by AUDIENCE too: two readers with different entitlements reading the
   // same stale page need two rebuilds, and collapsing them would refill one
   // audience's entry with the other's body.
-  const key = pageKey(typeKey, slug, opts.locale ?? "en", audience);
+  const key = pageKey(typeKey, slug, opts.locale ?? "", audience);
   if (revalidating.has(key)) return;
   const run = assembleAndCache(typeKey, slug, opts, baseUrl, webUrl, userId, audience, storefront)
     // A rebuild that throws — the entry was unpublished, say — must not become
@@ -168,7 +172,7 @@ async function assembleAndCache(
   audience: string = PUBLIC_AUDIENCE,
   storefront: string | null = null,
 ): Promise<ContentPage> {
-  const locale = opts.locale ?? "en";
+  const locale = await localeOrDefault(opts.locale);
   // Everything this assembly touches is recorded as it is read (T46.3b). The
   // set is written to the reverse index with the body, so a page cannot be
   // cached without its dependencies being filed.

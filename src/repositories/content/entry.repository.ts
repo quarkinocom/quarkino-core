@@ -730,7 +730,10 @@ async function searchEntries(
   params: ListEntriesParams,
   tsquery: string,
 ): Promise<ListEntriesResult> {
-  const locale = params.locale ?? "en";
+  // Named by the caller since F-257: a fixed default found nothing on an
+  // instance without English, and the repository has no instance to ask.
+  const locale = params.locale;
+  if (!locale) throw new Error("a full-text search names the language it searches in");
   const query = tsQuerySql(locale, tsquery);
   const clauses: Prisma.Sql[] = [
     deletedSql(params.deleted),

@@ -16,6 +16,7 @@ import { ifDisplayed } from "./display-gate.js";
 import { acceptsReplyAt, ROOT_DEPTH } from "./thread-depth.js";
 import { assertUgcEnabled } from "./ugc-config.service.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The public UGC read side (M24 T24.5): approved, non-private comments (threaded)
@@ -129,7 +130,12 @@ export async function getPublicComments(
   slug: string,
   opts: ReadOptions & { sort?: CommentSort } = {},
 ): Promise<PublicUgcPage> {
-  const { entry, config } = await resolveEntry(typeKey, slug, opts.locale ?? "en", readerOf(opts));
+  const { entry, config } = await resolveEntry(
+    typeKey,
+    slug,
+    await localeOrDefault(opts.locale),
+    readerOf(opts),
+  );
   const { take, skip, page, pageSize } = paginate(opts.page, opts.pageSize);
 
   return ifDisplayed(config, { items: [], total: 0, page, pageSize }, async () => {
@@ -202,7 +208,12 @@ export async function getPublicReviews(
   slug: string,
   opts: ReadOptions & { sort?: ReviewSort } = {},
 ): Promise<PublicReviewsPage> {
-  const { entry, config } = await resolveEntry(typeKey, slug, opts.locale ?? "en", readerOf(opts));
+  const { entry, config } = await resolveEntry(
+    typeKey,
+    slug,
+    await localeOrDefault(opts.locale),
+    readerOf(opts),
+  );
   const { take, skip, page, pageSize } = paginate(opts.page, opts.pageSize);
 
   // 🔴 #899. The aggregate used to be computed HERE, above the switch, and

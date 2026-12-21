@@ -17,6 +17,7 @@ import { collectDesiredTermIds, termIdsOwnedByFields } from "../../taxonomy/entr
 import { replaceEdgesForEntry } from "../../../repositories/content/entry-reference.repository.js";
 import { defineImporter } from "../define.js";
 import type { ImportCellError, ImportRunContext, ImportValue, MatchResult } from "../types.js";
+import { localeOrDefault } from "../../i18n/locale-settings.js";
 
 /**
  * The content-entry importer (M57 T57.4, #372) — the milestone's spine.
@@ -169,7 +170,7 @@ async function findEntry(
   if (!type) return { kind: "none" };
 
   const slug = text(values, "slug");
-  const locale = text(values, "locale") || "en";
+  const locale = await localeOrDefault(text(values, "locale"));
   if (!slug) return { kind: "none" };
 
   const found = await context.tx.entry.findFirst({
@@ -515,7 +516,7 @@ export const entriesImport = defineImporter(
         data: {
           contentTypeId: plan.type.id,
           slug: text(values, "slug"),
-          locale: text(values, "locale") || "en",
+          locale: await localeOrDefault(text(values, "locale")),
           title,
           data: plan.data as Prisma.InputJsonValue,
           organizationId: context.scope.organizationId,
