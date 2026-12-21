@@ -15,6 +15,7 @@ const { attemptRenewal, sweepRenewals } =
 const { sweepSubscriptionLifecycle } =
   await import("../../src/services/membership/subscription.service.js");
 const notifyModule = await import("../../src/services/notifications/notify.js");
+const loggerModule = await import("../../src/lib/logger.js");
 const settingResolution = await import("../../src/services/settings/setting-resolution.js");
 const quota = await import("../../src/services/membership/quota.service.js");
 const { nextCharge } = await import("../../src/services/membership/next-charge.js");
@@ -193,23 +194,101 @@ describe("membership renewal repairs (#11)", () => {
     expect((await endOf()).getTime()).toBe(world.endsAt.getTime());
   });
 
-  it("🔴 F-155: after an ERROR the next try reuses that attempt's key, so nobody is charged twice", async () => {
-    gateway.timeoutAfterCharge = true;
+  const HOUR = 60 * MINUTE;
+
+  async function erroredFirstTry(taken = true) {
+    if (taken) gateway.timeoutAfterCharge = true;
+    else gateway.outcome = new Error("the gateway is down");
     await attemptRenewal(world.subscriptionId, NOW);
-    const failed = await prisma.subscriptionChargeAttempt.findFirstOrThrow({
+    const row = await prisma.subscriptionChargeAttempt.findFirstOrThrow({
       where: { subscriptionId: world.subscriptionId, attemptNumber: 1 },
     });
-    expect(failed.outcome).toBe("ERROR");
-    expect(moneyTaken()).toBe(1);
+    expect(row.outcome).toBe("ERROR");
+    expect(moneyTaken()).toBe(taken ? 1 : 0);
+    return row;
+  }
 
-    await attemptRenewal(world.subscriptionId, failed.nextAttemptAt!);
+  it("🔴 F-155: an ERROR is asked again on the SAME row, an hour on, with the same key and nobody told", async () => {
+    const failed = await erroredFirstTry();
+    expect(failed.nextAttemptAt!.getTime()).toBe(NOW.getTime() + HOUR);
+    expect(sent("membership.charge_failed"), "the member was told about our network").toHaveLength(
+      0,
+    );
 
+    const again = await attemptRenewal(world.subscriptionId, failed.nextAttemptAt!);
+
+    expect(again.outcome).toBe("SUCCEEDED");
     const keys = gateway.charges.map((c) => c.idempotencyKey);
     expect(keys).toHaveLength(2);
-    expect(keys[1], "the retry after an error used a new key").toBe(keys[0]);
+    expect(keys[1], "the second call used a new key").toBe(keys[0]);
     expect(moneyTaken(), "the member was charged twice").toBe(1);
     expect((await endOf()).getTime()).toBeGreaterThan(world.endsAt.getTime());
-    expect(await prisma.subscriptionChargeAttempt.count()).toBe(2);
+    expect(
+      await prisma.subscriptionChargeAttempt.count(),
+      "the second call used up an attempt number",
+    ).toBe(1);
+  });
+
+  it("🔴 F-155: an error again inside the window stays silent and is asked an hour later", async () => {
+    const failed = await erroredFirstTry(false);
+    await attemptRenewal(world.subscriptionId, failed.nextAttemptAt!);
+    const row = await prisma.subscriptionChargeAttempt.findFirstOrThrow();
+    expect(row.outcome).toBe("ERROR");
+    expect(row.nextAttemptAt!.getTime()).toBe(NOW.getTime() + 2 * HOUR);
+    expect(sent("membership.charge_failed")).toHaveLength(0);
+  });
+
+  it("🔴 F-155: past 20 hours the same key is no longer trusted: a new attempt, a key of its own, an error logged", async () => {
+    const failed = await erroredFirstTry();
+    const logged = vi.spyOn(loggerModule.logger, "error");
+    const late = new Date(NOW.getTime() + 21 * HOUR);
+
+    await attemptRenewal(world.subscriptionId, late);
+
+    const rows = await prisma.subscriptionChargeAttempt.findMany({
+      orderBy: { attemptNumber: "asc" },
+    });
+    expect(rows.map((row) => row.attemptNumber)).toEqual([1, 2]);
+    expect(rows[0]!.outcome).toBe("ERROR");
+    expect(rows[1]!.idempotencyKey).not.toBe(failed.idempotencyKey);
+    const keys = gateway.charges.map((c) => c.idempotencyKey);
+    expect(keys[1], "the late call reused a key the gateway may have forgotten").not.toBe(keys[0]);
+    expect(
+      logged.mock.calls.some((call) => String(call[1]).includes("never answered")),
+      "nothing told an operator to check the gateway",
+    ).toBe(true);
+  });
+
+  it("🔴 F-155: an error whose next ask would pass 20 hours goes to the dunning schedule, and the member is told", async () => {
+    const failed = await erroredFirstTry(false);
+    const near = new Date(NOW.getTime() + 19.5 * HOUR);
+    await prisma.subscriptionChargeAttempt.update({
+      where: { id: failed.id },
+      data: { nextAttemptAt: near },
+    });
+
+    await attemptRenewal(world.subscriptionId, near);
+
+    const row = await prisma.subscriptionChargeAttempt.findFirstOrThrow({
+      where: { attemptNumber: 1 },
+    });
+    expect(row.nextAttemptAt!.getTime()).toBeGreaterThanOrEqual(near.getTime() + DAY);
+    expect(sent("membership.charge_failed")).toHaveLength(1);
+  });
+
+  it("🔴 F-155: a PENDING attempt older than 20 hours is closed as never answered, not asked with its old key", async () => {
+    const key = await attemptRow("PENDING", new Date(NOW.getTime() - 21 * HOUR));
+    const logged = vi.spyOn(loggerModule.logger, "error");
+
+    await sweepRenewals(NOW);
+
+    const rows = await prisma.subscriptionChargeAttempt.findMany({
+      orderBy: { attemptNumber: "asc" },
+    });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.outcome).toBe("ERROR");
+    expect(gateway.charges.map((c) => c.idempotencyKey)).not.toContain(key);
+    expect(logged.mock.calls.some((call) => String(call[1]).includes("never answered"))).toBe(true);
   });
 
   it("🔴 F-155: recording the success and moving the end are one transaction", async () => {

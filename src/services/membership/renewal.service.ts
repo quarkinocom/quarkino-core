@@ -139,13 +139,24 @@ export interface RenewalAttemptResult {
  */
 export const STALE_PENDING_MS = 30 * 60 * 1000;
 
+/**
+ * How long an unanswered call is asked again on its own row, with its own key
+ * (F-155). A gateway forgets an idempotency key after about a day (Stripe: 24
+ * hours), so past this the same key is a NEW charge. Twenty hours leaves the
+ * margin of a sweep that runs late.
+ */
+export const REPLAY_WINDOW_MS = 20 * 60 * 60 * 1000;
+
+/** How long after an error the same call is asked again, inside the window. */
+export const ERROR_REASK_MS = 60 * 60 * 1000;
+
 interface ClaimedAttempt {
   attemptId: string;
   attemptNumber: number;
-  /** The key the claim is stored under. */
+  /** The key the claim is stored under, and the gateway is asked with. */
   idempotencyKey: string;
-  /** The key the gateway is asked with: the claim's own, or an earlier attempt's. */
-  gatewayKey: string;
+  /** When the call was first made: the 20 hour window runs from here. */
+  attemptedAt: Date;
   amountMinor: number;
   currencyCode: string;
   /** The renewal cycle this try belongs to (F-159). */
@@ -313,17 +324,64 @@ export async function attemptRenewal(
     // committed. Asked AGAIN with the same key and the same amount, on the same
     // row, so a gateway that already took the money answers with its first
     // result. Within the stale window it is simply in flight, and is left alone.
+    // Past REPLAY_WINDOW_MS the gateway may have forgotten the key, so the same
+    // key would be a second charge: the row is closed as never answered and the
+    // schedule goes on from there with a key of its own.
+    const asReAsked = async (row: NonNullable<typeof last>): Promise<ClaimedAttempt> => {
+      // A lease, so a second worker sees the call in flight and leaves it alone:
+      // the row stays an ERROR whose next ask is half an hour on, and a process
+      // that dies in the call is asked again then. `attemptedAt` stays the
+      // window's start.
+      await tx.subscriptionChargeAttempt.update({
+        where: { id: row.id },
+        data: {
+          outcome: "ERROR",
+          nextAttemptAt: new Date(at.getTime() + STALE_PENDING_MS),
+          answeredAt: null,
+        },
+      });
+      return {
+        attemptId: row.id,
+        attemptNumber: row.attemptNumber,
+        idempotencyKey: row.idempotencyKey,
+        attemptedAt: row.attemptedAt,
+        amountMinor: row.amountMinor,
+        currencyCode: row.currencyCode,
+        cycleId: row.cycleId ?? (await findCycle(tx, subscriptionId, periodKey))?.id ?? null,
+      };
+    };
+    const withinWindow = (row: NonNullable<typeof last>): boolean =>
+      at.getTime() - row.attemptedAt.getTime() < REPLAY_WINDOW_MS;
+    const closeAsNeverAnswered = async (row: NonNullable<typeof last>): Promise<void> => {
+      logger.error(
+        { subscriptionId, attemptId: row.id, attemptedAt: row.attemptedAt, periodKey },
+        "a renewal charge was asked of the gateway and never answered, for longer than it remembers the call: check the gateway for a charge before the next attempt",
+      );
+      await tx.subscriptionChargeAttempt.update({
+        where: { id: row.id },
+        data: {
+          outcome: "ERROR",
+          declineReason: "no answer from the gateway",
+          nextAttemptAt: null,
+          answeredAt: at,
+        },
+      });
+    };
+
+    let afterClose = false;
     if (last?.outcome === "PENDING") {
       if (last.attemptedAt.getTime() > at.getTime() - STALE_PENDING_MS) return null;
-      return {
-        attemptId: last.id,
-        attemptNumber: last.attemptNumber,
-        idempotencyKey: last.idempotencyKey,
-        gatewayKey: last.gatewayKey ?? last.idempotencyKey,
-        amountMinor: last.amountMinor,
-        currencyCode: last.currencyCode,
-        cycleId: last.cycleId ?? (await findCycle(tx, subscriptionId, periodKey))?.id ?? null,
-      };
+      if (withinWindow(last)) return asReAsked(last);
+      await closeAsNeverAnswered(last);
+      afterClose = true;
+    }
+
+    // An ERROR is asked again on its own row, an hour on, until the window ends
+    // (F-155): nothing is told to the member and no attempt number is used.
+    if (last?.outcome === "ERROR" && !afterClose) {
+      const due = last.nextAttemptAt !== null && last.nextAttemptAt <= at;
+      if (due && withinWindow(last)) return asReAsked(last);
+      if (due) await closeAsNeverAnswered(last);
     }
 
     const attemptNumber = (last?.attemptNumber ?? 0) + 1;
@@ -332,7 +390,7 @@ export async function attemptRenewal(
     // A SECOND attempt is only ever a scheduled retry. Without this, any worker
     // arriving after a successful or in-flight attempt would claim the next
     // number and charge again — which is precisely what the bug above did.
-    if (last) {
+    if (last && !afterClose) {
       const retryDue =
         (last.outcome === "SOFT_DECLINE" || last.outcome === "ERROR") &&
         last.nextAttemptAt !== null &&
@@ -340,13 +398,7 @@ export async function attemptRenewal(
       if (!retryDue) return null;
     }
 
-    // After an ERROR the charge may have been taken (F-155): the retry asks the
-    // gateway with the failed attempt's key, for the same amount, so that
-    // answer is the first one rather than a second charge.
-    const replay = last?.outcome === "ERROR" ? last : null;
-    const amount = replay
-      ? { amountMinor: replay.amountMinor, currencyCode: replay.currencyCode }
-      : price;
+    const amount = price;
     if (!amount) {
       // A plan whose product has lost its price cannot be renewed, and guessing
       // an amount is the one thing that must never happen on a money path.
@@ -359,19 +411,17 @@ export async function attemptRenewal(
 
     // The cycle this period is (F-159): opened by the first try, repriced by a
     // fresh one, and found again by a try that repeats an earlier one.
-    const cycle =
-      replay || !price
-        ? await findCycle(tx, subscriptionId, periodKey)
-        : await openCycle(tx, {
-            subscriptionId,
-            periodKey,
-            periodStart: window.startsAt,
-            periodEnd,
-            price,
-          });
+    const cycle = !price
+      ? await findCycle(tx, subscriptionId, periodKey)
+      : await openCycle(tx, {
+          subscriptionId,
+          periodKey,
+          periodStart: window.startsAt,
+          periodEnd,
+          price,
+        });
 
     const idempotencyKey = `sub:${subscriptionId}:period:${periodKey}:attempt:${attemptNumber}`;
-    const gatewayKey = replay ? (replay.gatewayKey ?? replay.idempotencyKey) : idempotencyKey;
     try {
       const created = await tx.subscriptionChargeAttempt.create({
         data: {
@@ -383,7 +433,7 @@ export async function attemptRenewal(
           mandateId: subscription.mandateId,
           idempotencyKey,
           ...(cycle ? { cycleId: cycle.id } : {}),
-          ...(gatewayKey === idempotencyKey ? {} : { gatewayKey }),
+          attemptedAt: at,
         },
         select: { id: true },
       });
@@ -391,7 +441,7 @@ export async function attemptRenewal(
         attemptId: created.id,
         attemptNumber,
         idempotencyKey,
-        gatewayKey,
+        attemptedAt: at,
         amountMinor: amount.amountMinor,
         currencyCode: amount.currencyCode,
         cycleId: cycle?.id ?? null,
@@ -404,7 +454,7 @@ export async function attemptRenewal(
     }
   });
   if (!claim) return { claimed: false };
-  const { attemptId, attemptNumber, gatewayKey } = claim;
+  const { attemptId, attemptNumber } = claim;
 
   // --- charge --------------------------------------------------------------
   //
@@ -420,10 +470,9 @@ export async function attemptRenewal(
         amountMinor: claim.amountMinor,
         currencyCode: claim.currencyCode,
         reference: claim.idempotencyKey,
-        // The SAME key the claim used (or the failed attempt's, after an
-        // error), so a gateway that has already seen this attempt returns its
-        // first answer rather than charging again.
-        idempotencyKey: gatewayKey,
+        // The SAME key every time this row is asked (F-155), so a gateway that
+        // has already seen it returns its first answer rather than charging again.
+        idempotencyKey: claim.idempotencyKey,
       },
       { subscriptionId, periodKey },
     );
@@ -456,8 +505,14 @@ export async function attemptRenewal(
   }
 
   // --- record, and act on the answer ---------------------------------------
-  const nextAttemptAt =
-    (outcome === "SOFT_DECLINE" || outcome === "ERROR") && attemptNumber < policy.attempts
+  // An error inside the window is asked again, on the same row, in an hour, and
+  // nobody is told: it is our network, not their card (F-155).
+  const reAskedAt = new Date(at.getTime() + ERROR_REASK_MS);
+  const silentReAsk =
+    outcome === "ERROR" && reAskedAt.getTime() - claim.attemptedAt.getTime() < REPLAY_WINDOW_MS;
+  const nextAttemptAt = silentReAsk
+    ? reAskedAt
+    : (outcome === "SOFT_DECLINE" || outcome === "ERROR") && attemptNumber < policy.attempts
       ? new Date(
           at.getTime() +
             (policy.spacingDays[attemptNumber - 1] ??
@@ -477,6 +532,7 @@ export async function attemptRenewal(
     if (nextAttemptAt) await extendGraceForRetry(subscriptionId, nextAttemptAt);
     // Nothing more will be tried: the cycle failed (F-159).
     if (!nextAttemptAt && claim.cycleId) await markCycleFailed(claim.cycleId);
+    if (silentReAsk) return { claimed: true, outcome, attemptId };
 
     // A hard decline stops auto-renewal immediately — `chargeMandate` already
     // marked the mandate unusable and detached it from its subscriptions. A

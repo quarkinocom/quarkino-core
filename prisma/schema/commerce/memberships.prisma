@@ -677,17 +677,14 @@ model SubscriptionChargeAttempt {
 
   /// When the next attempt is due, for a soft decline. Null when there will not
   /// be one — a success, a hard decline, or the schedule exhausted.
+  /// When the next try is due; after an ERROR inside the 20 hour window, when this
+  /// same row is asked again; while it is being asked again, half an hour on, so
+  /// a second worker leaves it alone and a dead one is replaced (F-155).
   nextAttemptAt DateTime? @map("next_attempt_at")
 
   /// The key sent to the GATEWAY, so a redelivered job cannot charge twice even
   /// if it somehow gets past the unique index above.
   idempotencyKey String @unique @map("idempotency_key")
-
-  /// The key the GATEWAY is asked with, when it is not this row's own: a retry
-  /// after an ERROR (the call failed, the charge may have been taken) carries
-  /// the key of the attempt that errored, so the gateway answers with its first
-  /// result and nobody is charged twice. Null means `idempotencyKey` (F-155).
-  gatewayKey String? @map("gateway_key")
 
   /// The renewal cycle this attempt is one of the tries for (F-159). Null on an
   /// attempt made before cycles were recorded.
