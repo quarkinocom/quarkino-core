@@ -81,6 +81,27 @@ export async function countEntriesHoldingItemField(
 }
 
 /**
+ * How many live entries hold `option` in the field at `fieldKey` (F-175).
+ * A single choice stores the bare string and a multiple one an array of them,
+ * so both shapes are asked, as the spec sheet's own count does.
+ */
+export async function countEntriesHoldingOption(fieldKey: string, option: string): Promise<number> {
+  const rows = await prisma.$queryRaw<{ n: bigint }[]>`
+    SELECT COUNT(*)::bigint AS n
+    FROM "entries" e
+    WHERE e."deleted_at" IS NULL
+      AND (
+        e."data" -> ${fieldKey} = to_jsonb(${option}::text)
+        OR (
+          jsonb_typeof(e."data" -> ${fieldKey}) = 'array'
+          AND e."data" -> ${fieldKey} @> jsonb_build_array(${option}::text)
+        )
+      )
+  `;
+  return Number(rows[0]?.n ?? 0);
+}
+
+/**
  * Entries whose `data` holds a value at this address (#825).
  *
  * Counted by ADDRESS, not by the content types the definition is attached to: a

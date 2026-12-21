@@ -190,6 +190,9 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.field_item_fields_invalid": "مجموعهٔ فیلدهای آیتم باید یک فهرست از فیلدها باشد.",
   "content.item_field_has_values":
     "حذف «{field}» مقادیر {count} آیتم را دور می‌ریزد. برای ادامه `force` بفرستید.",
+  "content.option_has_values":
+    "حذف {options} باعث می‌شود {count} ورودی گزینه‌ای را نگه دارند که این فیلد دیگر ارائه نمی‌کند. " +
+    "برای حذف `force` بفرستید؛ ورودی‌ها همان مقدار را نگه می‌دارند.",
   "content.field_key_has_values":
     "تغییر نام «{key}» باعث می‌شود مقادیر {count} ورودی زیر نشانی‌ای بماند که هیچ تعریفی آن را " +
     "ادعا نمی‌کند. برای تغییر نام و انتقال همان مقادیر، `force` بفرستید.",

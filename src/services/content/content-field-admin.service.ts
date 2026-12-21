@@ -4,6 +4,7 @@ import {
   countAssignmentsForField,
   countEntriesHoldingField,
   countEntriesHoldingItemField,
+  countEntriesHoldingOption,
   createContentField,
   deactivateContentField,
   deleteContentField,
@@ -225,6 +226,50 @@ async function assertItemFieldsRemovable(
 }
 
 /**
+ * Refuse an option's removal while entries hold it (F-175).
+ *
+ * An entry that holds a value its field no longer offers renders it publicly
+ * and then cannot be saved: the same lock the spec sheet closed for its own
+ * keys (#902). Unlike the spec sheet this one has a `force`, because a content
+ * field already carries one for the other destructive edits; the values are
+ * RETAINED (the entry keeps what it says) and the forced removal is audited.
+ */
+async function assertOptionsMayShrink(
+  fieldKey: string,
+  before: ContentFieldConfig | null,
+  after: ContentFieldConfig | null,
+  force: boolean,
+): Promise<string[]> {
+  const valuesOf = (config: ContentFieldConfig | null): string[] | null => {
+    const options = (config as { options?: unknown } | null)?.options;
+    if (!Array.isArray(options)) return null;
+    return options
+      .map((o) => (o && typeof o === "object" ? (o as { value?: unknown }).value : undefined))
+      .filter((v): v is string => typeof v === "string");
+  };
+  const was = valuesOf(before);
+  const now = valuesOf(after);
+  if (!was || !now) return [];
+  const remaining = new Set(now);
+  const held: string[] = [];
+  let total = 0;
+  for (const option of was.filter((value) => !remaining.has(value))) {
+    const affected = await countEntriesHoldingOption(fieldKey, option);
+    if (affected === 0) continue;
+    held.push(option);
+    total += affected;
+  }
+  if (held.length === 0) return [];
+  if (!force) {
+    throw new ConflictError({
+      messageKey: "content.option_has_values",
+      params: { options: held.sort().join(", "), count: total },
+    });
+  }
+  return held;
+}
+
+/**
  * A declaration may not move out from under the values it addresses (#825).
  *
  * An entry's content is one JSON column addressed by this definition's `key`.
@@ -387,6 +432,16 @@ export async function editContentFieldDef(
           body.force === true,
         );
 
+  const removedOptions =
+    config === undefined
+      ? []
+      : await assertOptionsMayShrink(
+          existing.key,
+          parseConfig(existing.config),
+          config,
+          body.force === true,
+        );
+
   // Refused before anything is written, and the count is taken under the old
   // address (#825). A forced rename returns what has to move.
   const move = await assertDeclarationMayMove(existing, body);
@@ -445,6 +500,15 @@ export async function editContentFieldDef(
         targetType: AuditTargetType.ContentField,
         targetId: updated.id,
         metadata: { fieldKey: updated.key, removed: removedItemFields, forced: true },
+      });
+    }
+    if (removedOptions.length > 0) {
+      await recordAudit({
+        actorId,
+        action: AuditAction.ContentFieldOptionRemoved,
+        targetType: AuditTargetType.ContentField,
+        targetId: updated.id,
+        metadata: { fieldKey: updated.key, removed: removedOptions, forced: true },
       });
     }
     await bustTypesAttaching(updated.id);

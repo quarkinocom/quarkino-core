@@ -974,7 +974,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (330)
+## content (332)
 
 | Key                                                    | Status   | Code                             |
 | ------------------------------------------------------ | -------- | -------------------------------- |
@@ -1144,6 +1144,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `content.locale_not_available`                         | 404      | `NOT_FOUND`                      |
 | `content.negative_reaction_not_offered`                | 400      | `BAD_REQUEST`                    |
 | `content.not_found`                                    | 404      | `NOT_FOUND`                      |
+| `content.option_has_values`                            | 409      | `CONFLICT`                       |
 | `content.preview_not_configured`                       | 400      | `BAD_REQUEST`                    |
 | `content.preview_token_invalid`                        | 401      | `UNAUTHORIZED`                   |
 | `content.preview_token_mismatch`                       | 401      | `UNAUTHORIZED`                   |
@@ -1284,6 +1285,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `spec.spec_form_not_found`                             | 404      | `NOT_FOUND`                      |
 | `spec.spec_group_not_found`                            | 404      | `NOT_FOUND`                      |
 | `spec.spec_key_not_found`                              | 404      | `NOT_FOUND`                      |
+| `spec.subfield_has_values`                             | 409      | `CONFLICT`                       |
 | `spec.subfield_key_duplicate`                          | 400      | `BAD_REQUEST`                    |
 | `spec.subfield_key_invalid`                            | 400      | `BAD_REQUEST`                    |
 | `spec.value_for_disabled_key`                          | 400      | `BAD_REQUEST`                    |

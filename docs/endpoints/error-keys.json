@@ -2359,6 +2359,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "content.option_has_values",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "content.preview_not_configured",
       "unit": "content",
       "statuses": [400],
@@ -6941,6 +6947,12 @@
       "unit": "content",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "spec.subfield_has_values",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "spec.subfield_key_duplicate",

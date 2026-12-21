@@ -1219,6 +1219,57 @@ describe("PATCH /admin/content-fields/{id} — the edit that can move data out f
     expect((row.config as { subFields: unknown[] }).subFields).toHaveLength(2);
   });
 
+  it("🔴 F-175 — removing an option entries hold is refused with the count; `force` keeps their values and audits it", async () => {
+    const { cookie } = await asAdmin(app);
+    const tone = await makeField(cookie, {
+      key: "tone",
+      label: "Tone",
+      type: "SELECT",
+      config: { options: [{ value: "warm" }, { value: "plain" }, { value: "dry" }] },
+    });
+    const { entry } = await typeWithEntry(tone.id, { tone: "warm" });
+    const shrunk = { options: [{ value: "plain" }, { value: "dry" }] };
+
+    const refused = await patch({ cookie }, tone.id, { config: shrunk });
+    expectError(refused, 409, "CONFLICT");
+    expect(refused.json().error.message).toMatch(/warm/);
+    expect(refused.json().error.message).toMatch(/1 entry/);
+    const row = await prisma.contentFieldDefinition.findUniqueOrThrow({ where: { id: tone.id } });
+    expect((row.config as { options: unknown[] }).options).toHaveLength(3);
+
+    // Dropping an option nobody chose needs no force and leaves no audit row.
+    const free = await patch({ cookie }, tone.id, {
+      config: { options: [{ value: "warm" }, { value: "plain" }] },
+    });
+    expect(free.statusCode, free.body).toBe(200);
+    expect(await prisma.auditLog.count({ where: { action: "content.field_option_removed" } })).toBe(
+      0,
+    );
+
+    const forced = await patch({ cookie }, tone.id, { config: shrunk, force: true });
+    expect(forced.statusCode, forced.body).toBe(200);
+    expect((await prisma.entry.findUniqueOrThrow({ where: { id: entry.id } })).data).toMatchObject({
+      tone: "warm",
+    });
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "content.field_option_removed" },
+    });
+    expect(audit.metadata).toMatchObject({ removed: ["warm"], forced: true });
+  });
+
+  it("🔴 F-175 — a multiple choice's stored array is seen by the same count", async () => {
+    const { cookie } = await asAdmin(app);
+    const tags = await makeField(cookie, {
+      key: "tags",
+      label: "Tags",
+      type: "MULTISELECT",
+      config: { options: [{ value: "a" }, { value: "b" }] },
+    });
+    await typeWithEntry(tags.id, { tags: ["a", "b"] });
+    const res = await patch({ cookie }, tags.id, { config: { options: [{ value: "a" }] } });
+    expectError(res, 409, "CONFLICT");
+  });
+
   it("S8 refuses the same removal when a rename rides along (#827)", async () => {
     // S9 is the control: the identical removal alone returns 409 and names the
     // count. With `key` changed in the same request it used to return 200, write
