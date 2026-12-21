@@ -230,8 +230,18 @@ Offer a filter or a sort only where the operation declares it.
 ## Money, dates, language
 
 - Money is an integer of minor units with a currency code. `GET /config/` gives each currency's
-  `minorUnit`, symbol and symbol position. Compute nothing with floats. Amounts are 32-bit today:
-  orders, checkout, the desk and the wallet refuse more (done; the document's side is #86).
+  `minorUnit`, symbol and symbol position. Compute nothing with floats.
+- The ceiling of an amount is **2 147 483 647** minor units. Every stored or authored money
+  property (`…Minor`, and the older `…Cents`) carries it as `maximum` in the document, in requests
+  and in responses, so a form can refuse the amount before sending it. Above it the service answers
+  422 `money.amount_too_large` on the field (the wallet's own key is `wallet.amount_too_large`); a
+  few request fields whose schema itself carries the maximum are refused by validation first, as a
+  400 with the field in `error.details.fields`. Sums the document does not bound are the cart's
+  computed `money`, the translation cost estimates, and a wallet's `driftMinor` and the per-kind
+  totals of its statement: they are not stored and may pass it. The rial (`IRR`) and the toman
+  (`IRT`) both have **exponent 0**: an amount is a whole number of that unit, and one toman is ten
+  rials. So the ceiling is about 2.1 billion rials, or 214.7 million tomans. `GET /config/` gives
+  the exponent of every currency the instance uses, as `minorUnit`.
 - Times are ISO 8601. Show them in the calendar of the operator's language. Reports and date filters
   use the instance's `reports_timezone`.
 - Language: `?locale=`, then `Accept-Language`, then the operator's `panelLocale`

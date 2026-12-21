@@ -194,3 +194,168 @@ export function withMultipartBodies(document: Json): Json {
   }
   return document;
 }
+
+// ---------------------------------------------------------------------------
+// The ceiling of money (#86)
+// ---------------------------------------------------------------------------
+
+/**
+ * A money property: an integer of a currency's minor units, named `…Minor` or
+ * `…Cents` (both are minor units: the second is the older spelling that the
+ * order desk and the order's own columns kept).
+ */
+const MONEY_PROPERTY = /(Minor|Cents)$/;
+
+/** Where a schema sits, so an exclusion can say which one it means. */
+export interface MoneyRoot {
+  kind: "schema" | "operation" | "webhook";
+  /** The component's name, the operation's path, or the webhook's name. */
+  name: string;
+  method?: string;
+  side?: "request" | "response";
+}
+
+/**
+ * Money properties that carry NO `maximum` on purpose: values that are computed
+ * rather than stored or authored, and may honestly pass 32 bits. Each says why.
+ * A new one is a decision, in the open: the test fails on a money property that
+ * has neither a maximum nor an entry here, and on an entry that matches nothing.
+ */
+export interface MoneyExclusion {
+  reason: string;
+  root: (root: MoneyRoot) => boolean;
+  /** The property's path inside its root: `money.tax.totalMinor`, `kinds[].totalMinor`. */
+  property: RegExp;
+}
+
+export const MONEY_EXCLUSIONS: readonly MoneyExclusion[] = [
+  {
+    reason:
+      "A cart's computed sums (lines × quantity, charges, tax). Nothing is stored from them: " +
+      "the order made from a cart is refused above the ceiling at checkout (422 `money.amount_too_large`).",
+    root: (root) => root.kind === "schema" && root.name === "Cart",
+    property: /^money\./,
+  },
+  {
+    reason:
+      "An estimate of what a bulk translation costs, and what the translation memory saved: " +
+      "sums of vendor spend over many calls, never a stored price.",
+    root: (root) =>
+      root.kind === "operation" &&
+      /^\/admin\/i18n\/(bulk-translate|translation-memory)/.test(root.name),
+    property: /(^|\.)(estimatedCostMinor|estimatedAvoidedCostMinor|avoidedCostMinor)$/,
+  },
+  {
+    reason:
+      "A wallet's drift is the sum of its whole ledger minus its balance, and a statement's " +
+      "total per kind is a sum over a period: aggregates of entries, each of which fits, " +
+      "and neither is a column.",
+    root: () => true,
+    property: /(^|\.)(driftMinor|kinds\[\]\.totalMinor)$/,
+  },
+];
+
+export interface MoneyCeilingReport {
+  /** Properties that were given the ceiling. */
+  set: number;
+  /** Properties that already had a maximum, left as they were. */
+  kept: { where: string; maximum: number }[];
+  /** How many properties each entry of `MONEY_EXCLUSIONS` left alone (by index). */
+  excluded: number[];
+}
+
+const integerTyped = (schema: Json): boolean => [schema.type].flat().includes("integer");
+
+/**
+ * `maximum: <ceiling>` on every money property of the finished document, request
+ * and response side, except the table's. A copy is returned, never the objects
+ * the routes were registered with: the route schemas are what Fastify validates
+ * with, and a maximum there would turn the service's 422
+ * `money.amount_too_large` into a generic 400. This is the document's only.
+ * A maximum a property already has is kept, whether it is tighter (the order desk's
+ * 100 000 000) or looser than the ceiling (a coupon preview's 10 000 000 000).
+ */
+export function withMoneyCeiling(
+  document: Json,
+  ceiling: number,
+  report?: MoneyCeilingReport,
+): Json {
+  // The parts that hold schemas, copied; the rest (`x-error-keys`, `info`, ...)
+  // is passed through as it is, so what other code holds by identity stays.
+  const components = document.components as Json | undefined;
+  const copy: Json = {
+    ...document,
+    paths: structuredClone(document.paths),
+    ...(document.webhooks ? { webhooks: structuredClone(document.webhooks) } : {}),
+    ...(components
+      ? { components: { ...components, schemas: structuredClone(components.schemas) } }
+      : {}),
+  };
+  const stats: MoneyCeilingReport = report ?? { set: 0, kept: [], excluded: [] };
+  stats.set = 0;
+  stats.kept = [];
+  stats.excluded = MONEY_EXCLUSIONS.map(() => 0);
+
+  const visit = (node: unknown, root: MoneyRoot, trail: string[]): void => {
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child, root, trail);
+      return;
+    }
+    if (!node || typeof node !== "object") return;
+    const schema = node as Json;
+    const properties = schema.properties as Record<string, Json> | undefined;
+    if (properties && typeof properties === "object") {
+      for (const [name, child] of Object.entries(properties)) {
+        const path = [...trail, name];
+        if (child && MONEY_PROPERTY.test(name) && integerTyped(child)) {
+          const dotted = path.join(".").replaceAll(".[]", "[]");
+          const exclusion = MONEY_EXCLUSIONS.findIndex(
+            (entry) => entry.root(root) && entry.property.test(dotted),
+          );
+          if (exclusion >= 0) stats.excluded[exclusion] = (stats.excluded[exclusion] ?? 0) + 1;
+          else if (typeof child.maximum === "number") {
+            stats.kept.push({
+              where: `${root.kind} ${root.name} ${dotted}`,
+              maximum: child.maximum,
+            });
+          } else {
+            child.maximum = ceiling;
+            stats.set += 1;
+          }
+        }
+        visit(child, root, path);
+      }
+    }
+    // Everything else of the node, with the property path unchanged: a combinator,
+    // a webhook's `requestBody` and `content`, whatever wraps a schema.
+    for (const [key, child] of Object.entries(schema)) {
+      if (key === "properties") continue;
+      if (key === "items") visit(child, root, [...trail.slice(0, -1), `${trail.at(-1) ?? ""}[]`]);
+      else if (key === "additionalProperties") visit(child, root, [...trail, "*"]);
+      else visit(child, root, trail);
+    }
+  };
+
+  const schemas = ((copy.components as Json | undefined)?.schemas ?? {}) as Record<string, Json>;
+  for (const [name, schema] of Object.entries(schemas)) {
+    visit(schema, { kind: "schema", name }, []);
+  }
+  for (const { path, method, operation } of operationsOf(copy)) {
+    const body = (operation.requestBody as Json | undefined)?.content as
+      Record<string, Json> | undefined;
+    for (const media of Object.values(body ?? {})) {
+      visit(media.schema, { kind: "operation", name: path, method, side: "request" }, []);
+    }
+    for (const response of Object.values((operation.responses ?? {}) as Record<string, Json>)) {
+      const content = response.content as Record<string, Json> | undefined;
+      for (const media of Object.values(content ?? {})) {
+        visit(media.schema, { kind: "operation", name: path, method, side: "response" }, []);
+      }
+    }
+  }
+  const webhooks = (copy.webhooks ?? {}) as Record<string, Json>;
+  for (const [name, item] of Object.entries(webhooks)) {
+    visit(item, { kind: "webhook", name }, []);
+  }
+  return copy;
+}

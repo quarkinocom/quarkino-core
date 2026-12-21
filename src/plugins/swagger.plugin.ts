@@ -3,11 +3,13 @@ import fastifySwaggerUi from "@fastify/swagger-ui";
 import fp from "fastify-plugin";
 import type { FastifyInstance } from "fastify";
 import type { SharedSchema } from "../models/shared.schemas.js";
+import { MONEY_AMOUNT_MAX } from "../lib/money/amount-ceiling.js";
 import { ERROR_CODES } from "../i18n/error-codes.js";
 import { CLIENT_VERSION_EXEMPT_ROUTES } from "./client-version.plugin.js";
 import type { DomainEvent } from "../services/events/define.js";
 import { openApiWebhooksOf } from "../services/webhooks/catalogue.js";
 import {
+  withMoneyCeiling,
   withMultipartBodies,
   withSharedRateLimitResponse,
   withSharedRequestHeaders,
@@ -530,7 +532,12 @@ export default fp(async function swaggerPlugin(
         withSharedRateLimitResponse(documentObject.openapiObject);
         withSharedRequestHeaders(documentObject.openapiObject);
         withMultipartBodies(documentObject.openapiObject);
-        return documentObject.openapiObject;
+        // Last, and a COPY: it adds `maximum` to money properties, which must
+        // never reach the schemas the routes validate with (#86).
+        return withMoneyCeiling(
+          documentObject.openapiObject,
+          MONEY_AMOUNT_MAX,
+        ) as typeof documentObject.openapiObject;
       }
       return documentObject.swaggerObject;
     },

@@ -136,6 +136,7 @@
             "type": "string"
           },
           "discountCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "effectiveAt": {
@@ -208,6 +209,7 @@
             ]
           },
           "manualDiscountCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "manualDiscountReason": {
@@ -217,6 +219,7 @@
             ]
           },
           "netCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "notificationsSuppressed": {
@@ -232,6 +235,7 @@
             ]
           },
           "paidCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "paymentStatus": {
@@ -259,6 +263,7 @@
             "$ref": "#/components/schemas/OrderAddress"
           },
           "shippingCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "shippingCourier": {
@@ -280,6 +285,7 @@
             "type": "string"
           },
           "subtotalCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "suppressionReason": {
@@ -289,6 +295,7 @@
             ]
           },
           "totalCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "trackingCode": {
@@ -298,12 +305,14 @@
             ]
           },
           "vatCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "version": {
             "type": "integer"
           },
           "walletAppliedCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "workflowVersion": {
@@ -529,6 +538,7 @@
                   ]
                 },
                 "discountMinor": {
+                  "maximum": 2147483647,
                   "type": "integer"
                 },
                 "freeShipping": {
@@ -576,6 +586,7 @@
                   "type": "string"
                 },
                 "compareAtMinor": {
+                  "maximum": 2147483647,
                   "type": [
                     "integer",
                     "null"
@@ -594,6 +605,7 @@
                   "type": "string"
                 },
                 "unitPriceMinor": {
+                  "maximum": 2147483647,
                   "type": "integer"
                 },
                 "variant": {
@@ -738,6 +750,7 @@
             "items": {
               "properties": {
                 "fromMinor": {
+                  "maximum": 2147483647,
                   "type": "integer"
                 },
                 "productEntryId": {
@@ -747,6 +760,7 @@
                   "type": "string"
                 },
                 "toMinor": {
+                  "maximum": 2147483647,
                   "type": "integer"
                 }
               },
@@ -817,6 +831,7 @@
             "type": "string"
           },
           "discountCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "effectiveAt": {
@@ -871,9 +886,11 @@
             ]
           },
           "manualDiscountCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "netCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "notificationsSuppressed": {
@@ -889,6 +906,7 @@
             ]
           },
           "paidCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "paymentStatus": {
@@ -901,6 +919,7 @@
             "$ref": "#/components/schemas/OrderAddress"
           },
           "shippingCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "shippingCourier": {
@@ -922,9 +941,11 @@
             "type": "string"
           },
           "subtotalCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "totalCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "trackingCode": {
@@ -934,12 +955,14 @@
             ]
           },
           "vatCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "version": {
             "type": "integer"
           },
           "walletAppliedCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "workflowVersion": {
@@ -977,6 +1000,7 @@
             "type": "string"
           },
           "overriddenUnitPriceCents": {
+            "maximum": 2147483647,
             "type": [
               "integer",
               "null"
@@ -1013,6 +1037,7 @@
             ]
           },
           "unitPriceCents": {
+            "maximum": 2147483647,
             "type": "integer"
           }
         },
@@ -1521,6 +1546,7 @@
             "type": "string"
           },
           "discountCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "effectiveAt": {
@@ -1581,6 +1607,7 @@
             ]
           },
           "manualDiscountCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "manualDiscountReason": {
@@ -1590,6 +1617,7 @@
             ]
           },
           "netCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "notificationsSuppressed": {
@@ -1605,6 +1633,7 @@
             ]
           },
           "paidCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "paymentStatus": {
@@ -1629,6 +1658,7 @@
             "$ref": "#/components/schemas/OrderAddress"
           },
           "shippingCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "shippingCourier": {
@@ -1650,6 +1680,7 @@
             "type": "string"
           },
           "subtotalCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "suppressionReason": {
@@ -1659,6 +1690,7 @@
             ]
           },
           "totalCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "trackingCode": {
@@ -1668,12 +1700,14 @@
             ]
           },
           "vatCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "version": {
             "type": "integer"
           },
           "walletAppliedCents": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "workflowVersion": {
@@ -1796,6 +1830,7 @@
             "type": "string"
           },
           "overriddenUnitPriceCents": {
+            "maximum": 2147483647,
             "type": [
               "integer",
               "null"
@@ -1844,6 +1879,7 @@
             ]
           },
           "unitPriceCents": {
+            "maximum": 2147483647,
             "type": "integer"
           }
         },
@@ -1857,6 +1893,7 @@
       "Price": {
         "properties": {
           "amountMinor": {
+            "maximum": 2147483647,
             "type": "integer"
           },
           "approximate": {
@@ -1866,6 +1903,7 @@
             "$ref": "#/components/schemas/PriceCampaign"
           },
           "compareAtMinor": {
+            "maximum": 2147483647,
             "type": [
               "integer",
               "null"
@@ -1928,6 +1966,7 @@
             "type": "string"
           },
           "originalMinor": {
+            "maximum": 2147483647,
             "type": "integer"
           }
         },
@@ -7328,6 +7367,7 @@
                       "description": "What sending to the whole audience costs. `costMinor` is `recipients` times the price of one unit on the channel, times `unitsPerMessage` where the unit is a part of a text message. The parts are counted from the default locale's text through the class's copy; a person who reads another locale is sent that locale's text, which may run to more or fewer parts, a marketing message's opt-out link is each person's own (the operator's is the one measured), and a person passed over costs nothing. Null where the kind is not metered or the channel states no price: null is not zero.",
                       "properties": {
                         "costMinor": {
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
@@ -7347,6 +7387,7 @@
                           "type": "integer"
                         },
                         "unitCostMinor": {
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
@@ -10739,6 +10780,7 @@
                             "description": "Of a kept payment notice: what it says was paid, and its references.",
                             "properties": {
                               "amountMinor": {
+                                "maximum": 2147483647,
                                 "type": [
                                   "integer",
                                   "null"
@@ -11128,6 +11170,7 @@
                                   ]
                                 },
                                 "lineGrossMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "orderLineId": {
@@ -11202,6 +11245,7 @@
                             ]
                           },
                           "refundedMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "resolvedAt": {
@@ -11467,6 +11511,7 @@
                                 ]
                               },
                               "lineGrossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "orderLineId": {
@@ -11541,6 +11586,7 @@
                           ]
                         },
                         "refundedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "resolvedAt": {
@@ -12374,6 +12420,7 @@
                                 ]
                               },
                               "lineGrossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "orderLineId": {
@@ -12448,6 +12495,7 @@
                           ]
                         },
                         "refundedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "resolvedAt": {
@@ -12682,6 +12730,7 @@
                                 ]
                               },
                               "lineGrossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "orderLineId": {
@@ -12756,6 +12805,7 @@
                           ]
                         },
                         "refundedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "resolvedAt": {
@@ -13007,6 +13057,7 @@
                                 ]
                               },
                               "lineGrossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "orderLineId": {
@@ -13081,6 +13132,7 @@
                           ]
                         },
                         "refundedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "resolvedAt": {
@@ -13318,6 +13370,7 @@
                                 ]
                               },
                               "lineGrossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "orderLineId": {
@@ -13392,6 +13445,7 @@
                           ]
                         },
                         "refundedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "resolvedAt": {
@@ -23538,6 +23592,7 @@
                     "preview": {
                       "properties": {
                         "discountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "eligible": {
@@ -33502,12 +33557,14 @@
                     "base": {
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
                           ]
                         },
                         "compareAtMinor": {
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
@@ -33528,9 +33585,11 @@
                       "items": {
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "compareAtMinor": {
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -33709,9 +33768,11 @@
                 "additionalProperties": false,
                 "properties": {
                   "amountMinor": {
+                    "maximum": 2147483647,
                     "type": "integer"
                   },
                   "compareAtMinor": {
+                    "maximum": 2147483647,
                     "type": [
                       "integer",
                       "null"
@@ -33767,9 +33828,11 @@
                     "price": {
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "compareAtMinor": {
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
@@ -45093,6 +45156,7 @@
                             "type": "string"
                           },
                           "grossMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "id": {
@@ -45110,6 +45174,7 @@
                             "type": "string"
                           },
                           "netMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "orderId": {
@@ -45138,6 +45203,7 @@
                             ]
                           },
                           "taxMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           }
                         },
@@ -45338,6 +45404,7 @@
                                 "type": "string"
                               },
                               "grossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "id": {
@@ -45362,6 +45429,7 @@
                           "type": "string"
                         },
                         "discountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "documentNumber": {
@@ -45376,6 +45444,7 @@
                           "type": "string"
                         },
                         "grossMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "id": {
@@ -45396,9 +45465,11 @@
                           "items": {
                             "properties": {
                               "grossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "netMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "quantity": {
@@ -45411,6 +45482,7 @@
                                 ]
                               },
                               "taxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "title": {
@@ -45420,6 +45492,7 @@
                                 "type": "string"
                               },
                               "unitPriceMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -45438,6 +45511,7 @@
                           "type": "array"
                         },
                         "netMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "orderId": {
@@ -45596,12 +45670,14 @@
                           "type": "object"
                         },
                         "shippingMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "taxBreakdown": {
                           "items": {
                             "properties": {
                               "amountMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "key": {
@@ -45619,6 +45695,7 @@
                           "type": "array"
                         },
                         "taxMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "taxNoteKey": {
@@ -50377,6 +50454,7 @@
                       "type": "array"
                     },
                     "quotedCostMinor": {
+                      "maximum": 2147483647,
                       "type": [
                         "integer",
                         "null"
@@ -53073,6 +53151,7 @@
                                           "additionalProperties": false,
                                           "properties": {
                                             "amountMinor": {
+                                              "maximum": 2147483647,
                                               "type": "integer"
                                             },
                                             "approximate": {
@@ -53100,6 +53179,7 @@
                                           "additionalProperties": false,
                                           "properties": {
                                             "amountMinor": {
+                                              "maximum": 2147483647,
                                               "type": "integer"
                                             },
                                             "approximate": {
@@ -53140,9 +53220,11 @@
                                     "type": "integer"
                                   },
                                   "storedAfterMinor": {
+                                    "maximum": 2147483647,
                                     "type": "integer"
                                   },
                                   "storedBeforeMinor": {
+                                    "maximum": 2147483647,
                                     "type": [
                                       "integer",
                                       "null"
@@ -53917,6 +53999,7 @@
                           ]
                         },
                         "acquisitionCostMinor": {
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
@@ -74561,6 +74644,7 @@
                                 "type": "string"
                               },
                               "costMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "createdAt": {
@@ -81117,6 +81201,7 @@
                             "type": "string"
                           },
                           "unitPriceCents": {
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -81144,6 +81229,7 @@
                                   "type": "string"
                                 },
                                 "unitPriceCents": {
+                                  "maximum": 2147483647,
                                   "type": [
                                     "integer",
                                     "null"
@@ -84135,9 +84221,11 @@
                       "additionalProperties": false,
                       "properties": {
                         "owedCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "refundableCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         }
                       },
@@ -84388,6 +84476,7 @@
                       "$ref": "#/components/schemas/Order"
                     },
                     "restoredCents": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     }
                   },
@@ -84537,9 +84626,11 @@
                       "additionalProperties": false,
                       "properties": {
                         "owedCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "refundableCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         }
                       },
@@ -84845,9 +84936,11 @@
                       "additionalProperties": false,
                       "properties": {
                         "owedCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "refundableCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         }
                       },
@@ -84989,9 +85082,11 @@
                       "additionalProperties": false,
                       "properties": {
                         "owedCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "refundableCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         }
                       },
@@ -85115,6 +85210,7 @@
                         "additionalProperties": false,
                         "properties": {
                           "amountCents": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "createdAt": {
@@ -85265,6 +85361,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amountCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "expiresAt": {
@@ -85405,6 +85502,7 @@
                         "additionalProperties": false,
                         "properties": {
                           "amountCents": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "createdAt": {
@@ -85588,6 +85686,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "paidCents": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "status": {
@@ -91170,6 +91269,7 @@
                       "items": {
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "bankRef": {
@@ -94291,6 +94391,7 @@
                         "additionalProperties": false,
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "answeredAt": {
@@ -94516,6 +94617,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "answeredAt": {
@@ -110879,6 +110981,7 @@
                       "items": {
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "currencyCode": {
@@ -110992,6 +111095,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "amountMinor": {
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -111029,6 +111133,7 @@
                     "rate": {
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "currencyCode": {
@@ -111242,6 +111347,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "amountMinor": {
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -111269,6 +111375,7 @@
                     "rate": {
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "currencyCode": {
@@ -132343,6 +132450,7 @@
                         "properties": {
                           "amountMinor": {
                             "description": "What is credited, in `currencyCode`.",
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "createdAt": {
@@ -132430,6 +132538,7 @@
                           },
                           "priceMinor": {
                             "description": "What is paid, in `priceCurrencyCode`: a product's price as it was when the deposit was opened, or the amount itself for a free amount.",
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "product": {
@@ -132617,6 +132726,7 @@
                       "properties": {
                         "amountMinor": {
                           "description": "What is credited, in `currencyCode`.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "createdAt": {
@@ -132704,6 +132814,7 @@
                         },
                         "priceMinor": {
                           "description": "What is paid, in `priceCurrencyCode`: a product's price as it was when the deposit was opened, or the amount itself for a free amount.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "product": {
@@ -133009,6 +133120,7 @@
                             "type": "string"
                           },
                           "creditMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "currencyCode": {
@@ -133034,6 +133146,7 @@
                             "type": "string"
                           },
                           "priceMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "providerAvailable": {
@@ -133262,6 +133375,7 @@
                       "type": "string"
                     },
                     "creditMinor": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "currencyCode": {
@@ -133287,6 +133401,7 @@
                       "type": "string"
                     },
                     "priceMinor": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "providerAvailable": {
@@ -133440,6 +133555,7 @@
                       "type": "string"
                     },
                     "creditMinor": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "currencyCode": {
@@ -133465,6 +133581,7 @@
                       "type": "string"
                     },
                     "priceMinor": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "providerAvailable": {
@@ -133688,6 +133805,7 @@
                       "type": "string"
                     },
                     "creditMinor": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "currencyCode": {
@@ -133713,6 +133831,7 @@
                       "type": "string"
                     },
                     "priceMinor": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "providerAvailable": {
@@ -133981,9 +134100,11 @@
                       "items": {
                         "properties": {
                           "availableMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "balanceMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "code": {
@@ -133999,6 +134120,7 @@
                             "type": "boolean"
                           },
                           "heldMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "id": {
@@ -134014,6 +134136,7 @@
                             ]
                           },
                           "settledMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "status": {
@@ -134163,9 +134286,11 @@
                     "wallet": {
                       "properties": {
                         "availableMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "code": {
@@ -134181,6 +134306,7 @@
                           "type": "boolean"
                         },
                         "heldMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "id": {
@@ -134196,6 +134322,7 @@
                           ]
                         },
                         "settledMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "status": {
@@ -134484,9 +134611,11 @@
                       "items": {
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "balanceAfterMinor": {
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -134562,9 +134691,11 @@
                     "wallet": {
                       "properties": {
                         "availableMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "code": {
@@ -134580,6 +134711,7 @@
                           "type": "boolean"
                         },
                         "heldMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "id": {
@@ -134595,6 +134727,7 @@
                           ]
                         },
                         "settledMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "status": {
@@ -134715,6 +134848,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "amountMinor": {
+                    "maximum": 2147483647,
                     "minimum": 1,
                     "type": "integer"
                   },
@@ -134756,9 +134890,11 @@
                     "wallet": {
                       "properties": {
                         "availableMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "code": {
@@ -134774,6 +134910,7 @@
                           "type": "boolean"
                         },
                         "heldMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "id": {
@@ -134789,6 +134926,7 @@
                           ]
                         },
                         "settledMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "status": {
@@ -134983,10 +135121,12 @@
                         "properties": {
                           "amountMinor": {
                             "description": "Always positive; `direction` carries the sign.",
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "balanceAfterMinor": {
                             "description": "The wallet's settled balance once this entry was written.",
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -135189,10 +135329,12 @@
                       "properties": {
                         "amountMinor": {
                           "description": "Always positive; `direction` carries the sign.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceAfterMinor": {
                           "description": "The wallet's settled balance once this entry was written.",
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
@@ -135389,9 +135531,11 @@
                     "wallet": {
                       "properties": {
                         "availableMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "code": {
@@ -135407,6 +135551,7 @@
                           "type": "boolean"
                         },
                         "heldMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "id": {
@@ -135422,6 +135567,7 @@
                           ]
                         },
                         "settledMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "status": {
@@ -135561,6 +135707,7 @@
                   "properties": {
                     "closingMinor": {
                       "description": "The settled balance after its last.",
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "currencyCode": {
@@ -135606,6 +135753,7 @@
                     },
                     "openingMinor": {
                       "description": "The settled balance before the first entry of the range; 0 with no `from`.",
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "to": {
@@ -140538,6 +140686,7 @@
                           },
                           "compareAtCents": {
                             "description": "Deprecated (M29 T29.9) — use `price.compareAtMinor`.",
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -140571,6 +140720,7 @@
                           },
                           "priceCents": {
                             "description": "Deprecated (M29 T29.9) — minor units of `price.currency`. Use `price`.",
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -140580,9 +140730,11 @@
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
                               "maxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "minMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -140841,6 +140993,7 @@
                           },
                           "compareAtCents": {
                             "description": "Deprecated (M29 T29.9) — use `price.compareAtMinor`.",
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -140874,6 +141027,7 @@
                           },
                           "priceCents": {
                             "description": "Deprecated (M29 T29.9) — minor units of `price.currency`. Use `price`.",
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -140883,9 +141037,11 @@
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
                               "maxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "minMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -141362,6 +141518,7 @@
                           },
                           "compareAtCents": {
                             "description": "Deprecated (M29 T29.9) — use `price.compareAtMinor`.",
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -141395,6 +141552,7 @@
                           },
                           "priceCents": {
                             "description": "Deprecated (M29 T29.9) — minor units of `price.currency`. Use `price`.",
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -141404,9 +141562,11 @@
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
                               "maxMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "minMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -141786,6 +141946,7 @@
                     "type": "string"
                   },
                   "expectedTotalMinor": {
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -141932,6 +142093,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "amountCents": {
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "clientSecret": {
@@ -142255,6 +142417,7 @@
                     "payment": {
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "currencyCode": {
@@ -142404,6 +142567,7 @@
                     "payment": {
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "currencyCode": {
@@ -153501,6 +153665,7 @@
                     "nextCharge": {
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
@@ -155057,6 +155222,7 @@
                                   ]
                                 },
                                 "lineGrossMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "orderLineId": {
@@ -155131,6 +155297,7 @@
                             ]
                           },
                           "refundedMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "resolvedAt": {
@@ -155367,6 +155534,7 @@
                                 ]
                               },
                               "lineGrossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "orderLineId": {
@@ -155441,6 +155609,7 @@
                           ]
                         },
                         "refundedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "resolvedAt": {
@@ -155733,6 +155902,7 @@
                             "type": "string"
                           },
                           "grossMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "id": {
@@ -155754,9 +155924,11 @@
                               "additionalProperties": false,
                               "properties": {
                                 "grossMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "netMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "quantity": {
@@ -155769,6 +155941,7 @@
                                   ]
                                 },
                                 "taxMinor": {
+                                  "maximum": 2147483647,
                                   "type": "integer"
                                 },
                                 "title": {
@@ -155783,6 +155956,7 @@
                             "type": "array"
                           },
                           "netMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "reversesDocumentNumber": {
@@ -155792,6 +155966,7 @@
                             ]
                           },
                           "taxMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           }
                         },
@@ -156067,6 +156242,7 @@
                           "items": {
                             "properties": {
                               "netCents": {
+                                "maximum": 2147483647,
                                 "type": [
                                   "integer",
                                   "null"
@@ -156079,6 +156255,7 @@
                                 ]
                               },
                               "taxCents": {
+                                "maximum": 2147483647,
                                 "type": [
                                   "integer",
                                   "null"
@@ -156094,6 +156271,7 @@
                                 "type": "string"
                               },
                               "unitPriceCents": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               }
                             },
@@ -156105,6 +156283,7 @@
                           "type": "string"
                         },
                         "refundedCents": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "reverseCharge": {
@@ -156143,6 +156322,7 @@
                           "items": {
                             "properties": {
                               "amountMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "key": {
@@ -156174,21 +156354,27 @@
                         "totals": {
                           "properties": {
                             "discountCents": {
+                              "maximum": 2147483647,
                               "type": "integer"
                             },
                             "netCents": {
+                              "maximum": 2147483647,
                               "type": "integer"
                             },
                             "shippingCents": {
+                              "maximum": 2147483647,
                               "type": "integer"
                             },
                             "subtotalCents": {
+                              "maximum": 2147483647,
                               "type": "integer"
                             },
                             "totalCents": {
+                              "maximum": 2147483647,
                               "type": "integer"
                             },
                             "vatCents": {
+                              "maximum": 2147483647,
                               "type": "integer"
                             },
                             "vatRatePercent": {
@@ -157278,6 +157464,7 @@
                         "additionalProperties": false,
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "awaitingReceipt": {
@@ -157530,6 +157717,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "currencyCode": {
@@ -157745,6 +157933,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "awaitingReceipt": {
@@ -157952,6 +158141,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "awaitingReceipt": {
@@ -158196,6 +158386,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "awaitingReceipt": {
@@ -161250,6 +161441,7 @@
                                 ]
                               },
                               "lineGrossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "orderLineId": {
@@ -161324,6 +161516,7 @@
                           ]
                         },
                         "refundedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "resolvedAt": {
@@ -161528,6 +161721,7 @@
                                 ]
                               },
                               "lineGrossMinor": {
+                                "maximum": 2147483647,
                                 "type": "integer"
                               },
                               "orderLineId": {
@@ -161602,6 +161796,7 @@
                           ]
                         },
                         "refundedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "resolvedAt": {
@@ -165756,9 +165951,11 @@
                       "items": {
                         "properties": {
                           "availableMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "balanceMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "code": {
@@ -165774,6 +165971,7 @@
                             "type": "boolean"
                           },
                           "heldMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "id": {
@@ -165789,6 +165987,7 @@
                             ]
                           },
                           "settledMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "status": {
@@ -165976,9 +166175,11 @@
                       "items": {
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "balanceAfterMinor": {
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -166054,9 +166255,11 @@
                     "wallet": {
                       "properties": {
                         "availableMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "code": {
@@ -166072,6 +166275,7 @@
                           "type": "boolean"
                         },
                         "heldMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "id": {
@@ -166087,6 +166291,7 @@
                           ]
                         },
                         "settledMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "status": {
@@ -166239,6 +166444,7 @@
                         "properties": {
                           "amountMinor": {
                             "description": "What is credited, in `currencyCode`.",
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "createdAt": {
@@ -166326,6 +166532,7 @@
                           },
                           "priceMinor": {
                             "description": "What is paid, in `priceCurrencyCode`: a product's price as it was when the deposit was opened, or the amount itself for a free amount.",
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "product": {
@@ -166500,6 +166707,7 @@
                 "description": "Exactly one of the two: a free amount, or the key of a top-up product. `methodKey` is the payment method the buyer chose: with a product it buys the product by payment and not at its store, and with an amount it replaces the instance's default provider.",
                 "properties": {
                   "amountMinor": {
+                    "maximum": 2147483647,
                     "minimum": 1,
                     "type": "integer"
                   },
@@ -166536,6 +166744,7 @@
                       "properties": {
                         "amountMinor": {
                           "description": "What the wallet will be credited, in the wallet's currency.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "clientSecret": {
@@ -166556,6 +166765,7 @@
                         },
                         "priceMinor": {
                           "description": "What a product costs, as this deposit recorded it. Absent for a free amount.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "productKey": {
@@ -166588,6 +166798,7 @@
                       "properties": {
                         "amountMinor": {
                           "description": "What is being paid: a product's price, which is not its credit.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "currencyCode": {
@@ -166780,6 +166991,7 @@
                       "properties": {
                         "amountMinor": {
                           "description": "What is credited, in `currencyCode`.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "createdAt": {
@@ -166867,6 +167079,7 @@
                         },
                         "priceMinor": {
                           "description": "What is paid, in `priceCurrencyCode`: a product's price as it was when the deposit was opened, or the amount itself for a free amount.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "product": {
@@ -167052,6 +167265,7 @@
                     "deposit": {
                       "properties": {
                         "amountMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "currencyCode": {
@@ -167251,10 +167465,12 @@
                         "properties": {
                           "amountMinor": {
                             "description": "Always positive; `direction` carries the sign.",
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "balanceAfterMinor": {
                             "description": "The wallet's settled balance once this entry was written.",
+                            "maximum": 2147483647,
                             "type": [
                               "integer",
                               "null"
@@ -167442,10 +167658,12 @@
                       "properties": {
                         "amountMinor": {
                           "description": "Always positive; `direction` carries the sign.",
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceAfterMinor": {
                           "description": "The wallet's settled balance once this entry was written.",
+                          "maximum": 2147483647,
                           "type": [
                             "integer",
                             "null"
@@ -167625,6 +167843,7 @@
                   "properties": {
                     "closingMinor": {
                       "description": "The settled balance after its last.",
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "currencyCode": {
@@ -167670,6 +167889,7 @@
                     },
                     "openingMinor": {
                       "description": "The settled balance before the first entry of the range; 0 with no `from`.",
+                      "maximum": 2147483647,
                       "type": "integer"
                     },
                     "to": {
@@ -167781,6 +168001,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "amountMinor": {
+                    "maximum": 2147483647,
                     "minimum": 1,
                     "type": "integer"
                   },
@@ -167808,12 +168029,15 @@
                     "conversion": {
                       "properties": {
                         "creditedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "debitedMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "feeMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "rate": {
@@ -167832,9 +168056,11 @@
                     "from": {
                       "properties": {
                         "availableMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "code": {
@@ -167857,9 +168083,11 @@
                     "to": {
                       "properties": {
                         "availableMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "balanceMinor": {
+                          "maximum": 2147483647,
                           "type": "integer"
                         },
                         "code": {
@@ -170825,6 +171053,7 @@
                       "items": {
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "appliedRules": {
@@ -170945,6 +171174,7 @@
                       "items": {
                         "properties": {
                           "amountMinor": {
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "appliedRules": {
@@ -171606,6 +171836,7 @@
                         "properties": {
                           "creditMinor": {
                             "description": "What reaches the wallet.",
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "currencyCode": {
@@ -171627,6 +171858,7 @@
                           },
                           "priceMinor": {
                             "description": "What the buyer pays.",
+                            "maximum": 2147483647,
                             "type": "integer"
                           },
                           "providerKey": {
@@ -173169,10 +173401,12 @@
                     "additionalProperties": false,
                     "properties": {
                       "amountMinor": {
+                        "maximum": 2147483647,
                         "minimum": 0,
                         "type": "integer"
                       },
                       "balanceAfterMinor": {
+                        "maximum": 2147483647,
                         "type": "integer"
                       },
                       "direction": {
@@ -173306,6 +173540,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "amountMinor": {
+                        "maximum": 2147483647,
                         "minimum": 0,
                         "type": "integer"
                       },
