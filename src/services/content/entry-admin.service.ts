@@ -727,6 +727,20 @@ export async function rollbackEntryForAdmin(
   const values = await validateData(type, snapshotData, existing.organizationId); // 422 if the snapshot is now invalid
   await assertEntryDataTermsValid(type.fields, snapshotData);
 
+  // A rollback is a save of old data, so a shared field is treated as a save
+  // treats it (F-183): the code the snapshot carries is claimed for the whole
+  // translation group BEFORE the write, refused (409) if another product holds
+  // it now, and mirrored onto every sister after. Without this a rolled-back
+  // entry and its translations showed two codes, and the entry's own next save
+  // was refused by a claim it no longer held.
+  const shared = sharedFieldsOf(resolveFields(type));
+  await claimSharedValues(prisma, {
+    organizationId: existing.organizationId,
+    fields: shared,
+    data: snapshotData,
+    translationGroupId: existing.translationGroupId,
+  });
+
   try {
     const restored = await updateEntry(id, {
       title: version.title,
@@ -737,6 +751,19 @@ export async function rollbackEntryForAdmin(
       sortOrder: version.sortOrder,
       status: "DRAFT",
       publishedAt: null,
+    });
+    await releaseStaleClaims(prisma, {
+      organizationId: existing.organizationId,
+      fields: shared,
+      data: snapshotData,
+      translationGroupId: existing.translationGroupId,
+    });
+    await mirrorSharedValues(prisma, {
+      fields: shared,
+      data: snapshotData,
+      translationGroupId: existing.translationGroupId,
+      exceptEntryId: restored.id,
+      organizationId: existing.organizationId,
     });
     await syncEntryReferences(id);
     await syncEntryAttachments(id);
