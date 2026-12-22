@@ -115,7 +115,7 @@ flowchart TD
 ## Seen as a product
 
 1. **Fixed (F-203, F-140):** a delivery method with windows, a form or several services can be bought: the body takes `deliverySlotId`, `deliveryDate`, `deliveryFormAnswers` and `shippingMethodKey`.
-2. **The hold should live as long as the order.** checked. **Found:** holds are moved with their own end, 48 hours from the hold, and the order ends 48 hours from its last change (`src/services/order/workflow/default-workflow.ts:320`).
+2. **Fixed (F-091):** a hold under an order ends with the order, not on its own clock: `releaseExpiredReservations` skips holds that have an `orderId`, and a draft's expiry or the unpaid order's cancellation releases them (`src/repositories/cart/reservation.repository.ts`).
 3. **Fixed (F-131):** of two presses with store credit, the one that fails leaves the credit the other's order counts on.
 4. **An account without an email cannot check out.** checked. **Found:** `src/services/checkout/checkout.service.ts:154`.
 5. The consent kept on the order is a setting's string, not the version of any document; changing the terms does not change it. See [terms documents](terms-documents.md).

@@ -149,12 +149,8 @@ savedAt}], total, page, pageSize}`, newest first. The dashboard shows the number
 2. **Fixed (F-257):** with no `locale` the search uses the instance's default language, no longer `en`: an
    instance in Persian only finds entries without the client sending `locale`. It does not negotiate from
    the browser, as before. [src/services/search/search.service.ts]
-3. **Found:** a saved article that was unpublished or restricted afterwards still tells its current title
-   and slug, because the list looks only at deletion; and saving does not look at who may see it, only
-   at PUBLISHED. [src/repositories/case/saved-article.repository.ts, `listSavedArticles`;
-   src/services/case/me-dashboard.service.ts:91] Checked.
-4. **Found:** `total` and the dashboard's number count articles that are gone, so pages are short and the
-   number never fits. [src/repositories/case/saved-article.repository.ts, `countSavedArticles`] Checked.
+3. **Fixed (F-055):** the saved list and its count use one predicate, `readableSavedSql` in src/repositories/case/saved-article.repository.ts (published, not restricted, not a template, entitlement), and `saveArticleForUser` applies the reader's gate when saving.
+4. **Fixed (F-055):** `countSavedArticles` uses the same `readableSavedSql` predicate as the list, so `total` and the dashboard number count only what the person may still read.
 5. **Found:** running a saved search passes no storefront, so on an organisation's site it answers with
    every organisation's entries, with links of the instance's own address, where the listing it was kept
    from is narrowed. [src/controllers/content/saved-search.controller.ts:74] Checked: the last argument

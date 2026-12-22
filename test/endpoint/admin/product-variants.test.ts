@@ -863,3 +863,80 @@ describe("🔒 a product's variants are reached only from its own organisation (
     ]);
   });
 });
+
+describe("GET /admin/inventory/units/{id}/movements (#93)", () => {
+  const read = (unitId: string, cookie?: string, query = "") =>
+    app.inject({
+      method: "GET",
+      url: `/admin/inventory/units/${unitId}/movements${query}`,
+      ...(cookie ? { headers: { cookie } } : {}),
+    });
+  async function movedUnit() {
+    const { entryId } = await product();
+    const admin = await operator();
+    const { unit } = (
+      await create(entryId, { optionValues: { size: "m" }, code: "M" }, admin.cookie)
+    ).json();
+    const move = (quantity: number, reasonKey: string, note?: string) =>
+      app.inject({
+        method: "POST",
+        url: `/admin/inventory/units/${unit.id}/movements`,
+        headers: { cookie: admin.cookie },
+        payload: { quantity, reasonKey, ...(note ? { note } : {}) },
+      });
+    expect((await move(5, "delivery", "Delivery note 4471.")).statusCode).toBe(201);
+    expect((await move(3, "delivery")).statusCode).toBe(201);
+    return { admin, unitId: unit.id as string };
+  }
+
+  it("🔴 says why the figure is what it is: newest first, by whom, and what they add up to", async () => {
+    const { admin, unitId } = await movedUnit();
+    const res = await read(unitId, admin.cookie);
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body).toMatchObject({ balance: 9, total: 3, page: 1 });
+    expect(body.movements.map((m: { quantity: number }) => m.quantity)).toEqual([3, 5, 1]);
+    expect(body.movements[1]).toMatchObject({
+      kind: "stock_in",
+      reason: { key: "delivery" },
+      note: "Delivery note 4471.",
+      actor: { id: admin.id },
+      documentType: null,
+      inventoryItemId: null,
+    });
+    // The piece the product had before it had sizes: nobody typed that one in.
+    expect(body.movements[2].actor).toBeNull();
+    // What the shop paid is not on this list.
+    expect(JSON.stringify(body)).not.toMatch(/cost/i);
+  });
+
+  it("the balance is the unit's own whatever the page or the filter, and equals the unit's figure", async () => {
+    const { admin, unitId } = await movedUnit();
+    const page = (await read(unitId, admin.cookie, "?pageSize=1")).json();
+    expect([page.movements.length, page.total, page.balance]).toEqual([1, 3, 9]);
+    const none = (await read(unitId, admin.cookie, "?reasonKey=nothing_filed_here")).json();
+    expect([none.movements.length, none.total, none.balance]).toEqual([0, 0, 9]);
+    expect((await prisma.productUnit.findUniqueOrThrow({ where: { id: unitId } })).quantity).toBe(
+      9,
+    );
+    expect((await read(unitId, admin.cookie, "?nope=1")).statusCode).toBe(400);
+  });
+
+  it("🔒 401, 403, and 404 for a unit of another organisation and for one nobody has", async () => {
+    const { admin, unitId } = await movedUnit();
+    expect((await read(unitId)).statusCode).toBe(401);
+    const without = await asAdminWithout(app, "settings:manage");
+    expect((await read(unitId, without.cookie)).statusCode).toBe(403);
+    expectError(await read("clzz00000000000000000000", admin.cookie), 404, "NOT_FOUND");
+    const other = await prisma.organization.create({
+      data: { key: `other-${seq}`, name: "Another tenant" },
+    });
+    const outsider = await asOperatorIn(app, other, ["settings:manage"]);
+    const res = await app.inject({
+      method: "GET",
+      url: `/admin/inventory/units/${unitId}/movements`,
+      headers: outsider.headers,
+    });
+    expectError(res, 404, "NOT_FOUND");
+  });
+});

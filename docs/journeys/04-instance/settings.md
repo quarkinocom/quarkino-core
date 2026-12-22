@@ -236,15 +236,8 @@ back.** Setting and clearing undo each other; the previous override value is not
 
 ## Seen as a product
 
-1. **Found:** a group decides who may change a key and whether organisations may override it, and the
-   group itself is an ordinary field of the write (`src/services/settings/settings.service.ts:536-563`,
-   `src/services/settings/setting-overrides.ts:276`). The write asks the right to both groups, so it is a mistake an
-   allowed person can make and not a way in. Moving a key out of an instance-only group makes
-   it overridable by tenants; moving `site_title` out of `general` blanks the brand
-   (`src/services/config/config.service.ts:71`).
-2. **Found:** the same on creation: the lock is on the group in the body
-   (`settings.service.ts:336`). Where the row `i18n_active_locales` does not exist, an operator
-   without `locales:manage` may create it in the group `general`, and the languages are read by key.
+1. **Fixed (F-330):** a key the kernel declares keeps the group it was declared in: `assertKeepsDeclaredGroup` in `src/services/settings/settings.service.ts` refuses a re-group of such a key on update, so moving `site_title` out of `general` is a 422.
+2. **Fixed (F-044):** creating a setting is held to the group the key is declared in, and the capability of that group is asked too (`createSettingForAdmin` in `src/services/settings/settings.service.ts`), so `i18n_active_locales` cannot be created under `general`.
 3. **Found:** changing `type` or `config` without `value` leaves the stored value unchecked, and the
    write does not repeat the check of allowed types that creation makes
    (`settings.service.ts:536-572` against `:342`).
@@ -253,8 +246,7 @@ back.** Setting and clearing undo each other; the previous override value is not
 5. **Found:** the scenario documents of these addresses still say there is no list of keys that may
    be public and that a secret can be wedged; both are fixed in the code
    (`settings.service.ts:459` and `:416` against `docs/endpoints/scenarios/admin-settings/PATCH_admin_settings_key.md:25` and `:50`). Stale.
-6. **Found:** the label and option translations of gated groups can be written with
-   `settings:manage` alone ([translating records](translating-records.md), Found 5).
+6. **Fixed (F-045):** the `setting` translatable asks the group of each row (`allows: canAccessGroup(...)` in `src/services/i18n/kernel.translatables.ts`), so labels of gated groups are not read or written with `settings:manage` alone.
 7. No version travels with a save (checked): two people editing one setting lose one edit silently.
 8. No save of several at once. A screen of twelve fields is twelve calls, twelve audit rows, and may
    end half done.

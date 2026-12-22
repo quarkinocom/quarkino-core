@@ -1549,6 +1549,22 @@ describe("GET /admin/entries/ — two hidden categories, one on purpose", () => 
     expect((await listEntries(s.H, "?status=PUBLISHED")).json().total).toBe(1);
   });
 
+  it("🔴 #93 — narrows by the language an entry is written in, with a search and without one", async () => {
+    const { cookie } = await asAdmin(app);
+    const s = await scaffold(cookie);
+    const english = await makeEntry(s, { title: "Harbour", locale: "en" });
+    const italian = await makeEntry(s, { title: "Harbour", locale: "it" });
+    const ids = async (query: string) => {
+      const body = (await listEntries(s.H, query)).json();
+      expect(body.total).toBe(body.entries.length);
+      return body.entries.map((entry: { id: string }) => entry.id);
+    };
+    expect(await ids("?locale=it")).toEqual([italian.id]);
+    expect(await ids("?locale=en")).toEqual([english.id]);
+    expect(await ids("?locale=it&q=harbour")).toEqual([italian.id]);
+    expect(await ids("?locale=de")).toEqual([]);
+  });
+
   it("S3 answers an empty catalogue with an empty set", async () => {
     const { cookie } = await asAdmin(app);
     const res = await listEntries({ cookie });

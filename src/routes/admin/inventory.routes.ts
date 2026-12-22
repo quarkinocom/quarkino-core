@@ -1,3 +1,8 @@
+import type { UnitMovementQuery } from "../../services/inventory/unit-movements.service.js";
+import {
+  unitMovementListResponseSchema,
+  unitMovementQuerySchema,
+} from "../../models/inventory/stocktake.schemas.js";
 import type { FastifyInstance } from "fastify";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import { permissionGranted } from "../../services/authz/catalog.js";
@@ -15,6 +20,7 @@ import {
   getProductUnits,
   patchProductUnit,
   patchProductUnitThresholds,
+  getProductUnitMovements,
   postProductUnitMovement,
   postProductUnitRetire,
   postProductVariant,
@@ -471,6 +477,34 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
       },
     },
     putProductOptionImages,
+  );
+
+  fastify.get<{ Params: { id: string }; Querystring: UnitMovementQuery }>(
+    "/units/:id/movements",
+    {
+      onRequest: read,
+      schema: {
+        tags: [tag],
+        summary: "The stock movements of one unit",
+        operationId: "listProductUnitMovements",
+        "x-stability": "experimental",
+        description:
+          "Every movement of the unit's stock, newest first: the quantity, its reason, who " +
+          "recorded it (null for one the system wrote) and the document that caused it. " +
+          "`balance` is what all of them add up to, whatever the filter.",
+        security: sec,
+        params: productUnitIdParamsSchema,
+        querystring: unitMovementQuerySchema,
+        response: {
+          200: unitMovementListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getProductUnitMovements,
   );
 
   fastify.post<{ Params: { id: string }; Body: StockAdjustBody }>(

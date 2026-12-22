@@ -211,8 +211,7 @@ and the press is approved unread.
 3. **Found:** after an approval the reports stay, so the "reported" badge can never reach zero except by
    taking posts down, and one more report holds the post again.
    [src/repositories/ugc/ugc-post.repository.ts:411 and src/services/ugc/ugc-engagement.service.ts:81] Checked.
-4. **Found:** `isPrivate` is one flag for "the author asked" and "a moderator hid it", so a moderator
-   can publish what its author kept private. [src/services/ugc/ugc-admin.service.ts:288] Checked.
+4. **Fixed (F-074):** `setUgcPrivate` in src/services/ugc/ugc-admin.service.ts refuses to publish a post its author kept private (409 `ugc.author_kept_private`, from the separate `authorPrivate` flag).
 5. **Found:** an operator with `:all_orgs` who opens another organisation's post gets an empty thread,
    because the thread is narrowed to the acting organisation while the post is not.
    [src/services/ugc/ugc-admin.service.ts:133] Checked.

@@ -30,14 +30,14 @@ flowchart TD
 
 ### J1. Open delivery to a new part of the world
 
-**Where they are.** Commerce → Shipping, the Zones tab: `GET /admin/shipping/zones`, by `sortOrder` then name; `q` searches the name. Each row has its five kinds of place and `matchable`. There is no route for one zone: the form opens from the row, so a screen opened by link pages through the list until it finds the id.
+**Where they are.** Commerce → Shipping, the Zones tab: `GET /admin/shipping/zones`, by `sortOrder` then name; `q` searches the name. Each row has its five kinds of place and `matchable`. A screen opened by link reads one zone with `GET /admin/shipping/zones/{id}`, and one fee with `GET /admin/shipping/rates/{id}`.
 
 1. New zone "Islands" → `POST /admin/shipping/zones` `{name, countryCodes: ["XX"], postcodePatterns: ["07*", "08*"], sortOrder: 10}` → `201` with `matchable: true`.
    - `countryCodes` fence the zone: when there are any, nothing outside them matches, whatever else is listed [src/services/shipping/zone-match.ts].
    - A pattern is a glob: `*` any run, `?` one character.
    - `divisionIds` up to 200; an address inside a listed place matches, however deep.
    - `matchesUnion: true` alone is a good zone: all member countries.
-2. Rates tab: `GET /admin/shipping/rates` → every rate of every method and zone, by id or by `amount`, with `currencyQuotable`. No filter by method or zone, so the grid "methods across, zones down" is made by reading all pages.
+2. Rates tab: `GET /admin/shipping/rates` → every rate of every method and zone, by id or by `amount`, with `currencyQuotable`. `methodId` and `zoneId` narrow it to one row or one column of the grid "methods across, zones down".
 3. Click the cell → `POST /admin/shipping/rates` `{methodId, zoneId, amountMinor: 1290}` → `201`. Without `currencyCode` the shop's default is taken; with none set, the euro [src/services/shipping/shipping-admin.service.ts, src/repositories/shipping/shipping.repository.ts:263].
 4. Check as a buyer: [`GET /shipping/offers`](shipping-methods-and-offers.md) with that country and postcode. A shared answer may be five minutes old.
 
@@ -100,7 +100,7 @@ flowchart TD
 ### J3. Stop delivering somewhere
 
 1. `DELETE /admin/shipping/rates/{id}` → `204`: this method, there, no more.
-2. `DELETE /admin/shipping/zones/{id}` → `204`: **with all rates on it**. The answer names nothing; the screen must count from the list of rates and ask.
+2. `DELETE /admin/shipping/zones/{id}` → `204`: **with all rates on it**. The answer names nothing, so the screen asks first with the number `GET /admin/shipping/zones/{id}` gives in `uses.rates`.
 
 **Result.** Destinations of that zone fall to the next zone that matches them, with other fees, or to none: closing a narrow zone can _open_ a wide one's prices.
 
@@ -131,9 +131,9 @@ flowchart TD
 
 1. **Found (checked):** `src/services/shipping/shipping.service.ts` (`matchZone`, `findRatesForZone(matched.zone.id)`): only the best zone is asked. A postcode zone made for one island surcharge hides every method without its own rate there. People expect "the special case, else the general one".
 2. **Fixed (F-211):** `shipping_free_zone` is no longer on the panel. Where delivery is free is a rate of 0 in a zone.
-3. No `GET` for one zone or one rate, and no filter by method or zone on the list of rates.
+3. **Fixed (#93):** one zone and one rate have a `GET`, and the list of rates takes `methodId` and `zoneId`.
 4. No preview "which zone is this address in, and why not that one".
-5. Deleting a zone says nothing about the rates it takes.
+5. **Fixed (#93):** `GET /admin/shipping/zones/{id}` counts the rates a deletion takes. The `204` itself still says nothing.
 6. The audit row holds the kind and the id, never the values: "who put the fee up, and from what" cannot be answered.
 7. Five error fields for one missing choice need a screen that knows it is one mistake.
 8. **Found (from the schema):** src/models/order/order.schemas.ts:782-797: the address typed at the desk has no `divisionId`, so a zone made of divisions does not match there unless the address came by another way (_unverified_).
@@ -141,13 +141,15 @@ flowchart TD
 
 ## Operations told here
 
-| Operation                           | Where | Scenario                                                                               |
-| ----------------------------------- | ----- | -------------------------------------------------------------------------------------- |
-| `GET /admin/shipping/zones`         | J1    | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_zones.md)       |
-| `POST /admin/shipping/zones`        | J1    | [scenario](../../endpoints/scenarios/admin-shipping/POST_admin_shipping_zones.md)      |
-| `PATCH /admin/shipping/zones/{id}`  | J2    | [scenario](../../endpoints/scenarios/admin-shipping/PATCH_admin_shipping_zones_id.md)  |
-| `DELETE /admin/shipping/zones/{id}` | J3    | [scenario](../../endpoints/scenarios/admin-shipping/DELETE_admin_shipping_zones_id.md) |
-| `GET /admin/shipping/rates`         | J1    | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_rates.md)       |
-| `POST /admin/shipping/rates`        | J1    | [scenario](../../endpoints/scenarios/admin-shipping/POST_admin_shipping_rates.md)      |
-| `PATCH /admin/shipping/rates/{id}`  | J2    | [scenario](../../endpoints/scenarios/admin-shipping/PATCH_admin_shipping_rates_id.md)  |
-| `DELETE /admin/shipping/rates/{id}` | J3    | [scenario](../../endpoints/scenarios/admin-shipping/DELETE_admin_shipping_rates_id.md) |
+| Operation                           | Where  | Scenario                                                                               |
+| ----------------------------------- | ------ | -------------------------------------------------------------------------------------- |
+| `GET /admin/shipping/zones`         | J1     | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_zones.md)       |
+| `POST /admin/shipping/zones`        | J1     | [scenario](../../endpoints/scenarios/admin-shipping/POST_admin_shipping_zones.md)      |
+| `PATCH /admin/shipping/zones/{id}`  | J2     | [scenario](../../endpoints/scenarios/admin-shipping/PATCH_admin_shipping_zones_id.md)  |
+| `DELETE /admin/shipping/zones/{id}` | J3     | [scenario](../../endpoints/scenarios/admin-shipping/DELETE_admin_shipping_zones_id.md) |
+| `GET /admin/shipping/rates`         | J1     | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_rates.md)       |
+| `POST /admin/shipping/rates`        | J1     | [scenario](../../endpoints/scenarios/admin-shipping/POST_admin_shipping_rates.md)      |
+| `PATCH /admin/shipping/rates/{id}`  | J2     | [scenario](../../endpoints/scenarios/admin-shipping/PATCH_admin_shipping_rates_id.md)  |
+| `DELETE /admin/shipping/rates/{id}` | J3     | [scenario](../../endpoints/scenarios/admin-shipping/DELETE_admin_shipping_rates_id.md) |
+| `GET /admin/shipping/zones/{id}`    | J1, J3 | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_zones_id.md)    |
+| `GET /admin/shipping/rates/{id}`    | J1     | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_rates_id.md)    |

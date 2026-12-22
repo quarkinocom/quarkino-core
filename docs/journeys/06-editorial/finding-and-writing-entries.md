@@ -186,14 +186,10 @@ one by one or in bulk.
    taxonomies a TAXONOMY field of the type names. A term set through `PUT …/terms` survives every data
    save, rollback and restore. A detached field's terms also stay, since nothing can tell them from
    hand-set ones; `PUT …/terms` removes them.
-4. **Found:** src/services/content/entry-admin.service.ts:290 (`effective`) returns own and inherited data
-   with nothing withheld: a field the caller may not read is readable here, and so is a parent they may
-   not open. Checked.
+4. **Fixed (F-047):** `getEntryEffectiveForAdmin` in src/services/content/entry-admin.service.ts walks parents as the caller (`findEntryInOrganization`) and redacts fields the caller may not read from own, inherited and effective data.
 5. **Found:** `locale` of a new entry defaults to the instance's default language (F-257) and is not compared
    with the enabled ones, while adding a translation is. [src/services/content/entry-admin.service.ts] Checked.
-6. **Found:** src/services/content/entry-duplicate.service.ts:206, :509 and :567 read and copy children
-   with the system's eyes: entries the person may not see are copied into drafts they own. Checked for
-   :509 by reading.
+6. **Fixed (F-049):** `planSubtree` in src/services/content/entry-duplicate.service.ts skips, with everything under it, any child the caller cannot open (`findEntryInOrganization`), so such children are not copied.
 7. **Found:** no version on `PATCH`: the last save wins in silence
    (src/services/content/entry-admin.service.ts:422). Rows have such a token; the text does not. Checked.
 8. A half-done draft cannot be kept. Writers will type "x" in required fields. To decide: lenient

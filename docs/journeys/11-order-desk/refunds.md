@@ -115,9 +115,9 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found (checked):** a second press after an unanswered refund finds nothing left to reserve, returns no claim (src/services/order/refund-claim.ts:185), and the pre effect ignores that (src/services/order/workflow/effects.ts:165), so the order becomes `refunded` although nobody knows whether money moved. If the attempt is then decided `FAILED`, the customer has no money and the order has no move that could send it. The null answer is right after `SUCCEEDED` and wrong after `ERROR`; the claim must look at open attempts.
+1. **Fixed (F-099):** `claimOrderRefund` refuses with 409 `refund_resolution.attempt_unanswered` while an `ERROR` attempt is open, so a second press cannot mark the order refunded (src/services/order/refund-claim.ts:258-263).
 2. **Fixed (F-040):** deciding an attempt writes `refund_attempt.resolve`, with the outcome, the amount and the reason.
-3. **Found (checked):** `answeredAt` is written also for `ERROR` (src/services/order/refund-claim.ts:368), so a decided row has both `answeredAt` and `resolvedAt`, which the schema calls impossible (prisma/schema/commerce/orders.prisma:944).
+3. **Fixed (F-100):** `answeredAt` is stamped only for an answer, not for `ERROR`, so a row never carries both `answeredAt` and `resolvedAt` (src/services/order/refund-claim.ts:489-492).
 4. **Fixed (F-101):** money received by hand is given back by hand and recorded (J3). An order is `REFUNDED` only when its money is back.
 5. Refund does not restock. An unsent piece is sold for ever after a refund, and an operator cannot cancel instead ([working an order](working-an-order.md)). Decide: restock when nothing was dispatched.
 6. No mail to the customer about a refund. They will call.

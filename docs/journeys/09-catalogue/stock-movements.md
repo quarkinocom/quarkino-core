@@ -86,6 +86,9 @@ Six kinds, fixed in the code, and reasons under each. `GET /admin/inventory/kind
 2. Twelve arrived → `POST /admin/inventory/units/{id}/movements`
    `{quantity: 12, reasonKey: "delivery", note: "box 3 was open"}` → `201` and the unit with its new quantity.
 3. The row shows it, and "on sale" if it was sold out.
+4. "Why is this three?" → `GET /admin/inventory/units/{id}/movements`: every line of that unit, newest first, with its
+   reason, who wrote it (`null` for the system), what caused it, and `balance`, what all of them add up to. `reasonKey`
+   and a range of dates narrow it. What the shop paid is not there.
 
 **Result.** One line more, with who, when, how many and why. A unit that was `sold` and now has some is `in_stock`; one
 that was `in_stock` and now has none is `sold`; a `reserved` one stays. The product is the best of its units.
@@ -183,11 +186,7 @@ delete's question and its write keeps the reason: the database refuses, as `500`
 
 ## Seen as a product
 
-1. **Found:** [src/repositories/cart/reservation.repository.ts:242-275] a sale sets the whole unit to `sold` and
-   writes one out, whatever its quantity and whatever the line's: after the first of five sells, four are in the
-   ledger and none can be bought until somebody records another movement, which brings it back. An order line of
-   three writes one out [src/services/order/workflow/effects.ts:210; src/services/order/order-edit.service.ts:341].
-   A hold does the same to the whole unit, while the file's own heading says a counted unit may be held by several carts at once (:35). Nothing else in `src` puts it back: only a movement, a stocktake that differs, or a cancelled sale.
+1. **Fixed (F-092):** a unit with `tracksQuantity` is held and sold by quantity: `moveUnitAvailability` and the counted-unit paths in `src/repositories/cart/reservation.repository.ts` (`settleCountedUnit`) move the count, not the whole unit.
 2. **Found:** [src/services/commerce/ops-alerts.service.ts:175-181] the low-stock warning ignores `tracksQuantity`, so a
    unit nobody counts can be reported low every day.
 3. **Found:** [src/services/inventory/stock-adjust.service.ts:35] only two kinds are kept from an operator, so
@@ -211,6 +210,7 @@ delete's question and its write keeps the reason: the database refuses, as `500`
 | ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
 | `GET /admin/inventory/units`                   | J1      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_units.md)                 |
 | `POST /admin/inventory/units/{id}/movements`   | J2      | [scenario](../../endpoints/scenarios/admin-inventory/POST_admin_inventory_units_id_movements.md)   |
+| `GET /admin/inventory/units/{id}/movements`    | J2      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_units_id_movements.md)    |
 | `GET /admin/inventory/kinds`                   | J2      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_kinds.md)                 |
 | `PATCH /admin/inventory/units/{id}/thresholds` | J3      | [scenario](../../endpoints/scenarios/admin-inventory/PATCH_admin_inventory_units_id_thresholds.md) |
 | `GET /admin/inventory/reasons`                 | J4      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_reasons.md)               |

@@ -107,9 +107,7 @@ behind it, and not a setting. The list mixes locales and types.
 
 ## Seen as a product
 
-1. **Found:** src/services/content/entry-reaction.service.ts:54: the comment promises that an entry
-   restricted from this caller is the same 404, and the code looks at no entitlement and no shop. A
-   signed-in reader can react to a members-only entry and learn that it exists. Checked.
+1. **Fixed (F-054):** reacting resolves the entry through `findReadableEntry` with the reader and storefront (src/services/content/entry-reaction.service.ts), so a restricted entry is the same 404 as a missing one.
 2. **Found:** related entries do not prefer, or filter by, the reader's locale
    (src/services/content/related-entries.service.ts). A Persian page may list English entries. Checked.
 3. **Found:** entitlements for the related list are resolved with the organisation of the first

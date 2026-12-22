@@ -92,12 +92,7 @@ Reading only.
 
 ## Seen as a product
 
-1. **Found:** the job is queued under the id `link-check:<run>` (src/lib/queue/queues.ts:590). The queue
-   library refuses an own id with a colon unless it has exactly three parts
-   (node_modules/bullmq/dist/cjs/classes/job.js:910). So starting a check fails **after** the run and the
-   audit row are written: the feature cannot run, and leaves a dead `PENDING` run at each try. The
-   endpoint test replaces the queue and cannot see it. Checked in the code and in the library; the exact
-   status of the answer, 500, is _unverified_ by a run.
+1. **Fixed (F-196):** the job is queued under the id `link-check-<run>`, with a dash (`src/lib/queue/queues.ts`), which the queue library accepts.
 2. **Found:** which runs are visible is decided by `content.view` while the routes ask for `links.*`
    (src/controllers/admin/admin-link-check.controller.ts:32). Checked.
 3. **Found:** a worker that stops leaves the run `RUNNING`; nothing ever closes it

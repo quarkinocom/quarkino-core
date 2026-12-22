@@ -119,8 +119,8 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Cancelling an order whose hold lapsed frees another buyer's hold.** checked by reading. **Found:** `src/services/order/workflow/effects.ts:260` calls `releaseProduct` with the piece alone; `src/repositories/cart/reservation.repository.ts:214` releases any `ACTIVE` hold on it and puts the unit in stock, under a buyer who is paying. A function that names the order exists (`releaseOrderReservationForProduct`, `:574`). The 48-hour sweep takes the same way.
-2. **An operator's words and ids reach the buyer, and a guest by lookup.** checked. **Found:** `src/models/order/order.mappers.ts:123` removes only `events`; `src/models/order/order.schemas.ts:181-206` declare `createdByAdminId`, `manualDiscountReason`, `priceLockedBy`, `referrerUserId`, `suppressionReason`, `closedByAdminId`, and a line's `overrideReason`, in the customer's component, whose own comment says they have to be removed deliberately.
+1. **Fixed (F-090):** `effect.release_reservations` calls `releaseOrderReservations(orderId)`, which releases only the holds that belong to this order (`src/services/order/workflow/effects.ts`, `src/repositories/cart/reservation.repository.ts`).
+2. **Fixed (F-065):** `toCustomerOrderDTO` in `src/models/order/order.mappers.ts` picks fields from an allow-list (`CUSTOMER_ORDER_FIELDS`, `CUSTOMER_ORDER_LINE_FIELDS`), so operator ids and written reasons are not returned to the buyer or a guest.
 3. **Amounts in messages are wrong for currencies without two decimals.** checked. **Found:** `src/services/order/workflow/effects.ts:734` and `:783` divide by 100.
 4. "May I cancel, pay, return" belongs in the answer; every client re-derives it.
 5. A state's name in the buyer's language is missing.

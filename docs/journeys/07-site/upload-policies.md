@@ -158,11 +158,7 @@ be taken back.** Make it again with the same key; the files do not come back und
 ## Seen as a product
 
 1. Works well: "try" answers with the uploader's own sentence, and says what it did not judge. Checked.
-2. **Found:** the rebuild is queued as `regenerate:<policy>`
-   (src/controllers/media/upload-policy.controller.ts:104). The queue library refuses an own id with a
-   colon unless it has three parts (node_modules/bullmq/dist/cjs/classes/job.js:910): the rebuild can never
-   start. Endpoint tests replace the queue. Checked in code and library; the status is _unverified_ by a
-   run.
+2. **Fixed (F-197):** the rebuild is queued as `regenerate-<policy>`, with a dash (`src/controllers/media/upload-policy.controller.ts:104`), which the queue library accepts.
 3. **Found:** an upload grant holds its policy with `Restrict` (prisma/schema/kernel/media.prisma:425), no
    code deletes grants, and the deletion (src/services/media/policy-admin.service.ts:280) asks only the
    fields. The database's refusal is mapped nowhere, so it ends as 500 (_unverified_ by a run). Checked.

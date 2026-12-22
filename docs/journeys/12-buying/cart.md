@@ -183,7 +183,7 @@ flowchart TD
 8. There is no quantity. For counted goods a person adds one and cannot add a second.
 9. No "empty the basket", no "save for later", no sharing a basket between devices as a guest.
 10. Whether holding is offered (`reserve_enabled`) is not in the cart's answer.
-11. **An ended support visit becomes a guest.** checked by reading. **Found:** `src/plugins/auth.plugin.ts:779` throws inside the `try` whose `catch` (line 781) downgrades to a guest, against the comment above it.
+11. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` sits in the `try`, and `assertImpersonationStillLive` runs outside it, so an ended visit is refused and not made a guest.
 
 ## Operations told here
 

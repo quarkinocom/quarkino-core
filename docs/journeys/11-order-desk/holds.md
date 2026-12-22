@@ -118,8 +118,8 @@ stateDiagram-v2
 ## Seen as a product
 
 1. **Found (checked):** converting does not ask whose the hold is (src/services/order/order-desk.service.ts:2094-2103): one draft can take another draft's or an unpaid order's piece, which then finalises or is paid all the same.
-2. **Found (checked):** release goes by piece, not by hold: `releaseProduct` ends every active hold that matches (src/services/cart/reservation-admin.service.ts:342, src/repositories/cart/reservation.repository.ts:214), and when the hold names no unit, all units of the product match (line 137).
-3. **Found (checked):** the extension's write has no condition on the status (src/services/cart/reservation-admin.service.ts:314), so it can write on a hold that was released in between.
+2. **Fixed (F-090):** `releaseHold` ends the hold it was given by its own id (`releaseHoldById`, src/services/cart/reservation-admin.service.ts:367, src/repositories/cart/reservation.repository.ts:1020), not every hold on the piece.
+3. **Fixed (F-124):** `extendHold` writes only where the hold is still `ACTIVE` and answers 409 `order_desk.hold_not_active` otherwise (src/services/cart/reservation-admin.service.ts:300-312).
 4. **Fixed (F-122):** a conversion whose draft cannot be priced moves nothing.
 5. Extension is not idempotent and cannot be shortened. Send the new end instead of the hours.
 6. The holder is never told of an extension, a release or a conversion. For a release that is a broken promise without a word.

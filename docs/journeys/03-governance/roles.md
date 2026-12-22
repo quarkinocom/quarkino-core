@@ -224,28 +224,19 @@ which entries were restricted to it is not kept as a list. The audit row says on
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/authz/role-admin.service.ts:465 — reassignment copies the person and
-   drops the end date, and includes people whose assignment has already expired (line 438 reads all of
-   them). A temporary or lapsed grant becomes permanent.
+1. **Fixed (F-033):** `deleteRoleForAdmin` (`src/services/authz/role-admin.service.ts`) moves only live grants, keeps their end date, and does it in the administrator floor's transaction.
 2. **Found (checked):** src/services/authz/role-admin.service.ts:465 — the reassignment is committed outside
    the floor transaction at line 486; a 409 or 503 that follows leaves everybody holding both roles.
    Nothing captures the moved assignments in history, and the actor is not asked whether they hold what
    the target role grants.
-3. **Found (checked):** src/services/authz/guards.ts:125 with src/services/authz/capabilities.ts:472 —
-   the capabilities of `UNASSIGNED_BY_DEFAULT` are delivered to no role, not even `developer`, and `assertMayGrant` refuses
-   a capability the actor does not hold. No operator can ever give them through the API. [docs/authorization.md]
-   says the opposite ("any role may be given one of these"). Among them `history:search`,
-   `supervision:read`, `users:merge`, `impersonation_readonly:manage`, `wallet_deposits:view` and the
-   whole `*:author` and `*:report` family. The comment there says what that is: a gate nobody can pass.
+3. **Fixed (F-232):** `assertMayGrant` (`src/services/authz/guards.ts`) lets the holder of `instance:manage` grant a capability of `UNASSIGNED_BY_DEFAULT` without holding it; everybody else passes it on once given.
 4. **Found (checked):** src/services/authz/role-admin.service.ts:438 and the foreign keys of `Membership.roleId`
    and `OrganizationInvitation.roleId` (set null) — `role.still_assigned` counts direct assignments only, so
    deleting a role used inside organisations silently takes their people's access.
 5. **Found (checked):** src/services/authz/reference-data.ts:147 — `grants`, `level` and `sortOrder` of the five
    roles converge on the next sync, while `PUT` and `PATCH` answer 200. The panel should say "this change
    lasts until the next deploy", or the API should refuse.
-6. **Found (checked):** src/models/admin/role.schemas.ts:44 — the accepted list is the core's capabilities. A
-   capability a module declares at composition is listed by `GET /admin/roles/capabilities` and refused by
-   the body schema (400), so a role holding one cannot be saved from the panel.
+6. **Fixed (F-233):** `grantableCapabilities` in `src/models/admin/role.schemas.ts` reads every capability a registered unit declares, so a module's capability is accepted by the body schema.
 7. **Found (checked):** src/services/authz/guards.ts:125 as called at role-admin.service.ts:322 — the whole
    requested set is judged, not what is being added. An operator cannot edit a role that holds one thing
    they lack without revoking that thing. Judge the difference.

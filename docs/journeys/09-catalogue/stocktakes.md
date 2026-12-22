@@ -153,10 +153,7 @@ must ask.
 
 ## Seen as a product
 
-1. **Found:** [src/services/inventory/stocktake.service.ts:242, :319-330] two open counts of the same shelf each
-   correct the same difference: both expect 10, both find 8, both write −2, and the shelf says 6. The same for a
-   correction recorded by hand between the count and the close. Only movements before the count are subtracted, and an
-   adjustment is as much a movement as a sale. Nothing refuses a second open count.
+1. **Fixed (F-094):** `openStocktake` in `src/services/inventory/stocktake.service.ts` refuses a unit that is already on an open count (`stocktake_unit_already_counted`), under an advisory lock, and `movedUntilTheCount` allows for movements up to the count.
 2. **Found:** [src/services/inventory/stocktake.service.ts:276-278] the refusal below nought names no line, in a close
    of up to 5,000; and (:149-153) the refusal of a batch names no unit.
 3. **Found:** [src/services/inventory/stocktake.service.ts:78-90] ids that cannot be counted are dropped at the

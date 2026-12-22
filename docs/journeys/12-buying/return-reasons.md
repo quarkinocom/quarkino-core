@@ -78,7 +78,7 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **"Delivery is refunded too" is stored and read by nothing.** checked. **Found:** `prisma/schema/commerce/claims.prisma:150` and the seeds (`src/services/order/claim/default-process.ts:273`) hold `refundsShipping`; no service reads it, and no answer or body has it (a comment for it is left in `src/models/claim/claim.schemas.ts`).
+1. **Fixed (F-207):** `claimShippingMinor` reads the reason's `refundsShipping` and adds the delivery fee to the refund once per order (`src/services/order/claim/effects.ts`).
 2. Switching off or hardening `withdrawal` should warn, or be refused.
 3. Names need translations; a renamed shipped reason loses them for good.
 4. A window in working days, from the order, or different by product kind cannot be said.

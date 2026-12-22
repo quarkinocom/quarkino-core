@@ -29,7 +29,7 @@ stateDiagram-v2
 
 **Where they are.** Shipping → Carriers: `GET /admin/shipping/carriers` → the carriers, and `providers`, the kinds this instance knows: `manual`, and whatever modules brought. For each, `credentialFields`: the **names** of the secrets that are set, never a letter of them.
 
-1. New → key, name, kind, settings (plain: an account's region, a test switch) and credentials (secret).
+1. New → the kinds to pick from, with their names and the secrets each asks for, are `carrierProviders` of `GET /admin/shipping/descriptors` (`credentialFields`: key, label, required; an empty list for `manual`, which needs none; `null` for a kind that says nothing). Then key, name, kind, settings (plain: an account's region, a test switch) and credentials (secret).
 2. `POST /admin/shipping/carriers` `{key, name, providerKey, settings, credentials: {apiKey: "…"}}` → `201`, the carrier without the values.
 3. Open it later → `GET /admin/shipping/carriers/{id}`; each set field is drawn as an empty box marked "set".
 4. To let it price: a `provider_quote` rule on a method, naming its key ([methods](shipping-methods-and-offers.md)).

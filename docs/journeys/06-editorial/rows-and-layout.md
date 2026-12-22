@@ -151,10 +151,7 @@ first if it matters.
 
 ## Seen as a product
 
-1. **Found:** src/repositories/content/entry-layout.repository.ts:369 copies a block's type, data and
-   order, and not its entitlement or dates: a members-only or scheduled block becomes public by being
-   copied. Checked; the declared copy rules (src/services/content/layout/copy-behaviour.ts) concern
-   models and say nothing of these columns.
+1. **Fixed (F-052):** `writeRow` in src/repositories/content/entry-layout.repository.ts copies a block's `requiresEntitlement`, `visibleFrom` and `visibleUntil` with its type and data, so a copy is gated as the original.
 2. **Fixed (F-182):** applying a template writes in one transaction: the delete of a replace and the
    copy of every row and block, at every depth, either all happen or none does. The audit row is written
    after the write, so a replace that failed is not recorded as one that happened, and references and
