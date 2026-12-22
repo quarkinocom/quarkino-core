@@ -12,7 +12,10 @@ import {
   countReportedUgc,
   type ModerationFilter,
 } from "../../repositories/ugc/ugc-post.repository.js";
-import { listReportsForPost } from "../../repositories/ugc/ugc-report.repository.js";
+import {
+  listReportsForPost,
+  resolveReportsForPost,
+} from "../../repositories/ugc/ugc-report.repository.js";
 import {
   findProfileByUserId,
   listProfilesForModeration,
@@ -153,6 +156,7 @@ export async function getUgcForAdmin(id: string, reach: OrgReach) {
       reporterId: r.reporterId,
       reason: r.reason,
       at: r.createdAt.toISOString(),
+      resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
     })),
   };
 }
@@ -178,6 +182,9 @@ export async function moderateUgc(
   if (!post || post.deletedAt) throw new NotFoundError({ messageKey: "ugc.post_not_found" });
 
   const updated = await setUgcPostStatus(id, input.status, actor.id, input.note ?? null);
+  // An approval is the moderator's answer to the reports (F-437): they are settled,
+  // so the badge can reach zero without taking the post down.
+  if (input.status === "APPROVED") await resolveReportsForPost(id);
   // A decision changes what the public page's aggregate shows — bust its cache.
   await bustContentPagesForEntry(post.entryId);
   await recordAudit({
