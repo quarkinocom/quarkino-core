@@ -118,8 +118,8 @@ export async function createImport(
   });
 
   const key = importObjectKey(job.id, accepted.format);
-  const storage = storageForTarget(job.storageTarget);
   try {
+    const storage = storageForTarget(job.storageTarget);
     await storage.put({
       body: input.file.bytes,
       contentType: accepted.mimeType,

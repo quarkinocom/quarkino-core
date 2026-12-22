@@ -86,7 +86,7 @@ export async function renderInstanceDocument(
   const { applyPlaceholderSecrets } = await import("../../test/setup/hermetic-env.js");
   applyPlaceholderSecrets();
   const { buildApp } = await import("../../src/app.js");
-  const app = await buildApp({ modules });
+  const app = await buildApp({ modules, storageRuntime: false });
   try {
     await app.ready();
     return renderOpenApi(app.swagger());
