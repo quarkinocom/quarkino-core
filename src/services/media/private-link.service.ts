@@ -1,0 +1,244 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import type { AdminIdentity } from "../../plugins/auth.plugin.js";
+import { findAssetForPrivateLink } from "../../repositories/media/asset.repository.js";
+import { permissionGranted } from "../authz/catalog.js";
+import { orgScopeFor } from "../authz/scope.js";
+import { ensureDbSecret } from "../settings/ensure-secret.js";
+import { PROVISIONED_SECRETS } from "../settings/secret-settings.js";
+import { resolveSettingValue } from "../settings/setting-resolution.js";
+import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import type { ImageVariant } from "./image-pipeline.js";
+import { POLICY_KEY } from "./policy-defaults.js";
+import { isServableToAuthorised } from "./scan/resolution.js";
+
+/**
+ * A signed, short-lived link to one private file (#158 E, ADR D-010).
+ *
+ * A private file is never served by `GET /media/:id`. Before this, the only
+ * way to it was the surface that owns it (a form's file, a payment receipt, a
+ * case document), and a private file a surface does not serve — a claim's
+ * photograph, a comment's attachment waiting for moderation, a file under an
+ * operator's own private policy — had no way out at all.
+ *
+ * ## The token
+ *
+ * `<payload>.<signature>`, both base64url. The payload names the asset, the
+ * variant (`original` included, so a link to the original is not a link to
+ * every cut), the expiry and the operator who minted it. The signature is an
+ * HMAC-SHA256 under the instance's own `media_link_key`, over a purpose label
+ * and the payload, so a MAC made for anything else never verifies here.
+ *
+ * It is not single-use. A case document's flow is (one use, the minter only,
+ * #894), and that flow stays: a case document is refused here so a reusable
+ * link can never stand in for it. What bounds this one is its lifetime, a few
+ * minutes, and the audit row each download writes in the minter's name.
+ *
+ * ## Who may mint
+ *
+ * `private_links.create`, and the permission of the content the file belongs
+ * to, in the organisation the file belongs to: a submission's file asks for
+ * `submissions.view`, a receipt for `payments.list`, a claim's evidence for
+ * `claims.list`, a comment's attachment for `ugc.view`, anything else for
+ * `media.view`. Holding the link capability alone opens nothing.
+ */
+
+export const PRIVATE_LINK_KEY = "media_link_key";
+export const PRIVATE_LINK_TTL_KEY = "media_private_link_ttl_seconds";
+export const PRIVATE_LINK_TTL_DEFAULT = 120;
+export const PRIVATE_LINK_TTL_MIN = 30;
+export const PRIVATE_LINK_TTL_MAX = 600;
+export const PRIVATE_LINK_PATH = "/media/private/";
+
+const PURPOSE = "media-private-link:v1:";
+const VERSION = 1;
+
+/** The permission a file's own content asks for, by the policy it was accepted under. */
+const CONTENT_PERMISSION: Readonly<Record<string, string>> = {
+  [POLICY_KEY.FormFile]: "submissions.view",
+  [POLICY_KEY.PaymentReceipt]: "payments.list",
+  [POLICY_KEY.ClaimEvidence]: "claims.list",
+  [POLICY_KEY.UgcAttachment]: "ugc.view",
+};
+const LIBRARY_PERMISSION = "media.view";
+
+const SPEC = PROVISIONED_SECRETS.find((spec) => spec.key === PRIVATE_LINK_KEY)!;
+let pending: Promise<string> | null = null;
+
+async function loadKey(): Promise<string> {
+  try {
+    return (await ensureDbSecret(PRIVATE_LINK_KEY, { label: SPEC.label, group: SPEC.group })).value;
+  } catch {
+    // Two processes minting it at once: the loser meets the unique key, and
+    // the winner's row is the answer.
+    return (await ensureDbSecret(PRIVATE_LINK_KEY, { label: SPEC.label, group: SPEC.group })).value;
+  }
+}
+
+/** The signing key, loaded (or minted) once per process. Never a default. */
+function linkKey(): Promise<string> {
+  pending ??= loadKey().catch((error: unknown) => {
+    pending = null;
+    throw error;
+  });
+  return pending;
+}
+
+/** Test seam: forget the key, so the next call reads it again. */
+export function resetPrivateLinkKeyForTests(): void {
+  pending = null;
+}
+
+/** The lifetime of a link, as set, held to a few minutes whatever was stored. */
+export async function privateLinkTtlSeconds(): Promise<number> {
+  const raw = await resolveSettingValue(PRIVATE_LINK_TTL_KEY);
+  const value = typeof raw === "number" && Number.isFinite(raw) ? Math.floor(raw) : NaN;
+  if (Number.isNaN(value)) return PRIVATE_LINK_TTL_DEFAULT;
+  return Math.min(PRIVATE_LINK_TTL_MAX, Math.max(PRIVATE_LINK_TTL_MIN, value));
+}
+
+interface Claims {
+  v: number;
+  /** Asset id. */
+  a: string;
+  /** Variant: `original` or a rendition's name. */
+  r: string;
+  /** Expiry, seconds since the epoch. */
+  e: number;
+  /** The operator who minted it. */
+  m: string;
+}
+
+function sign(key: string, payload: string): Buffer {
+  return createHmac("sha256", key).update(PURPOSE).update(payload).digest();
+}
+
+async function issue(claims: Claims): Promise<string> {
+  const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
+  return `${payload}.${sign(await linkKey(), payload).toString("base64url")}`;
+}
+
+/** The claims of a token whose signature holds, or null. Constant-time on the MAC. */
+async function verify(token: string): Promise<Claims | null> {
+  const dot = token.indexOf(".");
+  if (dot <= 0 || dot !== token.lastIndexOf(".")) return null;
+  const payload = token.slice(0, dot);
+  const given = Buffer.from(token.slice(dot + 1), "base64url");
+  const expected = sign(await linkKey(), payload);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Claims;
+    if (
+      claims.v !== VERSION ||
+      typeof claims.a !== "string" ||
+      typeof claims.r !== "string" ||
+      typeof claims.e !== "number" ||
+      typeof claims.m !== "string"
+    ) {
+      return null;
+    }
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+const findLinkable = findAssetForPrivateLink;
+type Linkable = NonNullable<Awaited<ReturnType<typeof findLinkable>>>;
+
+/** The permission this file's own content asks of whoever opens it. */
+export function contentPermissionFor(asset: Linkable): string {
+  if (asset._count.ugcAttachments > 0) return CONTENT_PERMISSION[POLICY_KEY.UgcAttachment]!;
+  const key = asset.uploadPolicy?.key;
+  return (key && CONTENT_PERMISSION[key]) || LIBRARY_PERMISSION;
+}
+
+/** The object key of one variant, or null when the asset has no such cut. */
+function keyOf(asset: { storageKey: string; variants: unknown }, variant: string): string | null {
+  if (variant === "original") return asset.storageKey;
+  const variants = (asset.variants ?? {}) as Record<string, ImageVariant>;
+  return Object.hasOwn(variants, variant) ? variants[variant]!.key : null;
+}
+
+const NOT_FOUND = () => new NotFoundError({ messageKey: "media.media_not_found" });
+
+export interface MintedLink {
+  url: string;
+  expiresAt: string;
+  expiresInSeconds: number;
+  variant: string;
+}
+
+/**
+ * Mint a link to one private file, for an operator who may open it.
+ *
+ * Every refusal that would confirm the file exists to somebody who may not see
+ * it is the same 404 the public route gives: another organisation's file, a
+ * file whose content this operator cannot open. A case document and a public
+ * file are 409s, since both are things an operator who may see the file can
+ * do something about.
+ */
+export async function mintPrivateLink(
+  admin: AdminIdentity,
+  assetId: string,
+  variant = "original",
+): Promise<MintedLink> {
+  const asset = await findLinkable(assetId);
+  if (!asset) throw NOT_FOUND();
+
+  const permission = contentPermissionFor(asset);
+  if (!permissionGranted(admin.grants, permission)) throw NOT_FOUND();
+  if (
+    orgScopeFor(admin.grants, permission) !== "all_orgs" &&
+    asset.organizationId !== admin.organization.id
+  ) {
+    throw NOT_FOUND();
+  }
+
+  if (asset._count.caseDocuments > 0) {
+    throw new ConflictError({ messageKey: "media.private_link_case_document" });
+  }
+  if (!asset.isPrivate) throw new ConflictError({ messageKey: "media.private_link_public_file" });
+  if (!keyOf(asset, variant)) {
+    throw new NotFoundError({ messageKey: "media.media_variant_not_found" });
+  }
+
+  const ttl = await privateLinkTtlSeconds();
+  const expiresAt = Math.floor(Date.now() / 1000) + ttl;
+  const token = await issue({ v: VERSION, a: asset.id, r: variant, e: expiresAt, m: admin.id });
+  return {
+    url: `${PRIVATE_LINK_PATH}${token}`,
+    expiresAt: new Date(expiresAt * 1000).toISOString(),
+    expiresInSeconds: ttl,
+    variant,
+  };
+}
+
+export interface RedeemedLink {
+  asset: Linkable;
+  key: string;
+  variant: string;
+  mintedBy: string;
+}
+
+/**
+ * The file a link names, if the link still holds.
+ *
+ * One answer for every failure (a forged, altered, expired or malformed token,
+ * a file deleted, made public or quarantined since): a 404 naming the link, so
+ * the route cannot be asked which of those it was. The file is read again
+ * rather than trusted from the token, and the scan verdict is read before
+ * anything says the bytes were taken.
+ */
+export async function redeemPrivateLink(token: string, now = Date.now()): Promise<RedeemedLink> {
+  const refused = () => new NotFoundError({ messageKey: "media.private_link_invalid" });
+  if (token.length > 1024) throw refused();
+  const claims = await verify(token);
+  if (!claims || claims.e * 1000 <= now) throw refused();
+
+  const asset = await findLinkable(claims.a);
+  if (!asset || !asset.isPrivate || asset._count.caseDocuments > 0) throw refused();
+  if (!isServableToAuthorised(asset)) throw refused();
+  const key = keyOf(asset, claims.r);
+  if (!key) throw refused();
+  return { asset, key, variant: claims.r, mintedBy: claims.m };
+}

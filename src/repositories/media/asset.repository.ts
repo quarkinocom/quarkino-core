@@ -95,6 +95,21 @@ export function findAssetById(id: string) {
 }
 
 /**
+ * One asset with what a private link decides by (#158 E): the policy it was
+ * accepted under and how many case documents and comment attachments own it.
+ * Unscoped: the caller compares the organisation against the operator's reach.
+ */
+export function findAssetForPrivateLink(id: string) {
+  return prisma.asset.findUnique({
+    where: { id },
+    include: {
+      uploadPolicy: { select: { key: true } },
+      _count: { select: { caseDocuments: true, ugcAttachments: true } },
+    },
+  });
+}
+
+/**
  * One asset, and only if the named organisation owns it (#1093).
  *
  * `findAssetById` above is unscoped by design — it is by-id hydration behind a

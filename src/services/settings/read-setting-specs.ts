@@ -687,5 +687,14 @@ export function readSettingSpecs(): Declared[] {
       type: "BOOLEAN",
       value: false,
     },
+    // #158 E: how long a signed link to a private file is good for.
+    {
+      key: "media_private_link_ttl_seconds",
+      group: "media",
+      label: "How long a link to a private file is good for (30 to 600 seconds)",
+      type: "NUMBER",
+      value: 120,
+      config: whole(30, 600),
+    },
   ];
 }

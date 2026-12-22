@@ -735,6 +735,12 @@ export const AuditAction = {
   StorageLocationTested: "storage_location.tested",
   /** An operator chose where private files and generated files go (#158): before and after. */
   StoragePrivateLocationSet: "storage.private_location_set",
+  /** An operator minted a signed link to a private file (#158 E): the variant and when it ends. */
+  MediaPrivateLinkMinted: "media.private_link_minted",
+  /** A private file was downloaded through a signed link (#158 E), in the name of whoever minted it. */
+  MediaPrivateLinkDownloaded: "media.private_link_downloaded",
+  /** An operator opened a customer's payment receipt (#158 E). */
+  PaymentReceiptOpened: "payment_receipt.opened",
 } as const;
 
 /**

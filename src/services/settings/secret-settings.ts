@@ -48,6 +48,13 @@ export const PROVISIONED_SECRETS = [
     label: "IP-address hashing key (auto-generated)",
     group: "security",
   },
+  {
+    // The HMAC key of every signed link to a private file (#158 E): its own,
+    // so rotating it ends every link in flight and nothing else.
+    key: "media_link_key",
+    label: "Private file link signing key (auto-generated)",
+    group: "media",
+  },
 ] as const satisfies readonly SecretSettingSpec[];
 
 /**

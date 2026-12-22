@@ -326,6 +326,44 @@ export const mediaProxyParamsSchema = {
   additionalProperties: false,
 } as const;
 
+/** `GET /media/private/{token}` (#158 E): the signed link is the whole credential. */
+export const privateLinkParamsSchema = {
+  type: "object",
+  required: ["token"],
+  properties: { token: { type: "string", minLength: 1, maxLength: 1024 } },
+  additionalProperties: false,
+} as const;
+
+/** `POST /admin/media/{id}/private-link`: which cut the link opens. */
+export const privateLinkBodySchema = {
+  type: "object",
+  properties: {
+    variant: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      default: "original",
+      description: "`original`, or the name of one of the asset's renditions.",
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const privateLinkResponseSchema = {
+  type: "object",
+  required: ["url", "expiresAt", "expiresInSeconds", "variant"],
+  properties: {
+    url: {
+      type: "string",
+      description: "A path on this API; open it without a session before it expires.",
+    },
+    expiresAt: { type: "string", format: "date-time" },
+    expiresInSeconds: { type: "integer" },
+    variant: { type: "string" },
+  },
+  additionalProperties: false,
+} as const;
+
 export const mediaVariantParamsSchema = {
   type: "object",
   required: ["assetId", "variant"],

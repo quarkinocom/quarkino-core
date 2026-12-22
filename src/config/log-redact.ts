@@ -56,7 +56,11 @@ const SECRET_IN_URL = new RegExp(`([?&](?:${SECRET_QUERY_PARAMETERS.join("|")})=
  * (`/webhooks/chat/<channel>/<secret>`), so the path itself is what the
  * request logger must not write. Each entry is the path up to the secret.
  */
-const SECRET_PATH_PREFIXES = ["/webhooks/chat/[^/?#]+/"] as const;
+const SECRET_PATH_PREFIXES = [
+  "/webhooks/chat/[^/?#]+/",
+  // #158 E: a signed link to a private file is the whole credential.
+  "/media/private/",
+] as const;
 const SECRET_IN_PATH = new RegExp(`^((?:${SECRET_PATH_PREFIXES.join("|")}))[^/?#]+`, "i");
 
 /**

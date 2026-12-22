@@ -217,6 +217,8 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
   // #158: the status read, and changing the locations and their credentials.
   "storage:status": { resources: ["storage"], actions: ["view"] },
   "storage:configure": { resources: ["storage"], actions: ["view", "config"] },
+  // #158 E: minting a link to a private file.
+  "media:private_link": { resources: ["private_links"], actions: ["create"] },
   // M81 T81.17: broadcasts. The resource declares `view`, `list`, `create`,
   // `edit` and `process`, so MANAGE intersects down to them.
   "broadcasts:manage": { resources: ["broadcasts"], actions: MANAGE },

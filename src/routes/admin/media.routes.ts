@@ -13,6 +13,7 @@ import {
   postMedia,
   putMediaFocalPoint,
   putMediaPoster,
+  postMediaPrivateLink,
 } from "../../controllers/media/media-admin.controller.js";
 import {
   assetFoldersQuerySchema,
@@ -29,6 +30,8 @@ import {
   orphanAssetsQuerySchema,
   orphanAssetsResponseSchema,
   posterBodySchema,
+  privateLinkBodySchema,
+  privateLinkResponseSchema,
 } from "../../models/media/media.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { AssetMetadataPatch, ListMediaParams } from "../../services/media/media.service.js";
@@ -45,6 +48,7 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
   const can_view = fastify.requirePermission("media.view", "media.view");
   const can_destroy = fastify.requirePermission("media.destroy", "media.destroy");
   const can_edit = fastify.requirePermission("media.edit", "media.edit");
+  const can_link = fastify.requirePermission("private_links.create", "private_links.create");
 
   fastify.post(
     "/",
@@ -202,6 +206,36 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
       },
     },
     getMediaById,
+  );
+
+  fastify.post<{ Params: { id: string }; Body: { variant?: string } }>(
+    "/:id/private-link",
+    {
+      onRequest: can_link,
+      schema: {
+        tags: ["admin-media"],
+        summary: "Mint a signed, short-lived link to a private file",
+        operationId: "mintMediaPrivateLink",
+        description:
+          "#158 E. Asks for `private_links.create` and for the permission of the content the " +
+          "file belongs to (a submission's file, `submissions.view`; a receipt, `payments.list`; " +
+          "a claim's evidence, `claims.list`; a comment's attachment, `ugc.view`; anything " +
+          "else, `media.view`), in the file's organisation. A file the operator may not open " +
+          "is 404, as on the public route. A case document is opened from its case.",
+        security: [{ cookieAuth: [] }],
+        params: idParamsSchema,
+        body: privateLinkBodySchema,
+        response: {
+          201: privateLinkResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    postMediaPrivateLink,
   );
 
   fastify.get<{ Params: { id: string } }>(

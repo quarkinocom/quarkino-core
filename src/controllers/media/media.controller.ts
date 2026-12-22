@@ -6,6 +6,8 @@ import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { IMMUTABLE_CACHE_CONTROL } from "../../lib/storage/media-storage.js";
 import { isPubliclyServable } from "../../services/media/scan/resolution.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { redeemPrivateLink } from "../../services/media/private-link.service.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { attachmentDisposition } from "../../utils/http-encoding.js";
 
 /**
@@ -66,9 +68,23 @@ export async function streamAsset(
   const object = await storageForTarget(asset.storageTarget).getObject(key);
   const resolvedType = object.contentType ?? contentType;
 
-  reply.header("X-Content-Type-Options", "nosniff");
   if (etag) reply.header("Cache-Control", REVALIDATE_CACHE_CONTROL).header("ETag", etag);
   else reply.header("Cache-Control", IMMUTABLE_CACHE_CONTROL);
+  hardenFileResponse(reply, asset, resolvedType);
+  return reply.type(resolvedType).send(object.body);
+}
+
+/**
+ * What every response carrying a stored file's bytes says about them, public
+ * or private: never sniffed, an SVG never runs script, and a document is never
+ * rendered in our origin.
+ */
+function hardenFileResponse(
+  reply: FastifyReply,
+  asset: { kind: string; originalName: string },
+  resolvedType: string,
+): void {
+  reply.header("X-Content-Type-Options", "nosniff");
   // SVGs are sanitized on upload; still, serve them under a locked-down CSP so a
   // direct navigation to the asset can never execute script in our origin.
   if (resolvedType.startsWith("image/svg")) {
@@ -79,13 +95,46 @@ export async function streamAsset(
   }
   // RAW documents (PDF/Word/Excel/arbitrary uploads) are never rendered inline:
   // force a download and lock the CSP so an opened file can't execute in our
-  // origin. Images/videos keep their inline, cacheable behaviour.
+  // origin. Images/videos keep their inline behaviour.
   if (asset.kind === "RAW") {
     reply
       .header("Content-Disposition", attachmentDisposition(asset.originalName))
       .header("Content-Security-Policy", "default-src 'none'; sandbox");
   }
+}
 
+/**
+ * One private file, through a signed link (#158 E).
+ *
+ * The token is the whole authority, so the request carries no session. Never
+ * cached anywhere (no ETag, no 304), sent with no referrer so the address
+ * never leaves in a header, and audited in the name of whoever minted it. The
+ * request logger censors the token in the path (`log-redact.ts`).
+ */
+export async function streamPrivateAsset(
+  request: FastifyRequest<{ Params: { token: string } }>,
+  reply: FastifyReply,
+) {
+  const link = await redeemPrivateLink(request.params.token);
+  const { asset } = link;
+  const object = await storageForTarget(asset.storageTarget).getObject(link.key);
+  const resolvedType =
+    object.contentType ??
+    (link.variant === "original"
+      ? asset.mimeType
+      : `image/${(asset.variants as unknown as Record<string, ImageVariant>)[link.variant]?.format ?? "webp"}`);
+  await recordAudit(
+    {
+      actorId: link.mintedBy,
+      action: AuditAction.MediaPrivateLinkDownloaded,
+      targetType: AuditTargetType.Asset,
+      targetId: asset.id,
+      metadata: { variant: link.variant },
+    },
+    request.log,
+  );
+  reply.header("Cache-Control", "private, no-store").header("Referrer-Policy", "no-referrer");
+  hardenFileResponse(reply, asset, resolvedType);
   return reply.type(resolvedType).send(object.body);
 }
 

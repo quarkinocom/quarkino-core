@@ -4555,6 +4555,24 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "media.private_link_case_document",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.private_link_invalid",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "media.private_link_public_file",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "media.private_on_public_location",
       "unit": "kernel",
       "statuses": [409],

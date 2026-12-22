@@ -312,6 +312,10 @@ export const CAPABILITIES = [
   // operational role holds either; an instance grants them to a role of its own.
   "storage:status",
   "storage:configure",
+  // #158 E: a signed, short-lived link to one private file. Its own right,
+  // because it lets bytes leave the panel; it opens nothing by itself, since a
+  // link to a file also asks for the permission of the content the file is in.
+  "media:private_link",
 
   // M81 T81.17: one message to an audience (`/admin/broadcasts`). Whoever
   // holds it writes to every account the instance has, through a channel that

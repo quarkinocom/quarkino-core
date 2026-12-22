@@ -7,6 +7,10 @@ export const enMedia: Readonly<Record<string, string>> = {
   "media.file_required": "A file is required.",
   "media.media_not_found": "Media not found.",
   "media.media_variant_not_found": "Media variant not found.",
+  "media.private_link_invalid": "This link is not valid, or has expired. Ask for a new one.",
+  "media.private_link_case_document":
+    "A case document is opened from its case, with a single-use link.",
+  "media.private_link_public_file": "This file is public: use its ordinary address.",
   "media.expected_multipart": "Expected a file upload (multipart/form-data).",
   "media.file_too_large": "The uploaded file is too large.",
   // Storage locations (#158).

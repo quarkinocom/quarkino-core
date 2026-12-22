@@ -452,6 +452,9 @@ export const RESOURCES: readonly ResourceDef[] = [
   // status, `config` changes the locations, their credentials and the private
   // location. Two verbs, because that is all the surface does.
   { key: "storage", group: "system", actions: ["view", "config"] },
+  // A signed, short-lived link to one private file (#158 E). `create` mints
+  // one; the file's own content decides, as well, whether this operator may.
+  { key: "private_links", group: "content", actions: ["create"] },
   // Documents a person accepts (M80 T80.15): terms, a privacy notice, a
   // module's own. Four verbs and no more: a document and a version are never
   // deleted, because an acceptance points at both, so `trash`, `restore` and
