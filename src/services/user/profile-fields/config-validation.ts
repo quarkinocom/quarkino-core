@@ -69,8 +69,7 @@ export function assertProfileFieldConfig(typeKey: string, config: unknown): void
     // Whether the type declares a `pattern` setting is read from its schema,
     // not from its name: this file has no knowledge of any type.
     const props = getFieldType(typeKey)?.configSchema?.properties as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     const takesPattern = props !== undefined && "pattern" in props;
     if (!takesPattern || !isValidPattern((config as { pattern?: unknown }).pattern)) {
       throw new ValidationError(

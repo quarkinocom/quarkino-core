@@ -125,13 +125,17 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.config.vapid_subject": "نشانی تماس VAPID (mailto: یا https:)",
   "notification.config.vapid_public_key": "کلید عمومی VAPID",
   "notification.config.vapid_private_key": "کلید خصوصی VAPID",
-  "notification.config.pattern.fcm_project_id": "حروف کوچک، رقم و خط تیره، ۶ تا ۳۰ نویسه، با یک حرف شروع شود (project_id فایل کلید).",
-  "notification.config.pattern.fcm_client_email": "نشانی حساب سرویس که به .iam.gserviceaccount.com ختم می‌شود.",
+  "notification.config.pattern.fcm_project_id":
+    "حروف کوچک، رقم و خط تیره، ۶ تا ۳۰ نویسه، با یک حرف شروع شود (project_id فایل کلید).",
+  "notification.config.pattern.fcm_client_email":
+    "نشانی حساب سرویس که به .iam.gserviceaccount.com ختم می‌شود.",
   "notification.config.pattern.vapid_subject": "باید با mailto: یا https:// شروع شود.",
-  "notification.config.pattern.ippanel_from_number": "علامت مثبت، کد کشور و سپس حروف یا ارقام، همان‌طور که درگاه خط را فهرست می‌کند.",
+  "notification.config.pattern.ippanel_from_number":
+    "علامت مثبت، کد کشور و سپس حروف یا ارقام، همان‌طور که درگاه خط را فهرست می‌کند.",
   "notification.config.pattern.currency_code": "یک کد ارز سه‌حرفی با حروف بزرگ، مانند EUR.",
   "notification.config.pattern.twilio_account_sid": "AC و سپس ۳۲ نویسهٔ هگزادسیمال.",
-  "notification.config.pattern.e164_number": "یک شماره با قالب E.164: علامت مثبت، کد کشور و شماره، در مجموع ۷ تا ۱۵ رقم.",
+  "notification.config.pattern.e164_number":
+    "یک شماره با قالب E.164: علامت مثبت، کد کشور و شماره، در مجموع ۷ تا ۱۵ رقم.",
   "notification.inbox_group_invalid":
     "فیلتر گروه صندوق پیام یک پیشوند کلید رویداد مانند «order» یا «case» است.",
   "notification.inbox_item_not_found": "اعلان یافت نشد.",

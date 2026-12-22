@@ -12,9 +12,8 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { registeredProviders } = await import(
-  "../../../src/services/notifications/providers/registry.js"
-);
+const { registeredProviders } =
+  await import("../../../src/services/notifications/providers/registry.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { keyExists } = await import("../../../src/i18n/message-catalog.js");
 

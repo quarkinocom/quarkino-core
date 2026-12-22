@@ -15,15 +15,14 @@ const ruleSchema = {
       description:
         "A rule type from `GET /admin/coupons/rule-types`, which lists each one's settings.",
     },
-    config: {
-      ...openResponse(OPEN_REASON.featureConfig),
-      description:
-        "The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, " +
-        "`minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids " +
-        "of the content types keyed `product`, `collection` and `brand`; a brand is the brand " +
-        "entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order " +
-        "desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
-    },
+    config: openResponse(
+      `${OPEN_REASON.featureConfig} The type's settings, as \`GET /admin/coupons/rule-types\` describes them. ` +
+        "Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. " +
+        "SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a " +
+        "brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by " +
+        "checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or " +
+        "edited one is refused.",
+    ),
   },
   additionalProperties: false,
 } as const;
@@ -78,7 +77,9 @@ const ruleSettingSchema = {
     fields: {
       type: "array",
       description: "For `rows`: the settings of one row.",
-      items: { type: "object", additionalProperties: true },
+      items: openResponse(
+        "Each is a setting of the same shape as the ones above; the nesting is one level, so it is not repeated.",
+      ),
     },
   },
 } as const;

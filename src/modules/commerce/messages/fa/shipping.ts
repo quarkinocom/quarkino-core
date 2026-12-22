@@ -47,7 +47,8 @@ export const faShipping: Readonly<Record<string, string>> = {
   "shipping.window_timezone": "این منطقهٔ زمانی شناخته‌شده نیست.",
   "shipping.time_malformed": "باید ساعتی به شکل HH:MM در قالب ۲۴ ساعته باشد.",
   "shipping.slot_ends_before_start": "پایان باید بعد از شروع باشد.",
-  "shipping.slot_weekdays": "باید فهرستی از روزهای متفاوت، از ۱ (دوشنبه) تا ۷ (یکشنبه) باشد. فهرست خالی یعنی هر روز.",
+  "shipping.slot_weekdays":
+    "باید فهرستی از روزهای متفاوت، از ۱ (دوشنبه) تا ۷ (یکشنبه) باشد. فهرست خالی یعنی هر روز.",
   "shipping.slot_capacity": "باید عددی صحیح و یک یا بیشتر باشد.",
   "shipping.method_booked":
     "برای بازه‌های این روش سفارش ثبت شده است. به‌جای حذف، روش را غیرفعال کنید.",

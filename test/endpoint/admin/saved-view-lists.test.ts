@@ -17,7 +17,7 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 
 const BASE = "/admin/saved-views";
 
-describe("saved views: counts, lists and the query shape (#147)", () => {
+describe("GET /admin/saved-views — #147: counts, lists and the query shape", () => {
   let app: FastifyInstance;
   beforeAll(async () => {
     app = await buildApp();

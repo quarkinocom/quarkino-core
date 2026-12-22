@@ -206,7 +206,9 @@ export async function listSavedViews(
     // The first MAX_COUNTED_VIEWS are counted, in parallel; the rest are not (#147).
     const counted = await Promise.all(
       rows.map((row, index) =>
-        index < MAX_COUNTED_VIEWS ? countView(counts, row.resource, row.query) : null,
+        index < MAX_COUNTED_VIEWS
+          ? countView(counts, row.resource, row.query)
+          : Promise.resolve(null),
       ),
     );
     views.forEach((view, index) => {

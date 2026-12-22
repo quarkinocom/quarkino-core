@@ -47,6 +47,11 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // #144, #146: registries the code declares, read whole by a form builder.
+  couponRuleTypeListResponseSchema:
+    "the rule types the code registers: a fixed, small set a form is built from, never a page",
+  optionSourceListSchema:
+    "the option sources the code registers: a fixed, small set a form is built from, never a page",
   // #135: the forms that carry one question, bounded at 200 with the real `total`
   // beside them; read whole, before the question is changed or deleted.
   fieldUsageResponseSchema:

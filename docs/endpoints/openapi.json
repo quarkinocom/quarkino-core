@@ -26438,7 +26438,7 @@
                               "properties": {
                                 "config": {
                                   "additionalProperties": true,
-                                  "description": "The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
+                                  "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                                   "type": "object"
                                 },
                                 "type": {
@@ -26594,7 +26594,7 @@
                       "properties": {
                         "config": {
                           "additionalProperties": true,
-                          "description": "The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
+                          "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                           "type": "object"
                         },
                         "type": {
@@ -26666,7 +26666,7 @@
                             "properties": {
                               "config": {
                                 "additionalProperties": true,
-                                "description": "The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
+                                "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                                 "type": "object"
                               },
                               "type": {
@@ -26826,6 +26826,7 @@
                                   "description": "For `rows`: the settings of one row.",
                                   "items": {
                                     "additionalProperties": true,
+                                    "description": "Open by design — Each is a setting of the same shape as the ones above; the nesting is one level, so it is not repeated.",
                                     "type": "object"
                                   },
                                   "type": "array"
@@ -27111,7 +27112,7 @@
                             "properties": {
                               "config": {
                                 "additionalProperties": true,
-                                "description": "The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
+                                "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                                 "type": "object"
                               },
                               "type": {
@@ -27288,7 +27289,7 @@
                       "properties": {
                         "config": {
                           "additionalProperties": true,
-                          "description": "The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
+                          "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                           "type": "object"
                         },
                         "type": {
@@ -27356,7 +27357,7 @@
                             "properties": {
                               "config": {
                                 "additionalProperties": true,
-                                "description": "The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
+                                "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                                 "type": "object"
                               },
                               "type": {

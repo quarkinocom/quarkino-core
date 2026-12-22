@@ -161,8 +161,10 @@ export function toQueryString(filters: Record<string, unknown>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === null) continue;
-    if (Array.isArray(value)) for (const item of value) params.append(key, String(item));
-    else params.append(key, String(value));
+    const items: unknown[] = Array.isArray(value) ? value : [value];
+    for (const item of items) {
+      params.append(key, typeof item === "object" ? JSON.stringify(item) : String(item));
+    }
   }
   params.set("page", "1");
   params.set("pageSize", "1");
@@ -206,7 +208,7 @@ export function listsThrough(
         headers: forwarded,
       });
       if (res.statusCode !== 200) throw new Error(`list answered ${res.statusCode}`);
-      const total = (res.json() as { total?: unknown }).total;
+      const total = res.json<{ total?: unknown }>().total;
       if (typeof total !== "number") throw new Error("list has no total");
       return total;
     },
@@ -221,7 +223,7 @@ export async function countView(
 ): Promise<number | null> {
   // Only the named shape says which part of the query is the filters.
   if (!isNamedViewQuery(query) || !(resource in SAVED_VIEW_LIST_URLS)) return null;
-  const filters = (query.filters ?? {}) as Record<string, unknown>;
+  const filters = query.filters ?? {};
   try {
     return await Promise.race([
       lists.count(resource, filters),

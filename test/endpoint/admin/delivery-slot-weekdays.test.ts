@@ -52,7 +52,7 @@ beforeAll(async () => {
 afterAll(async () => app.close());
 beforeEach(async () => resetDatabase());
 
-describe("the ISO weekday of a date — #145", () => {
+describe("GET /admin/shipping/methods/{methodId}/window — #145: the ISO weekday of a date", () => {
   it("counts Monday as 1 and Sunday as 7, and an empty list as every day", () => {
     expect(isoWeekdayOf("2026-12-21")).toBe(1);
     expect(isoWeekdayOf(SATURDAY)).toBe(6);

@@ -7,6 +7,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 const { buildApp } = await import("../../../src/app.js");
 const { resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asUser } = await import("../../helpers/actors.js");
+const { expectPersisted } = await import("../../helpers/round-trip.js");
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -39,6 +40,14 @@ describe("POST /admin/profile-fields — #146: a text field's pattern", () => {
     const res = await declare(admin.cookie, { type: "number", config: { pattern: "^a$" } });
     expect(res.statusCode, res.body).toBe(422);
     expect(res.json().error.details.fields).toHaveProperty("config.pattern");
+  });
+
+  it("F-146.3: a pattern that compiles is stored with the definition", async () => {
+    const admin = await asAdmin(app, ["settings:manage"]);
+    const res = await declare(admin.cookie, { config: { pattern: "^[0-9]{5}$" } });
+    expect(res.statusCode, res.body).toBe(201);
+    const row = await expectPersisted("profileFieldDefinition", { key: "postcode" });
+    expect(row.config).toMatchObject({ pattern: "^[0-9]{5}$" });
   });
 
   it("F-146.3: a pattern over the length cap is refused", async () => {

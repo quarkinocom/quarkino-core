@@ -48,7 +48,8 @@ export const enShipping: Readonly<Record<string, string>> = {
   "shipping.window_timezone": "This time zone is not known.",
   "shipping.time_malformed": "Must be a time written HH:MM, on a 24-hour clock.",
   "shipping.slot_ends_before_start": "The end must be after the start.",
-  "shipping.slot_weekdays": "Must be a list of different days, 1 (Monday) to 7 (Sunday). An empty list means every day.",
+  "shipping.slot_weekdays":
+    "Must be a list of different days, 1 (Monday) to 7 (Sunday). An empty list means every day.",
   "shipping.slot_capacity": "Must be a whole number, one or more.",
   "shipping.method_booked":
     "Orders are booked on this method’s slots. Switch the method off instead.",
