@@ -37,6 +37,7 @@ const TODAY: Record<string, readonly string[]> = {
   paymentProviders: [
     "aqayepardakht",
     "bitpay_ir",
+    "nextpay",
     "offline",
     "payping",
     "saman",
