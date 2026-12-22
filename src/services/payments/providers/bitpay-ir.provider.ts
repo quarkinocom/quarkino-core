@@ -1,5 +1,6 @@
 import { credential, type GatewayMethod } from "./iran/config.js";
 import {
+  codeOf,
   defineIranGateway,
   gatewayRefused,
   queryValue,
@@ -71,30 +72,29 @@ export const bitpayIrPaymentProvider = defineIranGateway({
     if (!/^\d+$/.test(transId) || transId === "0") {
       return { kind: "cancelled", status: "not_paid" };
     }
-    const body = await callGatewayJson<{ status?: number; amount?: number | string }>({
+    const body = await callGatewayJson<{ status?: number | string; amount?: number | string }>({
       gateway: BITPAY_IR_PROVIDER_KEY,
       stage: "verify",
       url: `${base(method)}/gateway-result-second`,
       form: { api: method.value("api_key"), trans_id: transId, id_get: providerRef, json: "1" },
     });
-    if (body.status === 1 || body.status === 11) {
-      const amount = Number(body.amount);
+    const status = codeOf(body.status);
+    if (status === 1 || status === 11) {
+      const amount = codeOf(body.amount);
       // An amount it does not report cannot be compared: leave the attempt pending.
-      if (body.amount === undefined || body.amount === "" || !Number.isFinite(amount)) {
-        throw unreachable();
-      }
+      if (amount === null) throw unreachable();
       return {
         kind: "paid",
         amount,
-        status: body.status === 1 ? "verified" : "already_verified",
+        status: status === 1 ? "verified" : "already_verified",
         chargeId: transId,
         bankRef: transId,
       };
     }
     return {
       kind: "failed",
-      reason: body.status === -1 ? "configuration" : "declined",
-      ...(body.status !== undefined ? { status: String(body.status) } : {}),
+      reason: status === -1 ? "configuration" : "declined",
+      ...(status !== null ? { status: String(status) } : {}),
     };
   },
 });

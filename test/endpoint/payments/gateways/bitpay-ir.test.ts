@@ -26,7 +26,7 @@ const TRANS = "55443322";
 const form = (body: string) => Object.fromEntries(new URLSearchParams(body));
 const verified = (amount: number, status = 1) => ({ body: { status, amount, factorId: null } });
 
-describe("BitPay (bitpay.ir)", () => {
+describe("GET /payments/return/{providerKey} — BitPay (bitpay.ir), start to return", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -117,6 +117,14 @@ describe("BitPay (bitpay.ir)", () => {
 
     expect((await back()).statusCode).toBe(502);
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
+  });
+
+  it("🔴 a status sent as a string is read as the number it is", async () => {
+    const { deposit } = await started();
+    gw.gatewaySays({ body: { status: "1", amount: "250000" } });
+
+    expect(gw.resultOf(await back())).toBe("paid");
+    expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
   it("🔴 'already verified' (11) is success", async () => {

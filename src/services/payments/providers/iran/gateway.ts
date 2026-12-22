@@ -149,6 +149,18 @@ export function gatewayRefused(
   return new BadRequestError({ messageKey: "payment_gateway.gateway_refused" });
 }
 
+/**
+ * A gateway's numeric code or amount, whether it came as a number or as a
+ * string of one (several gateways send `"1"` where their documents show `1`);
+ * `null` for anything else. A paid payment read as "code is not 1" would be
+ * failed, and on a gateway with no reverse the payer's money would be held.
+ */
+export function codeOf(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string" && /^\s*-?\d+(\.\d+)?\s*$/.test(value)) return Number(value);
+  return null;
+}
+
 /** A field the return carried, trimmed, under the first of its spellings present. */
 export function queryValue(query: Readonly<Record<string, string>>, ...names: string[]): string {
   for (const name of names) {

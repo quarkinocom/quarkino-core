@@ -28,7 +28,7 @@ const verified = (amount: number) => ({
   body: { code: 0, amount, order_id: "x", card_holder: "6037****1234", Shaparak_Ref_Id: 98765 },
 });
 
-describe("NextPay", () => {
+describe("GET /payments/return/{providerKey} — NextPay, start to return", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -77,6 +77,14 @@ describe("NextPay", () => {
       amount: "250000",
       currency: "IRR",
     });
+    expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
+  });
+
+  it("🔴 a code sent as a string is read as the number it is", async () => {
+    const { deposit } = await started();
+    gw.gatewaySays({ body: { code: "0", amount: "250000", Shaparak_Ref_Id: "98765" } });
+
+    expect(gw.resultOf(await back())).toBe("paid");
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 

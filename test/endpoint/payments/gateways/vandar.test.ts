@@ -26,7 +26,7 @@ const verified = (amount: number | string) => ({
   body: { status: 1, amount: String(amount), transId: 155058785697, message: "ok" },
 });
 
-describe("Vandar", () => {
+describe("GET /payments/return/{providerKey} — Vandar, start to return", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -78,6 +78,14 @@ describe("Vandar", () => {
     expect(gw.resultOf(await back())).toBe("paid");
     expect(calls[0]!.json).toEqual({ api_key: "vandar-key", token: TOKEN });
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CONFIRMED");
+    expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
+  });
+
+  it("🔴 a status sent as a string is read as the number it is", async () => {
+    const { deposit } = await started();
+    gw.gatewaySays({ body: { status: "1", amount: "250000.00", transId: 1 } });
+
+    expect(gw.resultOf(await back())).toBe("paid");
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 

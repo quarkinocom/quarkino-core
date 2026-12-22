@@ -1,5 +1,6 @@
 import { credential } from "./iran/config.js";
 import {
+  codeOf,
   defineIranGateway,
   gatewayRefused,
   queryValue,
@@ -30,11 +31,11 @@ export const VANDAR_PROVIDER_KEY = "vandar";
 const HOST = "https://ipg.vandar.io";
 
 interface VandarAnswer {
-  status?: number;
+  status?: number | string;
   token?: string;
   amount?: string | number;
   transId?: string | number;
-  code?: number;
+  code?: number | string;
 }
 
 /** Vandar reports amounts as strings ("1000.00"); one it does not report leaves the attempt pending. */
@@ -68,7 +69,12 @@ export const vandarPaymentProvider = defineIranGateway({
       factorNumber: reference,
       description: description.slice(0, 255),
     });
-    if (status !== 200 || body.status !== 1 || typeof body.token !== "string" || !body.token) {
+    if (
+      status !== 200 ||
+      codeOf(body.status) !== 1 ||
+      typeof body.token !== "string" ||
+      !body.token
+    ) {
       // Vandar names a refusal in a sentence; an authentication or validation
       // status is the instance's to fix, anything else the gateway's.
       throw gatewayRefused(VANDAR_PROVIDER_KEY, "send", status, status === 401 || status === 422);
@@ -84,7 +90,7 @@ export const vandarPaymentProvider = defineIranGateway({
     }
     const token = context.providerRef;
     const verified = await call(context, "verify", "/api/v4/verify", { token });
-    if (verified.status === 200 && verified.body.status === 1) {
+    if (verified.status === 200 && codeOf(verified.body.status) === 1) {
       return {
         kind: "paid",
         amount: amountOf(verified.body.amount),
@@ -95,7 +101,8 @@ export const vandarPaymentProvider = defineIranGateway({
     }
     // Verify answers once: ask what became of the payment instead.
     const { body: info } = await call(context, "transaction", "/api/v4/transaction", { token });
-    switch (info.code) {
+    const code = codeOf(info.code);
+    switch (code) {
       case 2:
         return {
           kind: "paid",
@@ -109,7 +116,7 @@ export const vandarPaymentProvider = defineIranGateway({
       case 3:
         return { kind: "failed", reason: "declined", status: "expired" };
       default:
-        return { kind: "failed", reason: "declined", status: `code_${info.code ?? "none"}` };
+        return { kind: "failed", reason: "declined", status: `code_${code ?? "none"}` };
     }
   },
 });

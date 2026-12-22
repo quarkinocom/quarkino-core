@@ -1,5 +1,6 @@
 import { credential } from "./iran/config.js";
 import {
+  codeOf,
   defineIranGateway,
   gatewayRefused,
   queryValue,
@@ -31,9 +32,9 @@ const HOST = "https://nextpay.org/nx/gateway";
 const CONFIGURATION = new Set([-20, -33, -35, -39, -40, -45, -47, -52, -32]);
 
 interface Answer {
-  code?: number;
+  code?: number | string;
   trans_id?: string;
-  amount?: number;
+  amount?: number | string;
   Shaparak_Ref_Id?: string | number;
 }
 
@@ -57,8 +58,8 @@ export const nextpayPaymentProvider = defineIranGateway({
         callback_uri: method.callbackUrl,
       },
     });
-    if (body.code !== -1 || typeof body.trans_id !== "string" || !body.trans_id) {
-      const code = typeof body.code === "number" ? body.code : null;
+    const code = codeOf(body.code);
+    if (code !== -1 || typeof body.trans_id !== "string" || !body.trans_id) {
       throw gatewayRefused(
         NEXTPAY_PROVIDER_KEY,
         "token",
@@ -86,13 +87,13 @@ export const nextpayPaymentProvider = defineIranGateway({
         currency: "IRR",
       },
     });
-    const code = typeof body.code === "number" ? body.code : null;
+    const code = codeOf(body.code);
     if (code === 0) {
       const ref = body.Shaparak_Ref_Id;
       return {
         kind: "paid",
         // Given our amount; NextPay reports it too, in the unit it was asked in.
-        amount: typeof body.amount === "number" ? body.amount : null,
+        amount: codeOf(body.amount),
         status: "verified",
         chargeId: providerRef,
         ...(ref !== undefined && ref !== null ? { bankRef: String(ref) } : {}),
