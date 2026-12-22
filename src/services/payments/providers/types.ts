@@ -157,10 +157,25 @@ export type PaymentReturnOutcome =
        */
       amountMinor: number;
       currencyCode: string;
+      /**
+       * The gateway's own id of the charge that paid, where it names one apart
+       * from the attempt's reference: a bank's sale reference, an
+       * intermediary's tracking number. Settled as `providerChargeId`, which is
+       * unique per provider, so one charge confirms one attempt and a return
+       * naming somebody else's paid charge confirms nothing (review P3).
+       */
+      chargeId?: string;
     }
   | { kind: "failed"; providerRef?: string; reason: string; status?: string }
   | { kind: "cancelled"; providerRef?: string; status?: string }
   | { kind: "unattributable"; reason: string };
+
+/** Where a payer's browser POSTs, and what (#157). */
+export interface PaymentRedirectForm {
+  /** The gateway's payment page. A compiled-in address, never a setting. */
+  action: string;
+  fields: Readonly<Record<string, string>>;
+}
 
 /** Non-secret front-end config a provider needs the browser to have (a key). */
 export interface PaymentPublicConfig {
@@ -283,9 +298,47 @@ export type MandateChargeOutcome =
       status?: string;
     };
 
+/**
+ * One field of a payment method's configuration, as the admin panel draws it
+ * (#157). The shipping carriers' `credentialFields`, with a type, because a
+ * gateway's settings are not all text.
+ *
+ * `required` is what decides whether a method is offered at all: a method whose
+ * provider declares a required field it does not hold is not configured, and
+ * neither the checkout nor a payer is shown it.
+ */
+export interface PaymentProviderField {
+  key: string;
+  /** Message-catalogue key for the label, in the payments module's catalogue. */
+  labelKey: string;
+  required: boolean;
+  /**
+   * How the panel draws it: `text` (one line), `multiline` (a PEM key),
+   * `url`, `boolean`. A credential is always write-only, whatever its type.
+   */
+  type: "text" | "multiline" | "url" | "boolean";
+}
+
 export interface PaymentProvider {
   key: string;
   label: string;
+  /**
+   * Message-catalogue key for the provider's name, for the admin panel. Without
+   * one the admin API answers the convention, `payment.provider.<key>`.
+   */
+  labelKey?: string;
+  /**
+   * The secrets a method of this provider holds, encrypted by the secret box
+   * and never read back (#157). Leaving it out says nothing, and the admin API
+   * answers `null`; an empty list says the provider needs none.
+   */
+  credentialFields?: readonly PaymentProviderField[];
+  /**
+   * The non-secret settings a method of this provider holds in `settings`
+   * (#157): a callback address, a sandbox switch, a terminal number. A
+   * secret-shaped key is refused there, so a secret is a credential.
+   */
+  settingFields?: readonly PaymentProviderField[];
   /**
    * Whether this provider can hold a mandate and charge it off-session
    * (M48 T48.4a).
@@ -383,6 +436,17 @@ export interface PaymentProvider {
    * trivially reachable by anyone holding an order id.
    */
   completeReturn?(input: PaymentReturnInput): Promise<PaymentReturnOutcome>;
+  /**
+   * The form a payer's browser must POST to the gateway's page, for a gateway
+   * that takes no plain link (#157): Behpardakht Mellat, Iran Kish, Asan
+   * Pardakht. Such a gateway's `startPayment` answers a `redirectUrl` on the
+   * instance's own `GET /payments/redirect/{providerKey}`, which asks this and
+   * sends the browser on, so no client has to learn a second way to redirect.
+   *
+   * `null` for a reference this provider did not start, or one no longer
+   * waiting for a payment.
+   */
+  redirectForm?(providerRef: string): Promise<PaymentRedirectForm | null>;
   /**
    * Send money back for a captured payment, and report what the gateway called
    * it (#677).

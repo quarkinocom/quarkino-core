@@ -207,3 +207,17 @@ export const gatewayReturnQuerySchema = {
   properties: {},
   additionalProperties: { type: "string" },
 } as const;
+
+/** The fields a gateway posts the payer back with: opaque strings, as the query's are. */
+export const gatewayReturnBodySchema = {
+  type: "object",
+  properties: {},
+  additionalProperties: { type: "string" },
+} as const;
+
+export const gatewayRedirectQuerySchema = {
+  type: "object",
+  required: ["ref"],
+  properties: { ref: { type: "string", minLength: 1, maxLength: 200 } },
+  additionalProperties: false,
+} as const;
