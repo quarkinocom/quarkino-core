@@ -814,6 +814,90 @@
         ],
         "type": "object"
       },
+      "Currency": {
+        "examples": [
+          {
+            "code": "EUR",
+            "isActive": true,
+            "isDefault": true,
+            "minorUnit": 2,
+            "name": "Euro",
+            "roundingMode": "HALF_UP",
+            "sortOrder": 0,
+            "symbol": "€",
+            "symbolPosition": "BEFORE"
+          }
+        ],
+        "properties": {
+          "code": {
+            "maxLength": 3,
+            "minLength": 3,
+            "type": "string"
+          },
+          "decimalSeparator": {
+            "maxLength": 4,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "minorUnit": {
+            "maximum": 8,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "roundingMode": {
+            "enum": [
+              "HALF_UP",
+              "HALF_EVEN",
+              "DOWN",
+              "UP"
+            ],
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "symbol": {
+            "maxLength": 8,
+            "minLength": 1,
+            "type": "string"
+          },
+          "symbolPosition": {
+            "enum": [
+              "BEFORE",
+              "AFTER"
+            ],
+            "type": "string"
+          },
+          "thousandSeparator": {
+            "maxLength": 4,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "symbol",
+          "minorUnit",
+          "symbolPosition"
+        ],
+        "type": "object"
+      },
       "CustomerOrder": {
         "properties": {
           "cancelledAt": {
@@ -1942,6 +2026,83 @@
         ],
         "type": "object"
       },
+      "Organisation": {
+        "additionalProperties": false,
+        "properties": {
+          "contactEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contactPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isRoot": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "memberCount": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          },
+          "vatId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vatIdCountry": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "status",
+          "isRoot",
+          "memberCount",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "Price": {
         "properties": {
           "amountMinor": {
@@ -2022,6 +2183,120 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "ProductUnit": {
+        "additionalProperties": false,
+        "properties": {
+          "availability": {
+            "enum": [
+              "in_stock",
+              "reserved",
+              "sold"
+            ],
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heightMm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "isImplicit": {
+            "type": "boolean"
+          },
+          "lengthMm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lowStockThreshold": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "optionValues": {
+            "additionalProperties": true,
+            "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+            "type": "object"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "retiredAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "saleFrom": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "saleTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stopSellThreshold": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tracksQuantity": {
+            "type": "boolean"
+          },
+          "weightGrams": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "widthMm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "isImplicit",
+          "position",
+          "availability",
+          "quantity",
+          "tracksQuantity",
+          "lowStockThreshold",
+          "stopSellThreshold",
+          "retiredAt",
+          "optionValues",
+          "saleFrom",
+          "saleTo",
+          "heightMm",
+          "widthMm",
+          "lengthMm",
+          "weightGrams"
+        ],
         "type": "object"
       },
       "PublicEntry": {
@@ -2487,6 +2762,135 @@
         ],
         "type": "object"
       },
+      "Role": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "isSystem": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "userCount": {
+            "type": "integer"
+          },
+          "version": {
+            "description": "Send it back with a change, so that a save over somebody else's is refused.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "level",
+          "isSystem",
+          "sortOrder",
+          "capabilities",
+          "userCount",
+          "version"
+        ],
+        "type": "object"
+      },
+      "Setting": {
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "description": "Open by design — a setting's config follows its type (a SELECT's options, a NUMBER's bounds)",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "group": {
+            "type": "string"
+          },
+          "instanceValue": {
+            "description": "Open by design — a setting's value is a string, number, boolean or null"
+          },
+          "isPublic": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "overridable": {
+            "type": "boolean"
+          },
+          "overridden": {
+            "type": "boolean"
+          },
+          "publishable": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "TEXT",
+              "TEXTAREA",
+              "NUMBER",
+              "BOOLEAN",
+              "URL",
+              "EMAIL",
+              "PHONE",
+              "IMAGE",
+              "SELECT"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "description": "Open by design — a setting's value is a string, number, boolean or null"
+          },
+          "version": {
+            "description": "Send it back with a change, so that a save over somebody else's is refused.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "group",
+          "label",
+          "type",
+          "isPublic",
+          "sortOrder",
+          "overridable",
+          "publishable",
+          "overridden",
+          "version"
+        ],
+        "type": "object"
+      },
       "TermNode": {
         "properties": {
           "children": {
@@ -2551,6 +2955,412 @@
           "isActive",
           "sortOrder",
           "children"
+        ],
+        "type": "object"
+      },
+      "Transaction": {
+        "properties": {
+          "amountMinor": {
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "bankRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claimedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confirmedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "failedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "methodKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "opsFlag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "providerKey": {
+            "type": "string"
+          },
+          "providerRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receiptAssetId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relatedId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relatedType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "trackingCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user": {
+            "$ref": "#/components/schemas/Actor"
+          },
+          "userId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "providerKey",
+          "amountMinor",
+          "currencyCode",
+          "status",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "User": {
+        "properties": {
+          "addresses": {
+            "items": {
+              "properties": {
+                "address1": {
+                  "type": "string"
+                },
+                "address2": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "city": {
+                  "type": "string"
+                },
+                "company": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "countryCode": {
+                  "type": "string"
+                },
+                "firstName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "isDefault": {
+                  "type": "boolean"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lastName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "phone": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "province": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "zip": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "address1",
+                "city",
+                "zip",
+                "countryCode",
+                "isDefault"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "counts": {
+            "properties": {
+              "addresses": {
+                "type": "integer"
+              },
+              "submissions": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "addresses",
+              "submissions"
+            ],
+            "type": "object"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "emailVerifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "firstName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "identities": {
+            "items": {
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "lastSeenAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "linkedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "verifiedAt": {
+                  "format": "date-time",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "provider",
+                "label",
+                "subject",
+                "linkedAt",
+                "verifiedAt",
+                "lastSeenAt"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "lastLoginAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          },
+          "marketingConsent": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phoneVerifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "enum": [
+              "CUSTOMER",
+              "ADMIN"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "status",
+          "createdAt",
+          "locale",
+          "marketingConsent",
+          "counts",
+          "addresses"
+        ],
+        "type": "object"
+      },
+      "Wallet": {
+        "properties": {
+          "availableMinor": {
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "balanceMinor": {
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "driftMinor": {
+            "type": "integer"
+          },
+          "drifted": {
+            "type": "boolean"
+          },
+          "heldMinor": {
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "purpose": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settledMinor": {
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title",
+          "currencyCode",
+          "availableMinor"
         ],
         "type": "object"
       },
@@ -28070,88 +28880,7 @@
                   "properties": {
                     "currencies": {
                       "items": {
-                        "examples": [
-                          {
-                            "code": "EUR",
-                            "isActive": true,
-                            "isDefault": true,
-                            "minorUnit": 2,
-                            "name": "Euro",
-                            "roundingMode": "HALF_UP",
-                            "sortOrder": 0,
-                            "symbol": "€",
-                            "symbolPosition": "BEFORE"
-                          }
-                        ],
-                        "properties": {
-                          "code": {
-                            "maxLength": 3,
-                            "minLength": 3,
-                            "type": "string"
-                          },
-                          "decimalSeparator": {
-                            "maxLength": 4,
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "isActive": {
-                            "type": "boolean"
-                          },
-                          "isDefault": {
-                            "type": "boolean"
-                          },
-                          "minorUnit": {
-                            "maximum": 8,
-                            "minimum": 0,
-                            "type": "integer"
-                          },
-                          "name": {
-                            "maxLength": 100,
-                            "minLength": 1,
-                            "type": "string"
-                          },
-                          "roundingMode": {
-                            "enum": [
-                              "HALF_UP",
-                              "HALF_EVEN",
-                              "DOWN",
-                              "UP"
-                            ],
-                            "type": "string"
-                          },
-                          "sortOrder": {
-                            "type": "integer"
-                          },
-                          "symbol": {
-                            "maxLength": 8,
-                            "minLength": 1,
-                            "type": "string"
-                          },
-                          "symbolPosition": {
-                            "enum": [
-                              "BEFORE",
-                              "AFTER"
-                            ],
-                            "type": "string"
-                          },
-                          "thousandSeparator": {
-                            "maxLength": 4,
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "code",
-                          "name",
-                          "symbol",
-                          "minorUnit",
-                          "symbolPosition"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/Currency"
                       },
                       "type": "array"
                     },
@@ -28328,87 +29057,8 @@
           "201": {
             "content": {
               "application/json": {
-                "example": {
-                  "code": "EUR",
-                  "isActive": true,
-                  "isDefault": true,
-                  "minorUnit": 2,
-                  "name": "Euro",
-                  "roundingMode": "HALF_UP",
-                  "sortOrder": 0,
-                  "symbol": "€",
-                  "symbolPosition": "BEFORE"
-                },
                 "schema": {
-                  "properties": {
-                    "code": {
-                      "maxLength": 3,
-                      "minLength": 3,
-                      "type": "string"
-                    },
-                    "decimalSeparator": {
-                      "maxLength": 4,
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "isActive": {
-                      "type": "boolean"
-                    },
-                    "isDefault": {
-                      "type": "boolean"
-                    },
-                    "minorUnit": {
-                      "maximum": 8,
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "name": {
-                      "maxLength": 100,
-                      "minLength": 1,
-                      "type": "string"
-                    },
-                    "roundingMode": {
-                      "enum": [
-                        "HALF_UP",
-                        "HALF_EVEN",
-                        "DOWN",
-                        "UP"
-                      ],
-                      "type": "string"
-                    },
-                    "sortOrder": {
-                      "type": "integer"
-                    },
-                    "symbol": {
-                      "maxLength": 8,
-                      "minLength": 1,
-                      "type": "string"
-                    },
-                    "symbolPosition": {
-                      "enum": [
-                        "BEFORE",
-                        "AFTER"
-                      ],
-                      "type": "string"
-                    },
-                    "thousandSeparator": {
-                      "maxLength": 4,
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "name",
-                    "symbol",
-                    "minorUnit",
-                    "symbolPosition"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/Currency"
                 }
               }
             },
@@ -28510,87 +29160,8 @@
           "200": {
             "content": {
               "application/json": {
-                "example": {
-                  "code": "EUR",
-                  "isActive": true,
-                  "isDefault": true,
-                  "minorUnit": 2,
-                  "name": "Euro",
-                  "roundingMode": "HALF_UP",
-                  "sortOrder": 0,
-                  "symbol": "€",
-                  "symbolPosition": "BEFORE"
-                },
                 "schema": {
-                  "properties": {
-                    "code": {
-                      "maxLength": 3,
-                      "minLength": 3,
-                      "type": "string"
-                    },
-                    "decimalSeparator": {
-                      "maxLength": 4,
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "isActive": {
-                      "type": "boolean"
-                    },
-                    "isDefault": {
-                      "type": "boolean"
-                    },
-                    "minorUnit": {
-                      "maximum": 8,
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "name": {
-                      "maxLength": 100,
-                      "minLength": 1,
-                      "type": "string"
-                    },
-                    "roundingMode": {
-                      "enum": [
-                        "HALF_UP",
-                        "HALF_EVEN",
-                        "DOWN",
-                        "UP"
-                      ],
-                      "type": "string"
-                    },
-                    "sortOrder": {
-                      "type": "integer"
-                    },
-                    "symbol": {
-                      "maxLength": 8,
-                      "minLength": 1,
-                      "type": "string"
-                    },
-                    "symbolPosition": {
-                      "enum": [
-                        "BEFORE",
-                        "AFTER"
-                      ],
-                      "type": "string"
-                    },
-                    "thousandSeparator": {
-                      "maxLength": 4,
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "name",
-                    "symbol",
-                    "minorUnit",
-                    "symbolPosition"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/Currency"
                 }
               }
             },
@@ -28762,87 +29333,8 @@
           "200": {
             "content": {
               "application/json": {
-                "example": {
-                  "code": "EUR",
-                  "isActive": true,
-                  "isDefault": true,
-                  "minorUnit": 2,
-                  "name": "Euro",
-                  "roundingMode": "HALF_UP",
-                  "sortOrder": 0,
-                  "symbol": "€",
-                  "symbolPosition": "BEFORE"
-                },
                 "schema": {
-                  "properties": {
-                    "code": {
-                      "maxLength": 3,
-                      "minLength": 3,
-                      "type": "string"
-                    },
-                    "decimalSeparator": {
-                      "maxLength": 4,
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "isActive": {
-                      "type": "boolean"
-                    },
-                    "isDefault": {
-                      "type": "boolean"
-                    },
-                    "minorUnit": {
-                      "maximum": 8,
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "name": {
-                      "maxLength": 100,
-                      "minLength": 1,
-                      "type": "string"
-                    },
-                    "roundingMode": {
-                      "enum": [
-                        "HALF_UP",
-                        "HALF_EVEN",
-                        "DOWN",
-                        "UP"
-                      ],
-                      "type": "string"
-                    },
-                    "sortOrder": {
-                      "type": "integer"
-                    },
-                    "symbol": {
-                      "maxLength": 8,
-                      "minLength": 1,
-                      "type": "string"
-                    },
-                    "symbolPosition": {
-                      "enum": [
-                        "BEFORE",
-                        "AFTER"
-                      ],
-                      "type": "string"
-                    },
-                    "thousandSeparator": {
-                      "maxLength": 4,
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "name",
-                    "symbol",
-                    "minorUnit",
-                    "symbolPosition"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/Currency"
                 }
               }
             },
@@ -58428,118 +58920,7 @@
                   "properties": {
                     "units": {
                       "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "availability": {
-                            "enum": [
-                              "in_stock",
-                              "reserved",
-                              "sold"
-                            ],
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "heightMm": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ]
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "isImplicit": {
-                            "type": "boolean"
-                          },
-                          "lengthMm": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ]
-                          },
-                          "lowStockThreshold": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ]
-                          },
-                          "optionValues": {
-                            "additionalProperties": true,
-                            "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
-                            "type": "object"
-                          },
-                          "position": {
-                            "type": "integer"
-                          },
-                          "quantity": {
-                            "type": "integer"
-                          },
-                          "retiredAt": {
-                            "format": "date-time",
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "saleFrom": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "saleTo": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "stopSellThreshold": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ]
-                          },
-                          "tracksQuantity": {
-                            "type": "boolean"
-                          },
-                          "weightGrams": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ]
-                          },
-                          "widthMm": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "code",
-                          "isImplicit",
-                          "position",
-                          "availability",
-                          "quantity",
-                          "tracksQuantity",
-                          "lowStockThreshold",
-                          "stopSellThreshold",
-                          "retiredAt",
-                          "optionValues",
-                          "saleFrom",
-                          "saleTo",
-                          "heightMm",
-                          "widthMm",
-                          "lengthMm",
-                          "weightGrams"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/ProductUnit"
                       },
                       "type": "array"
                     }
@@ -58741,118 +59122,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "unit": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "availability": {
-                          "enum": [
-                            "in_stock",
-                            "reserved",
-                            "sold"
-                          ],
-                          "type": "string"
-                        },
-                        "code": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "heightMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isImplicit": {
-                          "type": "boolean"
-                        },
-                        "lengthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "lowStockThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "optionValues": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
-                          "type": "object"
-                        },
-                        "position": {
-                          "type": "integer"
-                        },
-                        "quantity": {
-                          "type": "integer"
-                        },
-                        "retiredAt": {
-                          "format": "date-time",
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleFrom": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleTo": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "stopSellThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "tracksQuantity": {
-                          "type": "boolean"
-                        },
-                        "weightGrams": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "widthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "isImplicit",
-                        "position",
-                        "availability",
-                        "quantity",
-                        "tracksQuantity",
-                        "lowStockThreshold",
-                        "stopSellThreshold",
-                        "retiredAt",
-                        "optionValues",
-                        "saleFrom",
-                        "saleTo",
-                        "heightMm",
-                        "widthMm",
-                        "lengthMm",
-                        "weightGrams"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/ProductUnit"
                     }
                   },
                   "required": [
@@ -61853,118 +62123,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "unit": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "availability": {
-                          "enum": [
-                            "in_stock",
-                            "reserved",
-                            "sold"
-                          ],
-                          "type": "string"
-                        },
-                        "code": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "heightMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isImplicit": {
-                          "type": "boolean"
-                        },
-                        "lengthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "lowStockThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "optionValues": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
-                          "type": "object"
-                        },
-                        "position": {
-                          "type": "integer"
-                        },
-                        "quantity": {
-                          "type": "integer"
-                        },
-                        "retiredAt": {
-                          "format": "date-time",
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleFrom": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleTo": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "stopSellThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "tracksQuantity": {
-                          "type": "boolean"
-                        },
-                        "weightGrams": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "widthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "isImplicit",
-                        "position",
-                        "availability",
-                        "quantity",
-                        "tracksQuantity",
-                        "lowStockThreshold",
-                        "stopSellThreshold",
-                        "retiredAt",
-                        "optionValues",
-                        "saleFrom",
-                        "saleTo",
-                        "heightMm",
-                        "widthMm",
-                        "lengthMm",
-                        "weightGrams"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/ProductUnit"
                     }
                   },
                   "required": [
@@ -62440,118 +62599,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "unit": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "availability": {
-                          "enum": [
-                            "in_stock",
-                            "reserved",
-                            "sold"
-                          ],
-                          "type": "string"
-                        },
-                        "code": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "heightMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isImplicit": {
-                          "type": "boolean"
-                        },
-                        "lengthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "lowStockThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "optionValues": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
-                          "type": "object"
-                        },
-                        "position": {
-                          "type": "integer"
-                        },
-                        "quantity": {
-                          "type": "integer"
-                        },
-                        "retiredAt": {
-                          "format": "date-time",
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleFrom": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleTo": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "stopSellThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "tracksQuantity": {
-                          "type": "boolean"
-                        },
-                        "weightGrams": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "widthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "isImplicit",
-                        "position",
-                        "availability",
-                        "quantity",
-                        "tracksQuantity",
-                        "lowStockThreshold",
-                        "stopSellThreshold",
-                        "retiredAt",
-                        "optionValues",
-                        "saleFrom",
-                        "saleTo",
-                        "heightMm",
-                        "widthMm",
-                        "lengthMm",
-                        "weightGrams"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/ProductUnit"
                     }
                   },
                   "required": [
@@ -62698,118 +62746,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "unit": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "availability": {
-                          "enum": [
-                            "in_stock",
-                            "reserved",
-                            "sold"
-                          ],
-                          "type": "string"
-                        },
-                        "code": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "heightMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isImplicit": {
-                          "type": "boolean"
-                        },
-                        "lengthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "lowStockThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "optionValues": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
-                          "type": "object"
-                        },
-                        "position": {
-                          "type": "integer"
-                        },
-                        "quantity": {
-                          "type": "integer"
-                        },
-                        "retiredAt": {
-                          "format": "date-time",
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleFrom": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleTo": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "stopSellThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "tracksQuantity": {
-                          "type": "boolean"
-                        },
-                        "weightGrams": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "widthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "isImplicit",
-                        "position",
-                        "availability",
-                        "quantity",
-                        "tracksQuantity",
-                        "lowStockThreshold",
-                        "stopSellThreshold",
-                        "retiredAt",
-                        "optionValues",
-                        "saleFrom",
-                        "saleTo",
-                        "heightMm",
-                        "widthMm",
-                        "lengthMm",
-                        "weightGrams"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/ProductUnit"
                     }
                   },
                   "required": [
@@ -62952,118 +62889,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "unit": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "availability": {
-                          "enum": [
-                            "in_stock",
-                            "reserved",
-                            "sold"
-                          ],
-                          "type": "string"
-                        },
-                        "code": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "heightMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isImplicit": {
-                          "type": "boolean"
-                        },
-                        "lengthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "lowStockThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "optionValues": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
-                          "type": "object"
-                        },
-                        "position": {
-                          "type": "integer"
-                        },
-                        "quantity": {
-                          "type": "integer"
-                        },
-                        "retiredAt": {
-                          "format": "date-time",
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleFrom": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "saleTo": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "stopSellThreshold": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "tracksQuantity": {
-                          "type": "boolean"
-                        },
-                        "weightGrams": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "widthMm": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "isImplicit",
-                        "position",
-                        "availability",
-                        "quantity",
-                        "tracksQuantity",
-                        "lowStockThreshold",
-                        "stopSellThreshold",
-                        "retiredAt",
-                        "optionValues",
-                        "saleFrom",
-                        "saleTo",
-                        "heightMm",
-                        "widthMm",
-                        "lengthMm",
-                        "weightGrams"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/ProductUnit"
                     }
                   },
                   "required": [
@@ -92960,81 +92786,7 @@
                   "properties": {
                     "organizations": {
                       "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "contactEmail": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "contactPhone": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "createdAt": {
-                            "type": "string"
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "isRoot": {
-                            "type": "boolean"
-                          },
-                          "key": {
-                            "type": "string"
-                          },
-                          "legalName": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "memberCount": {
-                            "type": "integer"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "registrationNumber": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "status": {
-                            "enum": [
-                              "ACTIVE",
-                              "SUSPENDED",
-                              "ARCHIVED"
-                            ],
-                            "type": "string"
-                          },
-                          "vatId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "vatIdCountry": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "key",
-                          "name",
-                          "status",
-                          "isRoot",
-                          "memberCount",
-                          "createdAt"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/Organisation"
                       },
                       "type": "array"
                     },
@@ -93251,81 +93003,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "organization": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "contactEmail": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "contactPhone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isRoot": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "legalName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "memberCount": {
-                          "type": "integer"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "registrationNumber": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "SUSPENDED",
-                            "ARCHIVED"
-                          ],
-                          "type": "string"
-                        },
-                        "vatId": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "vatIdCountry": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "key",
-                        "name",
-                        "status",
-                        "isRoot",
-                        "memberCount",
-                        "createdAt"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Organisation"
                     }
                   },
                   "required": [
@@ -93586,81 +93264,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "organization": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "contactEmail": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "contactPhone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isRoot": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "legalName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "memberCount": {
-                          "type": "integer"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "registrationNumber": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "SUSPENDED",
-                            "ARCHIVED"
-                          ],
-                          "type": "string"
-                        },
-                        "vatId": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "vatIdCountry": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "key",
-                        "name",
-                        "status",
-                        "isRoot",
-                        "memberCount",
-                        "createdAt"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Organisation"
                     }
                   },
                   "required": [
@@ -93866,81 +93470,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "organization": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "contactEmail": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "contactPhone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isRoot": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "legalName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "memberCount": {
-                          "type": "integer"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "registrationNumber": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "SUSPENDED",
-                            "ARCHIVED"
-                          ],
-                          "type": "string"
-                        },
-                        "vatId": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "vatIdCountry": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "key",
-                        "name",
-                        "status",
-                        "isRoot",
-                        "memberCount",
-                        "createdAt"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Organisation"
                     }
                   },
                   "required": [
@@ -97642,127 +97172,7 @@
                     },
                     "transactions": {
                       "items": {
-                        "properties": {
-                          "amountMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "bankRef": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "cancelledAt": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "claimedAt": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "confirmedAt": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "createdAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "currencyCode": {
-                            "type": "string"
-                          },
-                          "direction": {
-                            "type": "string"
-                          },
-                          "failedAt": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "methodKey": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "opsFlag": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "providerKey": {
-                            "type": "string"
-                          },
-                          "providerRef": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "reason": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "receiptAssetId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "relatedId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "relatedType": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "status": {
-                            "type": "string"
-                          },
-                          "trackingCode": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "user": {
-                            "$ref": "#/components/schemas/Actor"
-                          },
-                          "userId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "providerKey",
-                          "amountMinor",
-                          "currencyCode",
-                          "status",
-                          "createdAt"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/Transaction"
                       },
                       "type": "array"
                     }
@@ -108259,59 +107669,7 @@
                     },
                     "roles": {
                       "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "capabilities": {
-                            "items": {
-                              "type": "string"
-                            },
-                            "type": "array"
-                          },
-                          "description": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "isSystem": {
-                            "type": "boolean"
-                          },
-                          "key": {
-                            "type": "string"
-                          },
-                          "level": {
-                            "type": "integer"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "sortOrder": {
-                            "type": "integer"
-                          },
-                          "userCount": {
-                            "type": "integer"
-                          },
-                          "version": {
-                            "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                            "format": "date-time",
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "key",
-                          "name",
-                          "level",
-                          "isSystem",
-                          "sortOrder",
-                          "capabilities",
-                          "userCount",
-                          "version"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/Role"
                       },
                       "type": "array"
                     },
@@ -108689,59 +108047,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "role": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "capabilities": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isSystem": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "level": {
-                          "type": "integer"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "sortOrder": {
-                          "type": "integer"
-                        },
-                        "userCount": {
-                          "type": "integer"
-                        },
-                        "version": {
-                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "key",
-                        "name",
-                        "level",
-                        "isSystem",
-                        "sortOrder",
-                        "capabilities",
-                        "userCount",
-                        "version"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Role"
                     }
                   },
                   "required": [
@@ -109104,59 +108410,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "role": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "capabilities": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isSystem": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "level": {
-                          "type": "integer"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "sortOrder": {
-                          "type": "integer"
-                        },
-                        "userCount": {
-                          "type": "integer"
-                        },
-                        "version": {
-                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "key",
-                        "name",
-                        "level",
-                        "isSystem",
-                        "sortOrder",
-                        "capabilities",
-                        "userCount",
-                        "version"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Role"
                     }
                   },
                   "required": [
@@ -109319,59 +108573,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "role": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "capabilities": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isSystem": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "level": {
-                          "type": "integer"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "sortOrder": {
-                          "type": "integer"
-                        },
-                        "userCount": {
-                          "type": "integer"
-                        },
-                        "version": {
-                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "key",
-                        "name",
-                        "level",
-                        "isSystem",
-                        "sortOrder",
-                        "capabilities",
-                        "userCount",
-                        "version"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Role"
                     }
                   },
                   "required": [
@@ -109729,59 +108931,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "role": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "capabilities": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isSystem": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "level": {
-                          "type": "integer"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "sortOrder": {
-                          "type": "integer"
-                        },
-                        "userCount": {
-                          "type": "integer"
-                        },
-                        "version": {
-                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "key",
-                        "name",
-                        "level",
-                        "isSystem",
-                        "sortOrder",
-                        "capabilities",
-                        "userCount",
-                        "version"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Role"
                     }
                   },
                   "required": [
@@ -113787,78 +112937,7 @@
                     },
                     "settings": {
                       "items": {
-                        "properties": {
-                          "config": {
-                            "additionalProperties": true,
-                            "description": "Open by design — a setting's config follows its type (a SELECT's options, a NUMBER's bounds)",
-                            "type": [
-                              "object",
-                              "null"
-                            ]
-                          },
-                          "group": {
-                            "type": "string"
-                          },
-                          "instanceValue": {
-                            "description": "Open by design — a setting's value is a string, number, boolean or null"
-                          },
-                          "isPublic": {
-                            "type": "boolean"
-                          },
-                          "key": {
-                            "type": "string"
-                          },
-                          "label": {
-                            "type": "string"
-                          },
-                          "overridable": {
-                            "type": "boolean"
-                          },
-                          "overridden": {
-                            "type": "boolean"
-                          },
-                          "publishable": {
-                            "type": "boolean"
-                          },
-                          "sortOrder": {
-                            "type": "integer"
-                          },
-                          "type": {
-                            "enum": [
-                              "TEXT",
-                              "TEXTAREA",
-                              "NUMBER",
-                              "BOOLEAN",
-                              "URL",
-                              "EMAIL",
-                              "PHONE",
-                              "IMAGE",
-                              "SELECT"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "Open by design — a setting's value is a string, number, boolean or null"
-                          },
-                          "version": {
-                            "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                            "format": "date-time",
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "group",
-                          "label",
-                          "type",
-                          "isPublic",
-                          "sortOrder",
-                          "overridable",
-                          "publishable",
-                          "overridden",
-                          "version"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/Setting"
                       },
                       "type": "array"
                     },
@@ -114016,78 +113095,7 @@
                 "schema": {
                   "properties": {
                     "setting": {
-                      "properties": {
-                        "config": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a setting's config follows its type (a SELECT's options, a NUMBER's bounds)",
-                          "type": [
-                            "object",
-                            "null"
-                          ]
-                        },
-                        "group": {
-                          "type": "string"
-                        },
-                        "instanceValue": {
-                          "description": "Open by design — a setting's value is a string, number, boolean or null"
-                        },
-                        "isPublic": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "overridable": {
-                          "type": "boolean"
-                        },
-                        "overridden": {
-                          "type": "boolean"
-                        },
-                        "publishable": {
-                          "type": "boolean"
-                        },
-                        "sortOrder": {
-                          "type": "integer"
-                        },
-                        "type": {
-                          "enum": [
-                            "TEXT",
-                            "TEXTAREA",
-                            "NUMBER",
-                            "BOOLEAN",
-                            "URL",
-                            "EMAIL",
-                            "PHONE",
-                            "IMAGE",
-                            "SELECT"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Open by design — a setting's value is a string, number, boolean or null"
-                        },
-                        "version": {
-                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "key",
-                        "group",
-                        "label",
-                        "type",
-                        "isPublic",
-                        "sortOrder",
-                        "overridable",
-                        "publishable",
-                        "overridden",
-                        "version"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Setting"
                     }
                   },
                   "required": [
@@ -114268,78 +113276,7 @@
                 "schema": {
                   "properties": {
                     "setting": {
-                      "properties": {
-                        "config": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a setting's config follows its type (a SELECT's options, a NUMBER's bounds)",
-                          "type": [
-                            "object",
-                            "null"
-                          ]
-                        },
-                        "group": {
-                          "type": "string"
-                        },
-                        "instanceValue": {
-                          "description": "Open by design — a setting's value is a string, number, boolean or null"
-                        },
-                        "isPublic": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "overridable": {
-                          "type": "boolean"
-                        },
-                        "overridden": {
-                          "type": "boolean"
-                        },
-                        "publishable": {
-                          "type": "boolean"
-                        },
-                        "sortOrder": {
-                          "type": "integer"
-                        },
-                        "type": {
-                          "enum": [
-                            "TEXT",
-                            "TEXTAREA",
-                            "NUMBER",
-                            "BOOLEAN",
-                            "URL",
-                            "EMAIL",
-                            "PHONE",
-                            "IMAGE",
-                            "SELECT"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Open by design — a setting's value is a string, number, boolean or null"
-                        },
-                        "version": {
-                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "key",
-                        "group",
-                        "label",
-                        "type",
-                        "isPublic",
-                        "sortOrder",
-                        "overridable",
-                        "publishable",
-                        "overridden",
-                        "version"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Setting"
                     }
                   },
                   "required": [
@@ -114486,78 +113423,7 @@
                 "schema": {
                   "properties": {
                     "setting": {
-                      "properties": {
-                        "config": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a setting's config follows its type (a SELECT's options, a NUMBER's bounds)",
-                          "type": [
-                            "object",
-                            "null"
-                          ]
-                        },
-                        "group": {
-                          "type": "string"
-                        },
-                        "instanceValue": {
-                          "description": "Open by design — a setting's value is a string, number, boolean or null"
-                        },
-                        "isPublic": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "overridable": {
-                          "type": "boolean"
-                        },
-                        "overridden": {
-                          "type": "boolean"
-                        },
-                        "publishable": {
-                          "type": "boolean"
-                        },
-                        "sortOrder": {
-                          "type": "integer"
-                        },
-                        "type": {
-                          "enum": [
-                            "TEXT",
-                            "TEXTAREA",
-                            "NUMBER",
-                            "BOOLEAN",
-                            "URL",
-                            "EMAIL",
-                            "PHONE",
-                            "IMAGE",
-                            "SELECT"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Open by design — a setting's value is a string, number, boolean or null"
-                        },
-                        "version": {
-                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "key",
-                        "group",
-                        "label",
-                        "type",
-                        "isPublic",
-                        "sortOrder",
-                        "overridable",
-                        "publishable",
-                        "overridden",
-                        "version"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Setting"
                     }
                   },
                   "required": [
@@ -114677,78 +113543,7 @@
                 "schema": {
                   "properties": {
                     "setting": {
-                      "properties": {
-                        "config": {
-                          "additionalProperties": true,
-                          "description": "Open by design — a setting's config follows its type (a SELECT's options, a NUMBER's bounds)",
-                          "type": [
-                            "object",
-                            "null"
-                          ]
-                        },
-                        "group": {
-                          "type": "string"
-                        },
-                        "instanceValue": {
-                          "description": "Open by design — a setting's value is a string, number, boolean or null"
-                        },
-                        "isPublic": {
-                          "type": "boolean"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "overridable": {
-                          "type": "boolean"
-                        },
-                        "overridden": {
-                          "type": "boolean"
-                        },
-                        "publishable": {
-                          "type": "boolean"
-                        },
-                        "sortOrder": {
-                          "type": "integer"
-                        },
-                        "type": {
-                          "enum": [
-                            "TEXT",
-                            "TEXTAREA",
-                            "NUMBER",
-                            "BOOLEAN",
-                            "URL",
-                            "EMAIL",
-                            "PHONE",
-                            "IMAGE",
-                            "SELECT"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Open by design — a setting's value is a string, number, boolean or null"
-                        },
-                        "version": {
-                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "key",
-                        "group",
-                        "label",
-                        "type",
-                        "isPublic",
-                        "sortOrder",
-                        "overridable",
-                        "publishable",
-                        "overridden",
-                        "version"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Setting"
                     }
                   },
                   "required": [
@@ -136662,229 +135457,7 @@
                 "schema": {
                   "properties": {
                     "user": {
-                      "properties": {
-                        "addresses": {
-                          "items": {
-                            "properties": {
-                              "address1": {
-                                "type": "string"
-                              },
-                              "address2": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "city": {
-                                "type": "string"
-                              },
-                              "company": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "countryCode": {
-                                "type": "string"
-                              },
-                              "firstName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "isDefault": {
-                                "type": "boolean"
-                              },
-                              "label": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "lastName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "phone": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "province": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "zip": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "address1",
-                              "city",
-                              "zip",
-                              "countryCode",
-                              "isDefault"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "counts": {
-                          "properties": {
-                            "addresses": {
-                              "type": "integer"
-                            },
-                            "submissions": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "addresses",
-                            "submissions"
-                          ],
-                          "type": "object"
-                        },
-                        "createdAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        "deletedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "email": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "emailVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "firstName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "identities": {
-                          "items": {
-                            "properties": {
-                              "label": {
-                                "type": "string"
-                              },
-                              "lastSeenAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "linkedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "provider": {
-                                "type": "string"
-                              },
-                              "subject": {
-                                "type": "string"
-                              },
-                              "verifiedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "provider",
-                              "label",
-                              "subject",
-                              "linkedAt",
-                              "verifiedAt",
-                              "lastSeenAt"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "lastLoginAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "lastName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "locale": {
-                          "type": "string"
-                        },
-                        "marketingConsent": {
-                          "type": "boolean"
-                        },
-                        "phone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "phoneVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "role": {
-                          "enum": [
-                            "CUSTOMER",
-                            "ADMIN"
-                          ],
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "DISABLED"
-                          ],
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "email",
-                        "role",
-                        "status",
-                        "createdAt",
-                        "locale",
-                        "marketingConsent",
-                        "counts",
-                        "addresses"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/User"
                     }
                   },
                   "required": [
@@ -137346,229 +135919,7 @@
                       "type": "array"
                     },
                     "user": {
-                      "properties": {
-                        "addresses": {
-                          "items": {
-                            "properties": {
-                              "address1": {
-                                "type": "string"
-                              },
-                              "address2": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "city": {
-                                "type": "string"
-                              },
-                              "company": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "countryCode": {
-                                "type": "string"
-                              },
-                              "firstName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "isDefault": {
-                                "type": "boolean"
-                              },
-                              "label": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "lastName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "phone": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "province": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "zip": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "address1",
-                              "city",
-                              "zip",
-                              "countryCode",
-                              "isDefault"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "counts": {
-                          "properties": {
-                            "addresses": {
-                              "type": "integer"
-                            },
-                            "submissions": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "addresses",
-                            "submissions"
-                          ],
-                          "type": "object"
-                        },
-                        "createdAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        "deletedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "email": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "emailVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "firstName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "identities": {
-                          "items": {
-                            "properties": {
-                              "label": {
-                                "type": "string"
-                              },
-                              "lastSeenAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "linkedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "provider": {
-                                "type": "string"
-                              },
-                              "subject": {
-                                "type": "string"
-                              },
-                              "verifiedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "provider",
-                              "label",
-                              "subject",
-                              "linkedAt",
-                              "verifiedAt",
-                              "lastSeenAt"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "lastLoginAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "lastName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "locale": {
-                          "type": "string"
-                        },
-                        "marketingConsent": {
-                          "type": "boolean"
-                        },
-                        "phone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "phoneVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "role": {
-                          "enum": [
-                            "CUSTOMER",
-                            "ADMIN"
-                          ],
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "DISABLED"
-                          ],
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "email",
-                        "role",
-                        "status",
-                        "createdAt",
-                        "locale",
-                        "marketingConsent",
-                        "counts",
-                        "addresses"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/User"
                     }
                   },
                   "required": [
@@ -137719,229 +136070,7 @@
                 "schema": {
                   "properties": {
                     "user": {
-                      "properties": {
-                        "addresses": {
-                          "items": {
-                            "properties": {
-                              "address1": {
-                                "type": "string"
-                              },
-                              "address2": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "city": {
-                                "type": "string"
-                              },
-                              "company": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "countryCode": {
-                                "type": "string"
-                              },
-                              "firstName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "isDefault": {
-                                "type": "boolean"
-                              },
-                              "label": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "lastName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "phone": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "province": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "zip": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "address1",
-                              "city",
-                              "zip",
-                              "countryCode",
-                              "isDefault"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "counts": {
-                          "properties": {
-                            "addresses": {
-                              "type": "integer"
-                            },
-                            "submissions": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "addresses",
-                            "submissions"
-                          ],
-                          "type": "object"
-                        },
-                        "createdAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        "deletedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "email": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "emailVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "firstName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "identities": {
-                          "items": {
-                            "properties": {
-                              "label": {
-                                "type": "string"
-                              },
-                              "lastSeenAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "linkedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "provider": {
-                                "type": "string"
-                              },
-                              "subject": {
-                                "type": "string"
-                              },
-                              "verifiedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "provider",
-                              "label",
-                              "subject",
-                              "linkedAt",
-                              "verifiedAt",
-                              "lastSeenAt"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "lastLoginAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "lastName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "locale": {
-                          "type": "string"
-                        },
-                        "marketingConsent": {
-                          "type": "boolean"
-                        },
-                        "phone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "phoneVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "role": {
-                          "enum": [
-                            "CUSTOMER",
-                            "ADMIN"
-                          ],
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "DISABLED"
-                          ],
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "email",
-                        "role",
-                        "status",
-                        "createdAt",
-                        "locale",
-                        "marketingConsent",
-                        "counts",
-                        "addresses"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/User"
                     }
                   },
                   "required": [
@@ -138215,229 +136344,7 @@
                 "schema": {
                   "properties": {
                     "user": {
-                      "properties": {
-                        "addresses": {
-                          "items": {
-                            "properties": {
-                              "address1": {
-                                "type": "string"
-                              },
-                              "address2": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "city": {
-                                "type": "string"
-                              },
-                              "company": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "countryCode": {
-                                "type": "string"
-                              },
-                              "firstName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "isDefault": {
-                                "type": "boolean"
-                              },
-                              "label": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "lastName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "phone": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "province": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "zip": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "address1",
-                              "city",
-                              "zip",
-                              "countryCode",
-                              "isDefault"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "counts": {
-                          "properties": {
-                            "addresses": {
-                              "type": "integer"
-                            },
-                            "submissions": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "addresses",
-                            "submissions"
-                          ],
-                          "type": "object"
-                        },
-                        "createdAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        "deletedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "email": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "emailVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "firstName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "identities": {
-                          "items": {
-                            "properties": {
-                              "label": {
-                                "type": "string"
-                              },
-                              "lastSeenAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "linkedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "provider": {
-                                "type": "string"
-                              },
-                              "subject": {
-                                "type": "string"
-                              },
-                              "verifiedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "provider",
-                              "label",
-                              "subject",
-                              "linkedAt",
-                              "verifiedAt",
-                              "lastSeenAt"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "lastLoginAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "lastName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "locale": {
-                          "type": "string"
-                        },
-                        "marketingConsent": {
-                          "type": "boolean"
-                        },
-                        "phone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "phoneVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "role": {
-                          "enum": [
-                            "CUSTOMER",
-                            "ADMIN"
-                          ],
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "DISABLED"
-                          ],
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "email",
-                        "role",
-                        "status",
-                        "createdAt",
-                        "locale",
-                        "marketingConsent",
-                        "counts",
-                        "addresses"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/User"
                     }
                   },
                   "required": [
@@ -139153,229 +137060,7 @@
                 "schema": {
                   "properties": {
                     "user": {
-                      "properties": {
-                        "addresses": {
-                          "items": {
-                            "properties": {
-                              "address1": {
-                                "type": "string"
-                              },
-                              "address2": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "city": {
-                                "type": "string"
-                              },
-                              "company": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "countryCode": {
-                                "type": "string"
-                              },
-                              "firstName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "isDefault": {
-                                "type": "boolean"
-                              },
-                              "label": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "lastName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "phone": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "province": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "zip": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "address1",
-                              "city",
-                              "zip",
-                              "countryCode",
-                              "isDefault"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "counts": {
-                          "properties": {
-                            "addresses": {
-                              "type": "integer"
-                            },
-                            "submissions": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "addresses",
-                            "submissions"
-                          ],
-                          "type": "object"
-                        },
-                        "createdAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        "deletedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "email": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "emailVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "firstName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "identities": {
-                          "items": {
-                            "properties": {
-                              "label": {
-                                "type": "string"
-                              },
-                              "lastSeenAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "linkedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "provider": {
-                                "type": "string"
-                              },
-                              "subject": {
-                                "type": "string"
-                              },
-                              "verifiedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "provider",
-                              "label",
-                              "subject",
-                              "linkedAt",
-                              "verifiedAt",
-                              "lastSeenAt"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "lastLoginAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "lastName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "locale": {
-                          "type": "string"
-                        },
-                        "marketingConsent": {
-                          "type": "boolean"
-                        },
-                        "phone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "phoneVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "role": {
-                          "enum": [
-                            "CUSTOMER",
-                            "ADMIN"
-                          ],
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "DISABLED"
-                          ],
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "email",
-                        "role",
-                        "status",
-                        "createdAt",
-                        "locale",
-                        "marketingConsent",
-                        "counts",
-                        "addresses"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/User"
                     }
                   },
                   "required": [
@@ -139515,229 +137200,7 @@
                 "schema": {
                   "properties": {
                     "user": {
-                      "properties": {
-                        "addresses": {
-                          "items": {
-                            "properties": {
-                              "address1": {
-                                "type": "string"
-                              },
-                              "address2": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "city": {
-                                "type": "string"
-                              },
-                              "company": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "countryCode": {
-                                "type": "string"
-                              },
-                              "firstName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "isDefault": {
-                                "type": "boolean"
-                              },
-                              "label": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "lastName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "phone": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "province": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "zip": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "address1",
-                              "city",
-                              "zip",
-                              "countryCode",
-                              "isDefault"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "counts": {
-                          "properties": {
-                            "addresses": {
-                              "type": "integer"
-                            },
-                            "submissions": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "addresses",
-                            "submissions"
-                          ],
-                          "type": "object"
-                        },
-                        "createdAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        "deletedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "email": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "emailVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "firstName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "identities": {
-                          "items": {
-                            "properties": {
-                              "label": {
-                                "type": "string"
-                              },
-                              "lastSeenAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "linkedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "provider": {
-                                "type": "string"
-                              },
-                              "subject": {
-                                "type": "string"
-                              },
-                              "verifiedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "provider",
-                              "label",
-                              "subject",
-                              "linkedAt",
-                              "verifiedAt",
-                              "lastSeenAt"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "lastLoginAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "lastName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "locale": {
-                          "type": "string"
-                        },
-                        "marketingConsent": {
-                          "type": "boolean"
-                        },
-                        "phone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "phoneVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "role": {
-                          "enum": [
-                            "CUSTOMER",
-                            "ADMIN"
-                          ],
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "DISABLED"
-                          ],
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "email",
-                        "role",
-                        "status",
-                        "createdAt",
-                        "locale",
-                        "marketingConsent",
-                        "counts",
-                        "addresses"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/User"
                     }
                   },
                   "required": [
@@ -140285,229 +137748,7 @@
                       "type": "array"
                     },
                     "user": {
-                      "properties": {
-                        "addresses": {
-                          "items": {
-                            "properties": {
-                              "address1": {
-                                "type": "string"
-                              },
-                              "address2": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "city": {
-                                "type": "string"
-                              },
-                              "company": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "countryCode": {
-                                "type": "string"
-                              },
-                              "firstName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "isDefault": {
-                                "type": "boolean"
-                              },
-                              "label": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "lastName": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "phone": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "province": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "zip": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "address1",
-                              "city",
-                              "zip",
-                              "countryCode",
-                              "isDefault"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "counts": {
-                          "properties": {
-                            "addresses": {
-                              "type": "integer"
-                            },
-                            "submissions": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "addresses",
-                            "submissions"
-                          ],
-                          "type": "object"
-                        },
-                        "createdAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        "deletedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "email": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "emailVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "firstName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "identities": {
-                          "items": {
-                            "properties": {
-                              "label": {
-                                "type": "string"
-                              },
-                              "lastSeenAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "linkedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "provider": {
-                                "type": "string"
-                              },
-                              "subject": {
-                                "type": "string"
-                              },
-                              "verifiedAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "provider",
-                              "label",
-                              "subject",
-                              "linkedAt",
-                              "verifiedAt",
-                              "lastSeenAt"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "lastLoginAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "lastName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "locale": {
-                          "type": "string"
-                        },
-                        "marketingConsent": {
-                          "type": "boolean"
-                        },
-                        "phone": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "phoneVerifiedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "role": {
-                          "enum": [
-                            "CUSTOMER",
-                            "ADMIN"
-                          ],
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "ACTIVE",
-                            "DISABLED"
-                          ],
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "email",
-                        "role",
-                        "status",
-                        "createdAt",
-                        "locale",
-                        "marketingConsent",
-                        "counts",
-                        "addresses"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/User"
                     }
                   },
                   "required": [
@@ -143633,62 +140874,7 @@
                     },
                     "wallets": {
                       "items": {
-                        "properties": {
-                          "availableMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "balanceMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "code": {
-                            "type": "string"
-                          },
-                          "currencyCode": {
-                            "type": "string"
-                          },
-                          "driftMinor": {
-                            "type": "integer"
-                          },
-                          "drifted": {
-                            "type": "boolean"
-                          },
-                          "heldMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "isDefault": {
-                            "type": "boolean"
-                          },
-                          "purpose": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "settledMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "status": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "code",
-                          "title",
-                          "currencyCode",
-                          "availableMinor"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/Wallet"
                       },
                       "type": "array"
                     }
@@ -143819,62 +141005,7 @@
                 "schema": {
                   "properties": {
                     "wallet": {
-                      "properties": {
-                        "availableMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "balanceMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "currencyCode": {
-                          "type": "string"
-                        },
-                        "driftMinor": {
-                          "type": "integer"
-                        },
-                        "drifted": {
-                          "type": "boolean"
-                        },
-                        "heldMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isDefault": {
-                          "type": "boolean"
-                        },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "settledMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "title": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "title",
-                        "currencyCode",
-                        "availableMinor"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Wallet"
                     }
                   },
                   "required": [
@@ -143892,62 +141023,7 @@
                 "schema": {
                   "properties": {
                     "wallet": {
-                      "properties": {
-                        "availableMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "balanceMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "currencyCode": {
-                          "type": "string"
-                        },
-                        "driftMinor": {
-                          "type": "integer"
-                        },
-                        "drifted": {
-                          "type": "boolean"
-                        },
-                        "heldMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isDefault": {
-                          "type": "boolean"
-                        },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "settledMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "title": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "title",
-                        "currencyCode",
-                        "availableMinor"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Wallet"
                     }
                   },
                   "required": [
@@ -144307,62 +141383,7 @@
                       "type": "integer"
                     },
                     "wallet": {
-                      "properties": {
-                        "availableMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "balanceMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "currencyCode": {
-                          "type": "string"
-                        },
-                        "driftMinor": {
-                          "type": "integer"
-                        },
-                        "drifted": {
-                          "type": "boolean"
-                        },
-                        "heldMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isDefault": {
-                          "type": "boolean"
-                        },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "settledMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "title": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "title",
-                        "currencyCode",
-                        "availableMinor"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Wallet"
                     }
                   },
                   "required": [
@@ -144515,62 +141536,7 @@
                 "schema": {
                   "properties": {
                     "wallet": {
-                      "properties": {
-                        "availableMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "balanceMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "currencyCode": {
-                          "type": "string"
-                        },
-                        "driftMinor": {
-                          "type": "integer"
-                        },
-                        "drifted": {
-                          "type": "boolean"
-                        },
-                        "heldMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isDefault": {
-                          "type": "boolean"
-                        },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "settledMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "title": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "title",
-                        "currencyCode",
-                        "availableMinor"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Wallet"
                     }
                   },
                   "type": "object"
@@ -145156,62 +142122,7 @@
                 "schema": {
                   "properties": {
                     "wallet": {
-                      "properties": {
-                        "availableMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "balanceMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "currencyCode": {
-                          "type": "string"
-                        },
-                        "driftMinor": {
-                          "type": "integer"
-                        },
-                        "drifted": {
-                          "type": "boolean"
-                        },
-                        "heldMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isDefault": {
-                          "type": "boolean"
-                        },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "settledMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "title": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "title",
-                        "currencyCode",
-                        "availableMinor"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Wallet"
                     }
                   },
                   "required": [
@@ -177081,62 +173992,7 @@
                     },
                     "wallets": {
                       "items": {
-                        "properties": {
-                          "availableMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "balanceMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "code": {
-                            "type": "string"
-                          },
-                          "currencyCode": {
-                            "type": "string"
-                          },
-                          "driftMinor": {
-                            "type": "integer"
-                          },
-                          "drifted": {
-                            "type": "boolean"
-                          },
-                          "heldMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "isDefault": {
-                            "type": "boolean"
-                          },
-                          "purpose": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "settledMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "status": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "code",
-                          "title",
-                          "currencyCode",
-                          "availableMinor"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/Wallet"
                       },
                       "type": "array"
                     }
@@ -177385,62 +174241,7 @@
                       "type": "integer"
                     },
                     "wallet": {
-                      "properties": {
-                        "availableMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "balanceMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "currencyCode": {
-                          "type": "string"
-                        },
-                        "driftMinor": {
-                          "type": "integer"
-                        },
-                        "drifted": {
-                          "type": "boolean"
-                        },
-                        "heldMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "isDefault": {
-                          "type": "boolean"
-                        },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "settledMinor": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "title": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "code",
-                        "title",
-                        "currencyCode",
-                        "availableMinor"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/Wallet"
                     }
                   },
                   "required": [

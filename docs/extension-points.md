@@ -1011,6 +1011,11 @@ No entries yet.
 | `Actor`               | kernel   |
 | `Asset`               | kernel   |
 | `fieldComputation`    | kernel   |
+| `User`                | kernel   |
+| `Role`                | kernel   |
+| `Organisation`        | kernel   |
+| `Setting`             | kernel   |
+| `Currency`            | kernel   |
 | `Entry`               | content  |
 | `EntryBlock`          | content  |
 | `EntrySeo`            | content  |
@@ -1021,6 +1026,8 @@ No entries yet.
 | `PublicMenuItem`      | content  |
 | `TermNode`            | content  |
 | `PublicTermNode`      | content  |
+| `Wallet`              | wallet   |
+| `Transaction`         | payments |
 | `Order`               | commerce |
 | `AdminOrder`          | commerce |
 | `CustomerOrder`       | commerce |
@@ -1032,6 +1039,7 @@ No entries yet.
 | `MoneyCurrency`       | commerce |
 | `PriceCampaign`       | commerce |
 | `Cart`                | commerce |
+| `ProductUnit`         | commerce |
 
 ## `translatables`
 

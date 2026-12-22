@@ -54,8 +54,9 @@ npm run project:client -- --core --out <dir>
 after `npm ci` (the generator, `@hey-api/openapi-ts`, is pinned in `package.json`), writes the client of the committed document, `--core` naming the core's own, into a new or empty folder, never one the repository tracks. It is a TypeScript client over `fetch`, one function per `operationId`
 ([the guide, step 14](../building-a-project.md#14-the-api-document-and-a-typed-client)).
 `openapi-typescript` and `@hey-api/openapi-ts` read the document as well. Most response types are
-anonymous today (24 named schemas), so give a screen's model a name in the panel and derive it from
-the generated type.
+anonymous today (33 named schemas, among them the panel's first eleven: `User`, `Order`, `Entry`,
+`ProductUnit`, `Role`, `Organisation`, `Asset` (media), `Transaction`, `Wallet`, `Currency` and `Setting`),
+so give any other screen's model a name in the panel and derive it from the generated type.
 
 ## Reference panels
 
