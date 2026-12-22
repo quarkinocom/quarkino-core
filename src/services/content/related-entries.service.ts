@@ -168,6 +168,12 @@ export async function relatedEntriesFor(
    * crosses shops; a shop recommends only its own entries.
    */
   storefront: string | null = null,
+  /**
+   * The reader's language (F-391). An entry related in another language is shown as its
+   * sister in this one when a published sister exists, and the other-language row is
+   * dropped; where there is no sister it stays, in its own language. Unset: as stored.
+   */
+  locale?: string,
 ): Promise<RelatedEntry[]> {
   const rows = await prisma.entryRelatedEntry.findMany({
     where: { entryId, ...(storefront ? { related: { organizationId: storefront } } : {}) },
@@ -181,19 +187,62 @@ export async function relatedEntriesFor(
   });
   if (rows.length === 0) return [];
 
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: rows[0]!.related.organizationId,
-  });
+  // 🔒 Each row is judged with the entitlements of ITS organisation (F-392): the list can cross
+  // shops, and the first row's organisation says nothing of the others'.
+  const held = new Map<string, Awaited<ReturnType<typeof resolveEntitlements>>>();
+  const entitlementsOf = async (organizationId: string) => {
+    if (!held.has(organizationId)) {
+      held.set(organizationId, await resolveEntitlements(userId, { organizationId }));
+    }
+    return held.get(organizationId)!;
+  };
 
-  return rows
-    .filter((row) => row.related.status === "PUBLISHED" && row.related.deletedAt === null)
-    .filter((row) => isVisible(row.related, entitlements))
-    .map((row) => ({
-      id: row.related.id,
-      title: row.related.title,
-      slug: row.related.slug,
-      urlEncode: row.related.urlEncode,
-      locale: row.related.locale,
-      typeKey: row.related.contentType.key,
-    }));
+  type Related = (typeof rows)[number]["related"];
+  const shown: Related[] = [];
+  for (const row of rows) {
+    if (row.related.status !== "PUBLISHED" || row.related.deletedAt !== null) continue;
+    if (!isVisible(row.related, await entitlementsOf(row.related.organizationId))) continue;
+    shown.push(row.related);
+  }
+
+  let chosen = shown;
+  if (locale) {
+    const elsewhere = shown.filter((entry) => entry.locale !== locale);
+    const sisters = elsewhere.length
+      ? await prisma.entry.findMany({
+          where: {
+            translationGroupId: { in: elsewhere.map((entry) => entry.translationGroupId) },
+            locale,
+            status: "PUBLISHED",
+            deletedAt: null,
+            ...(storefront ? { organizationId: storefront } : {}),
+          },
+          include: { contentType: { select: { key: true } } },
+        })
+      : [];
+    const sisterOf = new Map<string, Related>();
+    for (const sister of sisters) {
+      if (isVisible(sister, await entitlementsOf(sister.organizationId))) {
+        sisterOf.set(sister.translationGroupId, sister as Related);
+      }
+    }
+    const seen = new Set<string>();
+    chosen = [];
+    for (const entry of shown) {
+      const pick =
+        entry.locale === locale ? entry : (sisterOf.get(entry.translationGroupId) ?? entry);
+      if (seen.has(pick.id)) continue;
+      seen.add(pick.id);
+      chosen.push(pick);
+    }
+  }
+
+  return chosen.map((entry) => ({
+    id: entry.id,
+    title: entry.title,
+    slug: entry.slug,
+    urlEncode: entry.urlEncode,
+    locale: entry.locale,
+    typeKey: entry.contentType.key,
+  }));
 }

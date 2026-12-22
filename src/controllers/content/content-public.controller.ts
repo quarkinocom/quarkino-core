@@ -492,10 +492,11 @@ export async function getRelatedEntries(
   }>,
   reply: FastifyReply,
 ) {
+  const locale = await resolveRequestLocale(request);
   const entry = await assertReadableEntry(
     request.params.typeKey,
     request.params.slug,
-    await resolveRequestLocale(request),
+    locale,
     request.authUserId ?? null,
     storefrontReadScope(request),
   );
@@ -504,6 +505,7 @@ export async function getRelatedEntries(
     request.authUserId ?? null,
     undefined,
     storefrontReadScope(request),
+    locale,
   );
   return reply.code(200).send({ related, supportFloor: RELATED_SUPPORT_FLOOR });
 }
