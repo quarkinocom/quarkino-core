@@ -42,27 +42,8 @@ model UserNotification {
 //     config, which audience, on/off).
 //   - NotificationTemplate  = editable subject/body per event × channel × audience.
 //   - NotificationDelivery  = per-send log / dedupe key / dead-letter trail.
-// Email (EMAIL_SMTP) is the only provider built now; the enum is the seam.
+// A channel's provider type is text, so a module can bring its own.
 // ---------------------------------------------------------------------
-
-/// The six provider types the kernel ships, as the database named them until
-/// M81 T81.15. **On its way out**: a channel's type is text now
-/// (`NotificationChannel.type`, `NotificationDelivery.channelType`), so that a
-/// module's provider is named like the kernel's. This type and the two
-/// `legacy*` columns of it stay for one release, kept true by a trigger, so
-/// that the release before still runs on an upgraded database; the contract
-/// migration drops all three (`docs/upgrade-notes/channel-type-as-text.md`).
-/// No code reads or writes it.
-enum ChannelType {
-  EMAIL_SMTP // nodemailer over an admin-configured SMTP connection
-  SMS_TWILIO // SMS over Twilio's Messages API (M41 T41.1e, the reference gateway)
-  SMS_IPPANEL // SMS over IPPanel Edge v1: an ordinary send and a pattern send (M80 T80.10)
-  WEB_PUSH // browser push over VAPID, one subscription per device (M41 T41.1f)
-  PUSH_FCM // a phone's app, through Firebase Cloud Messaging's HTTP v1 API (M80, #1372)
-  INBOX // the in-app inbox — a channel like any other, not a special case (M41 T41.3a)
-
-  @@map("channel_type")
-}
 
 enum NotificationAudience {
   USER // the end user tied to the event (order buyer, account holder, ...)
@@ -103,12 +84,6 @@ model NotificationChannel {
   /// CHECK refuses the empty string.
   type String @default("") @map("provider_type")
 
-  /// The enum column `type` was. Written by the trigger alone, for the release
-  /// before; null for a type the enum never named. Dropped by the contract.
-  /// `@ignore`: declared so the schema says what the database holds, and left
-  /// out of the client, so no code can come to read a column that is going.
-  legacyType ChannelType? @map("type") @ignore
-
   // Provider connection settings. Secret fields (e.g. the SMTP password) are
   // stored as secret-box blobs INSIDE this JSON, never in plaintext; non-secret
   // fields (host, port, fromEmail) may stay readable for display.
@@ -141,7 +116,6 @@ model NotificationChannel {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([type])
-  @@index([legacyType], map: "notification_channels_type_idx")
   @@map("notification_channels")
 }
 
@@ -280,20 +254,17 @@ model NotificationTemplate {
 /// dedupe key is unique on this row, and "how many notifications did we send"
 /// would start counting retries.
 model NotificationDelivery {
-  id                String               @id @default(cuid())
-  eventKey          String               @map("event_key")
+  id          String               @id @default(cuid())
+  eventKey    String               @map("event_key")
   /// The provider type of the channel this delivery was last handed to. Text
   /// since M81 T81.15, as `NotificationChannel.type` is and for its reason.
-  channelType       String               @default("") @map("provider_type")
-  /// The enum column `channel_type` was: the trigger's, for the release
-  /// before. `@ignore`, as `NotificationChannel.legacyType` is.
-  legacyChannelType ChannelType?         @map("channel_type") @ignore
+  channelType String               @default("") @map("provider_type")
   /// The kind this delivery belongs to, denormalised from the type so the
   /// reporting reads that group by kind do not join the registry.
-  channelKind       String               @default("email") @map("channel_kind")
-  channelId         String?              @map("channel_id") // the config used (null if skipped)
-  audience          NotificationAudience
-  recipient         String // resolved destination (email address, phone number, user id, ...)
+  channelKind String               @default("email") @map("channel_kind")
+  channelId   String?              @map("channel_id") // the config used (null if skipped)
+  audience    NotificationAudience
+  recipient   String // resolved destination (email address, phone number, user id, ...)
 
   /// `USER` or `ANONYMOUS` (M41 T41.4a). A guest who bought without registering
   /// still gets their confirmation, and the record says plainly that nobody was
