@@ -96,4 +96,10 @@ export const enLinks: Readonly<Record<string, string>> = {
     "Extend the expiry, or ask again with \u201cinclude inactive\u201d if you are reprinting " +
     "something that already carries this code.",
   "link_check.not_found": "That link check does not exist.",
+  "link_check.coverage":
+    "Entry bodies only. Menus, layout blocks, taxonomy descriptions and settings are not checked. " +
+    "Links to this instance's configured storefront address are reported as internal and not " +
+    "fetched; an instance serving more than one storefront sees only the configured one as its own.",
+  "link_check.stalled":
+    "The check stopped before it finished (its worker went away) and was closed by the sweep.",
 };
