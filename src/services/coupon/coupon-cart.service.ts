@@ -27,6 +27,7 @@ import {
 } from "../../repositories/cart/cart.repository.js";
 import { resolveCustomerGroup } from "../commerce/customer-group.service.js";
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
+import { getReservationConfig } from "../commerce/commerce-settings.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { hasPaidOrderForUser } from "../../repositories/order/order.repository.js";
 import {
@@ -81,7 +82,16 @@ export interface CouponSubject {
    * applied (M55 T55.4b); `null`/absent on anything attached before this
    * existed, which is the case AC5 requires to be LABELLED rather than guessed.
    */
-  coupons: readonly { couponId: string; rulebookVersionId?: string | null }[];
+  coupons: readonly {
+    couponId: string;
+    rulebookVersionId?: string | null;
+    /**
+     * When the code was applied. A recorded version is honoured only for as long as the basket holds
+     * its pieces (`reserve_ttl_hours`); after that the current version is read (F-485). Absent, the
+     * recorded version has no end (a desk draft).
+     */
+    appliedAt?: Date | null;
+  }[];
 }
 
 async function loadCustomer(userId: string): Promise<CouponCustomer | null> {
@@ -325,10 +335,14 @@ interface ResolvedRules {
  */
 async function resolveRules(
   coupon: CouponRow,
-  attached: { rulebookVersionId?: string | null },
+  attached: { rulebookVersionId?: string | null; appliedAt?: Date | null },
   organizationId: string,
+  holdMs: number,
 ): Promise<ResolvedRules> {
-  if (attached.rulebookVersionId) {
+  // Recorded for a basket's lifetime, not for ever (F-485): an old basket is quoted the rules in
+  // force now, and says so (`fallback`).
+  const lapsed = attached.appliedAt != null && Date.now() - attached.appliedAt.getTime() > holdMs;
+  if (attached.rulebookVersionId && !lapsed) {
     const version = await findRulebookVersionById(attached.rulebookVersionId, organizationId);
     if (!version)
       return {
@@ -471,6 +485,8 @@ export async function resolveCartDiscounts(
   const facts = await loadCartFacts(subject, lines, currency.code);
   const subtotal = lines.reduce((sum, l) => sum + l.unitPriceMinor, 0);
   let remaining = subtotal;
+  // The time a basket holds its pieces and so its quoted rules (F-485).
+  const holdMs = (await getReservationConfig(PRODUCT_TYPE_KEY)).ttlHours * 60 * 60 * 1000;
 
   const applied: AppliedCoupon[] = [];
   const dropped: DroppedCoupon[] = [];
@@ -492,7 +508,7 @@ export async function resolveCartDiscounts(
       continue;
     }
 
-    const resolved = await resolveRules(coupon, attached, subject.organizationId);
+    const resolved = await resolveRules(coupon, attached, subject.organizationId, holdMs);
     if (resolved.basis === "unfrozen") {
       // The version this code was applied under is gone. Dropping it is the
       // SAME answer the loop gives a code it cannot find at all — and it is not
