@@ -29,6 +29,12 @@ export interface FieldOptionSource {
   /** The version it was opened in. */
   readonly since: string;
   readonly description: string;
+  /**
+   * The catalogue key of the name a panel shows for the list (#146), in the
+   * owning unit's namespace. Optional so a source written before the
+   * listing keeps working: it is then listed with its description alone.
+   */
+  readonly labelKey?: string;
   /** The options now. Pure, and cheap: read on every write of a field that names it. */
   options(): readonly FieldOption[];
 }
@@ -46,6 +52,9 @@ export function assertFieldOptionSource(source: FieldOptionSource): void {
   }
   if (typeof source.description !== "string" || source.description.trim() === "") {
     throw new Error(`${name} has no description.`);
+  }
+  if (source.labelKey !== undefined && (typeof source.labelKey !== "string" || !source.labelKey)) {
+    throw new Error(`${name}: \`labelKey\` must be a catalogue key.`);
   }
   if (typeof source.options !== "function") {
     throw new Error(`${name} has no \`options\`.`);
@@ -73,6 +82,24 @@ function buildRegistry(
 }
 
 const REGISTRY = composedMap("fieldOptionSources", buildRegistry);
+
+/** A source as the admin API lists it: what `optionsFrom` may name (#146). */
+export interface FieldOptionSourceListing {
+  key: string;
+  labelKey: string | null;
+  description: string;
+  since: string;
+}
+
+/** Every source composed here, in the registry's order: the values `optionsFrom` accepts now. */
+export function listFieldOptionSources(): FieldOptionSourceListing[] {
+  return REGISTRY.values().map((source) => ({
+    key: source.id,
+    labelKey: source.labelKey ?? null,
+    description: source.description,
+    since: source.since,
+  }));
+}
 
 /** The source composed here under `id`, or undefined while its unit is off. */
 export function getFieldOptionSource(id: string): FieldOptionSource | undefined {

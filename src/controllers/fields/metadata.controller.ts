@@ -4,6 +4,7 @@ import {
   profileFieldMetadata,
   settingFieldMetadata,
 } from "../../services/fields/metadata.service.js";
+import { listFieldOptionSources } from "../../services/fields/option-sources.js";
 import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 
@@ -26,6 +27,11 @@ export async function getSettingFieldMetadata(
     .send(
       await settingFieldMetadata(request.params.key, acting, await resolveRequestLocale(request)),
     );
+}
+
+/** The lists a choice field may take its options from (#146). */
+export function getOptionSources(_request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(200).send({ items: listFieldOptionSources() });
 }
 
 export async function getProfileFieldMetadata(request: FastifyRequest, reply: FastifyReply) {
