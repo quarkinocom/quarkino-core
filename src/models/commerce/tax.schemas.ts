@@ -3,6 +3,7 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { TAX_TREATMENT_KINDS } from "../../services/commerce/tax/treatment.js";
 import { SUPPLY_KINDS } from "../../services/commerce/tax/place-of-supply.js";
 
 /** What the tax classes list can be sorted and bounded by (#544 T544.4). */
@@ -341,7 +342,7 @@ export const taxResolveResponseSchema = {
       type: "object",
       required: ["kind", "zeroRated", "reverseCharge"],
       properties: {
-        kind: { type: "string" },
+        kind: { type: "string", enum: [...TAX_TREATMENT_KINDS] },
         /** 🔴 The headline: true means nothing is charged, whatever `rate` says. */
         zeroRated: { type: "boolean" },
         zeroRatedReason: { type: ["string", "null"] },

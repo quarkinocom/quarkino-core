@@ -16,10 +16,13 @@ import {
   updateZone,
   type MethodData,
   type ZoneData,
+  countRates,
+  findRateById,
 } from "../../repositories/shipping/shipping.repository.js";
 import {
   createSlot,
   deleteSlotUnlessBooked,
+  countSlotsAndBookings,
   deleteMethodUnlessBooked,
   deleteWindowConfig,
   bookedSeatsByDateFrom,
@@ -121,6 +124,16 @@ export async function listShippingZones(query: ListQueryInput = {}) {
   // everywhere, which is the whole defect.
   const zones = rows.map((zone) => ({ ...zone, matchable: zoneCanMatch(zone) }));
   return { zones, ...pageMeta(total, page) };
+}
+
+/** One zone, with how many rates go with it if it is deleted (#93). */
+export async function getShippingZone(id: string) {
+  const zone = await findZoneById(id);
+  if (!zone) throw new NotFoundError({ messageKey: "shipping.zone_not_found" });
+  return {
+    zone: { ...zone, matchable: zoneCanMatch(zone) },
+    uses: { rates: await countRates({ zoneId: id }) },
+  };
 }
 export async function createShippingZone(data: ZoneData & { name: string }) {
   assertZoneCanMatch(data);
@@ -268,6 +281,23 @@ export async function listShippingMethods(query: ListQueryInput = {}) {
   // predicate is the same, the cost is not.
   return { methods, ...pageMeta(total, page) };
 }
+
+/**
+ * One method, with what its deletion takes with it: its rates and its slots, and
+ * the deliveries still to come, for which it is refused (#93).
+ */
+export async function getShippingMethod(id: string, now: Date = new Date()) {
+  const method = await findMethodById(id);
+  if (!method) throw new NotFoundError({ messageKey: "shipping.method_not_found" });
+  const [taxClassResolved, references, rates, slots] = await Promise.all([
+    taxClassResolvedFor(method.taxClassKey),
+    referencesResolvedFor(method),
+    countRates({ methodId: id }),
+    todayAtMethod(id, now).then((today) => countSlotsAndBookings(id, today)),
+  ]);
+  return { method: { ...method, taxClassResolved, ...references }, uses: { rates, ...slots } };
+}
+
 /**
  * 🔴 A method's `formId` and `mediaAssetId` must NAME something (#911).
  *
@@ -495,10 +525,23 @@ export async function findUnquotableShippingRates() {
   return rates.filter((rate) => quotable.get(rate.currencyCode) === false);
 }
 
-export async function listShippingRates(query: ListQueryInput = {}) {
+/** One rate, with whether its currency can still be quoted (#93). */
+export async function getShippingRate(id: string) {
+  const rate = await findRateById(id);
+  if (!rate) throw new NotFoundError({ messageKey: "shipping.rate_not_found" });
+  return { rate: { ...rate, currencyQuotable: await currencyQuotableFor(rate.currencyCode) } };
+}
+
+export async function listShippingRates(
+  query: ListQueryInput & { methodId?: string; zoneId?: string } = {},
+) {
   const { where, orderBy, page } = shippingRateListContract.resolve(query);
   const { rows, total } = await listRatesPage({
-    filter: where,
+    filter: {
+      ...where,
+      ...(query.methodId ? { methodId: query.methodId } : {}),
+      ...(query.zoneId ? { zoneId: query.zoneId } : {}),
+    },
     orderBy,
     skip: page.skip,
     take: page.take,

@@ -1,0 +1,24 @@
+meta {
+  name: Open a stocktake
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/admin/inventory/stocktakes
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/inventory/stocktakes
+  Tier: authenticated-write · Auth: admin
+}

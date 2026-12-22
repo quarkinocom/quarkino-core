@@ -2600,6 +2600,27 @@
     "volume": "productUnit"
   },
   {
+    "id": "GET /admin/inventory/units/{id}/movements",
+    "method": "GET",
+    "path": "/admin/inventory/units/{id}/movements",
+    "tier": 4,
+    "actor": "admin",
+    "resolve": {
+      "id": "productUnit.id"
+    },
+    "lookup": {
+      "productUnit": {
+        "where": {
+          "code": "PERF-UNIT-0"
+        },
+        "orderBy": {
+          "id": "asc"
+        }
+      }
+    },
+    "volume": "stockMovement"
+  },
+  {
     "id": "GET /admin/memberships/",
     "method": "GET",
     "path": "/admin/memberships/",

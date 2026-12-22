@@ -37,9 +37,9 @@ export async function listPaymentMethodsForAdminPage(
 ) {
   const where: Prisma.PaymentMethodWhereInput = {
     ...(filter ?? {}),
-    ...(opts.trashed
-      ? { deletedAt: { not: null } }
-      : { ...live, ...(opts.offline === undefined ? {} : { isOffline: opts.offline }) }),
+    ...(opts.trashed ? { deletedAt: { not: null } } : live),
+    // The trash is split as the live list is (#93): it used to answer both kinds.
+    ...(opts.offline === undefined ? {} : { isOffline: opts.offline }),
   };
   const [rows, total] = await prisma.$transaction([
     prisma.paymentMethod.findMany({

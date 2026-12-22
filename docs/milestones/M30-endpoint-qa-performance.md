@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**150 bundles · 911 endpoints · 7 lanes.**
+**150 bundles · 916 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,8 +970,8 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 9       | 56        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 147       |
-| L6 commerce-back-office | 3        | 38      | 242       |
-| L7 platform-back-office | 3        | 53      | 320       |
+| L6 commerce-back-office | 3        | 38      | 246       |
+| L7 platform-back-office | 3        | 53      | 321       |
 
 ---
 
@@ -1989,7 +1989,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 129 bundles, 758 endpoints
+## Phase 3 bundles — 129 bundles, 763 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -2585,7 +2585,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2595,10 +2595,12 @@ passes because a fixture happens to be present is worse than no scenario.
 
 - [ ] `GET /admin/shipping/rates`
 - [ ] `POST /admin/shipping/rates`
+- [ ] `GET /admin/shipping/rates/{id}`
 - [ ] `PATCH /admin/shipping/rates/{id}`
 - [ ] `DELETE /admin/shipping/rates/{id}`
 - [ ] `GET /admin/shipping/zones`
 - [ ] `POST /admin/shipping/zones`
+- [ ] `GET /admin/shipping/zones/{id}`
 - [ ] `PATCH /admin/shipping/zones/{id}`
 - [ ] `DELETE /admin/shipping/zones/{id}`
 
@@ -2648,9 +2650,9 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `DELETE /admin/shipping/carriers/{id}`
 - [ ] `GET /admin/shipping/methods`
 - [ ] `POST /admin/shipping/methods`
+- [ ] `GET /admin/shipping/methods/{id}`
 - [ ] `PATCH /admin/shipping/methods/{id}`
 - [ ] `DELETE /admin/shipping/methods/{id}`
-- [ ] `GET /admin/shipping/methods/{methodId}/availability`
 
 **Acceptance Criteria (AC):**
 
@@ -2683,7 +2685,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2691,6 +2693,8 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Sub-tasks:**
 
+- [ ] `GET /admin/shipping/descriptors`
+- [ ] `GET /admin/shipping/methods/{methodId}/availability`
 - [ ] `GET /admin/shipping/methods/{methodId}/slots`
 - [ ] `POST /admin/shipping/methods/{methodId}/slots`
 - [ ] `GET /admin/shipping/methods/{methodId}/window`
@@ -7114,7 +7118,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7129,7 +7133,6 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `POST /admin/inventory/products/{entryId}/units`
 - [ ] `GET /admin/inventory/units`
 - [ ] `PATCH /admin/inventory/units/{id}`
-- [ ] `POST /admin/inventory/units/{id}/movements`
 - [ ] `POST /admin/inventory/units/{id}/retire`
 - [ ] `PATCH /admin/inventory/units/{id}/thresholds`
 
@@ -7840,11 +7843,11 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
-**Affected files (likely):** `src/routes/admin/stocktakes.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+**Affected files (likely):** `src/routes/admin/stocktakes.routes.ts` · `src/routes/admin/inventory.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
 
 **Sub-tasks:**
 
@@ -7855,6 +7858,8 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `POST /admin/inventory/stocktakes/{id}/complete`
 - [ ] `PUT /admin/inventory/stocktakes/{id}/counts`
 - [ ] `GET /admin/inventory/stocktakes/{id}/lines`
+- [ ] `GET /admin/inventory/units/{id}/movements`
+- [ ] `POST /admin/inventory/units/{id}/movements`
 
 **Acceptance Criteria (AC):**
 

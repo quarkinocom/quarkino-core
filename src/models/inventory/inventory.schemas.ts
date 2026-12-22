@@ -1,5 +1,6 @@
 /** Request/response schemas for the stock vocabulary (M38 T38.3a). */
 
+import { InventoryItemState } from "../../generated/prisma/enums.js";
 import { openResponse } from "../common.schemas.js";
 import { assetSchema } from "../media/media.schemas.js";
 
@@ -119,7 +120,7 @@ export const serialVerificationResponseSchema = {
     productTitle: { type: "string" },
     condition: { type: ["string", "null"] },
     acquiredAt: { type: ["string", "null"] },
-    state: { type: "string" },
+    state: { type: "string", enum: Object.values(InventoryItemState) },
   },
   required: ["serial"],
   additionalProperties: false,
@@ -172,7 +173,7 @@ export const serialLookupResponseSchema = {
       properties: {
         id: { type: "string" },
         serial: { type: "string" },
-        state: { type: "string" },
+        state: { type: "string", enum: Object.values(InventoryItemState) },
         condition: { type: ["string", "null"] },
         acquiredAt: { type: ["string", "null"] },
         // Absent unless the caller holds `inventory_cost.view` (F-073).

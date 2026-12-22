@@ -122,6 +122,10 @@ export function findMethodById(id: string) {
 export function findMethodByKey(key: string) {
   return prisma.shippingMethod.findUnique({ where: { key } });
 }
+/** How many rates price a method, or a zone: what deleting it takes with it (#93). */
+export function countRates(where: { methodId: string } | { zoneId: string }): Promise<number> {
+  return prisma.shippingRate.count({ where });
+}
 export function findRateById(id: string) {
   return prisma.shippingRate.findUnique({ where: { id } });
 }

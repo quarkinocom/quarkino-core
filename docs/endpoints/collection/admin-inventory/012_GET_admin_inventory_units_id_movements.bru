@@ -1,0 +1,24 @@
+meta {
+  name: The stock movements of one unit
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/admin/inventory/units/:id/movements
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/inventory/units/{id}/movements
+  Tier: authenticated-read · Auth: admin
+}

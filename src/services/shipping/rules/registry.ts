@@ -83,3 +83,8 @@ export function removeTestShippingRule(type: string): void {
 export function listShippingRuleTypes(): string[] {
   return [...REGISTRY.keys()].sort();
 }
+
+/** Every rule, in the order the registry holds them: the core's gates and rates, then a module's. */
+export function listShippingRuleHandlers(): ShippingRuleHandler[] {
+  return [...REGISTRY.values()];
+}
