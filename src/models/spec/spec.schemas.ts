@@ -112,6 +112,7 @@ const specKeySchema = {
     unit: { type: ["string", "null"] },
     options: { type: "array", items: { type: "string" } },
     config: openResponse(OPEN_REASON.fieldConfig),
+    fieldSetKey: { type: ["string", "null"] },
     sortOrder: { type: "integer" },
     isActive: { type: "boolean" },
   },
@@ -324,6 +325,11 @@ export const updateKeyBodySchema = {
     unit: { type: ["string", "null"], maxLength: 40 },
     options: { type: "array", items: { type: "string", minLength: 1, maxLength: 160 } },
     config: keyConfigSchema,
+    /**
+     * A named shape to take a GROUP key's members from; `null` leaves the set and
+     * keeps the members it had (F-351).
+     */
+    fieldSetKey: { type: ["string", "null"], pattern: "^[a-z][a-z0-9_]*$", maxLength: 80 },
     isActive: { type: "boolean" },
   },
   additionalProperties: false,

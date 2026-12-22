@@ -244,7 +244,9 @@ export async function hydrateSpecStructure(
             key: k.key,
             label: resolveField(k.label, kt, "label", locale, defaultLocale),
             type: k.type,
-            unit: k.unit === null ? null : resolveField(k.unit, kt, "unit", locale, defaultLocale),
+            // F-362: resolved like the form's description, so a translation of the
+            // unit shows even when the base unit is empty.
+            unit: resolveNullableField(k.unit, kt, "unit", locale, defaultLocale),
             optionLabels: resolveOptionLabels(sourceLabels, kt, "options", locale, defaultLocale),
           };
         }),
