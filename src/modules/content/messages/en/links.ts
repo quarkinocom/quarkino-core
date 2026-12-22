@@ -95,6 +95,9 @@ export const enLinks: Readonly<Record<string, string>> = {
     "This short link has expired, so a code for it would point at a page that does not answer. " +
     "Extend the expiry, or ask again with \u201cinclude inactive\u201d if you are reprinting " +
     "something that already carries this code.",
+  "redirect.path_taken_by_rule":
+    "A redirect written by hand already starts at {path}, so the page cannot move there. " +
+    "Delete or change that redirect first.",
   "link_check.not_found": "That link check does not exist.",
   "link_check.coverage":
     "Entry bodies only. Menus, layout blocks, taxonomy descriptions and settings are not checked. " +

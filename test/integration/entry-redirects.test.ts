@@ -256,13 +256,12 @@ describe("automatic redirects on a slug change", () => {
     expect(await redirectFrom("/x/1")).toBeNull();
   });
 
-  it("clears a rule that would send visitors away from where content just moved (AC5)", async () => {
-    // An operator pointed /landing somewhere else while nothing lived there.
-    // Content moving IN has to win: a redirect off /landing would send every
-    // visitor past the page they came for, and an unreachable page is worse
-    // than a lost rule. This is the one place an operator's rule is discarded.
+  it("clears an AUTOMATIC rule that would send visitors away from where content just moved (AC5)", async () => {
+    // A rule the system made while the page was somewhere else. Content moving
+    // back IN has to win: a redirect off /landing would send every visitor past
+    // the page they came for. A hand-written rule is not cleared (F-415).
     await prisma.redirect.create({
-      data: { sourcePath: "/landing", target: "/elsewhere", provenance: "MANUAL" },
+      data: { sourcePath: "/landing", target: "/elsewhere", provenance: "AUTOMATIC" },
     });
     await prisma.$transaction((tx) => recordPathMoves(tx, [{ from: "/was-here", to: "/landing" }]));
 
