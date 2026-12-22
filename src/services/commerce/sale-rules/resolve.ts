@@ -67,6 +67,11 @@ function enabledPanels(
 /** Options shared by the resolvers; `panels` is a test seam, never used in app code. */
 export interface ResolveOptions {
   panels?: SalePanelDefinition[];
+  /**
+   * Resolve as though the type held no value for these keys (F-356): what a rule
+   * would inherit if its override were taken away. Never cached.
+   */
+  withoutTypeValues?: readonly string[];
 }
 
 /**
@@ -80,7 +85,7 @@ export async function resolveSaleRules(
 ): Promise<ResolvedSaleRules> {
   // An injected panel set is a test fixture, so it must never read OR write the
   // shared cache — a fixture bundle under a real type key would poison it.
-  const cacheable = opts.panels === undefined;
+  const cacheable = opts.panels === undefined && opts.withoutTypeValues === undefined;
   if (typeKey && cacheable) {
     const cached = await getCachedSaleRules(typeKey);
     if (cached) {
@@ -151,7 +156,7 @@ export async function resolveSaleRules(
   const values: Record<string, SaleValue> = {};
   const source: Record<string, SaleRuleSource> = {};
   for (const key of keys) {
-    const fromType = sale?.values[key];
+    const fromType = opts.withoutTypeValues?.includes(key) ? undefined : sale?.values[key];
     if (fromType !== undefined) {
       values[key] = fromType;
       source[key] = "type";
@@ -206,6 +211,17 @@ export function forReader(
       continue;
     }
     for (const key of panel.redact?.(ctx) ?? []) hidden.add(key);
+  }
+  // F-605: three older rules are read from the global commerce settings and have
+  // no panel, so nothing above ever hid them: every reader had their values,
+  // whatever the capability. They are the settings' own, so a reader without the
+  // right to manage settings does not get them. (Writing them is not offered at
+  // all; they change where they always did, in the commerce settings.)
+  if (ctx.hasCapability && !ctx.hasCapability("settings:manage")) {
+    const owned = new Set(
+      (opts.panels ?? allSalePanels()).flatMap((panel) => panel.fields.map((f) => f.key)),
+    );
+    for (const key of legacyRuleKeys()) if (!owned.has(key)) hidden.add(key);
   }
   if (hidden.size === 0) return rules;
 

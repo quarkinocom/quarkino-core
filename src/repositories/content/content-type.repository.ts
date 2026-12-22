@@ -235,6 +235,8 @@ export function mergeContentTypeSale(
   change: {
     enabled?: boolean;
     values: Record<string, Prisma.InputJsonValue | null>;
+    /** Keys whose override is taken away, so the rule inherits again (F-356). */
+    unset?: readonly string[];
     /** The `updatedAt` the caller read; judged under the lock when given. */
     expectedUpdatedAt?: string;
   },
@@ -250,7 +252,11 @@ export function mergeContentTypeSale(
     const storedValues = isJsonObject(stored.values) ? stored.values : {};
     const sale = {
       enabled: change.enabled !== undefined ? change.enabled : stored.enabled === true,
-      values: { ...storedValues, ...change.values },
+      values: Object.fromEntries(
+        Object.entries({ ...storedValues, ...change.values }).filter(
+          ([key]) => !change.unset?.includes(key),
+        ),
+      ),
     };
     return tx.contentType.update({
       where: { id },

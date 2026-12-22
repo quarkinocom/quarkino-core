@@ -46,7 +46,7 @@ export async function putSaleRules(
   request: FastifyRequest<{ Params: TypeParams; Body: SaveSaleRulesBody }>,
   reply: FastifyReply,
 ) {
-  const { view, changes } = await saveSaleRulesForAdmin(
+  const { view, changes, typeId } = await saveSaleRulesForAdmin(
     request.params.key,
     request.body,
     await actorOf(request),
@@ -57,7 +57,9 @@ export async function putSaleRules(
       actorId: request.user.userId,
       action: AuditAction.SaleRulesUpdate,
       targetType: AuditTargetType.ContentType,
-      targetId: request.params.key,
+      // F-606: the type's id, as its own config audit records it, so one record's
+      // history is in one place.
+      targetId: typeId,
       // Only the changed keys travel — never the whole rule set, and never a
       // redacted field's value (it can't reach `changes`, being unwritable here).
       metadata: {
