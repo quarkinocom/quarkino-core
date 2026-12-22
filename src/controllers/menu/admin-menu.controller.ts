@@ -23,13 +23,19 @@ import {
 } from "../../services/audit/audit.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
 
-function audit(request: FastifyRequest, action: AuditActionValue, id: string) {
+function audit(
+  request: FastifyRequest,
+  action: AuditActionValue,
+  id: string,
+  metadata?: Record<string, unknown>,
+) {
   return recordAudit(
     {
       actorId: request.user.userId,
       action,
       targetType: AuditTargetType.Menu,
       targetId: id,
+      ...(metadata ? { metadata } : {}),
     },
     request.log,
   );
@@ -93,8 +99,12 @@ export async function deleteMenuHandler(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  await deleteMenuForAdmin(request.params.id);
-  await audit(request, AuditAction.MenuDelete, request.params.id);
+  const gone = await deleteMenuForAdmin(request.params.id);
+  // By name, so "who removed the footer" is answerable after the row is gone (F-621).
+  await audit(request, AuditAction.MenuDelete, request.params.id, {
+    slug: gone.slug,
+    name: gone.name,
+  });
   return reply.code(204).send();
 }
 
@@ -143,6 +153,11 @@ export async function patchReorder(
     request.body.parentId ?? null,
     request.body.orderedItemIds,
   );
-  await auditItem(request, AuditAction.MenuItemReorder, request.params.id, request.params.id);
+  // The ordering belongs to the MENU (F-620): filed as an item whose id was the
+  // menu's, the link from the log led nowhere.
+  await audit(request, AuditAction.MenuItemReorder, request.params.id, {
+    parentId: request.body.parentId ?? null,
+    orderedItemIds: request.body.orderedItemIds,
+  });
   return reply.code(200).send({ menu });
 }
