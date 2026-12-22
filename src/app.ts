@@ -86,6 +86,12 @@ export interface BuildAppOptions {
    * it; a test app does not, unless it is the check under test.
    */
   checkSchema?: boolean;
+  /**
+   * Load where new objects go from the database at `onReady`, and keep it
+   * current (#158). Default true. The generators that build an app only to
+   * read its routes pass false: they run where no database exists yet.
+   */
+  storageRuntime?: boolean;
   /** Where this build's migrations are, for `checkSchema`. Default: `prisma/migrations`. */
   migrations?: string;
 }
@@ -307,9 +313,11 @@ export async function buildApp(options: BuildAppOptions = {}) {
   // and kept current, since the accessors that answer it cannot read the
   // database themselves.
   let stopStorageRuntime: (() => void) | undefined;
-  app.addHook("onReady", async () => {
-    stopStorageRuntime = await startStorageRuntime(app.log);
-  });
+  if (options.storageRuntime !== false) {
+    app.addHook("onReady", async () => {
+      stopStorageRuntime = await startStorageRuntime(app.log);
+    });
+  }
   app.addHook("onClose", (_instance, done) => {
     stopStorageRuntime?.();
     done();
