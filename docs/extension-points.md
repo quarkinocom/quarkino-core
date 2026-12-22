@@ -1646,6 +1646,9 @@ No entries yet.
 | `aqayepardakht`    | payments  |
 | `bitpay_ir`        | payments  |
 | `nextpay`          | payments  |
+| `mellat`           | payments  |
+| `sadad`            | payments  |
+| `parsian`          | payments  |
 | `chat_bot_invoice` | chat_bots |
 
 ## `salePanels`
