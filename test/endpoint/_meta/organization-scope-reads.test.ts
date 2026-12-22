@@ -43,6 +43,11 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #158: the opt-in orphan purge is the instance's, with no actor -------
+  "src/services/media/orphan-purge.service.ts → runOrphanPurge":
+    "the scheduled purge runs with no actor and no organisation: it reads every organisation's " +
+    "unreferenced public assets, as the operator who switched it on for the instance asked, and " +
+    "each deletion goes through the ordinary delete and its guard.",
   // --- F-464: a customer group is the instance's, and so is what points at it -
   "src/repositories/commerce/customer-group.repository.ts → countCustomerGroupReferences":
     "it counts the membership plans of EVERY organisation that give one customer group, to refuse " +

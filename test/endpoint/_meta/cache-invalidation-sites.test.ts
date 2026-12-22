@@ -172,6 +172,8 @@ const CACHES: Readonly<Record<string, Cache>> = {
 
 /** A write that touches an embedded model and busts nothing. */
 const SILENT_WRITES: Readonly<Record<string, string>> = {
+  "src/services/storage/storage-backfill.service.ts::stampStorageLocations":
+    "the upgrade's step records where each object already is (#158): it writes `storage_target` on rows that had none, and the seed of the storage state; a menu's cached icon is the asset's id in a URL, which this does not change",
   "src/services/content/translation-review.service.ts::approveTranslation":
     "claims the draft's version (`updatedAt`, nothing else of the Entry) so an approval of a draft rewritten since is refused (F-335); the facets count entries by status and field values, none of which this changes",
   "src/services/content/field-set.service.ts::updateFieldSetForAdmin":
