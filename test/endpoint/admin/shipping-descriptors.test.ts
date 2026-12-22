@@ -100,6 +100,7 @@ describe("GET /admin/shipping/descriptors — what a rule form and a carrier for
         labelKey: "shipping.provider.manual",
         label: "Manual (dispatched by hand)",
         credentialFields: [],
+        configFields: [],
       },
     ]);
     expect(body.carrierProviders.map((p) => p.key)).toEqual(
@@ -135,6 +136,8 @@ describe("GET /admin/shipping/descriptors — what a rule form and a carrier for
       expect(body.carrierProviders.at(-1)).toMatchObject({
         key: "module_carrier",
         credentialFields: null,
+        // Declared nothing: the settings are an open object (#145).
+        configFields: null,
       });
     } finally {
       removeTestShippingRule("module_rule");

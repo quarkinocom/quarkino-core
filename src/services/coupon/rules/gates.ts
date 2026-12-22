@@ -25,7 +25,7 @@ function couponRule(handler: CouponRuleHandler): void {
 couponRule({
   type: "MIN_TOTAL",
   kind: "gate",
-  config: { cents: { kind: "int", required: true, min: 0 } },
+  config: { cents: { kind: "int", required: true, min: 0, unit: "minor" } },
   evaluate: (config, ctx) => {
     const cents = readInt(config, "cents") ?? 0;
     return ctx.subtotalCents >= cents
@@ -37,7 +37,7 @@ couponRule({
 couponRule({
   type: "MIN_ITEMS",
   kind: "gate",
-  config: { count: { kind: "int", required: true, min: 1 } },
+  config: { count: { kind: "int", required: true, min: 1, unit: "count" } },
   evaluate: (config, ctx) => {
     const count = readInt(config, "count") ?? 0;
     // Pieces and not lines (F-138): three of one thing are three items.
@@ -74,12 +74,15 @@ couponRule({
   type: "SCOPE",
   kind: "gate",
   config: {
-    includeProducts: { kind: "stringArray" },
-    includeCollections: { kind: "stringArray" },
-    includeBrands: { kind: "stringArray" },
-    excludeProducts: { kind: "stringArray" },
-    excludeCollections: { kind: "stringArray" },
-    excludeBrands: { kind: "stringArray" },
+    // Entry ids, of the content types keyed `product`, `collection` and `brand`:
+    // a brand is its entry's id, never its name (a product's `data.brand`
+    // holds that id, and the storefront's brand filter compares it too).
+    includeProducts: { kind: "stringArray", refersTo: "product" },
+    includeCollections: { kind: "stringArray", refersTo: "collection" },
+    includeBrands: { kind: "stringArray", refersTo: "brand" },
+    excludeProducts: { kind: "stringArray", refersTo: "product" },
+    excludeCollections: { kind: "stringArray", refersTo: "collection" },
+    excludeBrands: { kind: "stringArray", refersTo: "brand" },
   },
   // A SCOPE naming nothing restricts nothing — which is 10% off the whole cart
   // wearing the costume of a restriction. Refused at authoring time, because
@@ -96,7 +99,10 @@ couponRule({
 couponRule({
   type: "WINDOW",
   kind: "gate",
-  config: { startsAt: { kind: "string" }, endsAt: { kind: "string" } },
+  config: {
+    startsAt: { kind: "string", unit: "datetime" },
+    endsAt: { kind: "string", unit: "datetime" },
+  },
   validate: (c) => {
     for (const key of ["startsAt", "endsAt"]) {
       const raw = readString(c, key);
@@ -138,8 +144,8 @@ couponRule({
    * and the coupon was unlimited.
    */
   config: {
-    maxTotal: { kind: "int", min: 1 },
-    maxPerCustomer: { kind: "int", min: 1 },
+    maxTotal: { kind: "int", min: 1, unit: "count" },
+    maxPerCustomer: { kind: "int", min: 1, unit: "count" },
     scope: { kind: "string", values: ["code", "rulebook"] },
   },
   validate: (c) =>
@@ -207,7 +213,7 @@ couponRule({ type: "NEW_CUSTOMER", ...firstOrderGate });
 couponRule({
   type: "CUSTOMER_ALLOWLIST",
   kind: "gate",
-  config: { userIds: { kind: "stringArray", required: true } },
+  config: { userIds: { kind: "stringArray", required: true, refersTo: "user" } },
   evaluate: (config, ctx) => {
     const guest = needsCustomer(ctx, "coupon.signin_to_use");
     if (guest) return guest;
@@ -253,7 +259,10 @@ couponRule({
 couponRule({
   type: "CURRENCY",
   kind: "gate",
-  config: { currency: { kind: "string" }, in: { kind: "stringArray" } },
+  config: {
+    currency: { kind: "string", refersTo: "currency" },
+    in: { kind: "stringArray", refersTo: "currency" },
+  },
   // A CURRENCY naming no currency constrains nothing (M29 T29.12 made that the
   // honest reading of an empty config) — and a rule that constrains nothing is
   // not what anybody writes a CURRENCY rule for.
@@ -280,7 +289,10 @@ couponRule({
 couponRule({
   type: "CUSTOMER_GROUP",
   kind: "gate",
-  config: { in: { kind: "stringArray" }, notIn: { kind: "stringArray" } },
+  config: {
+    in: { kind: "stringArray", refersTo: "customer_group" },
+    notIn: { kind: "stringArray", refersTo: "customer_group" },
+  },
   validate: (c) =>
     c.in === undefined && c.notIn === undefined ? "name a group list in `in` or `notIn`." : null,
   evaluate: (config, ctx) => {
@@ -352,7 +364,7 @@ export function usesDestinationCountry(rules: readonly { type: string }[]): bool
 couponRule({
   type: "SHIP_TO_DIVISION",
   kind: "gate",
-  config: { divisionIds: { kind: "stringArray", required: true } },
+  config: { divisionIds: { kind: "stringArray", required: true, refersTo: "division" } },
   evaluate: (config, ctx) => {
     const ids = readStringArray(config, "divisionIds") ?? [];
     // Refused, never passed. See the module comment above and the field's own
@@ -373,7 +385,10 @@ couponRule({
 couponRule({
   type: "COUNTRY",
   kind: "gate",
-  config: { in: { kind: "stringArray" }, notIn: { kind: "stringArray" } },
+  config: {
+    in: { kind: "stringArray", refersTo: "country" },
+    notIn: { kind: "stringArray", refersTo: "country" },
+  },
   validate: (c) =>
     c.in === undefined && c.notIn === undefined ? "name a country list in `in` or `notIn`." : null,
   evaluate: (config, ctx) => {

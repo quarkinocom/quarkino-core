@@ -24,8 +24,8 @@ export const submitFormBodySchema = {
 export const submitAcceptedResponseSchema = {
   type: "object",
   properties: {
-    // Null on a silently-dropped honeypot hit; a cuid otherwise.
-    id: { type: ["string", "null"] },
+    // A cuid; a silently-dropped honeypot hit answers a random one of the same shape (F-624).
+    id: { type: "string" },
     message: { type: "string" },
   },
 } as const;
@@ -60,6 +60,18 @@ export const listSubmissionsQuerySchema = {
   additionalProperties: false,
   properties: {
     ...submissionListContract.queryProperties,
+    // On leads the owner is the SENDER (F-450): the account that submitted the
+    // form. Asking for one sender's leads narrows what the caller may already
+    // read, so it needs no supervision. There is no assignee to name.
+    ownerId: {
+      type: "string",
+      maxLength: 64,
+      description:
+        "Only leads sent by this account (the user id the form was submitted under; a guest's " +
+        "lead belongs to nobody). Open to whoever may list leads, whoever the sender is: it " +
+        "narrows what the caller may already see and never widens it. It is not a colleague's " +
+        "workload: leads have no assignee.",
+    },
     label: labelFilterQueryProperty,
     formSlug: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
     isRead: { type: "boolean" },

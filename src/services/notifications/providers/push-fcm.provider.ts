@@ -67,6 +67,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     type: "string",
     required: true,
     pattern: /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/,
+    patternMessageKey: "notification.config.pattern.fcm_project_id",
   },
   {
     // `client_email` of the same file.
@@ -75,6 +76,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     type: "string",
     required: true,
     pattern: /^[^@\s]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/,
+    patternMessageKey: "notification.config.pattern.fcm_client_email",
   },
   {
     // `private_key` of the same file: the PEM, as it is there.

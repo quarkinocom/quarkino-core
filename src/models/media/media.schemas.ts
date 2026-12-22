@@ -13,6 +13,12 @@ const assetVariantSchema = {
     url: { type: "string", examples: ["https://api.example.com/media/clx.../card"] },
     width: { type: "integer" },
     height: { type: "integer" },
+    format: {
+      type: "string",
+      enum: ["webp", "avif", "jpeg", "png"],
+      description:
+        "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+    },
   },
 } as const;
 

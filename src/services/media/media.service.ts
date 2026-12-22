@@ -13,7 +13,6 @@
 import type { Asset, Prisma } from "../../generated/prisma/client.js";
 import type { AssetKind } from "../../generated/prisma/enums.js";
 import {
-  countAssetReferences,
   countOtherAssetsWithChecksum,
   createAsset,
   deleteAsset,
@@ -279,6 +278,7 @@ async function persistAccepted(
         // the one that first stored these bytes — but the original is not
         // hashed or written again (#739, and the parameter #751 added).
         ...(stored ? { stored: { storageKey: stored.storageKey, checksum } } : {}),
+        scope: { organizationId: input.organizationId, policyId: verdict.policyId ?? null },
       },
       storage,
     );
@@ -583,6 +583,10 @@ export async function deleteMedia(
   // is neither an `Attachment` row nor a string inside an entry's JSON, so both
   // existing arms passed over it while `orphans.ts` reported the same asset as
   // in use. The guard and the report ask one question now.
+  //
+  // …and every page that names the asset only in its text, within the asset's
+  // own organisation and outside the trash (F-407): that was a second refusal
+  // that named nothing, and the list beside it could be empty.
   const attached = await countUsages(id);
   if (attached > 0 && !options.force) {
     throw new ConflictError({
@@ -590,15 +594,6 @@ export async function deleteMedia(
       params: { count: attached },
     });
   }
-  // The domains the mirror does not yet cover keep their own answer, so a
-  // reference nothing has indexed still cannot be deleted out from under.
-  if (!options.force) {
-    const references = await countAssetReferences(id);
-    if (references > 0) {
-      throw new ConflictError({ messageKey: "media.this_media_is_in_use_by" });
-    }
-  }
-
   // The ROW first, then the objects (AC4). The other order leaves a row
   // pointing at nothing when the storage call fails, which is a broken asset
   // every reader of it will trip over; this order leaves an unreferenced object
@@ -628,15 +623,20 @@ export async function deleteMedia(
   // tables which menus did, before the row goes or after (M76 T76.2, #1319).
   await bustKernelInput("asset", id);
 
-  if (attached > 0) {
-    await recordAudit({
-      actorId: options.actorId,
-      action: AuditAction.MediaForceDeleted,
-      targetType: AuditTargetType.Asset,
-      targetId: id,
-      metadata: { attachments: attached, originalName: asset.originalName },
-    });
-  }
+  // Every deletion leaves a row (F-406): "who deleted our logo" has an answer.
+  // The forced kind keeps its own action so the log can still be filtered for
+  // the deletions somebody chose to push through.
+  await recordAudit({
+    actorId: options.actorId,
+    action: attached > 0 ? AuditAction.MediaForceDeleted : AuditAction.MediaDeleted,
+    targetType: AuditTargetType.Asset,
+    targetId: id,
+    metadata: {
+      attachments: attached,
+      originalName: asset.originalName,
+      forced: attached > 0,
+    },
+  });
 }
 
 /**
@@ -666,6 +666,7 @@ export async function setFocalPoint(
   focal: { x: number; y: number } | null,
   /** Omitted in production: resolved from the ASSET's own target (M60 T60.9). */
   storage?: MediaStorage,
+  options: { actorId?: string | null } = {},
 ): Promise<Asset> {
   const asset = await getMedia(assetId);
   // Re-encoding reads the original and writes the renditions beside it, so both
@@ -699,11 +700,27 @@ export async function setFocalPoint(
 
   // One write, so an asset never sits with its new crops and its old point —
   // the pair is what a renderer reads, and half of it is a wrong picture.
-  return updateAsset(asset.id, {
+  const updated = await updateAsset(asset.id, {
     focalX: focal?.x ?? null,
     focalY: focal?.y ?? null,
     ...(variants ? { variants: variants as unknown as Prisma.InputJsonValue } : {}),
   });
+
+  // Every page that rendered this picture holds the old crop (F-412), and the
+  // focal point travels in the asset's DTO too.
+  await bustKernelInput("asset", asset.id);
+  await recordAudit({
+    actorId: options.actorId,
+    action: AuditAction.MediaFocalPointSet,
+    targetType: AuditTargetType.Asset,
+    targetId: asset.id,
+    metadata: {
+      originalName: asset.originalName,
+      from: asset.focalX === null ? null : { x: asset.focalX, y: asset.focalY },
+      to: focal,
+    },
+  });
+  return updated;
 }
 
 /**
@@ -732,6 +749,7 @@ export async function setPoster(
   videoId: string,
   posterId: string | null,
   organizationId: string,
+  options: { actorId?: string | null } = {},
 ): Promise<Asset> {
   const video = await getMediaInOrganization(videoId, organizationId);
   if (video.kind !== "VIDEO") {
@@ -749,5 +767,16 @@ export async function setPoster(
   }
   const updated = await updateAsset(video.id, { posterAssetId: posterId });
   await bustKernelInput("asset", video.id);
+  await recordAudit({
+    actorId: options.actorId,
+    action: AuditAction.MediaPosterSet,
+    targetType: AuditTargetType.Asset,
+    targetId: video.id,
+    metadata: {
+      originalName: video.originalName,
+      from: video.posterAssetId,
+      to: posterId,
+    },
+  });
   return updated;
 }

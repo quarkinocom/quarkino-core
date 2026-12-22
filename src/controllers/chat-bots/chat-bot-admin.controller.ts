@@ -4,6 +4,8 @@ import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/
 import {
   listChatBotUpdates,
   registerChatBotWebhook,
+  retryChatBotUpdate,
+  settleChatBotUpdate,
   type ChatBotUpdateListQuery,
 } from "../../services/chat-bots/chat-bot-admin.service.js";
 
@@ -35,4 +37,46 @@ export async function postChatBotWebhook(
     request.log,
   );
   return reply.send(set);
+}
+
+export async function postChatBotUpdateRetry(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const { update, from } = await retryChatBotUpdate(
+    request.params.id,
+    adminAccess(request.adminUser!, "notifications.edit"),
+  );
+  await recordAudit(
+    {
+      actorId: request.adminUser!.id,
+      action: AuditAction.ChatBotUpdateRetried,
+      targetType: AuditTargetType.ChatBotUpdate,
+      targetId: update.id,
+      metadata: { channelId: update.channelId, from },
+    },
+    request.log,
+  );
+  return reply.send({ update });
+}
+
+export async function postChatBotUpdateSettle(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const { update, from } = await settleChatBotUpdate(
+    request.params.id,
+    adminAccess(request.adminUser!, "notifications.edit"),
+  );
+  await recordAudit(
+    {
+      actorId: request.adminUser!.id,
+      action: AuditAction.ChatBotUpdateSettled,
+      targetType: AuditTargetType.ChatBotUpdate,
+      targetId: update.id,
+      metadata: { channelId: update.channelId, from },
+    },
+    request.log,
+  );
+  return reply.send({ update });
 }

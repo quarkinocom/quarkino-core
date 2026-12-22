@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 316 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 321 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -197,11 +197,23 @@ describe("the kernel's registry, through the slot", () => {
     // F-343 of #13: + `content.field_widened`, appended. The 313 before it are held
     // to the digest #134 pinned.
     //
-    // F-374 and F-398 of #14: + `entry_block.write` and `entry_row.write`, appended. The 314 before
+    // #16 round 2 (F-545): + `chat_bot.update_retried` and `chat_bot.update_settled`,
+    // appended. The 314 before them are held to the digest #134 pinned.
+    //
+    //
+    // #17 round 2: + `media.deleted`, `media.focal_point_set`, `media.poster_set`,
+    // appended. The 316 before them are held to the digest the retention purge
+    // pinned (the last line below).
+    //
+    //
+    // F-374 and F-398 of #14: + `entry_block.write` and `entry_row.write`, appended. The 319 before
     // them are held to the digest the field widening pinned.
     const values = Object.values(AuditAction);
     expect(values).toHaveLength(316);
     expect(new Set(values).size).toBe(316);
+    const values = Object.values(AuditAction);
+    expect(values).toHaveLength(321);
+    expect(new Set(values).size).toBe(321);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -289,8 +301,14 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 314).join("\n")).digest("hex")).toBe(
       "e100b631bd05e8032c9786eb89d366bf2e9a772c2a85ece5933e43b7c0529641",
     );
+    expect(createHash("sha256").update(values.slice(0, 316).join("\n")).digest("hex")).toBe(
+      "c9016749f8041d219ee0d9c0dd146673a508c16cdf9f0d12409ecb0b3c81d94c",
+    );
+    expect(createHash("sha256").update(values.slice(0, 319).join("\n")).digest("hex")).toBe(
+      "af077d865b8a03986746c25cad08913c2142bb3ffb99a6003414375aa538ee9a",
+    );
     expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
-      "273431065ddd8e35f9ff629663e229c095bc71885f7ace4ac8ec7305282263aa",
+      "bfc3588634787997d85c9d0df948a1bee3d3f4a48cb7e7f7d9f7a9e3f3bd3fe5",
     );
   });
 

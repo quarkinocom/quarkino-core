@@ -24,7 +24,7 @@ anybody, so it is made here and never answered.
 | --- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------ |
 | S5  | a bot's channel, twice                            | 200 with the address; the messenger told two different secrets; neither is in a body or the audit | happy + round-trip |
 | S6  | a channel that is no bot's; a channel nobody has  | 404                                                                                               | notfound           |
-| S7  | 🔴 the messenger refuses                          | 409 `chat_bots.webhook.refused`; the stored configuration is unchanged                            | conflict           |
+| S7  | 🔴 the messenger refuses (F-547)                  | 502 `chat_bots.webhook.refused`; the secret is stored first, and the old one is restored          | conflict           |
 | S8  | an admin without `notifications.edit`; no session | 403, 401; the messenger is not called                                                             | unauth             |
 
 **Not applicable:** `validation` (a path parameter), `list`, `locale`, `ratelimit`, `pii`.

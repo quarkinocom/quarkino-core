@@ -452,6 +452,8 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // A move onto a path an enabled redirect rule holds is refused.
+          409: errorRef,
         },
       },
     },

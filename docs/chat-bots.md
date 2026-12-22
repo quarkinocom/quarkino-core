@@ -117,7 +117,8 @@ are learnt.
 **The declared rate** is the most careful of the dialects', 5 a second per channel, because a
 provider declares one rate and Bale publishes none. Telegram's own is 20 a second in
 `dialects.ts`, which `chatBotApi().call()` is held to; an operator whose bots are all Telegram's
-raises the `chat` kind's rate in the notification limits. The real control is `retry_after`.
+raises the `chat` kind's rate on its own, with `notifications_channel_rate_per_window_chat` (the bare
+`notifications_channel_rate_per_window` raises every kind's, F-543). The real control is `retry_after`.
 
 ## Receiving
 
@@ -354,7 +355,9 @@ document.
 - **Bale keeps the last 2000 updates for 24 hours** while nothing collects them, and Telegram 24
   hours. A bot that is down for longer loses updates without a sign.
 - **Kept and failed updates** are in `GET /admin/chat-bots/updates?status=KEPT` (or `FAILED`), rows of `chat_bots_updates` and lines of the worker's log at
-  error level (`chat-bots: …`).
+  error level (`chat-bots: …`). An update for a messenger with no handler composed is `UNHANDLED`, not
+  `HANDLED` (F-546). `POST /admin/chat-bots/updates/{id}/retry` queues a `FAILED` or `KEPT` one
+  again, and `…/{id}/settle` closes it as `SETTLED`; both are audited (F-545).
 
 ## What was read, and what was not tried against a real bot
 

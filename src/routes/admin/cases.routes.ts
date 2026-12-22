@@ -208,7 +208,12 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string; docId: string } }>(
     "/:id/documents/:docId/download-token",
     {
-      onRequest: can_process,
+      // F-563: opening a document is `cases.edit`, the permission that DECIDES
+      // on it. It was `cases.process`, which `cases:author` does not hold, so an
+      // author could approve or reject a document they were not allowed to open.
+      // `process` stays the supervisor's half of the two-person rule (status
+      // moves, assignment, attesting a timeline), which is what its name says.
+      onRequest: can_edit,
       schema: {
         tags: ["admin-cases"],
         summary: "Mint a single-use download token for a case document",

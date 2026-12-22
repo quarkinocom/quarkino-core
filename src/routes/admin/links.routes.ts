@@ -466,6 +466,7 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
         querystring: shortLinkQrQuerySchema,
         response: {
           200: { type: "string", description: "An SVG document." },
+          304: { type: "null" },
           400: errorRef,
           401: errorRef,
           403: errorRef,

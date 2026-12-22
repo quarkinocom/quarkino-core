@@ -69,7 +69,6 @@ export async function getUgcDetail(
 ) {
   const detail = await getUgcForAdmin(
     request.params.id,
-    request.adminUser!.organization.id,
     adminAccess(request.adminUser!, "ugc.view"),
   );
   const labels = await labelsVisibleOn(request.adminUser!.id, "ugc", request.params.id);

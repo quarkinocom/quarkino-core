@@ -229,7 +229,7 @@ describe("GET /media/{assetId} — the proxy that lets the bucket stay private",
 });
 
 describe("GET /media/{assetId}/{variant} — a named rendition, or nothing", () => {
-  it("S1 happy — two different renditions, each WebP under the immutable cache", async () => {
+  it("S1 happy — two different renditions, each WebP under a revalidating cache (F-410)", async () => {
     const asset = await upload("hero.png", "image/png", await png(1200, 900));
     expect(
       Object.keys(asset.variants).sort(),
@@ -241,7 +241,8 @@ describe("GET /media/{assetId}/{variant} — a named rendition, or nothing", () 
     for (const res of [thumb, full]) {
       expect(res.statusCode).toBe(200);
       expect(res.headers["content-type"]).toContain("image/webp");
-      expect(res.headers["cache-control"]).toBe(IMMUTABLE);
+      expect(res.headers["cache-control"]).toBe("public, max-age=0, must-revalidate");
+      expect(res.headers.etag).toBeTruthy();
       expect(res.rawPayload.length).toBeGreaterThan(0);
     }
     expect(
@@ -338,5 +339,58 @@ describe("GET /media/{assetId}/{variant} — a named rendition, or nothing", () 
       expectError(await get(`/media/${asset.id}/${name}`), 404, "NOT_FOUND");
     }
     expectError(await get(`/media/${asset.id}`), 404, "NOT_FOUND");
+  });
+});
+
+describe("GET /media/{assetId}/{variant} — F-410: a cut that can change is not promised for a year", () => {
+  it("🔴 F-410: the validator changes with the focal point, and a stale one gets the new cut", async () => {
+    const asset = await upload("hero.png", "image/png", await png(800, 600));
+    const first = await get(`/media/${asset.id}/card`);
+    expect(first.headers["cache-control"]).not.toContain("immutable");
+    const etag = String(first.headers.etag);
+    const again = await app.inject({
+      method: "GET",
+      url: `/media/${asset.id}/card`,
+      headers: { "if-none-match": etag },
+      remoteAddress: currentIp,
+    });
+    expect(again.statusCode).toBe(304);
+
+    const admin = await asAdmin(app);
+    const moved = await app.inject({
+      method: "PUT",
+      url: `/admin/media/${asset.id}/focal-point`,
+      headers: { cookie: admin.cookie },
+      payload: { focalPoint: { x: 0.1, y: 0.9 } },
+    });
+    expect(moved.statusCode).toBe(200);
+    const after = await app.inject({
+      method: "GET",
+      url: `/media/${asset.id}/card`,
+      headers: { "if-none-match": etag },
+      remoteAddress: currentIp,
+    });
+    expect(after.statusCode, "a visitor holding the old crop is given the new one").toBe(200);
+    expect(after.headers.etag).not.toBe(etag);
+  });
+
+  it("the original keeps its immutable promise: its address is its content", async () => {
+    const asset = await upload("hero.png", "image/png", await png(300, 200));
+    expect((await get(`/media/${asset.id}`)).headers["cache-control"]).toBe(IMMUTABLE);
+  });
+});
+
+describe("GET /media/{assetId} — F-411: a name outside Latin-1 is a header Node accepts", () => {
+  it("🔴 F-411: a Persian-named PDF downloads, with an RFC 6266 filename*", async () => {
+    const asset = await upload("terms.pdf", "application/pdf", Buffer.from("%PDF-1.4 terms"));
+    await prisma.asset.update({
+      where: { id: asset.id },
+      data: { originalName: "\u06af\u0632\u0627\u0631\u0634.pdf" },
+    });
+    const res = await get(`/media/${asset.id}`);
+    expect(res.statusCode).toBe(200);
+    const disposition = String(res.headers["content-disposition"]);
+    expect(disposition).toContain("filename*=UTF-8''%DA%AF%D8%B2%D8%A7%D8%B1%D8%B4.pdf");
+    expect(disposition).toMatch(/^attachment; filename="[\x20-\x7e]*"; /);
   });
 });

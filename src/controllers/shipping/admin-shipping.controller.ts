@@ -98,6 +98,7 @@ interface SlotBody {
   endTime?: string;
   capacity?: number;
   enabled?: boolean;
+  weekdays?: number[];
   sortOrder?: number;
 }
 

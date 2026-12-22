@@ -21,6 +21,17 @@ export const savedViewListContract = defineListContract({
   search: ["name"],
 });
 
+/**
+ * The named shape of a view's `query` (#147). Not enforced as the body's type,
+ * because views saved before it hold any object: a query that carries any of
+ * the three keys is checked, any other is stored as it was.
+ */
+export const savedViewQueryShapeDescription =
+  "The view's query. The named shape is `{ filters, sort, columns }`: `filters` is an object of " +
+  "the target list's own query parameters (an unknown one, or a value the list would refuse, is " +
+  "a 422 at `query.filters.<name>`), `sort` the list's `sort` value and `columns` the column " +
+  "keys to show. A query with none of the three keys is stored as is and cannot be counted.";
+
 const scopeSchema = { type: "string", enum: ["PRIVATE", "ROLE", "ALL"] } as const;
 
 /**
@@ -41,6 +52,14 @@ export const listSavedViewsQuerySchema = {
   properties: {
     ...savedViewListContract.queryProperties,
     resource: resourceSchema,
+    withCounts: {
+      type: "boolean",
+      description:
+        "Add `count` to each view: how many rows its list answers for it, got by running the " +
+        "list itself as the caller. At most 20 views of a page are counted, each with a two-second " +
+        "limit; `count` is null for the rest, for a failure or timeout, for a report favourite " +
+        "and for a view whose `query` is not the named shape.",
+    },
     ...paginationQueryProperties,
   },
   additionalProperties: false,
@@ -52,7 +71,7 @@ export const createSavedViewBodySchema = {
   properties: {
     resource: resourceSchema,
     name: { type: "string", minLength: 1, maxLength: 120 },
-    query: {},
+    query: { description: savedViewQueryShapeDescription },
     scope: scopeSchema,
     isDefault: { type: "boolean" },
   },
@@ -64,7 +83,7 @@ export const updateSavedViewBodySchema = {
   minProperties: 1,
   properties: {
     name: { type: "string", minLength: 1, maxLength: 120 },
-    query: {},
+    query: { description: savedViewQueryShapeDescription },
     scope: scopeSchema,
   },
   additionalProperties: false,
@@ -95,6 +114,10 @@ export const savedViewResponseSchema = {
     resource: { type: "string" },
     name: { type: "string" },
     query: openValue(OPEN_REASON.savedViewQuery),
+    count: {
+      type: ["integer", "null"],
+      description: "Only with `withCounts`: the rows the view's list answers; null if not counted.",
+    },
     scope: scopeSchema,
     isDefault: { type: "boolean" },
     mine: { type: "boolean" },

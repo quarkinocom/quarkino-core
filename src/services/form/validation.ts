@@ -67,6 +67,8 @@ function toSpec(field: PublicFormFieldDTO): FieldSpec {
 export function validateSubmission(
   fields: PublicFormFieldDTO[],
   rawValues: Record<string, unknown>,
+  /** The language the refusals are worded in (F-623); the fallback locale when absent. */
+  locale?: string,
 ): ValidationResult {
   const errors: Record<string, string> = {};
   const cleaned: CleanedValue[] = [];
@@ -81,7 +83,7 @@ export function validateSubmission(
     const spec = specs[index] ?? toSpec(field);
     const outcome = validateFieldValue(spec, rawValues[field.key], { hidden });
     if (!outcome.ok) {
-      Object.assign(errors, fieldErrors(field.key, outcome));
+      Object.assign(errors, fieldErrors(field.key, outcome, locale));
       continue;
     }
     if ("omit" in outcome) continue;

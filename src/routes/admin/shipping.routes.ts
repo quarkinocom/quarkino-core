@@ -99,6 +99,7 @@ interface MethodBody {
   maxOffers?: number | null;
   formId?: string | null;
   enabled?: boolean;
+  weekdays?: number[];
   sortOrder?: number;
 }
 interface WindowBody {

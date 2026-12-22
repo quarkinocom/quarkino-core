@@ -943,6 +943,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "broadcast.service_needs_confirmation",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "broadcast.subject_required",
       "unit": "kernel",
       "statuses": [422],
@@ -1195,6 +1201,24 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "chat_bots.update.not_found",
+      "unit": "chat_bots",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "chat_bots.update.not_retryable",
+      "unit": "chat_bots",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "chat_bots.update.not_settleable",
+      "unit": "chat_bots",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "chat_bots.webhook.busy",
       "unit": "chat_bots",
       "statuses": [409],
@@ -1209,8 +1233,8 @@
     {
       "key": "chat_bots.webhook.refused",
       "unit": "chat_bots",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
     },
     {
       "key": "checkout.delivery_date_unavailable",
@@ -1241,6 +1265,12 @@
       "unit": "commerce",
       "statuses": [400, 409],
       "codes": ["BAD_REQUEST", "CONFLICT"]
+    },
+    {
+      "key": "checkout.delivery_slot_not_that_day",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
     },
     {
       "key": "checkout.delivery_slot_required",
@@ -4537,12 +4567,6 @@
       "codes": ["BAD_REQUEST"]
     },
     {
-      "key": "media.this_media_is_in_use_by",
-      "unit": "kernel",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
-    },
-    {
       "key": "media.unsupported_image_type",
       "unit": "kernel",
       "statuses": [422],
@@ -4957,6 +4981,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "notification.event_last_route_cannot_switch_off",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "notification.event_mandatory_cannot_switch_off",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "notification.inbox_group_invalid",
       "unit": "kernel",
       "statuses": [400],
@@ -5009,6 +5045,12 @@
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "notification.pattern_last_of_pattern_event",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "notification.pattern_locale_not_enabled",
@@ -5083,6 +5125,18 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "notification.route_changed_concurrently",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "notification.route_order_duplicate_step",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "notification.route_order_must_list_every_step",
       "unit": "kernel",
       "statuses": [400],
@@ -5143,6 +5197,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "notification.template_audience_not_of_event",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "notification.template_needs_unsubscribe",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "notification.template_undeclared_vars",
       "unit": "kernel",
       "statuses": [400],
@@ -5171,6 +5237,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "notification.test_template_refused",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "notification.the_acting_admin_has_no_email",
@@ -6217,6 +6289,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "profile_field.pattern_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "profile_field.still_answered",
       "unit": "kernel",
       "statuses": [400],
@@ -6317,6 +6395,12 @@
       "unit": "content",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "redirect.path_taken_by_rule",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "redirect.pattern_self_match",
@@ -6721,6 +6805,36 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "saved_view.columns_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "saved_view.filter_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "saved_view.filter_unknown",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "saved_view.filters_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "saved_view.sort_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "search.query_required",
       "unit": "kernel",
       "statuses": [400],
@@ -6953,6 +7067,24 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "settings.term_path_needs_slug",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.term_path_not_a_pattern",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.term_path_unknown_placeholder",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "settings.there_is_no_override_at_the_instance",
@@ -8289,8 +8421,8 @@
     {
       "key": "upload_grant.content_rejected",
       "unit": "kernel",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
+      "statuses": [409, 410],
+      "codes": ["CONFLICT", "GONE"]
     },
     {
       "key": "upload_grant.expired",

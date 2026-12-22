@@ -113,6 +113,11 @@ export interface ReminderScanner {
    * An expiry warning delivered after the expiry is the most confusing message
    * the product could send, so quiet hours DROP it with a recorded reason
    * rather than defer it (T41.5c AC6). Null means deferral is always fine.
+   *
+   * Asked by the scheduler before it defers (quiet hours or the frequency cap),
+   * and implemented by the scanner whose subject has an end — today the
+   * membership's (F-650). An order has none the reminder can name: its
+   * cancellation is a state change that `stillDue` already re-checks.
    */
   uselessAfter?(subjectId: string): Promise<Date | null>;
   /**

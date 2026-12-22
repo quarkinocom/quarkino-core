@@ -5,12 +5,11 @@ import { findEntryInOrganization } from "../../repositories/content/entry.reposi
 import type { AdminAccess } from "../authz/admin-access.js";
 import {
   defaultHierarchyConfig,
-  readContentTypeConfig,
   type HierarchyTypeConfig,
 } from "../../models/content/content-relations.config.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { ancestorIdsIn, hierarchyConfigFor, composedPath } from "../seo/composed-address.js";
 import { recordPathMoves } from "../seo/entry-redirect.service.js";
-import { normalisePath } from "../seo/url-path.js";
 
 /**
  * The parent edge, its integrity guards, and the materialised path they
@@ -41,15 +40,9 @@ export function pathFor(parentPath: string | null, id: string): string {
   return `${parentPath ?? "/"}${id}/`;
 }
 
-/** The ancestor ids in a path, root first, EXCLUDING the row's own id. */
-export function ancestorIdsIn(path: string, selfId: string): string[] {
-  return path.split("/").filter((segment) => segment && segment !== selfId);
-}
-
-/** The hierarchy settings for a content type, defaulting to flat. */
-export function hierarchyConfigFor(config: unknown): HierarchyTypeConfig {
-  return readContentTypeConfig(config).hierarchy ?? defaultHierarchyConfig();
-}
+// Defined in `composed-address.ts`, a leaf the sitemap can import without
+// pulling the entry repository back in (a runtime cycle otherwise).
+export { ancestorIdsIn, hierarchyConfigFor, composedPath };
 
 /** The hierarchy settings for a content type, by id. */
 export async function hierarchyFor(contentTypeId: string): Promise<HierarchyTypeConfig> {
@@ -174,17 +167,6 @@ export interface MoveResult {
   depth: number;
   /** Redirects written for descendants whose composed URL changed (T44.5b AC4). */
   redirects: number;
-}
-
-/**
- * The public URL of an entry whose type composes from the chain (T44.5b).
- *
- * `/hub/section/piece` — every published ancestor's slug, then the entry's own.
- * A type that does NOT opt in keeps `/{slug}`, which is what
- * `entry-redirect.service.ts` and the sitemap already agree on.
- */
-export function composedPath(ancestorSlugs: readonly string[], slug: string): string {
-  return normalisePath(`/${[...ancestorSlugs, slug].join("/")}`) ?? `/${slug}`;
 }
 
 interface PathRow {

@@ -1,6 +1,7 @@
 /** Persian catalog — orders (customer + admin) (M27 T27.8 batch C). */
 export const faOrder: Readonly<Record<string, string>> = {
   "order.not_found": "سفارش یافت نشد.",
+  "order.field_option.line_kind": "انواع کالایی که این فروشگاه می‌فروشد",
   "order.line_kind_unknown": "نوع کالایی با نام «{kind}» در اینجا وجود ندارد.",
   "order.line_kind_unavailable":
     "اقلام از نوع «{kind}» فعلاً قابل فروش یا رسیدگی نیستند: قابلیتی که آن‌ها را ارائه می‌کند خاموش است.",

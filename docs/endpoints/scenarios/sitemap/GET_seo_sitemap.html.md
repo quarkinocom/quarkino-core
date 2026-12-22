@@ -38,8 +38,8 @@ Worth writing down because AC 2 says "parsed back out of the RENDERED documents"
 reading of that is "every link in them". The right reading is every **listed** URL, and the helper
 says so where it is defined.
 
-(The canonical also names `/sitemap.html` while this document is served at `/seo/sitemap.html` —
-the same path-convention disagreement as robots, filed as #950.)
+(The canonical names `/seo/sitemap.html`, where the document is served (F-622). The page's `lang`
+and `dir` are the request's negotiated locale, set when it is served.)
 
 ## One document rather than shards
 

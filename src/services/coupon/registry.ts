@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { composedMap } from "../../modules/composed.js";
 import type { CouponRule, CouponRuleHandler } from "./types.js";
 import { defineCouponRule } from "./rules/define.js";
@@ -52,8 +53,18 @@ export function listRuleTypes(): string[] {
  * Validates a coupon's rule list against the registry: every type must be known
  * and its config must pass the handler's own `validate`. Returns a field-scoped
  * error message, or null when valid. Used by the admin write path (T5.6).
+ *
+ * `stored` is what the coupon (or the published version) already holds (#144). A
+ * rule identical to one of those is not a new write, so the handler's own
+ * `validate` is not asked again: a type may stop being creatable
+ * (GIFT_WITH_PURCHASE, F-137) and a coupon that carries one must still save the
+ * rest of its rules. The declaration's shape check still runs on it. An edited
+ * rule is a new one and is refused as before.
  */
-export function validateCouponRules(rules: unknown): string | null {
+export function validateCouponRules(
+  rules: unknown,
+  stored: readonly unknown[] = [],
+): string | null {
   if (!Array.isArray(rules)) return "rules must be an array.";
   for (let i = 0; i < rules.length; i++) {
     const rule = rules[i] as Partial<CouponRule> | null;
@@ -72,6 +83,7 @@ export function validateCouponRules(rules: unknown): string | null {
     // about the RULE rather than about JSON.
     const shape = validateAgainstSpec(handler.config, config);
     if (shape) return `rules[${i}] (${rule.type}): ${shape}`;
+    if (stored.some((held) => isDeepStrictEqual(held, rule))) continue;
     const error = handler.validate?.(config);
     if (error) return `rules[${i}] (${rule.type}): ${error}`;
   }

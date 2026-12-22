@@ -216,7 +216,14 @@ export async function changeCaseStatus(
     if (owner) {
       await notify(
         "case.status_changed",
-        { caseLabel: label, trackingCode: row.trackingCode, status: input.status, caseId: id },
+        {
+          caseLabel: label,
+          trackingCode: row.trackingCode,
+          status: input.status,
+          caseId: id,
+          // What the officer wrote for the person (F-561); empty when nothing.
+          note: input.note ?? "",
+        },
         {
           user: contactAddressOf(owner),
           // One per MOVE, by its timeline event (F-254): a case that is sent

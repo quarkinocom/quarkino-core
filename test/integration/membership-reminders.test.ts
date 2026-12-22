@@ -215,6 +215,19 @@ describe("membership reminders and lifecycle notices (M48 T48.3c)", () => {
     );
   });
 
+  it("🔴 F-650: says when it becomes useless — the moment the membership ends", async () => {
+    const { subscription } = await activate({
+      userId,
+      planId,
+      source: "PURCHASED",
+      startsAt: new Date(now.getTime() - 25 * DAY),
+    });
+    const row = await prisma.subscription.findUniqueOrThrow({ where: { id: subscription.id } });
+
+    expect(await membershipExpiringScanner.uselessAfter?.(subscription.id)).toEqual(row.endsAt);
+    expect(await membershipExpiringScanner.uselessAfter?.("no-such-subscription")).toBeNull();
+  });
+
   it("does not find one ending outside the window", async () => {
     await activate({
       userId,

@@ -73,3 +73,12 @@ view. A 403 would confirm that the report exists and is withheld, which the repo
 | S7  | ownership   | 🔴 200 — a favourite whose report the caller can no longer run is not listed, and `total` does not count it (#406 R3) |
 | S8  | ownership   | 🔒 200 — a shared favourite reaches a colleague only if they may run its report (#406 R4)                             |
 | S9  | happy       | 200 — an admin who can run no report sees no favourites, and is not refused the screen (#406 R5)                      |
+
+## `withCounts` (#147)
+
+`?withCounts=true` adds `count` to each view: the `total` of the view's own list (`GET /admin/users`,
+`/admin/orders`, …) for the view's `query.filters`, got by running that list with the caller's own
+credentials, so the count honours the same permission and organisation scope as the list. At most 20
+views of a page are counted, each with a two-second limit. `count` is `null` for the rest, for a failure
+or timeout, for a report favourite and for a query that is not in the named shape `{ filters, sort,
+columns }`. Test: `test/endpoint/admin/saved-view-lists.test.ts`.

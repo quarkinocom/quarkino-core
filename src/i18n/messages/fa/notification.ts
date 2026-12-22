@@ -125,6 +125,17 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.config.vapid_subject": "نشانی تماس VAPID (mailto: یا https:)",
   "notification.config.vapid_public_key": "کلید عمومی VAPID",
   "notification.config.vapid_private_key": "کلید خصوصی VAPID",
+  "notification.config.pattern.fcm_project_id":
+    "حروف کوچک، رقم و خط تیره، ۶ تا ۳۰ نویسه، با یک حرف شروع شود (project_id فایل کلید).",
+  "notification.config.pattern.fcm_client_email":
+    "نشانی حساب سرویس که به .iam.gserviceaccount.com ختم می‌شود.",
+  "notification.config.pattern.vapid_subject": "باید با mailto: یا https:// شروع شود.",
+  "notification.config.pattern.ippanel_from_number":
+    "علامت مثبت، کد کشور و سپس حروف یا ارقام، همان‌طور که درگاه خط را فهرست می‌کند.",
+  "notification.config.pattern.currency_code": "یک کد ارز سه‌حرفی با حروف بزرگ، مانند EUR.",
+  "notification.config.pattern.twilio_account_sid": "AC و سپس ۳۲ نویسهٔ هگزادسیمال.",
+  "notification.config.pattern.e164_number":
+    "یک شماره با قالب E.164: علامت مثبت، کد کشور و شماره، در مجموع ۷ تا ۱۵ رقم.",
   "notification.inbox_group_invalid":
     "فیلتر گروه صندوق پیام یک پیشوند کلید رویداد مانند «order» یا «case» است.",
   "notification.inbox_item_not_found": "اعلان یافت نشد.",
@@ -141,4 +152,19 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.delivery_instance_only":
     "گزارش ارسال متعلق به کل نمونه است. برای خواندن آن در سازمان اصلی خودِ نمونه فعالیت کنید.",
   "notification.digest.subject_many": "{count} به‌روزرسانی از {siteName}",
+  "notification.event_mandatory_cannot_switch_off":
+    "این رویداد اجباری است: خاموش‌کردنش پیامی را که مردم باید دریافت کنند ساکت می‌کند ({event}).",
+  "notification.event_last_route_cannot_switch_off":
+    "این آخرین مسیر فعال یک رویداد اجباری است ({event}); خاموش‌کردنش رویداد را بی‌مقصد می‌کند.",
+  "notification.route_changed_concurrently":
+    "مسیر هم‌زمان توسط کس دیگری تغییر کرد. دوباره بارگیری کنید و دوباره تلاش کنید.",
+  "notification.route_order_duplicate_step": "یک گام بیش از یک‌بار در ترتیب جدید آمده است.",
+  "notification.test_event_disabled": "این رویداد خاموش است، پس چیزی ارسال نمی‌شود.",
+  "notification.test_template_refused": "قالب برای این کانال پذیرفته نمی‌شود: {reason}",
+  "notification.pattern_last_of_pattern_event":
+    "این رویداد به‌صورت الگو فرستاده می‌شود و این آخرین الگوی آن است: حذفش پیام را متوقف می‌کند.",
+  "notification.template_audience_not_of_event":
+    "رویداد {event} برای مخاطب {audience} فرستاده نمی‌شود، پس متنی برای آن هرگز خوانده نمی‌شود.",
+  "notification.template_needs_unsubscribe":
+    "این پیام به رضایت نیاز دارد، پس متن آن باید راه انصراف را داشته باشد: متغیر {variable} را میان دو آکولاد در متن بگذارید.",
 };

@@ -158,6 +158,10 @@ model ShippingSlot {
   /// How many orders may take this band on a single date.
   capacity  Int
   enabled   Boolean @default(true)
+  /// The days of the week this band is offered on, ISO 8601: 1 = Monday ... 7 =
+  /// Sunday. Empty means every day the method delivers (#145). The window's own
+  /// `closedWeekdays` still apply first, and count 0 = Sunday ... 6 = Saturday.
+  weekdays  Int[]   @default([])
   sortOrder Int     @default(0) @map("sort_order")
 
   bookings SlotBooking[]

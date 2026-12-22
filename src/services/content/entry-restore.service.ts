@@ -1,3 +1,4 @@
+import { requestSitemapRegeneration } from "../seo/sitemap/shards.js";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -196,6 +197,8 @@ export async function restoreEntryForAdmin(
         return { before, after, detached: sister !== null };
       });
 
+      // A restored page is back in the sitemap (F-417).
+      requestSitemapRegeneration();
       const { before, after, detached } = outcome;
       await syncEntryReferences(id);
       await syncEntryAttachments(id);

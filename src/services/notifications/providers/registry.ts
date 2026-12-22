@@ -114,6 +114,17 @@ export function kindForType(type: string): ChannelKind | undefined {
   return providers().get(type)?.kind;
 }
 
+/**
+ * The transport a row records when no channel was chosen (a skipped send).
+ *
+ * The first provider of the kind: a skipped SMS is not an `EMAIL_SMTP` row. A
+ * kind no composed module provides keeps the historical `EMAIL_SMTP`, because
+ * the column is required and a made-up name would be worse than a wrong one.
+ */
+export function transportTypeForKind(kind: ChannelKind): string {
+  return typesOfKind(kind)[0] ?? "EMAIL_SMTP";
+}
+
 /** Every type of one kind — the candidates a destination match picks from. */
 export function typesOfKind(kind: ChannelKind): string[] {
   return registeredProviders()

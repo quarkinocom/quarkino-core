@@ -1491,6 +1491,19 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "a per-ACTOR spend ceiling (T60.3 AC 5). A ceiling one person can reset by switching " +
     "organisation is not a ceiling: the cost of a grant falls on the instance's storage bill " +
     "wherever it was issued, so the count has to be of everything that person was issued.",
+  "upload-grant.repository.ts → findStalledConfirmedGrants":
+    "the scheduled grant sweep (F-429), which runs from a worker with no acting organisation. " +
+    "Narrowing it would sweep one organisation's stalled grants and silently never the rest.",
+  "upload-grant.repository.ts → assetHoldsStorageKey":
+    "🔒 the check that stops the sweep deleting a LIVE object, and keys are content-addressed, " +
+    "so two tenants' identical bytes share one: it must see every organisation, as " +
+    "`storageKeyIsLive` does.",
+  "composed-address.ts → withComposedPaths":
+    "reads the ancestors a row's own path names, by id, to compose its public address. They " +
+    "are the row's own chain; the caller decided who may see the row.",
+  "short-link.service.ts → shortLinkQrCode":
+    "the target of a short link the caller was already allowed to read, by id, to say whether " +
+    "it is live (F-425); the link's own organisation scoping is the gate.",
   "upload-grant.repository.ts → findSweepableGrants":
     "the scheduled grant sweep (T60.5), which runs from a worker on a timer and has no acting " +
     "organisation. Narrowing it would mean choosing one arbitrarily and silently never sweeping " +
@@ -1582,6 +1595,12 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   // has no members, which is a stronger statement than the prose above and the
   // thing that fails the day a caller comes back.
   "form.repository.ts → findFormById": [],
+  // The sitemap's contributor and the canonical answer both compose an address
+  // from a row's own ancestors; neither reads on behalf of a tenant.
+  "composed-address.ts → withComposedPaths": [
+    "src/services/seo/canonical.service.ts",
+    "src/services/seo/sitemap/contributors.ts",
+  ],
   // Found by the rule below rather than by the audit: its reason counts callers
   // and it had no pin. The count is right; the other half of its claim — that
   // `removeForm` resolves the form inside its own organisation first — is a
@@ -1890,10 +1909,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/coupon/coupon-cart.service.ts",
     "src/services/coupon/redemption.service.ts",
   ],
-  "form.repository.ts → findFormBySlug": [
-    "src/services/case/case-config.service.ts",
-    "src/services/form/form-submission-admin.service.ts",
-  ],
+  "form.repository.ts → findFormBySlug": ["src/services/case/case-config.service.ts"],
   "ugc-post.repository.ts → findUgcPostById": [
     "src/services/ugc/ugc-engagement.service.ts",
     "src/services/ugc/ugc-post.service.ts",

@@ -1,3 +1,4 @@
+import { isSafeRegexSource } from "../../../utils/safe-regex.js";
 import type { FieldSpec, FieldValueResult } from "../types.js";
 import { sourcedOptions } from "../option-sources.js";
 
@@ -23,6 +24,37 @@ export function reject(
 /** A definition's own config, as a plain bag. */
 export function configOf(spec: FieldSpec): Record<string, unknown> {
   return spec.config ?? {};
+}
+
+/** The longest `pattern` a text field's settings may carry (#146). */
+export const MAX_PATTERN_LENGTH = 200;
+
+/**
+ * A text field's `pattern` setting as an expression, or undefined when it names
+ * none or names something that is not one.
+ *
+ * Unanchored, as `pattern` in a settings form (`configFields`) and in JSON
+ * Schema is: write `^` and `$` to ask for the whole value. A definition's write
+ * path refuses a pattern that does not compile (`isValidPattern`), so the
+ * undefined here is for a row stored before that, and it means "no pattern"
+ * rather than a thrown error on every save of the field's value.
+ */
+export function patternOption(value: unknown): RegExp | undefined {
+  if (typeof value !== "string" || value === "" || value.length > MAX_PATTERN_LENGTH) {
+    return undefined;
+  }
+  // An operator's expression run on the public's text: no catastrophic shapes.
+  if (!isSafeRegexSource(value)) return undefined;
+  try {
+    return new RegExp(value, "u");
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether a `pattern` setting is a string that compiles, within the length cap. */
+export function isValidPattern(value: unknown): boolean {
+  return patternOption(value) !== undefined;
 }
 
 /** A finite number from config, or undefined. */

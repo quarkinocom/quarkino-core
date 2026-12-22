@@ -141,6 +141,12 @@ interface Row {
  * control does not reach needs a row of its own below.
  */
 const BY_EXEMPTION: Record<string, Row> = {
+  "short-link.service.ts → shortLinkQrCode": {
+    control: "access-check",
+    via: "getShortLink",
+    reason:
+      "the link is read through `getShortLink` with the caller's reach first; the entry read only asks whether that link's own target answers (F-425).",
+  },
   "organization-setting.repository.ts → findOverride": {
     control: "explicit-organization",
     reason:
@@ -511,12 +517,6 @@ const OPERATOR_REACHED: Record<string, Row> = {
       reason:
         "the asset id is the payment's own `receiptAssetId` column, read from a payment `receiptAtTheDesk` resolved for this operator: it refuses a payment whose kind's desk they do not hold, and one whose record is outside the reach their permission carries (`transactionInReach`, the same decision as confirm and reject, #1110). A kind that declares no desk has no organisation at the queue: `payments:review` is instance-wide for it (M81 T81.8), and so is its receipt.",
     },
-  "GET submissions.routes.ts / → form.repository.ts → findFormBySlug": {
-    control: "access-check",
-    via: "listSubmissions",
-    reason:
-      "the slug only picks a form id to FILTER an already-narrowed list by; another organisation's slug yields the same empty page an unknown one does.",
-  },
 };
 
 /** A registry's keys, read from its own file: the entries of `const <name> = {`. */

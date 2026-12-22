@@ -741,7 +741,9 @@ export function upsertPushSubscription(data: {
       ...(data.transport ? { transport: data.transport } : {}),
       p256dh: data.p256dh,
       auth: data.auth,
-      label: data.label ?? null,
+      // A label is written only when sent (F-557): a repeat registration without
+      // one keeps the name the person gave the device.
+      ...(data.label !== undefined ? { label: data.label } : {}),
       // The device now belongs to the session that registered it last.
       sessionId: data.sessionId ?? null,
     },

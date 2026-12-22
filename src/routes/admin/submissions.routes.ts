@@ -42,9 +42,13 @@ export default function adminSubmissionRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
-      // #560 — naming somebody other than yourself in `?ownerId=` needs the
-      // supervisory permission. A preHandler, so it reads the validated query.
-      preHandler: fastify.requireSupervisionToNameAnother("GET /admin/submissions"),
+      // `?ownerId=` is the SENDER here (F-450), not a colleague's workload, so
+      // naming another account needs no supervision: whoever may list leads may
+      // ask "everything this customer sent", and the scope still decides which
+      // of them they see. The preHandler stays so a future `createdBy` is covered.
+      preHandler: fastify.requireSupervisionToNameAnother("GET /admin/submissions", {
+        freeToNameOthers: ["ownerId"],
+      }),
       schema: {
         tags: ["admin"],
         summary: "List submissions (filter by form/type, read state and submitter)",

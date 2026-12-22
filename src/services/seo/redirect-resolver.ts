@@ -88,11 +88,17 @@ export async function resolveRedirect(rawPath: string): Promise<ResolvedRedirect
 
   const cached = await getCachedRedirect(path);
   // `undefined` is "not cached"; `null` is a cached miss and is an answer.
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    // An answer from the cache is still a hit on the rule (F-414): the counter
+    // is buffered, so counting here costs a map write and no query.
+    for (const id of cached?.ids ?? []) countHit(id);
+    return cached ? { target: cached.target, statusCode: cached.statusCode } : null;
+  }
 
   const resolved = await walk(path);
   await setCachedRedirect(path, resolved);
-  return resolved;
+  for (const id of resolved?.ids ?? []) countHit(id);
+  return resolved ? { target: resolved.target, statusCode: resolved.statusCode } : null;
 }
 
 /**
@@ -106,6 +112,8 @@ async function walk(path: string): Promise<CachedRedirect | null> {
   const seen = new Set<string>([path]);
   let current = path;
   let last: CachedRedirect | null = null;
+  // The rules this answer passed through, so a cached answer can count them (F-414).
+  const hops: string[] = [];
   // Read lazily and at most once, then reused for every hop: a chain of three
   // must not be three scans of the same rule table.
   let rules: PatternRule[] | null = null;
@@ -124,12 +132,10 @@ async function walk(path: string): Promise<CachedRedirect | null> {
     });
 
     let row: MatchedRedirect | null;
-    if (exact && exact.matchKind === "exact") {
-      // A disabled EXACT rule stops the walk rather than falling through: an
-      // operator who switched a rule off did not mean "carry on to whatever it
-      // used to shadow" — including a pattern. That is what makes disabling one
-      // exact rule the way to carve an exception OUT of a pattern.
-      if (!exact.enabled) return last;
+    // A disabled rule is ABSENT (F-416): it neither answers nor shadows. It used
+    // to stop the walk, so a page's old address stayed dead behind a rule
+    // somebody had switched off, and the patterns beneath it were silenced too.
+    if (exact && exact.matchKind === "exact" && exact.enabled) {
       row = {
         id: exact.id,
         target: exact.target,
@@ -147,8 +153,8 @@ async function walk(path: string): Promise<CachedRedirect | null> {
     // Nothing matched, exactly or by rule: the 404 is the answer.
     if (!row) return last;
 
-    last = { target: row.target, statusCode: row.statusCode };
-    countHit(row.id);
+    hops.push(row.id);
+    last = { target: row.target, statusCode: row.statusCode, ids: [...hops] };
 
     // An external target ends the chain by definition — we do not own the next
     // hop and must not pretend to resolve it.

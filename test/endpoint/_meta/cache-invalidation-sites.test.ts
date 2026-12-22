@@ -309,6 +309,8 @@ const SILENT_OF_PAGE: Readonly<Record<string, string>> = {
   "src/services/ugc/ugc-post.service.ts::editOwnPost":
     "only a post still awaiting moderation can be edited by its author, and no page shows a post " +
     "that is not approved",
+  "src/services/ugc/ugc-engagement.service.ts::reactToPost":
+    "a like or dislike moves a post's own counters, which the composed page does not carry: it carries the rating average and the comment count only",
   "src/services/content/field-set.service.ts::createFieldSetForAdmin":
     "a set that did not exist is attached to no definition, so no page was assembled from it",
   "src/services/content/field-set.service.ts::deleteFieldSetForAdmin":
