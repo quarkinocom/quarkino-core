@@ -163,7 +163,7 @@ export function toQueryString(filters: Record<string, unknown>): string {
     if (value === undefined || value === null) continue;
     const items: unknown[] = Array.isArray(value) ? value : [value];
     for (const item of items) {
-      params.append(key, typeof item === "object" ? JSON.stringify(item) : String(item));
+      params.append(key, typeof item === "object" ? JSON.stringify(item) : `${item as string}`);
     }
   }
   params.set("page", "1");
