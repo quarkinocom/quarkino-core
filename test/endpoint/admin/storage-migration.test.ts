@@ -307,6 +307,32 @@ describe("POST /admin/storage/migrations — M4, the target already holds the ke
   });
 });
 
+describe("POST /admin/storage/migrations — M4b, a copy that does not read back the same", () => {
+  it("🔴 is removed, and the row stays at the source", async () => {
+    const admin = await asAdmin(app);
+    const asset = await anImage("alpha");
+    const beta = store("beta");
+    const honest = beta.putStream.bind(beta);
+    beta.putStream = async (input) => {
+      const key = await honest(input);
+      beta.objects.set(key, Buffer.concat([beta.objects.get(key)!, Buffer.from("!")]));
+      return key;
+    };
+
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta" });
+
+    expect(run.status).toBe("FAILED");
+    expect((await prisma.asset.findUniqueOrThrow({ where: { id: asset.id } })).storageTarget).toBe(
+      "alpha",
+    );
+    expect(beta.objects.size).toBe(0);
+    const item = await prisma.storageMigrationItem.findFirstOrThrow({
+      where: { migrationId: run.id, key: asset.storageKey },
+    });
+    expect(item.error).toMatch(/read back/);
+  });
+});
+
 describe("POST /admin/storage/migrations — M5, a row that changes during its copy", () => {
   it("🔴 is not moved by that pass; its copies go; the next pass moves it as it is now", async () => {
     const admin = await asAdmin(app);
