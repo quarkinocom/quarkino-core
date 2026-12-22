@@ -99,3 +99,7 @@ They are covered in `test/integration/export-schedules.test.ts` and are **not** 
 
 The endpoint half of AC 2 and AC 3 — that the surface **shows** why a schedule stopped — is `S8` on
 the read.
+
+## Round 2 of #7
+
+`WEEKLY` needs `dayOfWeek` and `MONTHLY` needs `dayOfMonth`: a body without it (or with it `null`) is a **400** naming the field, asserted in `F-564` of `test/endpoint/admin/export-schedules.test.ts`; it was a 500 out of `nextRunAfter`. A firing whose job cannot be queued is released and tried again by the next sweep (F-565, `test/integration/export-schedules.test.ts`).

@@ -165,15 +165,12 @@ export const listUsersQuerySchema = {
   additionalProperties: false,
 } as const;
 
-export const exportUsersQuerySchema = {
-  type: "object",
-  properties: {
-    q: { type: "string" },
-    role: { type: "string", enum: ["CUSTOMER", "ADMIN"] },
-    status: { type: "string", enum: ["ACTIVE", "DISABLED"] },
-  },
-  additionalProperties: false,
-} as const;
+/**
+ * The export takes every filter the list takes (F-285), so the same query cuts
+ * the same set on both. `page`, `pageSize` and `sort` are accepted and ignored:
+ * the file is the whole set.
+ */
+export const exportUsersQuerySchema = listUsersQuerySchema;
 
 export const adminUserListResponseSchema = {
   type: "object",

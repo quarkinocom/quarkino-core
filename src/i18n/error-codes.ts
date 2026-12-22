@@ -39,6 +39,12 @@ export const ERROR_CODES = {
    * registered. 503 rather than a 4xx, because the caller typed nothing wrong.
    */
   SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
+  /**
+   * An upstream the instance called answered badly or not at all (502): a
+   * model provider that failed. `details.errorClass` says which kind of
+   * failure, never the vendor's own words.
+   */
+  BAD_GATEWAY: "BAD_GATEWAY",
 
   // --- Refusals no handler produces (#924, #1038) ---
   //

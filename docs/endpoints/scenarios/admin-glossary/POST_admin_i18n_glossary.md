@@ -92,3 +92,14 @@ action set is every action, so no role holds `content.*.view` without `content.*
 The bundle therefore asserts what is expressible — the holder passes, the non-holder is refused on all
 five endpoints — plus a tripwire that fails the day the separation becomes real, which is the day
 somebody has to decide whether a read-only content role may edit the glossary.
+
+## Targets name enabled locales, and every write is audited (F-319, F-320)
+
+A target's language must be one of the instance's enabled locales: `{ targets: { farsi: … } }` is a
+**422** naming `targets.farsi` (key `glossary.target_locale_not_enabled`), nothing is stored and the
+revision does not move. The same holds for the update (`targets.<code>`) and the import
+(`rows.<n>.targets.<code>`).
+
+Each write that changes something also writes an audit row (`glossary_term.create`, `.update`,
+`.delete`, `.import`) whose metadata carries `glossaryRevisionFrom`, `glossaryRevisionTo` and
+`memoryUnitsStale`, the number of approved memory units the new revision stops serving.

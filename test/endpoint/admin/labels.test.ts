@@ -397,6 +397,23 @@ describe("admin labels", () => {
       expectError(await del(admin.cookie, "/admin/labels/lbl_never"), 404, "NOT_FOUND");
     });
 
+    it("🔴 F-589: the 404 `label.parent_not_found` that create answers is declared on the route", async () => {
+      const admin = await asAdmin(app);
+      const res = await makeLabel(admin.cookie, {
+        key: "orphan",
+        name: "Orphan",
+        parentId: "nope",
+      });
+      expect(res.statusCode).toBe(404);
+      const spec = app.swagger() as unknown as {
+        paths: Record<string, Record<string, { operationId?: string; responses: object }>>;
+      };
+      const op = Object.values(spec.paths["/admin/labels/"] ?? {}).find(
+        (o) => o.operationId === "createLabel",
+      );
+      expect(Object.keys(op!.responses)).toContain("404");
+    });
+
     it("401 then 403 — and the label is still there afterwards", async () => {
       const admin = await asAdmin(app);
       const label = (await makeLabel(admin.cookie, { key: "vip", name: "VIP" })).json() as {
@@ -411,6 +428,33 @@ describe("admin labels", () => {
       );
       expect((await del(customer.cookie, `/admin/labels/${label.id}`)).statusCode).toBe(403);
       await expectPersisted("label", { id: label.id }, { key: "vip" });
+    });
+
+    it("🔴 F-297: the audit row counts the children and the marks that go with the label", async () => {
+      const admin = await asAdmin(app);
+      const parent = (await makeLabel(admin.cookie, { key: "top", name: "Top" })).json() as {
+        id: string;
+      };
+      await makeLabel(admin.cookie, { key: "mid", name: "Mid", parentId: parent.id });
+      await makeLabel(admin.cookie, { key: "leaf", name: "Leaf", parentId: parent.id });
+      const a = await makeEntry("one");
+      const b = await makeEntry("two");
+      await put(admin.cookie, `/admin/labels/top/on/entries/${a.id}`);
+      await put(admin.cookie, `/admin/labels/mid/on/entries/${a.id}`);
+      await put(admin.cookie, `/admin/labels/leaf/on/entries/${b.id}`);
+
+      expect((await del(admin.cookie, `/admin/labels/${parent.id}`)).statusCode).toBe(204);
+
+      expect(await prisma.label.count()).toBe(0);
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: "label.write", targetId: parent.id },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(audit.metadata).toMatchObject({
+        operation: "delete",
+        assignmentsRemoved: 3,
+        childrenRemoved: 2,
+      });
     });
 
     it("removes the assignments with the label and audits the count (AC3)", async () => {
@@ -554,6 +598,19 @@ describe("admin labels", () => {
   describe("GET /admin/labels/ — the vocabulary, in the order the team arranged it", () => {
     const list = (cookie: string, query = "") =>
       app.inject({ method: "GET", url: `/admin/labels${query}`, headers: { cookie } });
+
+    it("🔴 F-298: an operator who may label orders can read the vocabulary they apply", async () => {
+      const admin = await asAdmin(app);
+      await makeLabel(admin.cookie, { key: "chase", name: "Chase" });
+      const ordersOnly = await asAdminWithCapability(app, ["orders:manage"]);
+      const res = await list(ordersOnly.cookie);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().labels.map((l: { key: string }) => l.key)).toEqual(["chase"]);
+
+      // An operator holding no desk that takes labels still has no business here.
+      const none = await asAdminWithCapability(app, ["audit:read" as never]);
+      expect((await list(none.cookie)).statusCode).toBe(403);
+    });
 
     it("200 — the default order is the arranged one, then the key", async () => {
       const admin = await asAdmin(app);

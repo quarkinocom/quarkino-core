@@ -6,6 +6,8 @@
  */
 export const enGlossary: Readonly<Record<string, string>> = {
   "glossary.term_invalid": "A glossary term must be between 1 and 200 characters.",
+  "glossary.target_locale_not_enabled":
+    "A glossary target needs a language this instance has enabled ({locales}).",
   "glossary.term_exists": "This organisation already has a glossary entry for that term.",
   "glossary.not_found": "That glossary entry was not found.",
   "glossary.import_too_large":

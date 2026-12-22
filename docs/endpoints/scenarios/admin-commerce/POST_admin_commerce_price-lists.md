@@ -99,3 +99,5 @@ AC4 names.
 | 8   | 422 🔴 | an INACTIVE currency                       | 422 naming `currencyCode` — the currency gate that exists  |
 | 9   | 403 🔴 | `users:manage`                             | 403, and no row written                                    |
 | 10  | 401    | no cookie                                  | 401                                                        |
+
+**Round 2 of #8.** The audit row has target type `price_list` (F-631).

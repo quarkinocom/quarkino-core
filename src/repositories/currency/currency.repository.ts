@@ -104,6 +104,24 @@ export async function upsertCurrency(code: string, data: CurrencyRequired) {
   });
 }
 
+/**
+ * A plain create (F-460): the unique `code` refuses a second row, and the loser
+ * of a race gets the unique violation instead of overwriting the winner.
+ */
+export async function insertCurrency(code: string, data: CurrencyRequired) {
+  return prisma.$transaction(async (tx) => {
+    if (data.isDefault) {
+      await tx.currency.updateMany({
+        where: { isDefault: true, code: { not: code } },
+        data: { isDefault: false },
+      });
+    }
+    return tx.currency.create({
+      data: { code, name: data.name, symbol: data.symbol, ...toWrite(data) },
+    });
+  });
+}
+
 export async function updateCurrency(code: string, data: CurrencyWriteData) {
   return prisma.$transaction(async (tx) => {
     if (data.isDefault) {

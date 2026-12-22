@@ -20,6 +20,12 @@ export const enReport: Readonly<Record<string, string>> = {
   "report.csv_too_often":
     "You have downloaded too many report files in the last hour. Please try again later.",
 
+  // --- the period a note is written on (F-570) ------------------------------
+  "report.annotation_period_invalid": "That is not a day that exists.",
+  "report.annotation_period_reversed": "The end of the period cannot be before its start.",
+  "report.annotation_period_misaligned":
+    "The period must start on the first day of a day, month, quarter or year, as chosen.",
+
   // --- the window (T62.3, #405) ---------------------------------------------
   "report.window_date_invalid":
     "\u201c{param}\u201d does not name a day that exists in the {calendar} calendar.",

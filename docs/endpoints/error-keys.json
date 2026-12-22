@@ -739,6 +739,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "automation.provider_failed",
+      "unit": "kernel",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
       "key": "automation.provider_incomplete",
       "unit": "kernel",
       "statuses": [422],
@@ -779,6 +785,12 @@
       "unit": "kernel",
       "statuses": [429],
       "codes": ["RATE_LIMITED"]
+    },
+    {
+      "key": "automation.run_exceeds_hourly_limit",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "automation.usage_not_found",
@@ -2791,6 +2803,12 @@
       "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
     },
     {
+      "key": "customer_group.default_conflict",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "customer_group.default_required",
       "unit": "commerce",
       "statuses": [409],
@@ -3643,6 +3661,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "glossary.target_locale_not_enabled",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "glossary.term_exists",
       "unit": "kernel",
       "statuses": [409],
@@ -3805,6 +3829,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "impersonation.subject_disabled",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "inventory.code_taken",
       "unit": "commerce",
       "statuses": [409],
@@ -3961,6 +3991,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.stock_below_zero",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "inventory.stocktake_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -3977,6 +4013,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.stocktake_units_not_countable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "inventory.unit_concept_mismatch",
@@ -6661,6 +6703,18 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "security.step_up_nothing_to_prove",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_passkey_only",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
       "key": "security.support_visit_not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -6680,6 +6734,12 @@
     },
     {
       "key": "security.webauthn_challenge_invalid",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.webauthn_challenge_used",
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
@@ -8321,6 +8381,12 @@
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "user.merged",
+      "unit": "kernel",
+      "statuses": [410],
+      "codes": ["GONE"]
     },
     {
       "key": "user.no_self_deactivate",

@@ -105,6 +105,19 @@ const MODEL_EXEMPT: Record<string, string> = {
  * storefront, each with the reason that is correct. Keyed `VERB <full url>`.
  */
 const NOT_NARROWED: Record<string, Row> = {
+  "GET /inventory/waitlist/unsubscribe/:token": {
+    control: "addressed-by-secret",
+    reason:
+      "the link in a back-in-stock mail: the unsubscribe token of one waitlist row, 24 random " +
+      "bytes issued with that row; it takes that one row off its list and answers the same for a " +
+      "token never issued.",
+  },
+  "POST /inventory/waitlist/unsubscribe/:token": {
+    control: "addressed-by-secret",
+    reason:
+      "the unsubscribe token of one waitlist row, 24 random bytes issued with that row; it takes " +
+      "that one row off its list and answers the same for a token never issued (F-454).",
+  },
   "POST /cases/track": {
     control: "addressed-by-secret",
     reason: "a tracking code AND the email it was filed with; the answer is that one case.",

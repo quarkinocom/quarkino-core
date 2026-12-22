@@ -7,6 +7,7 @@ export const faIpBlock: Readonly<Record<string, string>> = {
   "ip_block.not_found": "چنین مسدودسازی‌ای وجود ندارد.",
   "ip_block.already_lifted": "این مسدودسازی پیش‌تر برداشته شده است.",
   "ip_block.target_exactly_one": "یا یک نشانی را مسدود کنید یا یک بازه؛ نه هر دو و نه هیچ‌کدام.",
+  "ip_block.address_invalid": "این نشانی IP معتبر نیست.",
   "ip_block.cidr_invalid": "این بازهٔ نشانی معتبر نیست.",
   "ip_block.action_unknown": "این مورد جزو کنش‌های حساس تعریف‌شده نیست.",
   "ip_block.reason_required": "دلیل را بنویسید؛ ماه‌ها بعد کسی آن را خواهد خواند.",

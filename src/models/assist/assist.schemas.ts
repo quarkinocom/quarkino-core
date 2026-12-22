@@ -26,8 +26,13 @@ export const assistAcceptBodySchema = {
   additionalProperties: false,
   properties: {
     entryId: { type: "string", minLength: 1, maxLength: 64 },
-    /** The value the EDITOR chose — theirs to edit before accepting. */
-    value: { type: "string", minLength: 1, maxLength: 20000 },
+    /**
+     * The value the EDITOR chose — theirs to edit before accepting. Empty is
+     * allowed here and refused per action in the service: for alt text an
+     * empty answer is "decorative" (F-314), and a JSON schema cannot see which
+     * action the URL names.
+     */
+    value: { type: "string", maxLength: 20000 },
     /**
      * The run's ledger row (M61 T61.4), so the acceptance lands as a verdict
      * on the call that paid for it. Optional: an accept without it still
@@ -39,7 +44,7 @@ export const assistAcceptBodySchema = {
      * run's recorded digests, then compared with `value` to derive accepted vs
      * edited and the similarity. Transport only; never stored (T61.4 AC 6).
      */
-    suggestion: { type: "string", minLength: 1, maxLength: 20000 },
+    suggestion: { type: "string", maxLength: 20000 },
   },
 } as const;
 

@@ -48,3 +48,5 @@ is a success rather than a 404. Both matter to a panel that retries.
 
 The row count is asserted as well as the status, because a 403 raised after the write would satisfy
 the status and still have moved the customer's prices.
+
+**Round 2 of #8.** A row records who holds the person (F-461, F-462). Adding by hand a person a membership put in the group makes the row the operator's own, and the membership's end no longer takes them out. Removing by hand while an active membership gives the group keeps the person (the row stays the membership's, and leaves with it); with no such membership the row is deleted.

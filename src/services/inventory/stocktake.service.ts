@@ -1,6 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { AppError, ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { ERROR_CODES } from "../../i18n/error-codes.js";
 import { recordMovement } from "./ledger.js";
 import { settleAvailability } from "./stock-adjust.service.js";
 
@@ -57,6 +58,11 @@ export interface StocktakeLineCount {
   inventoryItemId?: string | null;
   countedQuantity: number;
   note?: string | null;
+  /**
+   * When it was counted, if not now: a tablet that was offline says so (F-477).
+   * Not in the future, and not before the stocktake opened.
+   */
+  countedAt?: Date | string | null;
 }
 
 /** What one count may hold: a larger warehouse is counted in parts, each closed in a transaction of its own. */
@@ -88,6 +94,24 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
     select: { id: true, quantity: true },
     take: MAX_LINES + 1,
   });
+  // Ids that cannot be counted are named, not dropped (F-476): unknown here, another
+  // organisation's, not tracked by quantity, or retired.
+  if (input.productUnitIds?.length) {
+    const found = new Set(units.map((unit) => unit.id));
+    const left = [...new Set(input.productUnitIds)].filter((id) => !found.has(id));
+    if (left.length > 0) {
+      throw new AppError(
+        422,
+        ERROR_CODES.VALIDATION_FAILED,
+        "Some of these units cannot be counted.",
+        {
+          fields: { productUnitIds: "inventory.stocktake_units_not_countable" },
+          productUnitIds: left,
+        },
+        "inventory.stocktake_units_not_countable",
+      );
+    }
+  }
   if (units.length === 0) {
     throw new ValidationError({ productUnitIds: "inventory.stocktake_nothing_to_count" });
   }
@@ -152,9 +176,14 @@ export async function recordCount(
       throw new ConflictError({ messageKey: "inventory.stocktake_not_open" });
     }
 
-    const countedAt = new Date();
+    const now = new Date();
+    const { openedAt } = await tx.stocktake.findUniqueOrThrow({
+      where: { id: stocktakeId },
+      select: { openedAt: true },
+    });
     let written = 0;
     for (const count of counts) {
+      const countedAt = countMoment(count.countedAt, openedAt, now);
       if (!Number.isSafeInteger(count.countedQuantity) || count.countedQuantity < 0) {
         throw new ValidationError({ countedQuantity: "inventory.stocktake_count_invalid" });
       }
@@ -184,6 +213,25 @@ export async function recordCount(
     }
     return written;
   }, CLOSE_LIMITS);
+}
+
+/**
+ * The moment a line was counted: the client's when it says one, else now. A moment
+ * in the future, or before the stocktake opened, is refused (F-477): the first
+ * would reconcile against movements that have not happened, and the second
+ * against ones before the snapshot.
+ */
+function countMoment(given: Date | string | null | undefined, openedAt: Date, now: Date): Date {
+  if (given === undefined || given === null) return now;
+  const at = given instanceof Date ? given : new Date(given);
+  if (
+    Number.isNaN(at.getTime()) ||
+    at.getTime() > now.getTime() ||
+    at.getTime() < openedAt.getTime()
+  ) {
+    throw new ValidationError({ countedAt: "inventory.stocktake_counted_at_out_of_range" });
+  }
+  return at;
 }
 
 export interface CompletedStocktake {
@@ -251,6 +299,7 @@ export async function completeStocktake(input: {
     let linesCounted = 0;
     let linesAdjusted = 0;
     let movementsWritten = 0;
+    const belowZero: { lineId: string; productUnitId: string; quantity: number }[] = [];
 
     for (const line of lines) {
       if (line.countedQuantity === null) continue;
@@ -294,7 +343,14 @@ export async function completeStocktake(input: {
           },
         });
         if (unit.quantity < 0) {
-          throw new ValidationError({ countedQuantity: "inventory.stock_below_zero" });
+          // Every line that would go below nought is named, so a close of thousands
+          // can be corrected in one pass (F-475). The close is refused after the loop.
+          belowZero.push({
+            lineId: line.id,
+            productUnitId: line.productUnitId,
+            quantity: unit.quantity,
+          });
+          continue;
         }
         await settleAvailability(tx, unit);
         movementsWritten += 1;
@@ -307,6 +363,16 @@ export async function completeStocktake(input: {
       });
     }
 
+    if (belowZero.length > 0) {
+      // Thrown inside the transaction: the close and every movement above are taken back.
+      throw new AppError(
+        422,
+        ERROR_CODES.VALIDATION_FAILED,
+        "The count would take stock below nought.",
+        { fields: { countedQuantity: "inventory.stock_below_zero" }, lines: belowZero },
+        "inventory.stock_below_zero",
+      );
+    }
     return { id: stocktake.id, linesCounted, linesAdjusted, movementsWritten };
     // A whole warehouse closes in one transaction, or none of it does.
   }, CLOSE_LIMITS);

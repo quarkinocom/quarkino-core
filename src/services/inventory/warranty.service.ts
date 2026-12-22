@@ -1,6 +1,7 @@
 import { lookupSerialForAdmin } from "./verification.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import { prisma } from "../../database/prisma.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 import { NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { countAndCheck } from "../security/degradable-counter.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
@@ -207,19 +208,33 @@ export async function registerWarranty(
   const startsAt = order.paidAt ?? new Date();
   const endsAt = addMonths(startsAt, months);
 
-  const created = await prisma.warrantyRegistration.create({
-    data: {
-      organizationId: input.organizationId,
-      inventoryItemId: item.id,
-      orderId: order.id,
-      userId: input.userId ?? null,
-      email: input.email.trim().toLowerCase(),
-      startsAt,
-      endsAt,
-      months,
-    },
-    select: { startsAt: true, endsAt: true, months: true },
-  });
+  let created: { startsAt: Date; endsAt: Date; months: number };
+  try {
+    created = await prisma.warrantyRegistration.create({
+      data: {
+        organizationId: input.organizationId,
+        inventoryItemId: item.id,
+        orderId: order.id,
+        userId: input.userId ?? null,
+        email: input.email.trim().toLowerCase(),
+        startsAt,
+        endsAt,
+        months,
+      },
+      select: { startsAt: true, endsAt: true, months: true },
+    });
+  } catch (error) {
+    // Two submissions at the same moment: the second lost at the unique piece.
+    // It is read back and answered as the first was, by the same rule as above
+    // (F-471): the same buyer is idempotent, anybody else is refused.
+    if (!isUniqueViolation(error)) throw error;
+    const winner = await prisma.warrantyRegistration.findUnique({
+      where: { inventoryItemId: item.id },
+      select: { email: true, startsAt: true, endsAt: true, months: true },
+    });
+    if (!winner || winner.email.toLowerCase() !== input.email.trim().toLowerCase()) refuse();
+    created = winner;
+  }
 
   // Deliberately narrow: nothing about acquisition, cost or condition (AC 7).
   return { serial, startsAt: created.startsAt, endsAt: created.endsAt, months: created.months };

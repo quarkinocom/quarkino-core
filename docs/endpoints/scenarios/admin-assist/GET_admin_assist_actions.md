@@ -6,12 +6,12 @@ test: test/endpoint/admin/assist-actions.test.ts
 dependsOn:
   - POST /admin/assist/actions/{action}/run
 i18n: n/a
-notes: "A closed vocabulary declared in code, filtered per action. The reviewed prompts are never served. 🔴 #1001 — an operator holding only `media:manage` is refused by the route's `content.*.view` hook and never sees the two actions written for them."
+notes: "A closed vocabulary declared in code, filtered per action. The reviewed prompts are never served. The route has no blanket permission hook: the per-action filter is the gate, so an operator holding only `media:manage` sees the two media actions."
 ---
 
 # GET /admin/assist/actions — scenarios
 
-- **Auth:** admin · **Permission:** `content.*.view` · **Feature:** none
+- **Auth:** admin · **Permission:** none on the route; each action declares its own, and the list is filtered by it · **Feature:** none
 - **Test:** `test/endpoint/admin/assist-actions.test.ts`
 
 ## The shape of the set is the design
@@ -57,25 +57,18 @@ Every action declares its own capability: `content:manage` for the four editoria
 that declaration, so two operators with different rights see different lists — which is the scenario
 the `happy` class needs, and better than one golden case.
 
-What the filter cannot see is the route's own `onRequest` hook, and that is #1001.
-
-## 🔴 #1001 — the people the media actions were written for cannot get here
-
-The hook is `content.*.view`. An operator holding only `media:manage` is refused before the filter
-runs, with _"You do not have permission to access this area."_ They never learn that two actions
-exist for exactly their right.
+There is no blanket permission hook in front of the filter (it was removed in #1001), so the
+per-action capability is the whole gate, in both directions: a hook that demanded `content.*.view`
+first would make the filter only ever subtract from it.
 
 Measured:
 
-| Caller                | Answer                                         |
-| --------------------- | ---------------------------------------------- |
-| super admin           | 200, all six                                   |
-| `content:manage` only | 200, four — the two media actions filtered out |
-| `media:manage` only   | **403**                                        |
-| both                  | 200, all six                                   |
-
-The per-action filter can only ever subtract from the blanket gate. An action declaring a capability
-`content.*.view` does not imply is invisible by construction.
+| Caller                | Answer                                             |
+| --------------------- | -------------------------------------------------- |
+| super admin           | 200, all six                                       |
+| `content:manage` only | 200, four — the two media actions filtered out     |
+| `media:manage` only   | 200, two — `propose_alt_text` and `describe_image` |
+| both                  | 200, all six                                       |
 
 ## Considered and dismissed: the catalogue does not check the kill switch
 
@@ -98,7 +91,7 @@ re-derive it.
 | 3   | 🔴 The whole serialised body                   | contains no prompt text, no `inputFields`, no `maxInputChars`, no `instructions` | `pii`       |
 | 4   | No cookie, then a garbage token                | 401 both times                                                                   | `unauth`    |
 | 5   | An admin holding every capability but this one | 403 `FORBIDDEN`                                                                  | `forbidden` |
-| 6   | 🔴 An operator holding only `media:manage`     | **should** see the two media actions; today 403 — `skip`, #1001                  | `forbidden` |
+| 6   | 🔴 An operator holding only `media:manage`     | 200 with exactly the two media actions                                           | `happy`     |
 | 7   | The response body                              | carries no credential material                                                   | `pii`       |
 
 **Not applicable.** `validation` — no body, no query, no path parameter. `notfound` — nothing is

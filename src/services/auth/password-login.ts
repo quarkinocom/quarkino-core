@@ -1,7 +1,12 @@
 import { contactAddressOf } from "../notifications/contact-address.js";
 import type { FastifyInstance } from "fastify";
 import type { User } from "../../generated/prisma/client.js";
-import { UnauthorizedError } from "../../utils/app-error.js";
+import {
+  OtpTooSoonError,
+  ServiceUnavailableError,
+  TooManyOtpRequestsError,
+  UnauthorizedError,
+} from "../../utils/app-error.js";
 import { verifyPasswordAtOneCost } from "../../utils/password.js";
 import { recordAttempt } from "../security/login-attempt.service.js";
 import { countRecentFailures } from "../../repositories/security/login-attempt.repository.js";
@@ -227,11 +232,13 @@ export async function signInWithPassword(
     // never shown a prompt for something that has not been sent. An account
     // holding a real second factor (on a trusted device here) uses it instead;
     // this is what an account with none has (AC 5).
-    // The code goes to an email address. An account with none (M80 T80.16)
-    // is still challenged, and signs in again where it can receive a code.
-    if (user.email && !requiresSecond) {
-      await sendSuspicionCode(user.email, params);
-    }
+    // The code goes to an email address. An account with none (M80 T80.16), or
+    // one the code could not be sent to, has nothing to answer the challenge
+    // with: it is still stopped and recorded, and told what it is told when a
+    // code cannot reach an account at the code door, and never to type a code
+    // that was not sent (F-276).
+    const undeliverable =
+      !requiresSecond && !(user.email && (await sendSuspicionCode(user.email, params)));
     // 🔴 F-003: NOT a success. Recorded as one, it ended the run of failures
     // the challenge was raised on, so posting the same password again found a
     // clean history and walked in without the code. The success is recorded
@@ -244,6 +251,9 @@ export async function signInWithPassword(
       ipAddress: params.ipAddress,
       challenged: true,
     });
+    if (undeliverable) {
+      throw new ServiceUnavailableError({ messageKey: "auth.otp.channel_unavailable" });
+    }
     return {
       kind: "twoFactor",
       challengeToken: mintTwoFactorChallenge(fastify, user.id, params.context, { risk: true }),
@@ -271,12 +281,12 @@ export async function signInWithPassword(
 /**
  * Send the one-time code that satisfies a suspicion challenge (AC 5).
  *
- * Best-effort in the same shape as every other notification on this path: a
- * mail failure must not turn a suspicious sign-in into a 500, and the person
- * can start again. The code goes through the OTP machinery that already signs
+ * Says whether the code was sent. A mail failure must not turn a suspicious
+ * sign-in into a 500, but nor may the person be told to type a code that never
+ * left (F-276). The code goes through the OTP machinery that already signs
  * customers in, so nothing new is minted or stored.
  */
-async function sendSuspicionCode(email: string, params: PasswordSignInParams): Promise<void> {
+async function sendSuspicionCode(email: string, params: PasswordSignInParams): Promise<boolean> {
   try {
     const { code, expiresAt } = await issueOtp({
       email,
@@ -288,8 +298,14 @@ async function sendSuspicionCode(email: string, params: PasswordSignInParams): P
       { code, expiresAt: expiresAt.toISOString() },
       { user: email, dedupeKey: `suspicion-code-${email}-${Date.now()}` },
     );
-  } catch {
-    // Swallowed on purpose. The challenge still stands and the person may try
-    // again; a thrown error here would be a 500 on a correct password.
+    return true;
+  } catch (error) {
+    // A code asked for again too soon, or too often, is one already sent: the
+    // person has one to type, and a refusal here would lock them out of their
+    // own sign-in for as long as they keep trying.
+    if (error instanceof OtpTooSoonError || error instanceof TooManyOtpRequestsError) return true;
+    // Not a 500 on a correct password: the caller refuses the sign-in with the
+    // code door's own "cannot be sent" answer (F-276).
+    return false;
   }
 }

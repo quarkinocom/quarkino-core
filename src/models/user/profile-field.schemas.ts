@@ -4,9 +4,22 @@ import {
   paginationMetaProperties,
   paginationQueryProperties,
 } from "../common.schemas.js";
-import { ascendingListQueryProperties } from "../list.schemas.js";
+import { defineListContract } from "../../utils/list-query.js";
+import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { SURFACE_TYPES } from "../../services/fields/surfaces.js";
 import { PROFILE_SURFACES } from "../../services/user/profile-fields/effective.js";
+
+/**
+ * The list of definitions is in the author's order (F-291): `sortOrder`, then
+ * `key`. It used to be the day of creation, and `sortOrder` was stored and never read.
+ */
+export const profileFieldListContract = defineListContract({
+  model: "ProfileFieldDefinition",
+  sortable: { sortOrder: "sortOrder", key: "key", createdAt: "createdAt" },
+  defaultSort: ["sortOrder", "key"],
+  dateRanges: ["createdAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+});
 
 /**
  * Request/response schemas for profile field definitions (M35 T34.5a).
@@ -103,7 +116,7 @@ export const listProfileFieldsQuerySchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    ...ascendingListQueryProperties,
+    ...profileFieldListContract.queryProperties,
     includeInactive: { type: "boolean" },
     ...paginationQueryProperties,
   },

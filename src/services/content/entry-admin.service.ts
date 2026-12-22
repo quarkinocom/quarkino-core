@@ -83,6 +83,7 @@ import { pageMeta } from "../../utils/pagination.js";
 import { resolveAdminActors } from "../actor/actor.js";
 import {
   assertHumanPublish,
+  clearMachineFields,
   clearMachineFieldsChangedBy,
   machineFieldsWithStaleness,
   machineFieldsWithStalenessForEntries,
@@ -592,6 +593,14 @@ export async function updateEntryForAdmin(
         body.data,
         opts.humanEdit ? actorId : null,
       );
+    }
+    // F-337: the search strings are not in `data`, so the comparison above never
+    // sees them. A person who changed them has made them theirs, as for a field.
+    if (
+      body.seo !== undefined &&
+      JSON.stringify(existing.seo ?? null) !== JSON.stringify(updated.seo ?? null)
+    ) {
+      await clearMachineFields(updated.id, ["seo"]);
     }
     await snapshotEntry(updated, "SAVE", actorId);
     await bustContentPagesForEntry(updated.id);

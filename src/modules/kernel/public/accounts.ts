@@ -80,6 +80,32 @@ export const SIGN_IN_COMPLETE = defineDecoratable<CompleteSignIn>({
     "What else a sign-in that issued a session does, before the endpoint answers: the kernel does nothing more; a module that attributes what the visitor did before signing in enqueues it here.",
 });
 
+/** An address that somebody has just PROVED they receive mail at, and the account it was proved for. */
+export interface ProvedAddress {
+  readonly userId: string;
+  /** Lower-cased, taken from the record that proved it and never from a request body. */
+  readonly address: string;
+}
+
+export type ProveAddress = (proof: ProvedAddress) => Promise<void>;
+
+/**
+ * What else follows from an address being proved (F-262, F-263): the moment a
+ * confirm link is followed, a sign-in code sent to it is spent, or Google vouches
+ * for it. The kernel attaches the guest's notification history and consent;
+ * a module that holds a guest's records by that address (commerce's orders)
+ * attaches them here. Reached from one function, from every door that proves an
+ * address, so no door can forget it. Idempotent by construction: it only takes
+ * what nobody owns yet. A decorator must be unable to fail a sign-in.
+ */
+export const ADDRESS_PROVED = defineDecoratable<ProveAddress>({
+  id: "kernel.account.addressProved",
+  since: "1.0.0",
+  contractTest: "test/contract/account-points.test.ts",
+  description:
+    "What else follows when an address is proved for an account: the kernel attaches the guest's deliveries and consent; a module that keeps a guest's records by address (orders) attaches them here, taking only what nobody owns.",
+});
+
 // ---------------------------------------------------------------------
 // One account from two (M81 T81.12, D81.10)
 // ---------------------------------------------------------------------

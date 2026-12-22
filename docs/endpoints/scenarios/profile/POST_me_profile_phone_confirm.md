@@ -35,13 +35,14 @@ you were typing" indistinguishable from "that code is wrong" to a client that br
 status — and those two need opposite advice. A code that names **no** pending change, or another
 account's, is the 422, and it says nothing about which of those it was.
 
-## 🔴 The lookup is by the code, then checked against the caller
+## 🔴 The lookup is by the caller AND the code (F-286)
 
-`confirmPhoneChange` finds the row by the peppered hash of the submitted code and only then asks
-whether it belongs to the caller. The column is unique, so the lookup IS the comparison. Written the
-other way round — load the caller, compare their stored hash — a valid code would still have been a
-valid code for whoever presented it, which is S8: the attacker holds their own live change AND the
-victim's code, and must not be able to spend the second on the first.
+`confirmPhoneChange` finds the CALLER's row whose stored hash is the peppered hash of the submitted
+code. The column is not unique: two people with an open change can hold the same six digits, and a
+unique column made the second request fail in the database. Because the lookup is scoped to the
+caller, a valid code is only ever a valid code for the person whose change it belongs to, which is
+S8: the attacker holds their own live change AND the victim's code, and must not be able to spend
+the second on the first.
 
 ## Why no step-up, when the email change demands one
 

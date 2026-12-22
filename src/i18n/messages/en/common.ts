@@ -7,6 +7,7 @@
 export const enCommon: Readonly<Record<string, string>> = {
   INTERNAL_SERVER_ERROR: "Something went wrong.",
   SERVICE_UNAVAILABLE: "This service is not available right now.",
+  BAD_GATEWAY: "A service this request depends on failed. Try again shortly.",
   REQUEST_VALIDATION: "The request is invalid. Please check the highlighted fields.",
 
   // List filtering (#544). Both name what was rejected: a caller who mistypes a

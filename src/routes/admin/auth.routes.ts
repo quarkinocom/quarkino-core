@@ -36,7 +36,13 @@ export default function adminAuthRoutes(fastify: FastifyInstance) {
           "Authenticates a back-office admin with email + password (argon2id) and sets the session " +
           "cookies. Returns a single generic error for any failure, so admin emails can't be enumerated.",
         body: adminLoginBodySchema,
-        response: { 200: adminLoginResponseSchema, 400: errorRef, 401: errorRef, 429: errorRef },
+        response: {
+          200: adminLoginResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          429: errorRef,
+          503: errorRef,
+        },
       },
       config: {
         abuseActions: ["auth.sign_in"],

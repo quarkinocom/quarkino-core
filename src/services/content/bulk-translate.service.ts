@@ -19,6 +19,7 @@ import { whereForOrg } from "../authz/scope.js";
 import type { Viewer } from "../authz/visibility.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { contentTranslationQueue } from "../../lib/queue/queues.js";
+import { assertAutomationEnabled, assertCallsWithinAllowance } from "../automation/start-guard.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 
 /**
@@ -79,6 +80,8 @@ export interface BulkEstimate {
   translatable: number;
   skipped: { entryId: string; reason: string }[];
   targetLocales: string[];
+  /** Provider calls the run needs: one per entry per target language (F-334). */
+  calls: number;
   /** Characters that would be SENT to a vendor (the memory's misses). */
   units: number;
   /** Characters the memory serves instead (T61.1) — bought by nobody. */
@@ -138,6 +141,7 @@ export async function estimateBulkTranslation(
   let units = 0;
   let memoryUnits = 0;
   let translatable = 0;
+  let calls = 0;
 
   for (const entry of entries) {
     const { locales } = await resolveTargets(entry, {
@@ -162,6 +166,7 @@ export async function estimateBulkTranslation(
       continue;
     }
     translatable += 1;
+    calls += locales.length;
     for (const locale of locales) {
       perLocale.add(locale);
       const memory = await lookupMemory({
@@ -185,6 +190,7 @@ export async function estimateBulkTranslation(
     translatable,
     skipped,
     targetLocales: [...perLocale].sort(),
+    calls,
     units,
     memoryUnits,
     estimatedCostMinor: costOf(units, provider?.pricePerMillionMinor ?? 0),
@@ -258,6 +264,8 @@ export async function startBulkTranslation(
   actorId: string,
   access: BulkAccess,
 ): Promise<{ id: string; jobs: number; estimate: BulkEstimate }> {
+  // F-333: before anything else, as the single start does.
+  await assertAutomationEnabled();
   const providers = await resolveProvidersFor("translation");
   if (providers.length === 0) {
     // `params` matters: the message says "configured for {purpose}", and the
@@ -278,6 +286,9 @@ export async function startBulkTranslation(
     throw new BadRequestError({ messageKey: "translation_bulk.nothing_to_do" });
   }
   assertQuoteStillHolds(input, estimate);
+  // F-334: one call per entry per target language; a run the operator's own
+  // allowance cannot finish is refused here rather than stopping half way.
+  await assertCallsWithinAllowance(actorId, estimate.calls, "entryIds");
 
   const run = await prisma.bulkTranslationRun.create({
     data: {

@@ -262,12 +262,6 @@ const SAFE: Record<string, string> = {
     "this site was invisible until W7.26 repaired `withoutComments`, because a comment two lines " +
     "above it contains a slash-star and the old two-pass strip read the next 65 lines as a " +
     "comment.",
-  "src/services/security/ip-block.service.ts::liftBlock::row.note":
-    "🔴 A NULLABLE column, and the collapse is deliberate and one layer up: " +
-    "`postIpBlockLift` passes `request.body?.note ?? undefined`, so a null never reaches the " +
-    "service. On a lift the note is an addition to the block's history — the note it was created " +
-    "with is not the lifter's to erase — and the layer that decides so is named here because it " +
-    "is not visible from this line.",
 };
 
 /**

@@ -1,5 +1,6 @@
 import { Prisma } from "../../../generated/prisma/client.js";
 import { intKeySql } from "../../../repositories/catalog/price-key.js";
+import { unitOnOfferSql } from "../../../utils/unit-on-offer-sql.js";
 import { BadRequestError } from "../../../utils/app-error.js";
 import { defineFilter } from "./define.js";
 import type { FilterDefinition } from "./types.js";
@@ -162,7 +163,7 @@ function variantOptionsSql(axes: [string, string[]][]): Prisma.Sql {
     );
   return Prisma.sql`(
     EXISTS (SELECT 1 FROM ${LIVE_VARIANTS_OF_ENTRY}
-      AND unit."availability" = 'in_stock' AND ${each(Prisma.sql`unit."option_values"`)})
+      AND ${unitOnOfferSql("unit")} AND ${each(Prisma.sql`unit."option_values"`)})
     OR (NOT EXISTS (SELECT 1 FROM ${LIVE_VARIANTS_OF_ENTRY}) AND ${each(Prisma.sql`data`)})
   )`;
 }

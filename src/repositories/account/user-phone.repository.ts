@@ -140,8 +140,10 @@ export function updatePhone(id: string, data: UserPhoneUpdateData) {
   });
 }
 
-export function deletePhone(id: string) {
-  return prisma.userPhone.delete({ where: { id } });
+/** How many rows it deleted: none when somebody else's delete got there first. */
+export async function deletePhone(id: string): Promise<number> {
+  const { count } = await prisma.userPhone.deleteMany({ where: { id } });
+  return count;
 }
 
 /**

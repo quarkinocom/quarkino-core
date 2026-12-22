@@ -1224,3 +1224,68 @@ describe("GET /admin/i18n/bulk-translate/{id} — progress derived from the chil
     expectNoPii(res.json());
   });
 });
+
+describe("POST /admin/i18n/bulk-translate/ and /admin/entries/{id}/translate — F-333, F-334: refused at the start", () => {
+  it("🔴 F-333: with content_automation off a bulk start and a single translate answer 400 automation.disabled and create nothing", async () => {
+    const admin = await asAdmin(app);
+    await seedLocales();
+    await seedProvider();
+    const content = await seedContent(admin.id);
+    await setFeature("content_automation", false, { id: "system" });
+    await contentTranslationQueue.obliterate({ force: true });
+
+    const bulk = await post(START_URL, admin.cookie, {
+      entryIds: [content.entryA, content.entryB],
+      targetLocales: ["fa"],
+    });
+    expect(expectError(bulk, 400).key).toBe("automation.disabled");
+    const single = await post(`/admin/entries/${content.entryA}/translate`, admin.cookie, {
+      targetLocales: ["fa"],
+    });
+    expect(expectError(single, 400).key).toBe("automation.disabled");
+
+    expect(await sideEffectCounts()).toMatchObject({ runs: 0, jobs: 0, queued: 0 });
+  });
+
+  it("🔴 F-334: a run needing more calls than the operator has left is refused 422, naming both numbers, and creates nothing", async () => {
+    const admin = await asAdmin(app);
+    await seedLocales();
+    await seedProvider();
+    const content = await seedContent(admin.id);
+    await prisma.setting.create({
+      data: {
+        key: "automation_actor_calls_per_hour",
+        group: "automation",
+        label: "Calls per operator per hour",
+        type: "NUMBER",
+        value: 1,
+      },
+    });
+    await contentTranslationQueue.obliterate({ force: true });
+
+    const estimate = await post(ESTIMATE_URL, admin.cookie, {
+      entryIds: [content.entryA, content.entryB],
+      targetLocales: ["fa"],
+    });
+    expect(estimate.json()).toMatchObject({ calls: 2 });
+
+    const res = await post(START_URL, admin.cookie, {
+      entryIds: [content.entryA, content.entryB],
+      targetLocales: ["fa"],
+    });
+    expect(res.statusCode, res.body).toBe(422);
+    const error = res.json().error;
+    expect(error.key).toBe("automation.run_exceeds_hourly_limit");
+    expect(error.message).toContain("2");
+    expect(error.message).toContain("1");
+    expect(error.details).toMatchObject({ needed: 2, remaining: 1 });
+    expect(await sideEffectCounts()).toMatchObject({ runs: 0, jobs: 0, queued: 0 });
+
+    // What fits still starts.
+    const fits = await post(START_URL, admin.cookie, {
+      entryIds: [content.entryA],
+      targetLocales: ["fa"],
+    });
+    expect(fits.statusCode).toBe(202);
+  });
+});

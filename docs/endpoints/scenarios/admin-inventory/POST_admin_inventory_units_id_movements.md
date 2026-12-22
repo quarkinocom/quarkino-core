@@ -13,7 +13,7 @@ notes: "Writes through recordMovement, the ledger's one write point. The movemen
 
 # POST /admin/inventory/units/{id}/movements — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.config` (reachable only from `settings:manage`, #1033)
+- **Auth:** admin · **Permission:** `inventory.config` (reachable from `settings:manage` and from `inventory_config:manage`, #1033)
 - **Test:** `test/endpoint/admin/product-variants.test.ts`
 
 ## One movement, for one unit
@@ -53,3 +53,5 @@ the organisation has no default stock location (`inventory.no_default_location`)
 refusal, held by its tests.
 
 **Not applicable:** `conflict` beyond the note above, `feature-gate`, `locale`, `list`, `pii`.
+
+**Round 2 of #8.** The reasons a document writes (`stocktake`, `opening_balance`, `reconciliation`, `cost_correction`) are refused `422` `inventory.reason_written_by_documents` (F-473); `correction` is the operator's own adjustment reason. The refusal below nought names the unit in `details.units` (F-475).

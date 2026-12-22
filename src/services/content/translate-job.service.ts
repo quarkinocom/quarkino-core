@@ -22,6 +22,7 @@ import {
   type CollectedField,
 } from "./translatable-entry.js";
 import { invokeProvider } from "../automation/invoke.js";
+import { assertAutomationEnabled, assertCallsWithinAllowance } from "../automation/start-guard.js";
 import {
   ProviderError,
   RETRYABLE_ERROR_CLASSES,
@@ -194,6 +195,10 @@ export async function createTranslationJob(
   const entry = await findEntryInOrganization(entryId, access);
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
 
+  // F-333: the kill switch is asked here, at the start, so the operator is
+  // refused at once instead of being told 202 and finding a FAILED job.
+  await assertAutomationEnabled();
+
   const { locales } = await resolveTargets(entry, input);
 
   // `staleOnly` resolves to a field list HERE rather than at run time, so the
@@ -227,6 +232,10 @@ export async function createTranslationJob(
   } else if (locales.length === 0) {
     throw new BadRequestError({ messageKey: "translation_job.no_targets" });
   }
+
+  // F-334: one call per target language. A bulk run was checked as a whole
+  // before its first job, so its children are not asked again one by one.
+  if (!bulkRunId) await assertCallsWithinAllowance(actorId, targets.length, "targetLocales");
 
   // 🔴 F-189. Two starts of one selection (a double click, two operators, a bulk
   // run over an entry that is already queued) each created a job and each bought

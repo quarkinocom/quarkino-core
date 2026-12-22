@@ -26,7 +26,7 @@ a specific piece offered on a resale site has records. That is the whole securit
 below is the defence.
 
 **Every negative path throws the same error from the same branch.** Verification switched off, serial
-unknown, serial known but its product long gone: one `notFound()` closure, one message key, one body. Not
+unknown, serial held by another organisation: one `notFound()` closure, one message key, one body. Not
 "a similar answer" — the identical one. S5 asserts the three against each other rather than each against
 a literal, because the property is sameness and a test that compared each to a fixed string would stay
 green while all three drifted together into something informative.
@@ -52,9 +52,17 @@ rather than trusting it.
 ## Scoped to the root organisation, stated rather than hidden
 
 A public request carries no acting organisation, and serials are unique PER organisation, so an unscoped
-lookup would answer with whichever tenant happened to match. The service narrows to
-`ROOT_ORGANIZATION_ID` — correct for a single-shop instance, which is every instance today. The operator
-lookup one level up does NOT narrow, which is #1032.
+lookup would answer with whichever tenant happened to match. The service narrows to the storefront's
+organisation, the one `x-storefront-key` names (#1106), and to root when the request names none, which is
+every request of a single-shop instance. The operator lookup one level up narrows to the acting
+organisation's reach (#1032, F-073) (F-632).
+
+## A serial whose product is gone is a 200 without the title (F-633)
+
+The product is read only for `productTitle`, and only when that field is disclosed. A piece whose product
+was deleted is still a piece: the answer is 200 with the fields it has and no `productTitle` key. It is not
+a 404, so the "three identical refusals" are the three above (switched off, unknown, another tenant's),
+not a gone product.
 
 ## The declared serial bound is the real one now (#1035, fixed by #876)
 
@@ -79,19 +87,19 @@ rather than about the serial being unknown.
 off case), `locale` (the body carries a product title in whichever language it was first written, which
 is a decision about provenance rather than a translation).
 
-| #   | Given / When                                                                            | Then                                                                                                                            | Class               |
-| --- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| S1  | verification switched off, a serial that really exists                                  | 404 — closed by default, and the existence of the piece is not disclosed                                                        | happy · security    |
-| S2  | switched on with no fields opted into, a real serial                                    | 200 `{ serial }` and nothing else — the bare confirmation is the whole answer                                                   | happy               |
-| S3  | switched on with `state,condition,acquiredAt` opted into                                | 200 carrying exactly those three beside the serial, and no other key                                                            | happy               |
-| S4  | switched on with `productTitle` opted into                                              | 200 with the product's title, taken from the oldest sister in the translation group                                             | happy               |
-| S5  | a serial that never existed · one whose verification is off · one whose product is gone | three byte-identical 404s — status, code, message and body length all equal                                                     | notfound · security |
-| S6  | a serial in ANOTHER organisation, verification on for root                              | 404 — the public lookup is scoped to root, so a second tenant is not a second oracle                                            | security            |
-| S7  | the setting naming `acquisitionCostMinor` alongside `state`                             | 200 with `state` and NO cost — the allow-list is in the code, not in the setting                                                | security            |
-| S8  | a 129-character serial                                                                  | 400 `REQUEST_VALIDATION` in the envelope, from the schema (#1035 · #876); 99 characters reaches the schema and the ordinary 404 | validation          |
-| S9  | 21 requests from one address inside a minute                                            | the 21st is 429 `RATE_LIMITED` in the standard envelope                                                                         | ratelimit           |
-| S10 | any answer, success or refusal                                                          | `Cache-Control: private, max-age=60` — never `public`, so disclosure being switched off is not outlived by a shared cache       | security            |
-| S11 | a 200 body read as raw text                                                             | no `acquisitionCostMinor`, no `note`, no `id`, no `organizationId`, no order reference                                          | pii                 |
+| #   | Given / When                                                                                   | Then                                                                                                                                    | Class               |
+| --- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| S1  | verification switched off, a serial that really exists                                         | 404 — closed by default, and the existence of the piece is not disclosed                                                                | happy · security    |
+| S2  | switched on with no fields opted into, a real serial                                           | 200 `{ serial }` and nothing else — the bare confirmation is the whole answer                                                           | happy               |
+| S3  | switched on with `state,condition,acquiredAt` opted into                                       | 200 carrying exactly those three beside the serial, and no other key                                                                    | happy               |
+| S4  | switched on with `productTitle` opted into                                                     | 200 with the product's title, taken from the oldest sister in the translation group                                                     | happy               |
+| S5  | a serial that never existed · one whose verification is off · one held by another organisation | three byte-identical 404s — status, code, message and body length all equal                                                             | notfound · security |
+| S6  | a serial in ANOTHER organisation, verification on for root                                     | 404 — the public lookup is scoped to the storefront's organisation (root when none is named), so a second tenant is not a second oracle | security            |
+| S7  | the setting naming `acquisitionCostMinor` alongside `state`                                    | 200 with `state` and NO cost — the allow-list is in the code, not in the setting                                                        | security            |
+| S8  | a 129-character serial                                                                         | 400 `REQUEST_VALIDATION` in the envelope, from the schema (#1035 · #876); 99 characters reaches the schema and the ordinary 404         | validation          |
+| S9  | 21 requests from one address inside a minute                                                   | the 21st is 429 `RATE_LIMITED` in the standard envelope                                                                                 | ratelimit           |
+| S10 | any answer, success or refusal                                                                 | `Cache-Control: private, max-age=60` — never `public`, so disclosure being switched off is not outlived by a shared cache               | security            |
+| S11 | a 200 body read as raw text                                                                    | no `acquisitionCostMinor`, no `note`, no `id`, no `organizationId`, no order reference                                                  | pii                 |
 
 ## 🔴 S5 is the scenario a single sabotage cannot prove
 

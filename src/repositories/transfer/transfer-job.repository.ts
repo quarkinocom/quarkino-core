@@ -79,6 +79,30 @@ export async function markTransferRunning(id: string, startedAt: Date): Promise<
   return claimed.count === 1;
 }
 
+/** Jobs RUNNING since before the cutoff, oldest first (F-567). */
+export function findStalledTransfers(cutoff: Date, take: number) {
+  return prisma.transferJob.findMany({
+    where: { status: "RUNNING", startedAt: { lt: cutoff } },
+    orderBy: { startedAt: "asc" },
+    take,
+    select: { id: true, startedAt: true },
+  });
+}
+
+/** End a job left RUNNING; false when it finished in the meantime. */
+export async function failStalledTransfer(id: string, at: Date): Promise<boolean> {
+  const ended = await prisma.transferJob.updateMany({
+    where: { id, status: "RUNNING" },
+    data: {
+      status: "FAILED",
+      finishedAt: at,
+      errorKey: "transfer.failed_stalled",
+      errorDetail: "stalled",
+    },
+  });
+  return ended.count === 1;
+}
+
 /** Write the progress figure. Deliberately not a full update — see T42.1e AC4. */
 export function updateTransferProgress(id: string, progress: number) {
   return prisma.transferJob.updateMany({ where: { id }, data: { progress } });

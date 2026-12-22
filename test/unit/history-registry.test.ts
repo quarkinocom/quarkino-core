@@ -25,7 +25,7 @@ describe("the change-history registry", () => {
   it("🔴 F-037: every model a module tracks says who may read its history", () => {
     // The kernel answers for its own four; a module's model is answered by the
     // module, and one that forgot shows its history to nobody, silently.
-    const kernel = new Set(["user", "setting", "role_assignment", "role_capability"]);
+    const kernel = new Set(["user", "setting", "role_assignment", "role_capability", "address"]);
     const silent = trackedTypes()
       .filter((type) => !kernel.has(type))
       .filter((type) => typeof trackedModels()[type].visibleAmong !== "function");

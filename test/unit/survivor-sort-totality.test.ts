@@ -141,6 +141,10 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
     rule: "contract",
     why: "the newest few for a widget; a tie changes which of two simultaneous notifications is shown, and deletes nothing",
   },
+  "src/services/security/ip-block.service.ts::listIpBlocks": {
+    rule: "contract",
+    why: "an operator's paged read of the blocks. The file deletes abuse counters when a block is made or lifted, and nothing there is chosen by this order",
+  },
   "src/repositories/security/login-attempt.repository.ts::listLoginAttempts": {
     rule: "contract",
     why: "an operator's paged read of the sign-in history",
@@ -170,6 +174,12 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
     why:
       "a batch of the sweep. Every row it can read is past retention and is to go, so a tie only " +
       "decides which run deletes it; the next run takes what this one left",
+  },
+  "src/repositories/export/export-schedule.repository.ts::listDueExportSchedules": {
+    rule: "not-a-selection",
+    why:
+      "a batch of the due-schedule sweep. A tie only decides which tick claims a schedule; the " +
+      "next tick takes the rest, and the file deletes only an unqueued claim by its own id (F-565)",
   },
   "src/services/retention/registry.ts::retentionDryRun": {
     rule: "not-a-selection",
