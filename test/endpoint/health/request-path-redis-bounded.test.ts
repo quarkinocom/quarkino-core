@@ -53,25 +53,59 @@ describe("GET /health/ready — F-326: the language header does not wait on a Re
   }, 10_000);
 });
 
-describe("GET /health/ready — F-326: the rate limiter does not hold a request on a silent Redis", () => {
-  it("🔴 F-326: a request is answered, unlimited, within the bound", async () => {
+describe("GET /health/ready — F-326: the rate limiter fails closed, and the probe is exempt", () => {
+  async function appOnSilentRedis() {
     process.env.REDIS_URL = url;
     vi.resetModules();
     const { default: rateLimitPlugin } = await import("../../../src/plugins/rateLimit.plugin.js");
     const app = Fastify();
     app.decorate("config", { NODE_ENV: "production", RATE_LIMIT_MAX: 100 } as never);
+    app.setErrorHandler((error, _request, reply) => {
+      const e = error as { statusCode?: number; messageKey?: string };
+      return reply.code(e.statusCode ?? 500).send({ key: e.messageKey ?? "error.internal" });
+    });
     await app.register(rateLimitPlugin);
-    app.get("/health/ready", { schema: { response: { 200: { type: "object" } } } }, async () => ({
-      status: "ok",
-    }));
+    app.get(
+      "/health/ready",
+      { config: { rateLimit: false }, schema: { response: { 200: { type: "object" } } } },
+      async () => ({ status: "ok" }),
+    );
+    app.post(
+      "/auth/otp/request",
+      { schema: { response: { 200: { type: "object" } } } },
+      async () => ({
+        sent: true,
+      }),
+    );
     await app.ready();
+    return app;
+  }
+
+  it("🔴 F-326: the readiness route answers within its bound, not held by the limiter", async () => {
+    const app = await appOnSilentRedis();
     try {
       const started = Date.now();
       const res = await within(app.inject({ method: "GET", url: "/health/ready" }), 4000);
-      expect(res, "the limiter held the request on a Redis that never answers").not.toBe("hung");
+      expect(res, "the limiter held the probe on a Redis that never answers").not.toBe("hung");
       if (res === "hung") return;
       expect(res.statusCode).toBe(200);
-      expect(Date.now() - started).toBeLessThan(3000);
+      expect(Date.now() - started).toBeLessThan(1500);
+    } finally {
+      await app.close();
+    }
+  }, 15_000);
+
+  it("🔴 F-326: a limited route is refused 503 with its key, within the bound — never let through", async () => {
+    const app = await appOnSilentRedis();
+    try {
+      const started = Date.now();
+      const res = await within(app.inject({ method: "POST", url: "/auth/otp/request" }), 5000);
+      expect(res, "the limiter held the request on a Redis that never answers").not.toBe("hung");
+      if (res === "hung") return;
+      // 200 here would be `skipOnError` back: sign-in and codes running with no limit.
+      expect(res.statusCode).toBe(503);
+      expect(res.json().key).toBe("common.temporarily_unavailable");
+      expect(Date.now() - started).toBeLessThan(2500);
     } finally {
       await app.close();
     }

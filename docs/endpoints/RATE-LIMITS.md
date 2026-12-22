@@ -10,7 +10,7 @@
 ## What was wrong
 
 Before M49, limits were added where somebody had thought of them: **916 endpoints, every
-one keyed by IP, 62 with a limit of their own, and no per-actor
+one keyed by IP, 64 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
 one colleague's bulk edit throttles everybody, while one authenticated account can spend the whole
@@ -121,6 +121,8 @@ those: replacing their configuration would take both away, and take them away si
 there is nothing to compare and no test that would notice. They are listed here with the tier they
 would otherwise sit in.
 
+- `GET /health` — would be `public-unauthenticated`
+- `GET /health/ready` — would be `public-unauthenticated`
 - `POST /content/{typeKey}/{slug}/depth` — would be `public-unauthenticated`
 - `POST /content/{typeKey}/{slug}/react` — would be `authenticated-write`
 - `GET /realtime/sse` — would be `authenticated-read`
@@ -138,8 +140,8 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | --- | --- | --- | --- | --- | --- | --- |
 | `GET /` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /config/` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
-| `GET /health` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
-| `GET /health/ready` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
+| `GET /health` | public | `public-unauthenticated` | route | route-managed | yes |  |
+| `GET /health/ready` | public | `public-unauthenticated` | route | route-managed | yes |  |
 | `GET /metrics` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /cart/` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /cart/coupon` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute |  |  |

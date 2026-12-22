@@ -153531,6 +153531,7 @@
         "tags": [
           "health"
         ],
+        "x-rate-limit-route-managed": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -153594,6 +153595,7 @@
         "tags": [
           "health"
         ],
+        "x-rate-limit-route-managed": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -179661,6 +179663,7 @@
     "collection.version_conflict",
     "collection.version_invalid",
     "common.changed_since_read",
+    "common.temporarily_unavailable",
     "config.auto_short_link_not_boolean",
     "config.case_awaits_customer_status_unknown",
     "config.case_doc_type_duplicate",

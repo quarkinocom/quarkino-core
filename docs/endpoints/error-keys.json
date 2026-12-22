@@ -1579,6 +1579,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "common.temporarily_unavailable",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "config.auto_short_link_not_boolean",
       "unit": "content",
       "statuses": [422],

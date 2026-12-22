@@ -265,6 +265,7 @@ export const ERROR_KEYS: readonly string[] = [
   "collection.version_conflict",
   "collection.version_invalid",
   "common.changed_since_read",
+  "common.temporarily_unavailable",
   "config.auto_short_link_not_boolean",
   "config.case_awaits_customer_status_unknown",
   "config.case_doc_type_duplicate",

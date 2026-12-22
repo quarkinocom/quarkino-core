@@ -12,7 +12,7 @@ import {
   type RateLimitKey,
   type RateLimitTierName,
 } from "../config/rate-limit-tiers.js";
-import { RateLimitedError } from "../utils/app-error.js";
+import { RateLimitedError, ServiceUnavailableError } from "../utils/app-error.js";
 
 /**
  * Which headers a 429 carries (#683 AC1/AC3).
@@ -161,7 +161,12 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     // with the tier it would otherwise be in, so it appears in the report as
     // itself rather than disappearing from a report whose whole claim is that
     // it lists every endpoint.
-    if (routeManagesOwnLimit(routeOptions.config)) {
+    // The probes are exempt (F-326): a limiter whose store is down fails closed,
+    // and the readiness probe is what has to be able to say so.
+    if (
+      (routeOptions.config as { rateLimit?: unknown } | undefined)?.rateLimit === false ||
+      routeManagesOwnLimit(routeOptions.config)
+    ) {
       if (describesAnOperation) {
         schema["x-rate-limit-tier"] = chosen;
         schema["x-rate-limit-route-managed"] = true;
@@ -197,15 +202,37 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
   });
 
   if (useRedis) {
-    // Bounded, and a store that cannot answer does not limit (F-326): without
-    // both, a Redis that is away holds EVERY request at the limiter, the
-    // readiness probe that reports the outage among them.
+    // Bounded, and failing CLOSED (F-326): a Redis that is away would otherwise
+    // hold every request at the limiter. A store that does not answer in the bound
+    // is a 503, never "no limit": sign-in and the codes sent by SMS stay limited.
+    // The probes are exempt, so the outage can still be reported.
     const redis = createBoundedRedisConnection();
     redis.on("error", () => {});
+    // The store calls its scripts with a callback: a failure of any of them (a
+    // timeout included) is handed on as the 503 the envelope knows.
+    const define = redis.defineCommand.bind(redis);
+    redis.defineCommand = (name, definition) => {
+      define(name, definition);
+      const command = (redis as unknown as Record<string, (...args: unknown[]) => unknown>)[name]!;
+      (redis as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
+        const last = args.length - 1;
+        const done = args[last];
+        if (typeof done === "function") {
+          args[last] = (error: Error | null, result: unknown) =>
+            done(
+              error
+                ? new ServiceUnavailableError({ messageKey: "common.temporarily_unavailable" })
+                : null,
+              result,
+            );
+        }
+        return command.apply(redis, args);
+      };
+    };
     fastify.addHook("onClose", async () => {
       await redis.quit().catch(() => undefined);
     });
-    await fastify.register(fastifyRateLimit, { ...sharedOptions, max, redis, skipOnError: true });
+    await fastify.register(fastifyRateLimit, { ...sharedOptions, max, redis });
   } else {
     await fastify.register(fastifyRateLimit, { ...sharedOptions, max });
   }

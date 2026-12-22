@@ -141,6 +141,8 @@ export const enCommon: Readonly<Record<string, string>> = {
     "A service client has at most {max} live keys. Revoke one before issuing another.",
   "service_client.expiry_in_past": "A key's expiry must be in the future.",
   // The background queues (D9 of #1470, `/admin/system/queues`).
+  "common.temporarily_unavailable":
+    "Something we depend on is not answering right now. Please try again in a moment.",
   "system.queues_unavailable": "The queues do not answer right now. Try again shortly.",
   "system.queue_not_found": "There is no queue with that name.",
   "system.job_not_found": "That queue has no such job.",

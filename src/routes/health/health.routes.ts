@@ -30,6 +30,7 @@ export default function healthRoutes(fastify: FastifyInstance) {
   fastify.get(
     "/health",
     {
+      config: { rateLimit: false },
       schema: {
         tags: ["health"],
         summary: "Liveness check",
@@ -59,6 +60,7 @@ export default function healthRoutes(fastify: FastifyInstance) {
   fastify.get(
     "/health/ready",
     {
+      config: { rateLimit: false },
       schema: {
         tags: ["health"],
         summary: "Readiness check (database + Redis)",

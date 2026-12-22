@@ -77,6 +77,8 @@ export const faCommon: Readonly<Record<string, string>> = {
   "service_client.key_limit":
     "هر کلاینت سرویس حداکثر {max} کلید فعال دارد. پیش از صدور کلید تازه یکی را باطل کنید.",
   "service_client.expiry_in_past": "زمان انقضای کلید باید در آینده باشد.",
+  "common.temporarily_unavailable":
+    "سرویسی که به آن وابسته‌ایم اکنون پاسخ نمی‌دهد. لطفاً کمی بعد دوباره تلاش کنید.",
   "system.queues_unavailable": "صف‌ها اکنون پاسخ نمی‌دهند. کمی بعد دوباره تلاش کنید.",
   "system.queue_not_found": "صفی با این نام وجود ندارد.",
   "system.job_not_found": "این صف چنین کاری ندارد.",
