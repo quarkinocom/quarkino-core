@@ -40,7 +40,7 @@ async function makeTaxonomy(key = "topic") {
 async function makeTerm(
   taxonomyId: string,
   slug: string,
-  parent?: { id: string; path: string; depth: number },
+  parent?: { id: string },
   extra: Record<string, unknown> = {},
 ) {
   // Through the endpoint, so the tree columns are the ones the API writes.
