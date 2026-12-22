@@ -373,6 +373,10 @@ export interface ReparentResult {
   reparented: number;
   /** How many rows below them had their path rewritten. */
   pathsRewritten: number;
+  /** The redirects written for the addresses the lift changed (F-385). */
+  redirects?: number;
+  /** Every live row that was below the node, so the caller can refresh their pages (F-385). */
+  affectedIds?: string[];
 }
 
 /**
@@ -406,11 +410,20 @@ export async function reparentChildrenToGrandparent(entryId: string): Promise<Re
     // root's children therefore become roots at depth 0 rather than sitting at
     // depth 1 under nothing.
     const childDepth = node.depth;
+    const config = await hierarchyFor(node.contentTypeId);
 
     let pathsRewritten = 0;
+    const moves: { from: string; to: string }[] = [];
+    const affected = await tx.entry.findMany({
+      where: { path: { startsWith: node.path }, id: { not: node.id }, deletedAt: null },
+      select: { id: true },
+    });
     for (const child of children) {
       const newPath = `${grandparentPath}${child.id}/`;
       const shift = childDepth - child.depth;
+      // Worked out BEFORE the paths change, as a move does: the address the child's subtree is
+      // leaving no longer carries the deleted node's name, and a link to it must still land (F-385).
+      if (config.composedUrls) moves.push(...(await composedMovesFor(tx, child.path, newPath)));
       await tx.entry.update({
         where: { id: child.id },
         data: { parentId: node.parentId, path: newPath, depth: childDepth },
@@ -425,7 +438,13 @@ export async function reparentChildrenToGrandparent(entryId: string): Promise<Re
         WHERE path LIKE ${`${child.path}%`} AND id <> ${child.id} AND deleted_at IS NULL
       `);
     }
-    return { reparented: children.length, pathsRewritten };
+    const redirects = moves.length > 0 ? await recordPathMoves(tx, moves) : 0;
+    return {
+      reparented: children.length,
+      pathsRewritten,
+      redirects,
+      affectedIds: affected.map((row) => row.id),
+    };
   });
 }
 

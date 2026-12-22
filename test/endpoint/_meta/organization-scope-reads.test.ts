@@ -1819,8 +1819,15 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/content-read.service.ts",
     "src/services/taxonomy/taxonomy-read.service.ts",
   ],
+  // F-403: the restore claims the codes of the piece it brings back, for the group it came from
+  // — the entry's own organisation, through the same compound key the save uses.
+  "shared-fields.ts → claimSharedValues": [
+    "src/services/content/entry-admin.service.ts",
+    "src/services/content/entry-restore.service.ts",
+  ],
   "entry.repository.ts → findSisters": [
     "src/services/content/content-read.service.ts",
+    "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-coverage.service.ts",
     "src/services/content/entry-translation.service.ts",
   ],
@@ -1829,6 +1836,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-translation.service.ts",
     "src/services/content/onboarding/onboarding.service.ts",
+    "src/services/content/related-entries.service.ts",
     "src/services/content/translate-job.service.ts",
     "src/services/content/translation-review.service.ts",
   ],

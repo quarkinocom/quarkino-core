@@ -3,6 +3,7 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
 import { isVisible } from "../membership/content-gate.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
+import { findSisterInLocale } from "../../repositories/content/entry.repository.js";
 
 /**
  * "People who saved this also saved" (M66 T66.3, #430).
@@ -208,18 +209,16 @@ export async function relatedEntriesFor(
   let chosen = shown;
   if (locale) {
     const elsewhere = shown.filter((entry) => entry.locale !== locale);
-    const sisters = elsewhere.length
-      ? await prisma.entry.findMany({
-          where: {
-            translationGroupId: { in: elsewhere.map((entry) => entry.translationGroupId) },
-            locale,
-            status: "PUBLISHED",
-            deletedAt: null,
-            ...(storefront ? { organizationId: storefront } : {}),
-          },
-          include: { contentType: { select: { key: true } } },
-        })
-      : [];
+    const sisters: Related[] = [];
+    for (const entry of elsewhere) {
+      const sister = await findSisterInLocale(entry.translationGroupId, locale, {
+        publishedOnly: true,
+      });
+      if (sister && (!storefront || sister.organizationId === storefront)) {
+        // A sister has its group's content type, which the entry it stands in for names.
+        sisters.push({ ...sister, contentType: entry.contentType } as unknown as Related);
+      }
+    }
     const sisterOf = new Map<string, Related>();
     for (const sister of sisters) {
       if (isVisible(sister, await entitlementsOf(sister.organizationId))) {

@@ -24,9 +24,17 @@ export async function setEntryParent(
     // The moved entry's page, the pages that embed it, and the facets.
     await bustContentPagesForEntry(entryId);
     // Each descendant's own page: its trail names the chain that moved.
-    for (const below of await descendantsOf(entryId)) {
-      await bustPageDependency("entry", below.id);
-    }
+    await bustSubtreePages(entryId);
   }
   return result;
+}
+
+/**
+ * Drop the cached page of every entry below this one (F-379): a renamed ancestor changes the
+ * trail and the composed address each of them carries, as a move does.
+ */
+export async function bustSubtreePages(entryId: string): Promise<void> {
+  for (const below of await descendantsOf(entryId)) {
+    await bustPageDependency("entry", below.id);
+  }
 }
