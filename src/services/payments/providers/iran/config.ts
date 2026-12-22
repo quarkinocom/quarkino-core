@@ -1,7 +1,7 @@
 import { listActivePaymentMethods } from "../../../../repositories/payments/payment-method.repository.js";
 import { BadRequestError } from "../../../../utils/app-error.js";
 import { apiBaseUrl } from "../../../notifications/api-base-url.js";
-import { decryptMethodCredentials, isMethodConfigured } from "../../payment-method.service.js";
+import { decryptMethodCredentials, isMethodConfigured } from "../../method-credentials.js";
 import type { PaymentProvider, PaymentProviderField } from "../types.js";
 
 /**
