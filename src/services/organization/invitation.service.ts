@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../authz/scope.js";
 import { BadRequestError, ConflictError, GoneError, NotFoundError } from "../../utils/app-error.js";
@@ -175,22 +176,43 @@ export async function inviteToOrganization(
   const { token, tokenHash } = mintToken();
   let created;
   try {
-    created = await prisma.organizationInvitation.create({
-      data: {
-        organizationId: organization.id,
-        email,
-        roleId: params.roleId ?? null,
-        tokenHash,
-        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-        invitedByUserId: params.invitedByUserId,
-      },
-      select: INVITATION_SELECT,
+    created = await prisma.$transaction(async (tx) => {
+      // The partial unique index does not know the date, so a pending
+      // invitation that has LAPSED would block a new one until somebody
+      // revoked it by hand (F-300). It is a credential nobody can use, so it
+      // is closed here, in the same transaction as the insert that replaces it.
+      await tx.organizationInvitation.updateMany({
+        where: {
+          ...whereForOrg("own_org", organization.id),
+          email,
+          acceptedAt: null,
+          revokedAt: null,
+          expiresAt: { lte: new Date() },
+        },
+        data: { revokedAt: new Date() },
+      });
+      return tx.organizationInvitation.create({
+        data: {
+          organizationId: organization.id,
+          email,
+          roleId: params.roleId ?? null,
+          tokenHash,
+          expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+          invitedByUserId: params.invitedByUserId,
+        },
+        select: INVITATION_SELECT,
+      });
     });
-  } catch {
-    // The partial unique index: one PENDING invitation per address per
+  } catch (error) {
+    // The partial unique index: one LIVE pending invitation per address per
     // organisation. Revoking first is deliberate friction — several live tokens
     // for one address are several ways in, and only one of them is expected.
-    throw new ConflictError({ messageKey: "organization.invitation_already_pending" });
+    // Only that violation says so: any other failure is not a pending
+    // invitation, and answering as if it were hides a fault (F-300).
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "organization.invitation_already_pending" });
+    }
+    throw error;
   }
 
   await notify(

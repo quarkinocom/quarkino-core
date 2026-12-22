@@ -558,3 +558,109 @@ describe("DELETE /me/phones/{id} — remove one", () => {
     expect(await prisma.userPhone.findUniqueOrThrow({ where: { id: theirs.id } })).toEqual(before);
   });
 });
+
+/**
+ * Hold a lock in another connection until `release` is called, and wait until
+ * `waiting` statements are queued behind it, so both requests are known to have
+ * passed their checks before either writes (a rendezvous, not a delay).
+ */
+async function holdUntilQueued(
+  lock: (tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]) => Promise<unknown>,
+  waiting: number,
+  during: () => Promise<unknown>,
+) {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let locked!: () => void;
+  const isLocked = new Promise<void>((resolve) => (locked = resolve));
+  const holder = prisma.$transaction(
+    async (tx) => {
+      await lock(tx);
+      locked();
+      await held;
+    },
+    { timeout: 30_000 },
+  );
+  await isLocked;
+  const running = during();
+  for (let i = 0; i < 200; i += 1) {
+    const rows = await prisma.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND state = 'active'`;
+    if (Number(rows[0]!.n) >= waiting) break;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  release();
+  await holder;
+  return running;
+}
+
+describe("POST /me/phones and DELETE /me/phones/{id} — F-269, F-270: two at once, and a national number", () => {
+  it("🔴 F-269: two adds of one number at once are one 201 and one duplicate refusal, never a 500", async () => {
+    const user = await asUser(app);
+    const results = (await holdUntilQueued(
+      (tx) => tx.$executeRaw`LOCK TABLE user_phones IN SHARE ROW EXCLUSIVE MODE`,
+      2,
+      () =>
+        Promise.all([
+          add(user.cookie, { number: SHARED_LANDLINE }),
+          add(user.cookie, { number: SHARED_LANDLINE }),
+        ]),
+    )) as { statusCode: number; json: () => { error?: { code?: string } } }[];
+
+    const statuses = results.map((r) => r.statusCode).sort();
+    expect(statuses, "the second of two adds at once was not answered as a duplicate").toEqual([
+      201, 400,
+    ]);
+    const refused = results.find((r) => r.statusCode === 400)!;
+    expect(JSON.stringify(refused.json())).toContain("contact.phone_duplicate");
+    expect(await prisma.userPhone.count({ where: { userId: user.id } })).toBe(1);
+  });
+
+  it("🔴 F-269: two deletes of one number at once are one 204 and one 404, never a 500", async () => {
+    const user = await asUser(app);
+    const created = await add(user.cookie, { number: SHARED_LANDLINE });
+    const id = created.json().phone.id as string;
+
+    const results = (await holdUntilQueued(
+      (tx) => tx.$queryRaw`SELECT id FROM user_phones WHERE id = ${id} FOR UPDATE`,
+      2,
+      () => Promise.all([remove(user.cookie, id), remove(user.cookie, id)]),
+    )) as { statusCode: number }[];
+
+    expect(
+      results.map((r) => r.statusCode).sort(),
+      "the second of two deletes at once was not answered as a missing number",
+    ).toEqual([204, 404]);
+  });
+
+  const setCallingCode = (value: string | null) =>
+    value === null
+      ? prisma.setting.deleteMany({ where: { key: "auth_default_calling_code" } })
+      : prisma.setting.upsert({
+          where: { key: "auth_default_calling_code" },
+          update: { value },
+          create: {
+            key: "auth_default_calling_code",
+            group: "auth",
+            label: "auth_default_calling_code",
+            type: "TEXT",
+            value,
+          },
+        });
+
+  it("🔴 F-270: a national number is completed with the instance's default calling code, as at sign-in", async () => {
+    await setCallingCode("98");
+    const user = await asUser(app);
+    const res = await add(user.cookie, { number: "0912 123 4567" });
+    expect(res.statusCode, JSON.stringify(res.json())).toBe(201);
+    expect(res.json().phone.number).toBe("+989121234567");
+  });
+
+  it("F-270: with no default calling code a national number is still refused, naming the format", async () => {
+    await setCallingCode(null);
+    const user = await asUser(app);
+    const res = await add(user.cookie, { number: "0912 123 4567" });
+    expect(res.statusCode).toBe(400);
+    expect(JSON.stringify(res.json())).toContain("contact.phone_malformed");
+  });
+});

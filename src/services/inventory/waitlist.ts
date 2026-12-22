@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { reportsChanged } from "../reports/invalidation.js";
@@ -7,6 +8,7 @@ import { organizationById, resolveSettingValue } from "../settings/setting-resol
 import { getStorefrontUrl } from "../settings/storefront-url.js";
 import { apiBaseUrl } from "../notifications/api-base-url.js";
 import { notify } from "../notifications/notify.js";
+import { ensureImplicitUnit } from "../../repositories/catalog/product-unit.repository.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 
 /**
@@ -100,23 +102,34 @@ async function publishedUnit(
 
 /**
  * A published product's own unit, which is the one a product page means
- * (#1278). A product without variants has exactly this one (M38 T38.1b). A
- * product sold by variant (M79) has none of its own, so there is nothing for
- * a product page's waitlist to name and the caller answers as for a product
- * that cannot be waited for; a waitlist per variant is not built.
+ * (#1278). A product without variants has exactly this one (M38 T38.1b), and
+ * a product nobody has stocked yet has not minted it: the first join mints it,
+ * as the first sale does (F-453). A product sold by variant (M79) has none of
+ * its own, so the product-id path answers as for a product that cannot be
+ * waited for; a variant is joined by its own unit id, which `publishedUnit`
+ * serves.
  */
 async function unitOfProduct(
   entryId: string,
 ): Promise<{ id: string; organizationId: string } | null> {
   const entry = await prisma.entry.findFirst({
     where: { id: entryId, ...publishedProductWhere() },
-    select: { translationGroupId: true },
+    select: { id: true, translationGroupId: true },
   });
   if (!entry) return null;
-  return prisma.productUnit.findFirst({
+  const own = await prisma.productUnit.findFirst({
     where: { translationGroupId: entry.translationGroupId, isImplicit: true },
     select: UNIT,
   });
+  if (own) return own;
+  // Units that are not its own are variants; the mint would refuse, and the
+  // answer is the one for "nothing to wait for".
+  const variants = await prisma.productUnit.count({
+    where: { translationGroupId: entry.translationGroupId },
+  });
+  if (variants > 0) return null;
+  const minted = await ensureImplicitUnit(entry.id);
+  return { id: minted.id, organizationId: minted.organizationId };
 }
 
 /**
@@ -161,15 +174,23 @@ export async function joinWaitlist(input: JoinWaitlistInput): Promise<void> {
     return;
   }
 
-  await prisma.stockWaitlistEntry.create({
-    data: {
-      productUnitId: unit.id,
-      email,
-      userId: input.userId ?? null,
-      locale: input.locale ?? "en",
-      unsubscribeToken: randomBytes(24).toString("base64url"),
-    },
-  });
+  try {
+    await prisma.stockWaitlistEntry.create({
+      data: {
+        productUnitId: unit.id,
+        email,
+        userId: input.userId ?? null,
+        locale: input.locale ?? "en",
+        unsubscribeToken: randomBytes(24).toString("base64url"),
+      },
+    });
+  } catch (error) {
+    // A double press: the other request made the row between the look above and
+    // this create, on the unique pair. The promise is the same, and so is the
+    // answer (F-452).
+    if (isUniqueViolation(error)) return;
+    throw error;
+  }
   await reportsChanged(unit.organizationId, "inventory");
 }
 
@@ -256,10 +277,19 @@ export async function notifyWaitlistForUnit(
       code: true,
       translationGroupId: true,
       organizationId: true,
+      retiredAt: true,
     },
   });
-  const available = unit ? forSale(unit) : 0;
-  if (!unit || available <= 0) return 0;
+  // A retired unit is off sale and a product that is not published cannot be
+  // bought: telling a waiter would send them to a page that says no (F-451).
+  if (!unit || unit.retiredAt !== null) return 0;
+  const available = forSale(unit);
+  if (available <= 0) return 0;
+  const product = await prisma.entry.findFirst({
+    where: { translationGroupId: unit.translationGroupId, ...publishedProductWhere() },
+    select: { id: true },
+  });
+  if (!product) return 0;
 
   const windowStart = new Date(now.getTime() - (await claimWindowHours()) * HOUR_MS);
 
@@ -363,7 +393,7 @@ export async function runWaitlistSweep(now: Date = new Date()): Promise<number> 
       unsubscribedAt: null,
       notifiedAt: null,
       // Only where there is anything to offer: on almost every run, nothing.
-      productUnit: { availability: "in_stock", quantity: { gt: 0 } },
+      productUnit: { availability: "in_stock", quantity: { gt: 0 }, retiredAt: null },
     },
     distinct: ["productUnitId"],
     select: { productUnitId: true },

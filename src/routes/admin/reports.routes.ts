@@ -126,6 +126,7 @@ export default function adminReportRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          422: errorRef,
         },
       },
     },

@@ -299,6 +299,101 @@ describe("GET /admin/timeline/:targetType/:targetId", () => {
       );
     });
 
+    it("🔴 F-311: a confirmation in flight is not overwritten by the second one (the row is held)", async () => {
+      const first = await asAdmin(app);
+      const second = await asAdmin(app);
+      const node = await confirmableNode();
+      const heldAt = new Date("2026-01-01T00:00:00.000Z");
+
+      // The first confirmation has written and not yet committed. The second
+      // reads the node as it stands on disk — unconfirmed — and comes to write.
+      let pending!: ReturnType<typeof confirm>;
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.timelineNode.update({
+            where: { id: node.id },
+            data: { confirmedAt: heldAt, confirmedById: first.id },
+          });
+          pending = confirm(second.cookie, node.id);
+          void pending.then(() => undefined);
+          await vi.waitFor(
+            async () => {
+              const waiting = await prisma.$queryRaw<{ n: number }[]>`
+                SELECT count(*)::int AS n FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+              expect(waiting[0]?.n, "the second confirmation never came to wait").toBe(1);
+            },
+            { timeout: 5000, interval: 20 },
+          );
+        },
+        { timeout: 10_000 },
+      );
+
+      expectError(await pending, 409, "CONFLICT");
+      const stored = await prisma.timelineNode.findUniqueOrThrow({ where: { id: node.id } });
+      expect(stored.confirmedById, "the first name was overwritten").toBe(first.id);
+      expect(stored.confirmedAt?.toISOString()).toBe(heldAt.toISOString());
+      expect(
+        await prisma.auditLog.count({
+          where: { action: "timeline_node.confirm", targetId: node.id },
+        }),
+        "the refused one is not recorded as a confirmation",
+      ).toBe(0);
+    });
+
+    it("🔴 F-592: a guest is told in the instance's default language, not in English", async () => {
+      await prisma.setting.upsert({
+        where: { key: "i18n_default_locale" },
+        update: { value: "fa" },
+        create: {
+          key: "i18n_default_locale",
+          label: "Default locale",
+          group: "locales",
+          type: "TEXT",
+          value: "fa",
+          isPublic: false,
+        },
+      });
+      const { bustLocaleConfigCache } = await import("../../../src/lib/cache/locale-cache.js");
+      await bustLocaleConfigCache();
+      const admin = await asAdmin(app);
+      const node = await confirmableNode();
+
+      await confirm(admin.cookie, node.id);
+
+      expect(mockNotify.notify).toHaveBeenCalledWith(
+        "timeline.node_confirmed",
+        expect.objectContaining({ stepLabel: "بسته‌بندی شد" }),
+        expect.objectContaining({ locale: "fa" }),
+      );
+    });
+
+    it("🔴 F-312: two steps of one kind on one order are two messages, because the key names the node", async () => {
+      const admin = await asAdmin(app);
+      const first = await confirmableNode();
+      const second = await prisma.timelineNode.create({
+        data: {
+          targetType: "order",
+          targetId: first.targetId,
+          kind: "fulfilment",
+          type: "packed",
+          actorId: "system",
+          actorKind: "SYSTEM",
+        },
+      });
+
+      await confirm(admin.cookie, first.id);
+      await confirm(admin.cookie, second.id);
+
+      const keys = mockNotify.notify.mock.calls
+        .filter(([event]) => event === "timeline.node_confirmed")
+        .map(([, , options]) => (options as { dedupeKey: string }).dedupeKey);
+      expect(keys).toHaveLength(2);
+      expect(new Set(keys).size, "one key for two nodes would swallow the second message").toBe(2);
+      expect(keys[0]).toContain(first.id);
+      expect(keys[1]).toContain(second.id);
+    });
+
     it("distinguishes an unconfirmed node from a non-confirmable one (AC5)", async () => {
       const admin = await asAdmin(app);
       const node = await confirmableNode();

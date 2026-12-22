@@ -77,7 +77,9 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
     getUsers,
   );
 
-  fastify.get<{ Querystring: { q?: string; role?: UserRole; status?: UserStatus } }>(
+  fastify.get<{
+    Querystring: { q?: string; role?: UserRole; status?: UserStatus } & Record<string, unknown>;
+  }>(
     "/export",
     {
       onRequest: can_export,
@@ -86,9 +88,10 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
         summary: "Export the filtered user set as CSV",
         operationId: "exportUsers",
         description:
-          "Returns a text/csv attachment of every user matching the same q/role/status filters as " +
-          "the list (the whole set, not a page). Columns are a safe whitelist — no password or " +
-          "token material.",
+          "Returns a text/csv attachment of every user matching the same filters as the list " +
+          "(`q`, `role`, `status`, `label` and the date ranges): the whole set, not a page, so " +
+          "`page`, `pageSize` and `sort` are accepted and ignored. Columns are a safe whitelist — " +
+          "no password or token material.",
         security: [{ cookieAuth: [] }],
         querystring: exportUsersQuerySchema,
         response: {
@@ -144,12 +147,16 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
         summary: "Get a user's full detail (profile + address book + activity counts)",
         operationId: "getUser",
         security: [{ cookieAuth: [] }],
+        description:
+          "An account absorbed by a merge answers 410 `user.merged` with `error.details.mergedIntoId`, " +
+          "the account it became part of; an unknown or erased id is 404.",
         params: idParamsSchema,
         response: {
           200: withLabelsOnDetail(adminUserResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          410: errorRef,
         },
       },
     },

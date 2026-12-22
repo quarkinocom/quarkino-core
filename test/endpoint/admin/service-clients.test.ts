@@ -240,6 +240,28 @@ describe("POST /admin/service-clients/ — a client is made", () => {
     expect(await prisma.serviceClient.count()).toBe(1);
   });
 
+  it("🔴 F-309: a scope already on the client whose module is off stays, and is not a reason to refuse the save", async () => {
+    const admin = await operator();
+    const stale = "retired_module:read";
+    const existing = await aServiceClient({ scopes: [stale] });
+
+    const res = await call("PATCH", `${BASE}/${existing.id}`, admin.fresh, {
+      scopes: [stale, probeRead.key],
+      name: "Renamed from the form",
+    });
+
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    expect(
+      (await prisma.serviceClient.findUniqueOrThrow({ where: { id: existing.id } })).scopes,
+    ).toEqual([stale, probeRead.key]);
+
+    // A scope that is NOT on the client and is not declared is still refused.
+    const added = await call("PATCH", `${BASE}/${existing.id}`, admin.fresh, {
+      scopes: [stale, probeRead.key, "another_ghost:read"],
+    });
+    expect(expectFieldValidationError(added, "scopes").key).toBe("service_client.scope_unknown");
+  });
+
   it("AC10 — a scope no composed module declares cannot be given, at creation or by a change", async () => {
     const admin = await operator();
     const existing = await aServiceClient({ scopes: [probeRead.key] });

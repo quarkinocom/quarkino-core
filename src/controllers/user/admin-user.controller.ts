@@ -12,7 +12,7 @@ import {
   deleteUserAddressForAdmin,
   deleteUserForAdmin,
   exportUsersCsv,
-  getUserForAdmin,
+  readUserForAdmin,
   listUserAddressesForAdmin,
   listUsersForAdmin,
   updateUserForAdmin,
@@ -72,11 +72,15 @@ export async function getUsers(
 
 export async function getUsersExport(
   request: FastifyRequest<{
-    Querystring: { q?: string; role?: UserRole; status?: UserStatus };
+    Querystring: { q?: string; role?: UserRole; status?: UserStatus } & Record<string, unknown>;
   }>,
   reply: FastifyReply,
 ) {
-  const { csv, rowCount } = await exportUsersCsv(request.query);
+  // The list's own filters, parsed the list's own way (F-285): a button must not
+  // export a different set from the one on the screen.
+  const { csv, rowCount } = await exportUsersCsv(
+    await withLabelFilter(request.query, "users", request.adminUser!.id),
+  );
   // 🔴 Recorded BEFORE the file is sent (#814).
   //
   // Every write on this controller left an audit row, and so did one read —
@@ -90,11 +94,14 @@ export async function getUsersExport(
   // `recordAudit` never throws, so ordering it before the send costs the caller
   // nothing and removes the window where a connection dropped mid-transfer
   // leaves the disclosure unrecorded.
-  await recordBulkExport(request, "users", rowCount, {
-    q: request.query.q ?? null,
-    role: request.query.role ?? null,
-    status: request.query.status ?? null,
-  });
+  // Every filter the file was cut by (F-285), not the page or the sort, which an
+  // export ignores.
+  const filters: Record<string, string | null> = {};
+  for (const [key, value] of Object.entries(request.query)) {
+    if (["page", "pageSize", "sort"].includes(key)) continue;
+    if (typeof value === "string" || typeof value === "number") filters[key] = String(value);
+  }
+  await recordBulkExport(request, "users", rowCount, filters);
   return reply
     .header("content-type", "text/csv; charset=utf-8")
     .header("content-disposition", 'attachment; filename="users.csv"')
@@ -134,7 +141,7 @@ export async function patchUserRole(
   request: FastifyRequest<{ Params: { id: string }; Body: ChangeUserRoleBody }>,
   reply: FastifyReply,
 ) {
-  const { user, roleKeys } = await changeUserRoleForAdmin(
+  const { user, roleKeys, changed, previousRoleKeys } = await changeUserRoleForAdmin(
     request.params.id,
     request.body,
     request.user.userId,
@@ -142,10 +149,15 @@ export async function patchUserRole(
   // #817: the row said which ROLE COLUMN was written and nothing about the
   // grants, so it could not distinguish "their access was taken away" from
   // "their access was taken away and everything they may do was kept".
-  await auditUser(request, AuditAction.UserRoleChange, request.params.id, {
-    role: request.body.role,
-    roleKeys,
-  });
+  // An unchanged role is not a change (F-293), and the grants it held before are
+  // what a reader needs to tell what a change took or gave back.
+  if (changed) {
+    await auditUser(request, AuditAction.UserRoleChange, request.params.id, {
+      role: request.body.role,
+      roleKeys,
+      previousRoleKeys,
+    });
+  }
   return reply.code(200).send({ user, roleKeys });
 }
 
@@ -153,7 +165,7 @@ export async function getUserById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const user = await getUserForAdmin(request.params.id);
+  const user = await readUserForAdmin(request.params.id);
   const labels = await labelsVisibleOn(request.adminUser!.id, "users", request.params.id);
   return reply.code(200).send({ user, labels });
 }

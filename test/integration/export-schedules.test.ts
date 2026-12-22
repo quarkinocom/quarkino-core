@@ -81,7 +81,8 @@ const { claimExportRun } =
 const { withRequestContext } = await import("../../src/lib/request-context.js");
 const { composeUnits } = await import("../../src/modules/composition.js");
 const { selectModules } = await import("../../src/modules/selection.js");
-const { listSchedulesFor } = await import("../../src/services/export/schedule.service.js");
+const { listSchedulesFor, requireOwnExportSchedule, deleteSchedule } =
+  await import("../../src/services/export/schedule.service.js");
 const { markTransferRunning } =
   await import("../../src/repositories/transfer/transfer-job.repository.js");
 
@@ -649,6 +650,92 @@ describe("recurring exports (M57 T57.10, #370)", () => {
 
       const after = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
       expect(after.nextRunAt.getTime()).toBeGreaterThan(before.nextRunAt.getTime());
+    });
+  });
+
+  describe("an enqueue that fails after the claim", () => {
+    it("🔴 F-565: puts the firing back, so the next sweep tries again", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+      const due = (await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } }))
+        .nextRunAt;
+
+      const broken = await scanDueExportSchedules(due, () =>
+        Promise.reject(new Error("redis down")),
+      );
+
+      expect(broken.enqueued).toBe(0);
+      // Nothing is left PENDING for ever, and the schedule is due at the same
+      // instant as before the failed sweep.
+      expect(
+        await prisma.exportScheduleRun.count({ where: { scheduleId: created.id } }),
+        "a claimed run with no job behind it",
+      ).toBe(0);
+      const after = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
+      expect(after.nextRunAt.getTime()).toBe(due.getTime());
+
+      const enqueued: string[] = [];
+      const retry = await scanDueExportSchedules(due, (id) => {
+        enqueued.push(id);
+        return Promise.resolve();
+      });
+      expect(retry.enqueued).toBe(1);
+      expect(enqueued).toHaveLength(1);
+    });
+
+    it("a failing enqueue for one schedule does not stop the sweep for the next", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const target = await destination(who);
+      await schedule(who, target.id, { name: "A", sendAtMinute: 100 });
+      await schedule(who, target.id, { name: "B", sendAtMinute: 200 });
+      const due = new Date(Date.now() + 3 * 86_400_000);
+      let calls = 0;
+
+      const report = await scanDueExportSchedules(due, () => {
+        calls += 1;
+        return calls === 1 ? Promise.reject(new Error("redis down")) : Promise.resolve();
+      });
+
+      expect(calls).toBe(2);
+      expect(report.enqueued).toBe(1);
+      expect(await prisma.exportScheduleRun.count()).toBe(1);
+    });
+  });
+
+  describe("one scope rule for the list and the open (F-566)", () => {
+    it("🔴 F-566: a schedule of another organisation that the list shows opens, and one the list hides does not", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+      const other = await prisma.organization.create({
+        data: { key: `f566-${process.pid}`, name: "Other" },
+      });
+      await prisma.exportSchedule.update({
+        where: { id: created.id },
+        data: { organizationId: other.id },
+      });
+      const everywhere = {
+        ...who.actor,
+        grants: [...who.actor.grants, "export_destinations.list:all_orgs"],
+      };
+
+      // The control: the list of the cross-organisation caller shows it, and the
+      // list of the ordinary caller does not.
+      expect((await listSchedulesFor(everywhere)).map((row) => row.id)).toEqual([created.id]);
+      expect(await listSchedulesFor(who.actor)).toEqual([]);
+
+      await expect(requireOwnExportSchedule(created.id, everywhere)).resolves.toMatchObject({
+        id: created.id,
+      });
+      await expect(requireOwnExportSchedule(created.id, who.actor)).rejects.toMatchObject({
+        statusCode: 404,
+      });
+      // A list grant is a reading reach: it does not delete another organisation's schedule.
+      await expect(deleteSchedule(created.id, everywhere)).rejects.toMatchObject({
+        statusCode: 404,
+      });
+      expect(await prisma.exportSchedule.count({ where: { id: created.id } })).toBe(1);
     });
   });
 

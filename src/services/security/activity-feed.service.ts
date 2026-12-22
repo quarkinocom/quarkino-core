@@ -134,8 +134,15 @@ export async function listSecurityActivity(
         createdAt: { gte: since },
         action: { in: actions },
         // Things they did, and things done TO them. An operator's act names the
-        // customer as the target; their own names them as the actor.
-        OR: [{ actorId: userId }, { targetType: "user", targetId: userId }],
+        // customer as the target; their own names them as the actor. The actor
+        // branch is only for the person's own acts (`account.*`): an operator
+        // who closes somebody's account is the actor of `user.deactivate`, and
+        // reading it in their own feed as done to them is the wrong story
+        // (F-267).
+        OR: [
+          { actorId: userId, action: { startsWith: "account." } },
+          { targetType: "user", targetId: userId },
+        ],
       },
     ],
   };

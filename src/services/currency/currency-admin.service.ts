@@ -12,7 +12,7 @@ import {
   bustCurrencyCache,
   editCurrency,
   recordExchangeRate,
-  saveCurrency,
+  createCurrency,
 } from "./currency.service.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
@@ -22,6 +22,7 @@ import {
 } from "../../models/currency/currency.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { Prisma } from "../../generated/prisma/client.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 /**
@@ -67,6 +68,16 @@ function assertCode(code: string): string {
   return normalized;
 }
 
+/** The default is an active currency; the refusal names the field that asks for it (F-459). */
+function assertDefaultIsActive(isDefault: boolean | undefined, isActive: boolean): void {
+  if (isDefault === true && !isActive) {
+    throw new ValidationError(
+      { isDefault: "currency.default_must_be_active" },
+      { messageKey: "validation.failed" },
+    );
+  }
+}
+
 function assertMinorUnit(minorUnit: number | undefined): void {
   if (minorUnit === undefined) return;
   if (!Number.isInteger(minorUnit) || minorUnit < 0 || minorUnit > MAX_MINOR_UNIT) {
@@ -110,7 +121,24 @@ export async function createCurrencyForAdmin(
       params: { code: normalized },
     });
   }
-  const row = await saveCurrency(normalized, body);
+  // A default currency is one that can be priced in: an inactive one is looked
+  // for nowhere, and the instance would have none (F-459). `isActive` is true
+  // unless the request says otherwise.
+  assertDefaultIsActive(body.isDefault, body.isActive ?? true);
+  let row;
+  try {
+    row = await createCurrency(normalized, body);
+  } catch (error) {
+    // Lost a race to another create of the same code: the winner's row stands
+    // and this one is told so, as the look above would have (F-460).
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({
+        messageKey: "currency.already_exists",
+        params: { code: normalized },
+      });
+    }
+    throw error;
+  }
   return (await localize([row], locale))[0]!;
 }
 
@@ -129,6 +157,11 @@ export async function updateCurrencyForAdmin(
     throw new NotFoundError({ messageKey: "currency.not_found", params: { code: normalized } });
   }
   assertMinorUnit(body.minorUnit);
+  // Only a request that makes it the default: deactivating the current default
+  // keeps its own, older refusal below (409, `currency.in_use`).
+  if (body.isDefault === true) {
+    assertDefaultIsActive(true, body.isActive === undefined ? existing.isActive : body.isActive);
+  }
 
   if (body.isDefault === false && existing.isDefault) {
     // Clearing the default without naming a successor would leave the instance

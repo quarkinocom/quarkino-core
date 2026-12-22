@@ -51,3 +51,12 @@ next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
 **Not applicable:** `validation` (a slug and paging), `round-trip` (read-only), `unauth` and
 `forbidden` (public), `conflict`, `ownership`, `list` (the member paging is the brand page's contract,
 asserted there), `feature-gate`, `locale`, `pii`, `ratelimit` (app default).
+
+## The cards are read for the reader, as the grid's are (F-456)
+
+The product cards on this page are priced for the signed-in caller: their customer group's price list,
+the `?currency=` they ask for (the same parameter the grid takes) and their language, through the same
+price context `GET /catalog/products` builds. A member therefore sees on this page the price the grid
+shows. Test: `test/endpoint/public/catalog.test.ts`, S35 and S36. Because the answer now depends on the
+reader, the route's cache directive is the reader-aware one (F-057): public for a guest, never stored for
+a signed-in caller.

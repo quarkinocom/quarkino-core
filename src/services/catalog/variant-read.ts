@@ -62,7 +62,11 @@ export async function liveVariantsForEntries(
   const rows = await prisma.$queryRaw<LiveVariant[]>`
     SELECT entry."id" AS "entryId", unit."id", unit."organization_id" AS "organizationId",
            unit."translation_group_id" AS "translationGroupId", unit."code",
-           unit."option_values" AS "optionValues", unit."availability"
+           unit."option_values" AS "optionValues",
+           CASE WHEN unit."availability" = 'in_stock'
+                 AND unit."stop_sell_threshold" IS NOT NULL
+                 AND unit."quantity" <= unit."stop_sell_threshold"
+                THEN 'sold' ELSE unit."availability" END AS "availability"
       FROM "product_units" AS unit
       JOIN "entries" AS entry ON entry."translation_group_id" = unit."translation_group_id"
      WHERE entry."id" IN (${Prisma.join([...new Set(entryIds)])})

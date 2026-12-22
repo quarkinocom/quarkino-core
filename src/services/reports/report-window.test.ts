@@ -78,3 +78,16 @@ describe("resolveWindow with windowCalendar (T62.3)", () => {
     expect(plain.toDay).toBe("2026-06-15");
   });
 });
+
+describe("the default end of the window (F-568)", () => {
+  it("🔴 F-568: is today in the reporting timezone, not today in UTC", () => {
+    // 22:00 UTC on 15 June is 01:30 on 16 June in Tehran (UTC+3:30).
+    const lateUtc = new Date("2026-06-15T22:00:00Z");
+    const window = resolveWindow(def, { key: "t" }, tehran, lateUtc);
+    expect(window.toDay).toBe("2026-06-16");
+    expect(window.fromDay).toBe("2026-05-18");
+    // And the other way round: 21:00 on the 15th in New York is 01:00 UTC on the 16th.
+    const earlyUtc = new Date("2026-06-16T01:00:00Z");
+    expect(resolveWindow(def, { key: "t" }, "America/New_York", earlyUtc).toDay).toBe("2026-06-15");
+  });
+});

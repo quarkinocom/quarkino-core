@@ -111,14 +111,33 @@ const liveKeyWhere = (now: Date): Prisma.ServiceClientKeyWhereInput => ({
  * composed unit declares would be a grant nobody can describe, waiting for a
  * module that might one day use the name for something else.
  */
-function assertScopesDeclared(scopes: readonly string[]): void {
-  const unknown = scopes.find((scope) => !declaredClientScope(scope));
+function assertScopesDeclared(
+  scopes: readonly string[],
+  alreadyHeld: readonly string[] = [],
+): void {
+  // Only what is being ADDED is judged: a scope of a module that has since
+  // been switched off stays on the client's row, and a form that sends the
+  // list back unchanged must not be refused for it (F-309).
+  const unknown = scopes.find(
+    (scope) => !alreadyHeld.includes(scope) && !declaredClientScope(scope),
+  );
   if (unknown !== undefined) {
     throw new ValidationError(
       { scopes: "service_client.scope_unknown" },
       { messageKey: "service_client.scope_unknown", params: { scope: unknown } },
     );
   }
+}
+
+/**
+ * The scopes a change names are judged against what the client already holds
+ * (F-309), so the stored list is read here, apart from the write: it only
+ * decides which names are being added, and the write does not branch on it.
+ */
+async function assertScopesAddable(id: string, scopes: readonly string[]): Promise<void> {
+  const stored = await prisma.serviceClient.findUnique({ where: { id }, select: { scopes: true } });
+  if (!stored) throw notFound();
+  assertScopesDeclared(scopes, stored.scopes);
 }
 
 function assertRanges(ranges: readonly string[]): void {
@@ -215,7 +234,7 @@ export interface UpdateServiceClientInput {
 
 /** Change a client. Answers the client, and the names of the fields that were sent. */
 export async function updateServiceClient(id: string, input: UpdateServiceClientInput) {
-  if (input.scopes) assertScopesDeclared(input.scopes);
+  if (input.scopes) await assertScopesAddable(id, input.scopes);
   if (input.allowedIps) assertRanges(input.allowedIps);
   const data: Prisma.ServiceClientUpdateManyMutationInput = {
     ...(input.name !== undefined ? { name: input.name.trim() } : {}),

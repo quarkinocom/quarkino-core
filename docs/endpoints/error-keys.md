@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1443 keys.
+1445 keys.
 
-## kernel (638)
+## kernel (643)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -267,6 +267,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `identity.not_linked`                                | 404      | `NOT_FOUND`                               |
 | `identity.unknown_provider`                          | 400      | `BAD_REQUEST`                             |
 | `impersonation.not_permitted_against_this_account`   | 403      | `FORBIDDEN`                               |
+| `impersonation.subject_disabled`                     | 409      | `CONFLICT`                                |
 | `ip_block.already_lifted`                            | 409      | `CONFLICT`                                |
 | `ip_block.not_found`                                 | 404      | `NOT_FOUND`                               |
 | `label.bulk_requires_label`                          | 400      | `BAD_REQUEST`                             |
@@ -473,10 +474,13 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.invalid_two_factor_challenge`              | 401      | `UNAUTHORIZED`                            |
 | `security.password_incorrect`                        | 400      | `BAD_REQUEST`                             |
 | `security.session_not_found`                         | 404      | `NOT_FOUND`                               |
+| `security.step_up_nothing_to_prove`                  | 400      | `BAD_REQUEST`                             |
+| `security.step_up_passkey_only`                      | 400      | `BAD_REQUEST`                             |
 | `security.support_visit_not_found`                   | 404      | `NOT_FOUND`                               |
 | `security.trusted_device_not_found`                  | 404      | `NOT_FOUND`                               |
 | `security.webauthn_challenge_expired`                | 400      | `BAD_REQUEST`                             |
 | `security.webauthn_challenge_invalid`                | 400      | `BAD_REQUEST`                             |
+| `security.webauthn_challenge_used`                   | 400      | `BAD_REQUEST`                             |
 | `security.webauthn_credential_not_found`             | 404      | `NOT_FOUND`                               |
 | `security.webauthn_no_passkeys`                      | 400      | `BAD_REQUEST`                             |
 | `security.webauthn_verification_failed`              | 401      | `UNAUTHORIZED`                            |
@@ -634,6 +638,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `upload_policy.unknown_key`                          | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
 | `user.last_admin`                                    | 409      | `CONFLICT`                                |
 | `user.last_instance_admin`                           | 409      | `CONFLICT`                                |
+| `user.merged`                                        | 410      | `GONE`                                    |
 | `user.no_self_deactivate`                            | 409      | `CONFLICT`                                |
 | `user.no_self_delete`                                | 409      | `CONFLICT`                                |
 | `user.no_self_demote`                                | 409      | `CONFLICT`                                |
@@ -662,7 +667,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (329)
+## commerce (326)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -769,7 +774,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `coupon.wrong_currency`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `coupon.wrong_customer_group`               | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `coupon.wrong_destination`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
-| `customer_group.default_conflict`           | 409           | `CONFLICT`                                               |
 | `customer_group.default_required`           | 409           | `CONFLICT`                                               |
 | `customer_group.exists`                     | 409           | `CONFLICT`                                               |
 | `customer_group.in_use`                     | 409           | `CONFLICT`                                               |
@@ -803,11 +807,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.serial_in_several_organizations` | 409           | `CONFLICT`                                               |
 | `inventory.serial_not_verified`             | 404           | `NOT_FOUND`                                              |
 | `inventory.serial_taken`                    | 409           | `CONFLICT`                                               |
-| `inventory.stock_below_zero`                | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.stocktake_not_found`             | 404           | `NOT_FOUND`                                              |
 | `inventory.stocktake_not_open`              | 409           | `CONFLICT`                                               |
 | `inventory.stocktake_unit_already_counted`  | 409           | `CONFLICT`                                               |
-| `inventory.stocktake_units_not_countable`   | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.unit_concept_mismatch`           | 400           | `BAD_REQUEST`                                            |
 | `inventory.unit_conversion_inexact`         | 400           | `BAD_REQUEST`                                            |
 | `inventory.unit_not_a_variant`              | 409           | `CONFLICT`                                               |

@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { verifySerial } from "../../services/inventory/verification.js";
-import { joinWaitlist, unsubscribeFromWaitlist } from "../../services/inventory/waitlist.js";
+import { leaveWaitlist } from "../../controllers/inventory/waitlist.controller.js";
+import { joinWaitlist } from "../../services/inventory/waitlist.js";
 import { registerWarranty } from "../../services/inventory/warranty.service.js";
 import { storefrontOrganization } from "../../services/organization/storefront-key.service.js";
 import {
@@ -133,7 +134,29 @@ export default function serialVerificationRoutes(fastify: FastifyInstance) {
     },
   );
 
+  // The link in the mail. A GET that writes is followed by mail scanners (F-454),
+  // but this is the link the mail carries and nothing else takes the person off
+  // the list, so it keeps working as the newsletter's link does. The POST below
+  // is the same act for a page or a one-click header that can send one.
   fastify.get<{ Params: { token: string } }>(
+    "/waitlist/unsubscribe/:token",
+    {
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      schema: {
+        tags: ["inventory"],
+        summary: "Stop waiting for a product (the mail's link)",
+        operationId: "leaveWaitlistByLink",
+        description:
+          "Opened from the link in a back-in-stock mail. Idempotent and silent about whether the " +
+          "token was real — a 404 on an unknown token would be a way to test tokens.",
+        params: unsubscribeParamsSchema,
+        response: { 200: joinWaitlistResponseSchema, 400: errorRef, 429: errorRef },
+      },
+    },
+    leaveWaitlist,
+  );
+
+  fastify.post<{ Params: { token: string } }>(
     "/waitlist/unsubscribe/:token",
     {
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
@@ -148,10 +171,7 @@ export default function serialVerificationRoutes(fastify: FastifyInstance) {
         response: { 200: joinWaitlistResponseSchema, 400: errorRef, 429: errorRef },
       },
     },
-    async (request, reply) => {
-      await unsubscribeFromWaitlist(request.params.token);
-      return reply.code(200).send({ ok: true });
-    },
+    leaveWaitlist,
   );
 
   fastify.post<{ Body: { serial: string; orderReference: string; email: string } }>(

@@ -88,14 +88,18 @@ export function deleteEntryPrice(id: string) {
 export function findEntryPricesForEntries(
   entryIds: string[],
   currencyCodes: string[],
-  priceListId: string | null = null,
+  /** The lists the buyer has, or none: their rows come back with the entry's own (null) rows. */
+  priceListIds: string | readonly string[] | null = null,
 ) {
   if (entryIds.length === 0 || currencyCodes.length === 0) return Promise.resolve([]);
+  const lists = typeof priceListIds === "string" ? [priceListIds] : (priceListIds ?? []);
   return prisma.entryPrice.findMany({
     where: {
       entryId: { in: entryIds },
       currencyCode: { in: currencyCodes },
-      ...(priceListId ? { OR: [{ priceListId }, { priceListId: null }] } : { priceListId: null }),
+      ...(lists.length > 0
+        ? { OR: [{ priceListId: { in: [...lists] } }, { priceListId: null }] }
+        : { priceListId: null }),
     },
   });
 }

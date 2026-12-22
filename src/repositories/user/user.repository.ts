@@ -283,7 +283,9 @@ export type UserForExport = Prisma.UserGetPayload<{ include: typeof userExportIn
  */
 export function listUsersForExport(p: ListUsersParams = {}): Promise<UserForExport[]> {
   return prisma.user.findMany({
-    where: toUsersWhere(p),
+    // AND, as the list does (#694): the contract's fragment and the rule's cannot
+    // silence one another (F-285).
+    where: { AND: [p.filter ?? {}, toUsersWhere(p)] },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: userExportInclude,
   });
@@ -724,9 +726,12 @@ export function clearPendingPhoneChange(id: string) {
   });
 }
 
-/** The account whose pending phone change this code belongs to. */
-export function findUserByPendingPhoneCode(codeHash: string) {
-  return prisma.user.findUnique({ where: { pendingPhoneCodeHash: codeHash } });
+/**
+ * This person's account, when the hash is the code of their own open change.
+ * Scoped to the person because the hash is not unique across accounts (F-286).
+ */
+export function findUserByPendingPhoneCode(userId: string, codeHash: string) {
+  return prisma.user.findFirst({ where: { id: userId, pendingPhoneCodeHash: codeHash } });
 }
 
 /** Does any account hold this number as its sign-in identifier? */
@@ -929,9 +934,9 @@ export interface UpdateUserProfileInput {
  * also stamps the consent timestamp.
  */
 export function updateUserProfile(userId: string, input: UpdateUserProfileInput) {
-  // The case the milestone opens with: before this, a customer changing their
-  // own address left no trace at all, so "who changed my delivery address" had
-  // no answer — not even a wrong one.
+  // The account's own columns are traced here. A delivery ADDRESS is a row of
+  // its own and is traced by `address.repository.ts` (F-280); this comment used
+  // to claim it for the profile, where it was never recorded.
   return writeUserTracked(userId, {
     ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
     ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),

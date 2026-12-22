@@ -150,7 +150,10 @@ export async function getTwoFactorStatus(userId: string): Promise<TwoFactorStatu
   return {
     enabled,
     enabledAt: user.twoFactorEnabledAt ? user.twoFactorEnabledAt.toISOString() : null,
-    recoveryCodesRemaining: enabled ? await countActiveRecoveryCodes(userId) : 0,
+    // The rows, whatever the factor: an account with a passkey only was given
+    // codes at its first one, and a count of zero would urge it to make new ones
+    // (F-574).
+    recoveryCodesRemaining: await countActiveRecoveryCodes(userId),
     hasSecondFactor: await userRequiresSecondFactor(user),
     passkeys: { count: await countWebAuthnCredentialsForUser(userId) },
   };

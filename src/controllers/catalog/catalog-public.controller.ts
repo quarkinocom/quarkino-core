@@ -36,16 +36,16 @@ export async function getFacets(
   request: FastifyRequest<{ Querystring: ProductSearchInput }>,
   reply: FastifyReply,
 ) {
-  return reply
-    .code(200)
-    .send(
-      await getCatalogFacets(
-        request.query,
-        null,
-        storefrontReadScope(request),
-        await resolveRequestLocale(request),
-      ),
-    );
+  return reply.code(200).send(
+    await getCatalogFacets(
+      request.query,
+      // The same reader the grid is read for (F-455): a member's counts hold
+      // the members-only pieces their grid shows.
+      request.authUserId ?? null,
+      storefrontReadScope(request),
+      await resolveRequestLocale(request),
+    ),
+  );
 }
 
 export async function getProductBySlug(

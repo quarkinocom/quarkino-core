@@ -37,6 +37,14 @@ this endpoint, unlike its serial-verification neighbour, may say "no such thing"
 oracle. Worth writing down precisely because the sibling endpoint's whole design is the opposite
 decision, and a reader moving between them should see that the difference is deliberate.
 
+## What a product id and a unit id each reach (F-453, F-627)
+
+`productEntryId` names a published product. A plain product's own unit is minted by the first join when
+nobody has stocked it yet (S15), as the first sale mints it. A product sold by variant has no unit of its
+own, so the product-id path refuses it with the same 404 as no product (S16); a variant is joined by its
+own `productUnitId`, which works for any live unit of a published product. A waitlist per variant is
+therefore built; it is reached by the unit id, not the product's.
+
 ## The locale is resolved, not read off the request
 
 `resolveRequestLocale(request)` rather than `request.localeCode` — the locale plugin fills that in an
@@ -103,6 +111,9 @@ against the row), `feature-gate`.
 | S7  | `Accept-Language: fa` on the join                               | the row stores `fa`, so the back-in-stock message is sent in the language they asked in | round-trip · locale |
 | S8  | a malformed address                                             | 400 naming `email` — the format is validated, not stored and discovered later           | validation          |
 | S9  | 11 joins from one address inside a minute                       | the 11th is 429 `RATE_LIMITED` in the standard envelope                                 | ratelimit           |
+| S11 | a published product's id                                        | 202; the row is on that product's own unit                                              | happy · round-trip  |
+| S15 | 🔴 a published product with no unit minted yet                  | 202; its implicit unit is minted and the row is on it (**F-453**)                       | round-trip          |
+| S16 | a product whose units are all variants, named by its product id | 404, nothing minted, nothing written (**F-627**)                                        | notfound            |
 | S10 | any 202 body read as raw text                                   | `{"ok":true}` and nothing else — no id, no token, no count                              | pii                 |
 
 ## 🔴 S4 is two assertions that have to be in one test

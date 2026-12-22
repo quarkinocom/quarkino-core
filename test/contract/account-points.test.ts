@@ -342,3 +342,13 @@ describe("a module's reaction that fails (#1332)", () => {
     expect(await createdByOperator(withFailure)).toEqual(expect.any(String));
   });
 });
+
+describe("kernel.account.addressProved — what follows an address being proved (F-262, F-263)", () => {
+  it("the decoratable is the kernel's and commerce's decorator calls what it wraps", async () => {
+    const { ADDRESS_PROVED } = await import("../../src/modules/kernel/public/accounts.js");
+    const { guestOrdersFollowTheAddress } =
+      await import("../../src/services/order/guest-orders.decorator.js");
+    expect(ADDRESS_PROVED.id).toBe("kernel.account.addressProved");
+    expect(guestOrdersFollowTheAddress.target).toBe("kernel.account.addressProved");
+  });
+});

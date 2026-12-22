@@ -150,9 +150,15 @@ const CELL_PREFIX = "cell.";
  * become `"a,b"` and match a row that does not exist. Refused by name instead,
  * because a cell that quietly means something else is how a drill-through comes
  * to answer about the wrong number.
+ *
+ * An empty value is the NULL bucket (F-569): `matchesCell` compares a null key
+ * only with null, so the text "" found no row for a cell the summary shows.
  */
 function cellValue(name: string, value: unknown): ReportCell {
   if (value === undefined || value === null) return null;
+  // The wire form of a null key is the empty string: a querystring has no null,
+  // and `cell.key=` is what a client writes for a bucket with no value (F-569).
+  if (value === "") return null;
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
     return String(value);
   }

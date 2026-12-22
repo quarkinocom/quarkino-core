@@ -11,6 +11,7 @@ import {
 } from "../../../services/reports/report-export.service.js";
 import { purgeExpiredImportInputs } from "../../../services/import/retention.js";
 import { purgeExpiredExportFiles } from "../../../services/export/retention.js";
+import { failStuckTransfers } from "../../../services/export/stuck-transfers.js";
 
 /**
  * The transfer worker (M42 T42.1e) — one queue, both jobs it carries.
@@ -87,6 +88,8 @@ export function startTransferRunWorker(): Worker {
         await purgeExpiredExportFiles();
         // The uploads of imports, on the same window (F-078).
         await purgeExpiredImportInputs();
+        // A job a worker died in the middle of (F-567).
+        await failStuckTransfers();
         return;
       }
       await runTransferJob(job.data);

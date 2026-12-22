@@ -257,6 +257,28 @@ describe("recurring exports", () => {
       expect(await prisma.exportSchedule.count()).toBe(0);
     });
 
+    it("🔴 F-564: a WEEKLY body without dayOfWeek, or a MONTHLY one without dayOfMonth, is a 422 naming the field, never a 500", async () => {
+      const who = await operator(OWNER);
+      const target = await destinationRow(ROOT_ORGANIZATION_ID, who.id);
+      for (const [field, over] of [
+        ["dayOfWeek", { cadence: "WEEKLY" }],
+        ["dayOfWeek", { cadence: "WEEKLY", dayOfWeek: null }],
+        ["dayOfMonth", { cadence: "MONTHLY" }],
+        ["dayOfMonth", { cadence: "MONTHLY", dayOfMonth: null }],
+      ] as const) {
+        expectValidationError(await post(who.cookie, target.id, over), field);
+      }
+      expect(await prisma.exportSchedule.count()).toBe(0);
+
+      // The control: with the day given, the same bodies are created.
+      expect(
+        (await post(who.cookie, target.id, { cadence: "WEEKLY", dayOfWeek: 1 })).statusCode,
+      ).toBe(201);
+      expect(
+        (await post(who.cookie, target.id, { cadence: "MONTHLY", dayOfMonth: 3 })).statusCode,
+      ).toBe(201);
+    });
+
     it("S3 — 🔴 a destination in ANOTHER ORGANISATION is a 404, and a destination the caller may not see is a 403", async () => {
       const other = await prisma.organization.create({
         data: { key: `org-${uid()}`, name: "Other" },

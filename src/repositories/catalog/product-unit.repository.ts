@@ -4,6 +4,7 @@ import { AVAILABILITY, PIECE_UNIT_KEY } from "../../services/inventory/constants
 import { recordMovement } from "../../services/inventory/ledger.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { ConflictError } from "../../utils/app-error.js";
+import { offeredAvailability } from "../../utils/unit-on-offer-sql.js";
 
 /**
  * Reading and minting a product's sellable units (M38 T38.1b).
@@ -305,14 +306,16 @@ export async function projectToSisters(
   // to show the product as available.
   const units = await tx.productUnit.findMany({
     where: { translationGroupId, retiredAt: null },
-    select: { availability: true },
+    select: { availability: true, quantity: true, stopSellThreshold: true },
   });
   if (units.length === 0) {
     // Nothing on offer. A product that never had a unit says what it said; one
     // whose units were all retired (M79 D79.5) has nothing left to buy.
     if ((await tx.productUnit.count({ where: { translationGroupId } })) === 0) return;
   }
-  const states = new Set(units.map((u) => u.availability));
+  // A unit at or under its stop-sell threshold refuses the sale, so it is not
+  // a reason to say the product is in stock (F-458).
+  const states = new Set(units.map((unit) => offeredAvailability(unit)));
   const projected = states.has("in_stock")
     ? "in_stock"
     : states.has("reserved")

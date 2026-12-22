@@ -48,6 +48,17 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "it counts the membership plans of EVERY organisation that give one customer group, to refuse " +
     "deleting a group that is shared by all of them. Narrowed to the acting organisation it would " +
     "let a delete through while another organisation's plan still points at the group.",
+  // --- F-567: the sweep of a job a dead worker left RUNNING ------------------
+  "src/repositories/transfer/transfer-job.repository.ts → findStalledTransfers":
+    "the worker's own sweep reads every organisation's jobs left RUNNING past the bound, with no " +
+    "actor, to end them as FAILED. There is no organisation to narrow by, and a narrowed read " +
+    "would leave the others stuck.",
+  // --- F-302: a role is the instance's, and so is who holds it ---------------
+  "src/services/authz/role-admin.service.ts → deleteRoleForAdmin":
+    "a role belongs to the instance, not to an organisation, so deleting one has to see every " +
+    "membership that holds it, in every organisation, to refuse while any does and to move them " +
+    "all when told where. Narrowed to the acting organisation it would delete a role out from " +
+    "under the members of the others.",
   // --- M81 T81.12: a merge is of two accounts, wherever they belong ----------
   "src/services/account/merge/absorb.ts → refuseAcrossOrganizations":
     "it reads the memberships of the two accounts being merged, by their ids, in order to refuse " +
@@ -891,7 +902,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "reservation.repository.ts → moveUnitAvailability":
     "moves one unit, addressed by id, inside the transaction that is selling it. See the note above.",
   "product-unit.repository.ts → projectToSisters":
-    "rewrites the display projection for one translation group. See the note above. Since M79 it is also called for an operator: after a variant is retired, after stock is recorded for a unit, and on an entry save of a product sold by variant. Each of those resolved the unit or the entry in the operator's organisation first, and passes that row's own group.",
+    "rewrites the display projection for one translation group. See the note above. Since M79 it is also called for an operator: after a variant is retired, after stock is recorded for a unit, and on an entry save of a product sold by variant. Each of those resolved the unit or the entry in the operator's organisation first, and passes that row's own group. A stop-sell threshold edit (F-458) does the same after its own scoped read of the unit.",
   "reservation.repository.ts → countedAllows":
     "asks whether a counted unit's product, addressed by the unit's own translation group, is still live, inside the transaction holding or selling that unit (#8: F-092). See the note above.",
   "reservation.repository.ts → settleCountedUnit":
@@ -1719,6 +1730,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/repositories/cart/reservation.repository.ts",
     // M79 T79.4 and T79.3: after the service's own `whereForOrg` read of the unit.
     "src/services/inventory/stock-adjust.service.ts",
+    "src/services/inventory/unit-admin.service.ts",
     "src/services/inventory/variant-admin.service.ts",
   ],
   "product-unit.repository.ts → findUnitsForLines": [
@@ -1746,6 +1758,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // #1280: the operator's units list, after its own `whereForOrg` read of the
     // product, so the unit is minted only in the caller's organisation.
     "src/services/inventory/unit-admin.service.ts",
+    // F-453: a public join of a published product nobody has stocked yet; the
+    // entry was read by its id and its published state, and the unit inherits
+    // that entry's organisation, so the join writes nothing for another's.
+    "src/services/inventory/waitlist.ts",
     // M79 T79.3: the first variant of a product nothing has used yet, inside
     // the create's transaction and after its own `whereForOrg` read of the
     // product, so the unit it promotes is minted in the caller's organisation.
