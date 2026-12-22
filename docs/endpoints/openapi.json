@@ -10994,11 +10994,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -26918,11 +26924,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -33591,11 +33603,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -50984,11 +51002,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -62027,6 +62051,9 @@
                             },
                             "type": "array"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
@@ -62042,6 +62069,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "id": {
                             "type": "string"
@@ -62062,6 +62092,12 @@
                             "maximum": 100000,
                             "minimum": 0,
                             "type": "integer"
+                          },
+                          "translations": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
                           },
                           "updatedAt": {
                             "format": "date-time",
@@ -62233,6 +62269,9 @@
                       },
                       "type": "array"
                     },
+                    "canApply": {
+                      "type": "boolean"
+                    },
                     "colour": {
                       "type": [
                         "string",
@@ -62248,6 +62287,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "displayName": {
+                      "type": "string"
                     },
                     "id": {
                       "type": "string"
@@ -62268,6 +62310,12 @@
                       "maximum": 100000,
                       "minimum": 0,
                       "type": "integer"
+                    },
+                    "translations": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
                     },
                     "updatedAt": {
                       "format": "date-time",
@@ -62367,6 +62415,149 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/labels/records/{ownerType}/{ownerId}": {
+      "get": {
+        "description": "Every label on the record, with its name in the caller's language and whether the caller may apply it (`canApply`): a label kept for other operators is shown, flagged. Behind the same gate as putting a label on: the desk's own capability, and a record the caller's organisation reaches.",
+        "operationId": "listLabelsOnRecord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ownerType",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ownerId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "canApply": {
+                            "type": "boolean"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "labels"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The labels on one record",
+        "tags": [
+          "admin-labels"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/labels/{id}": {
       "delete": {
         "description": "The assignments go with it. How many were removed is recorded in the audit log, because that count cannot be recovered afterwards.",
@@ -62451,6 +62642,217 @@
         ],
         "x-authorization": "target",
         "x-rate-limit-tier": "authenticated-write"
+      },
+      "patch": {
+        "description": "The name and its translations (locale → name) and nothing else: the key never changes, so saved filters keep working. Every language must be enabled; a refused one leaves the name as it was. Recorded in the audit log with the name before and after.",
+        "operationId": "updateLabel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "translations": {
+                    "additionalProperties": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "maxProperties": 30,
+                    "propertyNames": {
+                      "maxLength": 16,
+                      "minLength": 2,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applicableOwnerTypes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "canApply": {
+                      "type": "boolean"
+                    },
+                    "colour": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "parentId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sortOrder": {
+                      "maximum": 100000,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "translations": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "key",
+                    "name",
+                    "applicableOwnerTypes",
+                    "sortOrder"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rename a label, and name it in other languages",
+        "tags": [
+          "admin-labels"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
       }
     },
     "/admin/labels/{id}/operators": {
@@ -62748,11 +63150,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -62891,11 +63299,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -69787,11 +70201,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -87491,11 +87911,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -117949,11 +118375,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -120797,11 +121229,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -127750,11 +128188,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -130122,11 +130566,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -133567,11 +134017,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"

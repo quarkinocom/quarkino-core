@@ -1038,6 +1038,7 @@ No entries yet.
 | `setting`            | kernel     |
 | `division`           | kernel     |
 | `uploadPolicy`       | kernel     |
+| `label`              | kernel     |
 | `contentField`       | content    |
 | `contentType`        | content    |
 | `taxonomy`           | content    |

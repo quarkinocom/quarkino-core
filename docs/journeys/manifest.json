@@ -134,6 +134,8 @@
       "GET /admin/history/{targetType}/{targetId}",
       "POST /admin/history/{targetType}/{targetId}/restore",
       "GET /admin/labels/",
+      "PATCH /admin/labels/{id}",
+      "GET /admin/labels/records/{ownerType}/{ownerId}",
       "POST /admin/labels/",
       "DELETE /admin/labels/{id}",
       "GET /admin/labels/{id}/operators",

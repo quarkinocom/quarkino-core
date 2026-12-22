@@ -179,7 +179,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   "/admin/inventory": 24,
-  "/admin/labels": 7,
+  // #133: + the labels on one record, and a rename.
+  "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
   "/admin/media": 13,
@@ -340,7 +341,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
   // F-231: + recording a step on a timeline.
-  kernel: 358,
+  // #133: + the labels on one record, and a label's rename.
+  kernel: 360,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

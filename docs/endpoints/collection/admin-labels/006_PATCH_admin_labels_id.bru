@@ -1,11 +1,11 @@
 meta {
-  name: Replace the operators who may use this label
+  name: Rename a label, and name it in other languages
   type: http
   seq: 6
 }
 
-put {
-  url: {{baseUrl}}/admin/labels/:id/operators
+patch {
+  url: {{baseUrl}}/admin/labels/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/labels/{id}/operators
+  PATCH /admin/labels/{id}
   Tier: authenticated-write · Auth: admin
 }

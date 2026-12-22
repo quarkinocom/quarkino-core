@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**151 bundles · 920 endpoints · 7 lanes.**
+**151 bundles · 922 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -971,7 +971,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 147       |
 | L6 commerce-back-office | 3        | 39      | 249       |
-| L7 platform-back-office | 3        | 53      | 322       |
+| L7 platform-back-office | 3        | 53      | 324       |
 
 ---
 
@@ -1989,7 +1989,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 130 bundles, 767 endpoints
+## Phase 3 bundles — 130 bundles, 769 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -4320,7 +4320,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4330,11 +4330,13 @@ passes because a fixture happens to be present is worse than no scenario.
 
 - [ ] `GET /admin/labels/`
 - [ ] `POST /admin/labels/`
+- [ ] `PATCH /admin/labels/{id}`
 - [ ] `DELETE /admin/labels/{id}`
 - [ ] `GET /admin/labels/{id}/operators`
 - [ ] `PUT /admin/labels/{id}/operators`
 - [ ] `PUT /admin/labels/{key}/on/{ownerType}/{ownerId}`
 - [ ] `DELETE /admin/labels/{key}/on/{ownerType}/{ownerId}`
+- [ ] `GET /admin/labels/records/{ownerType}/{ownerId}`
 
 **Acceptance Criteria (AC):**
 

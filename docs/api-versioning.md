@@ -8494,3 +8494,7 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `GET /admin/cases/{id}` | additive | `ownerUserId`: the applicant's account id, beside `ownerEmail` (#130) |
 | `GET /admin/claims/{id}`, `GET /admin/claims/` and the claim reads of the customer | additive | `currency` (the order's) and `customerUserId` (the customer's account, null for a guest) (#130) |
 | `GET /admin/payments/transactions` | additive | Two filters: `orderId` (one order's payments) and `relatedId` (one payable's, with `kind`) (#131) |
+| `GET /admin/labels/records/{ownerType}/{ownerId}` | additive | The labels on one record, each with `key`, `name`, `displayName`, `colour`, `assignedAt` and `canApply`. Experimental (#133) |
+| `PATCH /admin/labels/{id}` | additive | Renames a label and names it in other languages (`name`, `translations`: locale → `{ name }`); the key never changes; audited. Experimental (#133) |
+| `GET /admin/labels/` | behaviour | Every label is listed, also one kept for other operators, which carries `canApply: false`; the rows gain `displayName`, `translations` and `canApply`. Applying or removing a label kept for others is refused as before (`403 label.not_yours_to_use`) (#133) |
+| The labels the list answers with | additive | A label's name is translatable (`label` / `name` in the translation store) (#133) |

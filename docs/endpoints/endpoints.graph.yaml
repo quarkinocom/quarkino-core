@@ -5500,6 +5500,16 @@ endpoints:
     dependsOn:
       - POST /admin/auth/login
     settings: []
+  - id: PATCH /admin/labels/{id}
+    method: PATCH
+    path: /admin/labels/{id}
+    tier: 4
+    area: admin-labels
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/labels/
+    settings: []
   - id: DELETE /admin/labels/{id}
     method: DELETE
     path: /admin/labels/{id}
@@ -5545,6 +5555,16 @@ endpoints:
   - id: DELETE /admin/labels/{key}/on/{ownerType}/{ownerId}
     method: DELETE
     path: /admin/labels/{key}/on/{ownerType}/{ownerId}
+    tier: 4
+    area: admin-labels
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/labels/{key}/on/{ownerType}/{ownerId}
+    settings: []
+  - id: GET /admin/labels/records/{ownerType}/{ownerId}
+    method: GET
+    path: /admin/labels/records/{ownerType}/{ownerId}
     tier: 4
     area: admin-labels
     auth: admin
