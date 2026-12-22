@@ -8493,3 +8493,4 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `GET /admin/orders/{id}` | additive | `customerUserId`: the id of the customer's account, null for a guest (#130) |
 | `GET /admin/cases/{id}` | additive | `ownerUserId`: the applicant's account id, beside `ownerEmail` (#130) |
 | `GET /admin/claims/{id}`, `GET /admin/claims/` and the claim reads of the customer | additive | `currency` (the order's) and `customerUserId` (the customer's account, null for a guest) (#130) |
+| `GET /admin/payments/transactions` | additive | Two filters: `orderId` (one order's payments) and `relatedId` (one payable's, with `kind`) (#131) |

@@ -52,7 +52,7 @@ export default function adminPaymentTransactionRoutes(fastify: FastifyInstance) 
         operationId: "listPaymentTransactions",
         description:
           "Every payment attempt, newest first. Filters: trackingCode, providerKey, status, " +
-          "kind (the payable kind; `relatedType` is its older name), opsFlag, amount range " +
+          "kind (the payable kind; `relatedType` is its older name), orderId (one order's payments) or relatedId (one payable's, with `kind`), opsFlag, amount range " +
           "(amountMin/amountMax), date range (createdFrom/createdTo). Read-only; carries no " +
           "credentials. Readable by a holder of `payments:review` or of a kind's own queue " +
           "permission (`orders.list`); a holder of `payments:review` alone is not shown the " +

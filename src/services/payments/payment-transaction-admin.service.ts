@@ -25,6 +25,10 @@ export interface AdminTransactionListQuery extends ListQueryInput {
   relatedType?: string;
   /** The payable kind: the name `relatedType` goes by since M81 T81.8. */
   kind?: string;
+  /** The payments of one thing (#131): its id, with `kind` naming what it is. */
+  relatedId?: string;
+  /** The payments of one order (#131): `relatedId` with the kind `order`. */
+  orderId?: string;
   /** Only what an operator must look at: a mismatched amount, an undeclared kind. */
   opsFlag?: string;
   amountMin?: number;
@@ -115,7 +119,11 @@ export async function listTransactionsForAdmin(
     ...(query.status && TERMINAL.has(query.status)
       ? { status: query.status as PaymentTransaction["status"] }
       : {}),
-    ...((query.kind ?? query.relatedType) ? { relatedType: query.kind ?? query.relatedType } : {}),
+    // `orderId` is `relatedId` with the kind `order` unless the caller names a kind.
+    ...((query.kind ?? query.relatedType ?? (query.orderId ? "order" : undefined))
+      ? { relatedType: query.kind ?? query.relatedType ?? "order" }
+      : {}),
+    ...((query.orderId ?? query.relatedId) ? { relatedId: query.orderId ?? query.relatedId } : {}),
     ...(query.opsFlag ? { opsFlag: query.opsFlag } : {}),
     ...(hiddenKinds.length > 0 ? { excludeRelatedTypes: hiddenKinds } : {}),
     ...(query.amountMin !== undefined ? { amountMin: query.amountMin } : {}),

@@ -94781,7 +94781,7 @@
     },
     "/admin/payments/transactions": {
       "get": {
-        "description": "Every payment attempt, newest first. Filters: trackingCode, providerKey, status, kind (the payable kind; `relatedType` is its older name), opsFlag, amount range (amountMin/amountMax), date range (createdFrom/createdTo). Read-only; carries no credentials. Readable by a holder of `payments:review` or of a kind's own queue permission (`orders.list`); a holder of `payments:review` alone is not shown the payments of a kind with a desk of its own.",
+        "description": "Every payment attempt, newest first. Filters: trackingCode, providerKey, status, kind (the payable kind; `relatedType` is its older name), orderId (one order's payments) or relatedId (one payable's, with `kind`), opsFlag, amount range (amountMin/amountMax), date range (createdFrom/createdTo). Read-only; carries no credentials. Readable by a holder of `payments:review` or of a kind's own queue permission (`orders.list`); a holder of `payments:review` alone is not shown the payments of a kind with a desk of its own.",
         "operationId": "listPaymentTransactions",
         "parameters": [
           {
@@ -94838,6 +94838,24 @@
           {
             "in": "query",
             "name": "opsFlag",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relatedId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderId",
             "required": false,
             "schema": {
               "maxLength": 64,

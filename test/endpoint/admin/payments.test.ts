@@ -847,6 +847,31 @@ describe("GET /admin/payments/transactions — the ledger", () => {
     expectNoCredentialLeak(res.body);
   });
 
+  it("🔴 #131: `orderId` lists one order's payments, `relatedId` one payable's", async () => {
+    const mine = await unpaidOrder("L-mine");
+    const other = await unpaidOrder("L-other");
+    const first = await claimFor(mine.id, "mine1");
+    const second = await claimFor(mine.id, "mine2");
+    await claimFor(other.id, "other1");
+
+    const ofOrder = (
+      await request("GET", `/admin/payments/transactions?orderId=${mine.id}`)
+    ).json();
+    expect(ofOrder.total).toBe(2);
+    expect(ofOrder.transactions.map((t: { id: string }) => t.id).sort()).toEqual(
+      [first.id, second.id].sort(),
+    );
+    const byRelated = (
+      await request("GET", `/admin/payments/transactions?relatedId=${other.id}&kind=order`)
+    ).json();
+    expect(byRelated.total).toBe(1);
+    // An id nothing paid for lists nothing, not everything.
+    expect(
+      (await request("GET", "/admin/payments/transactions?orderId=clnever0000000000000000")).json()
+        .total,
+    ).toBe(0);
+  });
+
   it("401 without a cookie", async () => {
     expectError(await request("GET", "/admin/payments/transactions", undefined, GUEST), 401);
   });
