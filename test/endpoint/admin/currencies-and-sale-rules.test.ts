@@ -374,11 +374,12 @@ describe("POST /admin/currencies/{code}/rates — AC4, effective dating", () => 
     expect(found?.rate.toString(), "the 2027 observation is scheduled, not in force").toBe("1.1");
   });
 
-  it("🔴 an old rate is still used — there is no staleness threshold anywhere", async () => {
-    // AC4 asks what happens "when the newest rate is stale". Nothing in the
-    // system has a concept of a stale rate: `findLatestExchangeRate` takes the
-    // newest row with `effectiveAt <= at` and no maximum age exists. A rate
-    // from years ago is used exactly as this morning's would be.
+  it("🔴 an old rate is still used — a stale rate alerts and never blocks a conversion", async () => {
+    // AC4 asks what happens "when the newest rate is stale". A staleness
+    // threshold exists (`exchange_rate_max_age_days`) but only alerts:
+    // `findLatestExchangeRate` takes the newest row with `effectiveAt <= at` and
+    // applies no maximum age. A rate from years ago is used exactly as this
+    // morning's would be.
     //
     // Recorded rather than asserted as a wrong. What protects the buyer is not
     // freshness but honesty: the resolved price carries `approximate: true`, a
