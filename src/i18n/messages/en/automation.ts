@@ -25,6 +25,8 @@ export const enAutomation: Readonly<Record<string, string>> = {
     "This provider cannot be enabled until every credential it needs is set: {fields}.",
   "automation.not_configured":
     "No model provider is configured for {purpose}, so there is nothing to send this to.",
+  "automation.provider_failed":
+    "The model provider could not complete the request ({errorClass}). Nothing was changed. Try again, or check the provider's configuration.",
   "automation.disabled":
     "Content automation is switched off for this instance. Nothing is sent to a model provider while it is.",
   "automation.rate_limited":

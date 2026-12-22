@@ -8355,3 +8355,9 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `GET /admin/shipping/descriptors`              | additive | New, experimental: every shipping rule type with the keys of its `config`, and every carrier provider with the credentials it asks for, labelled in the request's language. Guarded by `shipping.view` |
 | `state` of a serialised item, in two responses | additive | Now an enum of `AVAILABLE`, `RESERVED`, `SOLD`, `WITHDRAWN`: the values the database holds, so nothing a client reads changes                                                                          |
 | `treatment.kind` of `GET /admin/tax/resolve`   | additive | Now an enum of `standard`, `reverse_charge`, `export`, `exempt_customer`, `domestic`: the values the engine produces                                                                                   |
+
+### Behaviour: assist, glossary and translation review (#3, automation lane)
+
+| Surface                                 | Change    | Detail                                                                                                                                       |
+| --------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| A model provider's failure on any route | behaviour | Answers 502 `BAD_GATEWAY`, key `automation.provider_failed`, with `details.errorClass` (never the vendor's words). It was a bare 500 (F-313) |

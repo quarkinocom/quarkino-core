@@ -739,6 +739,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "automation.provider_failed",
+      "unit": "kernel",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
       "key": "automation.provider_incomplete",
       "unit": "kernel",
       "statuses": [422],

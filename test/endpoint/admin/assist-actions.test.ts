@@ -635,3 +635,22 @@ describe("POST /admin/assist/actions/{action}/accept — an ordinary write, mark
     expectNoPii((await accept("draft_description", { entryId, value: "A coat." })).json());
   });
 });
+
+describe("POST /admin/assist/actions/{action}/run — F-313: a provider's failure is an answer", () => {
+  it("🔴 F-313: a failing provider answers 502 with a registered key and the class in details", async () => {
+    const { ProviderError } = await import("../../../src/services/automation/providers/types.js");
+    providers.removeTestGenerationProvider("fake");
+    providers.addTestGenerationProvider({
+      key: "fake",
+      label: "Fake",
+      credentialFields: [],
+      generate: () =>
+        Promise.reject(new ProviderError("invalid_request", "vendor said: sk-SECRET refused")),
+    });
+    const res = await run("draft_description");
+    const envelope = expectError(res, 502, "BAD_GATEWAY");
+    expect(envelope.key).toBe("automation.provider_failed");
+    expect((envelope.details as { errorClass: string }).errorClass).toBe("invalid_request");
+    expect(JSON.stringify(res.json())).not.toContain("SECRET");
+  });
+});

@@ -125,6 +125,7 @@ export const ERROR_KEYS: readonly string[] = [
   "automation.not_configured",
   "automation.provider_cannot_translate",
   "automation.provider_credentials_missing",
+  "automation.provider_failed",
   "automation.provider_incomplete",
   "automation.provider_key_exists",
   "automation.provider_not_found",

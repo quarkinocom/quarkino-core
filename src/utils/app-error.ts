@@ -214,6 +214,17 @@ export class ServiceUnavailableError extends AppError {
 }
 
 /**
+ * An upstream service this request depended on failed (502) — a model
+ * provider. The caller sent nothing wrong, and the instance itself is up.
+ */
+export class BadGatewayError extends AppError {
+  constructor(details?: Record<string, unknown>, init?: string | AppErrorInit) {
+    const o = toInit(init, "An upstream service failed.");
+    super(502, ERROR_CODES.BAD_GATEWAY, o.message!, details, o.messageKey, o.params);
+  }
+}
+
+/**
  * The INSTANCE refers to something this build does not have, and nobody at the
  * request can do anything about it (#1098): an effect key stored on a workflow
  * transition that no module registers.
