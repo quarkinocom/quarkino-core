@@ -787,6 +787,12 @@
       "codes": ["RATE_LIMITED"]
     },
     {
+      "key": "automation.run_exceeds_hourly_limit",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "automation.usage_not_found",
       "unit": "kernel",
       "statuses": [404],

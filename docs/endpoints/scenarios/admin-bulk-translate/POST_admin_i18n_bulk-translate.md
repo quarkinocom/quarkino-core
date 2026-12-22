@@ -136,8 +136,8 @@ breaker refusal leaves it empty — an absence that a `vi.fn()` can only report 
 **Not applicable.** `ownership` — the run belongs to an organisation, not a user; the tenancy
 scenario lives on the read, where a foreign run is fetchable by id. `list` — not a collection.
 `locale` — the response is figures; the refusal messages are localised by the shared error handler,
-which has its own tests. `feature-gate` — the route declares none, and `content_automation` gates
-the provider configuration rather than this surface.
+which has its own tests. `feature-gate` — the route declares no gate of its own, but the start asks `content_automation`
+itself (F-333): off answers 400 `automation.disabled` at once and writes no run or job.
 
 ## Cross-references, not copies
 
@@ -146,3 +146,12 @@ per-entry isolation that makes a partial run `PARTIAL` and rolls nothing back, a
 skips. Those call the service directly. Everything in the table above is a claim about the HTTP
 surface — the status, the envelope, the gate, the meter, the real queue — which that file cannot
 make.
+
+## Refused at the start, not half way (F-333, F-334)
+
+The start asks the kill switch before anything is written, so a switched-off feature is a 400
+`automation.disabled` and no run, and not a 202 followed by FAILED children. It also counts the calls
+the run needs (`estimate.calls`: one per entry per target language) against what the operator, and the
+instance, have left of this hour's allowance. A run that cannot finish is a **422**
+`automation.run_exceeds_hourly_limit` with `details.needed` and `details.remaining`, and creates no
+run, no job and no queue entry.

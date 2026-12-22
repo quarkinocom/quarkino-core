@@ -51848,6 +51848,10 @@
                     "estimate": {
                       "additionalProperties": false,
                       "properties": {
+                        "calls": {
+                          "description": "Provider calls the run needs: one per entry per target language. A start needing more than the operator's hourly allowance has left is refused 422 (F-334).",
+                          "type": "integer"
+                        },
                         "currencyCode": {
                           "type": "string"
                         },
@@ -51910,6 +51914,7 @@
                         "translatable",
                         "skipped",
                         "targetLocales",
+                        "calls",
                         "units",
                         "memoryUnits",
                         "estimatedCostMinor",
@@ -52078,6 +52083,10 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "calls": {
+                      "description": "Provider calls the run needs: one per entry per target language. A start needing more than the operator's hourly allowance has left is refused 422 (F-334).",
+                      "type": "integer"
+                    },
                     "currencyCode": {
                       "type": "string"
                     },
@@ -52140,6 +52149,7 @@
                     "translatable",
                     "skipped",
                     "targetLocales",
+                    "calls",
                     "units",
                     "memoryUnits",
                     "estimatedCostMinor",
@@ -179500,6 +179510,7 @@
     "automation.provider_wrong_purpose",
     "automation.providers_are_the_instances",
     "automation.rate_limited",
+    "automation.run_exceeds_hourly_limit",
     "automation.usage_not_found",
     "block.id_set_mismatch",
     "block.no_nesting",
