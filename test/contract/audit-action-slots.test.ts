@@ -197,9 +197,6 @@ describe("the kernel's registry, through the slot", () => {
     // F-343 of #13: + `content.field_widened`, appended. The 313 before it are held
     // to the digest #134 pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(312);
-    expect(new Set(values).size).toBe(312);
-    const values = Object.values(AuditAction);
     expect(values).toHaveLength(314);
     expect(new Set(values).size).toBe(314);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
