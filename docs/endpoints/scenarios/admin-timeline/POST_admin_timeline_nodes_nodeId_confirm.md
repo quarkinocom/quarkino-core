@@ -8,7 +8,7 @@ dependsOn:
   - "GET /admin/timeline/{targetType}/{targetId}"
 settings: []
 i18n: error messages only
-notes: "🔴 Three of seven scenarios are skipped against filed defects. AC 5's separation of reading from attesting cannot be witnessed on order or case targets — the read capability itself grants the confirm permission (#1048) — and no admin in the system can confirm an entry node at all (#1047)."
+notes: "reading a timeline and attesting to it are separate rights for every target: the `:author` capabilities read but cannot confirm (#1048), and an entry node is confirmable by whoever holds `content.*.publish` (#1047)"
 ---
 
 # POST /admin/timeline/nodes/{nodeId}/confirm — scenarios
@@ -18,15 +18,15 @@ notes: "🔴 Three of seven scenarios are skipped against filed defects. AC 5's 
 
 ## Scenarios
 
-| #   | class          | actor            | expectation                                                                     |
-| --- | -------------- | ---------------- | ------------------------------------------------------------------------------- |
-| S1  | unauth         | guest            | 401                                                                             |
-| S2  | notfound       | `orders:manage`  | 404 for a node id that does not exist                                           |
-| S3  | 🔴 round-trip  | `orders:manage`  | the attestation is readable on the next read, naming who made it                |
-| S4  | ordering       | `content:manage` | 403 for a real node, 404 for an invented one — asserted as-is (#1050)           |
-| S5  | 🔴 **skipped** | `orders:manage`  | an operator who may read the timeline but not attest to it (#1048)              |
-| S6  | 🔴 **skipped** | `super_admin`    | a content operator attests to an entry review (#1047)                           |
-| S7  | 🔴 **skipped** | —                | every target's `confirmPermission` is a permission the catalog declares (#1047) |
+| #   | class         | actor            | expectation                                                                    |
+| --- | ------------- | ---------------- | ------------------------------------------------------------------------------ |
+| S1  | unauth        | guest            | 401                                                                            |
+| S2  | notfound      | `orders:manage`  | 404 for a node id that does not exist                                          |
+| S3  | 🔴 round-trip | `orders:manage`  | the attestation is readable on the next read, naming who made it               |
+| S4  | ordering      | `content:manage` | 403 for a real node, 404 for an invented one — asserted as-is (#1050)          |
+| S5  | 🔴 round-trip | `orders:author`  | 200 on the read, 403 on the confirm, and nothing stored (#1048)                |
+| S6  | 🔴 round-trip | `super_admin`    | an entry review node is confirmed, `confirmedById` the admin (#1047)           |
+| S7  | 🔴 registry   | —                | every target's `confirmPermission` is declared, and some reader cannot confirm |
 
 ## 🔴 S3 — persisted is not the same as reported
 
@@ -45,68 +45,41 @@ Sabotage: dropping the hydration to `confirmedBy: null` on the read path —
 A write that persisted correctly and never surfaced would have been green everywhere before
 this scenario existed. That is the gap a database-level round-trip leaves.
 
-## 🔴 S5 — AC 5's first clause, and why it is skipped rather than written
+## 🔴 S5 — AC 5's first clause: reading is not attesting (#1048, repaired)
 
 T30.75 AC 5 asks that _"confirming is gated on the target's confirm PERMISSION rather than
-its read capability"_. The registry declares exactly that separation, deliberately:
+its read capability"_. The registry declares that separation deliberately: `readCapabilities`
+lists who may READ a target's timeline and `confirmPermission` is the permission needed to
+CONFIRM one of its nodes — "a claim of responsibility, not a side effect of being able to look".
 
-```ts
-/** The capability required to READ this target's timeline. */
-readonly capability: Capability;
-/** The permission required to CONFIRM one of its nodes.
- *  Deliberately a separate declaration from `capability`: confirming is a
- *  claim of responsibility, not a side effect of being able to look. … */
-readonly confirmPermission: string;
-```
+It used to be only a declaration: `orders:manage` expands to `orders.process`, so every reader
+of an order or case timeline could also confirm, and the set of actors the scenario needed was
+empty. The `:author` capabilities (`MANAGE_NOT_PROCESS`, the `stocktake:manage` /
+`stocktake_review:manage` shape) fixed that, and the registry now names them beside the manage
+capabilities:
 
-On order and case targets it is precisely a side effect of being able to look. Measured over
-all 42 capabilities:
+| target | read capabilities                  | confirm permission  | a reader that cannot confirm |
+| ------ | ---------------------------------- | ------------------- | ---------------------------- |
+| order  | `orders:manage`, `orders:author`   | `orders.process`    | `orders:author`              |
+| case   | `cases:manage`, `cases:author`     | `cases.process`     | `cases:author`               |
+| entry  | `content:manage`, `content:author` | `content.*.publish` | `content:author`             |
 
-| target | read capability  | confirm permission      | read implies confirm? | anything else grants it |
-| ------ | ---------------- | ----------------------- | --------------------- | ----------------------- |
-| order  | `orders:manage`  | `orders.process`        | **yes**               | no                      |
-| case   | `cases:manage`   | `cases.process`         | **yes**               | no                      |
-| entry  | `content:manage` | `content_types.publish` | no                    | no — see #1047          |
+S5 drives it: an `orders:author` admin reads the order's timeline (200) and is refused the confirm
+(403 `FORBIDDEN`), and the node stays unconfirmed. The existing test `timeline.test.ts:271`
+(_"refuses a caller without the target's rights"_) is a different thing: its actor has no order
+rights and is refused by the **read** gate.
 
-The read gate is `hasCapability(…, "orders:manage")`, literal set membership, and
-`orders:manage` expands to include `orders.process`. So the confirm check can only ever
-refuse a caller that `assertMayRead` refused eleven lines earlier: **the set of actors this
-scenario needs is empty**, and no amount of test-writing produces one.
+## 🔴 S6 and S7 — a gate that refused everyone (#1047, repaired)
 
-The repository already contains the fix idiom. `MANAGE_NOT_PROCESS` exists for "a resource's
-`process` action [as] the supervisor's half of a two-person control", and the stocktake pair
-uses it — `stocktake:manage` holds view/create/edit, `stocktake_review:manage` holds
-`process`, and measurement confirms neither grants the other's. Orders and cases have no
-counterpart. Filed as #1048.
+`entry` used to declare `confirmPermission: "content_types.publish"`, a permission the catalog does
+not declare, so even `super_admin` read the node as `confirmable: true` and was refused 403
+confirming it. It is now `content.*.publish`, which a content operator holds, and S6 confirms an
+entry review node and reads `confirmedById` back.
 
-**What the existing test is not.** `timeline.test.ts:271`, _"refuses a caller without the
-target's rights"_, reads like this assertion. Its actor holds `content:manage` and no order
-rights of any kind, so it is refused by the **read** gate. It proves _no rights → refused_,
-which is true, already covered, and not AC 5.
-
-## 🔴 S6 and S7 — a gate that refuses everyone
-
-`entry` declares `confirmPermission: "content_types.publish"`. That string is not a
-permission the catalog declares and no capability grants it, so `permissionGranted` cannot
-return true for it. Measured end to end:
-
-```
-READ  super_admin      -> 200  [{"label":"Review approved","confirmable":true}]
-CONFIRM super_admin    -> 403
-CONFIRM content:manage -> 403
-```
-
-The read shape tells the client the node is confirmable; nobody in the system can confirm
-it. `entry.review.approved` is declared `confirmable: true`, so this is a dead feature
-rather than a latent typo. The only `.publish` permission the alias layer produces anywhere
-is `content.*.publish`; `permissionGranted` matches segment by segment, so a three-segment
-grant cannot cover a two-segment want.
-
-S7 is the guard that would have caught it at boot. `assertDeclaredPermissions` exists for
-exactly this — its docblock says _"a typo is a boot error with an address rather than a 403
-nobody can explain"_ — and is called only over the permissions the **routes** declare, so
-the registry is outside its reach; `confirmPermission` is typed `string`. Three
-declarations, one wrong, no guard. Both filed as #1047.
+S7 is the guard that stops it returning: every target's `confirmPermission` must be declared by the
+catalog (`isDeclaredPermission`), someone must be able to be granted it, and at least one declared
+reader capability must lack it. `_meta/stored-authz-strings` makes the first check over every
+registry that holds a permission string.
 
 ## S4 — the asymmetry, asserted rather than left to be found
 
