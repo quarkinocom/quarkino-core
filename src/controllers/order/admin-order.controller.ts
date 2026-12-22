@@ -107,6 +107,7 @@ export async function patchAdminOrderStatus(
       estimatedDeliveryAt?: string | null;
       note?: string | null;
       reason?: string | null;
+      expectedState?: string;
     };
   }>,
   reply: FastifyReply,

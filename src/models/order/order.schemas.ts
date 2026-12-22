@@ -1125,6 +1125,12 @@ export const orderStatusUpdateBodySchema = {
       maxLength: 500,
       description: "Why the order is cancelled. Required when a placed order is.",
     },
+    expectedState: {
+      ...STATE_KEY,
+      description:
+        "The state the order was in when the caller read it. If it has moved since, the move is " +
+        "refused with 409 `common.changed_since_read`. Without it, the move is judged as it is now.",
+    },
   },
   additionalProperties: false,
 } as const;
