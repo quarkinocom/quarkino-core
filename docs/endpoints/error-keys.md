@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1491 keys.
+1498 keys.
 
-## kernel (670)
+## kernel (676)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -418,6 +418,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `profile_field.existing_values_collide`              | 409      | `CONFLICT`                                |
 | `profile_field.key_taken`                            | 409      | `CONFLICT`                                |
 | `profile_field.not_found`                            | 404      | `NOT_FOUND`                               |
+| `profile_field.pattern_invalid`                      | 422      | `VALIDATION_FAILED`                       |
 | `profile_field.still_answered`                       | 400      | `BAD_REQUEST`                             |
 | `profile_field.unknown_role`                         | 400      | `BAD_REQUEST`                             |
 | `profile_field.value_taken`                          | 409      | `CONFLICT`                                |
@@ -483,6 +484,11 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `role.unknown_capability`                            | 422      | `VALIDATION_FAILED`                       |
 | `role.unknown_role`                                  | 422      | `VALIDATION_FAILED`                       |
 | `role.would_lock_the_instance_out`                   | 409      | `CONFLICT`                                |
+| `saved_view.columns_invalid`                         | 422      | `VALIDATION_FAILED`                       |
+| `saved_view.filter_invalid`                          | 422      | `VALIDATION_FAILED`                       |
+| `saved_view.filter_unknown`                          | 422      | `VALIDATION_FAILED`                       |
+| `saved_view.filters_invalid`                         | 422      | `VALIDATION_FAILED`                       |
+| `saved_view.sort_invalid`                            | 422      | `VALIDATION_FAILED`                       |
 | `search.query_required`                              | 400      | `BAD_REQUEST`                             |
 | `security.2fa_code_invalid`                          | 400      | `BAD_REQUEST`                             |
 | `security.2fa_not_enabled`                           | 400      | `BAD_REQUEST`                             |
@@ -697,7 +703,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (335)
+## commerce (336)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -724,6 +730,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `checkout.delivery_form_missing`            | 400           | `BAD_REQUEST`                                            |
 | `checkout.delivery_slot_full`               | 409           | `CONFLICT`                                               |
 | `checkout.delivery_slot_invalid`            | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
+| `checkout.delivery_slot_not_that_day`       | 400           | `BAD_REQUEST`                                            |
 | `checkout.delivery_slot_required`           | 422           | `VALIDATION_FAILED`                                      |
 | `checkout.delivery_window_missing`          | 400           | `BAD_REQUEST`                                            |
 | `checkout.digital_requires_account`         | 400           | `BAD_REQUEST`                                            |
