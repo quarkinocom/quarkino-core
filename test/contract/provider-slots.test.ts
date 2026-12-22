@@ -36,6 +36,7 @@ import * as shippingRules from "../../src/services/shipping/rules/registry.js";
 const TODAY: Record<string, readonly string[]> = {
   paymentProviders: [
     "aqayepardakht",
+    "asanpardakht",
     "bitpay_ir",
     "irankish",
     "mellat",

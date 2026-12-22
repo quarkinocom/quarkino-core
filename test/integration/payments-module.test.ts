@@ -150,6 +150,7 @@ describe("an instance of the kernel, the wallet and payments", () => {
     // The gateways the core ships are this module's, with no shop to bring them.
     expect(body.providers.map((provider) => provider.key).sort()).toEqual([
       "aqayepardakht",
+      "asanpardakht",
       "bitpay_ir",
       "irankish",
       "mellat",

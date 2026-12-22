@@ -1,4 +1,5 @@
 import { aqayepardakhtPaymentProvider } from "../aqayepardakht.provider.js";
+import { asanpardakhtPaymentProvider } from "../asanpardakht.provider.js";
 import { bitpayIrPaymentProvider } from "../bitpay-ir.provider.js";
 import { irankishPaymentProvider } from "../irankish.provider.js";
 import { mellatPaymentProvider } from "../mellat.provider.js";
@@ -30,4 +31,5 @@ export const IRANIAN_GATEWAYS: readonly PaymentProvider[] = [
   parsianPaymentProvider,
   pasargadPaymentProvider,
   irankishPaymentProvider,
+  asanpardakhtPaymentProvider,
 ];
