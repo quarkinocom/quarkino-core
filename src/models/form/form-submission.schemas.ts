@@ -24,8 +24,8 @@ export const submitFormBodySchema = {
 export const submitAcceptedResponseSchema = {
   type: "object",
   properties: {
-    // Null on a silently-dropped honeypot hit; a cuid otherwise.
-    id: { type: ["string", "null"] },
+    // A cuid; a silently-dropped honeypot hit answers a random one of the same shape (F-624).
+    id: { type: "string" },
     message: { type: "string" },
   },
 } as const;
