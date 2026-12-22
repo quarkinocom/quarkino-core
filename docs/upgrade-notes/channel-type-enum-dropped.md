@@ -3,7 +3,7 @@ kind: migration
 action: none
 ---
 
-`20270109090000_channel_type_enum_contract` is the contract half of
+`20270109100000_channel_type_enum_contract` is the contract half of
 `channel-type-as-text`: it drops the enum columns `notification_channels.type` and
 `notification_deliveries.channel_type`, the two triggers that kept them equal to `provider_type`
 (and their functions `notification_channels_type_sync` and `notification_deliveries_type_sync`),
@@ -15,7 +15,7 @@ Nothing is asked of an instance that upgrades from `1.0.0-rc.1`, the oldest rele
 starts from (`release-policy.json`). Nothing is rewritten: the migration sets a 5 s `lock_timeout`
 and takes short `ACCESS EXCLUSIVE` locks on two tables. If it gives up on one (a long query held
 the table), Prisma marks it failed and some of its statements stay applied. Every statement can be
-run again, so: `npx --no prisma migrate resolve --rolled-back 20270109090000_channel_type_enum_contract`,
+run again, so: `npx --no prisma migrate resolve --rolled-back 20270109100000_channel_type_enum_contract`,
 then run the upgrade again at a quieter moment (`docs/migrations.md`, "A migration is applied
 statement by statement").
 
