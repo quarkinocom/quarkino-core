@@ -14,6 +14,7 @@ import { pageMeta } from "../../utils/pagination.js";
 import { couponListContract } from "../../models/coupon/coupon.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
+import { isRecordNotFound } from "../../database/record-not-found.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 export interface CreateCouponBody {
@@ -116,6 +117,8 @@ export async function updateCouponForAdmin(
     });
     return toCouponDTO(coupon);
   } catch (error) {
+    // The row can go between the read above and this write (F-487).
+    if (isRecordNotFound(error)) throw new NotFoundError({ messageKey: "coupon.not_found" });
     if (isUniqueViolation(error)) throw new ConflictError({ messageKey: "coupon.code_exists" });
     throw error;
   }

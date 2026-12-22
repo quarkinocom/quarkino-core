@@ -44,7 +44,11 @@ const carrierRepo = await vi.importActual<
   typeof import("../../src/repositories/shipping/carrier.repository.js")
 >("../../src/repositories/shipping/carrier.repository.js");
 
-const hooks = vi.hoisted(() => ({ afterCampaignRead: vi.fn(), afterCarrierRead: vi.fn() }));
+const hooks = vi.hoisted(() => ({
+  afterCampaignRead: vi.fn(),
+  afterCarrierRead: vi.fn(),
+  afterCouponRead: vi.fn(),
+}));
 
 vi.mock("../../src/repositories/catalog/campaign.repository.js", async () => {
   const actual = await vi.importActual<
@@ -55,6 +59,20 @@ vi.mock("../../src/repositories/catalog/campaign.repository.js", async () => {
     findCampaignById: async (id: string) => {
       const row = await actual.findCampaignById(id);
       await hooks.afterCampaignRead(id);
+      return row;
+    },
+  };
+});
+
+vi.mock("../../src/repositories/coupon/coupon.repository.js", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../src/repositories/coupon/coupon.repository.js")
+  >("../../src/repositories/coupon/coupon.repository.js");
+  return {
+    ...actual,
+    findCouponById: async (id: string, organizationId: string) => {
+      const row = await actual.findCouponById(id, organizationId);
+      await hooks.afterCouponRead(id);
       return row;
     },
   };
@@ -77,6 +95,8 @@ vi.mock("../../src/repositories/shipping/carrier.repository.js", async () => {
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { updateCampaignForAdmin } =
   await import("../../src/services/commerce/campaign-admin.service.js");
+const { updateCouponForAdmin } = await import("../../src/services/coupon/coupon-admin.service.js");
+const { createCoupon } = await import("../../src/repositories/coupon/coupon.repository.js");
 const { updateCarrierAdmin } = await import("../../src/services/shipping/carrier.service.js");
 
 // The features are the units' (M76 D76.4): this file reads them with no app.
@@ -87,6 +107,22 @@ describe("a row that vanishes between the read and the write (#842)", () => {
     await resetDatabase();
     hooks.afterCampaignRead.mockReset();
     hooks.afterCarrierRead.mockReset();
+    hooks.afterCouponRead.mockReset();
+  });
+
+  it("🔴 F-487: the coupon update answers `coupon.not_found`, not a raw P2025", async () => {
+    const created = await createCoupon({
+      organizationId: "org_root",
+      code: `VANISH${Date.now()}`,
+      rules: [{ type: "PERCENTAGE", config: { percent: 10 } }],
+    });
+    hooks.afterCouponRead.mockImplementation(async (id: string) => {
+      await prisma.coupon.delete({ where: { id } });
+    });
+
+    await expect(
+      updateCouponForAdmin(created.id, { description: "x" }, "org_root"),
+    ).rejects.toMatchObject({ statusCode: 404, messageKey: "coupon.not_found" });
   });
 
   it("the campaign update answers `campaign.not_found`, not a raw P2025", async () => {

@@ -248,16 +248,28 @@ export async function updateCoupon(id: string, organizationId: string, data: Upd
     // destination's half of the same question.
     await assertRulebookInOrganization(data.rulebookId, organizationId);
   }
-  return prisma.coupon.update({
-    where: { id },
-    data: {
-      ...(data.code !== undefined ? { code: data.code.trim().toUpperCase() } : {}),
-      ...(data.description !== undefined ? { description: data.description } : {}),
-      ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
-      ...(data.rules !== undefined ? { rules: data.rules } : {}),
-      ...(data.rulebookId !== undefined ? { rulebookId: data.rulebookId } : {}),
-    },
-    include: withRulebook,
+  const write = (client: Prisma.TransactionClient) =>
+    client.coupon.update({
+      where: { id },
+      data: {
+        ...(data.code !== undefined ? { code: data.code.trim().toUpperCase() } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+        ...(data.rules !== undefined ? { rules: data.rules } : {}),
+        ...(data.rulebookId !== undefined ? { rulebookId: data.rulebookId } : {}),
+      },
+      include: withRulebook,
+    });
+  if (data.rules === undefined) return write(prisma);
+  // The rules of a code nothing has published are the rulebook's draft too: a publish after the edit
+  // would otherwise freeze the OLD rules (F-486). One transaction, so the two never disagree.
+  return prisma.$transaction(async (tx) => {
+    const coupon = await write(tx);
+    await tx.couponRulebook.updateMany({
+      where: { id: coupon.rulebookId, publishedVersionId: null },
+      data: { draftRules: data.rules as Prisma.InputJsonValue },
+    });
+    return coupon;
   });
 }
 

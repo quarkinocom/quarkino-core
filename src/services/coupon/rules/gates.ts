@@ -401,7 +401,7 @@ couponRule({
     }
     // Compared upper-cased on both sides: a rule typed `it` met a destination `IT` and refused it (F-488).
     const destination = ctx.destinationCountry.toUpperCase();
-    const upper = (list: string[] | undefined) => list?.map((code) => code.trim().toUpperCase());
+    const upper = (list: string[] | null | undefined) => list?.map((code) => code.trim().toUpperCase());
     const inList = upper(readStringArray(config, "in"));
     const notIn = upper(readStringArray(config, "notIn"));
     if (inList && !inList.includes(destination)) {
