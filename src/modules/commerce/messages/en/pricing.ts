@@ -66,7 +66,10 @@ export const enPricing: Readonly<Record<string, string>> = {
   "customer_group.exists": "A customer group with that key already exists.",
   "customer_group.default_required":
     "A default customer group is required — promote another one first.",
-  "customer_group.in_use": "Still used by {members} customer(s) and {priceLists} price list(s).",
+  "customer_group.in_use":
+    "Still used by {members} customer(s), {priceLists} price list(s) and {plans} membership plan(s).",
+  "customer_group.default_conflict":
+    "Another group was made the default at the same moment. Look at the groups again and retry.",
   "customer_group.invalid_key": "A key is lower-case letters, digits, dashes or underscores.",
   "price_list.has_prices":
     "This price list still holds {prices} price(s), which would be deleted with it. Delete with force to confirm.",

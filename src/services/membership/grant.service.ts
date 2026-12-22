@@ -349,6 +349,13 @@ export async function removeCustomerGroup(
   groupId: string | null,
 ): Promise<void> {
   if (!groupId) return;
+  // Another active membership of the same person may give the same group (F-466):
+  // the row stays while any does. Callers move the ending subscription out of
+  // ACTIVE before they ask, so it is not counted.
+  const stillGiven = await client.subscription.count({
+    where: { userId, status: "ACTIVE", plan: { customerGroupId: groupId } },
+  });
+  if (stillGiven > 0) return;
   await client.userCustomerGroup.deleteMany({
     where: { userId, groupId, source: "MEMBERSHIP" },
   });

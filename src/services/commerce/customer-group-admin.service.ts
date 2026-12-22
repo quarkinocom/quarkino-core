@@ -1,5 +1,6 @@
 import {
   addUserToGroup,
+  createCustomerGroup,
   countCustomerGroupReferences,
   countPriceListPrices,
   createPriceList,
@@ -13,12 +14,12 @@ import {
   removeUserFromGroup,
   updateCustomerGroup,
   updatePriceList,
-  upsertCustomerGroup,
   type CustomerGroupWrite,
   type PriceListWrite,
   listCustomerGroupsPage,
   listPriceListsPage,
 } from "../../repositories/commerce/customer-group.repository.js";
+import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
 import { findCurrency } from "../currency/currency.service.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -63,6 +64,14 @@ export interface PriceListDTO {
   validTo: string | null;
   priority: number;
   isActive: boolean;
+}
+
+/** A unique violation on a group write, as the 409 it is; anything else is passed on. */
+function groupWriteConflict(error: unknown, key: string): unknown {
+  if (!isUniqueViolation(error)) return error;
+  return isUniqueViolationOn(error, "key")
+    ? new ConflictError({ messageKey: "customer_group.exists", params: { key } })
+    : new ConflictError({ messageKey: "customer_group.default_conflict" });
 }
 
 function assertKey(key: string): void {
@@ -129,7 +138,12 @@ export async function createCustomerGroupForAdmin(
   if (await findCustomerGroupByKey(key)) {
     throw new ConflictError({ messageKey: "customer_group.exists", params: { key } });
   }
-  return toGroupDTO(await upsertCustomerGroup(key, { ...body, key, name: body.name }));
+  try {
+    return toGroupDTO(await createCustomerGroup({ ...body, key, name: body.name }));
+  } catch (error) {
+    // The loser of a race is a 409, never a quiet overwrite of the winner (F-463).
+    throw groupWriteConflict(error, key);
+  }
 }
 
 export async function updateCustomerGroupForAdmin(
@@ -143,7 +157,11 @@ export async function updateCustomerGroupForAdmin(
     throw new ConflictError({ messageKey: "customer_group.default_required" });
   }
   const { key: _ignored, ...rest } = body;
-  return toGroupDTO(await updateCustomerGroup(id, rest));
+  try {
+    return toGroupDTO(await updateCustomerGroup(id, rest));
+  } catch (error) {
+    throw groupWriteConflict(error, existing.key);
+  }
 }
 
 export async function deleteCustomerGroupForAdmin(id: string): Promise<void> {
@@ -153,10 +171,10 @@ export async function deleteCustomerGroupForAdmin(id: string): Promise<void> {
     throw new ConflictError({ messageKey: "customer_group.default_required" });
 
   const refs = await countCustomerGroupReferences(id);
-  if (refs.members > 0 || refs.priceLists > 0) {
+  if (refs.members > 0 || refs.priceLists > 0 || refs.plans > 0) {
     throw new ConflictError({
       messageKey: "customer_group.in_use",
-      params: { members: refs.members, priceLists: refs.priceLists },
+      params: { members: refs.members, priceLists: refs.priceLists, plans: refs.plans },
     });
   }
   await deleteCustomerGroup(id);
