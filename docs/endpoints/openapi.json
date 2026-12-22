@@ -153531,7 +153531,7 @@
         "tags": [
           "health"
         ],
-        "x-rate-limit-route-managed": true,
+        "x-rate-limit-exempt": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -153595,7 +153595,7 @@
         "tags": [
           "health"
         ],
-        "x-rate-limit-route-managed": true,
+        "x-rate-limit-exempt": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },

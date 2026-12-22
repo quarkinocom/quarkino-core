@@ -162,11 +162,18 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     // itself rather than disappearing from a report whose whole claim is that
     // it lists every endpoint.
     // The probes are exempt (F-326): a limiter whose store is down fails closed,
-    // and the readiness probe is what has to be able to say so.
-    if (
-      (routeOptions.config as { rateLimit?: unknown } | undefined)?.rateLimit === false ||
-      routeManagesOwnLimit(routeOptions.config)
-    ) {
+    // and the readiness probe is what has to be able to say so. Stamped as
+    // exempt, and not as route-managed: that list is a pinned set of routes
+    // that run a limiter of their own.
+    if ((routeOptions.config as { rateLimit?: unknown } | undefined)?.rateLimit === false) {
+      if (describesAnOperation) {
+        schema["x-rate-limit-tier"] = chosen;
+        schema["x-rate-limit-exempt"] = true;
+      }
+      return;
+    }
+
+    if (routeManagesOwnLimit(routeOptions.config)) {
       if (describesAnOperation) {
         schema["x-rate-limit-tier"] = chosen;
         schema["x-rate-limit-route-managed"] = true;
@@ -213,13 +220,15 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     const define = redis.defineCommand.bind(redis);
     redis.defineCommand = (name, definition) => {
       define(name, definition);
-      const command = (redis as unknown as Record<string, (...args: unknown[]) => unknown>)[name]!;
+      const command = (
+        redis as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
+      )[name]!;
       (redis as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
         const last = args.length - 1;
         const done = args[last];
         if (typeof done === "function") {
           args[last] = (error: Error | null, result: unknown) =>
-            done(
+            (done as (e: Error | null, r: unknown) => void)(
               error
                 ? new ServiceUnavailableError({ messageKey: "common.temporarily_unavailable" })
                 : null,

@@ -68,6 +68,6 @@ locale config, read in `onSend`). Both now use `createBoundedRedisConnection()` 
 The limiter **fails closed**: a store that does not answer in the bound is a **503
 `common.temporarily_unavailable`**, never "no limit", so sign-in and the codes sent by SMS stay limited
 during an outage. `/health` and `/health/ready` are exempt (`config: { rateLimit: false }`; the tiering
-hook stamps them `x-rate-limit-route-managed` and leaves the tier derivation as it was), so the probe
+hook stamps them `x-rate-limit-exempt`, not `x-rate-limit-route-managed` (a pinned list), and leaves the tier derivation as it was), so the probe
 answers 503 from its own bounded check, within about a second. The other caches in `src/lib/cache` keep
 the unbounded connection: a rejection there is already "no cached value".
