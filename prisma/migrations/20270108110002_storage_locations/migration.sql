@@ -14,6 +14,7 @@ ALTER TABLE "upload_grants" ADD COLUMN     "storage_target" TEXT;
 CREATE TABLE "storage_config" (
     "id" TEXT NOT NULL DEFAULT 'instance',
     "active_location" TEXT NOT NULL,
+    "private_location" TEXT,
     "fallback_location" TEXT,
     "mirror_location" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

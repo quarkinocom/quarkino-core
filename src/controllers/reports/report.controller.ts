@@ -11,7 +11,7 @@ import {
 import { translatorFor } from "../../i18n/request-translator.js";
 import { interpolate } from "../../i18n/interpolate.js";
 import { allReports, reportsForGrants, toCatalogItem } from "../../services/reports/registry.js";
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { refuseUnproducedJob, waitForTransferJob } from "../../services/export/inline-wait.js";
 import { SPREADSHEET_ENCODINGS } from "../../lib/spreadsheet/index.js";
 import { hit } from "../../services/limits/limits.js";
@@ -594,7 +594,7 @@ async function runCsvExport(
   const settled = await waitForTransferJob(job.id);
 
   if (settled?.status === "READY" && settled.objectKey) {
-    const object = await getMediaStorage().getObject(settled.objectKey);
+    const object = await storageForTarget(settled.storageTarget).getObject(settled.objectKey);
     // The 200 schema serialises the JSON envelope; a file must pass through
     // untouched, so the serializer is overridden for this reply.
     reply.serializer((payload: unknown) => payload as string);

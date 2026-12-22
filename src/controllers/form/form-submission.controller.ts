@@ -7,7 +7,6 @@ import { requestExport, runExport } from "../../services/export/export.service.j
 import { refuseUnproducedJob, waitForTransferJob } from "../../services/export/inline-wait.js";
 import { submissionsExport } from "../../services/export/definitions/submissions.export.js";
 import { permissionGranted } from "../../services/authz/catalog.js";
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
 import { toAssetDto } from "../../models/media/media-view.js";
 import { withPoster } from "../../services/media/posters.js";
 import { BadRequestError, MediaTooLargeError } from "../../utils/app-error.js";
@@ -71,7 +70,13 @@ export async function postFormFieldUpload(
     userId: request.authUserId,
   });
   const dto = toAssetDto(await withPoster(asset), request.server.config.PUBLIC_APP_URL);
-  return reply.code(201).send({ assetId: dto.id, kind: dto.kind, url: dto.url });
+  // No address for a private file (#158): the public proxy answers it 404.
+  return reply.code(201).send({
+    assetId: dto.id,
+    kind: dto.kind,
+    isPrivate: asset.isPrivate,
+    ...(asset.isPrivate ? {} : { url: dto.url }),
+  });
 }
 
 // ---- admin ----
@@ -253,7 +258,7 @@ export async function getFormSubmissionsExport(
   const settled = await waitForTransferJob(job.id);
 
   if (settled?.status === "READY" && settled.objectKey) {
-    const object = await getMediaStorage().getObject(settled.objectKey);
+    const object = await storageForTarget(settled.storageTarget).getObject(settled.objectKey);
     return reply
       .header("content-type", "text/csv; charset=utf-8")
       .header(

@@ -24,38 +24,43 @@ Object.assign(mockQueues, makeQueueMocks());
 // The endpoint reads the artefact back through the process-wide storage
 // singleton, so THAT is what the test replaces — with a Map.
 const objects = vi.hoisted(() => new Map<string, Buffer>());
-vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  getMediaStorage: (): MediaStorage => ({
-    async put({ key, body }) {
-      objects.set(key!, body as Buffer);
-      return key!;
-    },
-    async putStream() {
-      throw new Error("putStream is not part of this path");
-    },
-    async getObject(key) {
-      const bytes = objects.get(key);
-      if (!bytes) throw new Error(`no object at ${key}`);
-      return { body: Readable.from(bytes) };
-    },
-    async delete(key) {
-      objects.delete(key);
-    },
-    publicUrl(key) {
-      return `memory://${key}`;
-    },
-    // Inlined rather than the shared helpers: this is a `vi.mock` factory, which
-    // is hoisted above the imports, so it must not reach for one. `objects` is
-    // `vi.hoisted` and is the one binding that is safe here.
-    createUploadGrant: () =>
-      Promise.reject(new Error("createUploadGrant is not part of this path")),
-    headObject: (key: string) => {
-      const bytes = objects.get(key);
-      return Promise.resolve(bytes ? { contentLength: bytes.length } : null);
-    },
-  }),
-}));
+vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
+  // One fake, reached by both accessors: since #158 every stored file is
+  // read from the location its row names, through `storageForTarget`.
+  const mocked: Record<string, unknown> = {
+    ...(await importOriginal<Record<string, unknown>>()),
+    getMediaStorage: (): MediaStorage => ({
+      async put({ key, body }) {
+        objects.set(key!, body as Buffer);
+        return key!;
+      },
+      async putStream() {
+        throw new Error("putStream is not part of this path");
+      },
+      async getObject(key) {
+        const bytes = objects.get(key);
+        if (!bytes) throw new Error(`no object at ${key}`);
+        return { body: Readable.from(bytes) };
+      },
+      async delete(key) {
+        objects.delete(key);
+      },
+      publicUrl(key) {
+        return `memory://${key}`;
+      },
+      // Inlined rather than the shared helpers: this is a `vi.mock` factory, which
+      // is hoisted above the imports, so it must not reach for one. `objects` is
+      // `vi.hoisted` and is the one binding that is safe here.
+      createUploadGrant: () =>
+        Promise.reject(new Error("createUploadGrant is not part of this path")),
+      headObject: (key: string) => {
+        const bytes = objects.get(key);
+        return Promise.resolve(bytes ? { contentLength: bytes.length } : null);
+      },
+    }),
+  };
+  return { ...mocked, storageForTarget: mocked.getMediaStorage };
+});
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");

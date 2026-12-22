@@ -804,6 +804,23 @@ describe("POST /forms/{slug}/submissions — the validation is the product, and 
     expect(await prisma.formSubmission.count()).toBe(2);
   });
 
+  it("S14b 201 🔴 — a private upload is answered without an address that could never work (#158)", async () => {
+    // The `form_file` rule keeps a form's files private, and the public proxy
+    // answers their `/media/<id>` with 404. Handing that address back was a
+    // link to nothing; the answer now says the file is private and gives none.
+    const fileKey = `cv_${unique()}`;
+    const form = await makeForm([{ key: fileKey, label: "CV", type: "FILE" }]);
+    const res = await upload(form.slug, fileKey, {
+      name: "cv.pdf",
+      mime: "application/pdf",
+      bytes: PDF,
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(201);
+    const body = res.json();
+    expect(body).toEqual({ assetId: expect.any(String), kind: "RAW", isPrivate: true });
+    expect(body).not.toHaveProperty("url");
+  });
+
   it("S15 422 🔴 — an upload is single-use, and the first submission keeps it (AC3)", async () => {
     // Decided rather than inherited: the reference is spent when it is used.
     // Two anonymous visitors of one form are both `createdById: null`, so no
@@ -923,7 +940,9 @@ describe("POST /forms/{slug}/upload/{fieldKey} — refused before it is stored",
       bytes: await png(),
     });
     expect(res.statusCode, res.body).toBe(201);
-    expect(Object.keys(res.json()).sort()).toEqual(["assetId", "kind", "url"]);
+    // A form's files are private (the `form_file` rule): no public address,
+    // because the proxy answers one with 404 (#158).
+    expect(Object.keys(res.json()).sort()).toEqual(["assetId", "isPrivate", "kind"]);
   });
 
   it("S2 201 — a DIFFERENT input: a PDF from a signed-in visitor, recorded against the account", async () => {

@@ -18,7 +18,10 @@ export const STORAGE_RUNTIME_REFRESH_MS = 15_000;
 /** Load the stored state into this process. Absent state leaves the environment's answer standing. */
 export async function loadStorageRuntime(): Promise<void> {
   const config = await findStorageConfig();
-  setStorageRuntime({ activeLocation: config?.activeLocation ?? null });
+  setStorageRuntime({
+    activeLocation: config?.activeLocation ?? null,
+    privateLocation: config?.privateLocation ?? null,
+  });
 }
 
 /**

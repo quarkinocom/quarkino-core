@@ -426,6 +426,23 @@ export async function entriesNamingAsset(
  * existing asset for known bytes — and "rare" is not a property to delete
  * somebody's files on.
  */
-export function countOtherAssetsWithChecksum(assetId: string, checksum: string) {
-  return prisma.asset.count({ where: { checksum, id: { not: assetId } } });
+export function countOtherAssetsWithChecksum(
+  assetId: string,
+  checksum: string,
+  /**
+   * The location the objects are in (#158, finding 6). Only an asset in the
+   * SAME location shares them: a twin in another bucket holds its own copies,
+   * and counting it used to leave this asset's bytes behind for ever. Null —
+   * a row older than #158 — matches the rows resolved to the same place.
+   */
+  storageTarget: string | null,
+  sameLocation: readonly (string | null)[] = [storageTarget],
+) {
+  return prisma.asset.count({
+    where: {
+      checksum,
+      id: { not: assetId },
+      OR: sameLocation.map((target) => ({ storageTarget: target })),
+    },
+  });
 }

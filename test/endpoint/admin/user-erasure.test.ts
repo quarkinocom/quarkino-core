@@ -30,27 +30,33 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
  */
 // In memory, so a test can see which stored files an erasure removed (F-172).
 const storedFiles = vi.hoisted(() => new Set<string>());
-vi.mock("../../../src/lib/storage/s3-storage.js", () => ({
-  getMediaStorage: () => ({
-    put: async ({ key }: { key?: string }) => {
-      storedFiles.add(key ?? "unused");
-      return key ?? "unused";
-    },
-    putStream: async () => "unused",
-    getObject: async () => {
-      throw new Error("unused");
-    },
-    delete: async (key: string) => {
-      storedFiles.delete(key);
-    },
-    // Inlined rather than the shared helper: this is a `vi.mock` factory, which
-    // is hoisted above the imports, so it must not reach for one.
-    createUploadGrant: () =>
-      Promise.reject(new Error("createUploadGrant is not part of this path")),
-    headObject: async (key: string) => (storedFiles.has(key) ? { contentLength: 2 } : null),
-    publicUrl: (key: string) => key,
-  }),
-}));
+vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
+  // One fake, reached by both accessors: since #158 every stored file is
+  // read from the location its row names, through `storageForTarget`.
+  const mocked: Record<string, unknown> = {
+    ...(await importOriginal<Record<string, unknown>>()),
+    getMediaStorage: () => ({
+      put: async ({ key }: { key?: string }) => {
+        storedFiles.add(key ?? "unused");
+        return key ?? "unused";
+      },
+      putStream: async () => "unused",
+      getObject: async () => {
+        throw new Error("unused");
+      },
+      delete: async (key: string) => {
+        storedFiles.delete(key);
+      },
+      // Inlined rather than the shared helper: this is a `vi.mock` factory, which
+      // is hoisted above the imports, so it must not reach for one.
+      createUploadGrant: () =>
+        Promise.reject(new Error("createUploadGrant is not part of this path")),
+      headObject: async (key: string) => (storedFiles.has(key) ? { contentLength: 2 } : null),
+      publicUrl: (key: string) => key,
+    }),
+  };
+  return { ...mocked, storageForTarget: mocked.getMediaStorage };
+});
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");

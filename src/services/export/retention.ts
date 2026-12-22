@@ -1,4 +1,4 @@
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import { logger } from "../../lib/logger.js";
 import {
@@ -65,7 +65,8 @@ export interface PurgeExportFilesResult {
  * copy of somebody's data with no owner.
  */
 export async function purgeExpiredExportFiles(
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise each job's own location (#158). */
+  storage?: MediaStorage,
   now: Date = new Date(),
 ): Promise<PurgeExportFilesResult> {
   const due = await findExpiredTransferFiles(now, SWEEP_BATCH);
@@ -75,7 +76,7 @@ export async function purgeExpiredExportFiles(
   for (const job of due) {
     if (job.objectKey === null) continue;
     try {
-      await storage.delete(job.objectKey);
+      await (storage ?? storageForTarget(job.storageTarget)).delete(job.objectKey);
     } catch (error) {
       // Left for the next run rather than marked purged. Marking a row whose
       // object survived would strand the object permanently: nothing would ever

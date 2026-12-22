@@ -20,8 +20,9 @@ import { seedStorageConfig } from "../../repositories/storage/storage-config.rep
  * one missing refuses the whole step, naming the location and the fix. A
  * store that cannot be asked at all also refuses: "unknown" is not "here".
  *
- * Seeded placeholder rows (`seed-…` checksums) never had an object and are
- * left out of the sample; they are stamped with everything else.
+ * Seeded placeholder rows (`seed-…` checksums) never had an object, so they
+ * have no location to record: they are left out of the sample and unstamped,
+ * which is also what keeps the reference data the same on every instance.
  */
 
 /** How many of the newest unstamped assets are looked up before anything is written. */
@@ -88,7 +89,10 @@ export async function stampStorageLocations(
 
   const config = await seedStorageConfig(location, client);
   const [assets, uploadGrants, documentRenders, transferJobs, dataExports] = await Promise.all([
-    client.asset.updateMany({ where: { storageTarget: null }, data: { storageTarget: location } }),
+    client.asset.updateMany({
+      where: { storageTarget: null, NOT: { checksum: { startsWith: "seed-" } } },
+      data: { storageTarget: location },
+    }),
     // A grant in flight was minted against its policy's target, or the default.
     client.$executeRaw`
       UPDATE upload_grants g

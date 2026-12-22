@@ -1,4 +1,4 @@
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import { logger } from "../../lib/logger.js";
 import {
@@ -28,7 +28,8 @@ export interface PurgeImportInputsResult {
 }
 
 export async function purgeExpiredImportInputs(
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise each job's own location (#158). */
+  storage?: MediaStorage,
   now: Date = new Date(),
 ): Promise<PurgeImportInputsResult> {
   const cutoff = new Date(now.getTime() - (await fileTtlDays()) * 24 * 60 * 60 * 1000);
@@ -39,7 +40,7 @@ export async function purgeExpiredImportInputs(
   for (const job of due) {
     if (job.inputObjectKey === null) continue;
     try {
-      await storage.delete(job.inputObjectKey);
+      await (storage ?? storageForTarget(job.storageTarget)).delete(job.inputObjectKey);
     } catch (error) {
       // Left for the next run: marking a row whose object survived would strand
       // the object, since nothing would look for it again.

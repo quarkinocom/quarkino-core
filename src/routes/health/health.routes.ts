@@ -74,6 +74,11 @@ export default function healthRoutes(fastify: FastifyInstance) {
               status: { type: "string" },
               db: { type: "boolean" },
               redis: { type: "boolean" },
+              storage: {
+                type: "boolean",
+                description:
+                  "Whether object storage answered its last probe (cached for a minute). Reported, not part of readiness.",
+              },
             },
           },
           503: {
@@ -82,6 +87,11 @@ export default function healthRoutes(fastify: FastifyInstance) {
               status: { type: "string" },
               db: { type: "boolean" },
               redis: { type: "boolean" },
+              storage: {
+                type: "boolean",
+                description:
+                  "Whether object storage answered its last probe (cached for a minute). Reported, not part of readiness.",
+              },
             },
           },
         },

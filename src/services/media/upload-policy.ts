@@ -387,7 +387,7 @@ export function normalizeUploadPolicy(
   // with the key could read it. The upload path checks again, for what changes
   // after this write.
   if (isPrivate) {
-    const location = locationForWrite(target);
+    const location = locationForWrite(target, true);
     if (isPublicLocation(location)) {
       refuse("storageTarget", "upload_policy.private_on_public_target", { target: location });
     }

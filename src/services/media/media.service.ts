@@ -32,6 +32,7 @@ import { sha256Hex } from "../../lib/storage/keys.js";
 import type { ImageVariant } from "./image-pipeline.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import {
+  envBaseLocation,
   isPublicLocation,
   locationForWrite,
   storageForTarget,
@@ -377,7 +378,7 @@ export function acceptUploadWithPolicy(
    * policy's target, or the active location — resolved ONCE, here, and used
    * for the driver, the dedupe and the row alike (#158).
    */
-  location: string = locationForWrite(policy.storageTarget),
+  location: string = locationForWrite(policy.storageTarget, policy.isPrivate),
 ): Promise<Asset> {
   const verdict = enforcePolicy(policy, {
     declaredMime: input.contentType,
@@ -649,7 +650,14 @@ export async function deleteMedia(
   // the checksum — so deleting this asset's objects would strip that one's
   // renditions. Checked rather than assumed: the upload dedupe makes it rare,
   // and "rare" is not a property to delete somebody's files on.
-  const shared = await countOtherAssetsWithChecksum(id, asset.checksum);
+  // Counted in the asset's OWN location (#158): a twin elsewhere holds its own
+  // copies of these bytes and is not touched by deleting these.
+  const shared = await countOtherAssetsWithChecksum(
+    id,
+    asset.checksum,
+    asset.storageTarget,
+    sameLocationNames(asset.storageTarget),
+  );
   if (shared === 0) {
     await storage.delete(asset.storageKey);
     await Promise.all(Object.values(variants).map((variant) => storage.delete(variant.key)));
@@ -823,4 +831,13 @@ export async function setPoster(
     },
   });
   return updated;
+}
+
+/**
+ * The names a row can carry for the location `target` resolves to: itself,
+ * plus null when it is the place an unstamped row (older than #158) resolves to.
+ */
+function sameLocationNames(target: string | null): (string | null)[] {
+  const resolved = target ?? envBaseLocation();
+  return resolved === envBaseLocation() ? [resolved, null] : [resolved];
 }

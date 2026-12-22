@@ -108,6 +108,8 @@ describe("ST5 — placeholders", () => {
       env: DIRECT,
       exists: async () => false,
     });
-    expect(report.stamped.assets).toBeGreaterThanOrEqual(1);
+    // Not stamped either: it has no object, so no location to record.
+    expect(report.stamped.assets).toBe(0);
+    expect((await prisma.asset.findUniqueOrThrow({ where: { id } })).storageTarget).toBeNull();
   });
 });

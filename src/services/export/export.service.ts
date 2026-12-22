@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Prisma, TransferJob } from "../../generated/prisma/client.js";
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import { transferRunQueue } from "../../lib/queue/queues.js";
 import { SPREADSHEET_ENCODINGS } from "../../lib/spreadsheet/index.js";
@@ -259,7 +259,8 @@ export type RunExportResult = RunTransferResult;
 export async function runExport(
   jobId: string,
   actor: ExportActor,
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise the location the job recorded when it was created (#158). */
+  storage?: MediaStorage,
   now: Date = new Date(),
 ): Promise<RunExportResult> {
   const job = await findTransferJobById(jobId);
@@ -272,7 +273,7 @@ export async function runExport(
   }
 
   try {
-    return await runClaimedExport(job, actor, storage, now);
+    return await runClaimedExport(job, actor, storage ?? storageForTarget(job.storageTarget), now);
   } catch (error) {
     // The claim is taken, so a retry would walk past a job left RUNNING: what
     // stops the run before its file is begun (a filter it cannot read, an

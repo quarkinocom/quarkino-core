@@ -44,6 +44,7 @@ const storage = {
 vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getMediaStorage: () => storage,
+  storageForTarget: () => storage,
 }));
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 

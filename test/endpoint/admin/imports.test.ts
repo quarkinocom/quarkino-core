@@ -30,20 +30,26 @@ Object.assign(queues, makeQueueMocks());
  * is in the store afterwards.
  */
 const objects = vi.hoisted(() => new Map<string, Buffer>());
-vi.mock("../../../src/lib/storage/s3-storage.js", () => ({
-  getMediaStorage: () => ({
-    put: async ({ body, key }: { body: Buffer; key?: string }) => {
-      const at = key ?? `media/${objects.size}`;
-      objects.set(at, body);
-      return at;
-    },
-    putStream: async () => "unused",
-    getObject: async (key: string) => ({
-      body: Readable.from([objects.get(key) ?? Buffer.alloc(0)]),
+vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
+  // One fake, reached by both accessors: since #158 every stored file is
+  // read from the location its row names, through `storageForTarget`.
+  const mocked: Record<string, unknown> = {
+    ...(await importOriginal<Record<string, unknown>>()),
+    getMediaStorage: () => ({
+      put: async ({ body, key }: { body: Buffer; key?: string }) => {
+        const at = key ?? `media/${objects.size}`;
+        objects.set(at, body);
+        return at;
+      },
+      putStream: async () => "unused",
+      getObject: async (key: string) => ({
+        body: Readable.from([objects.get(key) ?? Buffer.alloc(0)]),
+      }),
+      delete: async (key: string) => void objects.delete(key),
     }),
-    delete: async (key: string) => void objects.delete(key),
-  }),
-}));
+  };
+  return { ...mocked, storageForTarget: mocked.getMediaStorage };
+});
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");

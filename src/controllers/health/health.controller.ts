@@ -21,11 +21,12 @@ export async function getHealth(request: FastifyRequest, reply: FastifyReply) {
  * failed. Status booleans only — no connection detail is exposed.
  */
 export async function getReady(_request: FastifyRequest, reply: FastifyReply) {
-  const { db, redis, ok } = await getReadiness();
+  const { db, redis, storage, ok } = await getReadiness();
   return reply.code(ok ? 200 : 503).send({
     status: ok ? "ok" : "unavailable",
     db,
     redis,
+    storage,
   });
 }
 

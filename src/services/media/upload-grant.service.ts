@@ -167,7 +167,7 @@ export async function issueUploadGrant(
   // upload that visibly succeeded as missing.
   // ...and recorded on the grant (#158), because the policy's target and the
   // active location can both move before the confirm or the sweep looks.
-  const location = locationForWrite(policy.storageTarget);
+  const location = locationForWrite(policy.storageTarget, policy.isPrivate);
   const storage = injectedStorage ?? storageForTarget(location);
   await enforceQuota(actor);
 
@@ -507,7 +507,10 @@ export async function confirmUploadGrant(
  */
 export function grantLocation(grant: {
   storageTarget: string | null;
-  uploadPolicy: { storageTarget: string | null };
+  uploadPolicy: { storageTarget: string | null; isPrivate: boolean };
 }): string {
-  return grant.storageTarget ?? locationForWrite(grant.uploadPolicy.storageTarget);
+  return (
+    grant.storageTarget ??
+    locationForWrite(grant.uploadPolicy.storageTarget, grant.uploadPolicy.isPrivate)
+  );
 }

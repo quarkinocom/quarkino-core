@@ -16,6 +16,14 @@ model StorageConfig {
   /// `local`, `s3`, or a named location.
   activeLocation String @map("active_location")
 
+  /// Where PRIVATE objects go when no upload rule names a target: private
+  /// uploads and every file this system generates (exports, invoices, imports,
+  /// personal-data exports). Null means the active location. It exists so an
+  /// instance whose active location is a public bucket behind a CDN can keep
+  /// private files somewhere that is not (#158, decision E). Changing it moves
+  /// nothing: every row records where its own object went.
+  privateLocation String? @map("private_location")
+
   /// Where a read that finds nothing is retried, during a migration window
   /// (decision B). Explicit, visible in the status read, counted every time it
   /// is used — never a silent catch. Null when off, which is the steady state.

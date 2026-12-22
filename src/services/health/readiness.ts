@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { createRedisConnection } from "../../lib/queue/connection.js";
+import { checkStorage } from "./storage-probe.js";
 
 /**
  * Readiness (as opposed to liveness): can the API actually serve requests? It
@@ -91,6 +92,11 @@ export async function checkRedis(): Promise<boolean> {
 export interface Readiness {
   db: boolean;
   redis: boolean;
+  /**
+   * Whether object storage answered its last (cached) probe (#158). Reported,
+   * not required: see `storage-probe.ts` for why it does not decide `ok`.
+   */
+  storage: boolean;
   ok: boolean;
 }
 
@@ -99,6 +105,10 @@ export async function getReadiness(): Promise<Readiness> {
   // own meaning ("can I talk to this?") and the deadline stays one decision in
   // one place. Both still run concurrently, so the worst case is the bound, not
   // twice it.
-  const [db, redisOk] = await Promise.all([withinBound(checkDatabase), withinBound(checkRedis)]);
-  return { db, redis: redisOk, ok: db && redisOk };
+  const [db, redisOk, storage] = await Promise.all([
+    withinBound(checkDatabase),
+    withinBound(checkRedis),
+    withinBound(() => checkStorage()),
+  ]);
+  return { db, redis: redisOk, storage, ok: db && redisOk };
 }

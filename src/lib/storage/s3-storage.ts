@@ -335,6 +335,8 @@ export function envBaseLocation(env: Record<string, string | undefined> = proces
 export interface StorageRuntime {
   /** Where new objects go. Null until loaded: the environment's base location answers. */
   activeLocation: string | null;
+  /** Where new PRIVATE objects go when no rule names a target. Null: the active location. */
+  privateLocation: string | null;
   /**
    * S3 locations configured in the panel, by name. A name here replaces the
    * environment's configuration of the same name (`s3`, or a named target).
@@ -351,7 +353,11 @@ export interface PanelLocation {
   revision: string;
 }
 
-let runtime: StorageRuntime = { activeLocation: null, panelLocations: new Map() };
+let runtime: StorageRuntime = {
+  activeLocation: null,
+  privateLocation: null,
+  panelLocations: new Map(),
+};
 
 /** Replace what this process knows about the stored configuration. */
 export function setStorageRuntime(next: Partial<StorageRuntime>): void {
@@ -378,15 +384,28 @@ export function activeLocation(): string {
 }
 
 /**
- * The location a write goes to: the policy's named target, or the active one.
+ * Where new PRIVATE objects go when no rule names a target: private uploads and
+ * every file this system generates (exports, invoices, imports, personal-data
+ * exports). The stored private location, or the active one when none is set.
+ */
+export function privateLocation(): string {
+  return runtime.privateLocation ?? activeLocation();
+}
+
+/**
+ * The location a write goes to: the policy's named target, or the private or
+ * active one by the policy's privacy.
  *
  * A POLICY's null means "wherever new objects go now", and that is a legitimate
  * question about the future. A ROW's null used to mean the same thing about the
  * past, which is the bug #158 closes: call this once, record the answer on the
  * row, and resolve the driver from that answer.
  */
-export function locationForWrite(policyTarget: string | null | undefined): string {
-  return policyTarget || activeLocation();
+export function locationForWrite(
+  policyTarget: string | null | undefined,
+  isPrivate = false,
+): string {
+  return policyTarget || (isPrivate ? privateLocation() : activeLocation());
 }
 
 /** Whether a location of this name is configured, by the environment or the panel. */
@@ -516,5 +535,5 @@ function driverFor(name: string): MediaStorage {
 export function resetMediaStorage(): void {
   byTarget.clear();
   builtFrom.clear();
-  runtime = { activeLocation: null, panelLocations: new Map() };
+  runtime = { activeLocation: null, privateLocation: null, panelLocations: new Map() };
 }

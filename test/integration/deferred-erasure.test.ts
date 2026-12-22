@@ -6,15 +6,20 @@ vi.mock("../../src/services/notifications/notify.js", () => notifyMock);
 
 /** What is in the store, by key. */
 const objects = new Map<string, string>();
-vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  getMediaStorage: () => ({
-    delete: (key: string) => {
-      objects.delete(key);
-      return Promise.resolve();
-    },
-  }),
-}));
+vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => {
+  // One fake, reached by both accessors: since #158 every stored file is
+  // read from the location its row names, through `storageForTarget`.
+  const mocked: Record<string, unknown> = {
+    ...(await importOriginal<Record<string, unknown>>()),
+    getMediaStorage: () => ({
+      delete: (key: string) => {
+        objects.delete(key);
+        return Promise.resolve();
+      },
+    }),
+  };
+  return { ...mocked, storageForTarget: mocked.getMediaStorage };
+});
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { makeFiscalOrder, seedSellerIdentity } = await import("../helpers/fiscal.js");

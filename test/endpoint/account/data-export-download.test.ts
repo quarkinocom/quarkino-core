@@ -37,35 +37,40 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 // the shared helpers: a `vi.mock` factory is hoisted above the imports, and
 // `objects` is `vi.hoisted`, which makes it the one binding that is safe here.
 const objects = vi.hoisted(() => new Map<string, Buffer>());
-vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  getMediaStorage: (): MediaStorage =>
-    ({
-      async put({ key, body }: { key?: string; body: Buffer }) {
-        objects.set(key!, body);
-        return key!;
-      },
-      async putStream() {
-        throw new Error("putStream is not part of this path");
-      },
-      async getObject(key: string) {
-        const bytes = objects.get(key);
-        if (!bytes) throw new Error(`no object at ${key}`);
-        return { body: Readable.from(bytes) };
-      },
-      async delete(key: string) {
-        objects.delete(key);
-      },
-      async headObject(key: string) {
-        const bytes = objects.get(key);
-        return bytes ? { size: bytes.length } : null;
-      },
-      createUploadGrant() {
-        throw new Error("uploads are not part of this path");
-      },
-      publicUrl: (key: string) => `https://example.invalid/${key}`,
-    }) as unknown as MediaStorage,
-}));
+vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
+  // One fake, reached by both accessors: since #158 every stored file is
+  // read from the location its row names, through `storageForTarget`.
+  const mocked: Record<string, unknown> = {
+    ...(await importOriginal<Record<string, unknown>>()),
+    getMediaStorage: (): MediaStorage =>
+      ({
+        async put({ key, body }: { key?: string; body: Buffer }) {
+          objects.set(key!, body);
+          return key!;
+        },
+        async putStream() {
+          throw new Error("putStream is not part of this path");
+        },
+        async getObject(key: string) {
+          const bytes = objects.get(key);
+          if (!bytes) throw new Error(`no object at ${key}`);
+          return { body: Readable.from(bytes) };
+        },
+        async delete(key: string) {
+          objects.delete(key);
+        },
+        async headObject(key: string) {
+          const bytes = objects.get(key);
+          return bytes ? { size: bytes.length } : null;
+        },
+        createUploadGrant() {
+          throw new Error("uploads are not part of this path");
+        },
+        publicUrl: (key: string) => `https://example.invalid/${key}`,
+      }) as unknown as MediaStorage,
+  };
+  return { ...mocked, storageForTarget: mocked.getMediaStorage };
+});
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
