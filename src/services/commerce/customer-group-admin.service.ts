@@ -251,10 +251,16 @@ export interface PriceListBody extends Omit<PriceListWrite, "validFrom" | "valid
   validTo?: string | null;
 }
 
-function readWindow(body: { validFrom?: string | null; validTo?: string | null }) {
+function readWindow(
+  body: { validFrom?: string | null; validTo?: string | null },
+  stored?: { validFrom: Date | null; validTo: Date | null },
+) {
   const validFrom = parseDate(body.validFrom, "validFrom");
   const validTo = parseDate(body.validTo, "validTo");
-  if (validFrom && validTo && validTo.getTime() <= validFrom.getTime()) {
+  // The window that will stand: what the edit says, else what is stored (F-469).
+  const from = validFrom === undefined ? (stored?.validFrom ?? null) : validFrom;
+  const to = validTo === undefined ? (stored?.validTo ?? null) : validTo;
+  if (from && to && to.getTime() <= from.getTime()) {
     throw new ValidationError({ validTo: "price_list.window_inverted" });
   }
   return { validFrom, validTo };
@@ -297,9 +303,13 @@ export async function updatePriceListForAdmin(
   id: string,
   body: Partial<PriceListBody>,
 ): Promise<PriceListDTO> {
-  if (!(await findPriceListById(id)))
-    throw new NotFoundError({ messageKey: "price_list.not_found" });
-  const { validFrom, validTo } = readWindow(body);
+  const stored = await findPriceListById(id);
+  if (!stored) throw new NotFoundError({ messageKey: "price_list.not_found" });
+  // A group that is not there is a 404 here, not the database's refusal as a 500 (F-469).
+  if (body.groupId && !(await findCustomerGroupById(body.groupId))) {
+    throw new NotFoundError({ messageKey: "customer_group.not_found" });
+  }
+  const { validFrom, validTo } = readWindow(body, stored);
   return toListDTO(
     await updatePriceList(id, {
       ...(body.name === undefined ? {} : { name: body.name }),
@@ -315,9 +325,9 @@ export async function updatePriceListForAdmin(
 export async function deletePriceListForAdmin(
   id: string,
   options: { force?: boolean } = {},
-): Promise<{ prices: number }> {
-  if (!(await findPriceListById(id)))
-    throw new NotFoundError({ messageKey: "price_list.not_found" });
+): Promise<{ prices: number; key: string }> {
+  const list = await findPriceListById(id);
+  if (!list) throw new NotFoundError({ messageKey: "price_list.not_found" });
   // The list's own prices go with it (FK cascade, on purpose); an entry's base
   // rows have a NULL price_list_id and are untouched. What was missing is the
   // warning a group in use gets (F-150): a list holding prices is refused with
@@ -327,5 +337,5 @@ export async function deletePriceListForAdmin(
     throw new ConflictError({ messageKey: "price_list.has_prices", params: { prices } });
   }
   await deletePriceList(id);
-  return { prices };
+  return { prices, key: list.key };
 }

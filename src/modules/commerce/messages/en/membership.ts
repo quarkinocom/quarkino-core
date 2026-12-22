@@ -102,7 +102,8 @@ export const enMembership: Readonly<Record<string, string>> = {
   "membership.quota_exhausted": "Only {remaining} left, and {requested} was asked for.",
 
   // --- operator grant and revoke (T48.1d) -----------------------------------
-  "membership.grant_user_deleted": "That customer's account was deleted, so it cannot be given a membership.",
+  "membership.grant_user_deleted":
+    "That customer's account was deleted, so it cannot be given a membership.",
   "membership.grant_ends_in_past": "The end of the membership must be in the future.",
   "membership.revoke_reason_required":
     "Say why you are revoking this membership. The reason is kept on the record and shown to the customer.",

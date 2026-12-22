@@ -887,6 +887,8 @@ export const AuditTargetType = {
   ClaimReason: "claim_reason",
   /// #1470 — an invoice or a credit note.
   LegalDocument: "legal_document",
+  /// F-631 — a price list, which is not a customer group.
+  PriceList: "price_list",
 } as const;
 
 export interface RecordAuditEntry {

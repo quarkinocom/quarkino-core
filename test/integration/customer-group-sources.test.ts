@@ -6,7 +6,8 @@ const { createPlan, createPlanCategory } =
   await import("../../src/services/membership/plan.service.js");
 const { grantMembership, revokeMembership } =
   await import("../../src/services/membership/grant.service.js");
-const { expireSubscription } = await import("../../src/services/membership/subscription.service.js");
+const { expireSubscription } =
+  await import("../../src/services/membership/subscription.service.js");
 const { bustEntitlements } = await import("../../src/lib/cache/entitlement-cache.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const {
@@ -43,7 +44,8 @@ describe("customer group sources and writes (F-461..F-466)", () => {
     const a = (await createPlanCategory(actor, { key: "tier", name: "Tier" })).category.id;
     const b = (await createPlanCategory(actor, { key: "inner", name: "Inner" })).category.id;
     groupKey = "wholesale";
-    groupId = (await prisma.customerGroup.create({ data: { key: groupKey, name: "Wholesale" } })).id;
+    groupId = (await prisma.customerGroup.create({ data: { key: groupKey, name: "Wholesale" } }))
+      .id;
     const plan = (key: string, categoryId: string) =>
       createPlan(actor, {
         key,
@@ -73,7 +75,10 @@ describe("customer group sources and writes (F-461..F-466)", () => {
     const { subscription } = await grantMembership(actor, { userId, planId: planA, reason: "r" });
     await setUserGroupMembership(userId, groupKey, true);
     const after = await setUserGroupMembership(userId, groupKey, false);
-    expect(after.groups.map((g) => g.key), "the membership still gives it").toEqual([groupKey]);
+    expect(
+      after.groups.map((g) => g.key),
+      "the membership still gives it",
+    ).toEqual([groupKey]);
     await expireSubscription(subscription.id, userId);
     expect(await row()).toBeNull();
   });
@@ -131,16 +136,24 @@ describe("customer group sources and writes (F-461..F-466)", () => {
   });
 
   it("🔴 F-463: two defaults at the same moment cannot both stand: the database holds one", async () => {
-    await prisma.customerGroup.create({ data: { key: "first-default", name: "A", isDefault: true } });
+    await prisma.customerGroup.create({
+      data: { key: "first-default", name: "A", isDefault: true },
+    });
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     const winner = prisma.$transaction(async (tx) => {
       await tx.customerGroup.updateMany({ where: { isDefault: true }, data: { isDefault: false } });
-      await tx.customerGroup.create({ data: { key: "second-default", name: "B", isDefault: true } });
+      await tx.customerGroup.create({
+        data: { key: "second-default", name: "B", isDefault: true },
+      });
       await held;
     });
     await new Promise((r) => setTimeout(r, 200));
-    const loser = createCustomerGroupForAdmin({ key: "third-default", name: "C", isDefault: true }).then(
+    const loser = createCustomerGroupForAdmin({
+      key: "third-default",
+      name: "C",
+      isDefault: true,
+    }).then(
       () => "created",
       (error: { statusCode?: number }) => error.statusCode,
     );

@@ -6,7 +6,8 @@ const { createPlan, createPlanCategory } =
   await import("../../src/services/membership/plan.service.js");
 const { grantMembership, revokeMembership } =
   await import("../../src/services/membership/grant.service.js");
-const { expireSubscription } = await import("../../src/services/membership/subscription.service.js");
+const { expireSubscription } =
+  await import("../../src/services/membership/subscription.service.js");
 const { bustEntitlements } = await import("../../src/lib/cache/entitlement-cache.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { enMembership } = await import("../../src/modules/commerce/messages/en/membership.js");
