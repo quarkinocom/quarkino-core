@@ -24,6 +24,7 @@ import {
   findColumnById,
 } from "../../repositories/content/entry-layout.repository.js";
 import { bustContentPagesForEntry } from "./content-page.service.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { BadRequestError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { ContentTypeWithFields } from "../../repositories/content/content-type.repository.js";
@@ -114,17 +115,44 @@ export async function validateBlockData(
  * about each field on its own. A backwards window is a block nobody will ever
  * see, which is somebody's mistake rather than somebody's intent.
  */
-function visibilityOf(body: BlockVisibilityInput): BlockVisibilityInput {
+function visibilityOf(
+  body: BlockVisibilityInput,
+  /** What the block holds now, for an update: the period is judged on the merged dates (F-373). */
+  stored?: { visibleFrom: Date | null; visibleUntil: Date | null },
+): BlockVisibilityInput {
   const out: BlockVisibilityInput = {};
   if (body.requiresEntitlement !== undefined) out.requiresEntitlement = body.requiresEntitlement;
   if (body.visibleFrom !== undefined) out.visibleFrom = body.visibleFrom;
   if (body.visibleUntil !== undefined) out.visibleUntil = body.visibleUntil;
-  const from = out.visibleFrom ?? null;
-  const until = out.visibleUntil ?? null;
+  const from = (out.visibleFrom !== undefined ? out.visibleFrom : stored?.visibleFrom) ?? null;
+  const until = (out.visibleUntil !== undefined ? out.visibleUntil : stored?.visibleUntil) ?? null;
   if (from !== null && until !== null && until <= from) {
     throw new BadRequestError({ messageKey: "block.window_backwards" });
   }
   return out;
+}
+
+/**
+ * One audit row for a write on a page's blocks (F-374), with the entry id and the
+ * data before and after. Blocks stay outside the entry's version snapshot (a
+ * stated scope of versioning), so this row is what answers "who changed that
+ * block"; it is not a rollback.
+ */
+async function auditBlock(
+  actorId: string | null,
+  entryId: string,
+  blockId: string | null,
+  operation: "create" | "update" | "delete" | "reorder",
+  before: unknown,
+  after: unknown,
+): Promise<void> {
+  await recordAudit({
+    actorId,
+    action: AuditAction.EntryBlockWrite,
+    targetType: AuditTargetType.Entry,
+    targetId: entryId,
+    metadata: JSON.parse(JSON.stringify({ operation, blockId, before, after })),
+  });
 }
 
 export async function addBlockToEntry(
@@ -135,6 +163,7 @@ export async function addBlockToEntry(
     columnId?: string;
   } & BlockVisibilityInput,
   access: AdminAccess,
+  actorId: string | null = null,
 ): Promise<EntryDTO> {
   const entry = await requireEntry(entryId, access);
 
@@ -153,12 +182,13 @@ export async function addBlockToEntry(
   const blockType = await requireBlockType(body.blockTypeId);
   const values = await validateBlockData(blockType, body.data, entry.organizationId);
   const columnId = body.columnId ? await requireColumnOfEntry(entryId, body.columnId) : undefined;
-  await addBlock(entryId, {
+  const created = await addBlock(entryId, {
     blockTypeId: body.blockTypeId,
     data: values,
     columnId,
     ...visibilityOf(body),
   });
+  await auditBlock(actorId, entryId, created.id, "create", null, values);
   await syncEntryReferences(entryId);
   await syncEntryAttachments(entryId);
   await bustContentPagesForEntry(entryId);
@@ -219,7 +249,12 @@ export async function updateEntryBlock(
     unwritable,
     stored: (block.data ?? {}) as Record<string, unknown>,
   });
-  await updateBlockData(blockId, values, visibilityOf(body));
+  await updateBlockData(
+    blockId,
+    values,
+    visibilityOf(body, { visibleFrom: block.visibleFrom, visibleUntil: block.visibleUntil }),
+  );
+  await auditBlock(actorId, entryId, blockId, "update", block.data, values);
   await syncEntryReferences(entryId);
   await syncEntryAttachments(entryId);
   await bustContentPagesForEntry(entryId);
@@ -241,8 +276,9 @@ export async function removeEntryBlock(
   blockId: string,
   access: AdminAccess,
   opts: { force?: boolean } = {},
+  actorId: string | null = null,
 ): Promise<EntryDTO> {
-  await requireBlockOfEntry(entryId, blockId, access);
+  const { block } = await requireBlockOfEntry(entryId, blockId, access);
 
   const nested = await countRowsUnderBlocks([blockId]);
   if (nested > 0 && !opts.force) {
@@ -253,6 +289,7 @@ export async function removeEntryBlock(
   }
 
   await removeBlock(blockId);
+  await auditBlock(actorId, entryId, blockId, "delete", block.data, null);
   await syncEntryReferences(entryId);
   await syncEntryAttachments(entryId);
   await bustContentPagesForEntry(entryId);
@@ -263,6 +300,7 @@ export async function reorderEntryBlocks(
   entryId: string,
   blockIds: string[],
   access: AdminAccess,
+  actorId: string | null = null,
 ): Promise<EntryDTO> {
   await requireEntry(entryId, access);
   // 🔴 This used to be `try { … } catch { throw BadRequestError }` — a catch-all
@@ -270,6 +308,7 @@ export async function reorderEntryBlocks(
   // input. The repository throws a typed refusal now (#975), so there is
   // nothing left here to convert.
   await reorderBlocks(entryId, blockIds);
+  await auditBlock(actorId, entryId, null, "reorder", null, { blockIds });
   await bustContentPagesForEntry(entryId);
   return getEntryForAdmin(entryId, access);
 }

@@ -711,6 +711,10 @@ export const AuditAction = {
   ClaimMoved: "claim.moved",
   /** An operator widened a content field's type (F-343): from, to, and how many entries and versions were rewritten. */
   ContentFieldWidened: "content.field_widened",
+  /** A block was added to, changed on, reordered within or removed from an entry's page (F-374): the entry, the block, and the data before and after. */
+  EntryBlockWrite: "entry_block.write",
+  /** A row of an entry's layout was removed (F-398): the entry, the row and how many blocks went with it. */
+  EntryRowWrite: "entry_row.write",
 } as const;
 
 /**
