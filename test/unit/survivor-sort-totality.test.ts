@@ -97,6 +97,13 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
       "table differ between two runs over identical data. `relatedId` is the tiebreaker in " +
       "both places, and it is unique within an entry by the pair's own unique index",
   },
+  "src/services/remarks/remark.service.ts::listRemarks": {
+    rule: "contract",
+    why:
+      "A page of one record's notes, ordered by the list contract, which appends its own " +
+      "tiebreaker. The file deletes rows only since a remark took its answers with it, and " +
+      "that delete selects by id, not by an order.",
+  },
   "src/services/content/saved-search.service.ts::listSavedSearches": {
     rule: "not-a-selection",
     why:

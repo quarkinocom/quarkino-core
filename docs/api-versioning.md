@@ -4680,6 +4680,24 @@ and an order-state key.
 
 **A client exists? No.** As of 2026-09-19 nothing consumes this API.
 
+### Behaviour changes: the maintainer's decisions on authorization, roles and remarks (#97 · #86 · #4 F-277 · #5 F-303)
+
+| Endpoint                                                         | Request                                                                     | Was                                                                                   | Now                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/payments/methods/{id}/restore`                      | an operator with `payment_methods.destroy` and not `payment_methods.create` | 403                                                                                   | 200: restoring needs the right that trashing needs (#97)                                                                                                                                                                        |
+| `POST /admin/tax/zones` · `PATCH /admin/tax/zones/{id}`          | an operator acting for one organisation                                     | 201 · 200                                                                             | 403 `tax.zones_are_the_instances`, as on delete (#97)                                                                                                                                                                           |
+| capability `stocktake_review:manage`                             | reading a stocktake                                                         | 403 (it expanded to `stocktake.process` alone)                                        | also grants `stocktake.view` (#97)                                                                                                                                                                                              |
+| `DELETE /admin/users/{id}/second-factor`                         | new route                                                                   | none                                                                                  | 200 `{ user, removed: { authenticator, passkeys, codes }, changed }`: `second_factor_reset:manage`, a fresh step-up, audited `user.second_factor_remove`, the person told by `account.second_factor_removed_by_support` (F-277) |
+| `PATCH /admin/roles/{id}` · `PUT /admin/roles/{id}/capabilities` | a system role's `level`, `sortOrder` or grants, to a value it does not have | 200, and written back by the next sync                                                | 409 `role.system_role_edit_would_be_undone`; name and description stay editable (F-303)                                                                                                                                         |
+| `DELETE /admin/remarks/{id}`                                     | a remark with answers under it                                              | 204, the answers kept pointing at a parent that is gone                               | 204, every answer under it deleted at any depth in one transaction; audit `remark.delete` counts them                                                                                                                           |
+| `docs/endpoints/openapi.json`                                    | money properties                                                            | (already carries `maximum: 2147483647` on every stored or authored `*Minor` property) | unchanged; the answer to the panel's question is recorded in `docs/admin-panel/foundation.md`: amounts stay JSON numbers when the columns are widened (#86)                                                                     |
+
+**Additive, or a refusal that was the intended rule.** The new capability is held by the super-admin
+and the developer out of the box and by no other system role, so no existing operator gains it. Nothing
+here changes the shape of an existing response.
+
+**A client exists? No.** As of 2026-12-22 nothing consumes this API.
+
 ## When the gate says "unclassified"
 
 It found a difference it has no rule for, printed it, and passed. That is deliberate: a gate that

@@ -346,7 +346,41 @@ export async function deleteRemark(id: string, actor: RemarkActor): Promise<void
   if (existing.authorId !== actor.id) {
     throw new ForbiddenError({ messageKey: "remark.not_yours" });
   }
-  await prisma.remark.delete({ where: { id } });
+  // The remark and every answer under it, at any depth, in ONE transaction:
+  // `parentId` is a plain column, so deleting the remark alone left answers
+  // whose parent was gone. Walked level by level from the remark, on its own
+  // record, so no other thread is reached. Whoever wrote the answers, they were
+  // written under this note and go with it; the audit row says how many.
+  const answersDeleted = await prisma.$transaction(async (tx) => {
+    const doomed: string[] = [id];
+    let frontier = [id];
+    while (frontier.length > 0) {
+      const children = await tx.remark.findMany({
+        where: {
+          targetType: existing.targetType,
+          targetId: existing.targetId,
+          parentId: { in: frontier },
+        },
+        select: { id: true },
+      });
+      frontier = children.map((child) => child.id).filter((child) => !doomed.includes(child));
+      doomed.push(...frontier);
+    }
+    await tx.remark.deleteMany({ where: { id: { in: doomed } } });
+    return doomed.length - 1;
+  });
+  await recordAudit({
+    actorId: actor.id,
+    organizationId: actor.organizationId,
+    action: AuditAction.RemarkDelete,
+    targetType: AuditTargetType.Remark,
+    targetId: id,
+    metadata: {
+      targetType: existing.targetType,
+      targetId: existing.targetId,
+      answersDeleted,
+    },
+  });
 }
 
 /**

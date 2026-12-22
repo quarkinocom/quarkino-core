@@ -1429,6 +1429,7 @@ No entries yet.
 | `timeline_node.record`                 | kernel |
 | `subscription.usage`                   | kernel |
 | `user.second_factor_remove`            | kernel |
+| `remark.delete`                        | kernel |
 
 ## `clientScopes`
 
