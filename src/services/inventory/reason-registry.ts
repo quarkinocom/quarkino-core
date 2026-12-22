@@ -116,15 +116,6 @@ export const STOCK_REASONS = [
     since: "M67",
   },
   {
-    // #132: a transfer between two stock locations writes a pair of movements
-    // under this reason, one out and one in, with the document that joins them.
-    key: "transfer",
-    kind: "adjustment",
-    name: "Transfer between locations",
-    isSystem: true,
-    since: "#132",
-  },
-  {
     // F-473: the figure an operator corrects by hand. The system's own
     // adjustments (a count, a reconciliation) are written by documents and are
     // refused on a hand-written movement, so the kind needs a reason of its own.
@@ -133,6 +124,15 @@ export const STOCK_REASONS = [
     name: "Manual correction",
     isSystem: false,
     since: "#8",
+  },
+  {
+    // #132: a transfer between two stock locations writes a pair of movements
+    // under this reason, one out and one in, with the document that joins them.
+    key: "transfer",
+    kind: "adjustment",
+    name: "Transfer between locations",
+    isSystem: true,
+    since: "#132",
   },
 ] as const satisfies readonly StockReasonDefinition[];
 
