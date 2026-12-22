@@ -180,10 +180,7 @@ describe("the kernel's registry, through the slot", () => {
     //
     // F-319 of #3: + the four of the glossary (`glossary_term.create`, `.update`,
     // `.delete`, `.import`), appended. The 304 before them are held to the digest
-    // F-151 pinned.
-    const values = Object.values(AuditAction);
-    expect(values).toHaveLength(307);
-    expect(new Set(values).size).toBe(307);
+    // F-572 pinned.
     const values = Object.values(AuditAction);
     expect(values).toHaveLength(308);
     expect(new Set(values).size).toBe(308);
