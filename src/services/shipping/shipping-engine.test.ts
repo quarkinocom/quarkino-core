@@ -356,6 +356,30 @@ describe("validateShippingRules (AC9/AC10 write path)", () => {
       params: { index: 0, type: "flat", field: "amountMinor" },
     });
   });
+  it("🔴 F-497: a fraction or a negative amount is refused, naming the field", () => {
+    for (const amountMinor of [1.5, -100, "500"]) {
+      expect(validateShippingRules([{ type: "flat", config: { amountMinor } }])).toEqual({
+        key: "shipping.rule_field_not_whole",
+        params: { index: 0, type: "flat", field: "amountMinor" },
+      });
+    }
+    expect(
+      validateShippingRules([
+        { type: "tiered_by_weight", config: { tiers: [{ upToGrams: 100, amountMinor: -5 }] } },
+      ]),
+    ).toEqual({
+      key: "shipping.rule_field_not_whole",
+      params: { index: 0, type: "tiered_by_weight", field: "tiers[0].amountMinor" },
+    });
+  });
+  it("🔴 F-497: a key the rule does not read is refused, not stored and ignored", () => {
+    expect(
+      validateShippingRules([{ type: "flat", config: { amountMinor: 500, ammountMinor: 5 } }]),
+    ).toEqual({
+      key: "shipping.rule_field_unknown",
+      params: { index: 0, type: "flat", field: "ammountMinor" },
+    });
+  });
   it("rejects a non-array", () => {
     expect(validateShippingRules({})).toEqual({ key: "shipping.rules_not_a_list" });
   });
@@ -364,7 +388,7 @@ describe("validateShippingRules (AC9/AC10 write path)", () => {
     const composition = firstPartyComposition();
     const seen = new Set<string>();
     for (const type of listShippingRuleTypes()) {
-      for (const config of [{}, { amountMinorPerKg: 1, divisor: 0 }]) {
+      for (const config of [{}, { amountMinorPerKg: 1, divisor: 0 }, { amountMinor: -1 }]) {
         const problem = validateShippingRules([{ type, config }]);
         if (!problem) continue;
         seen.add(problem.key);
@@ -378,7 +402,9 @@ describe("validateShippingRules (AC9/AC10 write path)", () => {
       }
     }
     expect([...seen].sort()).toEqual([
+      "shipping.rule_field_not_whole",
       "shipping.rule_field_required",
+      "shipping.rule_field_unknown",
       "shipping.rule_one_of_required",
       "shipping.rule_positive_integer",
       "shipping.rule_tiers_required",
