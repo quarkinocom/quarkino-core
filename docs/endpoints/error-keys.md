@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1464 keys.
+1470 keys.
 
-## kernel (659)
+## kernel (665)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -342,6 +342,8 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `notification.delivery_not_found`                    | 404      | `NOT_FOUND`                               |
 | `notification.destination_match_invalid`             | 400      | `BAD_REQUEST`                             |
 | `notification.event_channel_unsupported`             | 400      | `BAD_REQUEST`                             |
+| `notification.event_last_route_cannot_switch_off`    | 409      | `CONFLICT`                                |
+| `notification.event_mandatory_cannot_switch_off`     | 409      | `CONFLICT`                                |
 | `notification.inbox_group_invalid`                   | 400      | `BAD_REQUEST`                             |
 | `notification.inbox_item_not_found`                  | 404      | `NOT_FOUND`                               |
 | `notification.no_route_for_audience`                 | 404      | `NOT_FOUND`                               |
@@ -351,6 +353,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `notification.pattern_args_undeclared`               | 422      | `VALIDATION_FAILED`                       |
 | `notification.pattern_audience_not_of_event`         | 422      | `VALIDATION_FAILED`                       |
 | `notification.pattern_event_has_no_sms`              | 422      | `VALIDATION_FAILED`                       |
+| `notification.pattern_last_of_pattern_event`         | 409      | `CONFLICT`                                |
 | `notification.pattern_locale_not_enabled`            | 422      | `VALIDATION_FAILED`                       |
 | `notification.pattern_not_supported_for_kind`        | 422      | `VALIDATION_FAILED`                       |
 | `notification.pattern_params_mismatch`               | 422      | `VALIDATION_FAILED`                       |
@@ -363,6 +366,8 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `notification.push_subscription_not_found`           | 404      | `NOT_FOUND`                               |
 | `notification.push_subscription_not_yours`           | 403      | `FORBIDDEN`                               |
 | `notification.reminder_not_found`                    | 404      | `NOT_FOUND`                               |
+| `notification.route_changed_concurrently`            | 409      | `CONFLICT`                                |
+| `notification.route_order_duplicate_step`            | 422      | `VALIDATION_FAILED`                       |
 | `notification.route_order_must_list_every_step`      | 400      | `BAD_REQUEST`                             |
 | `notification.route_primary_not_removable`           | 400      | `BAD_REQUEST`                             |
 | `notification.route_step_already_present`            | 400      | `BAD_REQUEST`                             |
@@ -378,6 +383,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `notification.test_send_email_unverified`            | 400      | `BAD_REQUEST`                             |
 | `notification.test_send_no_push_device`              | 400      | `BAD_REQUEST`                             |
 | `notification.test_send_phone_unverified`            | 400      | `BAD_REQUEST`                             |
+| `notification.test_template_refused`                 | 422      | `VALIDATION_FAILED`                       |
 | `notification.the_acting_admin_has_no_email`         | 400      | `BAD_REQUEST`                             |
 | `notification.the_chosen_channel_does_not_exist`     | 400      | `BAD_REQUEST`                             |
 | `organization.already_a_member`                      | 409      | `CONFLICT`                                |

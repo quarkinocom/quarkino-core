@@ -207,6 +207,29 @@ export async function bindChannelPattern(
 
 export async function unbindChannelPattern(channelId: string, patternId: string): Promise<void> {
   // Scoped to the channel in the path: an id from another channel is not found.
+  const target = await prisma.notificationChannelPattern.findFirst({
+    where: { id: patternId, channelId },
+  });
+  if (target) {
+    // F-537: an event sent as a pattern has nothing else to send. The last
+    // binding of it, on any channel, is not removed from under it: the first
+    // sign would be a failed sign-in.
+    const event = await prisma.notificationEvent.findUnique({
+      where: { key: target.eventKey },
+      select: { smsForm: true },
+    });
+    if (event?.smsForm === "pattern") {
+      const others = await prisma.notificationChannelPattern.count({
+        where: { eventKey: target.eventKey, audience: target.audience, id: { not: target.id } },
+      });
+      if (others === 0) {
+        throw new ConflictError({
+          messageKey: "notification.pattern_last_of_pattern_event",
+          params: { event: target.eventKey },
+        });
+      }
+    }
+  }
   const removed = await prisma.notificationChannelPattern.deleteMany({
     where: { id: patternId, channelId },
   });

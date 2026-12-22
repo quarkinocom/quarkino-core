@@ -141,4 +141,15 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.delivery_instance_only":
     "گزارش ارسال متعلق به کل نمونه است. برای خواندن آن در سازمان اصلی خودِ نمونه فعالیت کنید.",
   "notification.digest.subject_many": "{count} به‌روزرسانی از {siteName}",
+  "notification.event_mandatory_cannot_switch_off":
+    "این رویداد اجباری است: خاموش‌کردنش پیامی را که مردم باید دریافت کنند ساکت می‌کند ({event}).",
+  "notification.event_last_route_cannot_switch_off":
+    "این آخرین مسیر فعال یک رویداد اجباری است ({event}); خاموش‌کردنش رویداد را بی‌مقصد می‌کند.",
+  "notification.route_changed_concurrently":
+    "مسیر هم‌زمان توسط کس دیگری تغییر کرد. دوباره بارگیری کنید و دوباره تلاش کنید.",
+  "notification.route_order_duplicate_step": "یک گام بیش از یک‌بار در ترتیب جدید آمده است.",
+  "notification.test_event_disabled": "این رویداد خاموش است، پس چیزی ارسال نمی‌شود.",
+  "notification.test_template_refused": "قالب برای این کانال پذیرفته نمی‌شود: {reason}",
+  "notification.pattern_last_of_pattern_event":
+    "این رویداد به‌صورت الگو فرستاده می‌شود و این آخرین الگوی آن است: حذفش پیام را متوقف می‌کند.",
 };

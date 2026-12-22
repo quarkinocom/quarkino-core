@@ -4921,6 +4921,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "notification.event_last_route_cannot_switch_off",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "notification.event_mandatory_cannot_switch_off",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "notification.inbox_group_invalid",
       "unit": "kernel",
       "statuses": [400],
@@ -4973,6 +4985,12 @@
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "notification.pattern_last_of_pattern_event",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "notification.pattern_locale_not_enabled",
@@ -5045,6 +5063,18 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "notification.route_changed_concurrently",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "notification.route_order_duplicate_step",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "notification.route_order_must_list_every_step",
@@ -5135,6 +5165,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "notification.test_template_refused",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "notification.the_acting_admin_has_no_email",

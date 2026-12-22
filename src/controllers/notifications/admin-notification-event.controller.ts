@@ -99,8 +99,21 @@ export async function patchEvent(
   }>,
   reply: FastifyReply,
 ) {
+  const before = await getEventForAdmin(request.params.key);
   const event = await updateEventForAdmin(request.params.key, request.body);
-  await audit(request, request.params.key, AuditAction.NotificationEventUpdate);
+  // F-649: the old and the new value of what the request changed, so the row
+  // answers "who switched it off, and from what".
+  const changed = (["isEnabled", "smsForm"] as const).filter(
+    (field) => request.body[field] !== undefined && before[field] !== event[field],
+  );
+  await audit(
+    request,
+    request.params.key,
+    AuditAction.NotificationEventUpdate,
+    Object.fromEntries(
+      changed.map((field) => [field, { before: before[field], after: event[field] }]),
+    ) as Prisma.InputJsonObject,
+  );
   return reply.send(event);
 }
 
