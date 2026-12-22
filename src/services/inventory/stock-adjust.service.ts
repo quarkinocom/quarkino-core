@@ -1,6 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { AppError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { ERROR_CODES } from "../../i18n/error-codes.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { whereForOrg } from "../authz/scope.js";
 import { projectToSisters } from "../../repositories/catalog/product-unit.repository.js";
@@ -35,6 +36,19 @@ import { toUnitView, UNIT_VIEW, type UnitView } from "./unit-admin.service.js";
 /** The kinds a sale or a claim writes, with their document. */
 const NOT_AN_OPERATORS = new Set(["sold_out", "returned_in"]);
 
+/**
+ * The reasons a document writes: a count, a reconciliation, an opening balance, a
+ * corrected cost. Under any other hand they would read as the system's own
+ * (F-473). The kinds they sit under (`adjustment`, `stock_in`) stay the
+ * operator's, with their own reasons.
+ */
+const WRITTEN_BY_DOCUMENTS = new Set([
+  "stocktake",
+  "opening_balance",
+  "reconciliation",
+  "cost_correction",
+]);
+
 export interface StockAdjustBody {
   quantity: number;
   reasonKey: string;
@@ -64,6 +78,9 @@ export async function adjustUnitStock(
   if (NOT_AN_OPERATORS.has(reason.kind)) {
     throw new ValidationError({ reasonKey: "inventory.reason_not_an_operators" });
   }
+  if (WRITTEN_BY_DOCUMENTS.has(body.reasonKey)) {
+    throw new ValidationError({ reasonKey: "inventory.reason_written_by_documents" });
+  }
 
   const after = await prisma.$transaction(async (tx) => {
     await recordMovement(tx, {
@@ -79,7 +96,19 @@ export async function adjustUnitStock(
       select: { quantity: true, availability: true, retiredAt: true },
     });
     // More went out than was there. Thrown here, so the movement goes with it.
-    if (now.quantity < 0) throw new ValidationError({ quantity: "inventory.stock_below_zero" });
+    if (now.quantity < 0) {
+      // The unit is named, for a caller that adjusts several (F-475).
+      throw new AppError(
+        422,
+        ERROR_CODES.VALIDATION_FAILED,
+        "That would take stock below nought.",
+        {
+          fields: { quantity: "inventory.stock_below_zero" },
+          units: [{ productUnitId: unit.id, quantity: now.quantity }],
+        },
+        "inventory.stock_below_zero",
+      );
+    }
     await settleAvailability(tx, { ...now, ...unit });
     return tx.productUnit.findFirstOrThrow({
       where: { id: unit.id, ...scope },
