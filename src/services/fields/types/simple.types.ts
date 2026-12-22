@@ -73,9 +73,11 @@ function checkLength(spec: FieldSpec, value: string, patterned = false): FieldVa
   // (trimmed), after the length.
   const pattern = patterned ? patternOption(c.pattern) : undefined;
   if (pattern) {
-    // Never run the expression on more than the field's own maximum (1000 when it
-    // has none): a long value is refused before matching, not matched slowly.
-    const cap = max ?? DEFAULT_MAX_INPUT;
+    // Never run the expression on more than 1000 characters, or the field's own
+    // maximum when it is lower: a long value is refused before matching, not
+    // matched slowly. A larger maximum does not lift it (the guard's bound
+    // assumes it).
+    const cap = Math.min(max ?? DEFAULT_MAX_INPUT, DEFAULT_MAX_INPUT);
     if (value.length > cap) return reject("field.text.too_long", { max: cap });
     if (!pattern.test(value)) return reject("field.text.pattern");
   }

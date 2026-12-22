@@ -13,9 +13,11 @@
  * - a quantified group whose body holds an alternation (`(a|a)*`, `(a|ab)+`);
  * - a back-reference (`\1`, `\k<name>`), whose cost is not bounded by the pattern.
  *
- * Not refused: a long run of plain quantifiers (`a*a*a*`), whose cost is
- * polynomial and bounded by the input cap the caller applies (see
- * {@link DEFAULT_MAX_INPUT}).
+ * - more than {@link MAX_REPEATS} quantifiers that are not an exact count. Even
+ *   unnested, k adjacent repeats backtrack in time n^k (four `\d*` take about
+ *   a second on 400 digits), and a chain of `?` is 2^k. Three, on the input cap
+ *   the caller applies ({@link DEFAULT_MAX_INPUT}), stay in milliseconds, and an
+ *   ordinary format (an email shape, a code with an optional tail) needs no more.
  *
  * The redirect-path syntax (`services/seo/redirect-pattern.ts`) is not a regular
  * expression and refuses every metacharacter outright, so it has no shape check
@@ -24,6 +26,9 @@
 
 /** The longest value a caller should test a pattern against when its field sets no maximum. */
 export const DEFAULT_MAX_INPUT = 1000;
+
+/** The most quantifiers other than an exact `{n}` one pattern may hold. */
+export const MAX_REPEATS = 3;
 
 const isQuantifierAt = (source: string, i: number): boolean => {
   const c = source[i];
@@ -37,6 +42,7 @@ export function isSafeRegexSource(source: string): boolean {
   // One frame per open group: did its body hold a quantifier, did it hold a `|`.
   const stack: { quantifier: boolean; alternation: boolean }[] = [];
   let inClass = false;
+  let variableRepeats = 0;
   for (let i = 0; i < source.length; i++) {
     const c = source[i]!;
     if (c === "\\") {
@@ -68,9 +74,18 @@ export function isSafeRegexSource(source: string): boolean {
     } else if (c === "|") {
       const top = stack[stack.length - 1];
       if (top) top.alternation = true;
-    } else if (isQuantifierAt(source, i) && c !== "?") {
-      const top = stack[stack.length - 1];
-      if (top) top.quantifier = true;
+    } else if (isQuantifierAt(source, i)) {
+      // A `?` straight after a quantifier makes it lazy, and a `(?` opens a group:
+      // neither is a repeat of its own.
+      const prev = source[i - 1];
+      const modifier =
+        c === "?" && (prev === "(" || prev === "*" || prev === "+" || prev === "?" || prev === "}");
+      if (!modifier && !/^\{\d+\}/.test(source.slice(i)) && ++variableRepeats > MAX_REPEATS)
+        return false;
+      if (c !== "?") {
+        const top = stack[stack.length - 1];
+        if (top) top.quantifier = true;
+      }
     }
   }
   return true;
