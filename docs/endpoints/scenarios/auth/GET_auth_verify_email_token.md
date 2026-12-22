@@ -62,3 +62,7 @@ than one they discover.
 identity to compare), `conflict` (a taken address is an outcome, `unavailable`, not a status),
 `feature-gate`, `pii` (the response is a redirect with one query parameter), `list`, `ratelimit`
 (app default; the token is 384 bits, so guessing is not the threat model).
+
+## Guest orders (F-262, F-263)
+
+When this proves the account's address, guest orders placed with that exact address and owned by nobody become the account's, with the guest's deliveries and consent; an order that already has an owner is never moved. Held by `test/endpoint/auth/guest-orders-link.test.ts`.

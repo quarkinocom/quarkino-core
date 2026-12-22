@@ -235,7 +235,7 @@ function summarise(
     subject: actors.get(open.targetId ?? "") ?? null,
     kind: meta.kind === "readonly" ? "readonly" : "write",
     startedAt: open.createdAt.toISOString(),
-    endedAt: close ? close.createdAt.toISOString() : expired ? expiry!.toISOString() : null,
+    endedAt: close ? close.createdAt.toISOString() : expired ? expiry.toISOString() : null,
     // AC 7 — a visit with no stop row is either still running or ended by
     // expiry. Both are "not explicitly ended", and the view says which it
     // knows: there is no stop record. It does not claim the session is alive,
