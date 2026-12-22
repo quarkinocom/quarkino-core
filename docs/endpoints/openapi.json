@@ -145356,6 +145356,17 @@
             }
           },
           {
+            "description": "Display currency; falls back to the shop's own when omitted.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "slug",
             "required": true,
@@ -145660,6 +145671,17 @@
               "maximum": 100,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "description": "Display currency; falls back to the shop's own when omitted.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
             }
           },
           {
@@ -153754,6 +153776,82 @@
     },
     "/inventory/waitlist/unsubscribe/{token}": {
       "get": {
+        "description": "Changes nothing. Answers what the same path does when POSTed, and answers the same for a token that was never issued, so it is no way to test tokens.",
+        "operationId": "previewLeaveWaitlist",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "enum": [
+                        "unsubscribe"
+                      ],
+                      "type": "string"
+                    },
+                    "confirmWith": {
+                      "enum": [
+                        "POST"
+                      ],
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "action",
+                    "confirmWith"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "What leaving the waitlist would do",
+        "tags": [
+          "inventory"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 20,
+          "timeWindow": "1 minute"
+        },
+        "x-rate-limit-tier": "public-unauthenticated"
+      },
+      "post": {
         "description": "Idempotent and silent about whether the token was real — a 404 on an unknown token would be a way to test tokens.",
         "operationId": "leaveWaitlist",
         "parameters": [

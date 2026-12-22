@@ -925,6 +925,16 @@ endpoints:
     dependsOn:
       - POST /inventory/waitlist
     settings: []
+  - id: POST /inventory/waitlist/unsubscribe/{token}
+    method: POST
+    path: /inventory/waitlist/unsubscribe/{token}
+    tier: 2
+    area: inventory
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - POST /inventory/waitlist
+    settings: []
   - id: POST /inventory/warranty/register
     method: POST
     path: /inventory/warranty/register
