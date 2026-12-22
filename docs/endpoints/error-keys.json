@@ -4567,6 +4567,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "media.private_link_opened_elsewhere",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "media.private_link_public_file",
       "unit": "kernel",
       "statuses": [409],

@@ -130,12 +130,22 @@ describe("POST /admin/media/{id}/private-link — L1, only for a file the operat
     expect((await mint(reader.cookie, asset.id)).statusCode).toBe(201);
   });
 
-  it("🔴 a submission's file asks for the submissions permission, not the library's", async () => {
-    const asset = await aPrivateFile({ policy: "form_file" });
+  it("🔴 a claim's evidence asks for the claims permission, not the library's", async () => {
+    const asset = await aPrivateFile({ policy: "claim_evidence" });
     const library = await asAdminWithCapability(app, ["media:private_link", "media:read"]);
     expect((await mint(library.cookie, asset.id)).statusCode).toBe(404);
-    const inbox = await asAdminWithCapability(app, ["media:private_link", "submissions:manage"]);
-    expect((await mint(inbox.cookie, asset.id)).statusCode).toBe(201);
+    const desk = await asAdminWithCapability(app, ["media:private_link", "claims:manage"]);
+    expect((await mint(desk.cookie, asset.id)).statusCode).toBe(201);
+  });
+
+  it("🔴 a submission's file and a receipt are opened from their own record", async () => {
+    const admin = await asAdmin(app);
+    for (const policy of ["form_file", "payment_receipt"]) {
+      const asset = await aPrivateFile({ policy });
+      const res = await mint(admin.cookie, asset.id);
+      expect(res.statusCode, policy).toBe(409);
+      expect(res.json().error.key).toBe("media.private_link_opened_elsewhere");
+    }
   });
 
   it("🔴 another organisation's file is the same 404 as a missing one", async () => {

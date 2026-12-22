@@ -763,6 +763,7 @@ export const ERROR_KEYS: readonly string[] = [
   "media.poster_visibility",
   "media.private_link_case_document",
   "media.private_link_invalid",
+  "media.private_link_opened_elsewhere",
   "media.private_link_public_file",
   "media.private_on_public_location",
   "media.svg_too_large",

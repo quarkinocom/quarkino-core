@@ -36,10 +36,15 @@ import { isServableToAuthorised } from "./scan/resolution.js";
  * ## Who may mint
  *
  * `private_links.create`, and the permission of the content the file belongs
- * to, in the organisation the file belongs to: a submission's file asks for
- * `submissions.view`, a receipt for `payments.list`, a claim's evidence for
+ * to, in the organisation the file belongs to: a claim's evidence asks for
  * `claims.list`, a comment's attachment for `ugc.view`, anything else for
  * `media.view`. Holding the link capability alone opens nothing.
+ *
+ * A file whose record has a door of its own, stricter than a permission and an
+ * organisation, is refused and sent there: a case document (single use, the
+ * minter only), a submission's file (`openSubmissionFile`) and a payment
+ * receipt (the payable kind's own reviewers). A generic link would be a way
+ * around each.
  */
 
 export const PRIVATE_LINK_KEY = "media_link_key";
@@ -60,6 +65,13 @@ const CONTENT_PERMISSION: Readonly<Record<string, string>> = {
   [POLICY_KEY.UgcAttachment]: "ugc.view",
 };
 const LIBRARY_PERMISSION = "media.view";
+
+/** Policies whose files are opened only through their own record's door. */
+const OWN_DOOR: ReadonlySet<string> = new Set([POLICY_KEY.FormFile, POLICY_KEY.PaymentReceipt]);
+
+function hasItsOwnDoor(asset: Linkable): boolean {
+  return asset._count.caseDocuments > 0 || OWN_DOOR.has(asset.uploadPolicy?.key ?? "");
+}
 
 const SPEC = PROVISIONED_SECRETS.find((spec) => spec.key === PRIVATE_LINK_KEY)!;
 let pending: Promise<string> | null = null;
@@ -197,6 +209,9 @@ export async function mintPrivateLink(
   if (asset._count.caseDocuments > 0) {
     throw new ConflictError({ messageKey: "media.private_link_case_document" });
   }
+  if (hasItsOwnDoor(asset)) {
+    throw new ConflictError({ messageKey: "media.private_link_opened_elsewhere" });
+  }
   if (!asset.isPrivate) throw new ConflictError({ messageKey: "media.private_link_public_file" });
   if (!keyOf(asset, variant)) {
     throw new NotFoundError({ messageKey: "media.media_variant_not_found" });
@@ -236,7 +251,7 @@ export async function redeemPrivateLink(token: string, now = Date.now()): Promis
   if (!claims || claims.e * 1000 <= now) throw refused();
 
   const asset = await findLinkable(claims.a);
-  if (!asset || !asset.isPrivate || asset._count.caseDocuments > 0) throw refused();
+  if (!asset || !asset.isPrivate || hasItsOwnDoor(asset)) throw refused();
   if (!isServableToAuthorised(asset)) throw refused();
   const key = keyOf(asset, claims.r);
   if (!key) throw refused();

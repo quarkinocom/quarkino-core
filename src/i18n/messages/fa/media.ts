@@ -33,6 +33,7 @@ export const faMedia: Readonly<Record<string, string>> = {
   "media.media_variant_not_found": "نسخهٔ رسانه یافت نشد.",
   "media.private_link_invalid": "این پیوند معتبر نیست یا منقضی شده است. پیوند تازه‌ای بخواهید.",
   "media.private_link_case_document": "سند پرونده از خود پرونده و با پیوند یک‌بارمصرف باز می‌شود.",
+  "media.private_link_opened_elsewhere": "این فایل از رکوردی که به آن تعلق دارد باز می‌شود.",
   "media.private_link_public_file": "این فایل عمومی است؛ از نشانی معمول آن استفاده کنید.",
   "media.expected_multipart": "انتظار بارگذاری فایل (multipart/form-data) می‌رفت.",
   "media.file_too_large": "فایل بارگذاری‌شده بیش از حد بزرگ است.",

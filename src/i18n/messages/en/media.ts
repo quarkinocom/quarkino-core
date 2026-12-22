@@ -10,6 +10,7 @@ export const enMedia: Readonly<Record<string, string>> = {
   "media.private_link_invalid": "This link is not valid, or has expired. Ask for a new one.",
   "media.private_link_case_document":
     "A case document is opened from its case, with a single-use link.",
+  "media.private_link_opened_elsewhere": "This file is opened from the record it belongs to.",
   "media.private_link_public_file": "This file is public: use its ordinary address.",
   "media.expected_multipart": "Expected a file upload (multipart/form-data).",
   "media.file_too_large": "The uploaded file is too large.",
