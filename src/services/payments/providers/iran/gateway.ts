@@ -111,11 +111,20 @@ export interface IranGatewaySpec {
   credentialFields: readonly PaymentProviderField[];
   /** Whether the gateway has a test host the `sandbox` setting selects. */
   hasSandbox: boolean;
+  /** Settings of the gateway's own, after the callback and the sandbox (Pasargad's service address). */
+  settingFields?: readonly PaymentProviderField[];
   request(context: StartContext): Promise<StartAnswer>;
   /** The form a `postForm` start sends the payer's browser to, rebuilt from the reference. */
   redirectForm?(providerRef: string, method: GatewayMethod): RedirectForm;
   /** The attempt's reference, as the return names it, or `null` where it names none. */
   referenceOf(query: Readonly<Record<string, string>>): string | null;
+  /**
+   * Our attempt's id, where the return names no reference of the gateway's
+   * and the start put the id in the return address instead (Asan Pardakht,
+   * whose return is undocumented). Only consulted when `referenceOf` names
+   * nothing, and only an attempt of this provider is taken.
+   */
+  attemptOf?(query: Readonly<Record<string, string>>): string | null;
   verify(context: VerifyContext): Promise<VerifyAnswer>;
   /**
    * Give the money back for a verified payment the kit will not confirm (an
@@ -174,7 +183,11 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
   const declared = {
     key: spec.key,
     credentialFields: spec.credentialFields,
-    settingFields: spec.hasSandbox ? [CALLBACK_URL_FIELD, SANDBOX_FIELD] : [CALLBACK_URL_FIELD],
+    settingFields: [
+      CALLBACK_URL_FIELD,
+      ...(spec.hasSandbox ? [SANDBOX_FIELD] : []),
+      ...(spec.settingFields ?? []),
+    ],
   };
 
   async function startPayment(input: PaymentStartInput): Promise<PaymentStartResult> {
@@ -213,12 +226,26 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
     };
   }
 
+  /** The reference the return names and our attempt under it, if any. */
+  async function attemptOfReturn(
+    query: Readonly<Record<string, string>>,
+  ): Promise<{ providerRef: string; attempt: PaymentTransaction | null } | null> {
+    const named = spec.referenceOf(query);
+    if (named) return { providerRef: named, attempt: await findGatewayAttempt(spec.key, named) };
+    const id = spec.attemptOf?.(query);
+    if (!id) return null;
+    const row = await findAttemptById(id);
+    // 🔒 Another provider's attempt, or one never given a reference, is nobody's here.
+    if (!row || row.providerKey !== spec.key || !row.providerRef) return null;
+    return { providerRef: row.providerRef, attempt: row };
+  }
+
   async function completeReturn(input: {
     query: Readonly<Record<string, string>>;
   }): Promise<PaymentReturnOutcome> {
-    const providerRef = spec.referenceOf(input.query);
-    if (!providerRef) return { kind: "unattributable", reason: "the return named no payment" };
-    const attempt = await findGatewayAttempt(spec.key, providerRef);
+    const found = await attemptOfReturn(input.query);
+    if (!found) return { kind: "unattributable", reason: "the return named no payment" };
+    const { providerRef, attempt } = found;
     // Not "failed": whose payment this is, nobody knows, so nothing may be
     // recorded against anybody, and no gateway is called about it.
     if (!attempt) return { kind: "unattributable", reason: "no attempt matches that reference" };

@@ -18,6 +18,7 @@ export const faPaymentDescriptors: Readonly<Record<string, string>> = {
   "payment.provider.asanpardakht": "آسان پرداخت پرشین",
   "payment.setting.callback_url": "نشانی بازگشت (خالی بگذارید تا نشانی خود این نصب به کار رود)",
   "payment.setting.sandbox": "استفاده از محیط آزمایشی درگاه",
+  "payment.setting.service_url": "نشانی سرویس (همان که با پایانهٔ شما داده شده است)",
   "payment.credential.merchant_id": "شناسه پذیرنده",
   "payment.credential.merchant": "کد پذیرنده",
   "payment.credential.api_key": "کلید API",

@@ -21,6 +21,7 @@ export const enPaymentDescriptors: Readonly<Record<string, string>> = {
   "payment.provider.asanpardakht": "Asan Pardakht (AP)",
   "payment.setting.callback_url": "Return address (leave empty for this instance's own)",
   "payment.setting.sandbox": "Use the gateway's test environment",
+  "payment.setting.service_url": "Service address (the one issued with your terminal)",
   "payment.credential.merchant_id": "Merchant ID",
   "payment.credential.merchant": "Merchant code",
   "payment.credential.api_key": "API key",

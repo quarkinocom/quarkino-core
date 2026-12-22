@@ -184,10 +184,12 @@ export function returnByPost(
   app: FastifyInstance,
   providerKey: string,
   form: Record<string, string>,
+  query: Record<string, string> = {},
 ) {
+  const search = new URLSearchParams(query).toString();
   return app.inject({
     method: "POST",
-    url: `/payments/return/${providerKey}`,
+    url: `/payments/return/${providerKey}${search ? `?${search}` : ""}`,
     headers: {
       "content-type": "application/x-www-form-urlencoded",
       origin: "https://bank.example",
