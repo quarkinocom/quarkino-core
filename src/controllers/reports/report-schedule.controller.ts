@@ -7,12 +7,14 @@ import { allReports } from "../../services/reports/registry.js";
 import {
   createReportSchedule,
   deleteReportSchedule,
+  lastRunsFor,
   listScheduleRuns,
   listSchedulesFor,
   requireOwnSchedule,
   setScheduleEnabled,
   updateReportSchedule,
   type ScheduleInput,
+  type ScheduleLastRun,
 } from "../../services/reports/schedule.service.js";
 import type { ScheduleWithRecipients } from "../../repositories/reports/report-schedule.repository.js";
 import type { Granularity, ReportCalendar } from "../../services/reports/period.js";
@@ -100,7 +102,11 @@ function inputFrom(body: ScheduleBody): ScheduleInput {
 }
 
 /** The DTO. Recipients are named by account and by address, never by address alone. */
-function present(schedule: ScheduleWithRecipients, actors: Map<string, ActorRef>) {
+function present(
+  schedule: ScheduleWithRecipients,
+  actors: Map<string, ActorRef>,
+  lastRuns: Map<string, ScheduleLastRun>,
+) {
   return {
     id: schedule.id,
     name: schedule.name,
@@ -120,12 +126,22 @@ function present(schedule: ScheduleWithRecipients, actors: Map<string, ActorRef>
     createdById: schedule.createdById,
     createdBy: actors.get(schedule.createdById) ?? null,
     lastRunAt: schedule.lastRunAt?.toISOString() ?? null,
+    lastRun: lastRuns.get(schedule.id) ?? null,
     nextRunAt: schedule.nextRunAt.toISOString(),
     recipients: schedule.recipients.map((recipient) => ({
       userId: recipient.userId,
       email: recipient.user.email,
     })),
   };
+}
+
+/** One schedule, with the actor and the last run it needs. */
+async function presentOne(schedule: ScheduleWithRecipients) {
+  const [actors, lastRuns] = await Promise.all([
+    resolveAdminActors([schedule.createdById]),
+    lastRunsFor([schedule.id]),
+  ]);
+  return present(schedule, actors, lastRuns);
 }
 
 export async function listReportSchedules(
@@ -139,8 +155,9 @@ export async function listReportSchedules(
   const resolved = resolvePage(request.query);
   const schedules = all.slice(resolved.skip, resolved.skip + resolved.take);
   const actors = await resolveAdminActors(schedules.map((schedule) => schedule.createdById));
+  const lastRuns = await lastRunsFor(schedules.map((schedule) => schedule.id));
   return reply.code(200).send({
-    schedules: schedules.map((schedule) => present(schedule, actors)),
+    schedules: schedules.map((schedule) => present(schedule, actors, lastRuns)),
     ...pageMeta(all.length, resolved),
   });
 }
@@ -154,7 +171,7 @@ export async function getReportSchedule(
   const schedule = await requireOwnSchedule(request.params.id, actorFrom(request), "creator");
   return reply
     .code(200)
-    .send({ schedule: present(schedule, await resolveAdminActors([schedule.createdById])) });
+    .send({ schedule: await presentOne(schedule) });
 }
 
 export async function postReportSchedule(
@@ -164,7 +181,7 @@ export async function postReportSchedule(
   const schedule = await createReportSchedule(inputFrom(request.body), actorFrom(request));
   return reply
     .code(201)
-    .send({ schedule: present(schedule, await resolveAdminActors([schedule.createdById])) });
+    .send({ schedule: await presentOne(schedule) });
 }
 
 export async function putReportSchedule(
@@ -178,7 +195,7 @@ export async function putReportSchedule(
   );
   return reply
     .code(200)
-    .send({ schedule: present(schedule, await resolveAdminActors([schedule.createdById])) });
+    .send({ schedule: await presentOne(schedule) });
 }
 
 export async function patchReportScheduleEnabled(
@@ -192,7 +209,7 @@ export async function patchReportScheduleEnabled(
   );
   return reply
     .code(200)
-    .send({ schedule: present(schedule, await resolveAdminActors([schedule.createdById])) });
+    .send({ schedule: await presentOne(schedule) });
 }
 
 export async function deleteReportScheduleEndpoint(

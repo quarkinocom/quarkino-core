@@ -22,6 +22,7 @@ import {
   findScheduleById,
   findScheduleBySignature,
   listDueSchedules,
+  latestFinishedRuns,
   listRuns,
   listSchedules,
   previousAnomalyOutcome,
@@ -474,6 +475,48 @@ export async function listSchedulesFor(actor: ReportActor): Promise<ScheduleWith
 export async function listScheduleRuns(id: string, actor: ReportActor) {
   await requireOwnSchedule(id, actor);
   return listRuns(id, RUN_HISTORY_LIMIT);
+}
+
+/** The status of a firing that did not fully deliver → the key a client translates it by. */
+const RUN_ERROR_KEYS: Readonly<Record<string, string>> = {
+  FAILED: "report_schedule.run_failed",
+  PARTIAL: "report_schedule.run_partial",
+  SKIPPED: "report_schedule.run_skipped",
+};
+
+export interface ScheduleLastRun {
+  status: string;
+  /** When it finished (when it was due, if the row never recorded a finish). */
+  finishedAt: string;
+  /** A translatable key for an outcome that was not a clean delivery; null when it was. */
+  errorKey: string | null;
+  /** What happened, in the operator-facing words the run recorded. */
+  reason: string | null;
+  delivered: number;
+  refused: number;
+}
+
+/**
+ * How each schedule's most recent finished firing went (#134), so an operator
+ * can tell from the list whether reports are being sent. Read from the run
+ * rows that already exist: nothing is stored twice, and a run that was SKIPPED
+ * (which leaves `lastRunAt` alone) is still visible.
+ */
+export async function lastRunsFor(scheduleIds: string[]): Promise<Map<string, ScheduleLastRun>> {
+  const rows = await latestFinishedRuns(scheduleIds);
+  return new Map(
+    rows.map((run) => [
+      run.scheduleId,
+      {
+        status: run.status,
+        finishedAt: (run.finishedAt ?? run.dueAt).toISOString(),
+        errorKey: RUN_ERROR_KEYS[run.status] ?? null,
+        reason: run.reason,
+        delivered: run.delivered,
+        refused: run.refused,
+      },
+    ]),
+  );
 }
 
 export interface ScheduleSweepReport {

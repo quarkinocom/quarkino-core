@@ -50,6 +50,7 @@ would queue a run that cannot execute, which looks live and is worse than the da
 | S6  | A schedule whose report has left the registry, read by its creator     | 200 — so they can see what they are about to switch off or delete (#737)                          | edge      |
 | S7  | The same dangling schedule read by a super-admin who did not create it | 404 — the fallback is the creator, not the organisation                                           | forbidden |
 | S8  | No cookie; a garbage token; a signed-in customer                       | 401, 401, 403                                                                                     | unauth    |
+| S9  | A schedule with a FAILED firing after a SENT one, and one that never fired | `lastRun` is the newest finished firing (`status`, `finishedAt`, `errorKey` `report_schedule.run_failed`, `reason`, `delivered`, `refused`); `null` before the first; a PENDING row is not an outcome (#134) |
 
 **Not applicable.** `validation` — the only input is a path parameter, and anything unusable is S5's 404. `conflict`, `round-trip` for a write — this endpoint writes nothing. `list` — one object. `pii` —
 see the POST document: the addresses are the feature. `locale`, `feature-gate`, `ratelimit` — none
