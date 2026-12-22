@@ -216,7 +216,10 @@ row in `storage_migrations` and one row per moved object in `storage_migration_i
   not see those rows, and clearing that location would delete their only copy.
 - **A grant still in use stays.** A `PENDING` upload grant that has not expired is one a browser may
   still be posting to, at the location it was given. It moves once it ends (confirmed, swept or
-  expired).
+  expired). A grant confirmed after the last sweep of an activating migration writes its asset
+  where the grant was given, the source, so the asset names the source after the migration
+  completed. That is safe: clearing the source keeps every key a row still names, and the next
+  migration moves it.
 - **Passes, resumable.** A pass walks every table in id order, up to the last row each table held
   when the pass reached it: a row written meanwhile is the next pass's, so a source still being
   written to cannot hold one pass open. A moved row names the target, so a job that is taken again
