@@ -36,7 +36,7 @@ import {
 } from "./channels/kinds.js";
 import { normalisePhoneNumber } from "../../utils/phone.js";
 import { channelsAccepting, destinationPrefix } from "./channels/destination-match.js";
-import { findProvider, typesOfKind } from "./providers/registry.js";
+import { findProvider, transportTypeForKind, typesOfKind } from "./providers/registry.js";
 import type { ChannelMessage, RenderContract } from "./render/contracts.js";
 import { renderForContract, RenderContractError } from "./render/for-contract.js";
 import { resolveTemplateForSend } from "./render/resolve-template.js";
@@ -584,10 +584,13 @@ async function resolveGroupRecipients(
     toAddressList(options.existingCustomers).map((address) => address.toLowerCase()),
   );
 
-  const skip = async (address: string, locale: string, reason: string) => {
+  // A skip names the account where one is known (F-548), so "why did she not
+  // get it" is found by `userId`, and the transport of the kind it would have
+  // used, not whichever one is first in the file.
+  const skip = async (address: string, locale: string, reason: string, userId?: string | null) => {
     await createDelivery({
       eventKey,
-      channelType: "EMAIL_SMTP",
+      channelType: transportTypeForKind(group.kind),
       channelKind: group.kind,
       channelId: null,
       audience: group.audience,
@@ -596,6 +599,7 @@ async function resolveGroupRecipients(
       status: "SKIPPED",
       dedupeKey: null,
       error: reason,
+      ...(userId ? { userId } : {}),
       // A skip IS an outcome, and the commonest answer to "why did this never
       // arrive". Stamping the origin here is what lets a reader distinguish
       // "queued and refused" from "queued and nothing happened at all".
@@ -630,7 +634,7 @@ async function resolveGroupRecipients(
         bag: profile.preferences,
       });
       if (!decision.deliver) {
-        await skip(address, locale, decision.reason ?? "recipient opted out");
+        await skip(address, locale, decision.reason ?? "recipient opted out", profile.id);
         return;
       }
     }
@@ -645,7 +649,7 @@ async function resolveGroupRecipients(
             hasAccount: profile !== undefined,
           });
     if (!transactional && !marketingBasis) {
-      await skip(address, locale, NO_MARKETING_CONSENT);
+      await skip(address, locale, NO_MARKETING_CONSENT, profile?.id);
       return;
     }
     // 🔒 A kind that addresses a USER needs an account. Somebody with none is a
@@ -681,7 +685,12 @@ async function resolveGroupRecipients(
     // An SMS goes to a number and an email to an address (#1289); the other
     // shape is recorded, never handed to the wrong gateway.
     if (addressShape(address) !== CHANNEL_ADDRESS[group.kind]) {
-      await skip(address, locale, wrongAddressFor(group.kind));
+      await skip(
+        address,
+        locale,
+        wrongAddressFor(group.kind),
+        profiles.get(address.toLowerCase())?.id,
+      );
       continue;
     }
     await admit(address, locale, profiles.get(address.toLowerCase()), address);
@@ -710,7 +719,7 @@ async function resolveGroupRecipients(
       if (already.has(account.id)) continue;
       const own = CHANNEL_ADDRESS[group.kind] === "phone" ? account.phone : account.email;
       if (!addressesUser(group.kind) && !own) {
-        await skip(accountRecipient(id), locale, wrongAddressFor(group.kind));
+        await skip(accountRecipient(id), locale, wrongAddressFor(group.kind), account.id);
         continue;
       }
       await admit(
@@ -730,15 +739,15 @@ async function resolveGroupRecipients(
       await skip(guest.address, locale, "event is not declared guest-capable");
       continue;
     }
+    const profile = profiles.get(guest.address.toLowerCase());
     if (addressShape(guest.address) !== CHANNEL_ADDRESS[group.kind]) {
-      await skip(guest.address, locale, wrongAddressFor(group.kind));
+      await skip(guest.address, locale, wrongAddressFor(group.kind), profile?.id);
       continue;
     }
     if (!transactional && !(await hasMarketingConsent(guest.address))) {
-      await skip(guest.address, locale, NO_MARKETING_CONSENT);
+      await skip(guest.address, locale, NO_MARKETING_CONSENT, profile?.id);
       continue;
     }
-    const profile = profiles.get(guest.address.toLowerCase());
     // The same rule, and the reason it is not "the same rule again": an
     // anonymous recipient usually has NO account at all, so a user-addressing
     // kind has nothing to address here in the ordinary case. #681 named only
@@ -819,7 +828,7 @@ async function dispatchRouteGroup(
     for (const recipient of recipients) {
       await createDelivery({
         eventKey,
-        channelType: "EMAIL_SMTP",
+        channelType: transportTypeForKind(group.kind),
         channelKind: group.kind,
         channelId: null,
         audience: group.audience,
@@ -828,6 +837,7 @@ async function dispatchRouteGroup(
         status: "SKIPPED",
         dedupeKey: null,
         error: stopped.reason,
+        ...(recipient.userId ? { userId: recipient.userId } : {}),
         recipientKind: recipient.recipientKind,
       });
     }
@@ -861,7 +871,7 @@ async function dispatchRouteGroup(
       for (const recipient of groupRecipients) {
         await createDelivery({
           eventKey,
-          channelType: "EMAIL_SMTP",
+          channelType: transportTypeForKind(group.kind),
           channelKind: group.kind,
           channelId: null,
           audience: group.audience,
@@ -869,6 +879,7 @@ async function dispatchRouteGroup(
           locale,
           status: "SKIPPED",
           dedupeKey: null,
+          ...(recipient.userId ? { userId: recipient.userId } : {}),
           error: "no template",
           recipientKind: recipient.recipientKind,
         });
@@ -884,7 +895,7 @@ async function dispatchRouteGroup(
     const withoutUnsubscribe = async (recipient: ResolvedRecipient, reason: string) =>
       createDelivery({
         eventKey,
-        channelType: "EMAIL_SMTP",
+        channelType: transportTypeForKind(group.kind),
         channelKind: group.kind,
         channelId: null,
         audience: group.audience,
@@ -893,6 +904,7 @@ async function dispatchRouteGroup(
         status: "SKIPPED",
         dedupeKey: null,
         error: reason,
+        ...(recipient.userId ? { userId: recipient.userId } : {}),
         recipientKind: recipient.recipientKind,
         originType: recipient.originType ?? null,
         originId: recipient.originId ?? null,
@@ -912,7 +924,7 @@ async function dispatchRouteGroup(
       if (channels.length === 0) {
         await createDelivery({
           eventKey,
-          channelType: "EMAIL_SMTP",
+          channelType: transportTypeForKind(group.kind),
           channelKind: group.kind,
           channelId: null,
           audience: group.audience,
@@ -920,6 +932,7 @@ async function dispatchRouteGroup(
           locale,
           status: "SKIPPED",
           dedupeKey: null,
+          ...(recipient.userId ? { userId: recipient.userId } : {}),
           // Naming the prefix and not the destination: a refusal's reason ends
           // up in a row and a log line, and a full number in either is personal
           // data stored twice.
