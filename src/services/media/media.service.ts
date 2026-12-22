@@ -549,33 +549,11 @@ export interface DeleteMediaOptions {
 }
 
 /**
- * Delete an asset — REFUSED while anything is attached to it (D36.2).
- *
- * Not cascaded, for three reasons that agree. It is what content systems do:
- * the pattern across the field is to name the references and ask the operator
- * to unlink first. It is already this repository's answer elsewhere — T35.2c
- * refuses to remove an item field that still holds values, names the count, and
- * audits the forced path. And content-addressed keys make a cascade unsafe:
- * two assets may share bytes, so deleting the object because one of them went
- * is how the other one breaks.
- *
- * `force` proceeds and is audited, in the same shape as
- * `content.item_field_removed`.
+ * The refusals of deleting an asset that is in use: still attached, or still
+ * referenced by a domain the attachment index does not cover. Both a delete and
+ * a bulk rehearsal (F-296) run it.
  */
-export async function deleteMedia(
-  id: string,
-  /** Omitted in production: resolved from the ASSET's own target (M60 T60.9). */
-  storage?: MediaStorage,
-  options: DeleteMediaOptions = {},
-): Promise<void> {
-  const asset = await getMedia(id);
-  // The bucket this asset's bytes are actually in, not the one its policy names
-  // today. A policy repointed after the upload would otherwise send this delete
-  // to a bucket that never held the object: it would find nothing, succeed, and
-  // leave the bytes behind for ever — a deletion that reports success and
-  // deletes nothing is worse than one that fails.
-  storage ??= storageForTarget(asset.storageTarget);
-
+async function assertMediaDeletable(id: string, options: DeleteMediaOptions): Promise<number> {
   // The attachment index answers this now, in one indexed lookup, rather than
   // the `LIKE '%id%'` scan over every entry's JSON that it replaces.
   //
@@ -598,6 +576,43 @@ export async function deleteMedia(
       throw new ConflictError({ messageKey: "media.this_media_is_in_use_by" });
     }
   }
+  return attached;
+}
+
+/** Every refusal of deleting an asset, without the write (F-296). */
+export async function checkDeleteMedia(id: string, organizationId: string): Promise<void> {
+  await getMediaInOrganization(id, organizationId);
+  await assertMediaDeletable(id, {});
+}
+
+/**
+ * Delete an asset — REFUSED while anything is attached to it (D36.2).
+ *
+ * Not cascaded, for three reasons that agree. It is what content systems do:
+ * the pattern across the field is to name the references and ask the operator
+ * to unlink first. It is already this repository's answer elsewhere — T35.2c
+ * refuses to remove an item field that still holds values, names the count, and
+ * audits the forced path. And content-addressed keys make a cascade unsafe:
+ * two assets may share bytes, so deleting the object because one of them went
+ * is how the other one breaks.
+ *
+ * `force` proceeds and is audited, in the same shape as
+ * `content.item_field_removed`.
+ */
+export async function deleteMedia(
+  id: string,
+  /** Omitted in production: resolved from the ASSET's own target (M60 T60.9). */
+  storage?: MediaStorage,
+  options: DeleteMediaOptions = {},
+): Promise<void> {
+  const asset = await getMedia(id);
+  const attached = await assertMediaDeletable(id, options);
+  // The bucket this asset's bytes are actually in, not the one its policy names
+  // today. A policy repointed after the upload would otherwise send this delete
+  // to a bucket that never held the object: it would find nothing, succeed, and
+  // leave the bytes behind for ever — a deletion that reports success and
+  // deletes nothing is worse than one that fails.
+  storage ??= storageForTarget(asset.storageTarget);
 
   // The ROW first, then the objects (AC4). The other order leaves a row
   // pointing at nothing when the storage call fails, which is a broken asset

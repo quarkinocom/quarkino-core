@@ -1,5 +1,5 @@
 import { BadRequestError } from "../../utils/app-error.js";
-import { changeCaseStatus } from "../case/case-admin.service.js";
+import { changeCaseStatus, checkCaseStatusChange } from "../case/case-admin.service.js";
 import { defineBulkAction } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
 
@@ -21,6 +21,13 @@ export const casesBulkActions: BulkActionDefinition[] = [
       if (typeof params.status !== "string" || !params.status.trim()) {
         throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_status" });
       }
+    },
+    check: async (id, params, ctx) => {
+      await checkCaseStatusChange(
+        { id: ctx.actorId, reach: { organizationId: ctx.organizationId, orgScope: "own_org" } },
+        id,
+        params.status as string,
+      );
     },
     run: async (id, params, ctx) => {
       await changeCaseStatus(

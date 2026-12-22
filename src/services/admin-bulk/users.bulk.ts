@@ -1,5 +1,6 @@
 import {
   activateUserForAdmin,
+  checkUserAccountChange,
   deactivateUserForAdmin,
   deleteUserForAdmin,
 } from "../user/admin-user.service.js";
@@ -20,6 +21,9 @@ export const accountBulkActions: readonly BulkActionDefinition[] = [
     action: "deactivate",
     label: "Deactivate",
     capability: "users:manage",
+    check: async (id, _params, ctx) => {
+      await checkUserAccountChange(id, ctx.actorId, "deactivate");
+    },
     run: async (id, _params, ctx) => {
       await deactivateUserForAdmin(id, ctx.actorId);
     },
@@ -29,6 +33,9 @@ export const accountBulkActions: readonly BulkActionDefinition[] = [
     action: "reactivate",
     label: "Reactivate",
     capability: "users:manage",
+    check: async (id, _params, ctx) => {
+      await checkUserAccountChange(id, ctx.actorId, "reactivate");
+    },
     run: async (id, _params, ctx) => {
       await activateUserForAdmin(id, ctx.actorId);
     },
@@ -38,6 +45,9 @@ export const accountBulkActions: readonly BulkActionDefinition[] = [
     action: "delete",
     label: "Delete (GDPR erasure)",
     capability: "users:manage",
+    check: async (id, _params, ctx) => {
+      await checkUserAccountChange(id, ctx.actorId, "delete");
+    },
     run: async (id, _params, ctx) => {
       await deleteUserForAdmin(id, ctx.actorId);
     },

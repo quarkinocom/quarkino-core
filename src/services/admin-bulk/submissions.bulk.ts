@@ -1,6 +1,7 @@
 import { FormSubmissionStatus } from "../../generated/prisma/enums.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import {
+  checkSubmissionExists,
   markSubmissionRead,
   updateSubmissionStatus,
 } from "../form/form-submission-admin.service.js";
@@ -17,6 +18,9 @@ export const submissionsBulkActions: BulkActionDefinition[] = [
     label: "Mark read",
     capability: "submissions:manage",
     feature: "forms",
+    check: async (id, _params, ctx) => {
+      await checkSubmissionExists(id, ctx.organizationId);
+    },
     run: async (id, _params, ctx) => {
       await markSubmissionRead(id, true, ctx.organizationId);
     },
@@ -27,6 +31,9 @@ export const submissionsBulkActions: BulkActionDefinition[] = [
     label: "Mark unread",
     capability: "submissions:manage",
     feature: "forms",
+    check: async (id, _params, ctx) => {
+      await checkSubmissionExists(id, ctx.organizationId);
+    },
     run: async (id, _params, ctx) => {
       await markSubmissionRead(id, false, ctx.organizationId);
     },
@@ -41,6 +48,9 @@ export const submissionsBulkActions: BulkActionDefinition[] = [
       if (typeof params.status !== "string" || !STATUSES.has(params.status)) {
         throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid_2" });
       }
+    },
+    check: async (id, _params, ctx) => {
+      await checkSubmissionExists(id, ctx.organizationId);
     },
     run: async (id, params, ctx) => {
       await updateSubmissionStatus(id, params.status as FormSubmissionStatus, ctx.organizationId);

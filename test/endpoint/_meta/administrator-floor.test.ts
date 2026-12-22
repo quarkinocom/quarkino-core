@@ -89,6 +89,7 @@ describe("the administrator floor is locked before it is counted (#1078)", () =>
         "written over. A new one must take the lock; a missing one means the splitter stopped " +
         "seeing the file, which is the way this check goes quietly green.",
     ).toEqual([
+      "src/repositories/user/user.repository.ts :: adminFloorRefusalFor",
       "src/repositories/user/user.repository.ts :: deactivateUserIfAllowed",
       "src/repositories/user/user.repository.ts :: demoteAdminIfAllowed",
       "src/repositories/user/user.repository.ts :: softDeleteUserIfAllowed",

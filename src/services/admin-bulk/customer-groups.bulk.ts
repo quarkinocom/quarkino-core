@@ -1,4 +1,7 @@
-import { setUserGroupMembership } from "../commerce/customer-group-admin.service.js";
+import {
+  checkUserGroupMembership,
+  setUserGroupMembership,
+} from "../commerce/customer-group-admin.service.js";
 import { ValidationError } from "../../utils/app-error.js";
 import { defineBulkAction } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
@@ -22,6 +25,9 @@ export const customerGroupBulkActions: readonly BulkActionDefinition[] = [
       if (typeof params.groupKey !== "string" || params.groupKey.length === 0) {
         throw new ValidationError({ groupKey: "customer_group.not_found" });
       }
+    },
+    check: async (id, params) => {
+      await checkUserGroupMembership(id, params.groupKey as string);
     },
     run: async (id, params) => {
       await setUserGroupMembership(id, params.groupKey as string, params.member !== false);

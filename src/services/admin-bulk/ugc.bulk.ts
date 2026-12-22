@@ -1,5 +1,5 @@
 import {} from "../audit/audit.service.js";
-import { moderateUgc } from "../ugc/ugc-admin.service.js";
+import { checkModerateUgc, moderateUgc } from "../ugc/ugc-admin.service.js";
 import { defineBulkAction } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
 import type { UgcStatus } from "../../generated/prisma/enums.js";
@@ -16,6 +16,13 @@ function moderationAction(action: string, status: UgcStatus): BulkActionDefiniti
     action,
     label: `${action[0]!.toUpperCase()}${action.slice(1)} UGC`,
     capability: "ugc:manage",
+    check: async (id, _params, ctx) => {
+      await checkModerateUgc(
+        { id: ctx.actorId, reach: { organizationId: ctx.organizationId, orgScope: "own_org" } },
+        id,
+        status,
+      );
+    },
     run: async (id, params, ctx) => {
       await moderateUgc(
         // The bulk pre-flight already refused a selection this actor may not

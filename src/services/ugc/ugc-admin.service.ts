@@ -164,17 +164,23 @@ const DECISIONS = new Set<UgcStatus>(["APPROVED", "REJECTED", "SPAM"]);
  * summary instead of N). Approving lifts a review into the public aggregate;
  * rejecting/spamming hides it.
  */
+/** Every refusal of a moderation decision, without the write (F-296). */
+export async function checkModerateUgc(actor: UgcAdminActor, id: string, status: UgcStatus) {
+  if (!DECISIONS.has(status)) {
+    throw new BadRequestError({ messageKey: "ugc.a_moderation_decision_must_be_approved" });
+  }
+  const post = await findUgcPostInOrganization(id, actor.reach);
+  if (!post || post.deletedAt) throw new NotFoundError({ messageKey: "ugc.post_not_found" });
+  return post;
+}
+
 export async function moderateUgc(
   actor: UgcAdminActor,
   id: string,
   input: { status: UgcStatus; note?: string },
   opts: { notifyAuthor?: boolean } = {},
 ) {
-  if (!DECISIONS.has(input.status)) {
-    throw new BadRequestError({ messageKey: "ugc.a_moderation_decision_must_be_approved" });
-  }
-  const post = await findUgcPostInOrganization(id, actor.reach);
-  if (!post || post.deletedAt) throw new NotFoundError({ messageKey: "ugc.post_not_found" });
+  const post = await checkModerateUgc(actor, id, input.status);
 
   const updated = await setUgcPostStatus(id, input.status, actor.id, input.note ?? null);
   // A decision changes what the public page's aggregate shows — bust its cache.

@@ -5,6 +5,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import type { UserRole, UserStatus } from "../../generated/prisma/enums.js";
 import {
   createUserByAdmin,
+  adminFloorRefusalFor,
   deactivateUserIfAllowed,
   demoteAdminIfAllowed,
   findUserByEmail,
@@ -658,6 +659,43 @@ async function assertOutranksUnlessSelf(id: string, actorId: string): Promise<vo
  * same end by another verb. It stands BEFORE the write, so a refused request
  * leaves the status and the sessions as they were.
  */
+/** The refusal an outcome of the guarded write stands for; `ok` and `null` are none. */
+function throwForRefusal(outcome: string | null): void {
+  if (outcome === "not_found") throw new NotFoundError({ messageKey: "user.not_found" });
+  if (outcome === "last_admin") throw new ConflictError({ messageKey: "user.last_admin" });
+  if (outcome === "last_instance_admin") {
+    throw new ConflictError({ messageKey: "user.last_instance_admin" });
+  }
+}
+
+/**
+ * Every refusal of deactivating, reactivating or erasing an account that can be
+ * decided without writing (F-296): the self guard, the rank rule, a missing
+ * account and the last-administrator floor. The floor is read here without the
+ * administrators' lock, so a refusal that depends on a request running at the
+ * same moment is the real call's to make.
+ */
+export async function checkUserAccountChange(
+  id: string,
+  actorId: string,
+  change: "deactivate" | "reactivate" | "delete",
+): Promise<void> {
+  if (change === "deactivate" && id === actorId) {
+    throw new ConflictError({ messageKey: "user.no_self_deactivate" });
+  }
+  if (change === "delete" && id === actorId) {
+    throw new ConflictError({ messageKey: "user.no_self_delete" });
+  }
+  if (change === "reactivate") {
+    const user = await findUserById(id);
+    if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+  }
+  if (change !== "delete" || actorId !== SYSTEM_ACTOR_ID) {
+    await assertOutranksEveryRoleOf(id, actorId);
+  }
+  if (change !== "reactivate") throwForRefusal(await adminFloorRefusalFor(id));
+}
+
 export async function deactivateUserForAdmin(
   id: string,
   actorId: string,
@@ -666,12 +704,7 @@ export async function deactivateUserForAdmin(
     throw new ConflictError({ messageKey: "user.no_self_deactivate" });
   }
   await assertOutranksEveryRoleOf(id, actorId);
-  const outcome = await deactivateUserIfAllowed(id);
-  if (outcome === "not_found") throw new NotFoundError({ messageKey: "user.not_found" });
-  if (outcome === "last_admin") throw new ConflictError({ messageKey: "user.last_admin" });
-  if (outcome === "last_instance_admin") {
-    throw new ConflictError({ messageKey: "user.last_instance_admin" });
-  }
+  throwForRefusal(await deactivateUserIfAllowed(id));
 
   // Kill live sessions so a disabled account can't keep acting via its refresh cookie.
   await revokeAllRefreshTokensForUser(id);
@@ -721,12 +754,7 @@ export async function deleteUserForAdmin(id: string, actorId: string): Promise<v
   // Outside the transaction either way, because storage is a network call.
   const keys = await storedExportKeys(id);
 
-  const outcome = await softDeleteUserIfAllowed(id);
-  if (outcome === "not_found") throw new NotFoundError({ messageKey: "user.not_found" });
-  if (outcome === "last_admin") throw new ConflictError({ messageKey: "user.last_admin" });
-  if (outcome === "last_instance_admin") {
-    throw new ConflictError({ messageKey: "user.last_instance_admin" });
-  }
+  throwForRefusal(await softDeleteUserIfAllowed(id));
 
   await removeStoredExports(id, keys);
 }

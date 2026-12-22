@@ -10,6 +10,7 @@ import {
   findOrderById,
   DRAFT_ORDER_NUMBER_PREFIX,
   assignOrderNumber,
+  orderNumberPrefix,
   updateOrder,
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
@@ -1490,6 +1491,9 @@ export async function finaliseDraftOrder(
     note: "Order finalised at the desk.",
   });
 
+  // Read before the transaction opens, not inside it (#126): a read through the
+  // pool from within holds a second connection per finalisation.
+  const numberPrefix = await orderNumberPrefix();
   await prisma.$transaction(async (tx) => {
     // The version is claimed here too: a colleague's change that lands after the
     // read above, or a second click, loses or wins whole.
@@ -1548,7 +1552,7 @@ export async function finaliseDraftOrder(
       });
     }
     // The real number, from the same sequence a storefront order draws from.
-    await assignOrderNumber(orderId, tx);
+    await assignOrderNumber(orderId, tx, numberPrefix);
     // The slot is booked HERE, in the same transaction (AC5): a full slot
     // throws, everything above rolls back, and the draft is still a draft.
     if (booking) {
