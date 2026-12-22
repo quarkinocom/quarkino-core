@@ -705,6 +705,10 @@ export const AuditAction = {
   RemarkDelete: "remark.delete",
   /** An operator ran every registered purge now (#134): how many rows went, per job in the metadata. */
   RetentionPurgeNow: "retention.purge_now",
+  /** An operator moved a unit's stock from one location to another (#132): both ends and the quantity. */
+  StockTransfer: "stock.transfer",
+  /** A claim moved from one state to another: who moved it, the two states, and the note given (F-520). */
+  ClaimMoved: "claim.moved",
   /** An operator widened a content field's type (F-343): from, to, and how many entries and versions were rewritten. */
   ContentFieldWidened: "content.field_widened",
 } as const;

@@ -8,6 +8,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../../utils/app-error.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
 import { parseEffectKey } from "../../workflow/effect-registry.js";
 import { getClaimEffect } from "./claim-effects.js";
 import { loadClaimWorkflow } from "./claim-workflow.service.js";
@@ -226,6 +227,27 @@ export async function transitionClaim(
       data: { ...patch, stateSince: new Date() },
       include: CLAIM_DETAIL_INCLUDE,
     });
+  });
+
+  // The move is on the record with who made it and what they wrote (F-520). The note used to reach
+  // the effects and nowhere else, so a claim's history could not say why it moved.
+  await recordAudit({
+    actorId:
+      actor.kind === "admin"
+        ? actor.adminUserId
+        : actor.kind === "customer"
+          ? (actor.userId ?? null)
+          : null,
+    action: AuditAction.ClaimMoved,
+    targetType: AuditTargetType.Claim,
+    targetId: claim.id,
+    metadata: {
+      transition: transition.key,
+      from: fromState.key,
+      to: toState.key,
+      by: actor.kind === "system" ? `system:${actor.reason}` : actor.kind,
+      ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+    },
   });
 
   const postEffectFailures: string[] = [];

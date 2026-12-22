@@ -110,7 +110,7 @@ export function setPaymentMethodDeleted(id: string, deleted: boolean): Promise<P
   });
 }
 
-/** How many payment attempts a method's provider has behind it (the grid badge). */
-export function countTransactionsForMethod(providerKey: string): Promise<number> {
-  return prisma.paymentTransaction.count({ where: { providerKey } });
+/** How many payment attempts a method has behind it (the grid badge): by its own key. */
+export function countTransactionsForMethod(methodKey: string): Promise<number> {
+  return prisma.paymentTransaction.count({ where: { methodKey } });
 }

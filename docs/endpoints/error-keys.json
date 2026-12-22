@@ -1375,6 +1375,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "claim.move_rejection_reason_required",
+      "unit": "commerce",
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+    },
+    {
       "key": "claim.no_initial_state",
       "unit": "commerce",
       "statuses": [404],
@@ -3901,6 +3907,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.location_not_found",
+      "unit": "commerce",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "inventory.movement_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -5965,6 +5977,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "payment.offline_provider_mismatch",
+      "unit": "payments",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "payment.outgoing_not_confirmable",
       "unit": "payments",
       "statuses": [409],
@@ -6807,8 +6825,8 @@
     {
       "key": "security.webauthn_verification_failed",
       "unit": "kernel",
-      "statuses": [401],
-      "codes": ["UNAUTHORIZED"]
+      "statuses": [400, 401],
+      "codes": ["BAD_REQUEST", "UNAUTHORIZED"]
     },
     {
       "key": "security.webauthn_verify_failed",
@@ -7303,6 +7321,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.class_filter_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "tax.class_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -7321,10 +7345,22 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.default_zone_changed",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "tax.default_zone_required",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "tax.exemption_needs_confirm_capability",
+      "unit": "commerce",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "tax.no_default_class",
@@ -7361,6 +7397,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "tax.zone_filter_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "tax.zone_not_found",
@@ -8521,6 +8563,12 @@
       "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
+      "key": "wallet.code_taken_other_currency",
+      "unit": "wallet",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "wallet.currency_mismatch",
       "unit": "wallet",
       "statuses": [409, 422],
@@ -8585,6 +8633,12 @@
       "unit": "wallet",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "wallet.idempotency_key_mismatch",
+      "unit": "wallet",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "wallet.idempotency_key_required",

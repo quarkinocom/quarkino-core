@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { formatAmountForMessage } from "../currency/format-amount.js";
 import { notify } from "../notifications/notify.js";
 
 /**
@@ -110,7 +111,7 @@ export async function sweepOverdueInvoices(asOf: Date = new Date()): Promise<Ove
       {
         documentNumber: invoice.documentNumber,
         orderNumber: invoice.orderNumber ?? "",
-        formattedTotal: `${invoice.currency} ${(invoice.grossMinor / 100).toFixed(2)}`,
+        formattedTotal: await formatAmountForMessage(invoice.grossMinor, invoice.currency),
         dueDate: invoice.dueAt.toISOString().slice(0, 10),
         ageDays: String(invoice.ageDays),
       },

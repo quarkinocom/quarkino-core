@@ -47,6 +47,7 @@ const WRITTEN_BY_DOCUMENTS = new Set([
   "opening_balance",
   "reconciliation",
   "cost_correction",
+  "transfer",
 ]);
 
 export interface StockAdjustBody {

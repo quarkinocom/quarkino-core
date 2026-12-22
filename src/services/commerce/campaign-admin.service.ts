@@ -191,6 +191,13 @@ async function validate(body: Partial<CampaignBody>, existing?: Row): Promise<vo
       throw new ValidationError({ currencyCode: "campaign.currency_unknown" });
     }
   }
+  // A per-cent campaign needs no currency, but one that names it is looked up like any other: an
+  // unknown code was stored, and the price list that read it later failed (F-483).
+  if (kind === "PERCENT" && body.currencyCode) {
+    if (!(await findCurrency(body.currencyCode))) {
+      throw new ValidationError({ currencyCode: "campaign.currency_unknown" });
+    }
+  }
 
   if (SCOPES_NEEDING_TARGETS.includes(scope) && targets.length === 0) {
     throw new ValidationError({ targets: "campaign.targets_required" });

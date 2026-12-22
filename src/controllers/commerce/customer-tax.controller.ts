@@ -12,7 +12,7 @@ import { isConfirmedVatId } from "../../services/commerce/tax/treatment.js";
 import { maskVatId } from "../../services/commerce/tax/vat-id.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
-import { NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { ForbiddenError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 
 /**
  * VAT ids and customer tax profiles (M29 T29.8).
@@ -128,6 +128,16 @@ export async function putCustomerTaxProfileForAdmin(
   const { userId } = request.params;
   await assertCustomer(userId);
   const { revalidate, ...body } = request.body;
+  // An exemption decides money, so it is vouched for like a VAT id is: `users.edit` opens the
+  // profile, `users.tax_confirm.create` opens the exemption on it (F-490).
+  const touchesExemption =
+    body.taxExempt !== undefined ||
+    body.exemptionReference !== undefined ||
+    body.exemptionValidUntil !== undefined ||
+    body.exemptionNote !== undefined;
+  if (touchesExemption && !mayRevealVatId(request)) {
+    throw new ForbiddenError({ messageKey: "tax.exemption_needs_confirm_capability" });
+  }
   const saved = await saveCustomerTaxProfile(userId, toInput(body), {
     ...(revalidate === undefined ? {} : { revalidate }),
   });

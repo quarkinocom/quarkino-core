@@ -1,4 +1,5 @@
 import { Prisma } from "../../../generated/prisma/client.js";
+import { formatAmountForMessage } from "../../currency/format-amount.js";
 import { contactAddressOf } from "../contact-address.js";
 import { prisma } from "../../../database/prisma.js";
 import {
@@ -202,7 +203,7 @@ export const orderUnpaidScanner = defineReminderScanner({
       message: {
         context: {
           orderNumber: order.orderNumber,
-          formattedTotal: `${order.currency} ${(order.totalCents / 100).toFixed(2)}`,
+          formattedTotal: await formatAmountForMessage(order.totalCents, order.currency),
         },
       },
     };

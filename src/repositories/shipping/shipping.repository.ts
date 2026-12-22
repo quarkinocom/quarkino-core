@@ -11,6 +11,16 @@ export function listEnabledMethods() {
   });
 }
 
+/** Which of these ids are methods that still exist (enabled or not). */
+export async function findExistingMethodIds(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await prisma.shippingMethod.findMany({
+    where: { id: { in: ids } },
+    select: { id: true },
+  });
+  return new Set(rows.map((row) => row.id));
+}
+
 /** Every zone, for the pure matcher to score (T29.21 — matching is in code). */
 export function listAllZones() {
   return prisma.shippingZone.findMany({ orderBy: { sortOrder: "asc" } });

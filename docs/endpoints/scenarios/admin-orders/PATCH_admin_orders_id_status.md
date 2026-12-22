@@ -6,45 +6,40 @@ test: test/endpoint/admin/orders-and-workflow.test.ts
 dependsOn: [PUT /admin/order-workflow/transitions]
 settings: []
 i18n: error messages only
-notes: '🔴 #930 — the handler passes NO actor, so the workflow evaluates an admin''s move as the SYSTEM and skips both `allowAdmin` and `requiredCapability`. The OrderEvent records `actor: "system"` for a human''s action.'
+notes: "The move runs as the NAMED operator: `allowAdmin` and the transition's `requiredCapability` are put to them, and the order's event names who moved it. The door is `orders.edit`; the reach asked inside is the same permission (F-641)."
 ---
 
 # PATCH /admin/orders/{id}/status — the move, and who is allowed to make it
 
-- **Tier:** 3 · **Auth:** admin (`orders.process`)
+- **Tier:** 3 · **Auth:** admin (`orders.edit` at the door, and the reach inside is `orders.edit`'s too; the workflow's own `requiredCapability` per move is a second gate)
 - **Test:** `test/endpoint/admin/orders-and-workflow.test.ts`
 
-## 🔴 The endpoint moves the order as the system (#930)
+## The move runs as the operator who made it (#930, F-640)
+
+The handler passes the acting admin as the actor and `{ confirm: true }`, because one order named in
+the address, moved by a person, is the confirmation the cancel moves ask for:
 
 ```ts
-export async function patchAdminOrderStatus(request, reply) {
-  const order = await advanceOrderStatus(request.params.id, request.body);   // 🔴 no actor
-  await recordAudit({ actorId: request.user.userId, ... });                  // the identity IS here
+const order = await advanceOrderStatus(
+  request.params.id,
+  { ...request.body, confirm: true },
+  reach(request, "orders.edit"),
+  { actor: { kind: "admin", adminUserId: admin.id, capabilities: admin.capabilities } },
+);
 ```
 
-`transitionOrder` defaults to `{ kind: "system" }`, and `permitted()` short-circuits on it:
+So `permitted()` answers for a person and not for the system, and both admin checks bind:
 
-```ts
-case "system":
-  return null; // the worker acts as the workflow itself
-```
+| configured                                                                | over HTTP                                       |
+| ------------------------------------------------------------------------- | ----------------------------------------------- |
+| `allowAdmin: false` — a worker-only move                                  | refused, `order.transition_not_manual`          |
+| `requiredCapability: "settings:manage"`, admin holds only `orders:manage` | refused, `order.transition_capability_required` |
 
-Both admin checks are skipped. Measured, each contrasted with the identical move carrying a proper
-admin actor:
-
-| configured                                                                | over HTTP          | with an admin actor                             |
-| ------------------------------------------------------------------------- | ------------------ | ----------------------------------------------- |
-| `allowAdmin: false` — a worker-only move                                  | **200, performed** | refused, `order.transition_not_manual`          |
-| `requiredCapability: "settings:manage"`, admin holds only `orders:manage` | **200, performed** | refused, `order.transition_capability_required` |
-
-So the per-transition access control the engine exists to provide is advisory on the endpoint
-operators use. S6 and S7 are written the way this should behave and skipped against #930.
-
-**The existing test for this rule is green.** `test/integration/order-workflow.test.ts` has
-_AC9 — an admin without the transition's capability is refused_, and it calls `transitionOrder`
-directly with an admin actor. It proves the engine and never exercises the endpoint, which supplies a
-different actor and takes a different branch. A guard tested with an input the production path never
-produces.
+This page said until F-640 that the move ran as the system and was gated by `orders.process`. Neither
+is so: S6, S7 and S8 below pass in `test/endpoint/admin/orders-and-workflow.test.ts`, and the door is
+`orders.edit`. The reach asked inside the handler was `orders.process` until F-641 and is now the
+door's own permission, so a grant that is narrow under `orders.edit` and wide under another does not
+reach another organisation's order.
 
 ## What the refusal does get right
 
@@ -53,29 +48,26 @@ from paid to delivered. From here it can go to: handed_to_courier, cancelled, re
 half of acceptance criterion 1 that holds, and S2 asserts the destinations are listed, not just the
 status: the list is what makes the error usable in a panel.
 
-## The trail names the admin, but not on the order
+## The trail names the admin, on the order and on the security trail
 
-A transition writes one `OrderEvent` with `metadata: { from, to, transition, actor }` — and `actor` is
-`actor.kind` only, never `adminUserId`, so no `OrderEvent` ever names an individual. The `AuditLog`
-does carry `actorId`. So the identity is recorded, on the security trail rather than on the order's
-own timeline, and reconciling the two means matching on timestamp. That is acceptance criterion 3's
-gap and it is part of #930.
+A transition writes one `OrderEvent` with `metadata: { from, to, transition, actor, adminUserId }`, so
+the order's own timeline names the individual (S8), and the `AuditLog` carries `actorId` as well.
 
 The rest of AC3 — exactly one event per transition, effects firing once, a failing guard leaving
 nothing behind, a post-effect failure leaving the state change standing — is proved in
 `test/integration/order-workflow.test.ts` under AC3/AC4/AC5/AC11 and is not repeated.
 
-| #   | Given / When                                                    | Then                                                                                                | Class                 |
-| --- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------- |
-| S1  | a legal move on a live order                                    | 200; the order's `stateKey` changes and one `OrderEvent` records the move                           | happy + round-trip    |
-| S2  | 🔴 a move the graph does not permit                             | 409; the message lists the states it CAN reach (**AC1**)                                            | conflict              |
-| S3  | an unknown order id; then a schema-invalid body on the same id  | 404; then **400** — Fastify judges the body before the handler looks the id up                      | notfound + validation |
-| S4  | any successful move                                             | one `AuditLog` row, `order.status_change`, carrying the acting admin's `actorId`                    | round-trip            |
-| S5  | no cookie; an admin without `orders.process`; a customer        | 401, 403, 403 — and the order unchanged                                                             | unauth + forbidden    |
-| S6  | 🔴 a transition marked `allowAdmin: false`, invoked by an admin | 403 — **skipped, #930** (today 200, performed)                                                      | forbidden             |
-| S7  | 🔴 a transition requiring a capability the admin lacks          | 403 — **skipped, #930** (today 200, performed)                                                      | forbidden             |
-| S8  | 🔴 the `OrderEvent` after an admin's move                       | names the acting admin — **skipped, #930** (today `actor: "system"`, no id)                         | round-trip            |
-| S9  | 🔴 `cancelled` for a placed order (#10: F-199)                  | 200 with a `reason`, which is kept on the order; **422** `order.cancel_reason_required` without one | happy + validation    |
+| #   | Given / When                                                   | Then                                                                                                | Class                 |
+| --- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------- |
+| S1  | a legal move on a live order                                   | 200; the order's `stateKey` changes and one `OrderEvent` records the move                           | happy + round-trip    |
+| S2  | 🔴 a move the graph does not permit                            | 409; the message lists the states it CAN reach (**AC1**)                                            | conflict              |
+| S3  | an unknown order id; then a schema-invalid body on the same id | 404; then **400** — Fastify judges the body before the handler looks the id up                      | notfound + validation |
+| S4  | any successful move                                            | one `AuditLog` row, `order.status_change`, carrying the acting admin's `actorId`                    | round-trip            |
+| S5  | no cookie; an admin without `orders.edit`; a customer          | 401, 403, 403 — and the order unchanged                                                             | unauth + forbidden    |
+| S6  | a transition marked `allowAdmin: false`, invoked by an admin   | 403, `order.transition_not_manual`; the order is unchanged                                          | forbidden             |
+| S7  | a transition requiring a capability the admin lacks            | 403, `order.transition_capability_required`; the order is unchanged                                 | forbidden             |
+| S8  | the `OrderEvent` after an admin's move                         | names the acting admin: `actor: "admin"` and `adminUserId`                                          | round-trip            |
+| S9  | 🔴 `cancelled` for a placed order (#10: F-199)                 | 200 with a `reason`, which is kept on the order; **422** `order.cancel_reason_required` without one | happy + validation    |
 
 S9 lives in `test/integration/order-cancel-and-return.test.ts`. One order moved by its own route is the
 confirmation the cancel moves ask for; a bulk advance gives none and is still refused.

@@ -2,6 +2,7 @@ import { liveGrantFilter } from "../authz/grant-expiry.js";
 import type { UserRole } from "../../generated/prisma/enums.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { prisma } from "../../database/prisma.js";
+import { userHasWebAuthn } from "./webauthn.service.js";
 import { isFeatureEnabled } from "../features/feature-state.js";
 
 /**
@@ -49,7 +50,7 @@ export interface TwoFactorPrincipal {
 }
 
 export interface TwoFactorStatus {
-  /** Whether the account has an active second factor enrolled. */
+  /** Whether the account has an active second factor enrolled: a TOTP or a passkey. */
   enabled: boolean;
   /** The policy the frontend should apply for this account. */
   policy: TwoFactorMode;
@@ -150,7 +151,10 @@ export async function resolveTwoFactorStatus(user: {
   // answer that is always empty.
   const roleKeys = user.role === "ADMIN" ? await roleKeysOf(user.id) : [];
   const policy = await resolvePolicyFor({ role: user.role, roleKeys });
-  const enabled = Boolean(user.twoFactorEnabledAt);
+  // A passkey is a second factor as a TOTP is: the same question sign-in asks
+  // (`userRequiresSecondFactor`), so a passkey-only account is not shown as
+  // unprotected (#127).
+  const enabled = Boolean(user.twoFactorEnabledAt) || (await userHasWebAuthn(user.id));
   // With `two_factor` off, enrolment answers 404 (M72 T72.9), so a policy that
   // asks an account with no factor to enrol is one it cannot meet: surfaced,
   // it would hold a person on a prompt whose every button fails. The toggle

@@ -99,8 +99,8 @@ const orderEventSchema = { $ref: "OrderEvent#" } as const;
  * for the reason `order-desk.service.ts` gives about a third party's name, data
  * the customer projection must not carry.
  *
- * `divisionId` is the one member the desk does not write: an address set there
- * resolves to no place, as a saved address with a stale id does at checkout.
+ * `divisionId` is optional at the desk too (F-499): an address set there without one resolves to
+ * no place, as a saved address with a stale id does at checkout.
  * Nothing is `required`, because a snapshot older than a field lacks it.
  */
 export const orderAddressComponentSchema = {
@@ -308,6 +308,53 @@ export const adminOrderResponseSchema = {
 } as const;
 
 /**
+ * The order page's read (F-516): the order, the moves its reader may make from
+ * here and now, and the customer's payment, so the page joins nothing itself.
+ */
+export const adminOrderDetailResponseSchema = {
+  type: "object",
+  required: ["order", "availableMoves", "payment"],
+  properties: {
+    order: adminOrderSchema,
+    availableMoves: {
+      type: "array",
+      description:
+        "The moves THIS operator may make on the order now: the workflow's moves from its state " +
+        "that the operator's own capabilities allow. Empty on a closed order. `status` is what " +
+        "`PATCH /admin/orders/{id}/status` is asked with.",
+      items: {
+        type: "object",
+        required: ["status", "label", "key"],
+        properties: {
+          status: { type: "string" },
+          label: { type: "string" },
+          key: { type: "string" },
+        },
+      },
+    },
+    payment: {
+      description:
+        "The customer's payment of the order: the attempt that was paid, else the latest one. " +
+        "Null when none was ever started.",
+      oneOf: [
+        { type: "null" },
+        {
+          type: "object",
+          required: ["id", "trackingCode", "status", "providerKey", "methodKey"],
+          properties: {
+            id: { type: "string" },
+            trackingCode: { type: ["string", "null"] },
+            status: { type: "string" },
+            providerKey: { type: "string" },
+            methodKey: { type: ["string", "null"] },
+          },
+        },
+      ],
+    },
+  },
+} as const;
+
+/**
  * The customer's order tracker (M50 T50.8, #229).
  *
  * No `message`, no `actor`, no `payload`. The tracker is a list of things that
@@ -484,9 +531,25 @@ export const draftOrderPriceLockBodySchema = {
 /** A draft, with the codes the request took off it because they no longer apply (F-117). */
 export const draftOrderResponseSchema = {
   type: "object",
-  required: ["order", "couponsDropped"],
+  required: ["order", "couponsDropped", "problems"],
   properties: {
     order: orderSchema,
+    problems: {
+      type: "array",
+      description:
+        "Why the draft could not be re-priced as it stands (a shipping choice that no longer " +
+        "prices, say). The draft is returned as stored, with these listed, so the page where it " +
+        "would be changed stays reachable. Empty when nothing stops it.",
+      items: {
+        type: "object",
+        required: ["key", "fields", "message"],
+        properties: {
+          key: { type: "string" },
+          fields: { type: "array", items: { type: "string" } },
+          message: { type: "string" },
+        },
+      },
+    },
     couponsDropped: {
       type: "array",
       items: {
@@ -839,6 +902,8 @@ const addressSnapshotSchema = {
     zip: { type: "string", minLength: 1, maxLength: 32 },
     countryCode: { type: "string", minLength: 2, maxLength: 2 },
     phone: { type: ["string", "null"], maxLength: 40 },
+    /** The place, by `Division.id`: what a shipping zone made of divisions matches (F-499). */
+    divisionId: { type: ["string", "null"], minLength: 1, maxLength: 64 },
   },
   additionalProperties: false,
 } as const;
@@ -1096,6 +1161,17 @@ export const orderAdminListQuerySchema = {
   type: "object",
   properties: {
     ...orderListContract.queryProperties,
+    // On orders the owner is the CUSTOMER (F-517), and asking for one customer's
+    // orders needs no supervision: it narrows what the caller may already see.
+    ownerId: {
+      type: "string",
+      maxLength: 64,
+      description:
+        "Only orders belonging to this customer (the user id the order was placed for). Open to " +
+        "whoever may list orders, whoever the customer is: it narrows what the caller may already " +
+        "see and never widens it. Not the operator who keyed the order in; that is `createdBy`, " +
+        "which needs the supervisory permission to name anybody but yourself.",
+    },
     label: labelFilterQueryProperty,
     status: STATE_KEY,
     ...paginationQueryProperties,
@@ -1126,6 +1202,12 @@ export const orderStatusUpdateBodySchema = {
       type: ["string", "null"],
       maxLength: 500,
       description: "Why the order is cancelled. Required when a placed order is.",
+    },
+    expectedState: {
+      ...STATE_KEY,
+      description:
+        "The state the order was in when the caller read it. If it has moved since, the move is " +
+        "refused with 409 `common.changed_since_read`. Without it, the move is judged as it is now.",
     },
   },
   additionalProperties: false,

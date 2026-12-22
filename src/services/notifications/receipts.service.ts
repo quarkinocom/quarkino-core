@@ -149,9 +149,16 @@ export async function applyParkedReceipts(attemptId: string, now = new Date()): 
   if (parked.length === 0) return true;
 
   const last = parked[parked.length - 1]!;
+  // 🔒 Never over a newer state (F-527). The provider's clock decides, and the
+  // comparison is in the write itself so two receipts applied together cannot
+  // cross: a receipt older than what the attempt already holds is resolved and
+  // changes nothing.
   await prisma.$transaction([
-    prisma.notificationAttempt.update({
-      where: { id: attemptId },
+    prisma.notificationAttempt.updateMany({
+      where: {
+        id: attemptId,
+        OR: [{ receiptAt: null }, { receiptAt: { lte: last.reportedAt } }],
+      },
       data: { receiptState: last.state, receiptCode: last.code, receiptAt: last.reportedAt },
     }),
     prisma.notificationReceipt.updateMany({

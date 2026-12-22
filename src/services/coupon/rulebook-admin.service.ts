@@ -1,4 +1,5 @@
 import type { Prisma } from "../../generated/prisma/client.js";
+import { writeReasonParams } from "./reason-params.js";
 import {
   createRulebook,
   findRulebookWithPublished,
@@ -388,7 +389,9 @@ export async function previewRulebookForAdmin(
   return {
     eligible: result.eligible,
     ...(result.reasonKey !== undefined ? { reasonKey: result.reasonKey } : {}),
-    ...(result.reasonParams !== undefined ? { reasonParams: result.reasonParams } : {}),
+    ...(result.reasonParams !== undefined
+      ? { reasonParams: await writeReasonParams(result.reasonParams, context.currency) }
+      : {}),
     discountMinor: result.discountCents,
     freeShipping: result.freeShipping,
     giftProductIds: result.giftProductIds,

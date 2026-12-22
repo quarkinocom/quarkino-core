@@ -989,6 +989,8 @@ describe("POST /admin/claims/{id}/transition — moving a return through its gra
       const { claim } = await aClaim({ stateKey: move.fromKey });
       const res = await post(superAdmin.cookie, claim.id, "transition", {
         toStateKey: move.toKey,
+        // A rejection owes its reason (F-521); the note is what this walk gives every move.
+        note: "Walking the graph",
       });
       outcomes.push(`${move.key}: ${res.statusCode}`);
     }
@@ -1290,5 +1292,52 @@ describe("POST /admin/claims/{id}/transition — moving a return through its gra
     expect(
       (await post(operator.cookie, claim.id, "transition", { toStateKey: "received" })).statusCode,
     ).toBe(200);
+  });
+});
+
+describe("POST /admin/claims/{id}/transition — F-520, F-521: the move's note and a rejection's reason", () => {
+  it("🔴 F-520: a move's note is stored, with who moved it and from where to where", async () => {
+    const operator = await operatorActor();
+    const { claim } = await aClaim();
+    const res = await post(operator.cookie, claim.id, "transition", {
+      toStateKey: "received",
+      note: "Parcel arrived with a torn box",
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+
+    const rows = await prisma.auditLog.findMany({
+      where: { action: "claim.moved", targetId: claim.id },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.actorId).toBe(operator.id);
+    expect(rows[0]!.metadata).toMatchObject({
+      from: "raised",
+      to: "received",
+      note: "Parcel arrived with a torn box",
+    });
+  });
+
+  it("🔴 F-521: a rejection without a reason is refused, and nothing moves", async () => {
+    const operator = await operatorActor();
+    const { claim } = await aClaim();
+    const res = await post(operator.cookie, claim.id, "transition", { toStateKey: "rejected" });
+    expectError(res, 422, "VALIDATION_FAILED");
+    expect(res.json().error.key).toBe("claim.move_rejection_reason_required");
+    expect((await prisma.claim.findUniqueOrThrow({ where: { id: claim.id } })).stateKey).toBe(
+      "raised",
+    );
+  });
+
+  it("🔴 F-521: the reason given with the rejection is what the customer is told", async () => {
+    const operator = await operatorActor();
+    const { claim } = await aClaim();
+    notifyMock.notify.mockClear();
+    const res = await post(operator.cookie, claim.id, "transition", {
+      toStateKey: "rejected",
+      note: "The return window had closed",
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    const sent = notifyMock.notify.mock.calls.find((call) => call[0] === "claim.rejected");
+    expect(sent?.[1]).toMatchObject({ rejectionReason: "The return window had closed" });
   });
 });

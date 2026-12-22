@@ -27,7 +27,12 @@ import {
   revokeAllTrustedDevices,
   revokeTrustedDevice,
 } from "../../services/security/trusted-device.service.js";
-import { performStepUp, verifyStepUpToken } from "../../services/security/step-up.service.js";
+import {
+  beginStepUpWebAuthn,
+  performStepUp,
+  verifyStepUpToken,
+  type StepUpInput,
+} from "../../services/security/step-up.service.js";
 import {
   ownPasswordState,
   removeOwnPassword,
@@ -202,15 +207,30 @@ export async function postRevokeAllTrustedDevices(request: FastifyRequest, reply
   return reply.code(200).send({ revoked });
 }
 
+export interface StepUpBody {
+  code?: string;
+  password?: string;
+  webauthn?: { authToken: string; response: unknown };
+}
+
+export async function postStepUpOptions(request: FastifyRequest, reply: FastifyReply) {
+  noStore(reply);
+  return reply.code(200).send(await beginStepUpWebAuthn(request.server, request.user.userId));
+}
+
 export async function postStepUp(
-  request: FastifyRequest<{ Body: { code?: string; password?: string } }>,
+  request: FastifyRequest<{ Body: StepUpBody }>,
   reply: FastifyReply,
 ) {
   noStore(reply);
   const stepUp = await performStepUp(
     request.server,
     request.user.userId,
-    { code: request.body.code, password: request.body.password },
+    {
+      code: request.body.code,
+      password: request.body.password,
+      webauthn: request.body.webauthn as StepUpInput["webauthn"],
+    },
     { ipAddress: request.ip, userAgent: request.headers["user-agent"] },
     request.log,
   );

@@ -35,6 +35,9 @@ export const enShipping: Readonly<Record<string, string>> = {
     "rules[{index}] ({type}): at least one tier with an amount is required.",
   "shipping.rule_positive_integer":
     "rules[{index}] ({type}): {field} must be a whole number above zero.",
+  "shipping.rule_field_unknown": "rules[{index}] ({type}): {field} is not a setting of this rule.",
+  "shipping.rule_field_not_whole":
+    "rules[{index}] ({type}): {field} must be a whole number, zero or more.",
   "shipping.rule_config_invalid": "rules[{index}] ({type}): {reason}",
   "shipping.window_lead_days": "Must be a whole number of days, zero or more.",
   "shipping.window_max_advance_days": "Must be a whole number of days, one or more.",

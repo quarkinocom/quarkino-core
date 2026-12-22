@@ -165,6 +165,58 @@ export async function assertTransitionPermitted(
   if (denial) throw new ForbiddenError({ messageKey: denial });
 }
 
+/**
+ * Whether this move would be refused BEFORE anything is written: the move
+ * exists, the actor may make it, and every guard passes (F-511).
+ *
+ * The desk numbers a draft, books its slot and claims its codes before the move
+ * to finalised, and those writes are committed; a guard that refused the move
+ * afterwards left a number, a slot and a code on a draft. Asked first, with the
+ * executor's own resolver, permission check and guards (read-only by contract),
+ * the refusal is the one `transitionOrder` would give and nothing has been
+ * written. A guard that changes its mind between this read and the move is the
+ * residue, and no pre-flight can close it.
+ */
+export async function assertTransitionAllowed(
+  orderId: string,
+  toStateKey: string,
+  actor: TransitionActor,
+  input: TransitionInput = {},
+): Promise<void> {
+  const order = await findOrderById(orderId);
+  if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+  const { transition, fromState, toState } = await resolveTransition(order, toStateKey);
+  const denial = permitted(transition, actor);
+  if (denial) throw new ForbiddenError({ messageKey: denial });
+  await assertGuardsPass({
+    afterCommit: [],
+    order,
+    transition,
+    fromState,
+    toState,
+    input,
+    actor,
+    patch: {},
+  });
+}
+
+/** Every guard of the move says yes, or the first to refuse is a 422. Reads only. */
+async function assertGuardsPass(context: OrderEffectContext): Promise<void> {
+  const { transition } = context;
+  for (const reference of transition.guardKeys) {
+    const effect = getOrderEffect(reference);
+    if (!effect) throw missingEffect(reference, transition.key);
+    const outcome = await effect.run(context, parseEffectKey(reference).arg);
+    if (outcome && outcome.ok === false) {
+      const messageKey = outcome.reasonKey ?? "order.transition_refused";
+      throw new ValidationError(
+        { status: messageKey },
+        { messageKey, params: outcome.reasonParams },
+      );
+    }
+  }
+}
+
 /** Find the transition that moves this order to `toStateKey`, or explain. */
 async function resolveTransition(
   order: OrderWithDetail,
@@ -222,6 +274,12 @@ export async function transitionOrder(
 ): Promise<TransitionResult> {
   const order = await findOrderById(orderId);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+  // The caller's own picture of the order is stale: it is told so before the
+  // move is judged, so a person who read `paid` and finds `shipped` is not told
+  // that the move from `shipped` is illegal.
+  if (input.expectedState !== undefined && order.stateKey !== input.expectedState) {
+    throw new ConflictError({ messageKey: "common.changed_since_read" });
+  }
 
   const { transition, fromState, toState } = await resolveTransition(order, toStateKey);
 
@@ -320,7 +378,14 @@ export async function transitionOrder(
       where: { id: order.id, stateKey: fromState.key },
       data: { stateKey: toState.key, workflowVersion: workflow.version },
     });
-    if (moved.count === 0) throw new ConflictError({ messageKey: "order.state_moved" });
+    if (moved.count === 0) {
+      // A caller that said which state it read is told the order changed under
+      // it, as every other stale write is (#132); one that did not, as before.
+      throw new ConflictError({
+        messageKey:
+          input.expectedState !== undefined ? "common.changed_since_read" : "order.state_moved",
+      });
+    }
 
     const txContext: OrderEffectContext = { ...context, tx };
     for (const reference of transition.effectKeys) {

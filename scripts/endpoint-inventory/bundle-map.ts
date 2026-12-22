@@ -1752,6 +1752,7 @@ export const BUNDLES: BundleDef[] = [
       "/admin/inventory/products",
       "/admin/inventory/units",
       "/admin/inventory/stocktakes",
+      "/admin/inventory/transfers",
       "/admin/inventory/items/{serial}/warranty",
     ],
     routes: ["src/routes/admin/inventory.routes.ts", "src/routes/inventory/verification.routes.ts"],
@@ -3877,7 +3878,11 @@ export const BUNDLES: BundleDef[] = [
     phase: 3,
     effort: "S",
     areas: ["admin-inventory"],
-    include: ["/admin/inventory/stocktakes", "/admin/inventory/units/{id}/movements"],
+    include: [
+      "/admin/inventory/stocktakes",
+      "/admin/inventory/transfers",
+      "/admin/inventory/units/{id}/movements",
+    ],
     routes: ["src/routes/admin/stocktakes.routes.ts", "src/routes/admin/inventory.routes.ts"],
     focus:
       "Counting what is on the shelf while it is being sold (M67 T67.4, D5 of #1470). The " +
