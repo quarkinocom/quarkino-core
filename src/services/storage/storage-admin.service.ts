@@ -145,17 +145,17 @@ export function normaliseEndpoint(raw: string, field = "endpoint"): string {
 
 /**
  * A URL a browser follows: where public files are read from, where a direct
- * upload is posted. The endpoint's rules, and then the shared link validator
- * every authored URL goes through (#939).
+ * upload is posted. The shared link validator every authored URL goes through
+ * (#939) reads what was typed, since `new URL` silently drops the tabs and
+ * line breaks it refuses; then the endpoint's own rules.
  */
 export function normaliseBrowserUrl(raw: string, field: string): string {
-  const url = normaliseEndpoint(raw, field);
   try {
-    navigableLink(url, null);
+    navigableLink(raw, null);
   } catch {
     throw invalid(field);
   }
-  return url;
+  return normaliseEndpoint(raw, field);
 }
 
 function invalid(field: string) {

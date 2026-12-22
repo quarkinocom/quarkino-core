@@ -144,6 +144,23 @@ describe("GET /admin/storage/status — S1, who may", () => {
   });
 });
 
+describe("GET /admin/storage/locations — S1, no credential", () => {
+  it("🔒 answers 401 on every storage route without a session", async () => {
+    for (const [method, url] of [
+      ["GET", `${BASE}/status`],
+      ["GET", `${BASE}/locations`],
+      ["POST", `${BASE}/locations`],
+      ["PATCH", `${BASE}/locations/archive`],
+      ["DELETE", `${BASE}/locations/archive`],
+      ["POST", `${BASE}/locations/archive/test`],
+      ["PUT", `${BASE}/private-location`],
+    ] as const) {
+      const res = await app.inject({ method, url, payload: {} });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+  });
+});
+
 describe("POST /admin/storage/locations — S2, a location is configured", () => {
   it("seals the credential, never returns it, audits a fingerprint, and reaches the runtime", async () => {
     const admin = await asAdmin(app);
@@ -198,8 +215,14 @@ describe("POST /admin/storage/locations — S2, a location is configured", () =>
       expect(res.json().error.key).toBe("storage.endpoint_invalid");
     }
     // A URL a browser follows (#939): the public prefix and the upload URL.
+    // A space is percent-encoded by `new URL`, so only the shared link
+    // validator, reading what was typed, refuses it.
     for (const field of ["publicBaseUrl", "uploadUrl"]) {
-      for (const value of ["javascript:alert(1)", "https://cdn.example.net/?next=x"]) {
+      for (const value of [
+        "javascript:alert(1)",
+        "https://cdn.example.net/?next=x",
+        "https://cdn.example.net/my media",
+      ]) {
         const res = await send(admin.cookie, "POST", `${BASE}/locations`, {
           ...body,
           name: "other",
@@ -209,6 +232,18 @@ describe("POST /admin/storage/locations — S2, a location is configured", () =>
         expect(res.json().error.key).toBe("storage.endpoint_invalid");
       }
     }
+    // And a valid one is kept as typed: its path, no slash added.
+    const kept = await send(admin.cookie, "POST", `${BASE}/locations`, {
+      ...body,
+      name: "cdn",
+      publicBaseUrl: "https://cdn.example.net/media",
+      uploadUrl: "https://upload.example.net",
+    });
+    expect(kept.statusCode, kept.body).toBe(201);
+    expect(kept.json().location).toMatchObject({
+      publicBaseUrl: "https://cdn.example.net/media",
+      uploadUrl: "https://upload.example.net",
+    });
   });
 });
 
@@ -265,6 +300,31 @@ describe("PATCH /admin/storage/locations/{name} — S3/S4, a location that holds
     });
     expect(JSON.stringify(audit.metadata)).not.toContain("NEW-SECRET");
   });
+
+  it("validates a browser URL on a change too, and answers 404 for an unknown name", async () => {
+    const admin = await asAdmin(app);
+    await send(admin.cookie, "POST", `${BASE}/locations`, body);
+    const url = `${BASE}/locations/archive`;
+    const bad = await send(admin.cookie, "PATCH", url, {
+      revision: 1,
+      uploadUrl: "https://up.example.net/a b",
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.key).toBe("storage.endpoint_invalid");
+    const good = await send(admin.cookie, "PATCH", url, {
+      revision: 1,
+      publicBaseUrl: "https://cdn.example.net/files",
+    });
+    expect(good.statusCode, good.body).toBe(200);
+    expect(good.json().location.publicBaseUrl).toBe("https://cdn.example.net/files");
+
+    const unknown = await send(admin.cookie, "PATCH", `${BASE}/locations/nowhere`, {
+      revision: 1,
+      region: "x",
+    });
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json().error.key).toBe("storage.location_not_found");
+  });
 });
 
 describe("PATCH /admin/storage/locations/{name} — S5, a public location never holds private files", () => {
@@ -302,6 +362,9 @@ describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
     expect((await send(admin.cookie, "DELETE", `${BASE}/locations/archive`)).statusCode).toBe(204);
     expect(storageRuntime().panelLocations.has("archive")).toBe(false);
     expect(await prisma.auditLog.count({ where: { action: "storage_location.deleted" } })).toBe(1);
+    const gone = await send(admin.cookie, "DELETE", `${BASE}/locations/archive`);
+    expect(gone.statusCode).toBe(404);
+    expect(gone.json().error.key).toBe("storage.location_not_found");
   });
 });
 
@@ -326,7 +389,9 @@ describe("POST /admin/storage/locations/{name}/test — S7, test connection", ()
       { ok: true, failedAt: null },
       { ok: false, failedAt: "put" },
     ]);
-    expectError(await send(admin.cookie, "POST", `${BASE}/locations/nowhere/test`), 404);
+    const unknown = await send(admin.cookie, "POST", `${BASE}/locations/nowhere/test`);
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json().error.key).toBe("storage.location_not_found");
   });
 });
 
@@ -355,6 +420,11 @@ describe("PUT /admin/storage/private-location — S8, the private location", () 
       where: { action: "storage.private_location_set" },
     });
     expect(audit.metadata).toEqual({ from: null, to: "archive" });
+    const unknown = await send(admin.cookie, "PUT", `${BASE}/private-location`, {
+      location: "nowhere",
+    });
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json().error.key).toBe("storage.location_not_found");
   });
 });
 
