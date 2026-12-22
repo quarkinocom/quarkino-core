@@ -2,6 +2,7 @@ import {
   createExchangeRate,
   listCurrencies,
   updateCurrency as updateCurrencyRow,
+  insertCurrency as insertCurrencyRow,
   upsertCurrency as upsertCurrencyRow,
   type CurrencyRequired,
   type CurrencyWriteData,
@@ -96,6 +97,13 @@ export async function isActiveCurrency(code: string): Promise<boolean> {
 /** Create or replace a currency, then bust the cache. */
 export async function saveCurrency(code: string, data: CurrencyRequired) {
   const row = await upsertCurrencyRow(code.trim().toUpperCase(), data);
+  await bustCurrencyCache();
+  return row;
+}
+
+/** Create a currency, refusing a code that exists (the unique violation reaches the caller), then bust the cache. */
+export async function createCurrency(code: string, data: CurrencyRequired) {
+  const row = await insertCurrencyRow(code.trim().toUpperCase(), data);
   await bustCurrencyCache();
   return row;
 }

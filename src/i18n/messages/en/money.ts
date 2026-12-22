@@ -25,6 +25,8 @@ export const enMoney: Readonly<Record<string, string>> = {
   "currency.rate_same_pair": "A currency cannot have a rate against itself.",
   "currency.already_exists": "Currency “{code}” already exists.",
   "currency.default_required": "The instance needs a default currency — promote another one first.",
+  "currency.default_must_be_active":
+    "The default currency must be active — activate it first, or choose another default.",
   "currency.in_use": "Currency “{code}” is still in use by: {blockers}.",
   "currency.minor_unit_locked":
     "“{code}” already has money recorded in it, so its minor unit can no longer change.",

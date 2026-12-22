@@ -21,6 +21,31 @@ import type { PageRequest } from "../../utils/pagination.js";
 
 type CodeParams = { code: string };
 
+/** The fields besides the two flags that an edit may change and an audit row records. */
+const CHANGE_TRACKED = [
+  "name",
+  "symbol",
+  "minorUnit",
+  "symbolPosition",
+  "decimalSeparator",
+  "thousandSeparator",
+  "roundingMode",
+  "sortOrder",
+] as const;
+
+function changedFields<T extends object>(
+  before: T,
+  after: T,
+  keys: readonly (keyof T & string)[],
+): Record<string, { from: unknown; to: unknown }> {
+  const out: Record<string, { from: unknown; to: unknown }> = {};
+  for (const key of keys) {
+    if (before[key] !== after[key])
+      out[key] = { from: before[key] ?? null, to: after[key] ?? null };
+  }
+  return out;
+}
+
 export async function getCurrencies(
   request: FastifyRequest<{ Querystring: PageRequest }>,
   reply: FastifyReply,
@@ -76,6 +101,9 @@ export async function patchCurrency(
         // The two flags whose flip actually changes behaviour elsewhere.
         isActive: { from: before.isActive, to: currency.isActive },
         isDefault: { from: before.isDefault, to: currency.isDefault },
+        // And every other field the edit changed, from and to (F-629): an edit
+        // of the symbol or the rounding left a row that said nothing changed.
+        ...changedFields(before, currency, CHANGE_TRACKED),
       },
     },
     request.log,
