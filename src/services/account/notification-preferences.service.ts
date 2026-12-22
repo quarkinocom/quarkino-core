@@ -191,6 +191,22 @@ function storedMap(rows: readonly NotificationPreference[]): Map<string, Notific
   return new Map(rows.map((row) => [`${row.groupKey}:${row.channelKind}`, row]));
 }
 
+/**
+ * Does the older preference bag silence an event of this group on this kind?
+ * Asked of the send's own resolver, so the page and the message cannot differ.
+ */
+function silencedByBag(key: NotificationGroupKey, channelKind: ChannelKind, bag: unknown): boolean {
+  const events = notificationEventsOfGroup(key).filter((event) =>
+    event.channels.includes(channelKind),
+  );
+  // One silenced event is enough to read as off: the row is one switch for the
+  // group, and "on" for something the person muted is the harm (F-556). Switching
+  // it on writes a row, which the send reads before the bag.
+  return events.some(
+    (event) => !deliveryDecisionFor(event.key, channelKind, { rows: [], bag }).deliver,
+  );
+}
+
 /** The self-describing form: every group, its channels, and this person's answers. */
 export async function describeNotificationPreferences(
   userId: string,
@@ -199,6 +215,9 @@ export async function describeNotificationPreferences(
   const stored = storedMap(await listPreferencesForUser(userId));
   const marketingDefault = await marketingDefaultFor(userId);
   const consent = marketingDefault ? "granted" : await marketingConsentOf(userId);
+  // The older preference bag, which the send reads third (F-556): with no row of
+  // the new matrix, a switch the bag says is off must read as off here too.
+  const bag = (await findUserById(userId))?.preferences;
   return NOTIFICATION_GROUP_KEYS.filter(
     // An operator group is not a personal preference: the ops audience is a
     // recipient list an organisation names (#153), so it never appears here.
@@ -220,7 +239,9 @@ export async function describeNotificationPreferences(
           channelKind,
           enabled: group.mandatory
             ? true
-            : (row?.enabled ?? (group.marketing ? marketingDefault : defaultEnabledFor(key))),
+            : (row?.enabled ??
+              ((group.marketing ? marketingDefault : defaultEnabledFor(key)) &&
+                !silencedByBag(key, channelKind, bag))),
           cadence: isCadence(row?.cadence) ? row.cadence : null,
           windowMinutes: effectiveWindowMinutes(key, channelKind, row),
           isDefault: !row,
@@ -262,6 +283,8 @@ export async function updateNotificationPreferences(
   patches: readonly PreferencePatch[],
   translate: (key: string) => string,
   baseUrl?: string,
+  /** Saved in the same transaction, after the list has been checked (F-554). */
+  tracking?: { enabled: boolean },
 ): Promise<GroupPreferenceDTO[]> {
   const account = await findUserById(userId);
   if (!account) throw new UnauthorizedError({ messageKey: "auth.user_gone" });
@@ -339,7 +362,7 @@ export async function updateNotificationPreferences(
       write.enabled &&
       stored.get(`${write.groupKey}:${write.channelKind}`)?.enabled !== true,
   );
-  await savePreferences(userId, writes);
+  await savePreferences(userId, writes, tracking === undefined ? undefined : !tracking.enabled);
   if (switchedOn && baseUrl && account.email && !marketingDefault) {
     await requestMarketingConsent({ userId, email: account.email.toLowerCase() }, baseUrl);
   }
