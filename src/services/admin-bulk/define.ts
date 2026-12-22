@@ -19,5 +19,10 @@ export function defineBulkAction(def: BulkActionDefinition): BulkActionDefinitio
       `Bulk action "${def.resource}:${def.action}" references an unknown capability: "${def.capability}"`,
     );
   }
+  if (typeof def.check !== "function") {
+    throw new Error(
+      `Bulk action "${def.resource}:${def.action}" needs a check: the rehearsal asks it, and an action without one would rehearse as all-succeed.`,
+    );
+  }
   return Object.freeze(def);
 }

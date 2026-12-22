@@ -5,7 +5,11 @@ import {
 } from "../../repositories/order/order.repository.js";
 import { toAdminOrderDTO, toOrderDTO } from "../../models/order/order.mappers.js";
 import type { AdminOrderDTO, OrderDTO } from "../../models/order/order.types.js";
-import { availableTransitions, transitionOrder } from "./workflow/transition.service.js";
+import {
+  assertTransitionAllowed,
+  availableTransitions,
+  transitionOrder,
+} from "./workflow/transition.service.js";
 import { listPaymentTransactionsFor } from "../../modules/payments/public/index.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import type { TransitionActor, TransitionInput } from "./workflow/types.js";
@@ -153,6 +157,50 @@ export interface AdvanceOrderInput {
   expectedState?: string;
 }
 
+/** What an advance is refused for before the workflow is asked: the order, the draft rule, the date. */
+async function assertAdvanceAllowed(
+  orderId: string,
+  input: AdvanceOrderInput,
+  reach: OrgReach,
+): Promise<void> {
+  const current = await findOrderInOrganization(orderId, reach);
+  if (!current) throw new NotFoundError({ messageKey: "order.not_found" });
+  await assertNotFinalisedByHand(current.stateKey, input.status);
+  if (input.estimatedDeliveryAt) {
+    const eta = new Date(input.estimatedDeliveryAt);
+    if (Number.isNaN(eta.getTime())) throw new ConflictError({ messageKey: "order.invalid_eta" });
+  }
+}
+
+function transitionInputOf(input: AdvanceOrderInput, notifyUser?: boolean): TransitionInput {
+  return {
+    ...(input.trackingCode !== undefined ? { trackingCode: input.trackingCode } : {}),
+    ...(input.estimatedDeliveryAt !== undefined
+      ? { estimatedDeliveryAt: input.estimatedDeliveryAt }
+      : {}),
+    ...(input.note !== undefined ? { note: input.note } : {}),
+    ...(input.confirm ? { confirm: true } : {}),
+    ...(input.reason !== undefined ? { reason: input.reason } : {}),
+    ...(input.expectedState !== undefined ? { expectedState: input.expectedState } : {}),
+    ...(notifyUser !== undefined ? { notifyUser } : {}),
+  };
+}
+
+/**
+ * Every refusal of an advance, without the move (F-296): the checks above, then
+ * the workflow's own read-only question (`assertTransitionAllowed`: the edge,
+ * who may take it, its guards).
+ */
+export async function checkAdvanceOrder(
+  orderId: string,
+  input: AdvanceOrderInput,
+  reach: OrgReach,
+  actor: TransitionActor,
+): Promise<void> {
+  await assertAdvanceAllowed(orderId, input, reach);
+  await assertTransitionAllowed(orderId, input.status, actor, transitionInputOf(input));
+}
+
 /**
  * Moves an order to a requested state on an admin's behalf. An illegal move is
  * a 409 naming the states the order could actually reach; a guard refusal is a
@@ -173,25 +221,9 @@ export async function advanceOrderStatus(
   // status transition is not a field edit: it runs the workflow's effects — the
   // customer notification, the stock commitment, the event the shop's own
   // reporting reads — against a shop whose operator did not ask for any of it.
-  const current = await findOrderInOrganization(orderId, reach);
-  if (!current) throw new NotFoundError({ messageKey: "order.not_found" });
-  await assertNotFinalisedByHand(current.stateKey, input.status);
-  if (input.estimatedDeliveryAt) {
-    const eta = new Date(input.estimatedDeliveryAt);
-    if (Number.isNaN(eta.getTime())) throw new ConflictError({ messageKey: "order.invalid_eta" });
-  }
+  await assertAdvanceAllowed(orderId, input, reach);
 
-  const transitionInput: TransitionInput = {
-    ...(input.trackingCode !== undefined ? { trackingCode: input.trackingCode } : {}),
-    ...(input.estimatedDeliveryAt !== undefined
-      ? { estimatedDeliveryAt: input.estimatedDeliveryAt }
-      : {}),
-    ...(input.note !== undefined ? { note: input.note } : {}),
-    ...(input.confirm ? { confirm: true } : {}),
-    ...(input.reason !== undefined ? { reason: input.reason } : {}),
-    ...(input.expectedState !== undefined ? { expectedState: input.expectedState } : {}),
-    ...(opts.notifyUser !== undefined ? { notifyUser: opts.notifyUser } : {}),
-  };
+  const transitionInput = transitionInputOf(input, opts.notifyUser);
 
   // 🔒 There is no default here any more (#987). "Without a named actor this is
   // trusted back-office code (a bulk run, a test)" is what this said, and the

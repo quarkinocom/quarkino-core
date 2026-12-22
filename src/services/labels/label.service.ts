@@ -465,12 +465,17 @@ export async function deleteLabel(actor: LabelActor, id: string): Promise<void> 
  * idempotent when it is already there (AC2) — a bulk apply over a selection
  * that already includes some labelled rows is the normal case, not an error.
  */
-export async function assignLabel(
+/**
+ * What putting a label on, or taking it off, a record is refused for before the
+ * label's own applicability: the owner type, the capability, the owner's reach,
+ * the label and who may use it. Returns the label for the write.
+ */
+async function resolveLabelForChange(
   actor: LabelActor,
   labelKey: string,
   ownerType: string,
   ownerId: string,
-): Promise<void> {
+) {
   if (!isAdminResource(ownerType)) {
     throw new BadRequestError({
       messageKey: "admin.unknown_resource",
@@ -482,21 +487,59 @@ export async function assignLabel(
   // `ownerId` is a free string — a label stuck to an id that never existed
   // could never be cleaned up, because a polymorphic owner cannot carry a
   // foreign key, and a label stuck to another organisation's record was an
-  // unauthorised annotation nobody would look for.
+  // unauthorised annotation nobody would look for. Taking one off resolves the
+  // owner the same way: clearing a mark is the more destructive half, since the
+  // mark it deletes was a claim somebody made.
   await assertOwnerReachable(ownerType, ownerId, actor.reach);
   const label = await prisma.label.findUnique({ where: { key: labelKey } });
   if (!label) throw new NotFoundError({ messageKey: "label.not_found" });
+  // #227 asks which labels an operator may USE, and an operator who may not
+  // apply a label should not be able to clear it off a colleague's record
+  // either.
   await assertLabelUsable(actor, label);
+  return label;
+}
 
-  // An empty declaration means "any declared owner type"; a non-empty one is a
-  // closed list.
+/**
+ * An empty declaration means "any declared owner type"; a non-empty one is a
+ * closed list. Only putting a label on is held to it.
+ */
+function assertLabelApplicable(
+  label: { applicableOwnerTypes: string[] },
+  labelKey: string,
+  ownerType: string,
+): void {
   if (label.applicableOwnerTypes.length > 0 && !label.applicableOwnerTypes.includes(ownerType)) {
     throw new ValidationError(
       { ownerType: "label.not_applicable" },
       { messageKey: "label.not_applicable_to", params: { key: labelKey, ownerType } },
     );
   }
+}
 
+/**
+ * Every refusal of a label change, without the write (F-296): `assignLabel` and
+ * `removeLabel` run the same two functions, so a rehearsal cannot disagree.
+ */
+export async function checkLabelChange(
+  actor: LabelActor,
+  labelKey: string,
+  ownerType: string,
+  ownerId: string,
+  change: "apply" | "remove",
+): Promise<void> {
+  const label = await resolveLabelForChange(actor, labelKey, ownerType, ownerId);
+  if (change === "apply") assertLabelApplicable(label, labelKey, ownerType);
+}
+
+export async function assignLabel(
+  actor: LabelActor,
+  labelKey: string,
+  ownerType: string,
+  ownerId: string,
+): Promise<void> {
+  const label = await resolveLabelForChange(actor, labelKey, ownerType, ownerId);
+  assertLabelApplicable(label, labelKey, ownerType);
   await prisma.labelAssignment.upsert({
     where: { labelId_ownerType_ownerId: { labelId: label.id, ownerType, ownerId } },
     // Idempotent: the same fact stated twice is not a conflict, and the
@@ -512,28 +555,7 @@ export async function removeLabel(
   ownerType: string,
   ownerId: string,
 ): Promise<void> {
-  if (!isAdminResource(ownerType)) {
-    throw new BadRequestError({
-      messageKey: "admin.unknown_resource",
-      params: { resource: ownerType },
-    });
-  }
-  assertResourceAllowed(ownerType, actor.capabilities);
-  // The same resolution as the apply path, for the same reason it is gated the
-  // same way: clearing a mark off a record is the more destructive half, since
-  // the mark it deletes was a claim somebody made.
-  await assertOwnerReachable(ownerType, ownerId, actor.reach);
-  const label = await prisma.label.findUnique({
-    where: { key: labelKey },
-    select: { id: true, key: true },
-  });
-  if (!label) throw new NotFoundError({ messageKey: "label.not_found" });
-  // Taking a label OFF is gated the same way putting one on is. #227 asks which
-  // labels an operator may USE, and an operator who may not apply a label is not
-  // somebody who should be able to clear it off a colleague's record either —
-  // the removal is the more destructive half, since the mark it deletes was a
-  // claim somebody made.
-  await assertLabelUsable(actor, label);
+  const label = await resolveLabelForChange(actor, labelKey, ownerType, ownerId);
   // Removing a label that is not there is a no-op, for the same reason applying
   // one twice is: the caller's intent is the END STATE.
   await prisma.labelAssignment.deleteMany({

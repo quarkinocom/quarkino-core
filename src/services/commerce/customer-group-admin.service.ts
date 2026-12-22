@@ -204,15 +204,21 @@ export async function listGroupsForUserForAdmin(
   return { groups: rows.map((row) => toGroupDTO(row.group)) };
 }
 
+/** Every refusal of a membership change, without the write (F-296). */
+export async function checkUserGroupMembership(userId: string, groupKey: string) {
+  const user = await findUserById(userId);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+  const group = await findCustomerGroupByKey(groupKey);
+  if (!group) throw new NotFoundError({ messageKey: "customer_group.not_found" });
+  return group;
+}
+
 export async function setUserGroupMembership(
   userId: string,
   groupKey: string,
   member: boolean,
 ): Promise<{ groups: CustomerGroupDTO[] }> {
-  const user = await findUserById(userId);
-  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
-  const group = await findCustomerGroupByKey(groupKey);
-  if (!group) throw new NotFoundError({ messageKey: "customer_group.not_found" });
+  const group = await checkUserGroupMembership(userId, groupKey);
 
   if (member) await addUserToGroup(userId, group.id);
   else await removeUserFromGroup(userId, group.id);

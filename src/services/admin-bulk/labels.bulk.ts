@@ -1,5 +1,5 @@
 import { defineBulkAction } from "./define.js";
-import { assignLabel, removeLabel } from "../labels/label.service.js";
+import { assignLabel, checkLabelChange, removeLabel } from "../labels/label.service.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import type { NO_CAPABILITIES } from "../authz/capabilities.js";
 import type { BulkActionDefinition } from "./types.js";
@@ -51,6 +51,19 @@ export const labelsBulkActions: BulkActionDefinition[] = RESOURCES.flatMap(
         capability,
         ...feature,
         parseParams: (params) => void labelParam(params),
+        check: async (id, params, ctx) => {
+          await checkLabelChange(
+            {
+              id: ctx.actorId,
+              capabilities: bulkCapabilities(capability),
+              reach: { organizationId: ctx.organizationId, orgScope: "own_org" },
+            },
+            labelParam(params),
+            resource,
+            id,
+            "apply",
+          );
+        },
         run: async (id, params, ctx) => {
           // The capability was already checked by the bulk runner for this
           // resource; the service re-derives it from the actor's set, so it is
@@ -78,6 +91,19 @@ export const labelsBulkActions: BulkActionDefinition[] = RESOURCES.flatMap(
         capability,
         ...feature,
         parseParams: (params) => void labelParam(params),
+        check: async (id, params, ctx) => {
+          await checkLabelChange(
+            {
+              id: ctx.actorId,
+              capabilities: bulkCapabilities(capability),
+              reach: { organizationId: ctx.organizationId, orgScope: "own_org" },
+            },
+            labelParam(params),
+            resource,
+            id,
+            "remove",
+          );
+        },
         run: async (id, params, ctx) => {
           await removeLabel(
             {

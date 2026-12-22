@@ -1,4 +1,4 @@
-import { deleteMedia, getMediaInOrganization } from "../media/media.service.js";
+import { checkDeleteMedia, deleteMedia, getMediaInOrganization } from "../media/media.service.js";
 import { defineBulkAction } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
 
@@ -15,6 +15,9 @@ export const mediaBulkActions: BulkActionDefinition[] = [
     action: "delete",
     label: "Delete",
     capability: "media:manage",
+    check: async (id, _params, ctx) => {
+      await checkDeleteMedia(id, ctx.organizationId);
+    },
     run: async (id, _params, ctx) => {
       await getMediaInOrganization(id, ctx.organizationId);
       await deleteMedia(id, undefined, { actorId: ctx.actorId });

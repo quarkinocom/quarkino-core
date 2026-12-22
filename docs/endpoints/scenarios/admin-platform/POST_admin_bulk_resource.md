@@ -111,10 +111,15 @@ expression. The run uses `!(await isFeatureEnabled(def.feature))` and the listin
 an action and the run would refuse it — but reaching that needs a bulk action naming a feature the
 registry does not declare, which is a code-level mistake and not something an API caller can cause.
 
-## A dry run leaves no trace
+## A dry run leaves no trace, and says what would fail
 
 S4: M21 proves a dry run does not mutate. It does not assert that a dry run writes no audit row, and
 a validation pass recorded as an action is a log reporting work nobody did.
+
+F-296: a rehearsal runs each action's `check`, the read half of `run` that calls the same guards, and
+answers `succeeded`, `failed` and a `results` row per id with the `error` and `errorKey` the real run
+gives. It judges each id alone, so a refusal decided under a lock or caused by an earlier id of the
+same batch (the second of two administrators) only shows in the real run.
 
 ## Scenarios
 

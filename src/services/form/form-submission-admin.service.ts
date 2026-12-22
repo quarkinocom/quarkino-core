@@ -237,6 +237,11 @@ export async function openSubmissionFile(
   return asset;
 }
 
+/** A submission the organisation holds, or 404 — the one refusal both write paths make (F-296). */
+export async function checkSubmissionExists(id: string, organizationId: string): Promise<void> {
+  await loadDetailOr404(id, organizationId);
+}
+
 export async function markSubmissionRead(
   id: string,
   isRead: boolean,

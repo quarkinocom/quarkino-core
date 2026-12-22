@@ -99,15 +99,12 @@ async function writeAcrossGroup(
   });
 }
 
-/** Pin a piece — every locale of it — with an actor, an order and an optional expiry. */
-export async function pinEntry(
-  entryId: string,
-  actorId: string,
-  access: AdminAccess,
-  input: PinInput = {},
-): Promise<PinResult> {
-  const entry = await loadPinnable(entryId, access);
-
+/**
+ * The refusals of a pin's own input: the order is a whole number and the expiry
+ * lies in the future and within the bound. Shared by the pin and a bulk
+ * rehearsal (F-296).
+ */
+function assertPinInput(input: PinInput): { order: number; until: Date | null } {
   const order = input.order ?? 0;
   if (!Number.isInteger(order)) {
     throw new BadRequestError({ messageKey: "entry.pin_order_not_integer" });
@@ -128,6 +125,33 @@ export async function pinEntry(
       });
     }
   }
+  return { order, until };
+}
+
+/** Every refusal of a pin, without the write. */
+export async function checkPinEntry(
+  entryId: string,
+  access: AdminAccess,
+  input: PinInput = {},
+): Promise<void> {
+  await loadPinnable(entryId, access);
+  assertPinInput(input);
+}
+
+/** Every refusal of an unpin, without the write. */
+export async function checkUnpinEntry(entryId: string, access: AdminAccess): Promise<void> {
+  await loadPinnable(entryId, access);
+}
+
+/** Pin a piece — every locale of it — with an actor, an order and an optional expiry. */
+export async function pinEntry(
+  entryId: string,
+  actorId: string,
+  access: AdminAccess,
+  input: PinInput = {},
+): Promise<PinResult> {
+  const entry = await loadPinnable(entryId, access);
+  const { order, until } = assertPinInput(input);
 
   const pinnedAt = new Date();
   const written = await writeAcrossGroup(entry.translationGroupId, {

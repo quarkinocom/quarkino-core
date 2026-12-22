@@ -44,7 +44,7 @@ export default function adminBulkRoutes(fastify: FastifyInstance) {
         operationId: "runBulkAction",
         description:
           "Runs a registered, capability-gated action for each id in isolation. Returns HTTP 200 " +
-          "with per-record `results` even when some ids fail. `?dryRun` validates without mutating.",
+          "with per-record `results` even when some ids fail. `dryRun` rehearses: it answers which ids would succeed and which would fail, with the real run's keys, and writes nothing.",
         security: [{ cookieAuth: [] }],
         params: bulkResourceParamsSchema,
         body: bulkRunBodySchema,

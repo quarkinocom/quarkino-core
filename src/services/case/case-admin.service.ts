@@ -180,19 +180,28 @@ export async function getCaseForAdminView(id: string, reach: OrgReach) {
  * (in-app + email). `notifyOwner:false` suppresses the per-case email for the
  * bulk path (a batch sends one ops summary, not N emails — D1 posture).
  */
+/**
+ * Every refusal of moving a case to `status`, and nothing else. The real move
+ * and a bulk rehearsal (F-296) both run it.
+ */
+export async function checkCaseStatusChange(actor: CaseAdminActor, id: string, status: string) {
+  const row = await findCaseInOrganization(id, actor.reach);
+  if (!row) throw new NotFoundError({ messageKey: "case.case_not_found" });
+  const config = await configForCase(row.contentTypeId);
+  if (row.status === status) {
+    throw new BadRequestError({ messageKey: "case.the_case_is_already_in_that" });
+  }
+  assertTransition(config, row.status, status);
+  return { row, config };
+}
+
 export async function changeCaseStatus(
   actor: CaseAdminActor,
   id: string,
   input: { status: string; note?: string },
   opts: { notifyOwner?: boolean } = {},
 ) {
-  const row = await findCaseInOrganization(id, actor.reach);
-  if (!row) throw new NotFoundError({ messageKey: "case.case_not_found" });
-  const config = await configForCase(row.contentTypeId);
-  if (row.status === input.status) {
-    throw new BadRequestError({ messageKey: "case.the_case_is_already_in_that" });
-  }
-  assertTransition(config, row.status, input.status);
+  const { row, config } = await checkCaseStatusChange(actor, id, input.status);
 
   const updated = await setCaseStatus(id, input.status);
   const event = await appendCaseEvent({

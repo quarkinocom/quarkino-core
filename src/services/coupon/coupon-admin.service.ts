@@ -124,6 +124,13 @@ export async function updateCouponForAdmin(
   }
 }
 
+/** Whether the delete would find the coupon, read and not written (F-296). */
+export async function checkDeleteCoupon(id: string, organizationId: string): Promise<void> {
+  if (!(await findCouponById(id, organizationId))) {
+    throw new NotFoundError({ messageKey: "coupon.not_found" });
+  }
+}
+
 export async function deleteCouponForAdmin(id: string, organizationId: string): Promise<void> {
   // 🔴 ONE STATEMENT, not a read and then a write (#842). The pre-check that
   // used to stand here made the 404 correct for a caller who was simply second

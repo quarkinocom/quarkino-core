@@ -1,5 +1,5 @@
 import { BadRequestError } from "../../utils/app-error.js";
-import { advanceOrderStatus } from "../order/order-admin.service.js";
+import { advanceOrderStatus, checkAdvanceOrder } from "../order/order-admin.service.js";
 import { loadOrderWorkflow } from "../order/workflow/workflow.service.js";
 import { defineBulkAction } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
@@ -29,6 +29,17 @@ export const ordersBulkActions: BulkActionDefinition[] = [
       if (!workflow.stateByKey.has(params.status)) {
         throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid" });
       }
+    },
+    check: async (id, params, ctx) => {
+      await checkAdvanceOrder(
+        id,
+        {
+          status: params.status as string,
+          ...(typeof params.note === "string" ? { note: params.note } : {}),
+        },
+        { organizationId: ctx.organizationId, orgScope: "own_org" },
+        { kind: "admin", adminUserId: ctx.actorId, capabilities: ctx.capabilities },
+      );
     },
     run: async (id, params, ctx) => {
       await advanceOrderStatus(

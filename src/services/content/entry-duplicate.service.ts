@@ -401,19 +401,17 @@ function takenNamesIn(tx: Prisma.TransactionClient) {
   };
 }
 
-export async function duplicateEntry(
-  sourceId: string,
+/**
+ * Everything a duplicate reads and refuses BEFORE it writes: the source, the
+ * count, the scope, the type and the planned subtree. The real call and a bulk
+ * rehearsal (F-296) both run it.
+ */
+async function planDuplicate(
+  source: NonNullable<Awaited<ReturnType<typeof findEntryInOrganization>>>,
   input: DuplicateEntryInput,
-  actorId: string,
   access: DuplicateAccess,
-): Promise<DuplicateEntryResult> {
-  // The organisation narrowing is applied ONCE, here, and everything below
-  // works from the row it returned. A source in another organisation is a 404
-  // rather than a 403, on the T33.3b convention: a caller must not learn that
-  // it exists.
-  const source = await findEntryInOrganization(sourceId, access);
-  if (!source) throw new NotFoundError({ messageKey: "entry.not_found" });
-
+) {
+  const sourceId = source.id;
   const count = input.count ?? 1;
   if (!Number.isInteger(count) || count < 1 || count > MAX_COPY_COUNT) {
     throw new ValidationError(
@@ -442,6 +440,37 @@ export async function duplicateEntry(
   const plan = scope.children
     ? await planSubtree(sourceId, 0, new Set(), getType, access)
     : { entryId: sourceId, parentFieldKey: null, children: [] as CopyPlanNode[] };
+  return { count, scope, locale, getType, sourceType, plan };
+}
+
+/** Every refusal of a duplicate, without the write. */
+export async function checkDuplicateEntry(
+  sourceId: string,
+  input: DuplicateEntryInput,
+  access: DuplicateAccess,
+): Promise<void> {
+  const source = await findEntryInOrganization(sourceId, access);
+  if (!source) throw new NotFoundError({ messageKey: "entry.not_found" });
+  await planDuplicate(source, input, access);
+}
+
+export async function duplicateEntry(
+  sourceId: string,
+  input: DuplicateEntryInput,
+  actorId: string,
+  access: DuplicateAccess,
+): Promise<DuplicateEntryResult> {
+  // The organisation narrowing is applied ONCE, here, and everything below
+  // works from the row it returned. A source in another organisation is a 404
+  // rather than a 403, on the T33.3b convention: a caller must not learn that
+  // it exists.
+  const source = await findEntryInOrganization(sourceId, access);
+  if (!source) throw new NotFoundError({ messageKey: "entry.not_found" });
+  const { count, scope, locale, getType, sourceType, plan } = await planDuplicate(
+    source,
+    input,
+    access,
+  );
 
   const slugStandard = await resolveSlugTransliteration();
 
