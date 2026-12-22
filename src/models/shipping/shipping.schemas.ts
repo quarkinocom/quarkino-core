@@ -697,6 +697,17 @@ export const offersQuerySchema = {
   additionalProperties: false,
 } as const;
 
+/** The destination a cart's shipping is quoted to (F-494): the offers' own, with the division. */
+export const cartShippingQuoteQuerySchema = {
+  type: "object",
+  required: ["country"],
+  properties: {
+    ...offersQuerySchema.properties,
+    divisionId: { type: "string", minLength: 1, maxLength: 64 },
+  },
+  additionalProperties: false,
+} as const;
+
 export const offersResponseSchema = {
   type: "object",
   required: ["offers", "pickup"],

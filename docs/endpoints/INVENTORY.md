@@ -15,7 +15,7 @@
 > from the operation's `x-permission`. An empty Permission on an `/admin` row means the route still
 > uses the coarse capability gate — a fact worth seeing, not a gap to fill in by hand.
 >
-> **918 endpoints** · 918 with a scenario document.
+> **919 endpoints** · 918 with a scenario document.
 
 | ID | Method | Path | Area | Auth | Permission | Feature | Tier | DependsOn | Settings | Scenarios | Test | Status | p95 | Target | Cycles | Perf | i18n | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -32,6 +32,7 @@
 | POST /cart/lines | POST | /cart/lines | cart | public |  | cart | 1 | GET /cart/ | pricing_enabled | 14 | test/endpoint/cart/lines.test.ts | ☑ scen · ☑ tests · ☑ green · ☑ rt |  |  |  | ⏳ adds a one-of-one piece: measured, the first request answers 201 and every other one the 409 "already in your cart", so a load test measures the refusal | n/a | 🔴 Adding does NOT reserve — two baskets may hold the same piece; the first to POST /cart/reserve wins. The duplicate 409 comes from a unique constraint, not from a read-then-decide. |
 | DELETE /cart/lines/{productId} | DELETE | /cart/lines/{productId} | cart | public |  | cart | 1 | POST /cart/lines |  | 8 | test/endpoint/cart/lines.test.ts | ☑ scen · ☑ tests · ☑ green · ☑ rt | 15ms | ≤50ms |  | ✅ great | n/a | 🔴 Idempotent by design: removing a piece the basket never held is 200, not 404. The delete is scoped by cart id — scoped by product it would empty the neighbour's basket. |
 | POST /cart/reserve | POST | /cart/reserve | cart | public |  | cart | 1 | POST /cart/lines | reserve_enabled, reserve_ttl_hours | 13 | test/endpoint/cart/reserve.test.ts | ☑ scen · ☑ tests · ☑ green · ☑ rt | 30ms | ≤50ms |  | ✅ great | n/a | 🔴 The loser of a race must leave NO Reservation row — asserted with two baskets, not by reserving twice from one, which since #1137 keeps the hold. A per-type reservation rule reaches this door since #854; the legacy global setting is still the fallback, and the type rule beats it. |
+| GET /cart/shipping-quote | GET | /cart/shipping-quote | cart | public |  | ? | 1 |  |  |  |  | ☐ scen · ☐ tests · ☐ green · — rt |  |  |  |  |  |  |
 | GET /catalog/brands | GET | /catalog/brands | catalog | public |  | — | 1 |  |  | 3 | test/endpoint/public/catalog.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 32ms | ≤50ms |  | ✅ pass | n/a | A short, slow-changing list — and the one place `total` past the end of the page is worth asserting. |
 | GET /catalog/brands/{slug} | GET | /catalog/brands/{slug} | catalog | public |  | — | 1 | GET /catalog/brands |  | 5 | test/endpoint/public/catalog.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 47ms | ≤50ms |  | ✅ pass | n/a | 🔴 A membership list is the third place the visibility rule has to hold, and the one it is most often forgotten in. |
 | GET /catalog/collections | GET | /catalog/collections | catalog | public |  | — | 1 |  |  | 2 | test/endpoint/public/catalog.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 40ms | ≤50ms |  | ✅ pass | n/a | An empty catalogue is a 200 with an empty list — the state a new instance is in on its first day. |

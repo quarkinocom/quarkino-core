@@ -145693,6 +145693,352 @@
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
+    "/cart/shipping-quote": {
+      "get": {
+        "description": "The shipping methods that serve the destination, priced for THIS basket: its lines (weight, size, fragility), its subtotal, its currency and the buyer's benefits. The same answer checkout charges. Never cached. `GET /shipping/offers` answers a destination alone.",
+        "operationId": "quoteCartShipping",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "country",
+            "required": true,
+            "schema": {
+              "maxLength": 2,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "maxLength": 8,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "postcode",
+            "required": false,
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "divisionId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "offers": {
+                      "items": {
+                        "properties": {
+                          "amountMinor": {
+                            "maximum": 2147483647,
+                            "type": "integer"
+                          },
+                          "appliedRules": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "approximate": {
+                            "type": "boolean"
+                          },
+                          "courier": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "currencyCode": {
+                            "type": "string"
+                          },
+                          "formSlug": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "methodId": {
+                            "type": "string"
+                          },
+                          "methodKey": {
+                            "type": "string"
+                          },
+                          "rateUsedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "requiresAddress": {
+                            "type": "boolean"
+                          },
+                          "requiresPickupLocation": {
+                            "type": "boolean"
+                          },
+                          "requiresSlot": {
+                            "type": "boolean"
+                          },
+                          "taxClassKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "window": {
+                            "properties": {
+                              "dates": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "remaining": {
+                                "additionalProperties": {
+                                  "additionalProperties": {
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "object"
+                              },
+                              "slots": {
+                                "items": {
+                                  "properties": {
+                                    "endTime": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "startTime": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "timezone": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "zoneKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "methodId",
+                          "methodKey",
+                          "title",
+                          "amountMinor",
+                          "currencyCode"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "pickup": {
+                      "items": {
+                        "properties": {
+                          "amountMinor": {
+                            "maximum": 2147483647,
+                            "type": "integer"
+                          },
+                          "appliedRules": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "approximate": {
+                            "type": "boolean"
+                          },
+                          "courier": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "currencyCode": {
+                            "type": "string"
+                          },
+                          "formSlug": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "methodId": {
+                            "type": "string"
+                          },
+                          "methodKey": {
+                            "type": "string"
+                          },
+                          "rateUsedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "requiresAddress": {
+                            "type": "boolean"
+                          },
+                          "requiresPickupLocation": {
+                            "type": "boolean"
+                          },
+                          "requiresSlot": {
+                            "type": "boolean"
+                          },
+                          "taxClassKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "window": {
+                            "properties": {
+                              "dates": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "remaining": {
+                                "additionalProperties": {
+                                  "additionalProperties": {
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "object"
+                              },
+                              "slots": {
+                                "items": {
+                                  "properties": {
+                                    "endTime": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "startTime": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "timezone": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "zoneKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "methodId",
+                          "methodKey",
+                          "title",
+                          "amountMinor",
+                          "currencyCode"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "unavailableReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "offers",
+                    "pickup"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Quote shipping for the current cart to a destination",
+        "tags": [
+          "cart"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
     "/cases/track": {
       "post": {
         "operationId": "trackCase",

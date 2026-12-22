@@ -235,7 +235,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // #1246 T7: + the catalogue of the events a receiver can be sent.
   "/admin/webhooks": 10,
   "/auth": 14,
-  "/cart": 8,
+  "/cart": 9,
   "/cases": 1,
   "/catalog": 8,
   "/checkout": 8,
@@ -320,7 +320,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // F-154: + `POST /me/memberships/{id}/card`; F-151: + an operator recording use.
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
-  commerce: 243,
+  commerce: 244,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,

@@ -3,6 +3,7 @@ import {
   deleteCoupon,
   deleteLine,
   getCart,
+  getShippingQuote,
   postCoupon,
   postGift,
   postLine,
@@ -18,6 +19,10 @@ import {
   removeLineQuerySchema,
 } from "../../models/cart/cart.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
+import {
+  cartShippingQuoteQuerySchema,
+  offersResponseSchema,
+} from "../../models/shipping/shipping.schemas.js";
 import { featureGated } from "../../plugins/require-feature.js";
 
 /**
@@ -40,6 +45,26 @@ export default async function cartRoutes(fastify: FastifyInstance) {
       },
     },
     getCart,
+  );
+
+  fastify.get<{
+    Querystring: { country: string; region?: string; postcode?: string; divisionId?: string };
+  }>(
+    "/shipping-quote",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Quote shipping for the current cart to a destination",
+        operationId: "quoteCartShipping",
+        description:
+          "The shipping methods that serve the destination, priced for THIS basket: its lines (weight, " +
+          "size, fragility), its subtotal, its currency and the buyer's benefits. The same answer " +
+          "checkout charges. Never cached. `GET /shipping/offers` answers a destination alone.",
+        querystring: cartShippingQuoteQuerySchema,
+        response: { 200: offersResponseSchema, 400: errorRef },
+      },
+    },
+    getShippingQuote,
   );
 
   fastify.post<{ Body: { productId: string; productUnitId?: string } }>(

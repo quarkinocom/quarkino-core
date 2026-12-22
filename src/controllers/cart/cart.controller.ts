@@ -14,6 +14,7 @@ import {
   applyCouponToCart,
   removeCouponFromCart,
 } from "../../services/coupon/coupon-cart.service.js";
+import { quoteShippingForCart } from "../../services/shipping/cart-quote.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
 
@@ -133,4 +134,26 @@ export async function deleteCoupon(
     reply,
     await buildCartView(updated, await resolveRequestLocale(request)),
   );
+}
+
+export async function getShippingQuote(
+  request: FastifyRequest<{
+    Querystring: { country: string; region?: string; postcode?: string; divisionId?: string };
+  }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCart(request, reply);
+  const { country, region, postcode, divisionId } = request.query;
+  const quote = await quoteShippingForCart(
+    cart,
+    {
+      countryCode: country,
+      regionCode: region ?? null,
+      postcode: postcode ?? null,
+      divisionId: divisionId ?? null,
+    },
+    await resolveRequestLocale(request),
+  );
+  // The answer is about this basket and this buyer: never shared, never stored.
+  return reply.header("cache-control", "private, no-store").code(200).send(quote);
 }

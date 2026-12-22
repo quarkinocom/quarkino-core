@@ -1,11 +1,11 @@
 meta {
-  name: Add a one-of-one piece to the cart
+  name: Toggle gift packaging (and an optional note)
   type: http
   seq: 7
 }
 
 post {
-  url: {{baseUrl}}/cart/lines
+  url: {{baseUrl}}/cart/gift
   body: json
   auth: none
 }
@@ -15,6 +15,6 @@ body:json {
 }
 
 docs {
-  POST /cart/lines
+  POST /cart/gift
   Tier: public-unauthenticated · Auth: public
 }
