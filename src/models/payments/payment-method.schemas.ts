@@ -48,6 +48,22 @@ export const paymentMethodResponseSchema = {
   properties: { method: paymentMethodSchema },
 } as const;
 
+/** One field of a provider's configuration, as the panel draws it (#157). */
+const providerFieldSchema = {
+  type: "object",
+  required: ["key", "labelKey", "label", "required", "type"],
+  properties: {
+    key: { type: "string" },
+    labelKey: { type: "string" },
+    label: { type: "string" },
+    required: {
+      type: "boolean",
+      description: "A method without it is not offered to a payer.",
+    },
+    type: { type: "string", enum: ["text", "multiline", "url", "boolean"] },
+  },
+} as const;
+
 export const paymentMethodListResponseSchema = {
   type: "object",
   required: ["methods", "total", "page", "pageSize"],
@@ -58,7 +74,30 @@ export const paymentMethodListResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        properties: { key: { type: "string" }, label: { type: "string" } },
+        required: [
+          "key",
+          "label",
+          "labelKey",
+          "localizedLabel",
+          "credentialFields",
+          "settingFields",
+        ],
+        properties: {
+          key: { type: "string" },
+          label: { type: "string" },
+          labelKey: { type: "string" },
+          localizedLabel: { type: "string", description: "`labelKey` in the request's language." },
+          credentialFields: {
+            description:
+              "The secrets a method of this provider holds, write-only; an empty list for none, " +
+              "null for a provider that declares nothing.",
+            anyOf: [{ type: "array", items: providerFieldSchema }, { type: "null" }],
+          },
+          settingFields: {
+            description: "The non-secret `settings` keys it reads; null where it declares nothing.",
+            anyOf: [{ type: "array", items: providerFieldSchema }, { type: "null" }],
+          },
+        },
       },
     },
     ...paginationMetaProperties,

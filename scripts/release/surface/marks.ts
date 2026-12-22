@@ -20,6 +20,9 @@ const TRANSLATE =
 const REALTIME =
   "new in M81: the layer's own events (`rt.*`) and its limits will follow the first product that streams";
 
+const IRANIAN_GATEWAYS =
+  "new for the Iranian gateways (#157): how a bank posts a payer back, and the page that posts " +
+  "a payer to a bank that takes no link. They follow gateways not yet run against live terminals";
 const PAYABLE =
   "new in M81: a payment for any module's record. It follows `paymentsApi`, which is experimental until a second product has been built on it";
 
@@ -133,6 +136,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "DELETE /me/security/password": OWN_PASSWORD,
   "GET /payments/methods": PAYABLE,
   "GET /payments/return/{providerKey}": PAYABLE,
+  "POST /payments/return/{providerKey}": IRANIAN_GATEWAYS,
+  "GET /payments/redirect/{providerKey}": IRANIAN_GATEWAYS,
   "POST /me/payments/": PAYABLE,
   "GET /me/payments/": PAYABLE,
   "GET /me/payments/{id}": PAYABLE,

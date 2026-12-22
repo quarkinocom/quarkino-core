@@ -228,6 +228,10 @@ const SPANS_SIDES: Record<string, Record<string, { side: Side; why: string }>> =
       side: "addressed",
       why: "`/checkout/return/{providerKey}` and `/payments/return/{providerKey}` — the path's own subject. Both controllers call the one function since M81 T81.8.",
     },
+    "src/services/payments/payment-redirect.service.ts": {
+      side: "addressed",
+      why: "`/payments/redirect/{providerKey}?ref=` (#157): the provider in the path and the attempt in the query are the page's own subject.",
+    },
     "src/services/membership/mandate.service.ts": {
       side: "stored",
       why: "the instance's configured provider key, resolved for a customer who named nothing. 503 since #1098; it was a 404.",

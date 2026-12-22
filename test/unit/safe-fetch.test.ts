@@ -261,6 +261,10 @@ const RAW_FETCH_EXEMPTIONS: Readonly<Record<string, string>> = {
   "services/wallet/stores/cafebazaar.receipt-provider.ts":
     "compiled-in host: the store's developer API base is a module constant, and deliberately " +
     "not a setting; only the path varies.",
+  "services/payments/providers/iran/transport.ts":
+    "compiled-in hosts: the one call every Iranian gateway makes (#157). Each gateway builds the " +
+    "URL from its own module constants (a live host, and a sandbox host chosen by a boolean " +
+    "setting); no setting and no request names a host.",
   "services/payments/providers/zarinpal.provider.ts":
     "compiled-in host set: sandbox or live, both module constants, chosen by a boolean setting.",
   "services/security/captcha.ts":

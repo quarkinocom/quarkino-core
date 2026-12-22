@@ -147,11 +147,24 @@ describe("an instance of the kernel, the wallet and payments", () => {
       providers: { key: string }[];
     };
     expect(body.methods.map((method) => method.key)).toEqual(["bank"]);
-    // The three gateways the core ships are this module's, with no shop to bring them.
+    // The gateways the core ships are this module's, with no shop to bring them.
     expect(body.providers.map((provider) => provider.key).sort()).toEqual([
+      "aqayepardakht",
+      "asanpardakht",
+      "bitpay_ir",
+      "irankish",
+      "mellat",
+      "nextpay",
       "offline",
+      "parsian",
+      "pasargad",
+      "payping",
+      "sadad",
+      "saman",
       "stripe",
+      "vandar",
       "zarinpal",
+      "zibal",
     ]);
 
     // And not to one who does not.
