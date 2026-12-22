@@ -137,7 +137,8 @@ works the same way). The answer is bare JSON: the link should go to a page of th
 
 ## Operations told here
 
-| Operation                                     | Journey | Scenario document                                                                           |
-| --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `POST /inventory/waitlist`                    | J1      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_waitlist.md)                  |
-| `GET /inventory/waitlist/unsubscribe/{token}` | J3      | [scenario](../../endpoints/scenarios/inventory/GET_inventory_waitlist_unsubscribe_token.md) |
+| Operation                                      | Journey | Scenario document                                                                            |
+| ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `POST /inventory/waitlist`                     | J1      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_waitlist.md)                   |
+| `GET /inventory/waitlist/unsubscribe/{token}`  | J3      | [scenario](../../endpoints/scenarios/inventory/GET_inventory_waitlist_unsubscribe_token.md)  |
+| `POST /inventory/waitlist/unsubscribe/{token}` | J3      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_waitlist_unsubscribe_token.md) |

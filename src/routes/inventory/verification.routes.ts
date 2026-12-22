@@ -1,9 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { verifySerial } from "../../services/inventory/verification.js";
-import {
-  leaveWaitlist,
-} from "../../controllers/inventory/waitlist.controller.js";
+import { leaveWaitlist } from "../../controllers/inventory/waitlist.controller.js";
 import { joinWaitlist } from "../../services/inventory/waitlist.js";
 import { registerWarranty } from "../../services/inventory/warranty.service.js";
 import { storefrontOrganization } from "../../services/organization/storefront-key.service.js";
