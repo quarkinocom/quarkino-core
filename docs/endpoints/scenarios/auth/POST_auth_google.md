@@ -59,21 +59,18 @@ of the move are T1 to T12 of the table below, in `test/endpoint/auth/google-iden
   `DELETE /me/identities/google` removes it from both tables (T11). The address still signs the
   person in afterwards, and links again.
 
-## Two defects this bundle found here
+## Two defects this bundle found here, both repaired
 
-Both are repaired (W4.3), and S7 and S8 below now assert the repaired behaviour.
+- ✅ **#834 — FIXED in wave 4.** The second factor is composed: like every other first factor the
+  door asks `userRequiresSecondFactor`, and for an account with a second step answers 200
+  `{ twoFactorRequired, challengeToken }` with no cookies and no session. The challenge is redeemable
+  at `POST /auth/2fa` (S7, T9).
+- ✅ **#835 — FIXED in wave 4.** A deactivated or soft-deleted account is refused, by its subject as
+  by its address, byte-identically to a token that does not verify (S8, T8).
 
-- 🔴 **#834 — the second factor is not composed.** Every other first factor in the system asks
-  `userRequiresSecondFactor` and hands back a challenge; this one goes from `verifyGoogleIdToken`
-  straight to `issueTokenPair`. The route's own response schema already spreads
-  `...twoFactorChallengeProps` (`auth.routes.ts:36`), so the shape is declared and never produced.
-  S7 is the failing scenario, `skip`ped.
-- 🔴 **#835 — a deactivated or soft-deleted account is signed in.** `findUserByEmail` filters
-  nothing; only the password path checks eligibility. S8 is the failing scenario, `skip`ped.
-
-Also absent on this path and folded into #834 rather than filed twice: no `LoginAttempt` row, so a
-Google sign-in is invisible to the soft lockout and to the security-activity feed, and no
-`assessSignIn` risk evaluation.
+A Google sign-in now writes a `LoginAttempt` row, so it shows in the soft lockout and the
+security-activity feed. `assessSignIn` (the risk evaluation) is still not called on this door, as on
+`/auth/otp/verify`: it is one decision for both passwordless doors.
 
 ## The lenses
 

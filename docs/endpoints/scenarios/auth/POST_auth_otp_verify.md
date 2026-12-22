@@ -11,7 +11,7 @@ settings:
   - auth_registration_open
   - auth_required_identifiers
 i18n: pending
-notes: "🔴 #835 — a disabled or erased account is signed in; #836 — the refusal names which failure it was"
+notes: "a disabled or erased account is refused, byte-identically to a wrong code (#835); the refusal does not say which failure it was (#836)"
 perf:
   notBenchable: "one-time codes plus a per-IP ceiling of 10/10min — a load test would spend its run on 429s"
 ---
@@ -50,12 +50,14 @@ requesting a second code silently retires the first for practical purposes — t
 unconsumed and unexpired in the table, but nothing will ever match against it. Considered and left
 alone: the behaviour is right, the row is merely untidy.
 
-## Two defects this bundle found here
+## Two defects this bundle found here, both repaired
 
-- 🔴 **#835 — a deactivated or soft-deleted account is signed in.** `findUserByEmail` filters
-  nothing, and unlike `POST /auth/password` this path has no eligibility check. The tombstone half is
-  the worse one: a GDPR-erased row is served back as a profile to whoever holds the mailbox. S12 and
-  S13 are the failing scenarios, `skip`ped.
+- ✅ **#835 — FIXED in wave 4.** A deactivated or soft-deleted account used to be signed in:
+  `findUserByEmail` filters nothing, and this path had no eligibility check. Now the code is spent
+  first and the account is checked after, and a `DISABLED` or erased account gets the **same 400** a
+  wrong code gets, with no cookies (S12 and S13). The refused attempt still spends the code, so a
+  refusal leaves no live code for somebody to keep trying; and the refusal is byte-identical to a wrong
+  code on a healthy account, so the endpoint is no oracle for which addresses are disabled.
 - ✅ **#836 — FIXED in wave 4.** The refusal used to say which failure it was: "No active code for
   this email" and "Invalid or expired verification code" were two messages under one code. Not an
   account oracle — S10 proves account existence is invisible — but it reported whether a sign-in was
@@ -113,8 +115,8 @@ email. The second factor follows exactly as after an email code.
 | S10b | a wrong code where a code was requested vs an address where none was                                  | **byte-identical** bodies — whether a sign-in is in flight is invisible (#836, inverted)                | security                  |
 | S10c | the correct code, right after S10b's shape                                                            | 200 — the premise under S10b: the two refusals do not match because nothing works                       | security · **premise**    |
 | S11  | any success body                                                                                      | no credential material at any depth                                                                     | pii                       |
-| S12  | 🔴 an account with `status: DISABLED`                                                                 | **should** be refused — **is** 200 with a session (`skip`, #835)                                        | security                  |
-| S13  | 🔴 an account with `deletedAt` set                                                                    | **should** be refused — **is** 200 with a session (`skip`, #835)                                        | security                  |
+| S12  | 🔴 an account with `status: DISABLED`                                                                 | the same 400 a wrong code gets, no cookies; the code is spent; a replay is refused too                  | security                  |
+| S13  | 🔴 an account with `deletedAt` set                                                                    | refused, no session — a tombstone is not served back as a profile                                       | security                  |
 
 **Not applicable:** `unauth`, `forbidden` — the endpoint is the way in. `notfound` — no id or slug;
 an unknown address is a 400, not a 404, and deliberately so. `conflict` — a double-submitted verify
