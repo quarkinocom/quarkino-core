@@ -15,6 +15,8 @@ export const mediaBulkActions: BulkActionDefinition[] = [
     action: "delete",
     label: "Delete",
     capability: "media:manage",
+    // One by one the route asks for media.destroy; so does the batch (F-408).
+    permission: "media.destroy",
     run: async (id, _params, ctx) => {
       await getMediaInOrganization(id, ctx.organizationId);
       await deleteMedia(id, undefined, { actorId: ctx.actorId });

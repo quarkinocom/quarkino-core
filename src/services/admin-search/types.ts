@@ -59,6 +59,12 @@ export interface AdminSearchProviderDefinition {
   type: string;
   /** Required capability — every provider is gated (there is no `null`). */
   capability: Capability;
+  /**
+   * The permission the matching single-record route asks for (F-408). When set,
+   * holding ANY capability that delivers it also admits the provider, so a
+   * narrower role that may list a resource may search it.
+   */
+  permission?: string;
   /** Optional white-label feature key (M23) — the provider is skipped when it's disabled. */
   feature?: string;
   /** Bounded, read-only query → up to `limit` hits. */
