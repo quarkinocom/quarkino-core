@@ -80,7 +80,13 @@ describe("POST /auth/google — sign in with a Google credential", () => {
       { firstName: "Gina", lastName: "Ng" },
     );
     expect(user.emailVerifiedAt, "a verified Google email backs emailVerifiedAt").not.toBeNull();
-    await expectPersisted("googleIdentity", { googleSub: "g-s1" }, { userId: user.id });
+    await expectPersisted(
+      "externalIdentity",
+      { provider: "google", subject: "g-s1" },
+      { userId: user.id },
+    );
+    // The link is an outside identity and nothing else: the old table is no longer written.
+    expect(await prisma.googleIdentity.count()).toBe(0);
 
     // And the session actually authenticates, rather than merely being set.
     const me = await app.inject({
@@ -126,7 +132,8 @@ describe("POST /auth/google — sign in with a Google credential", () => {
     expect(second.statusCode).toBe(200);
     expect(second.json().isNewUser).toBe(false);
     expect(await prisma.user.count()).toBe(1);
-    expect(await prisma.googleIdentity.count()).toBe(1);
+    expect(await prisma.externalIdentity.count({ where: { provider: "google" } })).toBe(1);
+    expect(await prisma.googleIdentity.count()).toBe(0);
   });
 
   it("S3 200 — an address already known from the code flow is LINKED, never duplicated", async () => {
@@ -139,7 +146,12 @@ describe("POST /auth/google — sign in with a Google credential", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().isNewUser).toBe(false);
     expect(await prisma.user.count()).toBe(1);
-    await expectPersisted("googleIdentity", { googleSub: "g-s3" }, { userId: existing.id });
+    await expectPersisted(
+      "externalIdentity",
+      { provider: "google", subject: "g-s3" },
+      { userId: existing.id },
+    );
+    expect(await prisma.googleIdentity.count()).toBe(0);
   });
 
   it("S4 400 — a body with no idToken names the field", async () => {

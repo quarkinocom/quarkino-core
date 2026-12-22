@@ -243,6 +243,7 @@ export async function buildRecordSections(user: {
     })),
     consentAcceptedAt: iso(order.consentAcceptedAt),
     consentDocVersion: order.consentDocVersion,
+    termsVersionId: order.termsVersionId,
     placedAt: iso(order.createdAt),
     paidAt: iso(order.paidAt),
     cancelledAt: iso(order.cancelledAt),

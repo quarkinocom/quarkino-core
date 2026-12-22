@@ -6,7 +6,7 @@ The buyer says where, how and that they agree, and the basket becomes an order w
 
 - **Customer**, or **guest** when `checkout_guest_enabled` is on (off by default).
 - The `checkout` switch. A cart with at least one line that can still be bought.
-- Settings that change it: `checkout_auto_reserve`, `reserve_ttl_hours`, `consent_doc_version` (frozen onto the order as a string, "1.0" by default), `customer_required_fields` (`first_name`, `last_name`, `company`, `phone`), `require_account` of digital goods, `wallet_usable_at_checkout`, the country header the edge sends.
+- Settings that change it: `checkout_auto_reserve`, `reserve_ttl_hours`, `consent_doc_version` (frozen onto the order as a string, "1.0" by default), `checkout_terms_document` (the document the order agrees to; its current version is recorded on the order as `agreedTerms`, F-522), `customer_required_fields` (`first_name`, `last_name`, `company`, `phone`), `require_account` of digital goods, `wallet_usable_at_checkout`, the country header the edge sends.
 - For a basket that ships: a delivery method of the shop that takes these goods to this address (10-promotions-tax-shipping).
 
 ## The map

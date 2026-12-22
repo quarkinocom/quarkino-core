@@ -58,6 +58,14 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
     // the reader treats null as `customer_accepted` rather than the migration
     // writing a claim about what somebody did years ago.
     consentMethod: order.consentMethod,
+    agreedTerms: order.termsVersion
+      ? {
+          key: order.termsVersion.document.key,
+          version: order.termsVersion.version,
+          versionId: order.termsVersion.id,
+          effectiveAt: order.termsVersion.effectiveAt?.toISOString() ?? null,
+        }
+      : null,
     createdByAdminId: order.createdByAdminId,
     manualDiscountCents: order.manualDiscountCents,
     manualDiscountReason: order.manualDiscountReason,

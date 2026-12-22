@@ -114,11 +114,20 @@ const adminTransactionSchema = {
   },
 } as const;
 
+/** A payment transaction as an operator reads it: the `Transaction` component (#20). */
+export const transactionComponentSchema = {
+  $id: "Transaction",
+  ...adminTransactionSchema,
+} as const;
+
+/** A transaction, by reference to the `Transaction` component. */
+const transactionRef = { $ref: "Transaction#" } as const;
+
 export const adminTransactionListResponseSchema = {
   type: "object",
   required: ["transactions", "total", "page", "pageSize"],
   properties: {
-    transactions: { type: "array", items: adminTransactionSchema },
+    transactions: { type: "array", items: transactionRef },
     total: { type: "integer" },
     page: { type: "integer" },
     pageSize: { type: "integer" },

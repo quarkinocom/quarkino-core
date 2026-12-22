@@ -2,6 +2,7 @@ import {
   paymentMethodsNavItem,
   paymentTransactionsNavItem,
 } from "../../services/admin-nav/payments.nav.js";
+import { PAYMENTS_SHARED_SCHEMAS } from "../../models/payments/shared.schemas.js";
 import { paymentsFeatures } from "../../services/features/payments.features.js";
 import { PAYMENTS_CURRENCY_USES } from "../../services/payments/currency-uses.js";
 import { paymentsSettings } from "../../services/settings/reference-data.js";
@@ -39,6 +40,7 @@ export const PAYMENTS_UNIT = {
     models: PAYMENTS_MODELS,
     slots: PAYMENTS_SLOTS,
     navItems: [paymentTransactionsNavItem, paymentMethodsNavItem],
+    sharedSchemas: PAYMENTS_SHARED_SCHEMAS,
     currencyUses: PAYMENTS_CURRENCY_USES,
   },
 } satisfies UnitInput;
