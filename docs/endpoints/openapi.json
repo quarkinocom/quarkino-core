@@ -31541,6 +31541,7 @@
                             ]
                           },
                           "isRequired": {
+                            "description": "Whether a route that guards itself with this document refuses a person who has not accepted its current version. It blocks nothing by itself: only routes that opt in with `requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its own flag, `requiredAtRegistration`.",
                             "type": "boolean"
                           },
                           "key": {
@@ -31658,6 +31659,7 @@
                 "properties": {
                   "isRequired": {
                     "default": true,
+                    "description": "Whether a route that guards itself with this document refuses a person who has not accepted its current version. It blocks nothing by itself: only routes that opt in with `requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its own flag, `requiredAtRegistration`.",
                     "type": "boolean"
                   },
                   "key": {
@@ -31707,6 +31709,7 @@
                       ]
                     },
                     "isRequired": {
+                      "description": "Whether a route that guards itself with this document refuses a person who has not accepted its current version. It blocks nothing by itself: only routes that opt in with `requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its own flag, `requiredAtRegistration`.",
                       "type": "boolean"
                     },
                     "key": {
@@ -31892,6 +31895,7 @@
                       ]
                     },
                     "isRequired": {
+                      "description": "Whether a route that guards itself with this document refuses a person who has not accepted its current version. It blocks nothing by itself: only routes that opt in with `requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its own flag, `requiredAtRegistration`.",
                       "type": "boolean"
                     },
                     "key": {
@@ -32067,6 +32071,7 @@
                 "minProperties": 1,
                 "properties": {
                   "isRequired": {
+                    "description": "Whether a route that guards itself with this document refuses a person who has not accepted its current version. It blocks nothing by itself: only routes that opt in with `requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its own flag, `requiredAtRegistration`.",
                     "type": "boolean"
                   },
                   "requiredAtRegistration": {
@@ -32101,6 +32106,7 @@
                       ]
                     },
                     "isRequired": {
+                      "description": "Whether a route that guards itself with this document refuses a person who has not accepted its current version. It blocks nothing by itself: only routes that opt in with `requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its own flag, `requiredAtRegistration`.",
                       "type": "boolean"
                     },
                     "key": {
@@ -156655,6 +156661,7 @@
                       "type": "string"
                     },
                     "isRequired": {
+                      "description": "Whether a route that guards itself with this document refuses a person who has not accepted its current version. It blocks nothing by itself: only routes that opt in with `requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its own flag, `requiredAtRegistration`.",
                       "type": "boolean"
                     },
                     "key": {
@@ -160600,6 +160607,7 @@
                             "type": "string"
                           },
                           "isRequired": {
+                            "description": "Whether a route that guards itself with this document refuses a person who has not accepted its current version. It blocks nothing by itself: only routes that opt in with `requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its own flag, `requiredAtRegistration`.",
                             "type": "boolean"
                           },
                           "key": {

@@ -11,6 +11,18 @@ import {
 /** No document reaches a hundred thousand versions; a number above it is not a version. */
 const DOCUMENT_VERSION_MAX = 100_000;
 
+/**
+ * What `isRequired` means, once (F-208): it blocks nothing by itself. Only a route
+ * that opts in with `requiresAcceptance(key)` refuses a person who has not accepted
+ * the current version, and only while this is true; a document with no guarded
+ * route and no `requiredAtRegistration` blocks nobody.
+ */
+const IS_REQUIRED_DESCRIPTION =
+  "Whether a route that guards itself with this document refuses a person who has not accepted " +
+  "its current version. It blocks nothing by itself: only routes that opt in with " +
+  "`requiresAcceptance` ask, and turning it off opens all of them at once. Registration has its " +
+  "own flag, `requiredAtRegistration`.";
+
 const key = {
   type: "string",
   minLength: 2,
@@ -70,7 +82,7 @@ export const createTermsDocumentBodySchema = {
   properties: {
     key,
     title: { type: "string", minLength: 1, maxLength: 200 },
-    isRequired: { type: "boolean", default: true },
+    isRequired: { type: "boolean", default: true, description: IS_REQUIRED_DESCRIPTION },
     requiredAtRegistration: {
       type: "boolean",
       default: false,
@@ -87,7 +99,7 @@ export const patchTermsDocumentBodySchema = {
   minProperties: 1,
   properties: {
     title: { type: "string", minLength: 1, maxLength: 200 },
-    isRequired: { type: "boolean" },
+    isRequired: { type: "boolean", description: IS_REQUIRED_DESCRIPTION },
     requiredAtRegistration: { type: "boolean" },
   },
 } as const;
@@ -135,7 +147,7 @@ export const termsVersionResponseSchema = {
 const documentProperties = {
   key: { type: "string" },
   title: { type: "string" },
-  isRequired: { type: "boolean" },
+  isRequired: { type: "boolean", description: IS_REQUIRED_DESCRIPTION },
   requiredAtRegistration: { type: "boolean" },
   currentVersion: { type: ["integer", "null"] },
   versionCount: { type: "integer" },
@@ -170,7 +182,7 @@ export const currentTermsDocumentResponseSchema = {
   properties: {
     key: { type: "string" },
     title: { type: "string" },
-    isRequired: { type: "boolean" },
+    isRequired: { type: "boolean", description: IS_REQUIRED_DESCRIPTION },
     requiredAtRegistration: {
       type: "boolean",
       description: "A new account must accept this version at its first sign-in (#1377).",
@@ -199,7 +211,7 @@ export const myTermsDocumentsResponseSchema = {
         properties: {
           key: { type: "string" },
           title: { type: "string" },
-          isRequired: { type: "boolean" },
+          isRequired: { type: "boolean", description: IS_REQUIRED_DESCRIPTION },
           currentVersion: { type: "integer" },
           effectiveAt: { type: "string", format: "date-time" },
           acceptedVersion: {
