@@ -251,7 +251,7 @@ describe("GET /seo/sitemap-{locale}-{index}.xml — one shard", () => {
     expect(shard.body).toMatch(/<priority>\d\.\d<\/priority>/);
   });
 
-  it("🔴 S2 AC4 — a MISS builds exactly the one missing shard, not the whole site", async () => {
+  it("🔴 S2 AC4 — a MISS on an empty store builds the whole site once, so the index and its parts agree (F-418)", async () => {
     await seedCorpus();
     await prisma.sitemapShard.deleteMany({});
 
@@ -260,10 +260,11 @@ describe("GET /seo/sitemap-{locale}-{index}.xml — one shard", () => {
     expect(shard.body).toContain("<loc>");
 
     const stored = await prisma.sitemapShard.findMany({ select: { format: true, locale: true } });
-    expect(
-      stored,
-      "a miss that rebuilt everything would leave more than the one shard behind",
-    ).toEqual([{ format: "xml", locale: "site" }]);
+    expect(stored, "an empty store is rebuilt whole, not one part of it (F-418)").toContainEqual({
+      format: "xml",
+      locale: "site",
+    });
+    expect(stored.length).toBeGreaterThan(1);
   });
 
   it("S3 notfound — an index past the end, an unknown locale, and a non-numeric index", async () => {

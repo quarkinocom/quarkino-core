@@ -422,7 +422,7 @@ model UploadGrant {
   /// A confirm that read a policy named in the request would let the caller
   /// choose which limits their own upload is judged by.
   uploadPolicyId String       @map("upload_policy_id")
-  uploadPolicy   UploadPolicy @relation(fields: [uploadPolicyId], references: [id], onDelete: Restrict)
+  uploadPolicy   UploadPolicy @relation(fields: [uploadPolicyId], references: [id], onDelete: Cascade)
 
   /// Who asked. `SetNull` on the person going, like `Asset.createdBy`.
   requestedById String? @map("requested_by_id")

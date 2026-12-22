@@ -7,6 +7,7 @@ import {
   makeSavedViewDefault,
   updateSavedView,
 } from "../../services/admin/saved-view.service.js";
+import { listsThrough } from "../../services/admin/saved-view-lists.js";
 import type { PageRequest } from "../../utils/pagination.js";
 
 function actor(request: FastifyRequest) {
@@ -20,13 +21,22 @@ function actor(request: FastifyRequest) {
 }
 
 export async function getSavedViews(
-  request: FastifyRequest<{ Querystring: { resource: string } & PageRequest }>,
+  request: FastifyRequest<{
+    Querystring: { resource: string; withCounts?: boolean } & PageRequest;
+  }>,
   reply: FastifyReply,
 ) {
   return reply
     .header("cache-control", "private, no-store")
     .code(200)
-    .send(await listSavedViews(actor(request), request.query.resource, request.query));
+    .send(
+      await listSavedViews(
+        actor(request),
+        request.query.resource,
+        request.query,
+        request.query.withCounts ? listsThrough(request.server, request.headers) : undefined,
+      ),
+    );
 }
 
 export async function postSavedView(
@@ -41,7 +51,11 @@ export async function postSavedView(
   }>,
   reply: FastifyReply,
 ) {
-  const view = await createSavedView(actor(request), request.body);
+  const view = await createSavedView(
+    actor(request),
+    request.body,
+    listsThrough(request.server, request.headers),
+  );
   return reply.code(201).send(view);
 }
 
@@ -52,7 +66,12 @@ export async function patchSavedView(
   }>,
   reply: FastifyReply,
 ) {
-  const view = await updateSavedView(actor(request), request.params.id, request.body);
+  const view = await updateSavedView(
+    actor(request),
+    request.params.id,
+    request.body,
+    listsThrough(request.server, request.headers),
+  );
   return reply.code(200).send(view);
 }
 

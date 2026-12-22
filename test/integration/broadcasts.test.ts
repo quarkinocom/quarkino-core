@@ -37,6 +37,8 @@ const { NO_MARKETING_CONSENT, deliveryJobIdFor } =
   await import("../../src/services/notifications/notify.js");
 const { BROADCAST_CANCELLED_REASON, failBroadcast, queueDraftBroadcast } =
   await import("../../src/repositories/notifications/broadcast.repository.js");
+const { onBroadcastFanOutFailed } =
+  await import("../../src/lib/queue/workers/broadcast-fan-out.worker.js");
 const { settleBroadcast } = await import("../../src/services/notifications/broadcasts/settle.js");
 const { ConflictError } = await import("../../src/utils/app-error.js");
 const { smsPartsFor } = await import("../../src/services/notifications/sms-parts.js");
@@ -150,6 +152,7 @@ async function draft(
         channelId,
         audience: { key: FIXTURE_AUDIENCE_KEY, params: { list: changes.list ?? "everybody" } },
         class: changes.class ?? "service",
+        confirmService: true,
         content: { en: { subject: "A notice", text: "We are moving.\nSee you there." } },
       },
       operatorId,
@@ -542,6 +545,7 @@ describe("a broadcast to an audience", () => {
           channelId: bot.id,
           audience: { key: FIXTURE_AUDIENCE_KEY, params: { list: "chatters" } },
           class: "service",
+          confirmService: true,
           content: { en: { text: "The bot has *news*." } },
         },
         operatorId,
@@ -610,6 +614,7 @@ describe("a broadcast to an audience", () => {
             channelId: channel.id,
             audience,
             class: "service",
+            confirmService: true,
             content: { en: { subject: "A notice", text: "Hello." } },
           },
           operatorId,
@@ -793,6 +798,7 @@ describe("a broadcast to an audience", () => {
           channelId: gateway.id,
           audience: { key: FIXTURE_AUDIENCE_KEY, params: { list: "everybody" } },
           class: "service",
+          confirmService: true,
           content: { en: { text: "We are moving." } },
         },
         operatorId,
@@ -864,6 +870,7 @@ describe("a broadcast to an audience", () => {
             channelId: gateway.id,
             audience: { key: FIXTURE_AUDIENCE_KEY, params: { list: "everybody" } },
             class: messageClass,
+            confirmService: true,
             content: { en: { text }, fa: { text: "کوتاه" } },
           },
           operatorId,
@@ -887,7 +894,8 @@ describe("a broadcast to an audience", () => {
 
     // A marketing text carries the opt-out link, which is counted with it.
     const marketing = await previewed("marketing", "a".repeat(120));
-    expect(marketing.sent).toContain("/notifications/opt-out/");
+    // The way out is the consent record's own (F-541), the same kind recipients get.
+    expect(marketing.sent).toContain("/newsletter/unsubscribe/");
     expect(marketing.estimate.unitsPerMessage).toBe(smsPartsFor(marketing.sent));
     expect(marketing.estimate.unitsPerMessage).toBeGreaterThanOrEqual(2);
     expect(marketing.estimate).toMatchObject({
@@ -983,6 +991,7 @@ describe("the kernel's audiences leave out the accounts that hold a role (review
           channelId: channel.id,
           audience: { key: "all_users", params: {} },
           class: "service",
+          confirmService: true,
           content: { en: { subject: "A notice", text: "We are moving." } },
         },
         operatorId,
@@ -1217,5 +1226,68 @@ describe("a broadcast keeps the counts it ended with on its own row (review Q8)"
       finalSkipped: 0,
     });
     expect(await finalOf(id)).toBe(true);
+  });
+});
+
+describe("round 2 — F-539 a fan-out that gave up, F-541 the preview's way out", () => {
+  it("🔴 F-539: the sender is told, and what the broadcast had queued can still be cancelled", async () => {
+    const channel = await blastChannel();
+    await people(2);
+    const id = await draft(channel.id);
+    await send(id);
+    await fanOut(id);
+    expect(jobs()).toHaveLength(2);
+    await prisma.broadcast.update({ where: { id }, data: { sentById: operatorId } });
+
+    await onBroadcastFanOutFailed(
+      { id: "job-1", data: { broadcastId: id }, attemptsMade: 8, opts: { attempts: 8 } } as never,
+      new Error("the page could not be read"),
+    );
+
+    expect(await statusOf(id)).toBe("FAILED");
+    const told = await prisma.notificationDelivery.findMany({
+      where: { eventKey: "broadcasts.failed" },
+      select: { recipient: true, originId: true, channelKind: true },
+    });
+    const operator = await prisma.user.findUniqueOrThrow({ where: { id: operatorId } });
+    // The operator alone, by email and in their inbox.
+    expect(told.map((row) => row.channelKind).sort()).toEqual(["email", "inbox"]);
+    expect(told.find((row) => row.channelKind === "email")!.recipient).toBe(operator.email);
+    expect(told.every((row) => row.originId === id)).toBe(true);
+
+    const cancelled = await composed(() => cancelBroadcast(id, operatorId));
+    expect(cancelled).toMatchObject({ cancelled: true, stopped: 2 });
+    expect(await statusOf(id)).toBe("CANCELLED");
+    const rows = await deliveriesOf(id);
+    expect(rows.every((row) => row.status === "SKIPPED")).toBe(true);
+  });
+
+  it("F-539: an attempt that is not the last tells nobody and fails nothing", async () => {
+    const channel = await blastChannel();
+    await people(1);
+    const id = await draft(channel.id);
+    await send(id);
+    await onBroadcastFanOutFailed(
+      { id: "job-1", data: { broadcastId: id }, attemptsMade: 2, opts: { attempts: 8 } } as never,
+      new Error("again"),
+    );
+    expect(await statusOf(id)).toBe("QUEUED");
+    expect(
+      await prisma.notificationDelivery.count({ where: { eventKey: "broadcasts.failed" } }),
+    ).toBe(0);
+  });
+
+  it("🔴 F-541: a marketing preview carries the way out of the kind recipients get, not the operator's account link", async () => {
+    const channel = await blastChannel();
+    await people(1);
+    const id = await draft(channel.id, { class: "marketing" });
+
+    await composed(() => previewBroadcast(id, operatorId));
+    await work(jobs());
+
+    const message = FIXTURE_BLAST_SENT[0]!.message;
+    const html = message.shape === "email" ? message.html : "";
+    expect(html).toMatch(/\/newsletter\/unsubscribe\//);
+    expect(html).not.toContain("/notifications/opt-out/");
   });
 });

@@ -28,7 +28,7 @@ export function screenBody(text: string, config: UgcAntiAbuseConfig): SpamVerdic
   const haystack = text.toLowerCase();
   for (const word of config.bannedWords) {
     if (!word) continue;
-    const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(word)}([^a-z0-9]|$)`, "i");
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(word)}([^\\p{L}\\p{N}]|$)`, "iu");
     if (re.test(haystack)) return { spam: true, reason: "banned_word" };
   }
   if (countLinks(text) > config.maxLinks) return { spam: true, reason: "too_many_links" };

@@ -17,6 +17,19 @@ describe("interpolate (M10 T10.5)", () => {
     expect(interpolate("{{name}}", { name: "A & B" })).toBe("A & B");
   });
 
+  it("🔴 F-626: a typed line break becomes <br> in the HTML part only, after escaping", () => {
+    const value = "one\r\ntwo <b>\nthree";
+    expect(interpolate("<p>{{v}}</p>", { v: value }, { escape: true })).toBe(
+      "<p>one<br>two &lt;b&gt;<br>three</p>",
+    );
+    // The text part keeps its newlines and nothing else.
+    expect(interpolate("{{v}}", { v: value }, { escape: false })).toBe(value);
+    // Inside <pre> they already show.
+    expect(interpolate("<pre>{{v}}</pre><p>{{v}}</p>", { v: "a\nb" }, { escape: true })).toBe(
+      "<pre>a\nb</pre><p>a<br>b</p>",
+    );
+  });
+
   it("leaves a missing variable as a visible marker (not blank)", () => {
     expect(interpolate("Hi {{missing}}", {})).toBe("Hi {{missing}}");
   });

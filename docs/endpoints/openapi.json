@@ -432,6 +432,16 @@
               "variants": {
                 "additionalProperties": {
                   "properties": {
+                    "format": {
+                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                      "enum": [
+                        "webp",
+                        "avif",
+                        "jpeg",
+                        "png"
+                      ],
+                      "type": "string"
+                    },
                     "height": {
                       "type": "integer"
                     },
@@ -483,6 +493,16 @@
           "variants": {
             "additionalProperties": {
               "properties": {
+                "format": {
+                  "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                  "enum": [
+                    "webp",
+                    "avif",
+                    "jpeg",
+                    "png"
+                  ],
+                  "type": "string"
+                },
                 "height": {
                   "type": "integer"
                 },
@@ -6284,12 +6304,16 @@
                     "type": "string"
                   },
                   "class": {
-                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. There is no default: the operator chooses.",
+                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. The default. `service` is accepted only with `confirmService: true` (422 otherwise) and answers to nothing but the rules of a transactional message: it asks no consent and carries no way out, so it is never an advertisement.",
                     "enum": [
                       "service",
                       "marketing"
                     ],
                     "type": "string"
+                  },
+                  "confirmService": {
+                    "description": "The operator's answer to \"does this message sell anything?\": `true` says it does not, and is required whenever `class` is `service`. Not stored.",
+                    "type": "boolean"
                   },
                   "content": {
                     "additionalProperties": {
@@ -6375,7 +6399,6 @@
                   "title",
                   "channelId",
                   "audience",
-                  "class",
                   "content"
                 ],
                 "type": "object"
@@ -7157,12 +7180,16 @@
                     "type": "string"
                   },
                   "class": {
-                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. There is no default: the operator chooses.",
+                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. The default. `service` is accepted only with `confirmService: true` (422 otherwise) and answers to nothing but the rules of a transactional message: it asks no consent and carries no way out, so it is never an advertisement.",
                     "enum": [
                       "service",
                       "marketing"
                     ],
                     "type": "string"
+                  },
+                  "confirmService": {
+                    "description": "The operator's answer to \"does this message sell anything?\": `true` says it does not, and is required whenever `class` is `service`. Not stored.",
+                    "type": "boolean"
                   },
                   "content": {
                     "additionalProperties": {
@@ -11520,7 +11547,7 @@
           "admin-cases"
         ],
         "x-authorization": "permission",
-        "x-permission": "cases.process",
+        "x-permission": "cases.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -11956,6 +11983,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -12061,7 +12098,7 @@
             }
           },
           {
-            "description": "`KEPT`: nothing could be done with it, such as a payment notice that names no open transaction. `FAILED`: its handler failed on every try.",
+            "description": "`KEPT`: nothing could be done with it, such as a payment notice that names no open transaction. `FAILED`: its handler failed on every try. `UNHANDLED`: no handler is composed for the messenger, so nobody received it. `SETTLED`: an operator looked at a failed or kept one and closed it.",
             "in": "query",
             "name": "status",
             "required": false,
@@ -12275,6 +12312,446 @@
         "x-authorization": "permission",
         "x-permission": "notifications.list",
         "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/chat-bots/updates/{id}/retry": {
+      "post": {
+        "description": "A `FAILED` or `KEPT` update goes back to `PENDING` with no attempts, and its chat's turn is asked for: it is handled again, in the chat's order. 409 for any other status (so asked twice, it is queued once). Audited.",
+        "operationId": "retryChatBotUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "update": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attempts": {
+                          "type": "integer"
+                        },
+                        "channelId": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "additionalProperties": false,
+                          "description": "Of a kept payment notice: what it says was paid, and its references.",
+                          "properties": {
+                            "amountMinor": {
+                              "maximum": 2147483647,
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "chargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "currencyCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "providerChargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reference": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "handledAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "description": "Why it failed or was kept, in the module's words.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "HANDLED",
+                            "FAILED",
+                            "KEPT"
+                          ],
+                          "type": "string"
+                        },
+                        "updateId": {
+                          "description": "The messenger's own id for it.",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "channelId",
+                        "updateId",
+                        "kind",
+                        "status",
+                        "attempts",
+                        "reason",
+                        "detail",
+                        "userId",
+                        "receivedAt",
+                        "handledAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "update"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Give a failed or kept update another go",
+        "tags": [
+          "admin-chat-bots"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "notifications.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/chat-bots/updates/{id}/settle": {
+      "post": {
+        "description": "A `FAILED` or `KEPT` update becomes `SETTLED`, so the next operator does not look at it again. The row stays for thirty days like any other. 409 for any other status. Audited.",
+        "operationId": "settleChatBotUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "update": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attempts": {
+                          "type": "integer"
+                        },
+                        "channelId": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "additionalProperties": false,
+                          "description": "Of a kept payment notice: what it says was paid, and its references.",
+                          "properties": {
+                            "amountMinor": {
+                              "maximum": 2147483647,
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "chargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "currencyCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "providerChargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reference": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "handledAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "description": "Why it failed or was kept, in the module's words.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "HANDLED",
+                            "FAILED",
+                            "KEPT"
+                          ],
+                          "type": "string"
+                        },
+                        "updateId": {
+                          "description": "The messenger's own id for it.",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "channelId",
+                        "updateId",
+                        "kind",
+                        "status",
+                        "attempts",
+                        "reason",
+                        "detail",
+                        "userId",
+                        "receivedAt",
+                        "handledAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "update"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Close a failed or kept update as looked at",
+        "tags": [
+          "admin-chat-bots"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "notifications.edit",
+        "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
     },
@@ -26418,10 +26895,11 @@
                               "properties": {
                                 "config": {
                                   "additionalProperties": true,
-                                  "description": "Open by design — each feature reads its own section, validated by that feature on write",
+                                  "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                                   "type": "object"
                                 },
                                 "type": {
+                                  "description": "A rule type from `GET /admin/coupons/rule-types`, which lists each one's settings.",
                                   "examples": [
                                     "PERCENTAGE",
                                     "MIN_TOTAL"
@@ -26573,10 +27051,11 @@
                       "properties": {
                         "config": {
                           "additionalProperties": true,
-                          "description": "Open by design — each feature reads its own section, validated by that feature on write",
+                          "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                           "type": "object"
                         },
                         "type": {
+                          "description": "A rule type from `GET /admin/coupons/rule-types`, which lists each one's settings.",
                           "examples": [
                             "PERCENTAGE",
                             "MIN_TOTAL"
@@ -26644,10 +27123,11 @@
                             "properties": {
                               "config": {
                                 "additionalProperties": true,
-                                "description": "Open by design — each feature reads its own section, validated by that feature on write",
+                                "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                                 "type": "object"
                               },
                               "type": {
+                                "description": "A rule type from `GET /admin/coupons/rule-types`, which lists each one's settings.",
                                 "examples": [
                                   "PERCENTAGE",
                                   "MIN_TOTAL"
@@ -26749,6 +27229,211 @@
         "x-authorization": "permission",
         "x-permission": "coupons.create",
         "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/coupons/rule-types": {
+      "get": {
+        "description": "Every rule type the instance registers, a module's included, with the settings a rule of that type takes: `kind`, `required`, `min`/`max`, `options`, `unit`, `refersTo` and `labelKey`, in the shape of the notification providers' `configFields`. Amounts (`unit: minor`, `currency: order`) are in minor units of the order's currency. SCOPE's lists hold entry ids of the content types keyed `product`, `collection` and `brand`; a brand is its entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. CUSTOMER_ALLOWLIST holds user ids: `GET /admin/users?ids=a,b` (at most 100) shows them as names. Never paginated: the list is the code's.",
+        "operationId": "listCouponRuleTypes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "descriptionKey": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "gate",
+                              "effect"
+                            ],
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": "string"
+                          },
+                          "legacy": {
+                            "description": "Kept for rules already stored: a new one is refused, a stored one still saves.",
+                            "type": "boolean"
+                          },
+                          "settings": {
+                            "items": {
+                              "properties": {
+                                "currency": {
+                                  "description": "On a `minor` amount: it is read in the currency the order is priced in, not in a currency of its own. A refusal quoting it is written in that currency too.",
+                                  "enum": [
+                                    "order"
+                                  ],
+                                  "type": "string"
+                                },
+                                "fields": {
+                                  "description": "For `rows`: the settings of one row.",
+                                  "items": {
+                                    "additionalProperties": true,
+                                    "description": "Open by design — Each is a setting of the same shape as the ones above; the nesting is one level, so it is not repeated.",
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "kind": {
+                                  "description": "What a form draws.",
+                                  "enum": [
+                                    "number",
+                                    "text",
+                                    "select",
+                                    "list",
+                                    "rows"
+                                  ],
+                                  "type": "string"
+                                },
+                                "labelKey": {
+                                  "type": "string"
+                                },
+                                "max": {
+                                  "type": "number"
+                                },
+                                "min": {
+                                  "type": "number"
+                                },
+                                "name": {
+                                  "description": "The key in the rule's `config`.",
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "refersTo": {
+                                  "description": "What an id (or a list of ids) identifies. `product`, `collection` and `brand` are ENTRY ids of the content types keyed the same: a brand is the brand entry's id, not its name.",
+                                  "enum": [
+                                    "product",
+                                    "collection",
+                                    "brand",
+                                    "user",
+                                    "division",
+                                    "country",
+                                    "currency",
+                                    "customer_group"
+                                  ],
+                                  "type": "string"
+                                },
+                                "required": {
+                                  "type": "boolean"
+                                },
+                                "type": {
+                                  "enum": [
+                                    "number",
+                                    "string",
+                                    "string[]",
+                                    "object[]"
+                                  ],
+                                  "type": "string"
+                                },
+                                "unit": {
+                                  "description": "`minor` is an amount in minor units of the ORDER's currency (see `currency`); `percent` is 0 to 100; `count` is a number of pieces or uses; `datetime` is an ISO 8601 instant.",
+                                  "enum": [
+                                    "minor",
+                                    "percent",
+                                    "count",
+                                    "datetime"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "labelKey",
+                                "type",
+                                "kind",
+                                "required"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "type": {
+                            "examples": [
+                              "MIN_TOTAL"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "kind",
+                          "labelKey",
+                          "descriptionKey",
+                          "legacy",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The coupon rule types, each with its typed settings",
+        "tags": [
+          "admin-coupons"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "coupons.list",
+        "x-rate-limit-tier": "authenticated-read"
       }
     },
     "/admin/coupons/{id}": {
@@ -26884,10 +27569,11 @@
                             "properties": {
                               "config": {
                                 "additionalProperties": true,
-                                "description": "Open by design — each feature reads its own section, validated by that feature on write",
+                                "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                                 "type": "object"
                               },
                               "type": {
+                                "description": "A rule type from `GET /admin/coupons/rule-types`, which lists each one's settings.",
                                 "examples": [
                                   "PERCENTAGE",
                                   "MIN_TOTAL"
@@ -27060,10 +27746,11 @@
                       "properties": {
                         "config": {
                           "additionalProperties": true,
-                          "description": "Open by design — each feature reads its own section, validated by that feature on write",
+                          "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                           "type": "object"
                         },
                         "type": {
+                          "description": "A rule type from `GET /admin/coupons/rule-types`, which lists each one's settings.",
                           "examples": [
                             "PERCENTAGE",
                             "MIN_TOTAL"
@@ -27127,10 +27814,11 @@
                             "properties": {
                               "config": {
                                 "additionalProperties": true,
-                                "description": "Open by design — each feature reads its own section, validated by that feature on write",
+                                "description": "Open by design — each feature reads its own section, validated by that feature on write The type's settings, as `GET /admin/coupons/rule-types` describes them. Amounts (`cents`, `minCents`, `maxCents`) are in minor units of the ORDER's currency. SCOPE compares entry ids of the content types keyed `product`, `collection` and `brand`; a brand is the brand entry's id, not its name. FREE_SHIPPING is applied to the order by checkout and the order desk. A stored GIFT_WITH_PURCHASE rule saves unchanged; a new or edited one is refused.",
                                 "type": "object"
                               },
                               "type": {
+                                "description": "A rule type from `GET /admin/coupons/rule-types`, which lists each one's settings.",
                                 "examples": [
                                   "PERCENTAGE",
                                   "MIN_TOTAL"
@@ -34931,7 +35619,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -35166,7 +35854,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -35277,6 +35965,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -36092,7 +36790,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.view",
+        "x-permission": "content.*.view",
         "x-rate-limit-tier": "authenticated-read"
       },
       "put": {
@@ -36325,7 +37023,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -36429,7 +37127,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.destroy",
+        "x-permission": "content.*.destroy",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -36998,7 +37696,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.view",
+        "x-permission": "content.*.view",
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
@@ -37197,7 +37895,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.create",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -37363,7 +38061,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -37586,7 +38284,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -37672,6 +38370,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -37689,7 +38397,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.destroy",
+        "x-permission": "content.*.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
       "patch": {
@@ -37892,7 +38600,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -37991,6 +38699,26 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -45263,6 +45991,107 @@
         ],
         "x-authorization": "permission",
         "x-permission": "forms.view",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/field-metadata/option-sources": {
+      "get": {
+        "description": "Every source an enabled module offers for a choice field's `config.optionsFrom`, with `labelKey` for its name. A source of a module that is off is not listed, and a field naming it offers no options. Any signed-in operator may read it: it holds names, not data. Never paginated: the list is the code's.",
+        "operationId": "listFieldOptionSources",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "description": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "description": "The value `config.optionsFrom` takes, as `commerce.order.lineKind`.",
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the list's name; null for a list that declares none, where `description` is the only text.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "since": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "labelKey",
+                          "description",
+                          "since"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The lists a choice field may take its options from",
+        "tags": [
+          "admin-field-metadata"
+        ],
+        "x-authorization": "session",
         "x-rate-limit-tier": "authenticated-read"
       }
     },
@@ -69123,6 +69952,9 @@
             },
             "description": "An SVG document."
           },
+          "304": {
+            "description": "Default Response"
+          },
           "400": {
             "content": {
               "application/json": {
@@ -76134,6 +76966,9 @@
                                 "pattern": {
                                   "type": "string"
                                 },
+                                "patternMessageKey": {
+                                  "type": "string"
+                                },
                                 "required": {
                                   "type": "boolean"
                                 },
@@ -76468,6 +77303,9 @@
                           "pattern": {
                             "type": "string"
                           },
+                          "patternMessageKey": {
+                            "type": "string"
+                          },
                           "required": {
                             "type": "boolean"
                           },
@@ -76789,7 +77627,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Delete a channel (blocked while it is the default)",
+        "summary": "Delete a channel (blocked while it is the only route of an event)",
         "tags": [
           "admin-notifications"
         ],
@@ -76864,6 +77702,9 @@
                             "type": "array"
                           },
                           "pattern": {
+                            "type": "string"
+                          },
+                          "patternMessageKey": {
                             "type": "string"
                           },
                           "required": {
@@ -77195,6 +78036,9 @@
                             "type": "array"
                           },
                           "pattern": {
+                            "type": "string"
+                          },
+                          "patternMessageKey": {
                             "type": "string"
                           },
                           "required": {
@@ -77993,6 +78837,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -79681,6 +80535,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -79927,6 +80791,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -80186,6 +81060,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -80423,6 +81307,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -81979,6 +82873,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -82002,7 +82906,7 @@
     },
     "/admin/notifications/providers/": {
       "get": {
-        "description": "Every provider an enabled module registers, grouped by channel kind, each with its `configFields`: `kind` (`text`, `secret`, `number`, `boolean` or `select`), `required`, `secret` (write-only: a channel's read answers `has<Field>` instead), `min`/`max` for a number, `options` for a choice, `pattern` for a string and `labelKey` for the label. The same declaration a channel write is validated against. Never paginated: the list is the code's, and an operator cannot add to it.",
+        "description": "Every provider an enabled module registers, grouped by channel kind, each with its `configFields`: `kind` (`text`, `secret`, `number`, `boolean` or `select`), `required`, `secret` (write-only: a channel's read answers `has<Field>` instead), `min`/`max` for a number, `options` for a choice, `pattern` for a string (the source of the very expression a save checks, with `patternMessageKey` naming the sentence for its shape) and `labelKey` for the label. An optional field is cleared by sending `null` (or `\"\"` for text). The same declaration a channel write is validated against. Never paginated: the list is the code's, and an operator cannot add to it.",
         "operationId": "listNotificationProviders",
         "parameters": [
           {
@@ -82062,6 +82966,9 @@
                                         "type": "array"
                                       },
                                       "pattern": {
+                                        "type": "string"
+                                      },
+                                      "patternMessageKey": {
                                         "type": "string"
                                       },
                                       "required": {
@@ -108955,6 +109862,15 @@
             }
           },
           {
+            "description": "Add `count` to each view: how many rows its list answers for it, got by running the list itself as the caller. At most 20 views of a page are counted, each with a two-second limit; `count` is null for the rest, for a failure or timeout, for a report favourite and for a view whose `query` is not the named shape.",
+            "in": "query",
+            "name": "withCounts",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -109005,6 +109921,13 @@
                     "views": {
                       "items": {
                         "properties": {
+                          "count": {
+                            "description": "Only with `withCounts`: the rows the view's list answers; null if not counted.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "createdAt": {
                             "type": "string"
                           },
@@ -109139,7 +110062,9 @@
                     "minLength": 1,
                     "type": "string"
                   },
-                  "query": {},
+                  "query": {
+                    "description": "The view's query. The named shape is `{ filters, sort, columns }`: `filters` is an object of the target list's own query parameters (an unknown one, or a value the list would refuse, is a 422 at `query.filters.<name>`), `sort` the list's `sort` value and `columns` the column keys to show. A query with none of the three keys is stored as is and cannot be counted."
+                  },
                   "resource": {
                     "description": "The admin screen the view belongs to, such as `orders` or `entries`. `reports` holds report favourites: `query` is `{ reportKey, …the report's own query }`, and a view is listed and usable only while the caller may run that report.",
                     "type": "string"
@@ -109170,6 +110095,13 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "count": {
+                      "description": "Only with `withCounts`: the rows the view's list answers; null if not counted.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     },
@@ -109392,7 +110324,9 @@
                     "minLength": 1,
                     "type": "string"
                   },
-                  "query": {},
+                  "query": {
+                    "description": "The view's query. The named shape is `{ filters, sort, columns }`: `filters` is an object of the target list's own query parameters (an unknown one, or a value the list would refuse, is a 422 at `query.filters.<name>`), `sort` the list's `sort` value and `columns` the column keys to show. A query with none of the three keys is stored as is and cannot be counted."
+                  },
                   "scope": {
                     "enum": [
                       "PRIVATE",
@@ -109414,6 +110348,13 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "count": {
+                      "description": "Only with `withCounts`: the rows the view's list answers; null if not counted.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     },
@@ -109569,6 +110510,13 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "count": {
+                      "description": "Only with `withCounts`: the rows the view's list answers; null if not counted.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     },
@@ -114636,6 +115584,73 @@
                     "carrierProviders": {
                       "items": {
                         "properties": {
+                          "configFields": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "properties": {
+                                    "kind": {
+                                      "enum": [
+                                        "text",
+                                        "number",
+                                        "boolean",
+                                        "select"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "type": "string"
+                                    },
+                                    "max": {
+                                      "type": "number"
+                                    },
+                                    "min": {
+                                      "type": "number"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "options": {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "pattern": {
+                                      "type": "string"
+                                    },
+                                    "patternMessageKey": {
+                                      "type": "string"
+                                    },
+                                    "required": {
+                                      "type": "boolean"
+                                    },
+                                    "type": {
+                                      "enum": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "labelKey",
+                                    "type",
+                                    "kind",
+                                    "required"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The settings a carrier of this provider takes (`settings`), in the shape of the notification providers' `configFields`: `name`, `labelKey`, `type`, `kind`, `required`, `min`/`max`, `options`, `pattern` with `patternMessageKey`. Null for a provider that declares none: `settings` is then an open object. Once declared, a save is checked against it and a key it does not name is a 422."
+                          },
                           "credentialFields": {
                             "anyOf": [
                               {
@@ -114684,11 +115699,48 @@
                           "key",
                           "labelKey",
                           "label",
-                          "credentialFields"
+                          "credentialFields",
+                          "configFields"
                         ],
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "lists": {
+                      "description": "The lists the rules and a window refer to, from the code.",
+                      "properties": {
+                        "productKinds": {
+                          "description": "The values a `product_kind` rule's `kinds` may hold: the kinds this instance sells, commerce's three and each an enabled module adds.",
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "value",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "timeZones": {
+                          "description": "IANA time zone names, for a window's `timezone` (the zone its cut-off is read in).",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "productKinds",
+                        "timeZones"
+                      ],
+                      "type": "object"
                     },
                     "ruleTypes": {
                       "description": "In the order the registry holds them: the core's gates and rates, then a module's.",
@@ -114706,11 +115758,33 @@
                               {
                                 "items": {
                                   "properties": {
+                                    "currency": {
+                                      "description": "`order` on an amount: it is in the currency of the order being quoted.",
+                                      "enum": [
+                                        "order",
+                                        null
+                                      ],
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
                                     "fields": {
                                       "anyOf": [
                                         {
                                           "items": {
                                             "properties": {
+                                              "currency": {
+                                                "description": "`order` on an amount: it is in the currency of the order being quoted.",
+                                                "enum": [
+                                                  "order",
+                                                  null
+                                                ],
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ]
+                                              },
                                               "fields": {
                                                 "type": "null"
                                               },
@@ -114723,6 +115797,18 @@
                                               },
                                               "labelKey": {
                                                 "type": "string"
+                                              },
+                                              "list": {
+                                                "description": "What supplies the values of a `string_list`: `productKinds` is `lists.productKinds`; `entries` is entry ids, of the entries a product refers to (its collection and brand entries, not the curated collections of `/admin/collections`), listed by `GET /admin/entries`.",
+                                                "enum": [
+                                                  "productKinds",
+                                                  "entries",
+                                                  null
+                                                ],
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ]
                                               },
                                               "maximum": {
                                                 "type": [
@@ -114760,6 +115846,7 @@
                                                 "type": "string"
                                               },
                                               "unit": {
+                                                "description": "`minor` and `minor_per_kg` are minor units of the ORDER's currency: `thresholdMinor`, `minMinor`, `maxMinor` and every other `...Minor` amount are read in the currency the cart is priced in, not in a currency of their own.",
                                                 "enum": [
                                                   "minor",
                                                   "minor_per_kg",
@@ -114782,6 +115869,8 @@
                                               "type",
                                               "required",
                                               "unit",
+                                              "currency",
+                                              "list",
                                               "options",
                                               "minimum",
                                               "maximum",
@@ -114806,6 +115895,18 @@
                                     },
                                     "labelKey": {
                                       "type": "string"
+                                    },
+                                    "list": {
+                                      "description": "What supplies the values of a `string_list`: `productKinds` is `lists.productKinds`; `entries` is entry ids, of the entries a product refers to (its collection and brand entries, not the curated collections of `/admin/collections`), listed by `GET /admin/entries`.",
+                                      "enum": [
+                                        "productKinds",
+                                        "entries",
+                                        null
+                                      ],
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "maximum": {
                                       "type": [
@@ -114843,6 +115944,7 @@
                                       "type": "string"
                                     },
                                     "unit": {
+                                      "description": "`minor` and `minor_per_kg` are minor units of the ORDER's currency: `thresholdMinor`, `minMinor`, `maxMinor` and every other `...Minor` amount are read in the currency the cart is priced in, not in a currency of their own.",
                                       "enum": [
                                         "minor",
                                         "minor_per_kg",
@@ -114865,6 +115967,8 @@
                                     "type",
                                     "required",
                                     "unit",
+                                    "currency",
+                                    "list",
                                     "options",
                                     "minimum",
                                     "maximum",
@@ -114912,7 +116016,8 @@
                   },
                   "required": [
                     "ruleTypes",
-                    "carrierProviders"
+                    "carrierProviders",
+                    "lists"
                   ],
                   "type": "object"
                 }
@@ -115384,6 +116489,7 @@
                     "type": "boolean"
                   },
                   "rules": {
+                    "description": "Rules from `GET /admin/shipping/descriptors`. Amounts (`thresholdMinor`, `minMinor`, `maxMinor` and every other `...Minor`) are in minor units of the ORDER's currency. `kinds` values come from `lists.productKinds`; `collections` holds entry ids of the entries a product refers to (its collection and brand entries: `GET /admin/entries`), which are not the curated collections of `/admin/collections`.",
                     "items": {
                       "additionalProperties": true,
                       "type": "object"
@@ -116103,6 +117209,7 @@
                     "type": "boolean"
                   },
                   "rules": {
+                    "description": "Rules from `GET /admin/shipping/descriptors`. Amounts (`thresholdMinor`, `minMinor`, `maxMinor` and every other `...Minor`) are in minor units of the ORDER's currency. `kinds` values come from `lists.productKinds`; `collections` holds entry ids of the entries a product refers to (its collection and brand entries: `GET /admin/entries`), which are not the curated collections of `/admin/collections`.",
                     "items": {
                       "additionalProperties": true,
                       "type": "object"
@@ -116411,6 +117518,14 @@
                                 },
                                 "startTime": {
                                   "type": "string"
+                                },
+                                "weekdays": {
+                                  "items": {
+                                    "maximum": 7,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 }
                               },
                               "required": [
@@ -116687,6 +117802,15 @@
                           "updatedAt": {
                             "format": "date-time",
                             "type": "string"
+                          },
+                          "weekdays": {
+                            "description": "The days of the week the slot is offered on, ISO 8601: 1 = Monday ... 7 = Sunday. Empty means every day the method delivers. (The window's `closedWeekdays` count 0 = Sunday ... 6 = Saturday and apply first.)",
+                            "items": {
+                              "maximum": 7,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "type": "array"
                           }
                         },
                         "required": [
@@ -116829,6 +117953,17 @@
                     "maxLength": 5,
                     "minLength": 5,
                     "type": "string"
+                  },
+                  "weekdays": {
+                    "description": "The days of the week the slot is offered on, ISO 8601: 1 = Monday ... 7 = Sunday. Empty or absent means every day the method delivers.",
+                    "items": {
+                      "maximum": 7,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "maxItems": 7,
+                    "type": "array",
+                    "uniqueItems": true
                   }
                 },
                 "required": [
@@ -116884,6 +118019,15 @@
                         "updatedAt": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "weekdays": {
+                          "description": "The days of the week the slot is offered on, ISO 8601: 1 = Monday ... 7 = Sunday. Empty means every day the method delivers. (The window's `closedWeekdays` count 0 = Sunday ... 6 = Saturday and apply first.)",
+                          "items": {
+                            "maximum": 7,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "type": "array"
                         }
                       },
                       "required": [
@@ -117110,6 +118254,7 @@
                               "type": "string"
                             },
                             "timezone": {
+                              "description": "An IANA time zone name, as listed by `lists.timeZones` of `GET /admin/shipping/descriptors`: the zone `cutoffTime` and today's date are read in.",
                               "type": "string"
                             },
                             "updatedAt": {
@@ -117244,6 +118389,7 @@
                     "type": "integer"
                   },
                   "timezone": {
+                    "description": "An IANA time zone name, as in `lists.timeZones` of `GET /admin/shipping/descriptors`: the zone `cutoffTime` and today's date are read in. Defaults to UTC.",
                     "maxLength": 64,
                     "minLength": 1,
                     "type": "string"
@@ -117300,6 +118446,7 @@
                               "type": "string"
                             },
                             "timezone": {
+                              "description": "An IANA time zone name, as listed by `lists.timeZones` of `GET /admin/shipping/descriptors`: the zone `cutoffTime` and today's date are read in.",
                               "type": "string"
                             },
                             "updatedAt": {
@@ -118255,6 +119402,17 @@
                     "maxLength": 5,
                     "minLength": 5,
                     "type": "string"
+                  },
+                  "weekdays": {
+                    "description": "The days of the week the slot is offered on, ISO 8601: 1 = Monday ... 7 = Sunday. Empty or absent means every day the method delivers.",
+                    "items": {
+                      "maximum": 7,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "maxItems": 7,
+                    "type": "array",
+                    "uniqueItems": true
                   }
                 },
                 "type": "object"
@@ -118331,6 +119489,15 @@
                         "updatedAt": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "weekdays": {
+                          "description": "The days of the week the slot is offered on, ISO 8601: 1 = Monday ... 7 = Sunday. Empty means every day the method delivers. (The window's `closedWeekdays` count 0 = Sunday ... 6 = Saturday and apply first.)",
+                          "items": {
+                            "maximum": 7,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "type": "array"
                         }
                       },
                       "required": [
@@ -122691,7 +123858,7 @@
             }
           },
           {
-            "description": "Only rows belonging to this actor — ownership, which on some resources is a different person from whoever created the row. Same scope and capability rules as `createdBy`.",
+            "description": "Only leads sent by this account (the user id the form was submitted under; a guest's lead belongs to nobody). Open to whoever may list leads, whoever the sender is: it narrows what the caller may already see and never widens it. It is not a colleague's workload: leads have no assignee.",
             "in": "query",
             "name": "ownerId",
             "required": false,
@@ -132413,6 +133580,12 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "resolvedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "type": "object"
@@ -133435,6 +134608,24 @@
                             "additionalProperties": {
                               "additionalProperties": false,
                               "properties": {
+                                "fit": {
+                                  "description": "How a width AND a height fill the box. `cover` (the default, and what a rendition with a height has always done) fills it and crops the overflow around the asset's focal point; `contain` fits the whole image inside it, aspect kept, nothing cropped or padded, so one side may be shorter than the box. With no height the two are the same.",
+                                  "enum": [
+                                    "cover",
+                                    "contain"
+                                  ],
+                                  "type": "string"
+                                },
+                                "format": {
+                                  "description": "The encoding. `webp` is the default, and what every rendition was before this was settable. Not allowed with `fromVideoAtSec`.",
+                                  "enum": [
+                                    "webp",
+                                    "avif",
+                                    "jpeg",
+                                    "png"
+                                  ],
+                                  "type": "string"
+                                },
                                 "fromVideoAtSec": {
                                   "maximum": 3600,
                                   "minimum": 0,
@@ -133641,6 +134832,24 @@
                     "additionalProperties": {
                       "additionalProperties": false,
                       "properties": {
+                        "fit": {
+                          "description": "How a width AND a height fill the box. `cover` (the default, and what a rendition with a height has always done) fills it and crops the overflow around the asset's focal point; `contain` fits the whole image inside it, aspect kept, nothing cropped or padded, so one side may be shorter than the box. With no height the two are the same.",
+                          "enum": [
+                            "cover",
+                            "contain"
+                          ],
+                          "type": "string"
+                        },
+                        "format": {
+                          "description": "The encoding. `webp` is the default, and what every rendition was before this was settable. Not allowed with `fromVideoAtSec`.",
+                          "enum": [
+                            "webp",
+                            "avif",
+                            "jpeg",
+                            "png"
+                          ],
+                          "type": "string"
+                        },
                         "fromVideoAtSec": {
                           "maximum": 3600,
                           "minimum": 0,
@@ -133758,6 +134967,24 @@
                           "additionalProperties": {
                             "additionalProperties": false,
                             "properties": {
+                              "fit": {
+                                "description": "How a width AND a height fill the box. `cover` (the default, and what a rendition with a height has always done) fills it and crops the overflow around the asset's focal point; `contain` fits the whole image inside it, aspect kept, nothing cropped or padded, so one side may be shorter than the box. With no height the two are the same.",
+                                "enum": [
+                                  "cover",
+                                  "contain"
+                                ],
+                                "type": "string"
+                              },
+                              "format": {
+                                "description": "The encoding. `webp` is the default, and what every rendition was before this was settable. Not allowed with `fromVideoAtSec`.",
+                                "enum": [
+                                  "webp",
+                                  "avif",
+                                  "jpeg",
+                                  "png"
+                                ],
+                                "type": "string"
+                              },
                               "fromVideoAtSec": {
                                 "maximum": 3600,
                                 "minimum": 0,
@@ -134049,6 +135276,24 @@
                           "additionalProperties": {
                             "additionalProperties": false,
                             "properties": {
+                              "fit": {
+                                "description": "How a width AND a height fill the box. `cover` (the default, and what a rendition with a height has always done) fills it and crops the overflow around the asset's focal point; `contain` fits the whole image inside it, aspect kept, nothing cropped or padded, so one side may be shorter than the box. With no height the two are the same.",
+                                "enum": [
+                                  "cover",
+                                  "contain"
+                                ],
+                                "type": "string"
+                              },
+                              "format": {
+                                "description": "The encoding. `webp` is the default, and what every rendition was before this was settable. Not allowed with `fromVideoAtSec`.",
+                                "enum": [
+                                  "webp",
+                                  "avif",
+                                  "jpeg",
+                                  "png"
+                                ],
+                                "type": "string"
+                              },
                               "fromVideoAtSec": {
                                 "maximum": 3600,
                                 "minimum": 0,
@@ -134254,6 +135499,24 @@
                     "additionalProperties": {
                       "additionalProperties": false,
                       "properties": {
+                        "fit": {
+                          "description": "How a width AND a height fill the box. `cover` (the default, and what a rendition with a height has always done) fills it and crops the overflow around the asset's focal point; `contain` fits the whole image inside it, aspect kept, nothing cropped or padded, so one side may be shorter than the box. With no height the two are the same.",
+                          "enum": [
+                            "cover",
+                            "contain"
+                          ],
+                          "type": "string"
+                        },
+                        "format": {
+                          "description": "The encoding. `webp` is the default, and what every rendition was before this was settable. Not allowed with `fromVideoAtSec`.",
+                          "enum": [
+                            "webp",
+                            "avif",
+                            "jpeg",
+                            "png"
+                          ],
+                          "type": "string"
+                        },
                         "fromVideoAtSec": {
                           "maximum": 3600,
                           "minimum": 0,
@@ -134366,6 +135629,24 @@
                           "additionalProperties": {
                             "additionalProperties": false,
                             "properties": {
+                              "fit": {
+                                "description": "How a width AND a height fill the box. `cover` (the default, and what a rendition with a height has always done) fills it and crops the overflow around the asset's focal point; `contain` fits the whole image inside it, aspect kept, nothing cropped or padded, so one side may be shorter than the box. With no height the two are the same.",
+                                "enum": [
+                                  "cover",
+                                  "contain"
+                                ],
+                                "type": "string"
+                              },
+                              "format": {
+                                "description": "The encoding. `webp` is the default, and what every rendition was before this was settable. Not allowed with `fromVideoAtSec`.",
+                                "enum": [
+                                  "webp",
+                                  "avif",
+                                  "jpeg",
+                                  "png"
+                                ],
+                                "type": "string"
+                              },
                               "fromVideoAtSec": {
                                 "maximum": 3600,
                                 "minimum": 0,
@@ -148635,6 +149916,15 @@
                                     },
                                     "startTime": {
                                       "type": "string"
+                                    },
+                                    "weekdays": {
+                                      "description": "ISO weekdays (1 = Monday ... 7 = Sunday) the slot is offered on; empty means every day.",
+                                      "items": {
+                                        "maximum": 7,
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "type": "array"
                                     }
                                   },
                                   "type": "object"
@@ -148762,6 +150052,15 @@
                                     },
                                     "startTime": {
                                       "type": "string"
+                                    },
+                                    "weekdays": {
+                                      "description": "ISO weekdays (1 = Monday ... 7 = Sunday) the slot is offered on; empty means every day.",
+                                      "items": {
+                                        "maximum": 7,
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "type": "array"
                                     }
                                   },
                                   "type": "object"
@@ -151486,12 +152785,6 @@
                         "key": {
                           "type": "string"
                         },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "title": {
                           "type": "string"
                         }
@@ -151510,7 +152803,20 @@
                               "id": {
                                 "type": "string"
                               },
+                              "image": {
+                                "oneOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/Asset"
+                                  }
+                                ]
+                              },
                               "locale": {
+                                "type": "string"
+                              },
+                              "path": {
                                 "type": "string"
                               },
                               "slug": {
@@ -151518,13 +152824,19 @@
                               },
                               "title": {
                                 "type": "string"
+                              },
+                              "typeKey": {
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
                               "title",
                               "slug",
-                              "locale"
+                              "locale",
+                              "typeKey",
+                              "path",
+                              "image"
                             ],
                             "type": "object"
                           },
@@ -151871,6 +153183,16 @@
         "operationId": "getContentSingleton",
         "parameters": [
           {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "maxLength": 10,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "key",
             "required": true,
@@ -151893,6 +153215,16 @@
               }
             },
             "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "404": {
             "content": {
@@ -152784,6 +154116,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -154505,6 +155847,15 @@
             "name": "token",
             "required": false,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -156980,10 +158331,7 @@
                 "schema": {
                   "properties": {
                     "id": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": "string"
                     },
                     "message": {
                       "type": "string"
@@ -177865,6 +179213,9 @@
             },
             "description": "The asset's bytes, under its own type."
           },
+          "304": {
+            "description": "Default Response"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -177939,6 +179290,9 @@
               }
             },
             "description": "The asset's bytes, under its own type."
+          },
+          "304": {
+            "description": "Default Response"
           },
           "404": {
             "content": {
@@ -180689,6 +182043,15 @@
                                     },
                                     "startTime": {
                                       "type": "string"
+                                    },
+                                    "weekdays": {
+                                      "description": "ISO weekdays (1 = Monday ... 7 = Sunday) the slot is offered on; empty means every day.",
+                                      "items": {
+                                        "maximum": 7,
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "type": "array"
                                     }
                                   },
                                   "type": "object"
@@ -180816,6 +182179,15 @@
                                     },
                                     "startTime": {
                                       "type": "string"
+                                    },
+                                    "weekdays": {
+                                      "description": "ISO weekdays (1 = Monday ... 7 = Sunday) the slot is offered on; empty means every day.",
+                                      "items": {
+                                        "maximum": 7,
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "type": "array"
                                     }
                                   },
                                   "type": "object"
@@ -183332,6 +184704,7 @@
     "album.link_invalid",
     "album.link_network_bound",
     "album.link_required",
+    "album.link_revoked",
     "album.link_used",
     "album.not_found",
     "album.not_lead_gated",
@@ -183442,6 +184815,7 @@
     "broadcast.not_found",
     "broadcast.queue_unavailable",
     "broadcast.schedule_invalid",
+    "broadcast.service_needs_confirmation",
     "broadcast.subject_required",
     "broadcast.text_required",
     "campaign.exists",
@@ -183484,6 +184858,9 @@
     "case.this_content_type_is_not_a",
     "chat_bots.bots_are_the_instances",
     "chat_bots.invoice.refund_unsupported",
+    "chat_bots.update.not_found",
+    "chat_bots.update.not_retryable",
+    "chat_bots.update.not_settleable",
     "chat_bots.webhook.busy",
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
@@ -183492,6 +184869,7 @@
     "checkout.delivery_form_missing",
     "checkout.delivery_slot_full",
     "checkout.delivery_slot_invalid",
+    "checkout.delivery_slot_not_that_day",
     "checkout.delivery_slot_required",
     "checkout.delivery_window_missing",
     "checkout.digital_requires_account",
@@ -183809,6 +185187,7 @@
     "entry.pinning_not_enabled",
     "entry.purge_in_use",
     "entry.purge_needs_trash",
+    "entry.schedule_already_published",
     "entry.schedule_invalid_datetime",
     "entry.schedule_must_be_future",
     "entry.seo_fields_invalid",
@@ -184040,7 +185419,6 @@
     "media.poster_visibility",
     "media.svg_too_large",
     "media.svg_with_a_doctype_or_entity",
-    "media.this_media_is_in_use_by",
     "media.unsupported_image_type",
     "media.unsupported_video_type",
     "media.video_too_large",
@@ -184110,6 +185488,8 @@
     "notification.delivery_not_found",
     "notification.destination_match_invalid",
     "notification.event_channel_unsupported",
+    "notification.event_last_route_cannot_switch_off",
+    "notification.event_mandatory_cannot_switch_off",
     "notification.inbox_group_invalid",
     "notification.inbox_item_not_found",
     "notification.no_route_for_audience",
@@ -184119,6 +185499,7 @@
     "notification.pattern_args_undeclared",
     "notification.pattern_audience_not_of_event",
     "notification.pattern_event_has_no_sms",
+    "notification.pattern_last_of_pattern_event",
     "notification.pattern_locale_not_enabled",
     "notification.pattern_not_supported_for_kind",
     "notification.pattern_params_mismatch",
@@ -184131,6 +185512,8 @@
     "notification.push_subscription_not_found",
     "notification.push_subscription_not_yours",
     "notification.reminder_not_found",
+    "notification.route_changed_concurrently",
+    "notification.route_order_duplicate_step",
     "notification.route_order_must_list_every_step",
     "notification.route_primary_not_removable",
     "notification.route_step_already_present",
@@ -184141,11 +185524,14 @@
     "notification.smtp_password_empty",
     "notification.smtp_starttls_required",
     "notification.smtp_user_empty",
+    "notification.template_audience_not_of_event",
+    "notification.template_needs_unsubscribe",
     "notification.template_undeclared_vars",
     "notification.test_no_chat_identity",
     "notification.test_send_email_unverified",
     "notification.test_send_no_push_device",
     "notification.test_send_phone_unverified",
+    "notification.test_template_refused",
     "notification.the_acting_admin_has_no_email",
     "notification.the_chosen_channel_does_not_exist",
     "numbering.period_closed",
@@ -184320,6 +185706,7 @@
     "profile_field.existing_values_collide",
     "profile_field.key_taken",
     "profile_field.not_found",
+    "profile_field.pattern_invalid",
     "profile_field.still_answered",
     "profile_field.unknown_role",
     "profile_field.value_taken",
@@ -184337,6 +185724,7 @@
     "realtime.unknown_kind",
     "realtime.websocket_expected",
     "redirect.not_found",
+    "redirect.path_taken_by_rule",
     "redirect.pattern_self_match",
     "redirect.source_exists",
     "redirect.would_loop",
@@ -184404,6 +185792,11 @@
     "saved_search.limit_reached",
     "saved_search.name_invalid",
     "saved_search.not_found",
+    "saved_view.columns_invalid",
+    "saved_view.filter_invalid",
+    "saved_view.filter_unknown",
+    "saved_view.filters_invalid",
+    "saved_view.sort_invalid",
     "search.query_required",
     "security.2fa_code_invalid",
     "security.2fa_not_enabled",
@@ -184443,6 +185836,9 @@
     "settings.locales_unknown",
     "settings.only_the_instance_may_define_settings",
     "settings.setting_not_found",
+    "settings.term_path_needs_slug",
+    "settings.term_path_not_a_pattern",
+    "settings.term_path_unknown_placeholder",
     "settings.there_is_no_override_at_the_instance",
     "settings.this_organization_has_no_override",
     "settings.this_setting_belongs_to_the_instance",

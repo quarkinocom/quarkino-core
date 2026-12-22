@@ -3073,6 +3073,26 @@ endpoints:
     dependsOn:
       - POST /webhooks/chat/{channelId}
     settings: []
+  - id: POST /admin/chat-bots/updates/{id}/retry
+    method: POST
+    path: /admin/chat-bots/updates/{id}/retry
+    tier: 4
+    area: admin-chat-bots
+    auth: admin
+    featureFlag: chat_bots
+    dependsOn:
+      - GET /admin/chat-bots/updates
+    settings: []
+  - id: POST /admin/chat-bots/updates/{id}/settle
+    method: POST
+    path: /admin/chat-bots/updates/{id}/settle
+    tier: 4
+    area: admin-chat-bots
+    auth: admin
+    featureFlag: chat_bots
+    dependsOn:
+      - GET /admin/chat-bots/updates
+    settings: []
   - id: GET /admin/claims/
     method: GET
     path: /admin/claims/
@@ -3708,6 +3728,15 @@ endpoints:
     featureFlag: —
     dependsOn:
       - POST /admin/coupons/
+    settings: []
+  - id: GET /admin/coupons/rule-types
+    method: GET
+    path: /admin/coupons/rule-types
+    tier: 4
+    area: admin-coupons
+    auth: admin
+    featureFlag: coupons
+    dependsOn: []
     settings: []
   - id: GET /admin/currencies/
     method: GET
@@ -4747,6 +4776,15 @@ endpoints:
   - id: GET /admin/field-metadata/form/{key}
     method: GET
     path: /admin/field-metadata/form/{key}
+    tier: 4
+    area: admin-field-metadata
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/field-metadata/option-sources
+    method: GET
+    path: /admin/field-metadata/option-sources
     tier: 4
     area: admin-field-metadata
     auth: admin

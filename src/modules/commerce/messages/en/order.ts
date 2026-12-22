@@ -1,6 +1,7 @@
 /** English catalog — orders (customer + admin) (M27 T27.8 batch C). */
 export const enOrder: Readonly<Record<string, string>> = {
   "order.not_found": "Order not found.",
+  "order.field_option.line_kind": "Kinds of item this shop sells",
   "order.line_kind_unknown": 'There is no kind of item called "{kind}" here.',
   "order.line_kind_unavailable":
     'Items of the kind "{kind}" cannot be sold or handled here right now: the feature that provides them is turned off.',

@@ -345,6 +345,73 @@ describe("GET /me/notification-preferences — reading what reaches me", () => {
   });
 });
 
+describe("GET /me/notification-preferences — F-556: the page reads what the send reads", () => {
+  it("🔴 F-556: a switch the older preference bag mutes reads as off, and the rest are untouched", async () => {
+    const { getEventDefinition } =
+      await import("../../../src/services/notifications/events/registry.js");
+    const shipped = getEventDefinition("order.shipped")!;
+    const me = await asUser(app);
+    const before = group(groups(await get(me.cookie)), shipped.group);
+    expect(before.channels.every((channel) => channel.enabled)).toBe(true);
+
+    // No row of the matrix: only the flat bag, which the send honours.
+    await prisma.user.update({
+      where: { id: me.id },
+      data: { preferences: { "notifications.order_updates": false } },
+    });
+
+    const after = group(groups(await get(me.cookie)), shipped.group);
+    const email = after.channels.find((channel) => channel.channelKind === "email")!;
+    expect(email).toMatchObject({ enabled: false, isDefault: true });
+    // A group the bag does not name is as it was.
+    const other = groups(await get(me.cookie)).find(
+      (candidate) =>
+        !candidate.marketing && !candidate.mandatory && candidate.key !== shipped.group,
+    )!;
+    expect(other.channels.some((channel) => channel.enabled)).toBe(true);
+  });
+});
+
+describe("PATCH /me/notification-preferences — F-554: a refusal leaves nothing half saved", () => {
+  it("🔴 F-554: tracking is not changed when the list is refused with 422", async () => {
+    const me = await asUser(app);
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: me.id } });
+    expect(before.trackingOptOut).toBe(false);
+
+    const res = await patch(
+      {
+        tracking: { enabled: false },
+        preferences: [{ groupKey: "account_security", channelKind: "email", enabled: false }],
+      },
+      me.cookie,
+    );
+
+    expect(res.statusCode).toBe(422);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: me.id } })).trackingOptOut).toBe(
+      false,
+    );
+  });
+
+  it("F-554: both are saved together when the list is good", async () => {
+    const me = await asUser(app);
+    const res = await patch(
+      {
+        tracking: { enabled: false },
+        preferences: [{ groupKey: "order_lifecycle", channelKind: "email", enabled: false }],
+      },
+      me.cookie,
+    );
+    expect(res.statusCode).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: me.id } })).trackingOptOut).toBe(
+      true,
+    );
+    expect(res.json().tracking).toEqual({ enabled: false });
+    expect(
+      await prisma.notificationPreference.count({ where: { userId: me.id, enabled: false } }),
+    ).toBe(1);
+  });
+});
+
 describe("PATCH /me/notification-preferences — deciding what reaches me", () => {
   it("stores a switch and reads it back, no longer as a default", async () => {
     const me = await asUser(app);

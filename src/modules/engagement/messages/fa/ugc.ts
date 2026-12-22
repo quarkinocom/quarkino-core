@@ -32,6 +32,7 @@ export const faUgc: Readonly<Record<string, string>> = {
   "ugc.the_edit_window_for_this_post": "بازهٔ ویرایش این پست بسته شده است.",
   "ugc.rating_out_of_range": "امتیاز باید یک عدد صحیح از ۱ تا {max} باشد.",
   "ugc.rating_required": "یک امتیاز الزامی است.",
+  "ugc.rating_not_accepted": "در اینجا امتیاز پذیرفته نمی‌شود.",
   "ugc.attachment_required": "یک پیوست الزامی است.",
   "ugc.posting_requires_account": "ارسال در اینجا نیازمند یک حساب کاربری است.",
   "ugc.posting_closed": "ارسال برای این محتوا بسته است.",

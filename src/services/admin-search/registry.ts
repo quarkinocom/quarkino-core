@@ -1,4 +1,5 @@
 import { composedMap } from "../../modules/composed.js";
+import { capabilitiesHoldPermission } from "../authz/permission-resolver.js";
 import { CAPABILITIES, type AnyCapability } from "../authz/capabilities.js";
 import type { AdminSearchProviderDefinition } from "./types.js";
 
@@ -44,7 +45,12 @@ export function providersForCapabilities(
   capabilities: readonly AnyCapability[],
 ): AdminSearchProviderDefinition[] {
   const allowed = new Set(capabilities);
-  return [...REGISTRY.values()].filter((provider) => allowed.has(provider.capability));
+  return [...REGISTRY.values()].filter(
+    (provider) =>
+      allowed.has(provider.capability) ||
+      (provider.permission !== undefined &&
+        capabilitiesHoldPermission(allowed, provider.permission)),
+  );
 }
 
 /** Test seam — build a registry from arbitrary providers to assert the guards. */

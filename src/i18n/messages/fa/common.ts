@@ -142,4 +142,6 @@ export const faCommon: Readonly<Record<string, string>> = {
   "documents.body_required": "هر نسخه دست‌کم به متن در یک زبان نیاز دارد.",
   "documents.body_too_long": "متن بیش از حد طولانی است.",
   "documents.locale_invalid": "این یک کد زبان نیست.",
+  "broadcast.service_needs_confirmation":
+    "پیام خدماتی چیزی نمی‌فروشد و رضایتی نمی‌پرسد. با confirmService: true بگویید که چنین است، یا کلاس را حذف کنید تا بازاریابی فرستاده شود.",
 };

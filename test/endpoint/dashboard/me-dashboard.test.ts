@@ -264,15 +264,14 @@ describe("POST /me/notifications/read — mark them read", () => {
     await expectRowCount("userNotification", { userId: user.id, readAt: null }, 0);
   });
 
-  it("S5 200 — an empty id list is the same as none, not a no-op", async () => {
-    // `ids: []` falls through to the mark-everything branch, because the
-    // repository only narrows when the array is non-empty. Asserted, because
-    // the opposite reading — an empty list marks nothing — is equally plausible
-    // and a client would find out the hard way.
+  it("🔴 F-553 S5 200 — an empty id list marks nothing: only an omitted one means all", async () => {
     const user = await asUser(app);
     await notificationFor(user.id);
+    await notificationFor(user.id);
 
-    expect((await markRead(user.cookie, { ids: [] })).json()).toEqual({ unreadCount: 0 });
+    // The same unread count as before, and no row moved.
+    expect((await markRead(user.cookie, { ids: [] })).json()).toEqual({ unreadCount: 2 });
+    await expectRowCount("userNotification", { userId: user.id, readAt: null }, 2);
   });
 
   it("S6 400 — the body is closed against anything else", async () => {

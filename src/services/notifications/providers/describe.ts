@@ -22,6 +22,8 @@ export interface ChannelConfigFieldDescription {
   options?: string[];
   /** The source of the pattern a string must match, for a client-side check. */
   pattern?: string;
+  /** The catalogue key naming the shape `pattern` asks for (#146). */
+  patternMessageKey?: string;
 }
 
 function kindOf(field: ChannelConfigField): ChannelConfigFieldKind {
@@ -46,5 +48,8 @@ export function describeConfigField(field: ChannelConfigField): ChannelConfigFie
     ...(field.max !== undefined ? { max: field.max } : {}),
     ...(field.options ? { options: [...field.options] } : {}),
     ...(field.pattern ? { pattern: field.pattern.source } : {}),
+    ...(field.pattern && field.patternMessageKey
+      ? { patternMessageKey: field.patternMessageKey }
+      : {}),
   };
 }

@@ -7,12 +7,16 @@ import {
   listForModeration,
   listThreadByRootAllStatuses,
   setUgcPostPrivate,
+  autoHoldUgcPost,
   setUgcPostStatus,
   countPendingUgc,
   countReportedUgc,
   type ModerationFilter,
 } from "../../repositories/ugc/ugc-post.repository.js";
-import { listReportsForPost } from "../../repositories/ugc/ugc-report.repository.js";
+import {
+  listReportsForPost,
+  resolveReportsForPost,
+} from "../../repositories/ugc/ugc-report.repository.js";
 import {
   findProfileByUserId,
   listProfilesForModeration,
@@ -128,15 +132,16 @@ export async function listUgcForAdmin(filter: ModerationFilter) {
 }
 
 /** Full detail: the post + its whole thread (any status) + reports + entry title. */
-export async function getUgcForAdmin(id: string, organizationId: string, reach: OrgReach) {
-  // 🔴 `organizationId` was already a parameter here and was spent only on the
-  // thread listing below. The organisation was in scope, in this function, and
-  // was not applied to the post (#1062).
+export async function getUgcForAdmin(id: string, reach: OrgReach) {
+  // 🔴 The post is read inside the caller's reach (#1062).
   const post = await findUgcPostInOrganization(id, reach);
   if (!post || post.deletedAt) throw new NotFoundError({ messageKey: "ugc.post_not_found" });
   const rootId = post.rootId ?? post.id;
   const [thread, reports, entryTitle] = await Promise.all([
-    listThreadByRootAllStatuses(rootId, organizationId),
+    // The thread of the POST's organisation (F-438): narrowed to the acting one,
+    // an operator who reaches every organisation and opens another's post was
+    // handed an empty thread. The reach already decided they may read the post.
+    listThreadByRootAllStatuses(rootId, post.organizationId),
     listReportsForPost(id),
     entryTitleOf(post.entryId),
   ]);
@@ -152,8 +157,23 @@ export async function getUgcForAdmin(id: string, organizationId: string, reach: 
       reporterId: r.reporterId,
       reason: r.reason,
       at: r.createdAt.toISOString(),
+      resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
     })),
   };
+}
+
+/**
+ * Hold a post the community reported past the threshold, and refresh the entry's
+ * composed pages (F-439): a post taken down for abuse must not keep its place in
+ * the counted page until the cache expires, as the moderators' own decisions do not.
+ */
+export async function holdReportedPost(
+  entryId: string,
+  postId: string,
+  note: string,
+): Promise<void> {
+  await autoHoldUgcPost(postId, note);
+  await bustContentPagesForEntry(entryId);
 }
 
 const DECISIONS = new Set<UgcStatus>(["APPROVED", "REJECTED", "SPAM"]);
@@ -183,6 +203,9 @@ export async function moderateUgc(
   const post = await checkModerateUgc(actor, id, input.status);
 
   const updated = await setUgcPostStatus(id, input.status, actor.id, input.note ?? null);
+  // An approval is the moderator's answer to the reports (F-437): they are settled,
+  // so the badge can reach zero without taking the post down.
+  if (input.status === "APPROVED") await resolveReportsForPost(id);
   // A decision changes what the public page's aggregate shows — bust its cache.
   await bustContentPagesForEntry(post.entryId);
   await recordAudit({
@@ -193,20 +216,30 @@ export async function moderateUgc(
     metadata: { from: post.status, to: input.status },
   });
 
-  if (opts.notifyAuthor !== false) {
+  // The author is told the final decision (F-436), once per decision: a repeat of
+  // the status the post already has is not a second notice, and a decision that
+  // CHANGES it is a notice of its own, whatever came before. The key carries the
+  // moment the decision was recorded, so approve, reject, approve is three
+  // different notices rather than the third being swallowed as a repeat of the
+  // first.
+  if (opts.notifyAuthor !== false && post.status !== input.status) {
     const email = await authorEmailOf(post);
     if (email) {
       const ctx = {
         kind: post.kind.toLowerCase(),
         entryTitle: (await entryTitleOf(post.entryId)) ?? "",
       };
+      const decidedAt = updated.moderatedAt?.getTime() ?? Date.now();
       if (input.status === "APPROVED") {
-        await notify("ugc.approved", ctx, { user: email, dedupeKey: `ugc-approved-${id}` });
+        await notify("ugc.approved", ctx, {
+          user: email,
+          dedupeKey: `ugc-approved-${id}-${decidedAt}`,
+        });
       } else {
         await notify(
           "ugc.rejected",
           { ...ctx, note: input.note ?? "" },
-          { user: email, dedupeKey: `ugc-rejected-${id}-${input.status}` },
+          { user: email, dedupeKey: `ugc-rejected-${id}-${input.status}-${decidedAt}` },
         );
       }
     }
@@ -412,20 +445,27 @@ export async function moderateProfile(
     targetId: userId,
     metadata: { to: input.status },
   });
-  // Notify the profile's owner of the decision.
-  const owner = await findUserById(userId);
+  // Notify the profile's owner of the decision (F-436): once per decision. The
+  // second approval of a profile is the normal case, since every edit returns it
+  // to the queue, so the key carries the moment of the decision; a repeat of the
+  // status it already has is not a notice.
+  const owner = existing.profileStatus === input.status ? null : await findUserById(userId);
   if (owner) {
+    const decidedAt = updated.moderatedAt?.getTime() ?? Date.now();
     if (input.status === "APPROVED") {
       await notify(
         "profile.approved",
         { handle: updated.handle },
-        { user: contactAddressOf(owner), dedupeKey: `profile-approved-${userId}` },
+        { user: contactAddressOf(owner), dedupeKey: `profile-approved-${userId}-${decidedAt}` },
       );
     } else {
       await notify(
         "profile.rejected",
         { note: input.note ?? "" },
-        { user: contactAddressOf(owner), dedupeKey: `profile-rejected-${userId}-${input.status}` },
+        {
+          user: contactAddressOf(owner),
+          dedupeKey: `profile-rejected-${userId}-${input.status}-${decidedAt}`,
+        },
       );
     }
   }

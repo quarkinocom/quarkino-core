@@ -1,10 +1,12 @@
 import meCasesRoutes from "../../routes/case/me-cases.routes.js";
 import meDashboardRoutes from "../../routes/account/me-dashboard.routes.js";
+import meSavedArticlesRoutes from "../../routes/account/me-saved-articles.routes.js";
 import meUgcRoutes from "../../routes/ugc/me-ugc.routes.js";
 import ugcActionRoutes from "../../routes/ugc/ugc-actions.routes.js";
 import meProfileRoutes from "../../routes/ugc/me-profile.routes.js";
 import ugcContentRoutes from "../../routes/ugc/ugc-content.routes.js";
 import profilesRoutes from "../../routes/ugc/profiles.routes.js";
+import newsletterUnsubscribeRoutes from "./newsletter/routes/newsletter-unsubscribe.routes.js";
 import newsletterRoutes from "./newsletter/routes/newsletter.routes.js";
 import formRoutes from "../../routes/form/forms.routes.js";
 import casesRoutes from "../../routes/case/cases.routes.js";
@@ -28,6 +30,8 @@ export const engagementModule = defineModule({
   routes: [
     { scope: "me", prefix: "/me/cases", feature: "cases", plugin: meCasesRoutes },
     { scope: "me", prefix: "/me", feature: "cases", plugin: meDashboardRoutes },
+    // Bookmarks: the engagement module's own, gated on no feature of it (F-447).
+    { scope: "me", prefix: "/me", plugin: meSavedArticlesRoutes },
     // M24 own reviews/comments
     { scope: "me", prefix: "/me/ugc", plugin: meUgcRoutes },
     // M24 react/report on any post
@@ -37,6 +41,8 @@ export const engagementModule = defineModule({
     { scope: "public", prefix: "/content", plugin: ugcContentRoutes },
     { scope: "public", prefix: "/profiles", feature: "public_profiles", plugin: profilesRoutes },
     { scope: "public", prefix: "/newsletter", feature: "newsletter", plugin: newsletterRoutes },
+    // The way out of mails already delivered: gated on no feature (F-443).
+    { scope: "public", prefix: "/newsletter", plugin: newsletterUnsubscribeRoutes },
     { scope: "public", prefix: "/forms", feature: "forms", plugin: formRoutes },
     // M22 public case tracking
     { scope: "public", prefix: "/cases", feature: "cases", plugin: casesRoutes },

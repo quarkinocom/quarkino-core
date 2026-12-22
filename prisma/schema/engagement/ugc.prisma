@@ -181,6 +181,10 @@ model UgcReport {
 
   reason String
 
+  /// When a moderator's approval settled this report (F-437). An open report is one
+  /// with no `resolvedAt`; the post's `reportCount` counts only those.
+  resolvedAt DateTime? @map("resolved_at")
+
   createdAt DateTime @default(now()) @map("created_at")
 
   @@unique([postId, reporterId])

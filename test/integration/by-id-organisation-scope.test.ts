@@ -96,7 +96,7 @@ describe("a by-id admin read does not cross an organisation", () => {
     expect((await prisma.ugcPost.findUniqueOrThrow({ where: { id: post.id } })).bodySource).toBe(
       "THEIR COMMENT",
     );
-    await expect(getUgcForAdmin(post.id, ROOT_ORGANIZATION_ID, rootReach())).rejects.toMatchObject({
+    await expect(getUgcForAdmin(post.id, rootReach())).rejects.toMatchObject({
       statusCode: 404,
     });
   });

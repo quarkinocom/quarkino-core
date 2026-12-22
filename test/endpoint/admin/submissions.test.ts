@@ -207,16 +207,11 @@ describe("GET /admin/submissions/ — the lead inbox", () => {
     expect(res.json().total).toBe(1);
   });
 
-  it("S7 200 — an unknown form slug is an empty page, not a 404", async () => {
-    // Deliberate: the filter names a form that may simply not exist any more,
-    // and an inbox that errors on a stale bookmark is worse than one that
-    // shows nothing.
+  it("S7 404 — an unknown form slug is a 404, as is another organisation's (F-449)", async () => {
     const admin = await operator();
     const { form } = await seedForm("apply");
     await seedSubmission(form.id, ROOT);
-    const res = await send("GET", `${BASE}?formSlug=no-such-form`, admin.cookie);
-    expect(res.statusCode, res.body.slice(0, 160)).toBe(200);
-    expect(res.json()).toMatchObject({ submissions: [], total: 0 });
+    expectError(await send("GET", `${BASE}?formSlug=no-such-form`, admin.cookie), 404, "NOT_FOUND");
   });
 
   it("S8 400 — an unknown query parameter and an unknown status are both refused", async () => {
@@ -242,16 +237,11 @@ describe("GET /admin/submissions/ — the lead inbox", () => {
     expectError(await send("GET", BASE, other.cookie), 403, "FORBIDDEN");
   });
 
-  it("S12 403 — naming somebody else in `?ownerId=` needs the supervisory permission", async () => {
-    // #560. The right to read the inbox and the right to filter it by another
-    // person are separately granted, and this endpoint carries the preHandler
-    // that enforces the difference.
+  it("S12 200 — naming a sender in `?ownerId=` needs no supervisory permission (F-450)", async () => {
     const admin = await exactly("submissions:manage");
     const someoneElse = await asAdmin(app, []);
     const res = await send("GET", `${BASE}?ownerId=${someoneElse.id}`, admin.cookie);
-    expect([403, 400], `got ${res.statusCode}: ${res.body.slice(0, 200)}`).toContain(
-      res.statusCode,
-    );
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
   });
 
   it("S13 200 — the list leaks no credential material", async () => {

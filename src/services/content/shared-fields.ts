@@ -226,3 +226,30 @@ export function inheritSharedValues(
   }
   return next;
 }
+
+/**
+ * Hand every claim a group holds to another group (F-401): two groups became one, and the
+ * entries of the one that went must find their own codes still held by their own group.
+ * Claims are keyed by value, so this moves a row and never makes a second.
+ */
+export async function moveClaims(
+  tx: Pick<typeof prisma, "entryFieldClaim">,
+  input: { organizationId: string; fromGroupId: string; toGroupId: string },
+): Promise<number> {
+  const { count } = await tx.entryFieldClaim.updateMany({
+    where: { organizationId: input.organizationId, translationGroupId: input.fromGroupId },
+    data: { translationGroupId: input.toGroupId },
+  });
+  return count;
+}
+
+/** Release every claim a group holds (F-403): its last live entry went to the trash. */
+export async function releaseGroupClaims(
+  tx: Pick<typeof prisma, "entryFieldClaim">,
+  input: { organizationId: string; translationGroupId: string },
+): Promise<number> {
+  const { count } = await tx.entryFieldClaim.deleteMany({
+    where: { organizationId: input.organizationId, translationGroupId: input.translationGroupId },
+  });
+  return count;
+}

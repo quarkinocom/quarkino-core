@@ -85,6 +85,7 @@ export const LINE_KIND_OPTIONS_ID = "commerce.order.lineKind";
 export const LINE_KIND_OPTIONS = defineFieldOptionSource({
   id: LINE_KIND_OPTIONS_ID,
   since: "1.0.0",
+  labelKey: "order.field_option.line_kind",
   description:
     "The kinds of thing this instance sells: commerce's own, and each an enabled module " +
     "contributes to `commerce.order.lineKind`. Values are the names a product stores.",

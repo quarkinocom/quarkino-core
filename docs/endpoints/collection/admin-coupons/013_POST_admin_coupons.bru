@@ -1,0 +1,24 @@
+meta {
+  name: Create a coupon (code unique; rules validated by the registry)
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/admin/coupons/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/coupons/
+  Tier: authenticated-write · Auth: admin
+}

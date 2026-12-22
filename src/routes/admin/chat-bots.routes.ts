@@ -1,10 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import {
   getChatBotUpdates,
+  postChatBotUpdateRetry,
+  postChatBotUpdateSettle,
   postChatBotWebhook,
 } from "../../controllers/chat-bots/chat-bot-admin.controller.js";
 import {
   chatBotChannelParamsSchema,
+  chatBotUpdateActionResponseSchema,
+  chatBotUpdateParamsSchema,
   chatBotUpdateListQuerySchema,
   chatBotUpdateListResponseSchema,
   chatBotWebhookResponseSchema,
@@ -63,9 +67,69 @@ export default function adminChatBotRoutes(fastify: FastifyInstance) {
           "the channel is not a bot's, 409 where it has no token or the messenger refused; the " +
           "channel is then as it was.",
         params: chatBotChannelParamsSchema,
-        response: { 200: chatBotWebhookResponseSchema, ...errors, 404: errorRef, 409: errorRef },
+        response: {
+          200: chatBotWebhookResponseSchema,
+          ...errors,
+          404: errorRef,
+          409: errorRef,
+          502: errorRef,
+        },
       },
     },
     postChatBotWebhook,
+  );
+
+  fastify.post<{ Params: { id: string } }>(
+    "/updates/:id/retry",
+    {
+      onRequest: fastify.requirePermission(
+        "notifications.edit",
+        "POST /admin/chat-bots/updates/:id/retry",
+      ),
+      schema: {
+        ...common,
+        summary: "Give a failed or kept update another go",
+        operationId: "retryChatBotUpdate",
+        description:
+          "A `FAILED` or `KEPT` update goes back to `PENDING` with no attempts, and its chat's " +
+          "turn is asked for: it is handled again, in the chat's order. 409 for any other " +
+          "status (so asked twice, it is queued once). Audited.",
+        params: chatBotUpdateParamsSchema,
+        response: {
+          200: chatBotUpdateActionResponseSchema,
+          ...errors,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    postChatBotUpdateRetry,
+  );
+
+  fastify.post<{ Params: { id: string } }>(
+    "/updates/:id/settle",
+    {
+      onRequest: fastify.requirePermission(
+        "notifications.edit",
+        "POST /admin/chat-bots/updates/:id/settle",
+      ),
+      schema: {
+        ...common,
+        summary: "Close a failed or kept update as looked at",
+        operationId: "settleChatBotUpdate",
+        description:
+          "A `FAILED` or `KEPT` update becomes `SETTLED`, so the next operator does not look at " +
+          "it again. The row stays for thirty days like any other. 409 for any other status. " +
+          "Audited.",
+        params: chatBotUpdateParamsSchema,
+        response: {
+          200: chatBotUpdateActionResponseSchema,
+          ...errors,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    postChatBotUpdateSettle,
   );
 }

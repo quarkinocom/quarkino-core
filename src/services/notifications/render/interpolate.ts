@@ -41,11 +41,22 @@ export function interpolate(
   context: RenderContext,
   options: { escape?: boolean } = {},
 ): string {
-  return template.replace(PLACEHOLDER, (whole, name: string) => {
+  return template.replace(PLACEHOLDER, (whole, name: string, offset: number) => {
     const value = context[name];
     if (value === undefined) {
       return whole;
     }
-    return options.escape ? escapeHtml(value) : value;
+    if (!options.escape) return value;
+    // F-626: escaped FIRST, then the line breaks of what a person typed become
+    // `<br>` — in the HTML part only; the text part (`escape: false`) keeps its
+    // newlines. Inside `<pre>` they already show, so a second one would double them.
+    const escaped = escapeHtml(value);
+    return insidePre(template, offset) ? escaped : escaped.replace(/\r\n|\r|\n/g, "<br>");
   });
+}
+
+/** Is the position inside an open `<pre>` of this template? */
+function insidePre(template: string, offset: number): boolean {
+  const before = template.slice(0, offset).toLowerCase();
+  return before.lastIndexOf("<pre") > before.lastIndexOf("</pre>");
 }

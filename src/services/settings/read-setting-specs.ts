@@ -1,4 +1,6 @@
 import type { SettingSpec } from "./setting-specs.js";
+import { CHANNEL_KINDS } from "../notifications/channels/kinds.js";
+import { CHANNEL_LIMIT_KEYS, limitKeyForKind } from "../notifications/limit-keys.js";
 
 /**
  * Settings the code reads and that no screen offered (F-217).
@@ -24,6 +26,12 @@ const whole = (min: number, max?: number): Record<string, unknown> => ({
   min,
   ...(max === undefined ? {} : { max }),
 });
+
+const KIND_LIMIT_LABEL: Record<(typeof CHANNEL_LIMIT_KEYS)[number], string> = {
+  notifications_channel_rate_per_window: "Sends one channel may make per window",
+  notifications_channel_rate_window_seconds: "The rate window of a channel in seconds",
+  notifications_channel_max_attempts: "Delivery attempts per message",
+};
 
 export function readSettingSpecs(): Declared[] {
   return [
@@ -339,6 +347,17 @@ export function readSettingSpecs(): Declared[] {
       type: "NUMBER",
       config: whole(1),
     },
+    // The same three, for one kind of channel (F-543): the kind's own wins over
+    // the one above, so raising the `chat` kind's rate leaves an SMS gateway's.
+    ...CHANNEL_KINDS.flatMap((kind) =>
+      CHANNEL_LIMIT_KEYS.map((base) => ({
+        key: limitKeyForKind(base, kind),
+        group: "notifications",
+        label: `${KIND_LIMIT_LABEL[base]} — for the ${kind} kind only (empty is the setting above)`,
+        type: "NUMBER" as const,
+        config: whole(1),
+      })),
+    ),
     {
       key: "notifications_breaker_threshold",
       group: "notifications",

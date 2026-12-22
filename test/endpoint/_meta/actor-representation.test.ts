@@ -56,7 +56,7 @@ const NO_ACTOR: Readonly<Record<string, string>> = {
     "is also deliberately an id and a reason and nothing that reads as a person: an audience " +
     'can be every account, and a page of names beside "no marketing consent" is a list this ' +
     "surface has no reason to print.",
-  chatBotUpdateListResponseSchema:
+  chatBotUpdateRowSchema:
     "what a messenger posted to a bot (D11 of #1470). Its `userId` names the account the SENDER's " +
     "identity pointed at, the subject of the row and nobody who acted on this instance. The list " +
     "holds nothing a person wrote and no name of theirs: what it is read for is a payment notice " +

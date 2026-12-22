@@ -4,6 +4,7 @@ import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
 import { failBroadcast } from "../../../repositories/notifications/broadcast.repository.js";
 import { runBroadcastFanOut } from "../../../services/notifications/broadcasts/fan-out.js";
+import { notifyBroadcastFailed } from "../../../services/notifications/broadcasts/settle.js";
 
 /** What a fan-out job carries: the broadcast's id, and nothing of its content. */
 export interface BroadcastFanOutJobData {
@@ -27,6 +28,34 @@ export async function processBroadcastFanOut(job: Job<BroadcastFanOutJobData>): 
   if (result === "not_due") throw new Error("the broadcast is not due yet — requeued");
 }
 
+/**
+ * A fan-out job failed. Out of attempts, the broadcast says so (it does not stay
+ * `SENDING` with nothing running it) and the operator who sent it is told
+ * (F-539). What had been enqueued is still sent, and is still cancellable.
+ *
+ * Exported for direct testing.
+ */
+export async function onBroadcastFanOutFailed(
+  job: Job<BroadcastFanOutJobData> | undefined,
+  err: Error,
+): Promise<void> {
+  logger.error(
+    { jobId: job?.id, attemptsMade: job?.attemptsMade, error: err.message },
+    "broadcast fan-out failed",
+  );
+  if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
+  try {
+    const failed = await failBroadcast(
+      job.data.broadcastId,
+      "the fan-out stopped after repeated errors; see the worker's log",
+      new Date(),
+    );
+    if (failed) await notifyBroadcastFailed(job.data.broadcastId);
+  } catch (error) {
+    logger.error({ jobId: job.id, error }, "could not mark a broadcast failed");
+  }
+}
+
 export function startBroadcastFanOutWorker(): Worker<BroadcastFanOutJobData> {
   const worker = new Worker<BroadcastFanOutJobData>(
     QueueName.BroadcastFanOut,
@@ -37,21 +66,7 @@ export function startBroadcastFanOutWorker(): Worker<BroadcastFanOutJobData> {
   );
 
   worker.on("failed", (job, err) => {
-    logger.error(
-      { jobId: job?.id, attemptsMade: job?.attemptsMade, error: err.message },
-      "broadcast fan-out failed",
-    );
-    // Out of attempts: the broadcast says so, and does not stay SENDING with
-    // nothing running it. What it had already enqueued is still sent.
-    if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) {
-      void failBroadcast(
-        job.data.broadcastId,
-        "the fan-out stopped after repeated errors; see the worker's log",
-        new Date(),
-      ).catch((error: unknown) =>
-        logger.error({ jobId: job.id, error }, "could not mark a broadcast failed"),
-      );
-    }
+    void onBroadcastFanOutFailed(job, err);
   });
 
   return worker;

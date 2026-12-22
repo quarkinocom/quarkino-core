@@ -1,11 +1,11 @@
 meta {
-  name: Evaluate the DRAFT against a sample cart; writes nothing
+  name: Mint several codes behind this rulebook, all or none
   type: http
   seq: 10
 }
 
 post {
-  url: {{baseUrl}}/admin/coupon-rulebooks/:id/preview
+  url: {{baseUrl}}/admin/coupon-rulebooks/:id/coupons
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/coupon-rulebooks/{id}/preview
+  POST /admin/coupon-rulebooks/{id}/coupons
   Tier: authenticated-write · Auth: admin
 }

@@ -212,4 +212,16 @@ describe("album download links after a reorder (F-186)", () => {
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain("file A");
   });
+
+  it("🔴 F-372: a withdrawn link answers 'withdrawn', not 'already used', and is not spent", async () => {
+    const link = await mint(0);
+    await prisma.downloadGrant.updateMany({ data: { revokedAt: new Date() } });
+
+    const res = await app.inject({ method: "GET", url: link });
+    expect(res.statusCode).toBe(410);
+    expect(res.json().error.messageKey ?? res.json().messageKey ?? res.body).toContain(
+      "album.link_revoked",
+    );
+    expect((await prisma.downloadGrant.findFirstOrThrow()).usedCount).toBe(0);
+  });
 });

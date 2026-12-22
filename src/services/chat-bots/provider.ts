@@ -131,6 +131,7 @@ export const chatBotApiProvider = defineChannelProvider({
       type: "string",
       required: true,
       pattern: DIALECT_PATTERN,
+      patternMessageKey: "chat_bots.channel.dialect_pattern",
       // 🔒 The token is a credential AT one messenger. A channel re-pointed
       // from one dialect to another would send the stored token to the other
       // messenger's host, so changing it asks for the secrets again (#918).

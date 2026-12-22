@@ -1,11 +1,11 @@
 meta {
-  name: Publish the draft as the next immutable version
+  name: Evaluate the DRAFT against a sample cart; writes nothing
   type: http
   seq: 11
 }
 
 post {
-  url: {{baseUrl}}/admin/coupon-rulebooks/:id/publish
+  url: {{baseUrl}}/admin/coupon-rulebooks/:id/preview
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/coupon-rulebooks/{id}/publish
+  POST /admin/coupon-rulebooks/{id}/preview
   Tier: authenticated-write · Auth: admin
 }
