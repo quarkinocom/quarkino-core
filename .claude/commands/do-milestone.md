@@ -1,13 +1,20 @@
 ---
-description: Take one milestone from its briefed breakdown to a reviewed, gated merge request in its own worktree. Built for parallel sessions.
+description: Take one milestone or feature from its issue to a pull request, gated, in its own worktree. Built for parallel sessions on GitHub.
 argument-hint: <milestone> (e.g. M36)
 ---
 
 # Do milestone $1
 
-You are building **all of $1**, alone, in your own worktree, and taking it to a merge request a
-coordinator can merge without redoing your work. One milestone, one worktree, one branch, one merge
-request, one report. You touch nothing else.
+You are building **all of $1**, alone, in your own worktree, and taking it to a pull request a
+coordinator can put in the merge queue without redoing your work. One milestone, one worktree, one
+branch, one pull request, one report. You touch nothing else.
+
+> **GitHub, not GitLab.** Work is tracked on GitHub with `gh` (the `issue-tracking` skill) and lands
+> as a pull request through the merge queue (the `merge-request` skill). `scripts/gitlab/*`, `glab`
+> and `.gitlab-ci.yml` are the retired flow: still in the tree for now, **never run**. A milestone
+> breakdown under `docs/milestones/` is history; a new piece of work is described by its issue, and
+> the issue is the breakdown. `$1` is whatever names the work: a milestone id with a breakdown, or an
+> issue number (`#123`).
 
 Read this whole file before your first tool call.
 
@@ -15,13 +22,13 @@ Read this whole file before your first tool call.
 
 ## 0. Orientation
 
-**Every Bash call needs `export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"` in front of it.**
-Your shell is not a login shell, `node`/`npm`/`npx` are not on PATH, and it does not persist between
-calls — each Bash invocation is a fresh shell. This is the first thing that bites, every time.
+**Every Bash call starts with `source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null`.** The
+shell's default Node is old, and nothing persists between calls — each Bash invocation is a fresh
+shell. This is the first thing that bites, every time.
 
 Three sources, in this order:
 
-1. **`docs/milestones/$1-*.md`** — your breakdown, and it is authoritative over any summary of it.
+1. **The issue** (`gh issue view <n> --comments`) and, where one exists, **`docs/milestones/$1-*.md`** — the breakdown, authoritative over any summary of it.
    Read **`## Decisions taken`** first. Every open question this document once ended with was
    answered before you were dispatched, and each answer is folded into the task it affects as a
    numbered acceptance criterion. That section is why you can work unattended.
@@ -42,18 +49,11 @@ Three sources, in this order:
    `code-standards`, `testing`, `definition-of-done`, `personas`, `merge-request`,
    `response-contract`, `endpoint-testing`, `i18n` — whichever the work touches.
 
-Then read **every issue in the milestone, in full, including the comments.** The decisions were
-mirrored onto the issues they affect; the comments are not decoration.
-
-**There is no epic issue, and there has not been one since M48.** The `type::epic` series ends at
-`#116`; M52 through M68 — every milestone this programme has actually run — have only their
-sub-task issues. Do not go looking for an epic, and above all do not infer its number: see
-"Claim it" below for what that cost.
-
-```bash
-export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
-node scripts/gitlab/issue-status.mjs show $1        # every issue in the milestone, with its status
-```
+Then read **every issue the work covers, in full, including the comments** (`gh issue view <n>
+--comments`). The decisions were mirrored onto the issues they affect; the comments are not
+decoration. There is no per-task issue on GitHub: an item is a line of a checklist in an umbrella
+issue (#3 to #21; the order of work is #22), and the number to check against the work you were
+given is the umbrella's.
 
 ---
 
@@ -76,7 +76,7 @@ file, and keep that file small enough to come back whole.
 
 ### The running report — start it with your first commit, not your last
 
-`docs/mr/<branch>.md` is the merge-request description you owe anyway (see the `merge-request`
+`docs/mr/<branch>.md` is the pull request description you owe anyway (see the `merge-request`
 skill). Write it **as you go**, and it doubles as the thing that restores you after a compaction —
 it is in your worktree, in git, on your branch, and because you touch it every task it is almost
 always among the five files re-read for you.
@@ -107,11 +107,11 @@ That skill is written for the coordinating session and both of its outputs are w
 - The **MCP note** it appends to, `tools/project-mcp/knowledge/99-notes.md`, is a **tracked file**.
   Three lanes appending to it produce a genuine three-way conflict at merge.
 
-Your durable places are: **the commit**, **`docs/mr/<branch>.md`**, and **the GitLab issue**
-(label plus a comment). All three are visible to every other session and to the coordinator. Nothing
+Your durable places are: **the commit**, **`docs/mr/<branch>.md`**, and **the GitHub issue**
+(a comment). All three are visible to every other session and to the coordinator. Nothing
 else you write is.
 
-> ⚠️ **They are not equivalent, and only the issue survives the merge.** An MR body has the same
+> ⚠️ **They are not equivalent, and only the issue survives the merge.** A pull request body has the same
 > half-life as a code comment nobody re-reads: one person, on the day it merges. A finding you are
 > right not to *fix* still has to be **filed** — otherwise "recorded" means recorded somewhere that
 > stops being read the moment the branch is gone. (M55, 2026-09-03, on #694.)
@@ -128,35 +128,26 @@ report answers. With twenty-seven modified files it is "what were these".
 
 ## 1. Claim it — before the worktree, before the first edit
 
+Confirm the number is the right issue, then claim by a comment on it:
+
 ```bash
-export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
-node scripts/gitlab/issue-status.mjs doing $1
+source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null
+gh issue view <n> --json number,state,title --jq '"\(.number) | \(.state) | \(.title)"'
+gh issue view <n> --comments | grep -i "taking\|claimed" || true     # is it already taken?
+gh issue comment <n> --body "Taking $1: <what, in a line> (branch feat/<name>)"
 ```
 
-**The target is the milestone name — `$1`, the one identifier you already hold.** It claims every
-issue in the milestone, all-or-nothing, and prints each one's title and milestone as it goes.
+**If someone already claimed it and the branch exists, stop and report it**: another session may
+hold it. Do not assume the claim is stale.
 
-**If it refuses because something is already `status::in-progress`, stop and report it** — another
-session may hold it. Do not assume the label is stale.
+> **Why the number is checked first.** A guessed identifier looks exactly like a known one until it is
+> checked; a claim on an unrelated issue reads as success and silently stops the next session from
+> picking up the work that is actually free. Every other identifier in this flow comes from a file you
+> can read (the branch name, the breakdown filename, the report header). This one comes from
+> `gh issue view`, which you run.
 
-> #### Why this takes a name and refuses a bare number
->
-> Until 2026-09-05 this step said `doing <epic-iid>`, and there was **no epic to name**. The command
-> took any integer, so a session that inferred one got a **success on somebody else's issue**. M61
-> did exactly that: `review` landed on `#458`, an unrelated M52 idea, and the output —
-> `#458 (none) → status::in-review` — read as success no matter where it landed.
->
-> The claim half is the dangerous half. `status::in-progress` on an issue nobody is touching reads
-> as *someone has this* and **silently stops the next session picking that work up**.
->
-> The lesson, in the words of the lane that hit it: **an identifier with no local source of truth is
-> the one that gets guessed, and guessing looks exactly like knowing until it is checked.** Every
-> other identifier in this flow comes from a file you can read — the branch name, the breakdown
-> filename, the report header. So the target is now the milestone's name, and the command **refuses
-> a bare number outright**: write `#195` if you really mean one issue.
-
-If work stops for any reason, hand it back (§7). A `doing` label on a milestone nobody is touching
-reads as "someone has this" and stops the next session picking it up.
+If work stops for any reason, hand it back (§7). A claim nobody is progressing reads as "someone
+has this" and stops the next session picking it up.
 
 ---
 
@@ -166,7 +157,7 @@ Other sessions are working in this repository right now. A git checkout has one 
 index; sharing it corrupts both.
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
+source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null
 cd <repo>
 WT_MODE=feature WT_BRANCH=feat/<milestone-slug> scripts/worktree/new.sh <n> <any-issue-iid>
 ```
@@ -243,7 +234,7 @@ second way of doing something.
 ## 4. The gate — local, and authoritative
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
+source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null
 TEST_WORKERS=5 npm run gate > /tmp/gate-$1.log 2>&1; echo "EXIT=$?"
 npm run gate -- --list        # what it is about to run, and where each step runs
 ```
@@ -252,8 +243,8 @@ npm run gate -- --list        # what it is about to run, and where each step run
 `gen:index:check` and `spec:diff` ran in CI and in no document any lane had, so every lane's local
 gate reported the same green as one that had run them — and the first thing that cost was a
 merge-time failure on a lane that had done nothing wrong. The list now lives once, in
-`scripts/gate/definition.ts`, which `.gitlab-ci.yml` invokes and which
-`test/unit/gate-definition.test.ts` fails on if the two drift in either direction (#698).
+`scripts/gate/definition.ts`, which `.github/workflows/ci.yml` invokes (the `.gitlab-ci.yml` that `test/unit/gate-definition.test.ts`
+also reads is the retired pipeline, kept for now) and which that test fails on if they drift.
 
 The runner prints `✓ <step> → exit N` per command and ends with **`The gate failed at: <ids>`**, so
 the failing step is named rather than found by scrolling. Report those ids; a lane that says "the
@@ -373,57 +364,56 @@ answer *when you looked*; it is not a default.
 
 ---
 
-## 6. Push, open the merge request — and then stop
+## 6. Push, open the pull request — and then stop
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
-git fetch origin && git rebase origin/main
+source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null
+git fetch origin && git merge origin/main
 ```
 
-**Then run the whole gate again.** A conflict-free rebase is not proof of correctness: two changes
-can merge with no textual conflict and still break a pinned count or a generated artefact. If a
-generated file conflicts, take either side and regenerate — never hand-merge it.
+A **merge**, never a rebase of a branch you have pushed: the pull request's review and checks follow
+its commits. **Then run what your change can reach again, and the generators** (`npm run
+test:impacted`, `npx tsx scripts/gate/run.ts --group generators`): a conflict-free merge is not proof
+of correctness; two changes can merge with no textual conflict and still break a pinned count or a
+generated artefact. If a generated file conflicts, take either side and regenerate, never hand-merge it.
 
-Write `docs/mr/<branch>.md` **in the same commit as your work**, so opening the merge request costs
-no second push. A second push cancels your own first pipeline and doubles the CI queue.
+Write `docs/mr/<branch>.md` **in the same commit as your work**, so opening the pull request costs
+no second push (a second push cancels the first run of `checks` and doubles the CI queue).
 
 ```bash
 git push -u origin feat/<milestone-slug>
-glab mr create --source-branch feat/<milestone-slug> --target-branch main \
-  --title "$1 — <name>" --description "$(cat docs/mr/<branch>.md)" --yes
-node scripts/gitlab/issue-status.mjs review $1 "MR !<n> open"
+gh pr create --base main --title "$1 — <name>" --body-file docs/mr/<branch>.md
+gh issue comment <n> --body "Pull request #<pr> is open for $1."
 ```
 
-Link **every issue** with `Closes #…` lines — GitLab does not cascade a close from one issue to
-another, and without those lines they all stay open. Give each issue **its own commit** carrying its
-own `Closes` line: GitLab drops the tail of a long list, and on three measured merges the commit
-vector has executed whole every time while the description's reach has never exceeded four (#699).
+Link every issue: `Closes #<n>` for a stand-alone issue, `Refs #<n>` for items of a checklist (a
+`Closes` on an umbrella issue would close it with items left). Give each item **its own commit**
+ending in `Refs #<n> (F-123)`. The items are ticked by hand after the merge.
 
-A defect you filed **outside** the milestone and fixed on this branch is not in the milestone's
-issue set. Move it separately with `#<iid>` — the command says so after a milestone run.
+A defect you filed **outside** the milestone and fixed on this branch is linked the same way.
 
-### 🛑 You do not merge.
+### 🛑 You do not enqueue.
 
-Push, open the merge request, report, stop. The coordinating session merges after review, one at a
-time, in dependency order. This is the rule that keeps parallel work safe: independent merges
-produce rebase races a clean `git rebase` will not catch, and only the coordinator can see every
-milestone's dependencies at once.
+Push, open the pull request, report, stop. The coordinating session (or the maintainer) enqueues it
+after review (`merge-request` says how), in dependency order. This is the rule that keeps parallel
+work safe: independent merges produce races on pinned counts and generated files that a clean
+merge will not catch, and only the coordinator can see every dependency at once.
 
-**Do not poll the pipeline. Do not wait for CI.** Your local gate is the verification you are
-responsible for.
+**Do not poll the pipeline. Do not wait for CI.** What you ran locally is the verification you are
+responsible for; the `checks` and `tests` jobs run the rest on GitHub's runners, not on your machine.
 
 ---
 
 ## 7. If you cannot finish
 
-Stopping is a legitimate outcome. Leaving the milestone looking claimed is not:
+Stopping is a legitimate outcome. Leaving the work looking claimed is not:
 
 ```bash
-node scripts/gitlab/issue-status.mjs ready $1 "stopped at T$1.x — <where and why>"
-node scripts/gitlab/issue-status.mjs blocked $1 "<what external thing holds it>"
+gh issue comment <n> --body "Stopped at T$1.x: <where and why>. The branch is feat/<name>; free to take."
+gh issue comment <n> --body "Blocked: <what external thing holds it>."
 ```
 
-Push whatever is finished and open the merge request for it anyway, saying plainly in the
+Push whatever is finished and open the pull request for it anyway, saying plainly in the
 description which tasks are done and which are not. Half a milestone, merged and honest, is worth
 more than a branch nobody can read.
 
@@ -436,64 +426,34 @@ more than a branch nobody can read.
   reported unverified — never as met.
 - **The gate result with the exit code**, and the test-count delta.
 - **Every registry you touched**, and any pinned count you changed, with old and new values.
-- **The merge request number and the branch.**
+- **The pull request number and the branch.**
 - Anything you deliberately did not do.
 - Whether the MCP server and the skills were available to you.
 
-Then stop. Leave the worktree in place — the coordinator may need it for a rebase.
+Then stop. Leave the worktree in place — the coordinator may need it to bring `main` in.
 
 ---
 
 ## 9. What the COORDINATOR owes after the merge — not the lane
 
-This section is not for you if you are the lane. It is here because it was nowhere: the merge-time
-obligations lived in a memory file, so only a session holding that memory performed them, and one
-of them was silently skipped **forty-two times**.
+This section is not for you if you are the lane. It is here because a merge-time step that is
+written only in a coordinator's memory runs exactly as often as that memory is loaded, and one was
+once silently skipped forty-two times. A procedure not written where the work happens runs by luck.
 
-On 2026-09-05 a sweep found 42 **closed** issues still labelled `status::in-review` — every issue of
-M55, M56, M57 and M68, most of M53, and rows going back to **M33**. All were merged. Nothing was
-wrong with the code and nothing was wrong with the merge. The board simply said *in review* about
-work that had shipped, for months.
-
-**Why a memory file cannot carry a procedure.** A step written only in a coordinator's memory runs
-exactly as often as that memory is loaded. It never fails, it is never reported missing, and its
-absence is invisible in every diff — the same shape as the epic-iid defect in §1, and for the same
-reason: **nothing in the repository knew the step existed, so nothing could notice it had not
-happened.** A procedure that is not written where the work happens is a procedure that runs by luck.
-
-After merging a milestone's merge request:
+After a pull request has merged (`git fetch origin main && git log origin/main --oneline -3` shows it):
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
+source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null
 
-# 1. The closing references actually EXECUTED. GitLab drops the tail of a long
-#    list (#699), so this is measured, never assumed. `verify` reads each issue's
-#    state EVENT — not `state`, and not `closed_by`.
-CLOSES_AUDIT_DIR=<durable-dir> node scripts/gitlab/closes-audit.mjs verify <mr-iid>
-
-# 2. Hand-close whatever the tail-drop ate, with a note saying the code is already
-#    on main — an issue closed by hand looks identical to one abandoned.
-
-# 3. Move the milestone to done. THIS is the step that was skipped 42 times.
-node scripts/gitlab/issue-status.mjs done <milestone> "merged as !<mr-iid>"
-
-# 4. Issues fixed on the branch but filed OUTSIDE the milestone are not in that
-#    set. Move them one by one.
-node scripts/gitlab/issue-status.mjs done '#<iid>' "merged as !<mr-iid>"
+# 1. Tick the items it did on the umbrella issue (read, edit, write back only if the read was
+#    not empty: the `issue-tracking` skill), and close the issue if its list is done.
+# 2. Comment the closing note of `issue-tracking` (pull request, commits, proof, decisions, limits).
+# 3. A stand-alone issue the pull request said `Closes` on is closed by the merge: check it.
+gh issue view <n> --json state --jq .state
+# 4. Remove the branch and the worktree: `git branch -d`, `git push origin --delete <branch>`,
+#    `scripts/worktree/remove.sh`.
 ```
 
-> **Run `verify` only AFTER the merge.** Before it, every reference correctly reads *parsed, not
-> executed* — and the tool renders that correct control as `✗ N of N not executed · Close them by
-> hand`. Following that pre-merge closes issues describing work that is not on `main`, and the damage
-> is not the labels: the issues then look settled to everyone downstream while the code sits in a
-> merge request that can still be rejected.
-
-**A closed issue still labelled `in-progress` or `in-review` is a defect, not untidiness.**
-`in-progress` on work nobody holds reads as *taken* and stops the next session picking it up;
-`in-review` on merged work hides finished capability from whoever is planning the next round. Sweep
-for both — they are two lines, and both returned findings the first time they were run:
-
-```bash
-glab api "projects/689/issues?state=closed&labels=status::in-progress&per_page=100"
-glab api "projects/689/issues?state=closed&labels=status::in-review&per_page=100"
-```
+**An item ticked before the merge, or a claim left on finished work, is a defect, not untidiness:**
+the first describes work that is not on `main`, the second stops the next session picking up work
+that is free. Sweep an umbrella issue's comments for claims whose pull request has merged or closed.

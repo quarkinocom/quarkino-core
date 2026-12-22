@@ -5,6 +5,8 @@ description: How to build a whole FEATURE milestone in a worktree while other se
 
 # Parallel Milestones (building a feature beside other features)
 
+> **GitHub, not GitLab.** The work is tracked on GitHub (`issue-tracking`) and lands as a pull request through the merge queue (`merge-request`). Where this skill says "merge request" or "MR" read **pull request**; `scripts/gitlab/*`, `glab` and `.gitlab-ci.yml` are the retired flow, still in the tree for now, and **are not used**. Numbers like `#1234` and `!123` in older documents belong to the previous tracker.
+
 There is a sibling skill, `parallel-sessions`, written for an M30 endpoint QA bundle. **Read this
 one instead if you own a milestone.** The two differ on the point that matters: a QA bundle adds
 tests and documents and is forbidden from touching schema, migrations, plugins or i18n. A feature
@@ -15,13 +17,15 @@ are known by name, and each one has an answer.
 
 ## The shape of the day
 
-1. Claim the milestone **by name**: `node scripts/gitlab/issue-status.mjs doing M61`. There is no
-   epic issue — the `type::epic` series ended at `#116` / M48 — and the command refuses a bare
-   number, because a guessed iid used to *succeed* on an unrelated issue (see `do-milestone.md` §1).
+1. Claim the work **in writing, on its issue**: a comment on the umbrella issue or the issue of the
+   feature (`gh issue comment <n> --body "Taking <milestone or item>: … (branch feat/<name>)"`),
+   before the first edit, after checking that the number is the right issue (`gh issue view <n>`)
+   (see `issue-tracking` and `do-milestone.md` §1).
 2. Work sub-task by sub-task, in the order the breakdown states, committing each on its own.
-3. Gate, push, open one merge request for the milestone, report, **stop**.
+3. Gate, push, open one pull request for the milestone, report, **stop**.
 
-You do not merge. The coordinating session does, one at a time, in dependency order.
+You do not enqueue it. The coordinating session (or the maintainer) does, through the merge queue
+(`merge-request`), in dependency order.
 
 ## Read before the first edit
 
@@ -130,8 +134,8 @@ assertions and catches none.
 
 ## When you find a defect that is not yours
 
-That is a success. Open a `type::bug` issue with the reproduction, link it, and decide by the same
-rule the QA sessions use: a small, local, obviously-correct fix may ride in your MR with the issue
+That is a success. Open a `bug` issue with the reproduction, link it, and decide by the same
+rule the QA sessions use: a small, local, obviously-correct fix may ride in your pull request with the issue
 linked; anything touching a contract, a schema, shared logic or money gets the issue and a skipped
 test with a comment linking it. **Never change another milestone's behaviour to make yours pass.**
 
@@ -140,18 +144,22 @@ test with a comment linking it. **Never change another milestone's behaviour to 
 1. Every acceptance criterion in the breakdown is ticked, or reported as unmet **with the reason**.
    An AC you could not verify is reported unverified, never as met.
 2. Full gate green, with the numbers in your report.
-3. `docs/mr/<branch>.md` written **in the same commit as your work**, so opening the MR costs no
+3. `docs/mr/<branch>.md` written **in the same commit as your work**, so opening the pull request costs no
    second push. Use the `merge-request` skill — a proportional description, not a blurb.
-4. Push, open the MR against `main`, link **every** issue with `Closes #…` — each on **its own
-   commit**, because GitLab drops the tail of a long list (#699).
-5. `node scripts/gitlab/issue-status.mjs review <milestone> "MR !<n> open"`. An issue filed outside
-   the milestone and fixed here is not in that set — move it with `#<iid>`.
-6. Report to the coordinator and **stop**. Do not poll CI; your local gate is your responsibility.
-   Leave the worktree in place — the coordinator may need it for a rebase.
+4. Push, open the pull request against `main`, and link every issue: `Closes #<n>` for a stand-alone
+   issue, `Refs #<n>` for items of a checklist (ticked by hand after the merge), each item on **its
+   own commit** ending in `Refs #<n>`.
+5. Comment on the issue with the pull request's number. An issue filed outside the milestone and
+   fixed here gets the same comment.
+6. Report to the coordinator and **stop**. Do not poll CI. Run locally what your change can reach
+   (`npm run test:impacted`) and the `static` and `generators` groups: the pull request's `tests`
+   job and the merge queue's `gate` run the rest on GitHub's runners, so the whole suite does not
+   need to load your machine. Leave the worktree in place — the coordinator may need it to bring
+   `main` in.
 
 ## Standing constraints
 
-- **No AI attribution** anywhere — commits, code comments, MR descriptions, issue comments.
+- **No AI attribution** anywhere — commits, code comments, pull request descriptions, issue comments.
 - **English** for every committed artefact.
 - Never commit `.claude/**` or `tools/project-mcp/knowledge/99-notes.md`.
 - Stage explicit paths. Never `git add -A` on a dirty tree.
