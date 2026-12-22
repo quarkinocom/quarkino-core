@@ -522,7 +522,7 @@ export async function scheduleOrphanPurge(everyMs: number): Promise<void> {
   await uploadGrantSweepQueue.upsertJobScheduler(
     "orphan-asset-purge",
     { every: everyMs },
-    { name: ORPHAN_PURGE_JOB },
+    { name: "orphan-purge" },
   );
 }
 

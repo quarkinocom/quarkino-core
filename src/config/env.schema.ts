@@ -166,6 +166,9 @@ export const envSchema = {
     // Path-style addressing is required by Contabo; keep it on by default.
     S3_FORCE_PATH_STYLE: { type: "boolean", default: true },
     S3_PUBLIC_BASE_URL: { type: "string", default: "" },
+    // #158: whether anybody holding an object URL of the environment's bucket can
+    // read it. Declared, never inferred; undeclared is private, as before.
+    S3_PUBLIC: { type: "boolean", default: false },
     // The upload host, when the provider's is not its endpoint. Contabo
     // addresses buckets `<account>:<bucket>` and refuses a presigned POST built
     // against `<endpoint>/<bucket>` — see `uploadUrlFor` in s3-storage.ts.
@@ -247,6 +250,7 @@ export interface EnvConfig {
   S3_SECRET_ACCESS_KEY: string;
   S3_FORCE_PATH_STYLE: boolean;
   S3_PUBLIC_BASE_URL: string;
+  S3_PUBLIC: boolean;
   S3_UPLOAD_URL: string;
 
   MEDIA_STORAGE_MODE: string;

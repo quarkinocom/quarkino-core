@@ -208,7 +208,7 @@ argon2id, which a quantum computer does not break at these sizes.
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.env`       | Copy it off the host once, and again whenever you change it. It holds the secrets.                                                                                      |
 | The database | `docker compose run --rm backup` writes a `pg_dump` archive into the `backups` volume and prints its path. On a schedule: [`runbooks/backups.md`](runbooks/backups.md). |
-| The media    | The `media` volume, when media are stored on the host (`MEDIA_STORAGE_MODE=in_process`, the default).                                                                   |
+| The media    | The `media` volume, when media are stored on the host (`MEDIA_STORAGE_MODE=in_process`; the default is `direct`, a bucket).                                                                   |
 
 To copy a database archive off the host, stream it out of the volume:
 
