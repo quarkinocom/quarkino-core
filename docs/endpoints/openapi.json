@@ -153776,8 +153776,8 @@
     },
     "/inventory/waitlist/unsubscribe/{token}": {
       "get": {
-        "description": "Changes nothing. Answers what the same path does when POSTed, and answers the same for a token that was never issued, so it is no way to test tokens.",
-        "operationId": "previewLeaveWaitlist",
+        "description": "Opened from the link in a back-in-stock mail. Idempotent and silent about whether the token was real — a 404 on an unknown token would be a way to test tokens.",
+        "operationId": "leaveWaitlistByLink",
         "parameters": [
           {
             "in": "path",
@@ -153800,26 +153800,12 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "action": {
-                      "enum": [
-                        "unsubscribe"
-                      ],
-                      "type": "string"
-                    },
-                    "confirmWith": {
-                      "enum": [
-                        "POST"
-                      ],
-                      "type": "string"
-                    },
                     "ok": {
                       "type": "boolean"
                     }
                   },
                   "required": [
-                    "ok",
-                    "action",
-                    "confirmWith"
+                    "ok"
                   ],
                   "type": "object"
                 }
@@ -153841,7 +153827,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "summary": "What leaving the waitlist would do",
+        "summary": "Stop waiting for a product (the mail's link)",
         "tags": [
           "inventory"
         ],

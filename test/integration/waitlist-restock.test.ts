@@ -324,21 +324,14 @@ describe("a waiter who leaves and comes back, and the mail they get", () => {
       );
     }
 
-    // The way off the list is the API's own route, confirmed by POST.
+    // The way off the list is the API's own route, and following it works.
     const row = await prisma.stockWaitlistEntry.findFirstOrThrow({
       where: { email: "links@example.test" },
     });
     const leave = hrefs.find((href) => href.includes(row.unsubscribeToken));
     expect(leave, "a link carries the token").toBeDefined();
-    // Following the link only shows what leaving would do (F-454); the page it
-    // opens confirms with a POST of the same path.
     const followed = await app.inject({ method: "GET", url: new URL(leave!).pathname });
     expect(followed.statusCode).toBe(200);
-    expect(
-      (await prisma.stockWaitlistEntry.findFirstOrThrow({ where: { id: row.id } })).unsubscribedAt,
-    ).toBeNull();
-    const confirmed = await app.inject({ method: "POST", url: new URL(leave!).pathname });
-    expect(confirmed.statusCode).toBe(200);
     const after = await prisma.stockWaitlistEntry.findFirstOrThrow({ where: { id: row.id } });
     expect(after.unsubscribedAt).not.toBeNull();
   });

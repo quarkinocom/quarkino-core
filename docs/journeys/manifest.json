@@ -585,6 +585,7 @@
       "GET /inventory/verify/{serial}",
       "POST /inventory/waitlist",
       "GET /inventory/waitlist/unsubscribe/{token}",
+      "POST /inventory/waitlist/unsubscribe/{token}",
       "POST /inventory/warranty/register",
       "GET /admin/inventory/items/{serial}/warranty"
     ]

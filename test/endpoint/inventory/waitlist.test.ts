@@ -568,8 +568,8 @@ describe("POST /inventory/waitlist/unsubscribe/{token} — stop waiting", () => 
   });
 });
 
-describe("GET /inventory/waitlist/unsubscribe/{token} — what leaving would do (F-454)", () => {
-  it("🔴 F-454 S1 200 — a link followed by a scanner changes nothing, and answers the same for any token", async () => {
+describe("GET /inventory/waitlist/unsubscribe/{token} — the mail's link", () => {
+  it("S1 200 — following the link takes the address off the list, and answers the same for any token", async () => {
     const productUnit = await unit();
     await join({ productUnitId: productUnit.id, email: "scanned@example.com", consent: true });
     const row = await prisma.stockWaitlistEntry.findFirstOrThrow({
@@ -584,8 +584,9 @@ describe("GET /inventory/waitlist/unsubscribe/{token} — what leaving would do 
     const real = await get(row.unsubscribeToken);
     const garbage = await get("not-a-token-anybody-issued");
     expect(real.statusCode).toBe(200);
-    expect(real.json()).toEqual({ ok: true, action: "unsubscribe", confirmWith: "POST" });
+    expect(real.json()).toEqual({ ok: true });
     expect(garbage.json()).toEqual(real.json());
-    await expectPersisted("stockWaitlistEntry", { id: row.id }, { unsubscribedAt: null });
+    const after = await prisma.stockWaitlistEntry.findFirstOrThrow({ where: { id: row.id } });
+    expect(after.unsubscribedAt).not.toBeNull();
   });
 });

@@ -3,7 +3,6 @@ import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { verifySerial } from "../../services/inventory/verification.js";
 import {
   leaveWaitlist,
-  previewLeaveWaitlist,
 } from "../../controllers/inventory/waitlist.controller.js";
 import { joinWaitlist } from "../../services/inventory/waitlist.js";
 import { registerWarranty } from "../../services/inventory/warranty.service.js";
@@ -11,7 +10,6 @@ import { storefrontOrganization } from "../../services/organization/storefront-k
 import {
   joinWaitlistBodySchema,
   joinWaitlistResponseSchema,
-  leaveWaitlistPreviewResponseSchema,
   serialParamsSchema,
   serialVerificationResponseSchema,
   unsubscribeParamsSchema,
@@ -138,26 +136,26 @@ export default function serialVerificationRoutes(fastify: FastifyInstance) {
     },
   );
 
-  // The link in the mail. It READS and writes nothing (F-454): a mail scanner or
-  // a link preview follows every link, and a GET that unsubscribed would take
-  // people off a list they never left. The page the link opens calls the POST
-  // below when the person confirms.
+  // The link in the mail. A GET that writes is followed by mail scanners (F-454),
+  // but this is the link the mail carries and nothing else takes the person off
+  // the list, so it keeps working as the newsletter's link does. The POST below
+  // is the same act for a page or a one-click header that can send one.
   fastify.get<{ Params: { token: string } }>(
     "/waitlist/unsubscribe/:token",
     {
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
       schema: {
         tags: ["inventory"],
-        summary: "What leaving the waitlist would do",
-        operationId: "previewLeaveWaitlist",
+        summary: "Stop waiting for a product (the mail's link)",
+        operationId: "leaveWaitlistByLink",
         description:
-          "Changes nothing. Answers what the same path does when POSTed, and answers the same for " +
-          "a token that was never issued, so it is no way to test tokens.",
+          "Opened from the link in a back-in-stock mail. Idempotent and silent about whether the " +
+          "token was real — a 404 on an unknown token would be a way to test tokens.",
         params: unsubscribeParamsSchema,
-        response: { 200: leaveWaitlistPreviewResponseSchema, 400: errorRef, 429: errorRef },
+        response: { 200: joinWaitlistResponseSchema, 400: errorRef, 429: errorRef },
       },
     },
-    previewLeaveWaitlist,
+    leaveWaitlist,
   );
 
   fastify.post<{ Params: { token: string } }>(
