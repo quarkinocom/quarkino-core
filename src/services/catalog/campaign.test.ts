@@ -166,10 +166,30 @@ describe("the arithmetic", () => {
     expect(effect?.appliedKeys).toEqual(["a", "b"]);
   });
 
-  it("AC8 — clamps at zero rather than going negative, and says so", () => {
+  it("AC8 — a sum that would go below zero leaves the price alone; one that lands on zero is free", () => {
     const huge = campaign({ discountKind: "FIXED", value: 999999, currencyCode: "EUR" });
-    const effect = apply(120000, [huge]);
-    expect(effect).toMatchObject({ amountMinor: 0, clamped: true });
+    expect(apply(120000, [huge])).toBeNull();
+    const exact = campaign({ discountKind: "FIXED", value: 120000, currencyCode: "EUR" });
+    expect(apply(120000, [exact])).toMatchObject({ amountMinor: 0, clamped: true });
+  });
+
+  it("🔴 F-481: an override that does not undercut the price raises nothing and wears no badge", () => {
+    const override = campaign({ discountKind: "PRICE_OVERRIDE", value: 150000, currencyCode: "EUR" });
+    expect(apply(120000, [override])).toBeNull();
+    const same = campaign({ discountKind: "PRICE_OVERRIDE", value: 120000, currencyCode: "EUR" });
+    expect(apply(120000, [same])).toBeNull();
+  });
+
+  it("🔴 F-482: stacked per-cent campaigns combine multiplicatively and never exceed 100% off", () => {
+    const a = campaign({ id: "a", key: "a", priority: 10, stackable: true, value: 6000 });
+    const b = campaign({ id: "b", key: "b", priority: 5, stackable: true, value: 6000 });
+    const c = campaign({ id: "c", key: "c", priority: 1, stackable: true, value: 10000 });
+    // 100000 → 40000 → 16000 (84% off, not 120%) → 0 (a 100% sale in the stack is the whole price).
+    expect(apply(100000, [a, b])?.amountMinor).toBe(16000);
+    const all = apply(100000, [a, b, c]);
+    expect(all?.amountMinor).toBe(0);
+    expect(all!.amountMinor).toBeGreaterThanOrEqual(0);
+    expect(all!.amountMinor).toBeLessThanOrEqual(100000);
   });
 
   it("reports the leader's badge and end date for the storefront", () => {
@@ -269,7 +289,10 @@ describe("AC3 — the pricing precedence, in one place", () => {
   it("AC3 — a campaign never drives the price below zero", () => {
     const huge = campaign({ discountKind: "FIXED", value: 999999, currencyCode: "EUR" });
     const price = resolvePrice(BASE, [], ctx({ campaigns: [huge] }), subject);
-    expect(price?.amountMinor).toBe(0);
-    expect(price?.campaign?.clamped).toBe(true);
+    expect(price).toMatchObject({ amountMinor: 120000, onSale: false });
+    const exact = campaign({ discountKind: "FIXED", value: 120000, currencyCode: "EUR" });
+    const free = resolvePrice(BASE, [], ctx({ campaigns: [exact] }), subject);
+    expect(free).toMatchObject({ amountMinor: 0, onSale: true });
+    expect(free?.campaign?.clamped).toBe(true);
   });
 });

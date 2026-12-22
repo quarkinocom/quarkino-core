@@ -8518,3 +8518,10 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `GET /realtime/sse`                                                   | behaviour | A public topic asked for with a private one by nobody signed in is served and the private one is told `rt.denied`; 401 only when nothing is allowed (F-327)                                                                                                                           |
 | `PATCH /admin/settings/{key}`                                         | behaviour | 422 naming `group` when the body names another group than the row's; a new `type` or `config` is validated against the stored value (422 naming `value`) and a new type passes the allowed-types check (F-330, F-331)                                                                 |
 | `PATCH` and `POST /admin/settings` for `i18n_active_locales`          | behaviour | 422 unless the value is a JSON list of known language codes, at least one, holding the default (F-332)                                                                                                                                                                                |
+
+### Behaviour: checkout, promotions, shipping and tax, round 2 (#12)
+
+| Surface | Change | Detail |
+| --- | --- | --- |
+| Every price a campaign reaches | behaviour | A `PRICE_OVERRIDE` at or above the price, and a `FIXED` sum larger than the price, leave the price alone and wear no sale badge (they used to raise a price or make it free); only a sale landing exactly on zero is free. Stacked per-cent campaigns combine multiplicatively, never past 100% off (F-481, F-482) |
+| `POST` and `PATCH /admin/campaigns` | behaviour | A per-cent campaign that names a currency has it looked up: an unknown code is 422 `campaign.currency_unknown` (was 500 later) (F-483) |
