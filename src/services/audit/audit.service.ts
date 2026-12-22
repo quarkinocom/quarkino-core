@@ -705,6 +705,10 @@ export const AuditAction = {
   RemarkDelete: "remark.delete",
   /** An operator ran every registered purge now (#134): how many rows went, per job in the metadata. */
   RetentionPurgeNow: "retention.purge_now",
+  /** An operator put a failed or kept messenger update back in its chat's queue (F-545). */
+  ChatBotUpdateRetried: "chat_bot.update_retried",
+  /** An operator closed a failed or kept messenger update as settled (F-545). */
+  ChatBotUpdateSettled: "chat_bot.update_settled",
 } as const;
 
 /**
@@ -904,6 +908,8 @@ export const AuditTargetType = {
   LegalDocument: "legal_document",
   /// F-631 — a price list, which is not a customer group.
   PriceList: "price_list",
+  /// F-545 — one update a messenger posted to a bot.
+  ChatBotUpdate: "chat_bot_update",
 } as const;
 
 export interface RecordAuditEntry {

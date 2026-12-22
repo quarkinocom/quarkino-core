@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { limitsApi } from "../../modules/kernel/public/limits.js";
 import { findBotChannel } from "../../repositories/chat-bots/chat-bot-update.repository.js";
+import { updateChannel } from "../../repositories/notifications/notification.repository.js";
 import { apiBaseUrl } from "../notifications/api-base-url.js";
 import { writeSystemChannelConfig } from "../notifications/channel-admin.service.js";
 import { callBot, dialectOf } from "./client.js";
@@ -11,9 +12,12 @@ import { CHAT_BOT_API_TYPE } from "./provider.js";
  * `quarkino chat:webhook:set <channelId>`.
  *
  * A new secret is made every time, so running the command again IS the
- * rotation. The messenger is told first and the channel is written second: a
- * call that failed leaves the channel as it was, still holding the secret the
- * messenger still has. The secret is stored secret-boxed in the channel's
+ * rotation. The secret is stored FIRST and the messenger is told second
+ * (F-547): updates the messenger posts the moment it has the new secret are
+ * checked against a secret the channel already holds, and a write that fails
+ * leaves the messenger untouched. If telling the messenger fails, the channel's
+ * secret and address are put back as they were, and the caller is told so. The
+ * secret is stored secret-boxed in the channel's
  * configuration, like its token, and is neither printed nor returned; what is
  * returned is the address without it.
  *
@@ -45,6 +49,17 @@ export class WebhookBusyError extends Error {
   }
 }
 
+/** The messenger did not take the new address: the channel was put back as it was. */
+export class WebhookNotAcceptedError extends Error {
+  constructor(
+    readonly channelId: string,
+    readonly refusal: unknown,
+  ) {
+    super(`the messenger did not take the webhook of "${channelId}"`);
+    this.name = "WebhookNotAcceptedError";
+  }
+}
+
 export interface WebhookSet {
   readonly channelId: string;
   readonly dialect: string;
@@ -69,10 +84,30 @@ export async function setChatWebhook(
   if (!turn) throw new WebhookBusyError(channelId);
   try {
     const secret = newSecret();
-    await callBot(channel.config, "setWebhook", dialect.webhookRegistration(url, secret).params);
+    const before = (channel.config ?? {}) as Record<string, unknown>;
     await writeSystemChannelConfig(channel.id, { webhookSecret: secret, webhookUrl: url });
+    try {
+      await callBot(channel.config, "setWebhook", dialect.webhookRegistration(url, secret).params);
+    } catch (error) {
+      await restoreWebhookFields(channel.id, before);
+      throw new WebhookNotAcceptedError(channel.id, error);
+    }
   } finally {
     await turn.release();
   }
   return { channelId: channel.id, dialect: dialect.key, url, proof: dialect.webhookProof };
+}
+
+/** Put back the two fields this registration wrote, leaving every other field as it is now. */
+async function restoreWebhookFields(
+  channelId: string,
+  before: Record<string, unknown>,
+): Promise<void> {
+  const now = ((await findBotChannel(channelId))?.config ?? {}) as Record<string, unknown>;
+  const restored = { ...now };
+  for (const field of ["webhookSecret", "webhookUrl"]) {
+    if (field in before) restored[field] = before[field];
+    else delete restored[field];
+  }
+  await updateChannel(channelId, { config: restored as never });
 }
