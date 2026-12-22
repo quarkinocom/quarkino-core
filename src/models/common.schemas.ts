@@ -264,6 +264,23 @@ export const PAGE_SIZE_DEFAULT = 20;
  */
 export const PAGE_SIZE_MAX = 100;
 
+/** The version a record was read at: an opaque token to send back with a change (#95). */
+export const recordVersionSchema = {
+  type: "string",
+  format: "date-time",
+  description: "Send it back with a change, so that a save over somebody else's is refused.",
+} as const;
+
+/** The version a change is based on. Without it, the last save wins. */
+export const expectedVersionSchema = {
+  type: "string",
+  format: "date-time",
+  maxLength: 40,
+  description:
+    "The `version` the record was read at. When somebody saved it since, the change is " +
+    "refused with 409 `common.changed_since_read`. Without it, the last save wins.",
+} as const;
+
 /**
  * Spread into a list endpoint's querystring schema:
  *

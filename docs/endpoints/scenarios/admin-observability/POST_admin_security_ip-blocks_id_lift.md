@@ -22,6 +22,13 @@ Deleting would erase the evidence that an address was blocked at all, which on a
 around false positives is the record most worth keeping — the question that follows a lift is
 usually "why was this blocked in the first place".
 
+## A lift is one step, and keeps the note
+
+The update is conditional on the block not being lifted already, so two lifts at once give one 200
+and one 409 and the second cannot write over the first. The note given at the lift is added after
+the note the block had, never in its place, and the failures counted for the address (for the
+block's action, or all of them for `*`) are reset with the lift (F-265).
+
 ## Every refusal is asserted with the row
 
 S3 and S4 read the block back after the refusal and assert `liftedAt` is still null. A forbidden

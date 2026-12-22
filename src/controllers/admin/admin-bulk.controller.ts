@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { listBulkActions, runBulkAction } from "../../services/admin/bulk.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { viewerForAdmin } from "../../services/authz/visibility.js";
 
 function actor(request: FastifyRequest) {
@@ -27,6 +28,10 @@ export async function getBulkActions(
   request: FastifyRequest<{ Params: { resource: string } }>,
   reply: FastifyReply,
 ) {
-  const actions = await listBulkActions(actor(request), request.params.resource);
+  const actions = await listBulkActions(
+    actor(request),
+    request.params.resource,
+    await resolveRequestLocale(request),
+  );
   return reply.header("cache-control", "private, no-store").code(200).send({ actions });
 }

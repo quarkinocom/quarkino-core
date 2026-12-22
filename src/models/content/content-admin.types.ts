@@ -77,6 +77,8 @@ export interface ContentTypeFieldDTO {
 }
 
 export interface ContentTypeDTO {
+  /** The token a change sends back (#95). */
+  version: string;
   id: string;
   key: string;
   name: string;
@@ -101,6 +103,8 @@ export interface CreateContentTypeBody {
 
 /** `key` and `kind` are intentionally omitted — both are immutable after create. */
 export interface UpdateContentTypeBody {
+  /** The version the change is based on (#95). */
+  version?: string;
   name?: string;
   description?: string | null;
   isRoutable?: boolean;

@@ -27,6 +27,14 @@ notes: "`key` is deliberately not editable — it is the address code and seeds 
 S3 and S4 assert the row rather than only the status. A 403 that had already written is a 403 that
 tells the operator the opposite of what happened, and the status alone cannot tell the two apart.
 
+## Two people with it open (#95)
+
+The read answers a `version`; a change may send it back. When somebody saved since, the change is
+refused with 409 `common.changed_since_read` and their save stands; the form reloads. Without
+`version` the last save wins, as before. Two saves of one version at the same moment are one save
+and one 409: the write is a claim on the id and the version, so the row lock lets one through.
+Test: `test/integration/stale-saves.test.ts`.
+
 ## Referenced, not repeated
 
 The level guard on this route is covered in `role-guards.test.ts`, in both of its directions and in

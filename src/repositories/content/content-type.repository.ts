@@ -1,3 +1,4 @@
+import { claimed } from "../../database/record-version.js";
 import { deleteIfPresent } from "../../database/claim.js";
 import { prisma } from "../../database/prisma.js";
 import { assertPermutation } from "../../utils/ordering.js";
@@ -190,8 +191,18 @@ async function lockContentTypeConfig(
 export function updateContentTypeKeepingSale(
   id: string,
   data: ContentTypeScalarData,
+  /** The version the change is based on; a type that has moved since is not written (#95). */
+  expected?: Date,
 ): Promise<ContentTypeWithFields> {
   return prisma.$transaction(async (tx) => {
+    if (expected) {
+      await claimed(
+        tx.contentType.updateMany({
+          where: { id, updatedAt: expected },
+          data: { updatedAt: new Date() },
+        }),
+      );
+    }
     let config = data.config;
     if (config !== undefined) {
       const locked = await lockContentTypeConfig(tx, id);

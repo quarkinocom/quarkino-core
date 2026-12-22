@@ -12,6 +12,7 @@ import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import {
   TIMELINE_TARGETS,
   isTimelineTarget,
@@ -373,14 +374,19 @@ export async function confirmTimelineNode(
   // A second confirmation is refused rather than silently overwriting the
   // first: who attested, and when, is the fact — replacing it would erase the
   // person who is answerable.
-  if (node.confirmedAt) {
-    throw new ConflictError({ messageKey: "timeline.already_confirmed" });
-  }
-
-  const confirmed = await prisma.timelineNode.update({
-    where: { id: nodeId },
+  //
+  // The refusal is the WRITE's, not the read's (F-311). The read above is a
+  // statement old by the time of the write, so two confirmations at once both
+  // saw it unconfirmed and the later one replaced the first name. The claim is
+  // in the `where`: whoever finds `confirmedAt` already set writes nothing.
+  const claimed = await prisma.timelineNode.updateMany({
+    where: { id: nodeId, confirmedAt: null },
     data: { confirmedAt: new Date(), confirmedById },
   });
+  if (claimed.count === 0) {
+    throw new ConflictError({ messageKey: "timeline.already_confirmed" });
+  }
+  const confirmed = await prisma.timelineNode.findUniqueOrThrow({ where: { id: nodeId } });
 
   // Confirmation is a claim of responsibility, so it is as auditable as a
   // permission grant (AC4). Best-effort, like every other audit write: a failed
@@ -398,7 +404,7 @@ export async function confirmTimelineNode(
     },
   });
 
-  await notifySubject(node.targetType, node.targetId, kind.labelKey);
+  await notifySubject(node.targetType, node.targetId, kind.labelKey, nodeId);
   return confirmed;
 }
 
@@ -418,6 +424,7 @@ async function notifySubject(
   targetType: TimelineTarget,
   targetId: string,
   labelKey: string,
+  nodeId: string,
 ): Promise<void> {
   if (targetType !== "order") return;
   const order = await prisma.order.findUnique({
@@ -426,25 +433,31 @@ async function notifySubject(
   });
   if (!order?.email) return;
 
-  const locale = order.userId
+  // The customer's own preference; for a guest, who has none, the instance's
+  // default language — the order itself records none (F-592). Without it a
+  // guest's step was rendered in English whatever the instance speaks.
+  const preferred = order.userId
     ? ((await prisma.user.findUnique({ where: { id: order.userId }, select: { locale: true } }))
         ?.locale ?? undefined)
     : undefined;
+  const locale = preferred ?? (await getDefaultLocale());
 
   await notify(
     "timeline.node_confirmed",
     {
       // Rendered in the RECIPIENT's language, not the operator's.
-      stepLabel: resolveMessage(labelKey, locale ?? "en", { fallback: labelKey }),
+      stepLabel: resolveMessage(labelKey, locale, { fallback: labelKey }),
       reference: order.orderNumber,
     },
     {
       user: order.email,
       // `organization` is deliberately absent: it only selects the OPS
       // recipients, and this message goes to the customer.
-      // One confirmation, one message, however many times the request is retried.
-      dedupeKey: `timeline-confirm:${targetId}:${labelKey}`,
-      ...(locale ? { locale } : {}),
+      // One confirmation, one message, however many times the request is
+      // retried — and the key names the NODE, not the kind of step: an order
+      // can have two of one kind, and each is its own message (F-312).
+      dedupeKey: `timeline-confirm:${nodeId}`,
+      locale,
     },
   );
 }

@@ -414,3 +414,35 @@ describe("the operator's view of the same feed (M34 T34.3a)", () => {
     ).toBe(404);
   });
 });
+
+describe("GET /me/security/activity — F-267: an operator's act on somebody is not in the operator's own feed", () => {
+  it("🔴 F-267: closing a customer's account and ending their session read as the customer's, not the operator's", async () => {
+    const operator = await asAdmin(app, ["users:manage"]);
+    const customer = await asUser(app);
+    await recordAudit({
+      actorId: operator.id,
+      action: "user.deactivate",
+      targetType: "user",
+      targetId: customer.id,
+    });
+    await recordAudit({
+      actorId: operator.id,
+      action: "user.session_revoke",
+      targetType: "user",
+      targetId: customer.id,
+    });
+
+    const mine = await feed(operator.cookie);
+    expect(
+      mine.items.map((i) => i.type),
+      "the operator reads their own act as done to them",
+    ).toEqual([]);
+
+    const theirs = await feed(customer.cookie);
+    expect(theirs.items.map((i) => i.type).sort()).toEqual([
+      "user.deactivate",
+      "user.session_revoke",
+    ]);
+    expect(theirs.items[0]!.performedBy?.id).toBe(operator.id);
+  });
+});

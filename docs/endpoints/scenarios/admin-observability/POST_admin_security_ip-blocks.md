@@ -50,6 +50,11 @@ mandatory expiry, so it is a time-bounded emergency lever rather than a typo. S6
 accepted so that if it is ever meant to be refused, that becomes a decision somebody makes rather
 than a discovery.
 
+## An address must be an IP address
+
+`address` is checked with `net.isIP`: `999.1.1.1` or a host name is a 422 on `address`, not a hash of
+text that matches nobody (F-266). Both IPv4 and IPv6 are accepted.
+
 ## Scenarios
 
 | #   | Class                    | Expect                                                       |

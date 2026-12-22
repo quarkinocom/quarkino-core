@@ -248,6 +248,56 @@ describe("PUT /admin/roles/{id}/capabilities — what is this resource's own (M3
     expect(after.json().capabilities).toEqual(["shipping:manage"]);
   });
 
+  it("🔴 F-302: a role used only inside an organisation is still assigned, and its members move with it", async () => {
+    const actor = await admin();
+    const mk = async (name: string) =>
+      (
+        await app.inject({
+          method: "POST",
+          url: "/admin/roles",
+          headers: { cookie: actor.cookie },
+          payload: { key: freshKey(), name, capabilities: ["orders:manage"] },
+        })
+      ).json().role.id as string;
+    const doomed = await mk("Doomed");
+    const successor = await mk("Successor");
+    const org = await prisma.organization.create({ data: { key: `o-${freshKey()}`, name: "O" } });
+    const member = await asBareAdmin(app);
+    await prisma.membership.create({
+      data: { userId: member.id, organizationId: org.id, roleId: doomed },
+    });
+
+    const refused = await app.inject({
+      method: "DELETE",
+      url: `/admin/roles/${doomed}`,
+      headers: { cookie: actor.cookie },
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.key).toBe("role.still_assigned");
+    expect(await prisma.role.findUnique({ where: { id: doomed } })).not.toBeNull();
+    expect(
+      (
+        await prisma.membership.findFirstOrThrow({
+          where: { userId: member.id, organizationId: org.id },
+        })
+      ).roleId,
+    ).toBe(doomed);
+
+    const moved = await app.inject({
+      method: "DELETE",
+      url: `/admin/roles/${doomed}?reassignTo=${successor}`,
+      headers: { cookie: actor.cookie },
+    });
+    expect(moved.statusCode).toBe(204);
+    expect(
+      (
+        await prisma.membership.findFirstOrThrow({
+          where: { userId: member.id, organizationId: org.id },
+        })
+      ).roleId,
+    ).toBe(successor);
+  });
+
   it("refuses to delete a system role", async () => {
     const actor = await admin();
     await syncReference(systemRoles);
@@ -435,6 +485,22 @@ describe("PUT /admin/roles/{id}/capabilities — a grant may carry a scope (#989
     const back = await put(actor.cookie, roleId, ["orders:manage"]);
     expect(back.json().role.capabilities).toEqual(["orders:manage"]);
     expect(await rowScope(roleId)).toBeNull();
+  });
+
+  it("🔴 F-305: a scope change leaves both values in the grant's history", async () => {
+    const actor = await admin();
+    const roleId = (await createWith(actor.cookie, ["orders:manage@own"])).json().role.id;
+
+    expect((await put(actor.cookie, roleId, ["orders:manage"])).statusCode).toBe(200);
+
+    const record = await prisma.changeRecord.findFirstOrThrow({
+      where: { targetType: "role_capability", targetId: `${roleId}:orders:manage` },
+      include: { fields: true },
+      orderBy: { occurredAt: "desc" },
+    });
+    const scope = record.fields.find((f) => f.field === "scope");
+    expect(scope, "the scope is a tracked field").toBeDefined();
+    expect(scope).toMatchObject({ oldValue: "own", newValue: null, valuesRecorded: true });
   });
 
   it("S3 422 — one capability named twice is refused, not guessed at", async () => {

@@ -142,5 +142,6 @@ export function toEntryDTO(
     })),
     createdAt: entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
+    version: entry.updatedAt.toISOString(),
   };
 }

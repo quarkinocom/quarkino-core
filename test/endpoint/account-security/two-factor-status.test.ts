@@ -62,6 +62,29 @@ describe("GET /me/security/2fa — the caller's second-factor status", () => {
     });
   });
 
+  it("🔴 F-574: a passkey-only account that was given codes reports how many remain", async () => {
+    const user = await asUser(app);
+    await prisma.webAuthnCredential.create({
+      data: {
+        userId: user.id,
+        credentialId: "cred-only",
+        publicKey: Buffer.from([1]).toString("base64"),
+      },
+    });
+    const { hashes } = generateRecoveryCodes();
+    await prisma.recoveryCode.createMany({
+      data: hashes.map((codeHash) => ({ userId: user.id, codeHash })),
+    });
+
+    const body = (await status(user.cookie)).json();
+
+    expect(body.enabled).toBe(false);
+    expect(
+      body.recoveryCodesRemaining,
+      "the page would urge a person with codes to make new ones",
+    ).toBe(hashes.length);
+  });
+
   it("S2 200 — a DIFFERENT input: a TOTP account reports on, with the time and the count", async () => {
     const user = await asUser(app);
     const enabledAt = new Date("2026-03-04T05:06:07.000Z");

@@ -746,7 +746,7 @@ describe("an unscoped read an operator can reach says how the operator is kept i
     // operator's scope through `adminAccess(...)` in the service call. An inline arrow has no name to walk from, so
     // every one is a route this rule cannot see; the ceiling makes adding one a
     // decision rather than a drift.
-    expect(m.inline).toBeLessThanOrEqual(46);
+    expect(m.inline).toBeLessThanOrEqual(47); // 47: F-299 — the member PATCH was always inline; it was read as a named handler by accident
   });
 
   /** The row that governs a finding: the route's own, else the exemption's. */

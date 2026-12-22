@@ -60,7 +60,6 @@ const REPAIRED = [
 /** Every remaining single-row delete of the core's, as `file :: function`. */
 const CORE_REMAINING: readonly string[] = [
   "src/repositories/account/address.repository.ts :: deleteAddress",
-  "src/repositories/account/user-phone.repository.ts :: deletePhone",
   "src/repositories/admin/saved-view.repository.ts :: deleteView",
   "src/repositories/automation/automation.repository.ts :: deleteAutomationProvider",
   "src/repositories/cart/cart.repository.ts :: mergeGuestIntoUser",
