@@ -114,9 +114,9 @@ describe("a row that vanishes between the read and the write (#842)", () => {
       name: "DHL",
       providerKey: "manual",
     });
-    hooks.afterCarrierRead.mockImplementation(async (id: string) => {
-      await prisma.shippingCarrier.delete({ where: { id } });
-    });
+    // The update locks the row and reads it under the lock (F-484), so there is no longer a window
+    // between a read and a write: a row that is gone is the locked read's own `null`.
+    await prisma.shippingCarrier.delete({ where: { id: created.id } });
 
     await expect(updateCarrierAdmin(created.id, { name: "Renamed" })).rejects.toMatchObject({
       statusCode: 404,
