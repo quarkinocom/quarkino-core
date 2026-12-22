@@ -74,7 +74,7 @@ import {
 import { findTaxClassByKey } from "../../repositories/commerce/tax.repository.js";
 import { permissionGranted } from "../authz/catalog.js";
 import { permissionsForCapabilities } from "../authz/permission-resolver.js";
-import { transitionOrder } from "./workflow/transition.service.js";
+import { assertTransitionAllowed, transitionOrder } from "./workflow/transition.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import { actorAdminId } from "./workflow/types.js";
 import type { TransitionActor } from "./workflow/types.js";
@@ -83,6 +83,7 @@ import { toOrderDTO } from "../../models/order/order.mappers.js";
 import type { OrderDTO } from "../../models/order/order.types.js";
 import {
   BadRequestError,
+  AppError,
   ConflictError,
   ForbiddenError,
   NotFoundError,
@@ -138,6 +139,11 @@ export interface CreateDraftInput {
    * default because nobody wrote down what was actually spoken.
    */
   locale?: string | null;
+  /**
+   * The operator opening it, from the acting session and never from a request
+   * body (F-515): "my open drafts" is `createdBy` on the order list.
+   */
+  createdByAdminId?: string | null;
 }
 
 /** A draft's provisional number — never from the shop's own sequence. */
@@ -268,6 +274,12 @@ async function resolveDraftLines(
    * where that right is asked again (F-084): an id typed by hand is no way round it.
    */
   seller: DeskSeller,
+  /**
+   * Whose prices these are (F-514): the draft's customer, so a customer of a
+   * price group is quoted the group's price at creation, as every later read
+   * quotes it. Null for a guest.
+   */
+  userId: string | null,
 ): Promise<ResolvedDraftLine[]> {
   if (lines.length === 0) throw new BadRequestError({ messageKey: "order_desk.lines_required" });
 
@@ -311,7 +323,7 @@ async function resolveDraftLines(
     return unit && !unit.isImplicit ? unit : null;
   };
 
-  const priceCtx = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, userId: null });
+  const priceCtx = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, userId });
   const prices = await resolvePricesFor(
     lines.map((line, index) => {
       const row = byId.get(line.productEntryId)!;
@@ -404,6 +416,7 @@ export async function createDraftOrder(input: CreateDraftInput): Promise<OrderDT
     input.lines,
     input.organizationId,
     input.seller ?? PUBLISHED_ONLY,
+    input.userId ?? null,
   );
   const priceCtx = await buildPriceContext({
     typeKey: PRODUCT_TYPE_KEY,
@@ -455,6 +468,7 @@ export async function createDraftOrder(input: CreateDraftInput): Promise<OrderDT
         priorityHandling: composition.priorityHandling,
         orderNumber: draftOrderNumber(),
         expiresAt,
+        createdByAdminId: input.createdByAdminId ?? null,
         currency: priceCtx.currency.code,
         subtotalCents: money.subtotalMinor,
         discountCents: money.discountMinor,
@@ -728,7 +742,18 @@ async function compositionInputFor(order: DraftState) {
 }
 
 /** A draft as the desk hands it back, with the codes this pass took off it (F-117). */
-export type DraftOrder = OrderWithDetail & { couponsDropped: DroppedCoupon[] };
+export type DraftOrder = OrderWithDetail & {
+  couponsDropped: DroppedCoupon[];
+  /** What stops this draft being priced as it stands (F-513); empty when nothing does. */
+  problems: DraftProblem[];
+};
+
+/** One reason a draft could not be re-priced: a key the catalogue words, and the fields it is about. */
+export interface DraftProblem {
+  key: string;
+  params?: Record<string, string | number>;
+  fields: string[];
+}
 
 /** The codes' part of a draft, through the SAME evaluator a cart uses (T39.1f). */
 function draftDiscounts(order: DraftState, lines: OrderCompositionLine[], currency: MoneyCurrency) {
@@ -826,7 +851,7 @@ async function refreshedDraft(
 ): Promise<DraftOrder> {
   const refreshed = await findOrderById(orderId);
   if (!refreshed) throw new NotFoundError({ messageKey: "order_desk.draft_not_found" });
-  return { ...refreshed, couponsDropped };
+  return { ...refreshed, couponsDropped, problems: [] };
 }
 
 /**
@@ -843,7 +868,31 @@ async function refreshedDraft(
  */
 export async function recomputeDraft(orderId: string, access: OrgReach): Promise<DraftOrder> {
   const order = await loadDraft(orderId, access);
-  const plan = await planDraft(order);
+  let plan: DraftPlan;
+  try {
+    plan = await planDraft(order);
+  } catch (error) {
+    // 🔒 A read does not fail on what is wrong with the draft (F-513). A shipping
+    // choice that no longer prices (the courier was switched off, the address
+    // left its zone) answered 400 or 422 from the page where it would be
+    // changed. The draft comes back as it is stored, its problems listed, and
+    // `PUT .../shipping` stays reachable with the version it shows.
+    if (error instanceof AppError && (error.statusCode === 400 || error.statusCode === 422)) {
+      const fields = (error.details as { fields?: Record<string, unknown> } | undefined)?.fields;
+      return {
+        ...order,
+        couponsDropped: [],
+        problems: [
+          {
+            key: error.messageKey ?? error.code,
+            ...(error.messageParams ? { params: error.messageParams } : {}),
+            fields: fields ? Object.keys(fields) : [],
+          },
+        ],
+      };
+    }
+    throw error;
+  }
   const written = await prisma.$transaction(async (tx) => {
     const { count } = await tx.order.updateMany({
       where: { id: orderId, version: order.version, stateKey: DRAFT_STATE_KEY },
@@ -981,7 +1030,7 @@ export async function addDraftLine(
   seller: DeskSeller = PUBLISHED_ONLY,
 ): Promise<DraftOrder> {
   const order = await loadDraftAt(orderId, access, expectedVersion);
-  const [resolved] = await resolveDraftLines([input], order.organizationId, seller);
+  const [resolved] = await resolveDraftLines([input], order.organizationId, seller, order.userId);
   if (!resolved) throw new BadRequestError({ messageKey: "order_desk.lines_required" });
 
   const expiresAt = order.expiresAt ?? new Date(Date.now() + 60 * 60 * 1000);
@@ -1434,6 +1483,13 @@ export async function finaliseDraftOrder(
   const booking = composition.shipping.delivery?.booking ?? null;
   const adminId = actorAdminId(actor);
 
+  // Asked BEFORE the number, the slot and the codes are written (F-511): they
+  // commit on their own, and a move the workflow then refused left a number, a
+  // booked slot and a claimed code on a draft.
+  await assertTransitionAllowed(orderId, composition.stateKey, actor, {
+    note: "Order finalised at the desk.",
+  });
+
   await prisma.$transaction(async (tx) => {
     // The version is claimed here too: a colleague's change that lands after the
     // read above, or a second click, loses or wins whole.
@@ -1470,7 +1526,9 @@ export async function finaliseDraftOrder(
         consentChannel: input.consent.channel.trim(),
         consentRecordedByUserId: adminId,
         // Set from the acting session, never from a request body (T39.1h AC1).
-        createdByAdminId: adminId,
+        // The author a draft was opened under stays (F-515); a draft opened
+        // before authors were recorded takes the one who finalises it.
+        createdByAdminId: order.createdByAdminId ?? adminId,
         // A finalised order does not expire; it is an order.
         expiresAt: null,
       },
@@ -2293,6 +2351,7 @@ export async function convertHoldToDraft(
     [{ productEntryId: hold.productEntryId, productUnitId: hold.productUnitId }],
     order.organizationId,
     seller,
+    order.userId,
   );
   if (!resolved) {
     throw new NotFoundError({

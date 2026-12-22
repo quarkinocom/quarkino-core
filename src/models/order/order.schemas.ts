@@ -482,9 +482,25 @@ export const draftOrderPriceLockBodySchema = {
 /** A draft, with the codes the request took off it because they no longer apply (F-117). */
 export const draftOrderResponseSchema = {
   type: "object",
-  required: ["order", "couponsDropped"],
+  required: ["order", "couponsDropped", "problems"],
   properties: {
     order: orderSchema,
+    problems: {
+      type: "array",
+      description:
+        "Why the draft could not be re-priced as it stands (a shipping choice that no longer " +
+        "prices, say). The draft is returned as stored, with these listed, so the page where it " +
+        "would be changed stays reachable. Empty when nothing stops it.",
+      items: {
+        type: "object",
+        required: ["key", "fields", "message"],
+        properties: {
+          key: { type: "string" },
+          fields: { type: "array", items: { type: "string" } },
+          message: { type: "string" },
+        },
+      },
+    },
     couponsDropped: {
       type: "array",
       items: {

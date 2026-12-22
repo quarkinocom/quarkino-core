@@ -344,6 +344,7 @@ export async function postAdminDraftOrder(
     locale: request.body.locale ?? null,
     lines: request.body.lines,
     seller: deskSeller(request),
+    createdByAdminId: request.adminUser!.id,
   });
   await recordAudit(
     {
