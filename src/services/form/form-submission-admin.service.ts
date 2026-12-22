@@ -296,6 +296,8 @@ export async function replyToSubmission(
     {
       user: submission.contactEmail,
       dedupeKey: `form-reply-${reply.id}`,
+      // The language the submitter wrote in (F-448), as the thank-you was sent in.
+      ...(submission.locale ? { locale: submission.locale } : {}),
       // What the reply's delivery outcome is read back by (#915). The dedupe
       // key cannot serve as that join — it is the last of six colon-joined
       // parts, and a leading-wildcard match cannot use its unique index.

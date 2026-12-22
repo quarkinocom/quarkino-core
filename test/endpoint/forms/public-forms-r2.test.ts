@@ -141,7 +141,7 @@ describe("POST /forms/{slug}/submissions — F-623, F-624, F-448", () => {
     mockNotify.notify.mockClear();
     const reply = await app.inject({
       method: "POST",
-      url: `/admin/submissions/${row.id}/reply`,
+      url: `/admin/submissions/${row.id}/replies`,
       headers: { cookie: operator.cookie },
       payload: { body: "Hello" },
     });

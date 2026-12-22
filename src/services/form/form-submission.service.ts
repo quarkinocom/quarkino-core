@@ -260,6 +260,7 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
     valuesJson: cleaned as unknown as Prisma.InputJsonValue,
     ipAddress: params.ipAddress ?? null,
     userAgent: params.userAgent ?? null,
+    locale: params.locale ?? null,
   });
 
   // The intents are spent (#910). AFTER the submission exists, not before: a
