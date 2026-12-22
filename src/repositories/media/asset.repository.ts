@@ -343,6 +343,7 @@ export async function assetRelationUsages(
   const row = await prisma.asset.findUnique({
     where: { id },
     select: {
+      organizationId: true,
       menuItemIcons: { select: { id: true } },
       termImages: { select: { id: true } },
       profileAvatars: { select: { id: true } },
@@ -352,6 +353,7 @@ export async function assetRelationUsages(
     },
   });
   if (!row) return [];
+  const textEntries = await entriesNamingAsset(id, row.organizationId);
   const shapes: [keyof typeof row, string, string][] = [
     ["menuItemIcons", "menu_item", "icon"],
     ["termImages", "term", "image"],
@@ -361,24 +363,52 @@ export async function assetRelationUsages(
     // A video showing this image before it plays (#1129).
     ["videoPosters", "asset", "poster"],
   ];
-  return shapes.flatMap(([relation, ownerType, group]) =>
-    (row[relation] as { id: string }[]).map((owner) => ({
-      ownerType,
-      ownerId: owner.id,
-      group,
+  return [
+    ...shapes.flatMap(([relation, ownerType, group]) =>
+      (row[relation] as { id: string }[]).map((owner) => ({
+        ownerType,
+        ownerId: owner.id,
+        group,
+        sortOrder: 0,
+      })),
+    ),
+    // A page that names the asset only in its text (F-407): the third source,
+    // so the refusal and the list beside it cannot disagree.
+    ...textEntries.map((entryId) => ({
+      ownerType: "entry",
+      ownerId: entryId,
+      group: "body",
       sortOrder: 0,
     })),
-  );
+  ];
 }
 
-export async function countAssetReferences(assetId: string): Promise<number> {
+/**
+ * The entries whose body or blocks name this asset in their text (F-407).
+ *
+ * Scoped to the ASSET's own organisation and to entries that are not in the
+ * trash: the scan used to read every organisation's entries and every trashed
+ * one, so the refusal could be caused by a page in another organisation, or by
+ * a page nobody can see, while naming nothing. Returned as ids, so the usages
+ * list and the refusal read the same rows.
+ */
+export async function entriesNamingAsset(
+  assetId: string,
+  organizationId: string,
+): Promise<string[]> {
   const pattern = `%${assetId}%`;
-  const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
-    SELECT
-      (SELECT count(*) FROM "entries" WHERE "data"::text LIKE ${pattern})
-      + (SELECT count(*) FROM "entry_blocks" WHERE "data"::text LIKE ${pattern})
-      AS count`;
-  return Number(rows[0]?.count ?? 0n);
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM "entries"
+      WHERE "organization_id" = ${organizationId}
+        AND "deleted_at" IS NULL
+        AND "data"::text LIKE ${pattern}
+    UNION
+    SELECT e."id" FROM "entry_blocks" b
+      JOIN "entries" e ON e."id" = b."parent_entry_id"
+      WHERE e."organization_id" = ${organizationId}
+        AND e."deleted_at" IS NULL
+        AND b."data"::text LIKE ${pattern}`;
+  return rows.map((row) => row.id);
 }
 
 /**

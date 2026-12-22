@@ -707,6 +707,12 @@ export const AuditAction = {
   RetentionPurgeNow: "retention.purge_now",
   /** An operator moved a unit's stock from one location to another (#132): both ends and the quantity. */
   StockTransfer: "stock.transfer",
+  /** An operator deleted a file from the library (F-406): its name, and whether it was forced. */
+  MediaDeleted: "media.deleted",
+  /** An operator moved or cleared an image's focal point (F-412): before and after. */
+  MediaFocalPointSet: "media.focal_point_set",
+  /** An operator set or cleared a video's poster (F-412): before and after. */
+  MediaPosterSet: "media.poster_set",
 } as const;
 
 /**
