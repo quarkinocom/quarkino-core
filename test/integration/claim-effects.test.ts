@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { bustCurrencyCache } from "../../src/services/currency/currency.service.js";
 import { evidenceAssetFor } from "../helpers/claim-evidence.js";
 import { composeFirstParty } from "../helpers/composition.js";
 
@@ -503,6 +504,20 @@ describe("claim finalisation effects (M40 T40.1e)", () => {
       dedupeKey: `claim.finalised-${claim.id}-finalised`,
     });
     expect(finalisedCall?.[1]).toMatchObject({ formattedRefund: "EUR 122.00" });
+  });
+
+  it("🔴 F-518: an amount in a message uses the currency's own decimals", async () => {
+    const { user, claim, order } = await orderWithPiece("ORD-G518");
+    await prisma.currency.create({
+      data: { code: "JPY", name: "Yen", symbol: "¥", minorUnit: 0, isDefault: true },
+    });
+    await bustCurrencyCache();
+    await prisma.order.update({ where: { id: order.id }, data: { currency: "JPY" } });
+    await finalise(claim.id, user.id, "ACCEPTED");
+    const finalisedCall = notifyMock.notify.mock.calls.find(
+      (call) => call[0] === "claim.finalised",
+    );
+    expect(finalisedCall?.[1]).toMatchObject({ formattedRefund: "JPY 12200" });
   });
 
   it("sends no duplicate when a transition is replayed", async () => {

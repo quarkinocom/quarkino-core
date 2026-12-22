@@ -174,7 +174,11 @@ describe("the arithmetic", () => {
   });
 
   it("🔴 F-481: an override that does not undercut the price raises nothing and wears no badge", () => {
-    const override = campaign({ discountKind: "PRICE_OVERRIDE", value: 150000, currencyCode: "EUR" });
+    const override = campaign({
+      discountKind: "PRICE_OVERRIDE",
+      value: 150000,
+      currencyCode: "EUR",
+    });
     expect(apply(120000, [override])).toBeNull();
     const same = campaign({ discountKind: "PRICE_OVERRIDE", value: 120000, currencyCode: "EUR" });
     expect(apply(120000, [same])).toBeNull();

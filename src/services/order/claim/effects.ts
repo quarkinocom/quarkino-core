@@ -1,4 +1,5 @@
 import { logger } from "../../../lib/logger.js";
+import { formatAmountForMessage } from "../../currency/format-amount.js";
 import { notify } from "../../notifications/notify.js";
 import {
   returnUnitToShelf,
@@ -580,7 +581,10 @@ define({
         rejectionReason: rejected,
         // What the claim recorded as given back (#9: F-098), not what was
         // accepted: the customer is told what reached them.
-        formattedRefund: `${ctx.claim.order.currency} ${(ctx.claim.refundedMinor / 100).toFixed(2)}`,
+        formattedRefund: await formatAmountForMessage(
+          ctx.claim.refundedMinor,
+          ctx.claim.order.currency,
+        ),
       },
       {
         user: ctx.claim.email,
