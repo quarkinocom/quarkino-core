@@ -1,5 +1,5 @@
 import type { Prisma, PaymentMethod } from "../../generated/prisma/client.js";
-import { decryptSecret, encryptSecret } from "../../lib/crypto/secret-box.js";
+import { encryptSecret } from "../../lib/crypto/secret-box.js";
 import { assertNoCredentialShapedKeys } from "../../lib/crypto/plaintext-config.js";
 import {
   countTransactionsForMethod,
@@ -15,6 +15,7 @@ import {
 import { getPaymentProvider } from "./providers/index.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
+import { isMethodConfigured } from "./method-credentials.js";
 import { paymentMethodListContract } from "../../models/payments/payment-method.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -287,7 +288,7 @@ export async function listCheckoutPaymentMethods(
 ): Promise<CheckoutPaymentMethod[]> {
   const methods = await listActivePaymentMethods();
   return methods
-    .filter((m) => getPaymentProvider(m.providerKey) !== undefined)
+    .filter((m) => isMethodConfigured(m, getPaymentProvider(m.providerKey)))
     .filter((m) => m.currencyCodes.length === 0 || m.currencyCodes.includes(currencyCode))
     .map((m) => ({
       id: m.id,
@@ -300,18 +301,4 @@ export async function listCheckoutPaymentMethods(
     }));
 }
 
-/** Decrypt a method's stored credentials for provider use (never exposed). */
-export function decryptMethodCredentials(method: PaymentMethod): Record<string, string> {
-  const out: Record<string, string> = {};
-  const stored = (method.credentials ?? {}) as Record<string, unknown>;
-  for (const [field, blob] of Object.entries(stored)) {
-    if (typeof blob === "string") {
-      try {
-        out[field] = decryptSecret(blob);
-      } catch {
-        // A credential that can't be decrypted (rotated key) is simply absent.
-      }
-    }
-  }
-  return out;
-}
+export { decryptMethodCredentials, isMethodConfigured } from "./method-credentials.js";

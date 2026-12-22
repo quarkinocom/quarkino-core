@@ -2,6 +2,7 @@ import { listActivePaymentMethods } from "../../../repositories/payments/payment
 import { decryptMethodCredentials } from "../payment-method.service.js";
 import { BadRequestError } from "../../../utils/app-error.js";
 import { logger } from "../../../lib/logger.js";
+import { CALLBACK_URL_FIELD, SANDBOX_FIELD, credential } from "./iran/config.js";
 import type {
   PaymentProvider,
   PaymentRefundInput,
@@ -204,6 +205,11 @@ async function call(
 export const zarinpalPaymentProvider: PaymentProvider = {
   key: ZARINPAL_PROVIDER_KEY,
   label: "ZarinPal",
+  labelKey: "payment.provider.zarinpal",
+  // What `resolveConfig` reads, declared for the panel (#157). The callback is
+  // required here, as `resolveConfig` has always required it.
+  credentialFields: [credential("merchant_id")],
+  settingFields: [{ ...CALLBACK_URL_FIELD, required: true }, SANDBOX_FIELD],
 
   /**
    * No mandates (AC 6). Nothing in the protocol holds an off-session

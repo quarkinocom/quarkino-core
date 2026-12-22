@@ -1,11 +1,11 @@
 meta {
-  name: Withdraw a payment that has not settled
+  name: Send the proof of an offline payment (PENDING → CLAIMED)
   type: http
-  seq: 6
+  seq: 8
 }
 
 post {
-  url: {{baseUrl}}/me/payments/:id/cancel
+  url: {{baseUrl}}/me/payments/:id/receipt
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /me/payments/{id}/cancel
+  POST /me/payments/{id}/receipt
   Tier: authenticated-write · Auth: user
 }

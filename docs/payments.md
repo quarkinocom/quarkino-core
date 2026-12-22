@@ -617,3 +617,8 @@ carries only what a payment IS — a `PaymentTransaction` holds no credentials
    signature and settles the transaction by `providerRef`.
 
 No change to checkout, the order workflow, or the wallet is required.
+
+> **Iranian redirect gateways (#157).** Saman, Zibal and PayPing, and the gateways after them, are
+> built on a shared kit in `providers/iran/` (rial/toman conversion, credentials from the payment
+> method, one outbound call with a timeout, the start and return logic). Each gateway's protocol, its
+> sources and what is still uncertain are in [`payments-iran-gateways.md`](payments-iran-gateways.md).

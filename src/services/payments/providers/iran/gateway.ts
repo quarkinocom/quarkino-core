@@ -1,0 +1,389 @@
+import type { PaymentTransaction } from "../../../../generated/prisma/client.js";
+import { logger } from "../../../../lib/logger.js";
+import { BadRequestError } from "../../../../utils/app-error.js";
+import { apiBaseUrl } from "../../../notifications/api-base-url.js";
+import type {
+  PaymentProvider,
+  PaymentProviderField,
+  PaymentRedirectForm,
+  PaymentReturnOutcome,
+  PaymentStartInput,
+  PaymentStartResult,
+  RefundReference,
+} from "../types.js";
+import { chargeHeldElsewhere, findAttemptById, findGatewayAttempt } from "./attempt.js";
+import {
+  CALLBACK_URL_FIELD,
+  SANDBOX_FIELD,
+  resolveGatewayMethod,
+  type GatewayMethod,
+} from "./config.js";
+import { fromGatewayUnit, isIranianCurrency, toGatewayUnit, type GatewayUnit } from "./money.js";
+
+/**
+ * What every Iranian redirect gateway does the same way (#157), so each
+ * gateway's file holds only its protocol: how to ask for a token, where the
+ * payer goes, which parameter names the attempt on the way back, how to
+ * verify, and what its codes mean.
+ *
+ * ## What the kit does, once, for all of them
+ *
+ * - **Currency and unit.** Only `IRR` and `IRT`, converted to the gateway's
+ *   unit in `money.ts`, and an amount that does not convert exactly or falls
+ *   outside the gateway's range is refused BEFORE the gateway is called.
+ * - **Configuration** from the payment method (`config.ts`): credentials from
+ *   the secret box, the callback address defaulting to the instance's own
+ *   `/payments/return/{key}`.
+ * - **The return.** 🔒 Nothing in the query is believed. The parameter that
+ *   names the attempt is used to find OUR attempt (of THIS provider), and the
+ *   gateway is then asked about it with our amount. An attempt that is already
+ *   confirmed is answered from our own row without asking again, so a replayed
+ *   return settles nothing twice even on a gateway that has no "already
+ *   verified" code.
+ * - **The amount.** Where the gateway reports what it took, it is converted
+ *   back and compared with the attempt. A difference after the money moved is
+ *   reversed where the gateway can reverse, and never confirmed.
+ * - **Refunds.** None of these gateways documents a refund a shop can call
+ *   without a separate contract, so `refund` refuses with a typed error, as
+ *   ZarinPal's does (`zarinpal.provider.ts` says why a refusal and not
+ *   `{ kind: "none" }`).
+ *
+ * ## What a transport failure is
+ *
+ * A thrown error, from `transport.ts`. Never `failed` or `cancelled`: a verify
+ * that timed out may be the one that moved the money, so the attempt stays
+ * PENDING and the next return asks again.
+ */
+
+/** What a gateway's `request` step is told. */
+export interface StartContext {
+  method: GatewayMethod;
+  /** In the gateway's own unit. */
+  amount: number;
+  /** Our attempt's id: unique, and what a gateway that takes a string order id is given. */
+  reference: string;
+  description: string;
+  metadata: Readonly<Record<string, string>>;
+}
+
+/** Where the payer goes: a link, or a form their browser must POST. */
+export type StartAnswer =
+  { providerRef: string; redirectUrl: string } | { providerRef: string; postForm: true };
+
+export type RedirectForm = PaymentRedirectForm;
+
+/** What a gateway's `verify` step is told. */
+export interface VerifyContext {
+  method: GatewayMethod;
+  /** What the browser carried back. Untrusted: an identifier to ask about, never an answer. */
+  query: Readonly<Record<string, string>>;
+  attempt: PaymentTransaction;
+  /** The attempt's reference, as `referenceOf` read it and the ledger holds it. */
+  providerRef: string;
+  /** The attempt's amount in the gateway's own unit. */
+  amount: number;
+}
+
+/** What the gateway said, in its own unit. The kit turns it into the port's outcome. */
+export type VerifyAnswer =
+  | {
+      kind: "paid";
+      /** What the gateway reports it took, in its unit; `null` where verify was given the amount and compared it. */
+      amount: number | null;
+      status: string;
+      bankRef?: string;
+      chargeId?: string;
+    }
+  | { kind: "cancelled"; status?: string }
+  | { kind: "failed"; reason: "declined" | "configuration" | "amount_mismatch"; status?: string }
+  /** The gateway does not know this payment: a forged or truncated return. */
+  | { kind: "unknown" };
+
+export interface IranGatewaySpec {
+  key: string;
+  label: string;
+  /** The unit the gateway counts in. */
+  unit: GatewayUnit;
+  /** The smallest and largest amount the gateway takes, in its own unit. */
+  minAmount?: number;
+  maxAmount?: number;
+  /** The gateway's own credentials; the kit adds the callback and, where there is one, the sandbox. */
+  credentialFields: readonly PaymentProviderField[];
+  /** Whether the gateway has a test host the `sandbox` setting selects. */
+  hasSandbox: boolean;
+  /** Settings of the gateway's own, after the callback and the sandbox (Pasargad's service address). */
+  settingFields?: readonly PaymentProviderField[];
+  request(context: StartContext): Promise<StartAnswer>;
+  /** The form a `postForm` start sends the payer's browser to, rebuilt from the reference. */
+  redirectForm?(providerRef: string, method: GatewayMethod): RedirectForm;
+  /** The attempt's reference, as the return names it, or `null` where it names none. */
+  referenceOf(query: Readonly<Record<string, string>>): string | null;
+  /**
+   * Our attempt's id, where the return names no reference of the gateway's
+   * and the start put the id in the return address instead (Asan Pardakht,
+   * whose return is undocumented). Only consulted when `referenceOf` names
+   * nothing, and only an attempt of this provider is taken.
+   */
+  attemptOf?(query: Readonly<Record<string, string>>): string | null;
+  verify(context: VerifyContext): Promise<VerifyAnswer>;
+  /**
+   * Give the money back for a verified payment the kit will not confirm (an
+   * amount that is not the attempt's). Bank gateways have one; most
+   * intermediaries do not.
+   */
+  reverse?(context: VerifyContext): Promise<void>;
+}
+
+/** A gateway whose browser must POST rather than follow a link: the instance's own page sends it. */
+export function redirectPageUrl(providerKey: string, providerRef: string): string {
+  return `${apiBaseUrl()}/payments/redirect/${providerKey}?ref=${encodeURIComponent(providerRef)}`;
+}
+
+/**
+ * The gateway refused, classified by us and never quoting it (M45): the code
+ * is logged, the gateway's words are not, and the payer is told whether to try
+ * again (a configuration fault is the instance's, not theirs).
+ */
+export function gatewayRefused(
+  gateway: string,
+  stage: string,
+  code: string | number | null,
+  configuration: boolean,
+): BadRequestError {
+  if (configuration) {
+    logger.error({ gateway, stage, code }, "payment gateway: refused for a configuration reason");
+    return new BadRequestError({ messageKey: "payment_gateway.gateway_unavailable" });
+  }
+  logger.warn({ gateway, stage, code }, "payment gateway: refused");
+  return new BadRequestError({ messageKey: "payment_gateway.gateway_refused" });
+}
+
+/**
+ * A gateway's numeric code or amount, whether it came as a number or as a
+ * string of one (several gateways send `"1"` where their documents show `1`);
+ * `null` for anything else. A paid payment read as "code is not 1" would be
+ * failed, and on a gateway with no reverse the payer's money would be held.
+ */
+export function codeOf(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string" && /^\s*-?\d+(\.\d+)?\s*$/.test(value)) return Number(value);
+  return null;
+}
+
+/**
+ * A field the return carried, trimmed, under the first of its spellings
+ * present. An exact spelling wins; failing that, any casing of one counts.
+ * Banks post `Token`, `token` and `TOKEN` for one field across their
+ * versions, and a field missed for its casing would record a paid return as
+ * not paid, with no gateway asked.
+ */
+export function queryValue(query: Readonly<Record<string, string>>, ...names: string[]): string {
+  const present = (value: unknown): value is string =>
+    typeof value === "string" && value.trim() !== "";
+  for (const name of names) {
+    const value = query[name];
+    if (present(value)) return value.trim();
+  }
+  const wanted = new Set(names.map((name) => name.toLowerCase()));
+  for (const [key, value] of Object.entries(query)) {
+    if (wanted.has(key.toLowerCase()) && present(value)) return value.trim();
+  }
+  return "";
+}
+
+export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
+  const declared = {
+    key: spec.key,
+    credentialFields: spec.credentialFields,
+    settingFields: [
+      CALLBACK_URL_FIELD,
+      ...(spec.hasSandbox ? [SANDBOX_FIELD] : []),
+      ...(spec.settingFields ?? []),
+    ],
+  };
+
+  async function startPayment(input: PaymentStartInput): Promise<PaymentStartResult> {
+    if (!isIranianCurrency(input.currencyCode)) {
+      throw new BadRequestError({
+        messageKey: "payment_gateway.currency_not_supported",
+        params: { currency: input.currencyCode },
+      });
+    }
+    const amount = toGatewayUnit(input.amountMinor, input.currencyCode, spec.unit);
+    if (
+      amount === null ||
+      amount <= 0 ||
+      (spec.minAmount !== undefined && amount < spec.minAmount) ||
+      (spec.maxAmount !== undefined && amount > spec.maxAmount)
+    ) {
+      throw new BadRequestError({ messageKey: "payment_gateway.amount_out_of_range" });
+    }
+    const attempt = await findAttemptById(input.reference);
+    const method = await resolveGatewayMethod(declared, attempt?.methodKey);
+    const answer = await spec.request({
+      method,
+      amount,
+      reference: input.reference,
+      description: (input.description ?? input.reference).slice(0, 255),
+      metadata: input.metadata ?? {},
+    });
+    return {
+      kind: "redirect",
+      redirectUrl:
+        "redirectUrl" in answer
+          ? answer.redirectUrl
+          : redirectPageUrl(spec.key, answer.providerRef),
+      providerRef: answer.providerRef,
+      status: "pending",
+    };
+  }
+
+  /** The reference the return names and our attempt under it, if any. */
+  async function attemptOfReturn(
+    query: Readonly<Record<string, string>>,
+  ): Promise<{ providerRef: string; attempt: PaymentTransaction | null } | null> {
+    const named = spec.referenceOf(query);
+    if (named) return { providerRef: named, attempt: await findGatewayAttempt(spec.key, named) };
+    const id = spec.attemptOf?.(query);
+    if (!id) return null;
+    const row = await findAttemptById(id);
+    // 🔒 Another provider's attempt, or one never given a reference, is nobody's here.
+    if (!row || row.providerKey !== spec.key || !row.providerRef) return null;
+    return { providerRef: row.providerRef, attempt: row };
+  }
+
+  async function completeReturn(input: {
+    query: Readonly<Record<string, string>>;
+  }): Promise<PaymentReturnOutcome> {
+    const found = await attemptOfReturn(input.query);
+    if (!found) return { kind: "unattributable", reason: "the return named no payment" };
+    const { providerRef, attempt } = found;
+    // Not "failed": whose payment this is, nobody knows, so nothing may be
+    // recorded against anybody, and no gateway is called about it.
+    if (!attempt) return { kind: "unattributable", reason: "no attempt matches that reference" };
+
+    if (attempt.status === "CONFIRMED") {
+      // A replay: the gateway already said yes, and the settlement already
+      // wrote it. Asking again would meet a bank's "already settled" code at
+      // best and a refusal at worst, and changes nothing either way.
+      return {
+        kind: "confirmed",
+        providerRef,
+        status: "already_confirmed",
+        amountMinor: attempt.amountMinor,
+        currencyCode: attempt.currencyCode,
+        ...(attempt.bankRef ? { bankRef: attempt.bankRef } : {}),
+        ...(attempt.providerChargeId ? { chargeId: attempt.providerChargeId } : {}),
+      };
+    }
+
+    const method = await resolveGatewayMethod(declared, attempt.methodKey);
+    const amount = toGatewayUnit(attempt.amountMinor, attempt.currencyCode, spec.unit);
+    if (amount === null) {
+      // The start refused this; an attempt that holds it was not started here.
+      return { kind: "failed", providerRef, reason: "amount_mismatch" };
+    }
+    const context: VerifyContext = { method, query: input.query, attempt, providerRef, amount };
+    const answer = await spec.verify(context);
+
+    switch (answer.kind) {
+      case "unknown":
+        return { kind: "unattributable", reason: "the gateway does not know that payment" };
+      case "cancelled":
+        return {
+          kind: "cancelled",
+          providerRef,
+          ...(answer.status ? { status: answer.status } : {}),
+        };
+      case "failed":
+        if (answer.reason !== "declined") {
+          logger.error(
+            { gateway: spec.key, reason: answer.reason, code: answer.status },
+            "payment gateway: verify refused",
+          );
+        }
+        return {
+          kind: "failed",
+          providerRef,
+          reason: answer.reason,
+          ...(answer.status ? { status: answer.status } : {}),
+        };
+      case "paid": {
+        const paid =
+          answer.amount === null
+            ? attempt.amountMinor
+            : fromGatewayUnit(answer.amount, spec.unit, attempt.currencyCode);
+        if (paid !== attempt.amountMinor) {
+          // 🔒 The gateway took something other than what we asked for. Never
+          // confirmed; given back where the gateway can, and an operator told.
+          logger.error(
+            {
+              gateway: spec.key,
+              transactionId: attempt.id,
+              reported: answer.amount,
+              expected: amount,
+            },
+            "payment gateway: verified an amount that is not the attempt's",
+          );
+          // 🔒 Never a charge another attempt was confirmed by: that is
+          // somebody's paid order, named here by a return that is not theirs.
+          const theirs =
+            answer.chargeId !== undefined &&
+            (await chargeHeldElsewhere(spec.key, answer.chargeId, attempt.id));
+          if (spec.reverse && !theirs) {
+            await spec.reverse(context).catch(() => {
+              logger.error(
+                { gateway: spec.key, transactionId: attempt.id },
+                "payment gateway: the reversal of a mismatched payment failed; reverse it by hand",
+              );
+            });
+          }
+          return { kind: "failed", providerRef, reason: "amount_mismatch", status: answer.status };
+        }
+        return {
+          kind: "confirmed",
+          providerRef,
+          status: answer.status,
+          amountMinor: attempt.amountMinor,
+          currencyCode: attempt.currencyCode,
+          ...(answer.bankRef ? { bankRef: answer.bankRef } : {}),
+          ...(answer.chargeId ? { chargeId: answer.chargeId } : {}),
+        };
+      }
+    }
+  }
+
+  const provider: PaymentProvider = {
+    key: spec.key,
+    label: spec.label,
+    labelKey: `payment.provider.${spec.key}`,
+    credentialFields: declared.credentialFields,
+    settingFields: declared.settingFields,
+    supportsMandates: false,
+    supportsReturn: true,
+    supportsRefund: false,
+    supportsCurrency: isIranianCurrency,
+    startPayment,
+    completeReturn,
+    refund(): Promise<RefundReference> {
+      return Promise.reject(
+        new BadRequestError({
+          messageKey: "payment_gateway.refund_not_supported",
+          params: { provider: spec.label },
+        }),
+      );
+    },
+    ...(spec.redirectForm
+      ? {
+          /** The form for the instance's redirect page, or `null` for a reference it did not start. */
+          async redirectForm(providerRef: string): Promise<RedirectForm | null> {
+            const attempt = await findGatewayAttempt(spec.key, providerRef);
+            if (!attempt || attempt.status !== "PENDING") return null;
+            const method = await resolveGatewayMethod(declared, attempt.methodKey);
+            return spec.redirectForm!(providerRef, method);
+          },
+        }
+      : {}),
+  };
+  return provider;
+}

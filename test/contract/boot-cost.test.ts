@@ -282,7 +282,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/notifications": 3,
   "/orders": 1,
   // M81 T81.8: the methods a payer may choose among, and the gateway's return.
-  "/payments": 2,
+  "/payments": 4,
   "/profiles": 1,
   "/reference": 2,
   // M81 T81.5: + `/realtime/ws` and `/realtime/tickets`, beside the event
@@ -353,7 +353,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   kernel: 374,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
-  payments: 20,
+  payments: 22,
   // M80 T80.5: + the start of a top-up (from commerce), its confirm, the
   // public product list and the four of the panel.
   // M81 T81.10: + the four reads of a wallet's deposits.

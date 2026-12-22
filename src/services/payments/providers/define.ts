@@ -1,4 +1,4 @@
-import type { PaymentProvider } from "./types.js";
+import type { PaymentProvider, PaymentProviderField } from "./types.js";
 
 /**
  * A payment gateway, held to the port before anything can select it (M72
@@ -16,6 +16,9 @@ import type { PaymentProvider } from "./types.js";
 
 const KEY = /^[a-z][a-z0-9_]*$/;
 
+/** How the panel may draw a configuration field (`PaymentProviderField.type`). */
+const FIELD_TYPES = new Set(["text", "multiline", "url", "boolean"]);
+
 /** What a gateway may leave out, and must be a function when it does not. */
 const OPTIONAL_METHODS = [
   "authoriseMandate",
@@ -26,6 +29,7 @@ const OPTIONAL_METHODS = [
   "resume",
   "cancel",
   "completeReturn",
+  "redirectForm",
   "publicConfig",
 ] as const;
 
@@ -68,6 +72,27 @@ export function definePaymentProvider(provider: PaymentProvider): PaymentProvide
           `${name} declares \`supportsMandates\` and does not implement \`${method}\`. ` +
             "A membership renewal would find out in production; the boot finds out now.",
         );
+      }
+    }
+  }
+  for (const list of ["credentialFields", "settingFields"] as const) {
+    const fields: unknown = provider[list];
+    if (fields === undefined) continue;
+    if (!Array.isArray(fields)) throw new Error(`${name} declares \`${list}\` as a non-list.`);
+    const seen = new Set<string>();
+    for (const field of fields as readonly (PaymentProviderField | null)[]) {
+      if (!field || !KEY.test(field.key) || seen.has(field.key)) {
+        throw new Error(
+          `${name}: every field of \`${list}\` needs a unique lower snake_case key, ` +
+            `which "${String(field?.key)}" is not.`,
+        );
+      }
+      seen.add(field.key);
+      if (typeof field.labelKey !== "string" || !field.labelKey.trim()) {
+        throw new Error(`${name}: the field "${field.key}" needs a labelKey for the panel.`);
+      }
+      if (typeof field.required !== "boolean" || !FIELD_TYPES.has(field.type)) {
+        throw new Error(`${name}: the field "${field.key}" needs \`required\` and a known type.`);
       }
     }
   }
