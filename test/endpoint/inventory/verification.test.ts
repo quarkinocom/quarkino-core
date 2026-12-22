@@ -218,6 +218,15 @@ describe("GET /inventory/verify/{serial} — is this piece one of yours", () => 
     });
   });
 
+  it("F-633 S4b 200 — a serial whose product is gone is answered without its title, not refused", async () => {
+    // The unit's group has no entry at all: the product is gone.
+    await soldPiece({ serial: "SN-ORPHAN" });
+    await enableVerification(["state", "productTitle"]);
+    const res = await verify("SN-ORPHAN");
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ serial: "SN-ORPHAN", state: expect.any(String) });
+  });
+
   it("S5 404 🔒 — three different failures give one byte-identical refusal", async () => {
     // The property is SAMENESS, so the three are compared to each other. A test
     // comparing each to a literal would stay green while all three drifted
