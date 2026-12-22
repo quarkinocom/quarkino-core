@@ -37,8 +37,17 @@ interface Provider {
   type: string;
   configFields: Field[];
 }
+interface Limits {
+  bodyMaxChars: number | null;
+  smsParts: {
+    gsm7: { single: number; each: number };
+    ucs2: { single: number; each: number };
+  } | null;
+  buttonsMax: number | null;
+  buttonDataMaxBytes: number | null;
+}
 interface Catalogue {
-  channels: { kind: string; providers: Provider[] }[];
+  channels: { kind: string; limits: Limits; providers: Provider[] }[];
 }
 
 let app: FastifyInstance;
@@ -66,6 +75,41 @@ const field = (c: Catalogue, type: string, name: string): Field => {
 };
 
 describe("GET /admin/notifications/providers — #135: the provider catalogue", () => {
+  it("🔴 #155: publishes each channel's limits, read from the constants the code enforces", async () => {
+    const { SMS_BODY_BUDGET, CHAT_MAX_BUTTONS, CHAT_BUTTON_DATA_MAX_BYTES } =
+      await import("../../../src/services/notifications/render/contracts.js");
+    const { SMS_PART_LIMITS } = await import("../../../src/services/notifications/sms-parts.js");
+    const c = await catalogue();
+    const limits = (kind: string) => c.channels.find((ch) => ch.kind === kind)?.limits;
+    expect(limits("sms")).toEqual({
+      bodyMaxChars: SMS_BODY_BUDGET,
+      smsParts: SMS_PART_LIMITS,
+      buttonsMax: null,
+      buttonDataMaxBytes: null,
+    });
+    // A kind with no provider on this instance is left out of the catalogue
+    // (chat comes with a module), so its limits are read from the function.
+    const { channelLimits } =
+      await import("../../../src/services/notifications/providers/catalogue.js");
+    expect(limits("chat") ?? channelLimits("chat")).toEqual({
+      bodyMaxChars: null,
+      smsParts: null,
+      buttonsMax: CHAT_MAX_BUTTONS,
+      buttonDataMaxBytes: CHAT_BUTTON_DATA_MAX_BYTES,
+    });
+    // No enforced limit: null, never a guess.
+    for (const kind of ["email", "push", "inbox"]) {
+      const l = limits(kind);
+      if (l)
+        expect(l).toEqual({
+          bodyMaxChars: null,
+          smsParts: null,
+          buttonsMax: null,
+          buttonDataMaxBytes: null,
+        });
+    }
+  });
+
   it("🔴 #135: lists every registered provider under its channel kind", async () => {
     const c = await catalogue();
     const listed = c.channels.flatMap((ch) => ch.providers.map((p) => p.type)).sort();
