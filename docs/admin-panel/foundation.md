@@ -249,6 +249,8 @@ Offer a filter or a sort only where the operation declares it.
   (`IRT`) both have **exponent 0**: an amount is a whole number of that unit, and one toman is ten
   rials. So the ceiling is about 2.1 billion rials, or 214.7 million tomans. `GET /config/` gives
   the exponent of every currency the instance uses, as `minorUnit`.
+  When the columns are widened to 64 bits (`docs/STATUS.md`), amounts stay JSON **numbers**, not
+  strings: the ceiling in the document rises and nothing else in the shape changes.
 - Times are ISO 8601. Show them in the calendar of the operator's language. Reports and date filters
   use the instance's `reports_timezone`.
 - Language: `?locale=`, then `Accept-Language`, then the operator's `panelLocale`
