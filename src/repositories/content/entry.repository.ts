@@ -653,6 +653,8 @@ const SEARCHABLE_COLUMNS: Readonly<Record<string, string>> = {
   // dimension and this branch refused to guess — which is the whole point of
   // the map: the predecessor would have applied it to `created_at`.
   authorId: "author_id",
+  // A template filter on a `?q` search (F-382): a boolean column, equality.
+  isTemplate: "is_template",
 };
 
 /**
@@ -691,7 +693,7 @@ function contractClauses(filter: Record<string, unknown>): Prisma.Sql[] {
     // filter would be dropped in silence, which is the failure this function
     // exists to make impossible. Caught by the branch-parity test rather than
     // by review.
-    if (typeof predicate === "string") {
+    if (typeof predicate === "string" || typeof predicate === "boolean") {
       out.push(Prisma.sql`${sqlColumn} = ${predicate}`);
       continue;
     }
