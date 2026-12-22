@@ -155,6 +155,7 @@ describe("an instance of the kernel, the wallet and payments", () => {
       "nextpay",
       "offline",
       "parsian",
+      "pasargad",
       "payping",
       "sadad",
       "saman",
