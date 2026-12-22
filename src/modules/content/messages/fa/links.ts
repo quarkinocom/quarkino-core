@@ -60,6 +60,7 @@ export const faLinks: Readonly<Record<string, string>> = {
   "short_link.target_ambiguous":
     "یک مقصد بفرستید یا نوع آن را مشخص کنید؛ ورودی و نشانی با هم، دو پاسخ است.",
   "short_link.target_entry_missing": "چنین محتوایی وجود ندارد.",
+  "short_link.expiry_in_past": "پایان پیوند کوتاه باید در آینده باشد.",
   "short_link.bad_expiry": "تاریخ انقضای واردشده معتبر نیست.",
   "short_link.qr_disabled":
     "این پیوند کوتاه خاموش است و کدِ آن به صفحه‌ای اشاره می‌کند که پاسخ نمی‌دهد. آن را دوباره " +

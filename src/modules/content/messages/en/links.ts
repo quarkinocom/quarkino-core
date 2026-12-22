@@ -83,6 +83,7 @@ export const enLinks: Readonly<Record<string, string>> = {
   "short_link.target_ambiguous":
     "Send one target or say which kind you mean — an entry and a URL together is two answers.",
   "short_link.target_entry_missing": "That content does not exist.",
+  "short_link.expiry_in_past": "The end of a short link has to be in the future.",
   "short_link.bad_expiry": "That is not a valid expiry date.",
   // 🔒 Printed material outlives the link (M65 T65.4). Each refusal names WHICH
   // state it is, because the two need different decisions: a paused campaign is
