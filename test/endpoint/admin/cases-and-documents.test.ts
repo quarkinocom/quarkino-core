@@ -315,6 +315,14 @@ describe("GET /admin/cases/ — the staff queue", () => {
 });
 
 describe("GET /admin/cases/{id} — data, documents and the timeline", () => {
+  it("🔴 #130: names the applicant's account", async () => {
+    const staff = await officer();
+    const cust = await customer();
+    const kase = await aCase(cust.id);
+    const detail = await get(staff.H, `/admin/cases/${kase.id}`);
+    expect(detail.json().ownerUserId).toBe(cust.id);
+  });
+
   it("S1/S2 returns the whole working view, and a review shows up in it", async () => {
     const staff = await officer();
     const cust = await customer();

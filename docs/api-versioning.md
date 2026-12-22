@@ -8489,3 +8489,7 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | ------------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/campaigns/{id}`, `GET /admin/commerce/groups/{id}`, `GET /admin/commerce/price-lists/{id}` | additive | One record by id, in the item shape of its list (`{ campaign }`, `{ group }` with `memberCount`, `{ priceList }`), behind the list's own permission; `404` for an unknown id. Experimental (#129) |
 | `GET /admin/cases/documents`                                                                           | additive | A `status` query: `pending` (the default, so nothing changes for a caller that sends none), `approved`, `rejected` or `any`. Every value but `pending` lists newest first (#129)                  |
+
+| `GET /admin/orders/{id}` | additive | `customerUserId`: the id of the customer's account, null for a guest (#130) |
+| `GET /admin/cases/{id}` | additive | `ownerUserId`: the applicant's account id, beside `ownerEmail` (#130) |
+| `GET /admin/claims/{id}`, `GET /admin/claims/` and the claim reads of the customer | additive | `currency` (the order's) and `customerUserId` (the customer's account, null for a guest) (#130) |

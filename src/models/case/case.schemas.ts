@@ -319,6 +319,8 @@ export const adminCaseDetailSchema = {
     // detail now answers the way the list does, and `assignee` — the shared
     // actor, spread in from `adminCaseSummaryProps` above — is the identity.
     ownerEmail: { type: ["string", "null"] },
+    /** The applicant's account id, so the panel links to the person (#130). */
+    ownerUserId: { type: "string" },
     assigneeEmail: { type: ["string", "null"] },
   },
 } as const;

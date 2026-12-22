@@ -141,6 +141,7 @@ export async function getCaseForAdminView(id: string, reach: OrgReach) {
     typeKey: type?.key ?? null,
     entryTitle: entry[0]?.title ?? null,
     ownerEmail: owner?.email ?? null,
+    ownerUserId: row.userId,
     assigneeEmail: assignee?.email ?? null,
     statuses: config?.statuses ?? [],
     // AC5 — ONE predicate, two readers. An operator looking at a case can see

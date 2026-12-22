@@ -681,6 +681,16 @@ describe("GET /admin/orders/{id} — one order, with its history", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("🔴 #130: names the customer's account, and null for a guest", async () => {
+    const customer = await prisma.user.create({
+      data: { email: `c-${unique()}@x.test`, role: "CUSTOMER" },
+    });
+    const theirs = await makeOrder({ userId: customer.id });
+    const guest = await makeOrder();
+    expect((await get(`/admin/orders/${theirs.id}`)).json().order.customerUserId).toBe(customer.id);
+    expect((await get(`/admin/orders/${guest.id}`)).json().order.customerUserId).toBeNull();
+  });
+
   it("S2 answers 404 for an unknown id", async () => {
     expectError(await get("/admin/orders/not-a-real-id"), 404, "NOT_FOUND");
   });

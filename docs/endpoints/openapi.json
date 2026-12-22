@@ -126,6 +126,12 @@
           "currency": {
             "type": "string"
           },
+          "customerUserId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deliveryRequest": {
             "type": [
               "string",
@@ -11015,6 +11021,9 @@
                         "null"
                       ]
                     },
+                    "ownerUserId": {
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string"
                     },
@@ -12433,6 +12442,15 @@
                           "claimNumber": {
                             "type": "string"
                           },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "customerUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "deadlineAt": {
                             "format": "date-time",
                             "type": [
@@ -12773,6 +12791,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -13683,6 +13710,15 @@
                         "claimNumber": {
                           "type": "string"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "deadlineAt": {
                           "format": "date-time",
                           "type": [
@@ -13992,6 +14028,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -14320,6 +14365,15 @@
                         "claimNumber": {
                           "type": "string"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "deadlineAt": {
                           "format": "date-time",
                           "type": [
@@ -14632,6 +14686,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -161666,6 +161729,15 @@
                           "claimNumber": {
                             "type": "string"
                           },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "customerUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "deadlineAt": {
                             "format": "date-time",
                             "type": [
@@ -161977,6 +162049,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -167886,6 +167967,15 @@
                         "claimNumber": {
                           "type": "string"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "deadlineAt": {
                           "format": "date-time",
                           "type": [
@@ -168165,6 +168255,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
