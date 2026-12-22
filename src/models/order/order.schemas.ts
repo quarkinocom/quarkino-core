@@ -306,6 +306,53 @@ export const adminOrderResponseSchema = {
 } as const;
 
 /**
+ * The order page's read (F-516): the order, the moves its reader may make from
+ * here and now, and the customer's payment, so the page joins nothing itself.
+ */
+export const adminOrderDetailResponseSchema = {
+  type: "object",
+  required: ["order", "availableMoves", "payment"],
+  properties: {
+    order: adminOrderSchema,
+    availableMoves: {
+      type: "array",
+      description:
+        "The moves THIS operator may make on the order now: the workflow's moves from its state " +
+        "that the operator's own capabilities allow. Empty on a closed order. `status` is what " +
+        "`PATCH /admin/orders/{id}/status` is asked with.",
+      items: {
+        type: "object",
+        required: ["status", "label", "key"],
+        properties: {
+          status: { type: "string" },
+          label: { type: "string" },
+          key: { type: "string" },
+        },
+      },
+    },
+    payment: {
+      description:
+        "The customer's payment of the order: the attempt that was paid, else the latest one. " +
+        "Null when none was ever started.",
+      oneOf: [
+        { type: "null" },
+        {
+          type: "object",
+          required: ["id", "trackingCode", "status", "providerKey", "methodKey"],
+          properties: {
+            id: { type: "string" },
+            trackingCode: { type: ["string", "null"] },
+            status: { type: "string" },
+            providerKey: { type: "string" },
+            methodKey: { type: ["string", "null"] },
+          },
+        },
+      ],
+    },
+  },
+} as const;
+
+/**
  * The customer's order tracker (M50 T50.8, #229).
  *
  * No `message`, no `actor`, no `payload`. The tracker is a list of things that

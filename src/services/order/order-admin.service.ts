@@ -5,7 +5,8 @@ import {
 } from "../../repositories/order/order.repository.js";
 import { toAdminOrderDTO, toOrderDTO } from "../../models/order/order.mappers.js";
 import type { AdminOrderDTO, OrderDTO } from "../../models/order/order.types.js";
-import { transitionOrder } from "./workflow/transition.service.js";
+import { availableTransitions, transitionOrder } from "./workflow/transition.service.js";
+import { listPaymentTransactionsFor } from "../../repositories/payments/payment-transaction.repository.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import type { TransitionActor, TransitionInput } from "./workflow/types.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
@@ -67,6 +68,71 @@ export async function getOrderForAdmin(orderId: string, access: OrgReach): Promi
   const order = await findOrderInOrganization(orderId, access);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
   return toAdminOrderDTO(order);
+}
+
+/** One move the caller may make on this order now (F-516). */
+export interface AvailableMove {
+  /** The state it moves to: the `status` a move is asked with. */
+  status: string;
+  /** The move's own name, as the workflow gives it. */
+  label: string;
+  /** Whether the move asks for a reason or a confirmation: cancelling does. */
+  key: string;
+}
+
+/** The customer's payment of an order, as the page needs to name it (F-516). */
+export interface OrderPaymentRef {
+  id: string;
+  trackingCode: string | null;
+  status: string;
+  providerKey: string;
+  methodKey: string | null;
+}
+
+/**
+ * What the order page asks beside the order itself (F-516): the moves THIS
+ * operator may make from here and now, and the customer's payment. Both were
+ * the page's own joins, over the workflow and the capabilities, and the join
+ * is the server's to make: it already holds the one definition of "may".
+ *
+ * The moves are those the actor's own capabilities allow from the order's
+ * state, as `transitionOrder` would judge them, less the one that is not made
+ * by a status move at all (a draft is finalised on its own route). A closed
+ * order has none: it is frozen until it is reopened.
+ */
+export async function describeOrderForAdmin(
+  order: AdminOrderDTO,
+  actor: { adminUserId: string; capabilities: ReadonlySet<string> },
+): Promise<{ availableMoves: AvailableMove[]; payment: OrderPaymentRef | null }> {
+  const moves = order.closedAt
+    ? []
+    : (
+        await availableTransitions(order.status, {
+          kind: "admin",
+          adminUserId: actor.adminUserId,
+          capabilities: actor.capabilities,
+        })
+      ).filter((transition) => transition.key !== "finalise_draft");
+  // The attempt that was paid, else the latest the customer made.
+  const attempts = await listPaymentTransactionsFor("order", order.id);
+  const incoming = attempts.filter((attempt) => attempt.direction === "IN");
+  const chosen = incoming.find((attempt) => attempt.status === "CONFIRMED") ?? incoming[0];
+  return {
+    availableMoves: moves.map((transition) => ({
+      status: transition.toKey,
+      label: transition.label,
+      key: transition.key,
+    })),
+    payment: chosen
+      ? {
+          id: chosen.id,
+          trackingCode: chosen.trackingCode,
+          status: chosen.status,
+          providerKey: chosen.providerKey,
+          methodKey: chosen.methodKey,
+        }
+      : null,
+  };
 }
 
 export interface AdvanceOrderInput {

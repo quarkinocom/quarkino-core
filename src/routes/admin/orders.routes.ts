@@ -86,6 +86,7 @@ import {
   deskPieceLookupResponseSchema,
   orderAdminListQuerySchema,
   orderAdminListResponseSchema,
+  adminOrderDetailResponseSchema,
   adminOrderResponseSchema,
   orderHandoverBodySchema,
   orderIdParamsSchema,
@@ -210,7 +211,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         security: sec,
         params: orderIdParamsSchema,
         response: {
-          200: withLabelsOnDetail(adminOrderResponseSchema),
+          200: withLabelsOnDetail(adminOrderDetailResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,

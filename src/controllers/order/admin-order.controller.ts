@@ -10,6 +10,7 @@ import {
 } from "../../services/order/order-close.service.js";
 import {
   advanceOrderStatus,
+  describeOrderForAdmin,
   getOrderForAdmin,
   listOrdersForAdmin,
   refundOrder,
@@ -95,7 +96,13 @@ export async function getAdminOrderById(
 ) {
   const order = await getOrderForAdmin(request.params.id, reach(request, "orders.view"));
   const labels = await labelsVisibleOn(request.adminUser!.id, "orders", request.params.id);
-  return reply.code(200).send({ order, labels });
+  // The moves this operator may make now and the customer's payment, so the
+  // page does not join the workflow and the capabilities itself (F-516).
+  const { availableMoves, payment } = await describeOrderForAdmin(order, {
+    adminUserId: request.adminUser!.id,
+    capabilities: request.adminUser!.capabilities,
+  });
+  return reply.code(200).send({ order, labels, availableMoves, payment });
 }
 
 export async function patchAdminOrderStatus(
