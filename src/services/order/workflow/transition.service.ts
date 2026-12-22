@@ -188,7 +188,7 @@ export async function assertTransitionAllowed(
   const { transition, fromState, toState } = await resolveTransition(order, toStateKey);
   const denial = permitted(transition, actor);
   if (denial) throw new ForbiddenError({ messageKey: denial });
-  const context: OrderEffectContext = {
+  await assertGuardsPass({
     afterCommit: [],
     order,
     transition,
@@ -197,7 +197,12 @@ export async function assertTransitionAllowed(
     input,
     actor,
     patch: {},
-  };
+  });
+}
+
+/** Every guard of the move says yes, or the first to refuse is a 422. Reads only. */
+async function assertGuardsPass(context: OrderEffectContext): Promise<void> {
+  const { transition } = context;
   for (const reference of transition.guardKeys) {
     const effect = getOrderEffect(reference);
     if (!effect) throw missingEffect(reference, transition.key);

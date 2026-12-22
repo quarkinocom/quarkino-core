@@ -69,6 +69,9 @@ describe("POST /admin/payments/methods — F-528: the provider and isOffline agr
     });
     expect(res.statusCode).toBe(201);
     expect(res.json().method.isOffline).toBe(true);
+    expect(
+      (await prisma.paymentMethod.findFirstOrThrow({ where: { key: "bank" } })).isOffline,
+    ).toBe(true);
   });
 
   it("🔴 PATCH 422s when the new provider disagrees with the stored flag", async () => {
@@ -96,6 +99,9 @@ describe("POST /admin/payments/methods — F-529: currency codes", () => {
     });
     expect(res.statusCode).toBe(201);
     expect(res.json().method.currencyCodes).toEqual(["EUR"]);
+    expect(
+      (await prisma.paymentMethod.findFirstOrThrow({ where: { key: "card" } })).currencyCodes,
+    ).toEqual(["EUR"]);
   });
 
   it("🔴 422s for a code that is not one of the instance's currencies", async () => {

@@ -55,6 +55,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
   suggestionQualityResponseSchema: "one row per declared assist action, a closed set in the code",
   // #10 (F-117): one draft order, with the codes this request took off it.
   // `couponsDropped` is bounded by the codes one order may carry.
+  // #10 (F-516): one order with the moves the reader may make from its state, a
+  // handful the workflow defines; not a list view.
+  adminOrderDetailResponseSchema:
+    "one order with the workflow moves its reader may make from its state, a handful the workflow defines; not a list view",
   draftOrderResponseSchema:
     "one draft order with the codes the request took off it, bounded by the codes an order may carry; not a list view",
   // #94: what a shipping form is built from. Both arrays are what the registries

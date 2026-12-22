@@ -46,6 +46,7 @@ export {
   findLatestPaymentTransactionFor,
   findPaymentTransactionByProviderRef,
   hasClaimedPaymentFor,
+  listPaymentTransactionsFor,
 } from "../../../repositories/payments/payment-transaction.repository.js";
 
 // Settling an attempt by the gateway's reference: compared with the attempt's

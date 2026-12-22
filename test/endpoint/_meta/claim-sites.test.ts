@@ -177,11 +177,6 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "last-write-wins",
     why: "A preference toggle. The `mandateId` precondition it checks is about the account's cards, not about the value being overwritten, and a concurrent double-toggle ends on the value the later caller asked for — which is what the caller asked for.",
   },
-  "src/services/notifications/receipts.service.ts::applyParkedReceipts::notificationAttempt.update":
-    {
-      kind: "last-write-wins",
-      why: "Deliberate: the attempt's receipt state IS the last receipt the provider reported, and the sweep orders by report time. Two sweeps racing converge on the same row.",
-    },
   "src/services/organization/organization-admin.service.ts::deleteOrganization::organization.delete":
     {
       kind: "last-write-wins",

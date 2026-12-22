@@ -192,6 +192,14 @@ const SPANS_SIDES: Record<string, Record<string, { side: Side; why: string }>> =
       side: "named",
       why: "`currencyCode` beside `amountMinor` on a cost entry.",
     },
+    "src/services/payments/payment-method.service.ts": {
+      side: "named",
+      why: "`currencyCodes` on the payment-method body (F-529).",
+    },
+    "src/services/wallet/wallet-top-up.service.ts": {
+      side: "named",
+      why: "`currencyCode` and `priceCurrencyCode` on the top-up product body (F-533).",
+    },
     "*": {
       side: "addressed",
       why: "`getCurrency` and the admin resolutions behind `/admin/currencies/{code}` — an endpoint whose subject IS the currency. `currency.service.ts` states the split in its own doc block and points a body-named caller at `findCurrency` instead, which is what the four rows above use.",

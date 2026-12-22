@@ -6,7 +6,7 @@ import {
 import { toAdminOrderDTO, toOrderDTO } from "../../models/order/order.mappers.js";
 import type { AdminOrderDTO, OrderDTO } from "../../models/order/order.types.js";
 import { availableTransitions, transitionOrder } from "./workflow/transition.service.js";
-import { listPaymentTransactionsFor } from "../../repositories/payments/payment-transaction.repository.js";
+import { listPaymentTransactionsFor } from "../../modules/payments/public/index.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import type { TransitionActor, TransitionInput } from "./workflow/types.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";

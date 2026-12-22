@@ -11,7 +11,8 @@ export const enPayment: Readonly<Record<string, string>> = {
   "payment.transaction_not_found": "Payment record not found.",
   // Payment methods / paths (T29.25).
   "payment.method_not_found": "Payment method not found.",
-  "payment.offline_provider_mismatch": "This payment method's offline flag does not match its provider: only the offline provider is offline.",
+  "payment.offline_provider_mismatch":
+    "This payment method's offline flag does not match its provider: only the offline provider is offline.",
   "payment.method_key_exists": "A payment method with that key already exists.",
   // Offline / manual payments (T29.25(b)).
   "payment.method_not_offline": "This payment method isn't an offline payment path.",

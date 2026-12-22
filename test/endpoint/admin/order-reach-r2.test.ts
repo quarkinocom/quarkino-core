@@ -70,7 +70,10 @@ describe("PATCH /admin/orders/{id}/status — F-641: the reach is the door's (or
     expectError(await move(own.headers), 404);
     // Wide under the door's permission, narrow under the one the handler used to ask:
     // the order is in reach, and what refuses is the workflow's own capability gate.
-    const wide = await asOperatorIn(app, a, ["orders:author@all_orgs", "orders:manage@own"] as never);
+    const wide = await asOperatorIn(app, a, [
+      "orders:author@all_orgs",
+      "orders:manage@own",
+    ] as never);
     const res = await move(wide.headers);
     expect(res.statusCode, "the handler still asked another permission's reach").not.toBe(404);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: theirs.id } })).stateKey).toBe(
