@@ -78,8 +78,10 @@ export async function serveSse(
   const verdicts = await authoriseTopics(subject, asked);
   verdicts.denied.push(...outside);
   // Nobody signed in who may read nothing asked for is told to sign in, whether
-  // the topic needs a person, is refused or does not exist: one answer.
-  if (verdicts.needsSubject || (verdicts.allowed.length === 0 && subject.userId === null))
+  // the topic needs a person, is refused or does not exist: one answer. A topic
+  // that needs a person is only one of the refused where others are served (F-327):
+  // the stream starts for the ones allowed and the others are told denied.
+  if (verdicts.allowed.length === 0 && subject.userId === null)
     throw new UnauthorizedError({ messageKey: "auth.missing_or_invalid_access_token" });
   if (verdicts.allowed.length === 0) {
     throw new ForbiddenError({ messageKey: "realtime.no_topic_allowed" });

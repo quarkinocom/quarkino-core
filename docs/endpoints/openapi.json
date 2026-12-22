@@ -28117,7 +28117,7 @@
         "operationId": "getDashboard",
         "parameters": [
           {
-            "description": "Day window for time-based widgets (UTC). Out-of-range clamps to 30.",
+            "description": "Day window for time-based widgets: 7, 30 or 90 days, counted in the shop's time zone (`reports_timezone`). Any other value is refused with 400.",
             "in": "query",
             "name": "range",
             "required": false,
@@ -29445,6 +29445,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "orderedIds": {
+                    "description": "Places of ONE sibling set, each once, in the order they should take. They need not be the whole set: the places left out keep their order after the ones listed. At most 500 per request, so a larger set is arranged in steps.",
                     "items": {
                       "maxLength": 64,
                       "minLength": 1,
@@ -29905,6 +29906,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -30568,6 +30579,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -43856,10 +43877,36 @@
                     "results": {
                       "items": {
                         "properties": {
+                          "details": {
+                            "additionalProperties": false,
+                            "description": "What the refusal names: `key`, and `dependents` or `dependencies` as lists.",
+                            "properties": {
+                              "dependencies": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "dependents": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "key": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
                           "enabled": {
                             "type": "boolean"
                           },
                           "error": {
+                            "type": "string"
+                          },
+                          "errorKey": {
+                            "description": "The registered error key of a refused row (`feature.has_active_dependents`, ...), as the single switch answers it.",
                             "type": "string"
                           },
                           "key": {
@@ -122698,6 +122745,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -122856,6 +122913,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -153930,6 +153997,7 @@
         "tags": [
           "health"
         ],
+        "x-rate-limit-exempt": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -180062,6 +180130,7 @@
     "collection.version_conflict",
     "collection.version_invalid",
     "common.changed_since_read",
+    "common.temporarily_unavailable",
     "config.auto_short_link_not_boolean",
     "config.case_awaits_customer_status_unknown",
     "config.case_doc_type_duplicate",
@@ -180398,6 +180467,7 @@
     "geo.has_children",
     "geo.level_not_deeper",
     "geo.named_by_promotion",
+    "geo.named_by_shipping_zone",
     "geo.not_found",
     "geo.parent_not_found",
     "geo.reorder_siblings",
@@ -180932,8 +181002,13 @@
     "service_client.scope_unknown",
     "settings.a_setting_with_that_key_already",
     "settings.a_value_is_required",
+    "settings.group_cannot_change",
     "settings.image_asset_not_found",
     "settings.key_belongs_to_its_group",
+    "settings.locales_empty",
+    "settings.locales_missing_default",
+    "settings.locales_not_a_list",
+    "settings.locales_unknown",
     "settings.only_the_instance_may_define_settings",
     "settings.setting_not_found",
     "settings.there_is_no_override_at_the_instance",

@@ -15,7 +15,7 @@ settings:
   - default_locale
   - text_direction
 i18n: per-locale
-notes: "Response schema is additionalProperties:true — Fastify strips NOTHING from this payload."
+notes: "The response schema is closed except `settings` (free group and key names): the serialiser strips anything else; what keeps a secret out of `settings` is the service."
 ---
 
 # GET /config/ — scenarios
@@ -26,16 +26,21 @@ notes: "Response schema is additionalProperties:true — Fastify strips NOTHING 
   dependency S4 exercises end to end.
 - **Test:** `test/endpoint/config/public-config.test.ts`
 
-## 🔴 There is no serialisation net under this endpoint
+## The serialisation net under this endpoint
 
-The response schema is `{ type: "object", additionalProperties: true }`. Fastify's serialiser
-therefore strips **nothing**: whatever `getPublicConfig()` composes reaches the public verbatim. Every
-other endpoint in this repo is protected by its schema listing what may leave; this one is protected
-only by the service being careful.
+The route declares a closed response schema (`publicConfigResponseSchema`, #922): the root, `branding`,
+`commerce`, `push`, `client` and `maintenance` list what may leave, and Fastify's serialiser strips
+anything the service composes beyond it. The handler used to send a pre-serialised string, which made
+the serialiser skip the response whatever the schema said; it sends the object now, and the ETag is a
+hash of `JSON.stringify(config)`.
 
-That is why S3 asserts over the **whole serialised body** rather than key by key. A secret that
-arrived nested inside a structure nobody predicted is still a secret, and a key-by-key check is
-exactly the check that misses it.
+What is still open is `settings`: group → key → value, with **free group and key names**, because a
+white-label instance defines its own public settings and there is no key set to pin. Each value is a
+setting value and says so, but the net does not catch a key that should not be there. What keeps a
+secret out of it is the service: the list of keys that may be public (`PUBLIC_SETTING_KEYS`) at the read
+and at the write, and that is why S3 asserts over the **whole serialised body** rather than key by
+key. A secret that arrived nested inside a structure nobody predicted is still a secret, and a key-by-key
+check is exactly the check that misses it.
 
 The payload is **per-locale** (currency names are localised) and therefore so is the ETag.
 

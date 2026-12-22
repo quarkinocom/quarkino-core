@@ -1,6 +1,14 @@
 /** Persian catalog — settings (M27 T27.9 batch D). */
 export const faSettings: Readonly<Record<string, string>> = {
   "settings.setting_not_found": "تنظیم یافت نشد.",
+  "settings.group_cannot_change":
+    "یک تنظیم در همان گروهی می‌ماند که ساخته شده: گروه تعیین می‌کند چه کسی می‌تواند آن را بنویسد. به‌جای آن، تنظیم تازه‌ای در گروه دیگر بسازید.",
+  "settings.locales_not_a_list":
+    'زبان‌های فعال باید فهرستی JSON از کدهای زبان باشند، برای نمونه ["en", "fa"].',
+  "settings.locales_empty": "دست‌کم یک زبان باید فعال بماند.",
+  "settings.locales_unknown": "این‌ها زبان‌هایی نیستند که سامانه بشناسد: {codes}.",
+  "settings.locales_missing_default":
+    "زبان پیش‌فرض ({locale}) باید یکی از زبان‌های فعال باشد. نخست پیش‌فرض را تغییر دهید.",
   "settings.key_belongs_to_its_group":
     "این کلید در گروه {group} تعریف شده و فقط در همان گروه نگه داشته می‌شود.",
   "settings.you_do_not_have_permission_to": "شما اجازهٔ مدیریت آن گروه تنظیمات را ندارید.",

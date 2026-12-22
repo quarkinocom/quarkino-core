@@ -2,7 +2,7 @@ import fastifyRateLimit from "@fastify/rate-limit";
 import fp from "fastify-plugin";
 import type { FastifyInstance } from "fastify";
 import type { FastifyRequest } from "fastify";
-import { createRedisConnection } from "../lib/queue/connection.js";
+import { createBoundedRedisConnection } from "../lib/queue/connection.js";
 import {
   RATE_LIMIT_TIERS,
   authClassOf,
@@ -12,7 +12,7 @@ import {
   type RateLimitKey,
   type RateLimitTierName,
 } from "../config/rate-limit-tiers.js";
-import { RateLimitedError } from "../utils/app-error.js";
+import { RateLimitedError, ServiceUnavailableError } from "../utils/app-error.js";
 
 /**
  * Which headers a 429 carries (#683 AC1/AC3).
@@ -161,6 +161,18 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     // with the tier it would otherwise be in, so it appears in the report as
     // itself rather than disappearing from a report whose whole claim is that
     // it lists every endpoint.
+    // The probes are exempt (F-326): a limiter whose store is down fails closed,
+    // and the readiness probe is what has to be able to say so. Stamped as
+    // exempt, and not as route-managed: that list is a pinned set of routes
+    // that run a limiter of their own.
+    if ((routeOptions.config as { rateLimit?: unknown } | undefined)?.rateLimit === false) {
+      if (describesAnOperation) {
+        schema["x-rate-limit-tier"] = chosen;
+        schema["x-rate-limit-exempt"] = true;
+      }
+      return;
+    }
+
     if (routeManagesOwnLimit(routeOptions.config)) {
       if (describesAnOperation) {
         schema["x-rate-limit-tier"] = chosen;
@@ -177,7 +189,13 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     const limit = effectiveLimit(tier, bespoke, max);
     routeOptions.config = {
       ...(routeOptions.config as Record<string, unknown> | undefined),
-      rateLimit: { ...limit, keyGenerator: keyGeneratorFor(tier.keyBy) },
+      rateLimit: {
+        ...limit,
+        keyGenerator: keyGeneratorFor(tier.keyBy),
+        // Liveness is not a door: it must not turn "Redis is away" into a restart
+        // loop. Every other limited route fails closed (F-326).
+        ...(routeOptions.url === "/health" ? { skipOnError: true } : {}),
+      },
     };
 
     // Copied onto the operation exactly as `x-permission` is (#538), so the
@@ -197,9 +215,37 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
   });
 
   if (useRedis) {
-    const redis = createRedisConnection();
+    // Bounded, and failing CLOSED (F-326): a Redis that is away would otherwise
+    // hold every request at the limiter. A store that does not answer in the bound
+    // is a 503, never "no limit": sign-in and the codes sent by SMS stay limited.
+    // The probes are exempt, so the outage can still be reported.
+    const redis = createBoundedRedisConnection();
+    redis.on("error", () => {});
+    // The store calls its scripts with a callback: a failure of any of them (a
+    // timeout included) is handed on as the 503 the envelope knows.
+    const define = redis.defineCommand.bind(redis);
+    redis.defineCommand = (name, definition) => {
+      define(name, definition);
+      const command = (
+        redis as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
+      )[name]!;
+      (redis as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
+        const last = args.length - 1;
+        const done = args[last];
+        if (typeof done === "function") {
+          args[last] = (error: Error | null, result: unknown) =>
+            (done as (e: Error | null, r: unknown) => void)(
+              error
+                ? new ServiceUnavailableError({ messageKey: "common.temporarily_unavailable" })
+                : null,
+              result,
+            );
+        }
+        return command.apply(redis, args);
+      };
+    };
     fastify.addHook("onClose", async () => {
-      await redis.quit();
+      await redis.quit().catch(() => undefined);
     });
     await fastify.register(fastifyRateLimit, { ...sharedOptions, max, redis });
   } else {

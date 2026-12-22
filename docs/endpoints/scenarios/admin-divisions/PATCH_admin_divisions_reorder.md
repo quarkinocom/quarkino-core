@@ -17,14 +17,18 @@ notes: "Per sibling set, and refused entirely if any id belongs to another — a
 
 ## One sibling set, all or nothing
 
-Every id in `orderedIds` must belong to the named parent's set, and the request is refused before any
-write if one does not. A partly applied reorder is a set whose order nobody asked for, and the operator
-who sent it has no way to tell which half landed.
+Every id in `orderedIds` must belong to the named parent's set, each once, and the request is refused
+before any write if one does not. A partly applied reorder is a set whose order nobody asked for, and
+the operator who sent it has no way to tell which half landed.
+
+**A subset is accepted (F-322).** The places listed come first in the order given and the others keep
+their order after them; the whole set is renumbered `0..n-1` in the same transaction, so nothing is left
+to chance. `orderedIds` is capped at 500 per request, and a set larger than that is arranged in steps
+(`test/endpoint/admin/divisions-tree.test.ts` orders a set of 520).
 
 The response is the whole sibling set in its new order, and it is the one read on this resource that is
-**not** paginated — deliberately: the set is bounded by the request that just reordered it (`orderedIds`,
-capped at 500), so the response is bounded by the same number. The list read, which is bounded by
-nothing, is paginated.
+**not** paginated — deliberately: it is one sibling set, the thing the request just arranged. The list
+read, which is bounded by nothing, is paginated.
 
 ## The round-trip has to read the rows
 

@@ -1,5 +1,5 @@
 import type { Redis } from "ioredis";
-import { createRedisConnection } from "../queue/connection.js";
+import { createBoundedRedisConnection } from "../queue/connection.js";
 
 /**
  * Tiny server-side cache for the resolved locale config (M27 T27.1) — the
@@ -26,7 +26,7 @@ let client: Redis | null | undefined;
 function getClient(): Redis | null {
   if (client === undefined) {
     try {
-      client = createRedisConnection();
+      client = createBoundedRedisConnection();
       client.on("error", () => {});
     } catch {
       client = null;

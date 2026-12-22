@@ -59,6 +59,7 @@ export default function healthRoutes(fastify: FastifyInstance) {
   fastify.get(
     "/health/ready",
     {
+      config: { rateLimit: false },
       schema: {
         tags: ["health"],
         summary: "Readiness check (database + Redis)",
