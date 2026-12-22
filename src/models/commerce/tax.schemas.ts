@@ -72,8 +72,9 @@ export const taxClassSchema = {
     kind: { type: "string", enum: ["STANDARD", "REDUCED", "ZERO", "EXEMPT"] },
     isDefault: { type: "boolean" },
     sortOrder: { type: "number" },
+    isActive: { type: "boolean" },
   },
-  required: ["id", "key", "name", "kind", "isDefault"],
+  required: ["id", "key", "name", "kind", "isDefault", "isActive"],
 } as const;
 
 export const taxClassListResponseSchema = {
@@ -174,6 +175,7 @@ export const updateTaxClassBodySchema = {
     kind: { type: "string", enum: ["STANDARD", "REDUCED", "ZERO", "EXEMPT"] },
     isDefault: { type: "boolean" },
     sortOrder: { type: "integer" },
+    isActive: { type: "boolean" },
   },
 } as const;
 

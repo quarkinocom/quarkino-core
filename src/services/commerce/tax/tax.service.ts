@@ -61,6 +61,15 @@ export async function taxClassExists(classKey: string): Promise<boolean> {
   return (await findTaxClassByKey(classKey)) !== null;
 }
 
+/**
+ * Whether a class key may be CHOSEN for a product: the class exists and is not retired
+ * (#20). A product that already names a retired class keeps it; only choosing it is refused.
+ */
+export async function taxClassIsChoosable(classKey: string): Promise<boolean> {
+  const found = await findTaxClassByKey(classKey);
+  return found !== null && found.isActive;
+}
+
 /** The zone an address falls into (null when nothing matches and there is no default). */
 export async function resolveTaxZone(address: TaxAddress): Promise<ZoneMatch | null> {
   const zones = await listTaxZones();

@@ -1,11 +1,11 @@
 meta {
-  name: List tax classes (paginated)
+  name: What the engine would charge here, and why
   type: http
-  seq: 3
+  seq: 9
 }
 
 get {
-  url: {{baseUrl}}/admin/tax/classes
+  url: {{baseUrl}}/admin/tax/resolve
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/tax/classes
+  GET /admin/tax/resolve
   Tier: authenticated-read · Auth: admin
 }

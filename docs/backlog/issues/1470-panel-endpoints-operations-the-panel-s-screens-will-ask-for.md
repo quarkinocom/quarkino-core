@@ -6,7 +6,7 @@ Gaps found per screen. Order follows the screens; nothing here blocks the first 
 
 Estimates are rough, in developer-days, measured at `1c3c2f443` (v2.0.0-rc.5). **[v]** was checked in the code; **[u]** is unverified: check it before starting.
 
-- [x] D1 Admin invoices and credit notes: no admin route [v] (2-3)
+- [x] D1 Admin invoices and credit notes: no admin route [v] (2-3). Done (#20): a tax class has `isActive` and a delete; a newsletter subscriber is read by id. Content type and service client are as they were.
 - [x] D2 Notification delivery log and resend [v] (2-3)
 - [x] D3 Media metadata (alt, title, folder) and search [v] (1-2)
 - [x] D4 Free-text search on more lists; few have `q` [v] (2-4)
@@ -22,4 +22,4 @@ Estimates are rough, in developer-days, measured at `1c3c2f443` (v2.0.0-rc.5). *
 - [ ] D14 Manage locales and override system messages [u] (2-3)
 - [x] D15 Audit export and GET by id [u] (0.5-1)
 
-Also unverified: administration of case types; audit of form create and update.
+Also unverified: administration of case types. Audit of form create and update: done (#20).

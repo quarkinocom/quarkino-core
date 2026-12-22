@@ -316,6 +316,15 @@ export const adminUnitSchema = {
   },
 } as const;
 
+/**
+ * A product's unit: the `ProductUnit` component (#20). Kept beside `adminUnitSchema`, which the
+ * stocktake's line spreads, so the component's `$id` never travels with a copy.
+ */
+export const productUnitComponentSchema = { $id: "ProductUnit", ...adminUnitSchema } as const;
+
+/** A unit, by reference to the `ProductUnit` component. */
+const productUnitRef = { $ref: "ProductUnit#" } as const;
+
 /** A variant's option values: one chosen value per option field of the product type. */
 const optionValuesBodySchema = {
   type: "object",
@@ -375,14 +384,14 @@ export const adminUnitListResponseSchema = {
   type: "object",
   additionalProperties: false,
   required: ["units"],
-  properties: { units: { type: "array", items: adminUnitSchema } },
+  properties: { units: { type: "array", items: productUnitRef } },
 } as const;
 
 export const adminUnitResponseSchema = {
   type: "object",
   additionalProperties: false,
   required: ["unit"],
-  properties: { unit: adminUnitSchema },
+  properties: { unit: productUnitRef },
 } as const;
 
 /**

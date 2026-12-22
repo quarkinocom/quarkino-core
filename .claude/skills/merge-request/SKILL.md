@@ -1,169 +1,151 @@
 ---
 name: merge-request
-description: How to push a milestone/task branch and open (or update + merge) a GitLab merge request with a professional, standard description on quarkino/themes/quarkino-core. Use whenever pushing a branch and asking the owner to merge, or when writing/refining an MR title & body. Ensures the description is proportional to the change — never a 10-line blurb for a 40-commit branch.
+description: How to push a branch, open a pull request on GitHub with a proportionate description, and land it through the merge queue on quarkinocom/quarkino-core. Use whenever pushing a branch, opening or updating a pull request, enqueueing it, or writing its title and body. The description matches the size of the change — never a 10-line blurb for a 40-commit branch.
 ---
 
-# Merge Request (professional handwriting)
+# Pull request and merge queue (GitHub)
 
-A merge request is a **review artifact + a permanent change record**. Its description must
-let a reviewer understand *what changed, why, how it was verified, and what to watch*
-without reading every commit. Match the depth of the description to the size of the change.
+> The name `merge-request` is the GitLab flow's. It is kept because other skills and old documents
+> link to it; **everything below is the GitHub flow.** `glab`, `scripts/gitlab/*`
+> (`closes-audit.mjs`, `issue-status.mjs`) and merge request numbers (`!123`) belong to the retired
+> tracker; the scripts and their pinning tests stay in the tree until a later step retires them,
+> and **nothing here uses them.**
 
-## Repo mechanics (the company's GitLab)
+A pull request is a **review artifact and a permanent change record**. Its description lets a
+reviewer understand what changed, why, how it was proved, and what to watch, without reading every
+commit.
 
-- Remote is a **self-hosted GitLab** (the company's GitLab instance, project **689**). `glab` **is**
-  installed and authenticated — use it (not `gh`, which is GitHub-only).
-- **Push/merge is the owner's call.** Only push when the owner asks; only merge when the
-  owner explicitly authorizes it. Push and merge are separate permissions — a "yes" to one
-  is not a "yes" to the other.
-- **No AI trace** anywhere in the title or body — the author is the owner.
-- Write the body to a file (scratchpad or `docs/mr/<branch>.md`) so multiline quoting is
-  never fragile, then pass it with `--description "$(cat <file>)"`.
+## Mechanics
 
-### `spec:diff` is red locally on EVERY branch that changes the API. That is not a failure.
+- The remote is `quarkinocom/quarkino-core` on GitHub; use `gh`. Work on a branch, never on `main`:
+  `fix/<short-name>`, `feat/<short-name>`, `docs/<short-name>`, `chore/<short-name>`.
+- **Push and merge are separate permissions.** Push when asked. **Enqueue** (below) only when the
+  maintainer authorised it, or when the task you were given says to. "Open a pull request" is not
+  "enqueue it".
+- **No AI trace** in a title, a body or a commit: no `Co-Authored-By` naming a tool, no "Generated
+  with" line. The author is the maintainer.
+- One pull request per coherent change. When one pull request closes several items, **each item
+  has a commit of its own**, ending in `Refs #<issue> (F-123)`.
+- Commits are [Conventional Commits](https://www.conventionalcommits.org) (`fix(orders): an
+  operator may cancel an order`), the subject in the present tense saying what is now true. The
+  release notes are generated from them.
+- Write the body to a file so multiline quoting is never fragile, then
+  `gh pr create --title "…" --body-file <file>`. The body of a change large enough to earn it is
+  kept at `docs/mr/<branch>.md` in the same commit (history, not instructions).
 
-The local gate runs `spec:diff` with no `--allow-breaking`, because locally there is no merge
-request whose labels could be read. CI reads them — `.gitlab-ci.yml` turns `breaking-change` in
-`$CI_MERGE_REQUEST_LABELS` into the flag. So a red `spec:diff` locally is a QUESTION, not a
-verdict, and the answer is one command:
+## What CI does with it
 
-```bash
-npm run spec:diff -- --base $(git merge-base HEAD origin/main) --allow-breaking
-```
+`.github/workflows/ci.yml`:
 
-Exit 0, and it still prints the whole change list — which is the point.
+| Job | Runs | When | Required |
+|---|---|---|---|
+| `checks` | the static group (typecheck, lint, build, licences, neutrality, dependencies, format) and the API contract; about ten minutes, no database | every push to a pull request that is **not a draft** | yes |
+| `tests` | only the tests the change can reach (`scripts/test-impacted.ts`), in three shards, and the generated files | every push to a ready pull request | no, but **read it**: it spends GitHub's runners, not your machine |
+| `gate` | the migrations, the whole suite in six shards, the generated files; about eighteen minutes | **in the merge queue**, on exactly what will land | yes (one job standing for the six shards) |
 
-**Standing rule (owner, 2026-09-07): apply the `breaking-change` label yourself. Do not ask each
-time.** What still has to happen every time, before the label goes on:
+A draft runs no CI: open it ready when you want the checks. A stale generated file fails the queue
+after eighteen minutes, not the pull request's own check, so regenerate **before** enqueueing.
 
-1. **Read the BREAKING list.** Every row must be a change this branch meant to make. A row you
-   cannot explain is a real finding — stop and say so.
-2. **Try step 2 first.** `docs/api-versioning.md` asks whether the change can be made additive
-   instead. Usually it cannot, and the reason must be written down, not assumed.
-3. **Write the row.** `docs/api-versioning.md`, under _Breaks that were taken, with the label_:
-   the surfaces, the rule, why it could not be additive, what a caller must do, the exact values
-   after the change, and what stops the enum vanishing while the label stays. A label six months
-   old is a boolean; that file is where the reasoning lives.
-4. **Say whether a client exists.** That section opens with the fact that every break so far was
-   taken with no consumer — no panel, no storefront, no third party. The first row added after a
-   client ships must say so; it is a different decision from that day on.
-
-Then label it. The label is not permission to break the API — it is the record that somebody
-looked. Merging is still, separately, the owner's.
-
-### The commands
+## The commands
 
 ```bash
-# 1. push
 git push -u origin <branch>
 
-# 2. open the MR (targets main; --yes skips prompts)
-glab mr create --source-branch <branch> --target-branch main \
-  --title "M<x> — <name>" --description "$(cat <body-file>)" --yes
+gh pr create --base main --title "type(scope): subject" --body-file <body-file>
 
-# 2b. the label, when spec:diff reported a break that steps 1-4 above cleared
-glab mr update <iid> --label breaking-change
-# (or pass `--label breaking-change` to the create above)
+# before enqueueing: bring main in (a merge, never a rebase of a pushed branch)
+git fetch origin && git merge origin/main
+for g in inventory surface collection error-keys data-contract modules bundles extension-points admin-panel inventory; do npm run -s gen:$g; done
+npx tsx scripts/gate/run.ts --group generators        # read its last line: "The gate passed"
 
-# 3. merge — ONLY after the owner authorizes it
-glab mr merge <iid> --yes
+gh pr checks <n>                                       # checks green; the three tests shards green
+gh pr view <n> --json id --jq .id                      # the node id for the queue
+
+# ONLY when authorised: put it in the merge queue
+gh api graphql -f query='
+  mutation($id: ID!) {
+    enqueuePullRequest(input: { pullRequestId: $id }) { mergeQueueEntry { position } }
+  }' -f id=<node-id>
 ```
 
-> **`glab` gotcha (observed):** immediately after `glab mr create`, a `glab mr merge` can
-> fail with `422 {message: Branch cannot be merged}` because GitLab is still computing
-> mergeability asynchronously. It is **not** a real conflict — re-query and retry:
->
-> ```bash
-> glab api "projects/689/merge_requests/<iid>" \
->   | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['detailed_merge_status'])"
-> # → 'mergeable' → retry: glab mr merge <iid> --yes
-> ```
+(`gen:inventory` runs twice on purpose: the inventory lists the error keys, so one pass after
+`gen:error-keys` leaves it stale. The set of generators grows; `npm run gate -- --list` names the
+group's commands. `gen:index` belongs to the retired GitLab flow: ignore it.)
 
-### Before the merge, and again after it: audit the `Closes` list
+The queue merges with the whole gate green and batches up to five pull requests. A red gate takes
+the pull request out and nothing lands; read the failing shard's log (`gh run view <id> --log-failed`),
+fix on the branch, push, and enqueue again. **Never bypass the queue and never push to `main`.**
 
-GitLab executes a **prefix** of a merge request's `Closes` list and abandons the tail,
-silently. Measured on this instance across six merges, the description's own reach has
-never exceeded **four** references: `!118` closed 4 of 6, `!121` 4 of 8, `!123` 4 of 5,
-and `!119` looked like 6 of 9 only because four of its issues carried their own
-per-commit `Closes` — a **second, independent execution vector** that has not yet been
-seen to drop anything.
+Two pull requests that each add a route both raise the same pins (`test/contract/boot-cost.test.ts`,
+the inventory counts): git merges the identical edits cleanly and the sum is wrong. The second one
+merges `main` after the first lands, regenerates and sets the pins before it is enqueued. Two
+sections added at the same place in `docs/api-versioning.md` conflict in the queue the same way:
+add a new section at the end, where no other open pull request adds one.
 
-So two obligations, and the first one is not enough on its own:
+## The API contract and `api-versioning.md`
 
-```bash
-node scripts/gitlab/closes-audit.mjs check <iid>      # before: declared vs parsed
-node scripts/gitlab/closes-audit.mjs snapshot <iid>   # before: freeze the parsed set
-node scripts/gitlab/closes-audit.mjs verify <iid>     # after: what actually closed, and by what
-```
+`spec:diff` compares the OpenAPI with the merge base. A change of shape fails it unless it is
+accepted; **before 1.0.0 is released, a breaking change needs no label** (the maintainer's
+decision, #22), but it still needs a row in a **new section at the end of `docs/api-versioning.md`**:
+the surfaces, the rule, what a caller must do, the exact values after the change. A green
+`spec:diff` says nothing about a change of **meaning**; check that yourself, and record the
+behaviour change in the same section. No `breaking-change` label and no `!` or `BREAKING CHANGE`
+marker until the maintainer says 1.0.0 is out. After that the label is applied and the reasoning
+(could it be additive instead? is there a client?) is written down.
 
-`check` is a **parse-time** question and it passed on `!121` minutes before that merge
-dropped half its list. Only `verify` answers the execution question, and it needs the
-snapshot to tell "GitLab never parsed this reference" from "GitLab parsed it and did not
-run it" — after the merge the parsed set cannot be recovered.
+## Linking issues
 
-`verify` reads the issue's **state event**, not its state: an issue closed by hand three
-minutes after the merge is indistinguishable from one the merge closed if you only look
-at `state`, and `GET issues/:iid/closed_by` reports the *declaration*, so it names the
-merge request for both. Close the tail by hand, then record the measured reach — it is an
-observed behaviour of this instance, not a documented limit, and it moves.
-
-**Give every issue a per-commit `Closes` as well as a place in the description.** One
-commit per issue, each carrying its own reference, is the only vector observed executing
-a list longer than four.
-
-After a merge, verify: `git fetch origin main && git log origin/main --oneline -1` should
-show the merge commit, and update the memory RESUME + the epic issue (`status::done`,
-closing comment).
+- A pull request that completes a stand-alone issue: `Closes #<n>` in the description.
+- A pull request that does items of a checklist: `Refs #<n>` in the description and as the last
+  line of each item's commit. **Tick the items after the merge**, by hand (see `issue-tracking`).
+  `Closes` on an umbrella issue would close it with items left.
+- After the merge: `git fetch origin main && git log origin/main --oneline -3` shows it; comment on
+  the issue with the closing comment of `issue-tracking`.
 
 ## Title
 
-`M<x> — <Milestone/Feature name>` for a milestone branch, or `type(scope): imperative
-summary` for a single-topic branch. Concise, specific, no ticket noise.
+`type(scope): imperative summary`, concise and specific, no ticket noise; the title of a pull request
+that is a squash of one change is its commit's subject.
 
 ## Body structure (use every section that applies)
 
 ```
 ## Summary
-<2–4 sentences: what this branch delivers and WHY it matters. Lead with impact,
- not mechanics. State the from→to.>
+<2–4 sentences: what this delivers and WHY it matters. Lead with impact, not mechanics.>
 
-## Scope
-<Task IDs (T30.1–T30.x) or the logical units. Note commit count. Reference the
- breakdown doc: docs/milestones/M<x>-*.md, and the epic/task issues (Closes #<n>).>
+## What changed
+<Grouped by theme, not a commit dump. New modules, migrations, anything a reviewer must understand.
+ A table (area → before → after) works well for refactors.>
 
-## Key changes
-<Grouped by theme, NOT a raw commit dump. Bullet the meaningful changes; call
- out new modules/interfaces/migrations, and anything a reviewer must understand.
- A table (area → before→after) works well for refactors.>
+## How it was proved
+<Per item: the test that was seen failing first, with the message that named the problem, and the
+ fix that turned it green. The checks you ran and their test counts, and the last line of each gate group.
+ Be concrete with numbers; never report as passed what was not run.>
 
-## Testing & verification
-<typecheck · lint · format · unit/integration test counts (before→after) · build ·
- how it was exercised. Be concrete with numbers.>
+## Behaviour / compatibility
+<"No change in behaviour" for pure refactors, or enumerate the changes and the row in
+ docs/api-versioning.md. Preserved contracts.>
 
-## Behavior / compatibility
-<"Zero behavior change" for pure refactors, or enumerate behavioral changes.
- Note preserved public APIs/contracts.>
+## Migrations and operations
+<Migration names (and `npm run db:lock`), upgrade note, env or config changes, steps an operator takes.
+ "None" if none.>
 
-## Migrations & ops
-<Prisma migrations (name), one-off scripts to run per environment, config/env-var
- changes, breaking changes. "None" if none. Flag manual/consent-gated steps.>
+## Security
+<Auth, secrets, money, data ownership, tenancy: impact, or "No security-relevant changes.">
 
-## Security 🔒
-<Auth/secrets/money/data-ownership impact, or "No security-relevant changes.">
+## What it does not do
+<Deliberate limits and what follows.>
 
-## Reviewer guide
-<"Start here": the 2–3 files that anchor the change; what to focus on.>
-
-## Refs
-<Closes #<epic/task iids>. Related MRs, IDEA-*/BUG-* ids, the milestone.>
-
-## Checklist
-- [ ] All ACs met / DoD passed
-- [ ] Green gate: `npm run gate` — every step's exit code quoted, not summarised
-- [ ] `spec:diff` read: no break, or `breaking-change` labelled AND a row in `docs/api-versioning.md`
-- [ ] Docs + OpenAPI + MCP note/memory updated
-- [ ] No AI trace
+Refs #<issue> / Closes #<issue>
 ```
 
-Match the depth to the change: a one-commit `fix:` needs Summary + Testing + Refs; a
-40-commit milestone earns every section.
+Match the depth to the change: a one-commit `fix:` needs Summary, How it was proved and the issue
+reference; a forty-commit feature earns every section.
+
+## Checklist before asking for review
+
+- [ ] every change ships with its tests, each seen failing first
+- [ ] `npx tsx scripts/gate/run.ts --group static` and `--group generators` end in `The gate passed`
+- [ ] a new migration: `npm run db:lock` committed, an upgrade note of `kind: migration`
+- [ ] a change of API shape or meaning: a row at the end of `docs/api-versioning.md`
+- [ ] no AI trace, English only

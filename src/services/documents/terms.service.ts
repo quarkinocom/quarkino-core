@@ -111,6 +111,9 @@ function versionState(row: VersionRow, now: Date): "draft" | "scheduled" | "effe
 
 function toVersionDto(row: VersionRow, currentId: string | null, now: Date) {
   return {
+    // What an order's `agreedTerms.versionId` names, so the panel can open the
+    // text an order was placed under (F-522).
+    id: row.id,
     version: row.version,
     state: versionState(row, now),
     isCurrent: row.id === currentId,
@@ -591,6 +594,68 @@ export async function writeRegistrationAcceptances(
       ipAddress: acceptances.ipAddress,
       deviceId: acceptances.deviceId,
     })),
+    skipDuplicates: true,
+  });
+}
+
+// ── A checkout agrees to a document (F-522) ──────────────────────────────────
+
+/** The current version of a document, as an order and an acceptance name it. */
+export interface CurrentTermsVersion {
+  documentId: string;
+  versionId: string;
+  key: string;
+  version: number;
+  effectiveAt: Date;
+}
+
+/**
+ * The version of `key` in force now, or null when the document does not exist
+ * or has nothing published and effective. The same rule as everywhere else in
+ * this file, so an order cannot record a version a reader would not be shown.
+ */
+export async function currentVersionOf(
+  key: string,
+  now: Date = new Date(),
+): Promise<CurrentTermsVersion | null> {
+  const document = await prisma.termsDocument.findUnique({
+    where: { key },
+    include: { versions: { where: { publishedAt: { not: null } } } },
+  });
+  const current = document ? currentOf(document.versions, now) : null;
+  if (!document || !current) return null;
+  return {
+    documentId: document.id,
+    versionId: current.id,
+    key: document.key,
+    version: current.version,
+    effectiveAt: current.effectiveAt!,
+  };
+}
+
+/**
+ * Write a person's acceptance of a version inside the caller's transaction, so
+ * it stands or falls with the act that needed it (a checkout). Saying it twice
+ * is saying it once.
+ */
+export async function recordAcceptanceIn(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  accepted: Pick<CurrentTermsVersion, "documentId" | "versionId">,
+  meta: { ipAddress?: string | null; deviceId?: string | null },
+  now: Date = new Date(),
+): Promise<void> {
+  await tx.termsAcceptance.createMany({
+    data: [
+      {
+        userId,
+        documentId: accepted.documentId,
+        versionId: accepted.versionId,
+        acceptedAt: now,
+        ipAddress: meta.ipAddress ?? null,
+        deviceId: meta.deviceId ?? null,
+      },
+    ],
     skipDuplicates: true,
   });
 }

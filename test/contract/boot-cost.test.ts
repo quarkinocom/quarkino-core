@@ -193,7 +193,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/menus": 9,
   "/admin/privacy": 1,
   "/admin/navigation": 2,
-  "/admin/newsletter": 2,
+  "/admin/newsletter": 3,
   "/admin/notifications/channels": 10,
   "/admin/notifications/providers": 1,
   "/admin/notifications/deliveries": 2,
@@ -224,7 +224,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/support-visits": 2,
   // D9 of #1470: + the queues, a queue's failed jobs, and the retry of one.
   "/admin/system": 5,
-  "/admin/tax": 19,
+  "/admin/tax": 20,
   "/admin/taxonomies": 10,
   // F-231: + recording a step by hand.
   "/admin/timeline": 3,
@@ -328,12 +328,12 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
-  commerce: 249,
+  commerce: 250,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
   // F-246: + the case documents waiting for review.
-  engagement: 74,
+  engagement: 75,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.
   // M81 T81.17: + the eight of a broadcast.

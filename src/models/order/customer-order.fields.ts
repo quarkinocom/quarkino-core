@@ -44,6 +44,7 @@ export const CUSTOMER_ORDER_FIELDS = [
   "handedOverAt",
   "expiresAt",
   "consentMethod",
+  "agreedTerms",
   "manualDiscountCents",
   "paidCents",
   "version",
