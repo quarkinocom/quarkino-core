@@ -10,6 +10,13 @@ export interface DashboardWidgetInput {
   config?: Record<string, unknown> | null;
 }
 
+/**
+ * The row that records "this admin saved an empty dashboard" (F-315). It is not a
+ * widget: the registry never holds this key, so the placement code refuses it and
+ * `readLayout` strips it before anything is resolved.
+ */
+export const EMPTY_LAYOUT_MARKER = "__empty__";
+
 /** The admin's saved widgets, ordered by their placement. */
 export function listWidgetsForAdmin(adminId: string): Promise<DashboardWidget[]> {
   return prisma.dashboardWidget.findMany({
@@ -58,10 +65,29 @@ export function listWidgetsForAdmin(adminId: string): Promise<DashboardWidget[]>
 export async function replaceLayoutForAdmin(
   adminId: string,
   items: DashboardWidgetInput[],
+  /**
+   * Widget keys whose stored row a save leaves alone (F-316): a tile hidden by a
+   * feature that is off is not in the request because the operator could not see
+   * it, and deleting it would make "switch the feature back on" restore nothing.
+   * Asked inside the transaction, of the rows the lock now protects.
+   */
+  isKept: (widgetKey: string) => boolean = () => false,
 ): Promise<DashboardWidget[]> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`dashboard:${adminId}`}))`;
-    await tx.dashboardWidget.deleteMany({ where: { adminId } });
+    const stored = await tx.dashboardWidget.findMany({
+      where: { adminId },
+      select: { widgetKey: true },
+    });
+    const kept = stored.map((r) => r.widgetKey).filter((key) => isKept(key));
+    await tx.dashboardWidget.deleteMany({ where: { adminId, widgetKey: { notIn: kept } } });
+    // F-315: with nothing left to show, a marker row says "saved empty" so the
+    // read does not mistake it for "nothing saved yet" and fall back to the default.
+    if (items.length === 0) {
+      await tx.dashboardWidget.create({
+        data: { adminId, widgetKey: EMPTY_LAYOUT_MARKER, sortOrder: 0, size: "-" },
+      });
+    }
     for (const [index, item] of items.entries()) {
       await tx.dashboardWidget.create({
         data: {
@@ -77,6 +103,9 @@ export async function replaceLayoutForAdmin(
         },
       });
     }
-    return tx.dashboardWidget.findMany({ where: { adminId }, orderBy: { sortOrder: "asc" } });
+    return tx.dashboardWidget.findMany({
+      where: { adminId },
+      orderBy: [{ sortOrder: "asc" }, { widgetKey: "asc" }],
+    });
   });
 }

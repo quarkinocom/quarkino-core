@@ -110,3 +110,14 @@ gate — see above, `ratelimit`.
 | S11 | a size the widget does not declare, then a duplicated key | 400 both times                                                                    | validation         |
 | S12 | 🔴 a widget whose feature is switched off                 | **200** — it saves, and will load (**#807**)                                      | feature-gate       |
 | S13 | no cookie, then a garbage token                           | 401 both times                                                                    | unauth             |
+
+## An empty save, and the tiles a feature hides (F-315, F-316)
+
+`test/endpoint/admin/dashboard-layout-save.test.ts`
+
+- **Saving `[]` keeps an empty dashboard.** The save writes one marker row (`widgetKey` `__empty__`,
+  never a registry key) so the read can tell "saved empty" from "nothing saved yet", which still
+  shows the role's default. The next non-empty save removes the marker.
+- **A save only removes what the operator could see.** A stored tile whose widget's feature is off
+  is not in the request and its row is left alone, so switching the feature back on restores the
+  tile where it was. Every other row not in the request is deleted, as before.
