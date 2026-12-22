@@ -1,0 +1,115 @@
+import { credential } from "./iran/config.js";
+import {
+  defineIranGateway,
+  gatewayRefused,
+  queryValue,
+  type VerifyAnswer,
+  type VerifyContext,
+} from "./iran/gateway.js";
+import { callGatewayAnswer, unreachable } from "./iran/transport.js";
+
+/**
+ * Vandar (#157): IPG v4. Protocol and sources:
+ * `docs/payments-iran-gateways.md#vandar`.
+ *
+ * - `POST /api/v4/send` with the API key, the amount in rials and the return
+ *   address answers a `token`; the payer follows `/v4/{token}` and comes back
+ *   by GET with `token` and `payment_status` (`OK` or `FAILED`).
+ * - `POST /api/v4/verify` REPORTS the amount, and answers only once per
+ *   transaction. A later call is refused, so "already verified" is read from
+ *   `POST /api/v4/transaction`, whose `code` 2 says so and whose `amount`
+ *   the kit compares.
+ * - The amount compared is `amount`, what the payer paid. Where an operator
+ *   has Vandar charge its fee to the payer, that includes the fee and the
+ *   kit refuses the payment: charge the fee to the merchant.
+ * - Refusals come as Persian sentences, not codes: none of them is read, only
+ *   the HTTP status and `status`. No sandbox is public.
+ */
+
+export const VANDAR_PROVIDER_KEY = "vandar";
+const HOST = "https://ipg.vandar.io";
+
+interface VandarAnswer {
+  status?: number;
+  token?: string;
+  amount?: string | number;
+  transId?: string | number;
+  code?: number;
+}
+
+/** Vandar reports amounts as strings ("1000.00"); one it does not report leaves the attempt pending. */
+const amountOf = (value: string | number | undefined): number => {
+  const n = typeof value === "number" ? value : Number(value);
+  if (value === undefined || value === "" || !Number.isFinite(n)) throw unreachable();
+  return n;
+};
+
+function call(context: Pick<VerifyContext, "method">, stage: string, path: string, json: object) {
+  return callGatewayAnswer<VandarAnswer>({
+    gateway: VANDAR_PROVIDER_KEY,
+    stage,
+    url: `${HOST}${path}`,
+    json: { api_key: context.method.value("api_key"), ...json },
+  });
+}
+
+export const vandarPaymentProvider = defineIranGateway({
+  key: VANDAR_PROVIDER_KEY,
+  label: "Vandar",
+  unit: "IRR",
+  minAmount: 1_000,
+  credentialFields: [credential("api_key")],
+  hasSandbox: false,
+
+  async request({ method, amount, reference, description }) {
+    const { status, body } = await call({ method }, "send", "/api/v4/send", {
+      amount,
+      callback_url: method.callbackUrl,
+      factorNumber: reference,
+      description: description.slice(0, 255),
+    });
+    if (status !== 200 || body.status !== 1 || typeof body.token !== "string" || !body.token) {
+      // Vandar names a refusal in a sentence; an authentication or validation
+      // status is the instance's to fix, anything else the gateway's.
+      throw gatewayRefused(VANDAR_PROVIDER_KEY, "send", status, status === 401 || status === 422);
+    }
+    return { providerRef: body.token, redirectUrl: `${HOST}/v4/${encodeURIComponent(body.token)}` };
+  },
+
+  referenceOf: (query) => queryValue(query, "token") || null,
+
+  async verify(context): Promise<VerifyAnswer> {
+    if (queryValue(context.query, "payment_status") !== "OK") {
+      return { kind: "cancelled", status: "not_paid" };
+    }
+    const token = context.providerRef;
+    const verified = await call(context, "verify", "/api/v4/verify", { token });
+    if (verified.status === 200 && verified.body.status === 1) {
+      return {
+        kind: "paid",
+        amount: amountOf(verified.body.amount),
+        status: "verified",
+        chargeId: token,
+        ...(verified.body.transId !== undefined ? { bankRef: String(verified.body.transId) } : {}),
+      };
+    }
+    // Verify answers once: ask what became of the payment instead.
+    const { body: info } = await call(context, "transaction", "/api/v4/transaction", { token });
+    switch (info.code) {
+      case 2:
+        return {
+          kind: "paid",
+          amount: amountOf(info.amount),
+          status: "already_verified",
+          chargeId: token,
+          ...(info.transId !== undefined ? { bankRef: String(info.transId) } : {}),
+        };
+      case 0:
+        return { kind: "unknown" };
+      case 3:
+        return { kind: "failed", reason: "declined", status: "expired" };
+      default:
+        return { kind: "failed", reason: "declined", status: `code_${info.code ?? "none"}` };
+    }
+  },
+});
