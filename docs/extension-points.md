@@ -512,6 +512,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `broadcasts.service`                       | kernel     |
 | `broadcasts.marketing`                     | kernel     |
 | `broadcasts.finished`                      | kernel     |
+| `broadcasts.failed`                        | kernel     |
 | `content.schedule_failed`                  | content    |
 | `content.gated_download`                   | content    |
 | `content.gated_download_ops`               | content    |
@@ -1444,6 +1445,8 @@ No entries yet.
 | `stock.transfer`                       | kernel |
 | `claim.moved`                          | kernel |
 | `content.field_widened`                | kernel |
+| `chat_bot.update_retried`              | kernel |
+| `chat_bot.update_settled`              | kernel |
 
 ## `clientScopes`
 
