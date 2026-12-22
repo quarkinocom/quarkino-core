@@ -543,7 +543,12 @@ export async function updateSpecKeyForAdmin(
     const applied = await applyFieldSetToConfig(
       input.fieldSetKey,
       existing.type,
-      withoutMembers((write.config ?? existing.config) as Record<string, unknown> | null),
+      withoutMembers(
+        (write.config !== undefined ? write.config : existing.config) as Record<
+          string,
+          unknown
+        > | null,
+      ),
       "spec",
     );
     if (applied) write.config = applied as Prisma.InputJsonValue;
