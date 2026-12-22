@@ -7,6 +7,7 @@ import {
   listForModeration,
   listThreadByRootAllStatuses,
   setUgcPostPrivate,
+  autoHoldUgcPost,
   setUgcPostStatus,
   countPendingUgc,
   countReportedUgc,
@@ -159,6 +160,20 @@ export async function getUgcForAdmin(id: string, reach: OrgReach) {
       resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
     })),
   };
+}
+
+/**
+ * Hold a post the community reported past the threshold, and refresh the entry's
+ * composed pages (F-439): a post taken down for abuse must not keep its place in
+ * the counted page until the cache expires, as the moderators' own decisions do not.
+ */
+export async function holdReportedPost(
+  entryId: string,
+  postId: string,
+  note: string,
+): Promise<void> {
+  await autoHoldUgcPost(postId, note);
+  await bustContentPagesForEntry(entryId);
 }
 
 const DECISIONS = new Set<UgcStatus>(["APPROVED", "REJECTED", "SPAM"]);

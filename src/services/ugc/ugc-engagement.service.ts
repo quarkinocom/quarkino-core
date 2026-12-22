@@ -1,4 +1,4 @@
-import { autoHoldUgcPost, findUgcPostById } from "../../repositories/ugc/ugc-post.repository.js";
+import { findUgcPostById } from "../../repositories/ugc/ugc-post.repository.js";
 import {
   clearReaction,
   findReaction,
@@ -9,7 +9,7 @@ import { getUgcAntiAbuseConfig } from "../settings/ugc-settings.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
-import { bustContentPagesForEntry } from "../content/content-page.service.js";
+import { holdReportedPost } from "./ugc-admin.service.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 
 /**
@@ -82,11 +82,11 @@ export async function reportPost(
   // The limit of the organisation the post belongs to (F-221), not the instance's.
   const { reportThreshold } = await getUgcAntiAbuseConfig(organizationById(post.organizationId));
   if (updated.status === "APPROVED" && updated.reportCount >= reportThreshold) {
-    await autoHoldUgcPost(postId, `Auto-held after ${updated.reportCount} community reports.`);
-    // The moderators' own decisions refresh the composed page and so does this one
-    // (F-439): a post taken down for abuse must not keep its place in the counted
-    // page until the cache expires.
-    await bustContentPagesForEntry(post.entryId);
+    await holdReportedPost(
+      post.entryId,
+      postId,
+      `Auto-held after ${updated.reportCount} community reports.`,
+    );
     await notify(
       "ugc.reported.ops",
       { kind: post.kind.toLowerCase(), postId, reportCount: String(updated.reportCount) },
