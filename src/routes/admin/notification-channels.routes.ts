@@ -257,6 +257,7 @@ export default function adminNotificationChannelRoutes(fastify: FastifyInstance)
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
         },
       },
     },

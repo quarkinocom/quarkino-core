@@ -521,12 +521,7 @@ export async function testEventForAdmin(
   } catch (err) {
     // F-551: a template the contract refuses with the sample values is the
     // operator's to fix, and says what is wrong: 422, not a 500.
-    if (err instanceof RenderContractError) {
-      throw new ValidationError(
-        { template: "notification.test_template_refused" },
-        { messageKey: "notification.test_template_refused", params: { reason: err.message } },
-      );
-    }
+    if (err instanceof RenderContractError) throw templateRefusal(err);
     // 🔒 The third copy of #917, and it was written out INLINE rather than
     // sharing `safeError` — so a repair applied to `channel-admin.service.ts`
     // alone would have left this endpoint echoing the provider's own words.
@@ -541,4 +536,12 @@ export async function testEventForAdmin(
       surface: "event-test",
     });
   }
+}
+
+/** The 422 of a template the channel's contract refuses with the sample values (F-551). */
+function templateRefusal(err: RenderContractError): ValidationError {
+  return new ValidationError(
+    { template: "notification.test_template_refused" },
+    { messageKey: "notification.test_template_refused", params: { reason: err.message } },
+  );
 }
