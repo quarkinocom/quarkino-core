@@ -51,3 +51,4 @@ day it becomes a 404 the failing line is the one naming the issue.
 | S6  | 🔴 the widget's feature is turned off | **200**, not the 404 the criterion asks for — **#807** | feature-gate |
 | S7  | a key no widget declares              | 404 in the standard envelope                           | notfound     |
 | S8  | no cookie, then a garbage token       | 401 both times                                         | unauth       |
+| S9  | 🔴 `orders.recent`, `sales.timeseries`, `sales.revenue` on a shop with EUR (default) and USD orders | `orders.recent` items carry `currency`; the timeseries and the stat carry `unit: "minor_units"` and `currency: "EUR"` and add up the EUR orders only — **#134** | money |
