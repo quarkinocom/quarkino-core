@@ -174,7 +174,10 @@ describe("Saman (SEP)", () => {
       gw.resultOf(await gw.returnByPost(app, "saman", paidForm("RN-shared", "token-one"))),
     ).toBe("paid");
 
-    const second = await started(125_000, "token-two");
+    // Another attempt, for another amount, names the first one's receipt: SEP
+    // verifies it again and reports the first payment's amount. A mismatch,
+    // and the money is somebody's paid top-up, so nothing may be reversed.
+    const second = await started(250_000, "token-two");
     const calls = gw.gatewaySays(verified(125_000, "RN-shared", 2));
     const res = await gw.returnByPost(app, "saman", paidForm("RN-shared", "token-two"));
 
