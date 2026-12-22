@@ -1,5 +1,5 @@
 import type { FormFieldType } from "../../generated/prisma/enums.js";
-import { findFormBySlug } from "../../repositories/form/form.repository.js";
+import { findFormBySlugForOrg } from "../../repositories/form/form.repository.js";
 import {
   createReply,
   findSubmissionById,
@@ -169,12 +169,12 @@ export async function listSubmissionsForAdmin(
 
   let formId: string | undefined;
   if (query.formSlug) {
-    // The panel, which must see a draft to administer it.
-    const form = await findFormBySlug(query.formSlug, "admin");
-    if (!form) {
-      // Unknown form → an empty page rather than an error.
-      return { submissions: [], ...pageMeta(0, page) };
-    }
+    // The panel, which must see a draft to administer it, narrowed to the
+    // acting organisation FIRST (F-449): a slug of another organisation's form
+    // is the same 404 as one nobody has, and a form of this organisation with
+    // no leads is the only empty page.
+    const form = await findFormBySlugForOrg(query.formSlug, organizationId, "admin");
+    if (!form) throw new NotFoundError({ messageKey: "form.form_not_found" });
     formId = form.id;
   }
 
