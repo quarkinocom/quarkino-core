@@ -598,9 +598,42 @@ export const methodResponseSchema = {
 } as const;
 export const methodDetailResponseSchema = {
   type: "object",
-  required: ["method", "uses"],
+  required: ["method", "uses", "rulesPreview"],
   properties: {
     method: methodSchema,
+    rulesPreview: {
+      type: "object",
+      description:
+        "The fee after each rule of the method, for a sample parcel. A rate rule that follows " +
+        "another and does not build on the fee it left sets `replacesRunningFee`: the rules above " +
+        "it no longer matter.",
+      required: ["sample", "rules"],
+      properties: {
+        sample: {
+          type: "object",
+          required: ["weightGrams", "subtotalMinor", "quantity"],
+          properties: {
+            weightGrams: { type: "integer" },
+            subtotalMinor: { type: "integer" },
+            quantity: { type: "integer" },
+          },
+        },
+        rules: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["index", "type", "kind", "feeAfterMinor", "replacesRunningFee"],
+            properties: {
+              index: { type: "integer" },
+              type: { type: "string" },
+              kind: { type: "string", enum: ["gate", "rate", "unknown"] },
+              feeAfterMinor: { type: ["integer", "null"] },
+              replacesRunningFee: { type: "boolean" },
+            },
+          },
+        },
+      },
+    },
     uses: {
       type: "object",
       required: ["rates", "slots", "upcomingBookings"],
