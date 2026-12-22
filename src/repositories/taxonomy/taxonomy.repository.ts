@@ -1,3 +1,4 @@
+import { requestSitemapRegeneration } from "../../services/seo/sitemap/shards.js";
 import { prisma } from "../../database/prisma.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
 import type { Prisma, Term } from "../../generated/prisma/client.js";
@@ -172,7 +173,7 @@ export async function createTerm(
   // One transaction, because the position is read from the siblings and then
   // written beside them (#881): a delete committing between the two would leave
   // the new term above a gap it could have filled.
-  return prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     const parent = parentId ? await tx.term.findUnique({ where: { id: parentId } }) : null;
     const { path, depth } = childPathDepth(parent);
     return tx.term.create({
@@ -189,15 +190,22 @@ export async function createTerm(
       } as Prisma.TermUncheckedCreateInput,
     });
   });
+  requestSitemapRegeneration();
+  return created;
 }
 
 /** Update a term's scalar fields (not its tree position — see reorder/reparent). */
-export function updateTerm(id: string, data: TermScalarData) {
-  return prisma.term.update({ where: { id }, data: toTermWrite(data) });
+export async function updateTerm(id: string, data: TermScalarData) {
+  const term = await prisma.term.update({ where: { id }, data: toTermWrite(data) });
+  // Terms are browse pages in the sitemap (F-417).
+  requestSitemapRegeneration();
+  return term;
 }
 
-export function deleteTerm(id: string) {
-  return prisma.term.delete({ where: { id } }); // cascades the subtree + EntryTerm rows
+export async function deleteTerm(id: string) {
+  const term = await prisma.term.delete({ where: { id } }); // cascades the subtree + EntryTerm rows
+  requestSitemapRegeneration();
+  return term;
 }
 
 /** All descendants of a term (any depth), via the materialized path. */
@@ -268,7 +276,7 @@ export async function reparentTerm(
   // rewritten, not just the moved term — and the depth moves by one delta.
   const writes = reparentWrites(term, newParent, descendants);
 
-  return prisma.$transaction(async (tx) => {
+  const moved = await prisma.$transaction(async (tx) => {
     // The term still holds its OLD parentId here, so it is not among the rows
     // this aggregate sees. The service only reaches this function when the
     // parent actually changes, which is what makes that true.
@@ -289,6 +297,8 @@ export async function reparentTerm(
       await tx.term.update({ where: { id: d.id }, data: { path: d.path, depth: d.depth } });
     }
   });
+  requestSitemapRegeneration();
+  return moved;
 }
 
 // --- EntryTerm (assignment) ------------------------------------------
