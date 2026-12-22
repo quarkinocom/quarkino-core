@@ -79,3 +79,15 @@ S5 asserts both halves in one scenario.
 `slug`, exactly as the create does — and it holds on this path because the two share the pipeline,
 not because somebody remembered to add the check twice. Owned by `POST /admin/entries` S6b, which
 asserts the rename as well as the create rather than restating it here.
+
+## Two people with it open (#95)
+
+The read answers a `version`; a change may send it back. When somebody saved since, the change is
+refused with 409 `common.changed_since_read` and their save stands; the form reloads. Without
+`version` the last save wins, as before. Two saves of one version at the same moment are one save
+and one 409: the write is a claim on the id and the version, so the row lock lets one through.
+Test: `test/integration/stale-saves.test.ts`.
+
+The version is asked before the codes a value claims, so a refused edit has taken none, and again in
+the write. A sale that changes the entry's availability and a renamed field both move the version, so
+a form read before them cannot put a sold piece back on offer or write a field under its old name.

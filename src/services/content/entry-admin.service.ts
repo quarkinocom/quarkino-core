@@ -1,3 +1,4 @@
+import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import { assertRolesExist } from "../authz/role-admin.service.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import type { ScopedQuery } from "../authz/scope.js";
@@ -486,6 +487,12 @@ export async function updateEntryForAdmin(
   if (!existing) {
     throw new NotFoundError({ messageKey: "entry.not_found" });
   }
+  // Asked here as well as in the write: the shared values below are claimed
+  // before it, and an edit that is refused must not have taken one (#95).
+  const expected = versionRead(body.version);
+  if (expected && expected.getTime() !== existing.updatedAt.getTime()) {
+    throw new ConflictError({ messageKey: "common.changed_since_read" });
+  }
   if (body.visibleToRoleIds) await assertRolesExist(body.visibleToRoleIds);
   // M52 T52.8 AC 6 — converting a LIVE entry into a template is refused rather
   // than performed with a silent unpublish. The row cannot be both (the
@@ -534,20 +541,26 @@ export async function updateEntryForAdmin(
   }
 
   try {
-    const updated = await updateEntry(id, {
-      title: body.title,
-      slug:
-        body.slug !== undefined
-          ? slugify(body.slug, await resolveSlugTransliteration())
-          : undefined,
-      data: values,
-      seo: body.seo === undefined ? undefined : seoForWrite(body.seo),
-      sortOrder: body.sortOrder,
-      isTemplate: body.isTemplate,
-      // Absent leaves the restriction alone; `[]` clears it. The two have to be
-      // distinguishable, which is why this is not `?? []` (T33.3b).
-      visibleToRoleIds: body.visibleToRoleIds,
-    });
+    const updated = await refusingStale(
+      updateEntry(
+        id,
+        {
+          title: body.title,
+          slug:
+            body.slug !== undefined
+              ? slugify(body.slug, await resolveSlugTransliteration())
+              : undefined,
+          data: values,
+          seo: body.seo === undefined ? undefined : seoForWrite(body.seo),
+          sortOrder: body.sortOrder,
+          isTemplate: body.isTemplate,
+          // Absent leaves the restriction alone; `[]` clears it. The two have to be
+          // distinguishable, which is why this is not `?? []` (T33.3b).
+          visibleToRoleIds: body.visibleToRoleIds,
+        },
+        expected,
+      ),
+    );
     if (body.data !== undefined) {
       // Only once the write succeeded: a failed save must never free a code the
       // product still wears.

@@ -9,7 +9,7 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { declaredCapabilities } from "../../services/authz/capability-registry.js";
 import { defineListContract } from "../../utils/list-query.js";
-import { actorSchema } from "../common.schemas.js";
+import { actorSchema, expectedVersionSchema, recordVersionSchema } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
 /** What the roles list can be sorted and bounded by (#544 T544.4). */
@@ -66,8 +66,20 @@ const roleSchema = {
     capabilities: { type: "array", items: { type: "string" } },
     /** How many people hold it — the number a delete refusal has to name. */
     userCount: { type: "integer" },
+    /** Moves with an edit and with a change of its grants (#95). */
+    version: recordVersionSchema,
   },
-  required: ["id", "key", "name", "level", "isSystem", "sortOrder", "capabilities", "userCount"],
+  required: [
+    "id",
+    "key",
+    "name",
+    "level",
+    "isSystem",
+    "sortOrder",
+    "capabilities",
+    "userCount",
+    "version",
+  ],
 } as const;
 
 /**
@@ -142,7 +154,7 @@ export const updateRoleBodySchema = {
   type: "object",
   minProperties: 1,
   additionalProperties: false,
-  properties: { ...editableProps },
+  properties: { ...editableProps, version: expectedVersionSchema },
 } as const;
 
 /** A function, not a constant: its vocabulary is the composed one (F-233). */
@@ -157,6 +169,7 @@ export function setCapabilitiesBodySchema() {
         maxItems: grantable.maxItems,
         items: { type: "string", enum: grantable.enum },
       },
+      version: expectedVersionSchema,
     },
     required: ["capabilities"],
     examples: [{ capabilities: ["orders:manage", "shipping:manage"] }],

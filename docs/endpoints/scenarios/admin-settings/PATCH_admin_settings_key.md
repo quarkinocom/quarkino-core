@@ -95,3 +95,14 @@ both the capability that guards the key and whether an organisation may override
 create it under `general`. Now the declared group's capability is asked as well as the body's (403 when
 either is missing), and any other group is **422** `settings.key_belongs_to_its_group` on `group`, on
 create and on re-grouping. A key nobody declared is the instance's own, in any group.
+
+## Two people with it open (#95)
+
+The read answers a `version`; a change may send it back. When somebody saved since, the change is
+refused with 409 `common.changed_since_read` and their save stands; the form reloads. Without
+`version` the last save wins, as before. Two saves of one version at the same moment are one save
+and one 409: the write is a claim on the id and the version, so the row lock lets one through.
+Test: `test/integration/stale-saves.test.ts`.
+
+Inside an organisation the version is the one shown: its own answer's, or the instance's where it
+has none. A first answer based on the instance's is refused once another operator answered.

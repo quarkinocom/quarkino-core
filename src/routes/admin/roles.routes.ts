@@ -168,7 +168,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
           action: AuditAction.RoleUpdate,
           targetType: AuditTargetType.Role,
           targetId: request.params.id,
-          metadata: { fields: Object.keys(request.body) },
+          metadata: { fields: Object.keys(request.body).filter((field) => field !== "version") },
         },
         request.log,
       );
@@ -176,7 +176,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
     },
   );
 
-  fastify.put<{ Params: { id: string }; Body: { capabilities: string[] } }>(
+  fastify.put<{ Params: { id: string }; Body: { capabilities: string[]; version?: string } }>(
     "/roles/:id/capabilities",
     {
       onRequest: permit,
@@ -198,6 +198,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
         request.params.id,
         request.body.capabilities,
         request.adminUser!.id,
+        request.body.version,
       );
       await recordAudit(
         {
