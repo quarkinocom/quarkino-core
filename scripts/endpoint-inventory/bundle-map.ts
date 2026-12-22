@@ -3638,6 +3638,8 @@ export const BUNDLES: BundleDef[] = [
     ids: [
       "GET /payments/methods",
       "GET /payments/return/{providerKey}",
+      "POST /payments/return/{providerKey}",
+      "GET /payments/redirect/{providerKey}",
       "POST /me/payments/",
       "GET /me/payments/",
       "GET /me/payments/{id}",

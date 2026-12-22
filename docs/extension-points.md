@@ -1639,6 +1639,9 @@ No entries yet.
 | `stripe`           | payments  |
 | `offline`          | payments  |
 | `zarinpal`         | payments  |
+| `saman`            | payments  |
+| `zibal`            | payments  |
+| `payping`          | payments  |
 | `chat_bot_invoice` | chat_bots |
 
 ## `salePanels`
