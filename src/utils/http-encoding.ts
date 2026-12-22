@@ -8,6 +8,7 @@
  */
 
 /** Characters that are never written raw into an address. */
+// eslint-disable-next-line no-control-regex
 const UNSAFE_IN_URL = /[\u0000-\u0020"<>\\^`{|}\u007f-\u{10ffff}]/u;
 
 /**
@@ -62,7 +63,6 @@ export function attachmentDisposition(name: string): string {
     .join("")
     .trim();
   const shown = cleaned || "download";
-  // eslint-disable-next-line no-control-regex
   if (/^[\x20-\x7e]*$/.test(shown)) return `attachment; filename="${shown}"`;
   return `attachment; filename="${asciiFallback(shown)}"; filename*=UTF-8''${rfc5987(shown)}`;
 }

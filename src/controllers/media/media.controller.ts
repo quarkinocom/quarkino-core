@@ -100,7 +100,9 @@ function variantEtag(
   cut: ImageVariant,
 ): string {
   const tag = createHash("sha256")
-    .update(`${cut.key}|${cut.width}x${cut.height}|${asset.focalX ?? ""}|${asset.focalY ?? ""}`)
+    .update(
+      `${cut.key}|${cut.width}x${cut.height}|${asset.focalX?.toString() ?? ""}|${asset.focalY?.toString() ?? ""}`,
+    )
     .digest("hex")
     .slice(0, 32);
   return `"${tag}"`;

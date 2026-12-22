@@ -1,9 +1,29 @@
 import { prisma } from "../../database/prisma.js";
 import {
-  ancestorIdsIn,
-  composedPath,
-  hierarchyConfigFor,
-} from "../content/entry-hierarchy.service.js";
+  defaultHierarchyConfig,
+  readContentTypeConfig,
+  type HierarchyTypeConfig,
+} from "../../models/content/content-relations.config.js";
+import { normalisePath } from "./url-path.js";
+
+/** The ancestor ids in a path, root first, EXCLUDING the row's own id. */
+export function ancestorIdsIn(path: string, selfId: string): string[] {
+  return path.split("/").filter((segment) => segment && segment !== selfId);
+}
+
+/** The hierarchy settings for a content type, defaulting to flat. */
+export function hierarchyConfigFor(config: unknown): HierarchyTypeConfig {
+  return readContentTypeConfig(config).hierarchy ?? defaultHierarchyConfig();
+}
+
+/**
+ * The public URL of an entry whose type composes from the chain (T44.5b):
+ * `/hub/section/piece` — every ancestor's slug, then the entry's own. A type
+ * that does not opt in keeps `/{slug}`.
+ */
+export function composedPath(ancestorSlugs: readonly string[], slug: string): string {
+  return normalisePath(`/${[...ancestorSlugs, slug].join("/")}`) ?? `/${slug}`;
+}
 
 /**
  * The composed address of entries whose type composes its URLs (F-419).

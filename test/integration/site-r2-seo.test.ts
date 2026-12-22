@@ -122,11 +122,11 @@ describe("sitemap, canonical and the plain page — F-417, F-418, F-419, F-422, 
       const parent = await makeEntry("hub");
       const child = await makeEntry("piece");
       await setEntryParent(child.id, parent.id, rootAccess());
-      return { parent, child };
+      return { parent };
     }
 
     it("🔴 F-419: the canonical of a child under a parent is the address its move redirects to", async () => {
-      const { child } = await composedChild();
+      await composedChild();
       const answer = await resolveCanonical(
         { path: "/hub/piece" },
         { userId: null, storefrontUrl: "https://shop.example" },
