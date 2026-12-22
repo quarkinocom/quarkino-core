@@ -223,3 +223,15 @@ describe("GET /admin/tax/rates — F-504: a key that names nothing", () => {
     expectError(await call("GET", "/admin/tax/rates?zoneKey=nope"), 422);
   });
 });
+
+describe("GET /admin/tax/resolve — F-506, F-507: a date and a customer that are not there", () => {
+  it("🔴 F-506 400 — a date that is not a date", async () => {
+    const res = await call("GET", "/admin/tax/resolve?country=DE&at=garbage");
+    expectError(res, 400);
+  });
+
+  it("🔴 F-507 404 — a customer that does not exist is not answered as a private one", async () => {
+    const res = await call("GET", "/admin/tax/resolve?country=DE&userId=clzz00000000000000000000");
+    expectError(res, 404);
+  });
+});
