@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1445 keys.
+1448 keys.
 
 ## kernel (643)
 
@@ -667,7 +667,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (326)
+## commerce (329)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -774,6 +774,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `coupon.wrong_currency`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `coupon.wrong_customer_group`               | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `coupon.wrong_destination`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `customer_group.default_conflict`           | 409           | `CONFLICT`                                               |
 | `customer_group.default_required`           | 409           | `CONFLICT`                                               |
 | `customer_group.exists`                     | 409           | `CONFLICT`                                               |
 | `customer_group.in_use`                     | 409           | `CONFLICT`                                               |
@@ -807,9 +808,11 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.serial_in_several_organizations` | 409           | `CONFLICT`                                               |
 | `inventory.serial_not_verified`             | 404           | `NOT_FOUND`                                              |
 | `inventory.serial_taken`                    | 409           | `CONFLICT`                                               |
+| `inventory.stock_below_zero`                | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.stocktake_not_found`             | 404           | `NOT_FOUND`                                              |
 | `inventory.stocktake_not_open`              | 409           | `CONFLICT`                                               |
 | `inventory.stocktake_unit_already_counted`  | 409           | `CONFLICT`                                               |
+| `inventory.stocktake_units_not_countable`   | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.unit_concept_mismatch`           | 400           | `BAD_REQUEST`                                            |
 | `inventory.unit_conversion_inexact`         | 400           | `BAD_REQUEST`                                            |
 | `inventory.unit_not_a_variant`              | 409           | `CONFLICT`                                               |
