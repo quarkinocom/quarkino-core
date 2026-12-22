@@ -14,6 +14,7 @@ import {
   completeGatewayReturn,
   returnDestination,
 } from "../../services/payments/payment-return.service.js";
+import { gatewayRedirectPage } from "../../services/payments/payment-redirect.service.js";
 import { startPayment } from "../../services/payments/payment-start.service.js";
 import { IDEMPOTENCY_KEY_HEADER } from "../../services/idempotency/idempotency-store.js";
 import { BadRequestError, MediaTooLargeError, NotFoundError } from "../../utils/app-error.js";
@@ -164,4 +165,47 @@ export async function getGatewayReturn(
     await noteAbuseFailure(request.ip, "commerce.payment_attempt", request.log);
   }
   return reply.header("cache-control", "no-store").redirect(await returnDestination(result), 303);
+}
+
+/**
+ * The same return, POSTed (#157): most bank gateways send the payer back with
+ * an auto-submitted form rather than a link. The body and the query are read
+ * together, both untrusted, and the browser is sent on with a 303, which turns
+ * the POST into a GET of the result page.
+ */
+export async function postGatewayReturn(
+  request: FastifyRequest<{
+    Params: { providerKey: string };
+    Querystring: Record<string, string>;
+    Body: Record<string, unknown> | undefined;
+  }>,
+  reply: FastifyReply,
+) {
+  const body = request.body && typeof request.body === "object" ? request.body : {};
+  const result = await completeGatewayReturn(request.params.providerKey, {
+    ...request.query,
+    ...body,
+  });
+  if (result.status === "failed") {
+    await noteAbuseFailure(request.ip, "commerce.payment_attempt", request.log);
+  }
+  return reply.header("cache-control", "no-store").redirect(await returnDestination(result), 303);
+}
+
+/**
+ * The page that sends a payer's browser to a gateway that takes a POSTed form
+ * and no link (#157): one form, submitted by a script whose hash is the only
+ * script the page's policy allows, with a button for a browser that runs none.
+ */
+export async function getGatewayRedirect(
+  request: FastifyRequest<{ Params: { providerKey: string }; Querystring: { ref: string } }>,
+  reply: FastifyReply,
+) {
+  const page = await gatewayRedirectPage(request.params.providerKey, request.query.ref);
+  return reply
+    .header("cache-control", "no-store")
+    .header("content-security-policy", page.policy)
+    .header("referrer-policy", "strict-origin-when-cross-origin")
+    .type("text/html; charset=utf-8")
+    .send(page.html);
 }

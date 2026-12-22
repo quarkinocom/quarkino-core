@@ -138,6 +138,17 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "guard; the endpoints are instruments.",
   },
 
+  "payments/gateways/kit.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "the Iranian gateway kit (#157) that every gateway in `providers/iran/` shares: rial and " +
+      "toman conversion, a method offered only once configured, the admin descriptors, a return " +
+      "that names another provider's attempt, the POST return from a bank's origin, and the page " +
+      "that posts a payer to a bank. Each gateway's own file tests its start and return end to end.",
+    noEffect:
+      "its one POST is a bank's return naming no attempt, which must settle nothing; the gateway " +
+      "files read the settled rows back.",
+  },
   "public/members-only-entry-surfaces.test.ts": {
     methods: ["GET", "POST"],
     reason:

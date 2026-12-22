@@ -6159,8 +6159,8 @@
     {
       "key": "payment_gateway.gateway_unavailable",
       "unit": "payments",
-      "statuses": [400],
-      "codes": ["BAD_REQUEST"]
+      "statuses": [400, 502],
+      "codes": ["BAD_GATEWAY", "BAD_REQUEST"]
     },
     {
       "key": "payment_gateway.not_configured",

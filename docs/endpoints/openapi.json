@@ -96482,13 +96482,118 @@
                     "providers": {
                       "items": {
                         "properties": {
+                          "credentialFields": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "type": "string"
+                                    },
+                                    "required": {
+                                      "description": "A method without it is not offered to a payer.",
+                                      "type": "boolean"
+                                    },
+                                    "type": {
+                                      "enum": [
+                                        "text",
+                                        "multiline",
+                                        "url",
+                                        "boolean"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "labelKey",
+                                    "label",
+                                    "required",
+                                    "type"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The secrets a method of this provider holds, write-only; an empty list for none, null for a provider that declares nothing."
+                          },
                           "key": {
                             "type": "string"
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": "string"
+                          },
+                          "localizedLabel": {
+                            "description": "`labelKey` in the request's language.",
+                            "type": "string"
+                          },
+                          "settingFields": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "type": "string"
+                                    },
+                                    "required": {
+                                      "description": "A method without it is not offered to a payer.",
+                                      "type": "boolean"
+                                    },
+                                    "type": {
+                                      "enum": [
+                                        "text",
+                                        "multiline",
+                                        "url",
+                                        "boolean"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "labelKey",
+                                    "label",
+                                    "required",
+                                    "type"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The non-secret `settings` keys it reads; null where it declares nothing."
                           }
                         },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey",
+                          "localizedLabel",
+                          "credentialFields",
+                          "settingFields"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -181695,6 +181800,79 @@
         "x-stability": "experimental"
       }
     },
+    "/payments/redirect/{providerKey}": {
+      "get": {
+        "description": "An HTML page that posts the payer's browser to the gateway's own payment page, for the gateways that accept no plain link (Behpardakht Mellat, Iran Kish, Asan Pardakht). A payment started with one of them answers a `redirectUrl` here, so a client sends the browser to `redirectUrl` as for any other gateway. 404 for a reference the provider did not start or that is no longer waiting for a payment.",
+        "operationId": "redirectToGateway",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "providerKey",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "The page that submits the form.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The page that submits the form."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Send the payer to a gateway that takes a posted form",
+        "tags": [
+          "payments"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated",
+        "x-stability": "experimental"
+      }
+    },
     "/payments/return/{providerKey}": {
       "get": {
         "description": "Where a redirect gateway sends the browser back. Nothing in the query is believed: the gateway is asked what happened, its answer is compared with the attempt's amount, and the attempt is settled once. The browser is then redirected (303) to the page the payable kind names, or to the storefront's `/payments/result`, with `?payment=<id>&status=paid|failed|cancelled`. A forged or unknown reference settles nothing and is redirected as a cancelled payment is, naming no payment. An unknown provider, or one that does not finish on a return, is 404.",
@@ -181743,6 +181921,73 @@
           }
         },
         "summary": "Return from a redirect payment gateway, for a payment of any kind",
+        "tags": [
+          "payments"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "The same return as the GET, for the bank gateways that send the payer back with an auto-submitted form (Saman, Mellat, Sadad and their peers). The form's fields and the query are read together and nothing in either is believed: the gateway is asked, its answer compared with the attempt's amount, and the attempt settled once. Redirects (303) as the GET does.",
+        "operationId": "postReturnFromGateway",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "providerKey",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "Redirect to the payment's result page."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Return from a redirect payment gateway that posts the payer back",
         "tags": [
           "payments"
         ],

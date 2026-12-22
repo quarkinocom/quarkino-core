@@ -139,6 +139,12 @@ const NOT_NARROWED: Record<string, Row> = {
       "one payment, the gateway is asked whether it was paid, and what is settled is the record " +
       "that payment was opened for.",
   },
+  "POST /payments/return/:providerKey": {
+    control: "addressed-by-secret",
+    reason:
+      "the same return for a gateway that posts the payer back (#157): the provider's reference " +
+      "names one payment, and the gateway, not the form, says whether it was paid.",
+  },
   "POST /orders/lookup": {
     control: "addressed-by-secret",
     reason: "an order number AND the email it was placed with; the answer is that one order.",
