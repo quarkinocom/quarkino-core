@@ -95012,13 +95012,16 @@
         "operationId": "listProfileFields",
         "parameters": [
           {
-            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400.",
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400. Defaults to sortOrder, then key.",
             "in": "query",
             "name": "sort",
             "required": false,
             "schema": {
-              "default": "createdAt",
               "enum": [
+                "sortOrder",
+                "-sortOrder",
+                "key",
+                "-key",
                 "createdAt",
                 "-createdAt"
               ],
@@ -95077,6 +95080,14 @@
             }
           },
           {
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -95097,14 +95108,6 @@
               "maximum": 100,
               "minimum": 1,
               "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "includeInactive",
-            "required": false,
-            "schema": {
-              "type": "boolean"
             }
           },
           {
@@ -131077,9 +131080,107 @@
     },
     "/admin/users/export": {
       "get": {
-        "description": "Returns a text/csv attachment of every user matching the same q/role/status filters as the list (the whole set, not a page). Columns are a safe whitelist — no password or token material.",
+        "description": "Returns a text/csv attachment of every user matching the same filters as the list (`q`, `role`, `status`, `label` and the date ranges): the whole set, not a page, so `page`, `pageSize` and `sort` are accepted and ignored. Columns are a safe whitelist — no password or token material.",
         "operationId": "exportUsers",
         "parameters": [
+          {
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-createdAt",
+              "enum": [
+                "createdAt",
+                "-createdAt",
+                "email",
+                "-email",
+                "lastLoginAt",
+                "-lastLoginAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is one of these. Comma-separated, at most 100 — more is a 400 naming the limit, never a silent truncation, and an empty set is a 400 too. Narrows what the caller may already see and never widens it: an id outside their scope yields no row, not a 403.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is NOT one of these. Same limits as `ids`, and subtractive when both are given — an id named in both yields no row.",
+            "in": "query",
+            "name": "notIds",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The calendar the date-range values are expressed in. When present, every supplied `…From`/`…To` must be a date alone (YYYY-MM-DD), read as a civil day in this calendar and bounded in the instance's reporting timezone. Absent, dates are ISO 8601 exactly as documented on each parameter — never inferred from any locale.",
+            "in": "query",
+            "name": "dateCalendar",
+            "required": false,
+            "schema": {
+              "enum": [
+                "gregory",
+                "persian"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `createdAt` is at or after this instant. ISO 8601 date or date-time; a date alone is UTC midnight. Inclusive.",
+            "in": "query",
+            "name": "createdFrom",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `createdAt` is strictly before this instant. ISO 8601 date or date-time; a date alone is UTC midnight. **Exclusive**, so `createdTo=2026-08-25` ends at the close of 24 August. Half-open ranges tile: two adjacent ranges cover everything once and nothing twice.",
+            "in": "query",
+            "name": "createdTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `updatedAt` is at or after this instant. ISO 8601 date or date-time; a date alone is UTC midnight. Inclusive.",
+            "in": "query",
+            "name": "updatedFrom",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `updatedAt` is strictly before this instant. ISO 8601 date or date-time; a date alone is UTC midnight. **Exclusive**, so `updatedTo=2026-08-25` ends at the close of 24 August. Half-open ranges tile: two adjacent ranges cover everything once and nothing twice.",
+            "in": "query",
+            "name": "updatedTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "q",
@@ -131110,6 +131211,27 @@
                 "DISABLED"
               ],
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
             }
           },
           {
@@ -131276,6 +131398,7 @@
         "x-rate-limit-tier": "authenticated-write"
       },
       "get": {
+        "description": "An account absorbed by a merge answers 410 `user.merged` with `error.details.mergedIntoId`, the account it became part of; an unknown or erased id is 404.",
         "operationId": "getUser",
         "parameters": [
           {
@@ -131583,6 +131706,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "410": {
             "content": {
               "application/json": {
                 "schema": {
@@ -133959,7 +134092,7 @@
     },
     "/admin/users/{id}/impersonate": {
       "post": {
-        "description": "Replaces the caller's access cookie with a short-lived, non-renewable session that acts as the named user while remaining attributed to the operator. Requires a FRESH step-up whatever the instance's 2FA policy says. Refused against an account ranked at or above the operator, and always refused against an install-tier account. The resulting session cannot reach /admin and cannot be refreshed; end it with `POST /auth/impersonate/stop`.",
+        "description": "Replaces the caller's access cookie with a short-lived, non-renewable session that acts as the named user while remaining attributed to the operator. Requires a FRESH step-up whatever the instance's 2FA policy says. Refused against an account ranked at or above the operator, and always refused against an install-tier account. A disabled account is refused with 409 `impersonation.subject_disabled`. The resulting session cannot reach /admin and cannot be refreshed; end it with `POST /auth/impersonate/stop`.",
         "operationId": "impersonateUser",
         "parameters": [
           {
@@ -134035,6 +134168,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -134143,6 +134286,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -163947,7 +164100,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "A new `phone` is not written: it opens a pending change, confirmed by the code sent to the new number (`POST /me/profile/phone/confirm`). Moving or removing the number requires a recent re-authentication (step-up) and is otherwise 403 `STEP_UP_REQUIRED`; every other edit, and a body that repeats the stored number, needs none. Changing the number is METERED per account (#870).",
+        "description": "A new `phone` is not written: it opens a pending change, confirmed by the code sent to the new number (`POST /me/profile/phone/confirm`). Moving or removing the number requires a recent re-authentication (step-up) and is otherwise 403 `STEP_UP_REQUIRED`; every other edit, and a body that repeats the stored number, needs none. Changing the number is METERED per account (#870). A number somebody else holds is not told: the answer is the same as for a free one. A unique profile field whose value somebody else holds is 409 `profile_field.value_taken`.",
         "operationId": "updateMyProfile",
         "parameters": [
           {
@@ -178576,6 +178729,7 @@
     "identity.not_linked",
     "identity.unknown_provider",
     "impersonation.not_permitted_against_this_account",
+    "impersonation.subject_disabled",
     "inventory.code_taken",
     "inventory.component_cycle",
     "inventory.component_too_deep",
@@ -179324,6 +179478,7 @@
     "upload_policy.unknown_key",
     "user.last_admin",
     "user.last_instance_admin",
+    "user.merged",
     "user.no_self_deactivate",
     "user.no_self_delete",
     "user.no_self_demote",

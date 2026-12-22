@@ -147,7 +147,7 @@ describe("one visit's acts, in order (AC 1)", () => {
 /* --- AC 3: the silence, stated ------------------------------------------- */
 
 describe("🔴 an empty visit does not claim nothing happened (AC 3)", () => {
-  it("reports zero actions AND that reads are not recorded", async () => {
+  it("reports zero actions AND that reads are only counted, never kept (F-587)", async () => {
     const customer = await asUser(app);
     const op = await operator();
     const visit = await startVisit(op, customer.id);
@@ -166,7 +166,8 @@ describe("🔴 an empty visit does not claim nothing happened (AC 3)", () => {
     // The whole point: the payload distinguishes "no action recorded" from
     // "nothing happened", so a panel cannot render the second by accident.
     expect(detail.visit.recording.actions).toBe(true);
-    expect(detail.visit.recording.reads).toBe(false);
+    // The read above was counted (how many records), and the note says the content is not kept.
+    expect(detail.visit.recording.reads).toBe(true);
     expect(detail.visit.recording.note.toLowerCase()).toContain("not");
   });
 });

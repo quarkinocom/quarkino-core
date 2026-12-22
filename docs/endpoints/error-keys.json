@@ -3787,6 +3787,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "impersonation.subject_disabled",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "inventory.code_taken",
       "unit": "commerce",
       "statuses": [409],
@@ -8273,6 +8279,12 @@
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "user.merged",
+      "unit": "kernel",
+      "statuses": [410],
+      "codes": ["GONE"]
     },
     {
       "key": "user.no_self_deactivate",

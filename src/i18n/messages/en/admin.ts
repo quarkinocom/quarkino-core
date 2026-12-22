@@ -43,6 +43,8 @@ export const enAdmin: Readonly<Record<string, string>> = {
   "role.would_lock_the_instance_out":
     "Refused: this change would leave no account able to administer the instance.",
   "impersonation.not_permitted_against_this_account": "You may not sign in as this account.",
+  "impersonation.subject_disabled":
+    "This account is disabled, so a support session on it would reach nothing. Enable it first.",
   "role.assignment_not_found": "This account does not hold that role.",
   "audit.log_not_found": "That audit entry does not exist.",
   "privacy.requests_instance_only":
