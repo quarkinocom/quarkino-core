@@ -22,7 +22,7 @@ const gw = await import("../../../helpers/iran-gateways.js");
  */
 const TRANS = "LZZZ3";
 
-describe("Aqayepardakht", () => {
+describe("GET /payments/return/{providerKey} — Aqayepardakht, start to return", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
