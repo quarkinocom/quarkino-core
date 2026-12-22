@@ -31,6 +31,24 @@ vi.mock("../../../src/services/notifications/providers/registry.js", async (impo
   };
 });
 
+// A route read that can be made stale, to be the loser of an append race
+// deterministically: the read says "no step yet" while one exists.
+const stale = vi.hoisted(() => ({ on: false }));
+vi.mock(
+  "../../../src/repositories/notifications/notification.repository.js",
+  async (importOriginal) => {
+    const real =
+      (await importOriginal()) as typeof import("../../../src/repositories/notifications/notification.repository.js");
+    return {
+      ...real,
+      listRouteSteps: ((...args: Parameters<typeof real.listRouteSteps>) =>
+        stale.on
+          ? Promise.resolve([])
+          : real.listRouteSteps(...args)) as typeof real.listRouteSteps,
+    };
+  },
+);
+
 // The contract refuses a template whose subject says so: the render itself is
 // real everywhere else.
 vi.mock("../../../src/services/notifications/render/for-contract.js", async (importOriginal) => {
@@ -171,6 +189,30 @@ describe("POST /admin/notifications/events/{key}/channels/{channelKind}/steps �
       })
     ).map((r) => r.position);
     expect(new Set(positions).size).toBe(positions.length);
+  });
+});
+
+describe("POST /admin/notifications/events/{key}/channels/{channelKind}/steps — F-550, the loser", () => {
+  it("🔴 F-550: an append that read a stale route is a 409 on the unique index, not a 500", async () => {
+    const actor = await admin();
+    const a = await seedChannel("a");
+    const b = await seedChannel("b");
+    const append = (channelId: string) =>
+      app.inject({
+        method: "POST",
+        url: `${ROOT}/${KEY}/channels/email/steps`,
+        headers: { cookie: actor.cookie! },
+        payload: { audience: "USER", channelId },
+      });
+    expect((await append(a.id)).statusCode).toBe(200);
+    stale.on = true;
+    try {
+      const res = await append(b.id);
+      expectError(res, 409);
+      expect(res.json().error.key).toBe("notification.route_changed_concurrently");
+    } finally {
+      stale.on = false;
+    }
   });
 });
 
