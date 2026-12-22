@@ -156,11 +156,11 @@ export async function createContentTypeDef(
 export async function removeContentType(id: string): Promise<void> {
   const type = await findContentTypeById(id);
   if (!type) throw new NotFoundError({ messageKey: "content.type_not_found" });
-  const { entries, fields } = await countContentTypeDependents(id);
-  if (entries > 0 || fields > 0) {
+  const { entries, fields, templates } = await countContentTypeDependents(id);
+  if (entries > 0 || fields > 0 || templates > 0) {
     throw new ConflictError({
       messageKey: "content.type_in_use",
-      params: { key: type.key, entries, fields },
+      params: { key: type.key, entries, fields, templates },
     });
   }
   if (!(await deleteContentType(id))) {

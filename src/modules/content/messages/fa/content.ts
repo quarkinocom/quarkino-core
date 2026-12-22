@@ -32,7 +32,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.locale_not_available": "این محتوا به زبان درخواست‌شده در دسترس نیست.",
   "content.field_not_found": "فیلد محتوا یافت نشد.",
   "content.relation_not_found": "رابطه یافت نشد.",
-  "content.type_in_use": "«{key}» هنوز {entries} ورودی و {fields} فیلد دارد و حذف نمی‌شود.",
+  "content.type_in_use":
+    "«{key}» هنوز {entries} ورودی، {fields} فیلد و {templates} قالب چیدمان دارد و حذف نمی‌شود.",
   "content.type_key_exists": "نوع محتوایی با این کلید از قبل وجود دارد.",
   "content.field_key_exists": "فیلد محتوایی با این کلید از قبل وجود دارد.",
   "content.field_definitions_are_the_instances":

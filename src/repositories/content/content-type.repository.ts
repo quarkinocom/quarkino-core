@@ -124,12 +124,15 @@ export async function existingContentTypeKeys(keys: string[]): Promise<Set<strin
  */
 export async function countContentTypeDependents(
   id: string,
-): Promise<{ entries: number; fields: number }> {
-  const [entries, fields] = await Promise.all([
+): Promise<{ entries: number; fields: number; templates: number }> {
+  const [entries, fields, templates] = await Promise.all([
     prisma.entry.count({ where: { contentTypeId: id } }),
     prisma.contentTypeField.count({ where: { contentTypeId: id } }),
+    // F-353: soft-deleted ones too — they are the "stay deleted" memory a
+    // cascade would erase, so the seeder would bring the preset back.
+    prisma.layoutTemplate.count({ where: { contentTypeId: id } }),
   ]);
-  return { entries, fields };
+  return { entries, fields, templates };
 }
 
 /** Delete a type nothing depends on, and say whether it was there (`removeContentType`). */

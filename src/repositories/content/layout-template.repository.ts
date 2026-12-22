@@ -65,7 +65,9 @@ export async function listTemplates(
   const resolved = layoutTemplateListContract.resolve(query, dateContext);
   const where: Prisma.LayoutTemplateWhereInput = {
     deletedAt: null,
-    ...(contentTypeId ? { contentTypeId } : {}),
+    // F-354: "which may I use here" includes the templates made for any type,
+    // which is what applying accepts.
+    ...(contentTypeId ? { OR: [{ contentTypeId }, { contentTypeId: null }] } : {}),
     ...resolved.where,
   };
   const [items, total] = await Promise.all([

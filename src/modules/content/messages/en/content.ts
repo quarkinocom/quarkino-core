@@ -32,7 +32,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.locale_not_available": "This content is not available in the requested language.",
   "content.field_not_found": "Content field not found.",
   "content.relation_not_found": "Relation not found.",
-  "content.type_in_use": '"{key}" still has {entries} entries and {fields} fields, so it stays.',
+  "content.type_in_use":
+    '"{key}" still has {entries} entries, {fields} fields and {templates} layout templates, so it stays.',
   "content.type_key_exists": "A content type with that key already exists.",
   "content.field_key_exists": "A content field with that key already exists.",
   // A field definition shapes every organisation's entries, so only the instance changes it (#1448).

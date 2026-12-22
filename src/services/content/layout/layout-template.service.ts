@@ -31,6 +31,8 @@ import {
 } from "../../../utils/app-error.js";
 import type { ListQueryInput } from "../../../utils/list-query.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
+import { isUniqueViolation } from "../../../database/unique-violation.js";
+import { layoutEnabledFor } from "./layout-view.js";
 import { requireLayoutEnabledEntry } from "./layout-admin.service.js";
 import type { AdminAccess } from "../../authz/admin-access.js";
 import { isRowShape, widthsOf } from "./row-shapes.js";
@@ -120,16 +122,28 @@ export async function createLayoutTemplate(
     });
   }
   const rows = await resolveRows(body.rows ?? []);
-  return createTemplate(
-    {
-      key: body.key,
-      name: body.name,
-      description: body.description ?? null,
-      contentTypeId: body.contentTypeId ?? null,
-    },
-    rows,
-    opts,
-  );
+  try {
+    return await createTemplate(
+      {
+        key: body.key,
+        name: body.name,
+        description: body.description ?? null,
+        contentTypeId: body.contentTypeId ?? null,
+      },
+      rows,
+      opts,
+    );
+  } catch (error) {
+    // F-355: the check above is a read, and two creates can both pass it. The
+    // unique index decides, and the loser is told the key is taken.
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({
+        messageKey: "layout.template_key_taken",
+        params: { key: body.key },
+      });
+    }
+    throw error;
+  }
 }
 
 export async function updateLayoutTemplate(
@@ -215,6 +229,19 @@ export async function applyTemplateToEntry(
       messageKey: "layout.template_not_applicable",
       params: { template: template.key },
     });
+  }
+
+  // F-352: a block type that was fine when the template was saved may be
+  // retired, or no longer a block, since. Judged before anything is written, as
+  // placing the block by hand would. The defaults were validated at save and are
+  // not re-judged here: a template that stopped applying because a field of its
+  // block type gained a rule would be a refusal nobody can act on from here.
+  for (const row of template.rows) {
+    for (const column of row.columns) {
+      for (const block of column.blocks) {
+        await assertBlockTypeUsable(block.blockTypeId);
+      }
+    }
   }
 
   const existing = await listLayoutByEntry(entryId);
@@ -323,6 +350,15 @@ async function requireApplicableType(contentTypeId: string | null): Promise<void
       { messageKey: "content.type_not_found" },
     );
   }
+  // F-602: the comment above always said "layout on", and the code checked only
+  // that the type exists, so a template could be pinned to a type no entry of
+  // which can be laid out, and could then never be applied.
+  if (!layoutEnabledFor(type.config)) {
+    throw new ValidationError(
+      { contentTypeId: "layout.not_enabled" },
+      { messageKey: "layout.not_enabled" },
+    );
+  }
 }
 
 /**
@@ -367,8 +403,11 @@ async function resolveRows(rows: readonly TemplateRowSpec[]): Promise<TemplateRo
       for (const block of column.blocks ?? []) {
         blocks.push({
           blockTypeId: block.blockTypeId,
-          data:
-            block.data === undefined ? null : await validateDefaults(block.blockTypeId, block.data),
+          // F-352: the block type is checked for EVERY block, with or without
+          // default data. The check used to sit inside the default-data branch,
+          // so a block that named no data skipped it, and applying the template
+          // wrote it past the check that guards placing one by hand.
+          data: await validateDefaults(block.blockTypeId, block.data),
         });
       }
       columns.push({ blocks });
@@ -379,14 +418,20 @@ async function resolveRows(rows: readonly TemplateRowSpec[]): Promise<TemplateRo
 }
 
 /** Default data, validated against the block type it will be written as. */
-async function validateDefaults(
-  blockTypeId: string,
-  data: Record<string, unknown>,
-): Promise<Prisma.InputJsonValue> {
+async function assertBlockTypeUsable(blockTypeId: string) {
   const type = await findContentTypeById(blockTypeId);
   if (!type || type.kind !== "BLOCK" || !type.isActive) {
     throw new BadRequestError({ messageKey: "block.type_invalid" });
   }
+  return type;
+}
+
+async function validateDefaults(
+  blockTypeId: string,
+  data: Record<string, unknown> | undefined | null,
+): Promise<Prisma.InputJsonValue | null> {
+  const type = await assertBlockTypeUsable(blockTypeId);
+  if (data === undefined || data === null) return null;
   const { values, errors } = await validateContentData(resolveFields(type), data, {
     resolveReferenceTypes: findEntryTypeKeys,
     resolveAssetKinds: (ids: string[]) => findAssetKinds(ids, ROOT_ORGANIZATION_ID),
