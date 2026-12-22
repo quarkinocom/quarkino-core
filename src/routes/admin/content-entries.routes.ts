@@ -63,6 +63,7 @@ import {
   updateEntryBodySchema,
 } from "../../models/content/content-entry.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
+import { requireFeature } from "../../plugins/require-feature.js";
 import { adminFilterDiscoverySchema } from "../../models/content/content-public.schemas.js";
 import type {
   CreateEntryBody,
@@ -899,7 +900,7 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string } }>(
     "/:id/specs",
     {
-      onRequest: can_view,
+      onRequest: [requireFeature("specs"), can_view],
       schema: {
         tags: ["admin-content"],
         summary: "Get an entry's resolved spec form + values + disable lists",
@@ -920,7 +921,7 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
   fastify.put<{ Params: { id: string }; Body: PutEntrySpecBody }>(
     "/:id/specs",
     {
-      onRequest: can_edit,
+      onRequest: [requireFeature("specs"), can_edit],
       schema: {
         tags: ["admin-content"],
         summary: "Fill an entry's spec values + disable a group or a single key",

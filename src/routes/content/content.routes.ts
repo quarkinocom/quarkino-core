@@ -47,6 +47,7 @@ import {
   depthBeaconBodySchema,
   relatedEntriesSchema,
 } from "../../models/content/content-public.schemas.js";
+import { requireFeature } from "../../plugins/require-feature.js";
 import { DEPTH_BEACON_RATE_PER_MINUTE } from "../../services/settings/engagement-settings.js";
 import { filterDiscoverySchema } from "../../models/content/content-public.schemas.js";
 import { getReactionRatePerMinute } from "../../services/settings/engagement-settings.js";
@@ -268,6 +269,8 @@ export default function contentRoutes(fastify: FastifyInstance) {
   }>(
     "/:typeKey/:slug/specs",
     {
+      // The feature's own switch (F-400): off, the sheet answers 404 like a route never installed.
+      onRequest: requireFeature("specs"),
       schema: {
         tags: ["content"],
         summary: "Get an entry's technical specification sheet (published, minus disabled)",
@@ -402,6 +405,7 @@ export default function contentRoutes(fastify: FastifyInstance) {
   }>(
     "/:typeKey/specs/compare",
     {
+      onRequest: requireFeature("specs"),
       schema: {
         tags: ["content"],
         summary: "Compare several entries' spec sheets (matrix, optional diff flags)",
