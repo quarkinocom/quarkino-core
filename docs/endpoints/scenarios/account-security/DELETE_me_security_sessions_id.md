@@ -7,7 +7,7 @@ dependsOn:
   - "GET /me/security/sessions"
 settings: []
 i18n: n/a
-notes: "🔴 #864 — revocation stops the session RENEWING itself; the device keeps full access for 15 minutes"
+notes: "revocation ends the session on the next request — the access token carries the session id and the guard asks if it is live (#864, repaired)"
 perf:
   notBenchable: "destroys the chain it needs; each run must mint a fresh session first"
 ---
@@ -32,40 +32,30 @@ A 404 is reserved for an id that is **not this user's at all**, never for one ro
 revoke a moment ago; otherwise the fix for the race would turn it into a confusing error instead of a
 closed session. S7 is that: revoking twice is 200 twice.
 
-## 🔴 The defect: revocation does not end the session
+## Revocation ends the session on the next request (#864, repaired)
 
-**#864.** Revoking stops the session **renewing** itself and leaves it fully authenticated for the
-rest of its access token — up to fifteen minutes. Measured on the revoked device, using only its
-`access_token` cookie:
+An access token carries the id of the session it belongs to (`sid`), and `fastify.authenticate`
+asks `sessionIsLive(sid)` on **every** request, beside re-loading the user. Revoking a row therefore
+ends the device at once, not when its fifteen-minute access token runs out. S8 asserts it with the
+revoked device's own `access_token` cookie: `GET /auth/me` is 401, and so is
+`POST /me/security/sessions/revoke-others`, so the revoked device can neither read what the owner did
+nor end the legitimate sessions. The same test checks that the session that revoked is untouched.
 
-|                                                                           |         |
-| ------------------------------------------------------------------------- | ------- |
-| access-token TTL                                                          | 900s    |
-| reads `/auth/me`, `/me/profile`, the session directory, the login history | 200     |
-| **calls `POST /me/security/sessions/revoke-others`**                      | **200** |
-| legitimate sessions left alive afterwards                                 | **0**   |
+A token minted before the `sid` existed carries none and is honoured until it expires, so the deploy
+did not sign anyone out; nothing mints such a token now.
 
-The last two rows are the finding. The revoked device can read the directory to see what the owner
-just did, then end every legitimate session and keep its own window. **The owner's response to a
-compromise hands the attacker the last word.**
-
-The cause is that an access token carries `{ userId }` and nothing else — no `jti`, no session id.
-`fastify.authenticate` re-loads the **user**, so a disabled account loses access at once, but nothing
-ties a token back to the row this directory calls a session. S8 is the failing scenario and is
-`skip`ped.
-
-What is already right and a fix must not undo: the chain walk above.
+What a fix must not undo, and what stays right: the chain walk above.
 
 ## The lenses
 
-- **customer** — 🔴 the promise of this screen is containment, and #864 is that promise failing.
+- **customer** — the promise of this screen is containment, and S8 is that promise kept.
 - **ux** — revoking your **own** current session is allowed (S6) and must not silently no-op, or the
   row stays live while the person believes they signed themselves out.
 - **security** — S4 is the two-actor scenario AC3 asks for, and it asserts the victim's row
   **survives** rather than only that the status was 404. A 404 that had already deleted the row would
   be the worst possible combination.
 - **operator** — the admin revoke reuses this same function, chain walk and all, and notifies the
-  customer — which under #864 announces an ending that has not happened yet.
+  customer, and the ending it announces has happened by the next request.
 - **super-admin / ui** — nothing.
 
 | #   | Given / When                                              | Then                                                                                  | Class                      |
@@ -77,7 +67,7 @@ What is already right and a fix must not undo: the chain walk above.
 | S5  | no credentials                                            | 401; nothing revoked                                                                  | unauth                     |
 | S6  | the caller's **own** current session                      | 200; the row is genuinely revoked                                                     | happy 200                  |
 | S7  | the same id twice                                         | 200 both times — a revoked row is not a missing one                                   | conflict (idempotency)     |
-| S8  | 🔴 the revoked device's access token, next request        | **should** be 401 — **is** 200, and it can revoke everyone else (`skip`, #864)        | security                   |
+| S8  | 🔴 the revoked device's access token, next request        | 401 on `GET /auth/me` and on `revoke-others`; the revoking session is untouched       | security                   |
 | S9  | any success body                                          | `{ message }` only; no credential material                                            | pii                        |
 
 **Not applicable:** `forbidden` — no capability. `validation` — no body. `list`, `locale`,
