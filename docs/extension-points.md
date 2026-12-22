@@ -1441,6 +1441,7 @@ No entries yet.
 | `user.second_factor_remove`            | kernel |
 | `remark.delete`                        | kernel |
 | `retention.purge_now`                  | kernel |
+| `stock.transfer`                       | kernel |
 
 ## `clientScopes`
 
