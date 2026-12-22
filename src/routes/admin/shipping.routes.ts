@@ -24,6 +24,7 @@ import {
   patchSlot,
   deleteSlotHandler,
   getCarriers,
+  getDescriptors,
   getCarrier,
   postCarrier,
   patchCarrier,
@@ -35,6 +36,7 @@ import {
   createZoneBodySchema,
   idParamsSchema,
   methodDetailResponseSchema,
+  shippingDescriptorsResponseSchema,
   methodListResponseSchema,
   methodResponseSchema,
   rateListResponseSchema,
@@ -623,6 +625,26 @@ export default function adminShippingRoutes(fastify: FastifyInstance) {
       },
     },
     deleteSlotHandler,
+  );
+
+  fastify.get(
+    "/descriptors",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: [tag],
+        summary: "The rule types and carrier providers a shipping form is built from",
+        operationId: "getShippingDescriptors",
+        "x-stability": "experimental",
+        description:
+          "Every rule type a method's `rules` may name, with the keys of its `config`, and every " +
+          "carrier provider, with the credentials it asks for, labelled in the request's language. " +
+          "Read from the registries, so a module's rule or provider is listed when it is on.",
+        security: sec,
+        response: { 200: shippingDescriptorsResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getDescriptors,
   );
 
   // carriers (T29.23) — credentials write-only, masked on read

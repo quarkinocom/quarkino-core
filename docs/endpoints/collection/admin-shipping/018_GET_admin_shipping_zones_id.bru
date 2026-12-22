@@ -1,12 +1,12 @@
 meta {
-  name: Update a shipping zone
+  name: One shipping zone
   type: http
-  seq: 22
+  seq: 18
 }
 
-patch {
+get {
   url: {{baseUrl}}/admin/shipping/zones/:id
-  body: json
+  body: none
   auth: none
 }
 
@@ -18,11 +18,7 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
-body:json {
-  {}
-}
-
 docs {
-  PATCH /admin/shipping/zones/{id}
-  Tier: authenticated-write · Auth: admin
+  GET /admin/shipping/zones/{id}
+  Tier: authenticated-read · Auth: admin
 }

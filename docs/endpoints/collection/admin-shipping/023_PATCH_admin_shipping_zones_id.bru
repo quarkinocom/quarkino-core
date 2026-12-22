@@ -1,13 +1,17 @@
 meta {
-  name: Create a shipping method
+  name: Update a shipping zone
   type: http
-  seq: 24
+  seq: 23
 }
 
-post {
-  url: {{baseUrl}}/admin/shipping/methods
+patch {
+  url: {{baseUrl}}/admin/shipping/zones/:id
   body: json
   auth: none
+}
+
+params:path {
+  id: replace-me-id
 }
 
 headers {
@@ -19,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/shipping/methods
+  PATCH /admin/shipping/zones/{id}
   Tier: authenticated-write · Auth: admin
 }

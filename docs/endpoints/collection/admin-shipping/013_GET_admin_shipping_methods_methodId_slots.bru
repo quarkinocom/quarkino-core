@@ -1,11 +1,11 @@
 meta {
-  name: What a method's next bookable days look like
+  name: List a method's delivery slots (paginated)
   type: http
-  seq: 11
+  seq: 13
 }
 
 get {
-  url: {{baseUrl}}/admin/shipping/methods/:methodId/availability
+  url: {{baseUrl}}/admin/shipping/methods/:methodId/slots
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/shipping/methods/{methodId}/availability
+  GET /admin/shipping/methods/{methodId}/slots
   Tier: authenticated-read · Auth: admin
 }

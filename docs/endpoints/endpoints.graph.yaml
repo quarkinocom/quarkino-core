@@ -7863,6 +7863,15 @@ endpoints:
     dependsOn:
       - POST /admin/shipping/carriers
     settings: []
+  - id: GET /admin/shipping/descriptors
+    method: GET
+    path: /admin/shipping/descriptors
+    tier: 4
+    area: admin-shipping
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: GET /admin/shipping/methods
     method: GET
     path: /admin/shipping/methods

@@ -1,11 +1,11 @@
 meta {
-  name: One shipping method
+  name: One shipping rate
   type: http
-  seq: 10
+  seq: 16
 }
 
 get {
-  url: {{baseUrl}}/admin/shipping/methods/:id
+  url: {{baseUrl}}/admin/shipping/rates/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/shipping/methods/{id}
+  GET /admin/shipping/rates/{id}
   Tier: authenticated-read · Auth: admin
 }

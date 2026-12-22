@@ -130,9 +130,65 @@ export const oneOfInConfig = (first: string, second: string): ShippingRuleProble
   params: { first, second },
 });
 
+/** What a number in a rule's config counts, so a form can say it beside the input. */
+export const SHIPPING_RULE_UNITS = [
+  "minor",
+  "minor_per_kg",
+  "grams",
+  "mm",
+  "basis_points",
+  "items",
+] as const;
+export type ShippingRuleUnit = (typeof SHIPPING_RULE_UNITS)[number];
+
+/** The kinds of value a rule's config holds. A `list` is a list of objects, with its own `fields`. */
+export const SHIPPING_RULE_FIELD_TYPES = [
+  "integer",
+  "string",
+  "string_list",
+  "boolean",
+  "list",
+] as const;
+export type ShippingRuleFieldType = (typeof SHIPPING_RULE_FIELD_TYPES)[number];
+
+/**
+ * One key of a rule's `config`, as the admin form and the guard see it — the
+ * vocabulary of the notification channels' `configFields` and the sale rules'
+ * fields. It describes what `validate` and the rule's own function read; a test
+ * holds the two to each other, so a field cannot be declared and not read, nor
+ * read and not declared.
+ */
+export interface ShippingRuleField {
+  key: string;
+  /** Message-catalogue key for the label. Nothing user-facing is hard-coded. */
+  labelKey: string;
+  type: ShippingRuleFieldType;
+  /** `validate` refuses a config without it. A field of `atLeastOneOf` is not required alone. */
+  required: boolean;
+  unit?: ShippingRuleUnit;
+  /** The closed set of values, when the rule accepts nothing else. */
+  options?: readonly string[];
+  /** Only where the handler really refuses a value below or above it. */
+  minimum?: number;
+  maximum?: number;
+  /** The fields of each item of a `list`. */
+  fields?: readonly ShippingRuleField[];
+}
+
 export interface ShippingRuleHandler {
   type: string;
   kind: "gate" | "rate";
+  /**
+   * The keys of `config` the rule reads (see {@link ShippingRuleField}). Optional:
+   * a rule a module contributes without it is listed with `fields: null`, and the
+   * admin form falls back to a raw editor for it.
+   */
+  fields?: readonly ShippingRuleField[];
+  /**
+   * Keys of `fields` of which `validate` wants at least one (`oneOfInConfig`).
+   * None of them is `required` alone.
+   */
+  atLeastOneOf?: readonly string[];
   /**
    * What is wrong with the config, or null when nothing is.
    *

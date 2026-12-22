@@ -22,6 +22,9 @@ import type {
  */
 export const manualProvider: ShippingProvider = {
   key: "manual",
+  labelKey: "shipping.provider.manual",
+  // Dispatched by hand: there is no account to hold credentials for.
+  credentialFields: [],
 
   quote(_carrier: ResolvedCarrier, _request): Promise<CarrierQuote[]> {
     return Promise.resolve([]);
