@@ -112,7 +112,7 @@ const maskedConfigSchema = openResponse(
 );
 
 /** The declared config schema, so an admin form is generated rather than authored. */
-const configFieldsSchema = {
+export const configFieldsSchema = {
   type: "array",
   items: {
     type: "object",
@@ -120,8 +120,15 @@ const configFieldsSchema = {
       name: { type: "string" },
       labelKey: { type: "string" },
       type: { type: "string", enum: ["string", "number", "boolean"] },
+      // What a form draws (#135): the one word to switch on.
+      kind: { type: "string", enum: ["text", "secret", "number", "boolean", "select"] },
       required: { type: "boolean" },
       secret: { type: "boolean" },
+      min: { type: "number" },
+      max: { type: "number" },
+      options: { type: "array", items: { type: "string" } },
+      // The source of the pattern a string must match.
+      pattern: { type: "string" },
       // Which fields may be given a per-locale sender identity (M51 T51.6a,
       // #350 AC7). Listed here because a response schema SERIALISES to its
       // declared properties: a flag missing from this list is a flag the admin
@@ -692,5 +699,38 @@ export const channelPatternParamsSchema = {
   properties: {
     id: { type: "string", minLength: 1, maxLength: 64 },
     patternId: { type: "string", minLength: 1, maxLength: 64 },
+  },
+} as const;
+
+/**
+ * The provider catalogue (#135): per channel kind, the providers and the
+ * settings each takes, so a form is drawn from the server.
+ */
+export const providerCatalogueResponseSchema = {
+  type: "object",
+  required: ["channels"],
+  properties: {
+    channels: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["kind", "providers"],
+        properties: {
+          kind: { type: "string" },
+          providers: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["type", "kind", "configFields"],
+              properties: {
+                type: { type: "string" },
+                kind: { type: "string" },
+                configFields: configFieldsSchema,
+              },
+            },
+          },
+        },
+      },
+    },
   },
 } as const;

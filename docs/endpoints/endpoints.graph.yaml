@@ -6412,6 +6412,15 @@ endpoints:
       - PATCH /admin/notifications/events/{key}
       - PATCH /admin/notifications/events/{key}/channels/{channelKind}
     settings: []
+  - id: GET /admin/notifications/providers/
+    method: GET
+    path: /admin/notifications/providers/
+    tier: 4
+    area: admin-notifications
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: GET /admin/notifications/reminders/
     method: GET
     path: /admin/notifications/reminders/

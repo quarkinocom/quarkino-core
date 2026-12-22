@@ -188,6 +188,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/navigation": 2,
   "/admin/newsletter": 2,
   "/admin/notifications/channels": 10,
+  "/admin/notifications/providers": 1,
   "/admin/notifications/deliveries": 2,
   "/admin/notifications/events": 13,
   "/admin/notifications/reminders": 4,
@@ -203,7 +204,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/report-schedules": 7,
   "/admin/reports": 8,
   "/admin/reservations": 4,
-  "/admin/retention": 2,
+  "/admin/retention": 3,
   "/admin/saved-views": 5,
   "/admin/search": 1,
   "/admin/security": 6,
@@ -337,7 +338,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
   // F-231: + recording a step on a timeline.
-  kernel: 358,
+  kernel: 360,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

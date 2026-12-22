@@ -74750,10 +74750,35 @@
                                 "identity": {
                                   "type": "boolean"
                                 },
+                                "kind": {
+                                  "enum": [
+                                    "text",
+                                    "secret",
+                                    "number",
+                                    "boolean",
+                                    "select"
+                                  ],
+                                  "type": "string"
+                                },
                                 "labelKey": {
                                   "type": "string"
                                 },
+                                "max": {
+                                  "type": "number"
+                                },
+                                "min": {
+                                  "type": "number"
+                                },
                                 "name": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "pattern": {
                                   "type": "string"
                                 },
                                 "required": {
@@ -75059,10 +75084,35 @@
                           "identity": {
                             "type": "boolean"
                           },
+                          "kind": {
+                            "enum": [
+                              "text",
+                              "secret",
+                              "number",
+                              "boolean",
+                              "select"
+                            ],
+                            "type": "string"
+                          },
                           "labelKey": {
                             "type": "string"
                           },
+                          "max": {
+                            "type": "number"
+                          },
+                          "min": {
+                            "type": "number"
+                          },
                           "name": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "pattern": {
                             "type": "string"
                           },
                           "required": {
@@ -75432,10 +75482,35 @@
                           "identity": {
                             "type": "boolean"
                           },
+                          "kind": {
+                            "enum": [
+                              "text",
+                              "secret",
+                              "number",
+                              "boolean",
+                              "select"
+                            ],
+                            "type": "string"
+                          },
                           "labelKey": {
                             "type": "string"
                           },
+                          "max": {
+                            "type": "number"
+                          },
+                          "min": {
+                            "type": "number"
+                          },
                           "name": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "pattern": {
                             "type": "string"
                           },
                           "required": {
@@ -75738,10 +75813,35 @@
                           "identity": {
                             "type": "boolean"
                           },
+                          "kind": {
+                            "enum": [
+                              "text",
+                              "secret",
+                              "number",
+                              "boolean",
+                              "select"
+                            ],
+                            "type": "string"
+                          },
                           "labelKey": {
                             "type": "string"
                           },
+                          "max": {
+                            "type": "number"
+                          },
+                          "min": {
+                            "type": "number"
+                          },
                           "name": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "pattern": {
                             "type": "string"
                           },
                           "required": {
@@ -80545,6 +80645,168 @@
         "x-authorization": "permission",
         "x-permission": "notifications.create",
         "x-rate-limit-tier": "metered"
+      }
+    },
+    "/admin/notifications/providers/": {
+      "get": {
+        "description": "Every provider an enabled module registers, grouped by channel kind, each with its `configFields`: `kind` (`text`, `secret`, `number`, `boolean` or `select`), `required`, `secret` (write-only: a channel's read answers `has<Field>` instead), `min`/`max` for a number, `options` for a choice, `pattern` for a string and `labelKey` for the label. The same declaration a channel write is validated against. Never paginated: the list is the code's, and an operator cannot add to it.",
+        "operationId": "listNotificationProviders",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "channels": {
+                      "items": {
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "providers": {
+                            "items": {
+                              "properties": {
+                                "configFields": {
+                                  "items": {
+                                    "properties": {
+                                      "identity": {
+                                        "type": "boolean"
+                                      },
+                                      "kind": {
+                                        "enum": [
+                                          "text",
+                                          "secret",
+                                          "number",
+                                          "boolean",
+                                          "select"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "labelKey": {
+                                        "type": "string"
+                                      },
+                                      "max": {
+                                        "type": "number"
+                                      },
+                                      "min": {
+                                        "type": "number"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "options": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "pattern": {
+                                        "type": "string"
+                                      },
+                                      "required": {
+                                        "type": "boolean"
+                                      },
+                                      "secret": {
+                                        "type": "boolean"
+                                      },
+                                      "systemOwned": {
+                                        "type": "boolean"
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "kind": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "kind",
+                                "configFields"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "providers"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "channels"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The notification providers per channel kind, with their typed settings",
+        "tags": [
+          "admin-notifications"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "notifications.list",
+        "x-rate-limit-tier": "authenticated-read"
       }
     },
     "/admin/notifications/reminders/": {
