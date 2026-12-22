@@ -241,9 +241,7 @@ that case's next save (`15-data-support`). **Can it be taken back.** Not a write
    written to its dependency list (src/services/content/content-page.service.ts): a price write
    (src/services/catalog/entry-price-admin.service.ts) and a renamed tree ancestor leave it old for up
    to an hour. Checked for the two named; price as part of the stored page is checked.
-6. **Found:** src/services/content/content-breadcrumb.service.ts:117 returns an empty trail for the
-   whole chain where its comment, and `climbEntries` beside it, cut the trail at the hole. Checked.
-   Fixed: the tree's trail is cut at the hole now, as the climb is (F-396).
+6. **Fixed (F-396):** the trail of a tree entry is cut at a draft, deleted or unreadable ancestor and keeps the nodes below it, as `climbEntries` does (`breadcrumbNodesFor` in src/services/content/content-breadcrumb.service.ts).
 7. **Found:** specs, compare, trail, case form and reverse list do not look at entitlements, and all
    but reverse not at the storefront's shop. Checked.
    The trail's parents had the same hole after F-054 gated its entry: a members-only parent, or one

@@ -130,7 +130,7 @@ The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per 
 6. **Found (checked):** src/services/coupon/coupon-admin.service.ts:111-116 changes the rules of an unpublished code and not the draft of its promotion.
 7. **Found (from the code):** src/services/coupon/coupon-admin.service.ts:118-121 has no answer for a row that went: `500`.
 8. **Found (checked):** `COUNTRY` compares as typed; `WINDOW` includes its end while campaigns do not (src/services/coupon/rules/gates.ts:124).
-9. **Found (checked):** `timesUsed` rises only for the first code of an order (`effect.count_coupon_usage` reads the order's one code; src/services/order/workflow/effects.ts:305-311), so a second stacked code shows 0 for ever.
+9. **Fixed (F-489):** `effect.count_coupon_usage` in `src/services/order/workflow/effects.ts` raises `timesUsed` for every code the order claimed, not only the first.
 10. The audit rows of codes hold an id and no word; after a deletion nobody can tell which code it was.
 11. No list of the orders or customers who used a code from here.
 12. Open: should a code be unique per organisation?

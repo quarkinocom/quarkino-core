@@ -1,0 +1,24 @@
+meta {
+  name: Create a shipping carrier
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/admin/shipping/carriers
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/shipping/carriers
+  Tier: authenticated-write · Auth: admin
+}

@@ -110,10 +110,7 @@ media files; _unverified_ here. **Can it be taken back.** Nothing to take back.
    [src/services/form/form-submission.service.ts:47 and :272].
 2. **Found:** the trap's answer is told apart from a real one: `id: null` against an id, so a robot
    learns it. [src/services/form/form-submission.service.ts:169 and :307] Checked.
-3. **Found:** the public form is found by slug alone, without the storefront's organisation, so each
-   organisation's site serves and submits every organisation's forms.
-   [src/services/form/form-submission.service.ts:161, `findFormBySlug(slug, "public")`] Read: the slug is
-   unique in the instance, and the key is not consulted.
+3. **Fixed (F-056):** `getPublishedForm` and the submit path find the form with `findPublicForm(slug, storefront)`, which narrows to the storefront's organisation when there is one (src/repositories/form/form.repository.ts).
 4. **Found:** anybody can make the instance mail anybody: a guest types a stranger's address and the
    thank-you goes out with the name they typed in its greeting. Ten in ten minutes per address, no
    puzzle, where comments have one. [src/services/form/form-submission.service.ts:271] Checked.

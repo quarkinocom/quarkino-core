@@ -93,9 +93,7 @@ forms → only the first's rows, blanks elsewhere. Differences are on the stored
 
 ## Seen as a product
 
-1. **Found:** src/services/spec/spec-read.service.ts (`getEntrySpecSheet`, ends at :333) and
-   src/services/spec/spec-compare.service.ts:55 take neither the reader nor the storefront's shop. A
-   members-only product's sheet, and another shop's, is open to anybody with the slug. Checked.
+1. **Fixed (F-054):** `getEntrySpecSheet` and the comparison find each entry through `findReadableEntry` with the reader and storefront (no reader means a guest on no storefront), so a members-only entry or another shop's is not served.
 2. **Fixed (F-257):** both default the locale to the instance's language, not `en`; the entry beside them still negotiates.
 3. Changing a category silently swaps the form. The screen should say "12 values are kept but not
    shown" before the save of the entry.

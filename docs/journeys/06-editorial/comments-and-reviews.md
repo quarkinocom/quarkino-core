@@ -243,9 +243,7 @@ cannot tell why.
    still needs a `locale` the write calls cannot carry. [src/services/ugc/ugc-post.service.ts;
    src/services/ugc/ugc-attachment.service.ts; src/services/ugc/ugc-config.service.ts;
    src/services/ugc/ugc-read.service.ts]
-2. **Found:** src/controllers/ugc/ugc.controller.ts:103 answers `public, max-age=30` on a body that
-   holds the signed-in reader's `myReaction`. A shared cache may hand one person's marks to another.
-   Checked in code; whether a shared cache sits in front is the deployment's matter.
+2. **Fixed (F-057):** the thread read answers `Cache-Control: private` to a signed-in reader and carries `Vary: Cookie, Authorization`. `sendCached` in src/controllers/ugc/ugc.controller.ts goes through `setReaderCacheControl`.
 3. **Found:** src/services/ugc/ugc-post.service.ts (`createPost`, `deleteOwnPost`) never refreshes the
    composed page, while moderation does (src/services/ugc/ugc-admin.service.ts:175). With automatic
    approval the page's `ugc` counts are stale for up to 3600 seconds. Checked.
@@ -255,14 +253,9 @@ cannot tell why.
    that nothing called: an entry has nowhere to store an override, so the switch could not have worked.
    A configuration that still carries the key is read as before and the key is dropped. A per-entry
    level would start from where the override is stored.
-6. **Found:** src/services/ugc/ugc-post.service.ts:193, :197 and :208 answer English sentences instead
-   of message keys in the field map. Checked.
-7. **Found:** src/routes/ugc/ugc-content.routes.ts: the upload route has no feature gate and no rate
-   limit of its own (only the general one of src/plugins/rateLimit.plugin.ts), so a guest may upload
-   files with both comments and reviews switched off. Checked.
-8. **Found:** nothing here looks at the entry's entitlement or at which storefront asks: comments on a
-   members-only entry can be read and written by anybody who knows its slug
-   (src/services/ugc/ugc-read.service.ts, `resolveEntry`). Checked.
+6. **Fixed (F-614):** the field map of the own-post writes holds message keys (`validation.required`, `ugc.email_malformed`, `ugc.rating_required`), not English sentences. See src/services/ugc/ugc-post.service.ts.
+7. **Fixed (F-085):** the upload route has its own limit (20 per 10 minutes), and `uploadAttachment` in src/services/ugc/ugc-attachment.service.ts answers 404 `feature.not_found` when comments and reviews are both off.
+8. **Fixed (F-054):** reading and writing a thread resolve the entry through `findReadableEntry` with the reader and the storefront (`resolveEntry` in src/services/ugc/ugc-read.service.ts), so a members-only entry or another shop's is the same 404 as a missing one.
 9. **Found:** `rating.enabled` is never consulted on write (src/services/ugc/ugc-post.service.ts,
    `createPost`), and a comment may carry a rating that nothing counts. Checked.
 10. **Found:** the banned-word match treats only `a-z0-9` as word characters

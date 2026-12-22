@@ -140,6 +140,18 @@ describe("payment methods / paths (T29.25)", () => {
       headers: { cookie },
     });
     expect(trash.json().methods.map((m: { key: string }) => m.key)).toEqual(["card"]);
+    // The trash is split by kind as the live list is (#93).
+    for (const [offline, keys] of [
+      ["true", []],
+      ["false", ["card"]],
+    ] as const) {
+      const split = await app.inject({
+        method: "GET",
+        url: `/admin/payments/methods?trashed=true&offline=${offline}`,
+        headers: { cookie },
+      });
+      expect(split.json().methods.map((m: { key: string }) => m.key)).toEqual(keys);
+    }
     await app.inject({
       method: "POST",
       url: `/admin/payments/methods/${id}/restore`,

@@ -181,15 +181,10 @@ nothing, so counts may lag up to an hour.
 
 ## Seen as a product
 
-1. **Found:** a vocabulary belongs to everybody and any operator with `taxonomy:manage` in any
-   organisation may delete it: no reach is passed
-   [src/services/taxonomy/taxonomy-admin.service.ts:63, :77, :88;
-   src/controllers/taxonomy/admin-taxonomy.controller.ts:80 to :98].
+1. **Fixed (F-041):** creating, updating and deleting a vocabulary take the caller's reach and refuse one who does not speak for the instance (`assertSpeaksForTheInstance` in `src/services/taxonomy/taxonomy-admin.service.ts`; the same in `term-admin.service.ts`).
 2. **Found:** deletion is not refused and not counted while fields name the key and entries hold its
    terms [taxonomy-admin.service.ts:88]; the damage surfaces as 422 on innocent saves.
-3. **Found:** the refusals of `term.invalid_terms` are fixed English sentences keyed by term id
-   [src/services/taxonomy/entry-term.service.ts:76], in a product that answers in the reader's
-   language everywhere else.
+3. **Fixed (F-610):** the refusals of `term.invalid_terms` are message keys with the taxonomy key as a parameter (`term.not_found`, `term.of_another_taxonomy`), localised by the error handler in the reader's language [src/services/taxonomy/entry-term.service.ts `assertEntryDataTermsValid`].
 4. **Found:** update and delete refresh no composed page; a term's rename and delete do
    [taxonomy-admin.service.ts:77 to :92 against
    src/services/taxonomy/term-admin.service.ts:181, :222].

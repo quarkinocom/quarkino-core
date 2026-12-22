@@ -161,10 +161,7 @@ code door afterwards strands these people.
 
 ## Seen as a product
 
-1. **Found:** src/services/security/step-up.service.ts:65 (`performStepUp`). No lockout is asked and no limit
-   beyond the write tier is set, though failures are recorded: a thief with an open session can try
-   about a hundred passwords a minute, while the sign-in door locks after five. Each miss also counts
-   against the owner's own sign-in from that address.
+1. **Fixed (F-007):** `performStepUp` asks `proofFor(...).assertNotLockedOut` and records each miss through `proof.failed`, so a guess at the step-up locks as the sign-in door does (`src/services/security/step-up.service.ts`).
 2. **Found:** the same function accepts only a code or a password. A passkey-only account and a customer
    without a password have nothing to give; the refusal names a wrong password for somebody who has none.
    Accepting a passkey and an emailed code would close both.

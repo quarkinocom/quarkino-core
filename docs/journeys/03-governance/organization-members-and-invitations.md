@@ -221,10 +221,7 @@ check, which is not under a lock (checked by reading).
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/organization/membership-admin.service.ts:276, :315, :367 — suspending, removing and dating a
-   member ask no rank, while changing a role does (:227). In root, where `roleId` is null for almost everybody, the last-administrator
-   rule sees no administrators and so refuses nothing: anybody with `memberships:manage` can suspend the developer's root membership
-   and lock them out of `/admin`. The administrator floor of [roles](roles.md) is not asked.
+1. **Fixed (F-028):** suspending, dating and removing a member run `assertMayActOnMember` (`src/services/organization/membership-admin.service.ts`), which asks the rank, and in root every role the person holds.
 2. **Found (checked):** src/services/organization/membership-admin.service.ts:144 — the count of administrators does not exclude
    expired or dated memberships, so the rule "refused at the moment it is scheduled" passes when the other administrator has an
    end date too, and an organisation can run out of administrators by the clock.
@@ -233,9 +230,7 @@ check, which is not under a lock (checked by reading).
 4. **Found (checked):** src/services/organization/invitation.service.ts:189 — `catch {}` answers `invitation_already_pending` for every
    database error; and the partial unique index (prisma/migrations/00000000000000_baseline/migration.sql:6977) does not know the date, so
    an **expired** invitation blocks a new one until somebody revokes it.
-5. **Found (checked):** src/services/organization/invitation.service.ts:367-384 — accept claims the invitation and writes the membership in
-   two statements; and the upsert re-activates a membership that was suspended while the invitation was out, keeps an old end date, and
-   overwrites its role.
+5. **Fixed (F-030):** `acceptInvitation` (`src/services/organization/invitation.service.ts`) claims the invitation and writes the membership in one transaction, refuses a suspended membership and leaves an existing role alone.
 6. **Fixed (F-039):** invitations (sent, revoked, accepted), role changes (from which role to which), suspensions and removals each
    write a row under `organization.*`. An invitation is named by its id, never by the address it went to.
 7. **Found (checked):** `GET /me/organizations` describes `status` as the membership's own and returns the effective one.

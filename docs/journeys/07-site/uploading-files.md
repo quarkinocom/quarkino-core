@@ -157,10 +157,7 @@ row.
 
 1. Works well: bytes are judged, never names; a refused file leaves nothing behind; a repeat gives back the
    same file. Checked.
-2. **Found:** the scan is queued as `scan:<asset>` (src/lib/queue/queues.ts:561). The queue library refuses
-   an own id with a colon unless it has three parts (node_modules/bullmq/dist/cjs/classes/job.js:910), and
-   the refusal is caught and logged (src/services/media/media.service.ts:184): with scanning on, **every
-   upload stays withheld for ever**, while the upload says 201. Checked in code and library, not by a run.
+2. **Fixed (F-198):** the scan is queued as `scan-<asset>`, with a dash (`src/lib/queue/queues.ts`), which the queue library accepts.
 3. **Found:** a crash between claiming a grant and making its file leaves it `CONFIRMED` without a file:
    410 at every later confirm (src/services/media/upload-grant.service.ts:389), and the sweep looks at
    `PENDING` alone (src/repositories/media/upload-grant.repository.ts:126), so the bytes stay. Checked.

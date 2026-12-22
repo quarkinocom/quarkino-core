@@ -117,10 +117,7 @@ the site that calls it.
 1. **Found:** [src/services/inventory/waitlist.ts:146, :283] told once and not bought is never told again: `notifiedAt`
    is cleared only by leaving and returning. A person who asks again is answered `202` and nothing is written. The same
    for one who bought: `purchasedAt` is never cleared.
-2. **Found:** [src/services/inventory/waitlist.ts:312] the delivery's key is `waitlist:<place id>`, and a delivery whose
-   key exists is not written again [src/repositories/notifications/notification.repository.ts:319]. So a person who
-   left and came back is marked told a second time and sent nothing, and holds a slot for the window. Read in both
-   files; not reproduced.
+2. **Fixed (F-218):** `notifyWaitlistForUnit` in `src/services/inventory/waitlist.ts` builds the delivery key from the place and the moment of the sweep (`waitlist:<id>:<time>`), so a person who left and came back is mailed again and a retried sweep is still deduplicated.
 3. **Found:** [src/services/notifications/events/inventory.events.ts:25] the default e-mail's shop link has the site's
    **name** as its address, and its unsubscribe link is a path without a host: neither works in a mail program. Nor is
    the product linked at all.

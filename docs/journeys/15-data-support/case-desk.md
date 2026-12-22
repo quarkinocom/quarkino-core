@@ -91,7 +91,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/case/case-admin.service.ts:220 — the notice's dedupe key is case + status, for ever. The second time a case reaches `needs_info` (or is re-opened and closed again) the owner gets neither email nor inbox message: the question is asked into silence. The same for a paper decided the same way twice.
+1. **Fixed (F-254):** the owner's notice is deduplicated by the timeline event of the move (`case-status-<event.id>`, src/services/case/case-admin.service.ts), so a second request for information, or a second decision, is told again.
 2. **Found (checked):** src/services/notifications/events/case.events.ts (`case.status_changed`) — `note` is not a variable, so the message says that something changed and not what is wanted.
 3. The detail answers the list of statuses without the permitted moves and without which are terminal or with the customer (checked: src/models/case/case.schemas.ts). A screen offers moves that are refused, or must read the content type, which needs another permission.
 4. The assignee is not told, and cannot be seen in the timeline (checked).

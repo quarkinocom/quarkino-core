@@ -14,6 +14,9 @@ import {
   updateShippingRate,
   updateShippingZone,
   getShippingAvailability,
+  getShippingMethod,
+  getShippingRate,
+  getShippingZone,
   getShippingWindow,
   saveShippingWindow,
   deleteShippingWindow,
@@ -36,6 +39,8 @@ import {
   recordAudit,
   type AuditActionValue,
 } from "../../services/audit/audit.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { describeShipping } from "../../services/shipping/descriptors.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
 
 function audit(request: FastifyRequest, action: AuditActionValue, id: string, resource: string) {
@@ -104,6 +109,12 @@ export async function getZones(
 ) {
   return reply.code(200).send(await listShippingZones(request.query));
 }
+export async function getZone(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await getShippingZone(request.params.id));
+}
 export async function postZone(
   request: FastifyRequest<{ Body: ZoneBody & { name: string } }>,
   reply: FastifyReply,
@@ -137,6 +148,12 @@ export async function getMethods(
 ) {
   return reply.code(200).send(await listShippingMethods(request.query));
 }
+export async function getMethod(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await getShippingMethod(request.params.id));
+}
 export async function postMethod(
   request: FastifyRequest<{ Body: MethodBody & { key: string; title: string } }>,
   reply: FastifyReply,
@@ -164,8 +181,14 @@ export async function deleteMethodHandler(
 
 // --- rates -----------------------------------------------------------------
 
+export async function getRate(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await getShippingRate(request.params.id));
+}
 export async function getRates(
-  request: FastifyRequest<{ Querystring: PageRequest }>,
+  request: FastifyRequest<{ Querystring: PageRequest & { methodId?: string; zoneId?: string } }>,
   reply: FastifyReply,
 ) {
   return reply.code(200).send(await listShippingRates(request.query));
@@ -339,4 +362,8 @@ export async function deleteCarrierHandler(
   await deleteCarrierAdmin(request.params.id);
   await audit(request, AuditAction.ShippingDelete, request.params.id, "carrier");
   return reply.code(204).send();
+}
+
+export async function getDescriptors(request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(200).send(describeShipping(await resolveRequestLocale(request)));
 }

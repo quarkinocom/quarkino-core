@@ -830,6 +830,7 @@ export const BUNDLES: BundleDef[] = [
     areas: ["admin-shipping"],
     include: ["/admin/shipping/carriers", "/admin/shipping/methods"],
     exclude: [
+      "/admin/shipping/methods/{methodId}/availability",
       "/admin/shipping/methods/{methodId}/slots",
       "/admin/shipping/methods/{methodId}/window",
     ],
@@ -851,9 +852,14 @@ export const BUNDLES: BundleDef[] = [
     effort: "M",
     areas: ["admin-shipping"],
     include: [
+      // How full each slot is: the slots' own reading, not the method's.
+      "/admin/shipping/methods/{methodId}/availability",
       "/admin/shipping/methods/{methodId}/slots",
       "/admin/shipping/methods/{methodId}/window",
       "/admin/shipping/slots",
+      // What the shipping form is built from (#94). T30.41 and T30.42, its two
+      // neighbours, stand at the ten endpoints a bundle may hold; this one has room.
+      "/admin/shipping/descriptors",
     ],
     routes: ["src/routes/admin/shipping.routes.ts"],
     focus:
@@ -3416,6 +3422,9 @@ export const BUNDLES: BundleDef[] = [
       "/admin/inventory/units",
       "/admin/inventory/items/{serial}/warranty",
     ],
+    // Moving stock, and the list of what moved it (#93), are T30.220's: with the
+    // count, they are what explains a figure, and here they would make eleven.
+    exclude: ["/admin/inventory/units/{id}/movements"],
     routes: ["src/routes/admin/inventory.routes.ts", "src/routes/admin/stocktakes.routes.ts"],
     focus:
       "A unit's low-stock and stop-sell thresholds (M38 T38.4a, #1280). The scenario class is A NUMBER THAT ARMS SOMETHING: each write is asserted at what it arms — the low-stock alert fires, the sale is refused — because a stored number nothing reads is the state the issue was.",
@@ -3853,8 +3862,8 @@ export const BUNDLES: BundleDef[] = [
     phase: 3,
     effort: "S",
     areas: ["admin-inventory"],
-    include: ["/admin/inventory/stocktakes"],
-    routes: ["src/routes/admin/stocktakes.routes.ts"],
+    include: ["/admin/inventory/stocktakes", "/admin/inventory/units/{id}/movements"],
+    routes: ["src/routes/admin/stocktakes.routes.ts", "src/routes/admin/inventory.routes.ts"],
     focus:
       "Counting what is on the shelf while it is being sold (M67 T67.4, D5 of #1470). The " +
       "scenario class is TWO PEOPLE AND ONE DOCUMENT: whoever counts may not close, and a " +

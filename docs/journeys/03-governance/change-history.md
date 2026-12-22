@@ -128,21 +128,12 @@ before. A history line. **No audit row.** What a setting's change sets in motion
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/history/restore.service.ts:73 and :115 — a restore asks `settings:manage` and writes the row. The settings
-   service asks more: a group's own capability (src/services/settings/setting-groups.ts:28 — `instance` needs `instance:manage`, `locales`
-   needs `locales:manage`), whether the key may be published (src/services/settings/settings.service.ts:459), and the value's own rules. A
-   super admin, whom the settings screen refuses those groups, can read their history and put old values of them back; a restore of
-   `isPublic` can publish a secret setting again if it ever was.
-2. **Found (checked):** src/services/history/restore.service.ts:104 — `truncated` is not asked, so a value cut at 2000 characters is written back cut.
-   A batch of a creation writes null.
-3. **Found (checked):** src/services/history/history.service.ts:59-105 and src/services/history/history-search.ts:183 — `claim_item` and `subscription` are
-   tracked and have no arm in the visibility check: any id answers, and the search returns them unfiltered. Both belong to
-   organisations through their parents, so an operator acting in one reads another's.
-4. **Found (checked):** src/services/history/registry.ts:207 — a setting's value is recorded in full with no exception for secret keys
-   (src/services/settings/secret-settings.ts). What is written since values are encrypted is ciphertext; a secret saved before that stands in
-   the history as it was typed, or is recorded as the old value at the next save, and `settings:manage` reads it.
+1. **Fixed (F-035):** a restore of a setting goes through the settings service, so it is asked what an edit is asked (`src/services/history/restore.service.ts`, `restoreSettingForAdmin`).
+2. **Fixed (F-036):** a restore refuses a value the history cut (`history.value_truncated`) and the batch of a creation (`history.creation_not_restorable`) in `src/services/history/restore.service.ts`.
+3. **Fixed (F-037):** one `visibleTargetIds` (`src/services/history/visibility.ts`) answers for the read and for the search, and it has an answer for `claim_item` and `subscription` through their organisation.
+4. **Fixed (F-038):** the capture withholds the value of a secret setting (`withheldFor` in `src/services/history/registry.ts`), and `scrubSecretSettingHistory` (`src/services/history/scrub-secrets.ts`) empties the rows written before.
 5. **Fixed (F-039):** a restore writes the audit row `history.restore`: who, which change, which fields, never the values.
-6. **Found (checked):** src/services/authz/capabilities.ts:474 — `history:search` can be given to nobody (see [roles](roles.md)).
+6. **Fixed (F-232):** `assertMayGrant` (`src/services/authz/guards.ts`) lets the holder of `instance:manage` grant a capability of `UNASSIGNED_BY_DEFAULT`, `history:search` among them.
 7. A deleted setting's history exists and cannot be opened (checked), which is when it is wanted most.
 8. The two ids of a grant are joined by a colon, and a capability has a colon in it: a panel must build `role:users:manage`
    without splitting (checked).

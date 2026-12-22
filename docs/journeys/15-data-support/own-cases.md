@@ -131,9 +131,9 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/case/case.service.ts:145 and :156 — the dedupe keys `case-submitted-<id>` and `case-submitted-ops-<id>` are the same for a resubmission, so neither the person nor the officers are told that a case sent back has been answered. The same shape is at src/services/case/case-admin.service.ts:220 ([case desk](case-desk.md)).
+1. **Fixed (F-254):** the dedupe keys are `case-submitted-<event.id>` and `case-submitted-ops-<event.id>` (src/services/case/case.service.ts), so a case sent back and answered again notifies the person and the officers again; the case desk does the same.
 2. **Fixed (F-257):** with no `locale` in the body the entry is looked for in the instance's default language, no longer `en`; the form view has the same default (src/services/case/case.service.ts, src/services/case/case-config.service.ts).
-3. **Found (checked):** src/repositories/case/case.repository.ts:40 — every case is created in the root organisation, also for another organisation's entry. The officers of that organisation never see it, and the "company's own inbox" of src/services/case/case.service.ts:157 can never be reached.
+3. **Fixed (F-253):** a case is created in the organisation of its entry (`organizationId: entry.organizationId`, src/services/case/case.service.ts:83), so that organisation's officers see it and its own inbox is reachable.
 4. Required documents do not hold up a submit (checked). Decide: refuse, warn, or rename "required" to "asked for".
 5. A draft is not a draft: create and edit want the whole form (checked). A long form needs saving in parts.
 6. No withdraw and no delete of a draft; a double click leaves a case for ever (checked).

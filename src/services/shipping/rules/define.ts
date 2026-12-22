@@ -28,5 +28,16 @@ export function defineShippingRule(handler: ShippingRuleHandler): ShippingRuleHa
   if (handler.validate !== undefined && typeof handler.validate !== "function") {
     throw new Error(`${name} declares a \`validate\` that is not a function.`);
   }
+  for (const field of handler.fields ?? []) {
+    if (field.fields?.some((item) => item.fields)) {
+      throw new Error(`${name}: the items of its list "${field.key}" may not hold a list.`);
+    }
+  }
+  const keys = new Set((handler.fields ?? []).map((field) => field.key));
+  for (const key of handler.atLeastOneOf ?? []) {
+    if (!keys.has(key)) {
+      throw new Error(`${name}: \`atLeastOneOf\` names "${key}", which is not one of its fields.`);
+    }
+  }
   return handler;
 }

@@ -37,11 +37,11 @@ flowchart TD
 
 ### J1. Set up a courier
 
-**Where they are.** Commerce → Shipping → Methods: `GET /admin/shipping/methods`, by `sortOrder` then title; `q` searches key and title. Each row says `taxClassResolved`, `formResolved`, `mediaAssetResolved`: a false one is a warning the screen must show. There is no route for one method.
+**Where they are.** Commerce → Shipping → Methods: `GET /admin/shipping/methods`, by `sortOrder` then title; `q` searches key and title. Each row says `taxClassResolved`, `formResolved`, `mediaAssetResolved`: a false one is a warning the screen must show. `GET /admin/shipping/methods/{id}` answers one, with `uses`: the rates and slots that go with it, and the deliveries to come that refuse its deletion.
 
 1. Key, title, courier's name, kind (`HOME_DELIVERY`, `PRIVATE_PICKUP`, `DIGITAL`), what it needs (`requiresAddress`, `requiresPickupLocation`, `requiresSlot`), whether it makes a parcel (`producesShipment`) and charges (`chargesRate`).
 2. A tax class for the fee, if not the order's own ([classes](tax-classes-and-zones.md)); a form to ask at the checkout; a picture.
-3. Rules, in an order. Two kinds:
+3. Rules, in an order. `GET /admin/shipping/descriptors` says which types the instance has, in the language of the request, and for each the keys of its `config`: type, unit, whether it is required, and the pairs of which one is enough (`atLeastOneOf`). A list such as `tiers` holds the fields of its items. A rule a module brought without a description comes with `fields: null`: edit its config as it is. The form is built from this, not from the list below. Two kinds:
    - **Gates**, which say whether: `destination`, `weight_range`, `dimension_limit`, `order_value_range`, `item_count`, `category_allow`, `category_deny`, `product_kind`, `customer_group`.
    - **Rates**, which say how much: `flat`, `tiered_by_price`, `tiered_by_weight`, `per_item`, `per_kg` (each started kilogram), `free_over_threshold`, `handling_fee`, `percent_of_subtotal` (hundredths of a per cent), `volumetric_weight`, `fragile_surcharge`, `provider_quote` ([carriers](carriers.md)).
      Gates go first wherever they stand. Rates go in order, each receiving the fee so far: "flat 9, then free over 100" works; "free over 100, then flat 9" charges 9 to everybody, as `flat` forgets what came before.
@@ -167,7 +167,9 @@ flowchart TD
 
 | Operation                             | Where | Scenario                                                                                 |
 | ------------------------------------- | ----- | ---------------------------------------------------------------------------------------- |
+| `GET /admin/shipping/descriptors`     | J1    | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_descriptors.md)   |
 | `GET /admin/shipping/methods`         | J1    | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_methods.md)       |
+| `GET /admin/shipping/methods/{id}`    | J1    | [scenario](../../endpoints/scenarios/admin-shipping/GET_admin_shipping_methods_id.md)    |
 | `POST /admin/shipping/methods`        | J1    | [scenario](../../endpoints/scenarios/admin-shipping/POST_admin_shipping_methods.md)      |
 | `PATCH /admin/shipping/methods/{id}`  | J2    | [scenario](../../endpoints/scenarios/admin-shipping/PATCH_admin_shipping_methods_id.md)  |
 | `DELETE /admin/shipping/methods/{id}` | J3    | [scenario](../../endpoints/scenarios/admin-shipping/DELETE_admin_shipping_methods_id.md) |

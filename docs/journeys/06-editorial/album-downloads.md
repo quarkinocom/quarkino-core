@@ -128,10 +128,7 @@ leads (_unverified_ beyond this folder).
    albums. The mailed address still carries no `locale`; an entry that exists only in a language other than
    the default needs `locale` on the download link. [src/services/content/album-lead.service.ts;
    src/controllers/content/album.controller.ts]
-2. **Found:** only the `members` branch of src/services/content/album-download.service.ts looks at the
-   entry's entitlement; a `public` or `lead` album on a members-only or early-access entry is
-   downloadable by anybody who knows the slug, and the storefront's organisation is not looked at
-   either. Checked.
+2. **Fixed (F-054):** without a purchase, `album-download.service.ts` checks the entry's own gate (`entryReadableBy`) for every access tier, and a storefront gets 404 for another shop's entry.
 3. **Found:** src/routes/content/album.routes.ts declares 200, 400, 401, 404 and 410 for the download,
    while three 403s and a 429 are answered. Checked.
 4. **Found:** a withdrawn grant passes `assertUsable` (src/services/content/album-lead.service.ts) and

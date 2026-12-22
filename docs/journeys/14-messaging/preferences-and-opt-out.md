@@ -101,9 +101,9 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found:** a patch that names only a cadence writes `enabled` from the **default** and not from the stored row (src/services/account/notification-preferences.service.ts:281): a person who switched a group off and then changes its rhythm is written to again. Likewise a patch of `enabled` alone resets the rhythm to "at once" (:282). The comment above claims "the same default the screen showed".
+1. **Fixed (F-062):** `updateNotificationPreferences` (account/notification-preferences.service.ts) takes `enabled` and `cadence` from the stored row first and the default only when there is none, so a patch of one does not rewrite the other.
 2. **Found:** `tracking` is stored before the list is checked (src/controllers/account/notification-preferences.controller.ts:35): a 422 leaves half a save.
-3. **Found:** the way out is rewritten by the tracker (src/services/notifications/tracking/rewrite.ts:34); see [tracking](delivery-log-and-tracking.md).
+3. **Fixed (F-063):** `isTrackable` (notifications/tracking/rewrite.ts) spares both the newsletter's unsubscribe and the account's `/notifications/opt-out/` link, so neither is rewritten by the tracker.
 4. **Found:** the way out acts on GET. A page with one button, and the one-click header for mail programs, keep scanners from deciding.
 5. **Found:** the page ignores the older preference bag which the send reads (`describeNotificationPreferences` reads rows and consent only, `deliveryDecisionFor` reads the bag third): it may show "on" for what is muted.
 6. **Fixed (F-240):** switching a marketing group on for somebody with no recorded consent starts the newsletter's double opt-in (the same confirmation mail subscribing sends, through the consent record's `requestConsent`), and the answer's `consent` says `pending` until they follow the link (`granted` after, `none` where nothing was asked). The switch stays their decision; the send still honours only the consent, so nothing goes out as marketing before the confirmation. Saving the screen again does not mail them again.
