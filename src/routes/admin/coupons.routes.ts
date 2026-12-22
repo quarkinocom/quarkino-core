@@ -3,6 +3,7 @@ import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
   deleteCouponHandler,
   getCouponById,
+  getCouponRuleTypes,
   getCoupons,
   patchCoupon,
   postCoupon,
@@ -10,6 +11,7 @@ import {
 import {
   couponIdParamsSchema,
   couponListResponseSchema,
+  couponRuleTypeListResponseSchema,
   couponResponseSchema,
   createCouponBodySchema,
   updateCouponBodySchema,
@@ -49,6 +51,29 @@ export default function adminCouponRoutes(fastify: FastifyInstance) {
       },
     },
     getCoupons,
+  );
+
+  fastify.get(
+    "/rule-types",
+    {
+      onRequest: can_list,
+      schema: {
+        tags: ["admin-coupons"],
+        summary: "The coupon rule types, each with its typed settings",
+        operationId: "listCouponRuleTypes",
+        description:
+          "Every rule type the instance registers, a module's included, with the settings a rule of " +
+          "that type takes: `kind`, `required`, `min`/`max`, `options`, `unit`, `refersTo` and " +
+          "`labelKey`, in the shape of the notification providers' `configFields`. Amounts " +
+          "(`unit: minor`, `currency: order`) are in minor units of the order's currency. SCOPE's " +
+          "lists hold entry ids of the content types keyed `product`, `collection` and `brand`; a " +
+          "brand is its entry's id, not its name. FREE_SHIPPING is applied to the order by checkout " +
+          "and the order desk. CUSTOMER_ALLOWLIST holds user ids: `GET /admin/users?ids=a,b` (at most 100) shows them as names. Never paginated: the list is the code's.",
+        security: [{ cookieAuth: [] }],
+        response: { 200: couponRuleTypeListResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getCouponRuleTypes,
   );
 
   fastify.post<{ Body: CreateCouponBody }>(

@@ -1,6 +1,13 @@
 import { defineFieldType } from "../define.js";
 import { sanitizeRichText } from "../rich-text.js";
-import { accept, configOf, MAX_PATTERN_LENGTH, numberOption, patternOption, reject } from "./helpers.js";
+import {
+  accept,
+  configOf,
+  MAX_PATTERN_LENGTH,
+  numberOption,
+  patternOption,
+  reject,
+} from "./helpers.js";
 import type { FieldSpec, FieldTypeDefinition, FieldValueResult } from "../types.js";
 
 /**
