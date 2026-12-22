@@ -425,9 +425,14 @@ export async function settle(
 
   // An earlier delivery of this confirmation was refused by the record, and
   // this one was applied: what the mark reported is over (review P4).
+  // The same for a confirmation that was refused for its amount (F-532): the
+  // attempt stayed open and marked, and the one that settles it ends the mark.
   let applied = settled;
-  if (confirmed && settled.opsFlag === APPLY_REFUSED_FLAG) {
-    await clearPaymentTransactionFlag(settled.id, APPLY_REFUSED_FLAG);
+  if (
+    confirmed &&
+    (settled.opsFlag === APPLY_REFUSED_FLAG || settled.opsFlag === AMOUNT_MISMATCH_FLAG)
+  ) {
+    await clearPaymentTransactionFlag(settled.id, settled.opsFlag);
     applied = (await findPaymentTransactionById(settled.id)) ?? settled;
   }
 
@@ -752,11 +757,22 @@ async function transactionInReach(id: string, reachFor: (permission: string) => 
   return current;
 }
 
+/**
+ * What the desk's confirm or refusal came to: the attempt as it is now, and
+ * whether THIS call is the one that settled it (F-531). Only that call is
+ * audited: a repeat, or a call that lost the race to another settlement, did
+ * nothing and writes no second "confirmed".
+ */
+export interface DeskSettlement {
+  transaction: PaymentTransaction;
+  changed: boolean;
+}
+
 async function confirmInReach(
   id: string,
   operator: OfflineDeskOperator,
   reachFor: (permission: string) => OrgReach,
-): Promise<PaymentTransaction> {
+): Promise<DeskSettlement> {
   const current = await transactionInReach(id, reachFor);
   // A CONFIRMED attempt is confirmed again without error, and goes through
   // the settlement all the same (review P6): it writes nothing there, and
@@ -785,14 +801,14 @@ async function confirmInReach(
 
   // An operator's approval of a receipt is evidence of the attempt's own
   // amount (D81.6): what they compared the receipt with is this row.
-  const { transaction } = await settle(id, "CONFIRMED", {
+  const { transaction, changed } = await settle(id, "CONFIRMED", {
     by: { kind: "operator", userId: operator.adminUserId },
     amountMinor: current.amountMinor,
     currencyCode: current.currencyCode,
     source,
     operator,
   });
-  return transaction;
+  return { transaction, changed };
 }
 
 async function rejectInReach(
@@ -800,21 +816,21 @@ async function rejectInReach(
   operator: OfflineDeskOperator,
   reachFor: (permission: string) => OrgReach,
   reason?: string | null,
-): Promise<PaymentTransaction> {
+): Promise<DeskSettlement> {
   const current = await transactionInReach(id, reachFor);
-  if (current.status === "FAILED") return current; // idempotent
+  if (current.status === "FAILED") return { transaction: current, changed: false }; // idempotent
   if (current.status !== "PENDING" && current.status !== "CLAIMED") {
     throw new ConflictError({ messageKey: "payment.not_rejectable" });
   }
   // The reason is the row's `reason`, where the payer's own view and the desk read
   // it (M81 T81.8). It is never written over `bankRef`, which is what the payer
   // typed on their receipt (F-165).
-  const { transaction } = await settle(id, "FAILED", {
+  const { transaction, changed } = await settle(id, "FAILED", {
     source: "offline-reject",
     reason: reason?.trim() || null,
     operator,
   });
-  return transaction;
+  return { transaction, changed };
 }
 
 /**
@@ -831,7 +847,7 @@ export function confirmOfflinePayment(
   operator: OfflineDeskOperator,
   access: OrgReach,
 ): Promise<PaymentTransaction> {
-  return confirmInReach(id, operator, () => access);
+  return confirmInReach(id, operator, () => access).then((r) => r.transaction);
 }
 
 /**
@@ -845,7 +861,7 @@ export function rejectOfflinePayment(
   access: OrgReach,
   reason?: string | null,
 ): Promise<PaymentTransaction> {
-  return rejectInReach(id, operator, () => access, reason);
+  return rejectInReach(id, operator, () => access, reason).then((r) => r.transaction);
 }
 
 // --- the desk: who may review which payment ---------------------------------
@@ -894,7 +910,7 @@ async function reviewable(id: string, reviewer: DeskReviewer): Promise<PaymentTr
 export async function confirmAtTheDesk(
   id: string,
   reviewer: DeskReviewer,
-): Promise<PaymentTransaction> {
+): Promise<DeskSettlement> {
   await reviewable(id, reviewer);
   return confirmInReach(id, reviewer, (permission) => reviewer.reachFor(permission));
 }
@@ -909,7 +925,7 @@ export async function rejectAtTheDesk(
   id: string,
   reviewer: DeskReviewer,
   reason?: string | null,
-): Promise<PaymentTransaction> {
+): Promise<DeskSettlement> {
   const current = await reviewable(id, reviewer);
   const given = reason?.trim() ?? "";
   if (!payableKind(current.relatedType)?.review && (!given || given.length > REJECT_REASON_MAX)) {
