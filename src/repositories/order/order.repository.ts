@@ -86,8 +86,19 @@ function randomOrderSuffix(): string {
  * `invoice_number`), and they are untouched. That is the fact that made the
  * cheap option available.
  */
-async function nextOrderNumber(tx: Prisma.TransactionClient): Promise<string> {
-  const prefix = `${await getOrderNumberPrefix()}${new Date().getFullYear()}-`;
+export async function orderNumberPrefix(): Promise<string> {
+  return `${await getOrderNumberPrefix()}${new Date().getFullYear()}-`;
+}
+
+/**
+ * 🔴 #126 — `prefix` is read by the CALLER, before its transaction opens (`createOrder` and
+ * `finaliseDraftOrder` do). It was
+ * read here, through the shared pool, from inside the order's interactive
+ * transaction: each concurrent order then held one connection while asking for a
+ * second, and with as many of them as the pool has connections every one waited
+ * on the others until the transaction timed out and the caller answered 500.
+ */
+async function nextOrderNumber(tx: Prisma.TransactionClient, prefix: string): Promise<string> {
   const count = await tx.order.count({ where: { orderNumber: { startsWith: prefix } } });
   return `${prefix}${String(count + 1).padStart(6, "0")}-${randomOrderSuffix()}`;
 }
@@ -215,10 +226,11 @@ export async function createOrder(
   input: CreateOrderInput,
   hooks: CreateOrderHooks = {},
 ): Promise<OrderWithDetail> {
+  const prefix = input.orderNumber ? "" : await orderNumberPrefix();
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const created = await prisma.$transaction(async (tx) => {
-        const orderNumber = input.orderNumber ?? (await nextOrderNumber(tx));
+        const orderNumber = input.orderNumber ?? (await nextOrderNumber(tx, prefix));
         const order = await tx.order.create({
           data: {
             organizationId: input.organizationId,
@@ -489,7 +501,14 @@ export const DRAFT_ORDER_NUMBER_PREFIX = "DRAFT-";
 export async function assignOrderNumber(
   orderId: string,
   client?: Prisma.TransactionClient,
+  /**
+   * The prefix from {@link orderNumberPrefix}, read BEFORE `client`'s transaction
+   * opened (#126). Omitted, it is read here, which is right only when no
+   * transaction of the caller's is open.
+   */
+  knownPrefix?: string,
 ): Promise<string> {
+  const prefix = knownPrefix ?? (await orderNumberPrefix());
   const run = async (tx: Prisma.TransactionClient): Promise<string> => {
     const order = await tx.order.findUnique({
       where: { id: orderId },
@@ -497,7 +516,7 @@ export async function assignOrderNumber(
     });
     if (!order) throw new Error("Order not found for numbering.");
     if (!order.orderNumber.startsWith(DRAFT_ORDER_NUMBER_PREFIX)) return order.orderNumber;
-    const orderNumber = await nextOrderNumber(tx);
+    const orderNumber = await nextOrderNumber(tx, prefix);
     await tx.order.update({ where: { id: orderId }, data: { orderNumber } });
     return orderNumber;
   };
