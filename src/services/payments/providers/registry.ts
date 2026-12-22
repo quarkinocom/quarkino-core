@@ -3,6 +3,7 @@ import { definePaymentProvider } from "./define.js";
 import { offlinePaymentProvider } from "./offline.provider.js";
 import { stripePaymentProvider } from "./stripe.provider.js";
 import { zarinpalPaymentProvider } from "./zarinpal.provider.js";
+import { IRANIAN_GATEWAYS } from "./iran/index.js";
 import type { PaymentProvider } from "./types.js";
 
 /**
@@ -38,7 +39,12 @@ function buildRegistry(
 
 const REGISTRY = composedMap(
   "paymentProviders",
-  () => [stripePaymentProvider, offlinePaymentProvider, zarinpalPaymentProvider],
+  () => [
+    stripePaymentProvider,
+    offlinePaymentProvider,
+    zarinpalPaymentProvider,
+    ...IRANIAN_GATEWAYS,
+  ],
   buildRegistry,
 );
 

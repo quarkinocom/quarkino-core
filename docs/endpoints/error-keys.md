@@ -1494,7 +1494,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `payment_gateway.amount_out_of_range`    | 400           | `BAD_REQUEST`                                           |
 | `payment_gateway.currency_not_supported` | 400, 409      | `BAD_REQUEST`, `CONFLICT`                               |
 | `payment_gateway.gateway_refused`        | 400           | `BAD_REQUEST`                                           |
-| `payment_gateway.gateway_unavailable`    | 400           | `BAD_REQUEST`                                           |
+| `payment_gateway.gateway_unavailable`    | 400, 502      | `BAD_GATEWAY`, `BAD_REQUEST`                            |
 | `payment_gateway.not_configured`         | 400           | `BAD_REQUEST`                                           |
 | `payment_gateway.refund_not_supported`   | 400           | `BAD_REQUEST`                                           |
 | `payments.already_paid`                  | 409           | `CONFLICT`                                              |

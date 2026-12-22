@@ -10,7 +10,12 @@ import {
   type PaymentMethodDTO,
   type PaymentMethodInput,
 } from "../../services/payments/payment-method.service.js";
-import { listPaymentProviders } from "../../services/payments/providers/index.js";
+import {
+  listPaymentProviders,
+  type PaymentProviderField,
+} from "../../services/payments/providers/index.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import {
   AuditAction,
   AuditTargetType,
@@ -76,7 +81,35 @@ function audit(
   );
 }
 
-const providerList = () => listPaymentProviders().map((p) => ({ key: p.key, label: p.label }));
+/**
+ * The installed providers, with what a method of each holds (#157), labelled
+ * in the request's language: the panel builds a gateway's form from this, as
+ * it builds a carrier's from the shipping descriptors.
+ */
+function providerList(locale: string) {
+  const t = (key: string) => resolveMessage(key, locale, { fallback: key });
+  const describe = (fields: readonly PaymentProviderField[] | undefined) =>
+    fields
+      ? fields.map((f) => ({
+          key: f.key,
+          labelKey: f.labelKey,
+          label: t(f.labelKey),
+          required: f.required,
+          type: f.type,
+        }))
+      : null;
+  return listPaymentProviders().map((p) => {
+    const labelKey = p.labelKey ?? `payment.provider.${p.key}`;
+    return {
+      key: p.key,
+      label: p.label,
+      labelKey,
+      localizedLabel: t(labelKey),
+      credentialFields: describe(p.credentialFields),
+      settingFields: describe(p.settingFields),
+    };
+  });
+}
 
 export async function adminListPaymentMethods(
   request: FastifyRequest<{ Querystring: { offline?: boolean; trashed?: boolean } & PageRequest }>,
@@ -85,7 +118,11 @@ export async function adminListPaymentMethods(
   const { methods, ...meta } = await listPaymentMethodsAdmin(request.query);
   // `providers` is the registry of installed payment providers — bounded by the
   // build, not by data, so it is never paginated alongside the methods.
-  return reply.send({ methods: methods.map(toWire), providers: providerList(), ...meta });
+  return reply.send({
+    methods: methods.map(toWire),
+    providers: providerList(await resolveRequestLocale(request)),
+    ...meta,
+  });
 }
 
 export async function adminGetPaymentMethod(

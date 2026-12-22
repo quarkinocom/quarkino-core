@@ -14,6 +14,19 @@ import { ForbiddenError } from "../utils/app-error.js";
  */
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+declare module "fastify" {
+  interface FastifyContextConfig {
+    /**
+     * This write is a form another site's page posts by design, and it reads
+     * no cookie (#157): a bank gateway posting the payer back to
+     * `POST /payments/return/{providerKey}`. The guard below stops a borrowed
+     * cookie; a route that never reads one has none to lend, and refusing it
+     * would refuse the return of a payment the payer has already made.
+     */
+    crossSiteForm?: boolean;
+  }
+}
+
 /**
  * Every method a route here answers. `@fastify/cors` sends this list to a
  * preflight, and a method missing from it is one a browser on another origin
@@ -81,6 +94,7 @@ export default fp(async function corsPlugin(fastify: FastifyInstance) {
     const origin = request.headers.origin;
     const crossSiteWrite =
       !reflectAnyOrigin &&
+      request.routeOptions.config.crossSiteForm !== true &&
       WRITES.has(request.method) &&
       origin !== undefined &&
       request.headers.cookie !== undefined &&

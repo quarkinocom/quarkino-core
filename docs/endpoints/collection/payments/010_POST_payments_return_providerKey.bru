@@ -1,0 +1,24 @@
+meta {
+  name: Return from a redirect payment gateway that posts the payer back
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/payments/return/:providerKey
+  body: json
+  auth: none
+}
+
+params:path {
+  providerKey: replace-me-providerKey
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /payments/return/{providerKey}
+  Tier: public-unauthenticated · Auth: public
+}
