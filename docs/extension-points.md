@@ -1657,6 +1657,9 @@ No entries yet.
 | `mellat`           | payments  |
 | `sadad`            | payments  |
 | `parsian`          | payments  |
+| `pasargad`         | payments  |
+| `irankish`         | payments  |
+| `asanpardakht`     | payments  |
 | `chat_bot_invoice` | chat_bots |
 
 ## `salePanels`

@@ -15,6 +15,9 @@ The shared kit lives in `src/services/payments/providers/iran/`:
 - `transport.ts`: the one outbound call, with a 10 s timeout. A transport failure is an error, never
   an answer.
 - `gateway.ts`: the start and return logic every gateway shares.
+- `soap.ts`: the SOAP the bank gateways still speak (Mellat, Parsian): ordered, escaped envelopes,
+  and a fault treated as a transport failure.
+- `tehran-time.ts`: the bank's wall clock (Mellat, Sadad, Pasargad, Asan Pardakht).
 
 Gateways that send the payer back with a query string use `GET /payments/return/{providerKey}`;
 gateways that post the payer back use `POST /payments/return/{providerKey}`. Gateways whose payment
