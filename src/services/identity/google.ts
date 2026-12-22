@@ -1,6 +1,8 @@
 import type { GoogleIdentityPayload } from "../../lib/google/verify-id-token.js";
-import { GOOGLE_PROVIDER_KEY } from "../../repositories/auth/google-identity.repository.js";
 import { defineIdentityProvider } from "./define.js";
+
+/** The provider key Google's identities are kept under in `external_identities`. */
+export const GOOGLE_PROVIDER_KEY = "google";
 
 /**
  * Google, as one of the outside identities (M81 T81.22).

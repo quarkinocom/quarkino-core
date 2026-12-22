@@ -86,7 +86,7 @@ export const subscriberExportQuerySchema = {
   },
 } as const;
 
-const subscriberSchema = {
+export const subscriberSchema = {
   type: "object",
   properties: {
     id: { type: "string" },

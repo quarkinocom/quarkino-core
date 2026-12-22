@@ -1,12 +1,12 @@
 meta {
-  name: Update a tax class
+  name: Delete a tax class nothing names
   type: http
-  seq: 11
+  seq: 1
 }
 
-patch {
+delete {
   url: {{baseUrl}}/admin/tax/classes/:id
-  body: json
+  body: none
   auth: none
 }
 
@@ -18,11 +18,7 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
-body:json {
-  {}
-}
-
 docs {
-  PATCH /admin/tax/classes/{id}
+  DELETE /admin/tax/classes/{id}
   Tier: authenticated-write · Auth: admin
 }

@@ -70,5 +70,5 @@ Two failure shapes, both seen in this repo:
   real actors rather than one actor and an assumption.
 - An unreachable permission → **a bug issue** and, if it is being fixed, a migration. Never a test
   that asserts the 403 and calls it covered.
-- A missing bulk or filter surface → **a GitLab issue** written from the operator's task, not from
+- A missing bulk or filter surface → **an issue on GitHub** written from the operator's task, not from
   the endpoint's shape: "reconcile 200 stock rows after a delivery", not "add PATCH /bulk".

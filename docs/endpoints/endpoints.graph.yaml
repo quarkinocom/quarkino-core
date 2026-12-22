@@ -6301,6 +6301,16 @@ endpoints:
     featureFlag: newsletter
     dependsOn: []
     settings: []
+  - id: GET /admin/newsletter/subscribers/{id}
+    method: GET
+    path: /admin/newsletter/subscribers/{id}
+    tier: 4
+    area: admin-newsletter
+    auth: admin
+    featureFlag: newsletter
+    dependsOn:
+      - GET /admin/newsletter/subscribers
+    settings: []
   - id: GET /admin/newsletter/subscribers/export
     method: GET
     path: /admin/newsletter/subscribers/export
@@ -8610,6 +8620,16 @@ endpoints:
     settings: []
   - id: PATCH /admin/tax/classes/{id}
     method: PATCH
+    path: /admin/tax/classes/{id}
+    tier: 4
+    area: admin-tax
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/tax/classes
+    settings: []
+  - id: DELETE /admin/tax/classes/{id}
+    method: DELETE
     path: /admin/tax/classes/{id}
     tier: 4
     area: admin-tax

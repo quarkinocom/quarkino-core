@@ -67,7 +67,7 @@ Run it through these three, in order, and most claims die at the first:
 
 - A renderability gap that the current contract already covers → **a scenario row**, usually in the
   `happy` or `list` class, asserting the field is present and populated.
-- A genuine gap in the contract → **a GitLab issue**, not a quiet edit to the endpoint. The panel is
+- A genuine gap in the contract → **an issue on GitHub**, not a quiet edit to the endpoint. The panel is
   not built yet; the issue is how the requirement survives until it is.
 - Anything that died at step 2 above → **one line in the scenario document's prose**, saying it was
   considered and why it is not owed. That line is what stops the next session re-deriving it.

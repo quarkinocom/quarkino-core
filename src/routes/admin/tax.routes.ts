@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import {
+  deleteTaxClass,
   deleteTaxRate,
   deleteTaxZone,
   getTaxClass,
@@ -131,6 +132,27 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
       },
     },
     patchTaxClass,
+  );
+
+  fastify.delete<{ Params: Id }>(
+    "/classes/:id",
+    {
+      onRequest: can_edit,
+      schema: {
+        "x-stability": "experimental",
+        tags: [tag],
+        summary: "Delete a tax class nothing names",
+        operationId: "deleteTaxClass",
+        description:
+          "Refused with 409 while a rate, a shipping method, a product or a content type's sale config names the class (the message " +
+          "says which, and how many), and for the default class, and with 403 to an operator acting in another organisation. " +
+          "Retire a class that is named with `PATCH` and `isActive: false`: it stays where it is and is refused to what does not have it yet.",
+        security: sec,
+        params: taxIdParamsSchema,
+        response: { 204: { type: "null" }, 400: errorRef, ...reads, 409: errorRef },
+      },
+    },
+    deleteTaxClass,
   );
 
   fastify.get<{ Querystring: PageRequest }>(

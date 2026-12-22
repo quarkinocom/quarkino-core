@@ -5,7 +5,7 @@ action: none
 
 Three migrations make a notification channel's provider type text, so that a module can bring a
 provider (`docs/notification-channel-providers.md`). This is the expand half of an expand and
-contract; the contract ships a release later.
+contract; the contract is `channel-type-enum-dropped`.
 
 - `20261012173756_channel_type_as_text` adds `provider_type` (text) to `notification_channels` and
   `notification_deliveries` beside the enum columns (`type`, `channel_type`), drops `NOT NULL` from
@@ -32,11 +32,10 @@ columns, and the trigger fills the text from them. One exception: once a channel
 provider exists (a type the enum never had), its enum column is null, and the previous release
 cannot read that row. Delete such channels before running the previous release.
 
-**What a later release removes** (the contract): the two enum columns, the two triggers and their
-functions (`notification_channels_type_sync`, `notification_deliveries_type_sync`), the index
-`notification_channels_type_idx`, and the type `channel_type`. Anything outside this codebase that
-reads `notification_channels.type` or `notification_deliveries.channel_type` should read
-`provider_type` from now on.
+**What the contract removes** (`channel-type-enum-dropped`, the release after this one): the two
+enum columns, the two triggers and their functions, the index `notification_channels_type_idx`, and
+the type `channel_type`. Anything outside this codebase that reads `notification_channels.type` or
+`notification_deliveries.channel_type` should read `provider_type` from now on.
 
 What else is new:
 
