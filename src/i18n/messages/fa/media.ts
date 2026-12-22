@@ -45,6 +45,14 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.window_location_invalid": "«{name}» نمی‌تواند محل {role} باشد: محل فعال است.",
   "storage.mirror_public":
     "«{name}» برای همه خواندنی است و نمی‌تواند نسخهٔ دوم فایل‌های خصوصی باشد.",
+  "storage.migration_unrecorded":
+    "برخی فایل‌های ذخیره‌شده هنوز محل خود را ثبت نکرده‌اند. یک بار به‌روزرسانی (quarkino upgrade) را اجرا کنید و دوباره تلاش کنید.",
+  "storage.migration_activate_not_active":
+    "تنها از محل فعال می‌توان به محل دیگری رفت: محل فعال «{active}» است، نه «{name}». فایل‌ها را بدون جابه‌جایی محل فعال منتقل کنید یا از محل فعال جابه‌جا کنید.",
+  "storage.migration_activate_public":
+    "«{name}» برای همه خواندنی است: رفتن به آن فایل‌های خصوصی را به آنجا می‌فرستد. نخست برای فایل‌ها و قاعده‌های بارگذاری خصوصی محلی خصوصی برگزینید.",
+  "media.asset_moving":
+    "این فایل در حال جابه‌جایی به محل ذخیره‌سازی دیگری است. چند لحظه دیگر دوباره تلاش کنید.",
   "storage.private_location_public":
     "«{name}» به‌صورت عمومی خواندنی است؛ پس نمی‌تواند فایل‌های خصوصی و اسناد تولیدشده را نگه دارد.",
   "media.private_on_public_location":

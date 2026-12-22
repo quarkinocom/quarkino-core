@@ -7,7 +7,7 @@ import {
   isLocationConfigured,
   isPublicLocation,
   readS3ConfigFromEnv,
-  storageForTarget,
+  rawStorageFor,
   storageRuntime,
 } from "../../lib/storage/s3-storage.js";
 import {
@@ -415,7 +415,7 @@ export async function testLocation(name: string): Promise<ConnectionTest> {
   const key = `health/test-${randomBytes(8).toString("hex")}.txt`;
   let storage;
   try {
-    storage = storageForTarget(name);
+    storage = rawStorageFor(name);
     await storage.put({
       key,
       body: Buffer.from("quarkino storage connection test\n", "utf8"),

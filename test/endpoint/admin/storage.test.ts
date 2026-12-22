@@ -16,25 +16,23 @@ const stores = vi.hoisted(() => ({
 }));
 vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../../src/lib/storage/s3-storage.js")>();
-  return {
-    ...real,
-    storageForTarget: (name: string | null) => {
-      const key = name || real.envBaseLocation();
-      if (!stores.byName.has(key)) stores.byName.set(key, memoryStorage(key));
-      const store = stores.byName.get(key) as MediaStorage;
-      if (!stores.failPut.has(key)) return store;
-      return {
-        ...store,
-        put: () =>
-          Promise.reject(
-            Object.assign(new Error("Access Denied"), {
-              name: "AccessDenied",
-              $metadata: { httpStatusCode: 403 },
-            }),
-          ),
-      };
-    },
+  const of = (name: string | null) => {
+    const key = name || real.envBaseLocation();
+    if (!stores.byName.has(key)) stores.byName.set(key, memoryStorage(key));
+    const store = stores.byName.get(key) as MediaStorage;
+    if (!stores.failPut.has(key)) return store;
+    return {
+      ...store,
+      put: () =>
+        Promise.reject(
+          Object.assign(new Error("Access Denied"), {
+            name: "AccessDenied",
+            $metadata: { httpStatusCode: 403 },
+          }),
+        ),
+    };
   };
+  return { ...real, storageForTarget: of, rawStorageFor: (name: string) => of(name) };
 });
 
 const { buildApp } = await import("../../../src/app.js");

@@ -4453,6 +4453,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "media.asset_moving",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "media.asset_not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -7513,6 +7519,18 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "storage.migration_activate_not_active",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_activate_public",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "storage.migration_in_progress",
       "unit": "kernel",
       "statuses": [409],
@@ -7550,6 +7568,12 @@
     },
     {
       "key": "storage.migration_unknown_table",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_unrecorded",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]

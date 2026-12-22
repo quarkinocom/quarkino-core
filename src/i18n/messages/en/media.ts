@@ -52,6 +52,14 @@ export const enMedia: Readonly<Record<string, string>> = {
   "storage.window_location_invalid":
     '"{name}" cannot be the {role} location: it is the active location.',
   "storage.mirror_public": '"{name}" is publicly readable, so it cannot mirror private files.',
+  "storage.migration_unrecorded":
+    "Some stored files do not record their location yet. Run the upgrade (quarkino upgrade) once, then try again.",
+  "storage.migration_activate_not_active":
+    'Only the active location can be switched away from: the active location is "{active}", not "{name}". Move the files without switching, or migrate from the active location.',
+  "storage.migration_activate_public":
+    '"{name}" is publicly readable: switching to it would send private files there. Choose a private location for private files and private upload rules first.',
+  "media.asset_moving":
+    "This file is being moved to another storage location. Try again in a moment.",
   "storage.private_location_public":
     '"{name}" is publicly readable, so it cannot hold private files and generated documents.',
   "media.private_on_public_location":

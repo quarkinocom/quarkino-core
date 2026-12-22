@@ -32,6 +32,7 @@ vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => {
   return {
     ...(await importOriginal<Record<string, unknown>>()),
     storageForTarget: () => counted,
+    rawStorageFor: () => counted,
   };
 });
 

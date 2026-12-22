@@ -76,6 +76,7 @@ describe("notification event registry (M10 T10.4)", () => {
         "admin.login.failed",
         "admin.login.succeeded",
         "admin.secrets_provisioned",
+        "admin.storage_window_alert",
         "auth.2fa_disabled",
         "auth.2fa_enabled",
         "auth.admin_password_reset",

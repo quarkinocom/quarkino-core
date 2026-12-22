@@ -328,6 +328,7 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
           // The rebuild runs the image pipeline again, which refuses a source it
           // can no longer decode and one whose dimensions exceed the caps — both
           // 422. Nothing here reads a multipart body, so neither 413 nor 415 is

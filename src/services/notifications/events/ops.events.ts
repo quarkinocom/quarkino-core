@@ -170,6 +170,23 @@ export const opsEvents: NotificationEventDefinition[] = [
     },
   }),
   defineNotificationEvent({
+    key: "admin.storage_window_alert",
+    label: "Storage fallback or mirror used (ops)",
+    description:
+      "A file missing at its storage location was read from the fallback location, or the mirror location refused a write (#158 B). Sent at most once an hour per location and kind.",
+    audience: { admin: true },
+    group: "ops_platform",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["kind", "location", "other", "key"],
+    defaults: {
+      subject: "Storage {{kind}} used for {{location}} — {{siteName}}",
+      body:
+        "<p>Storage location <strong>{{location}}</strong>: {{kind}} through <strong>{{other}}</strong>, first for <code>{{key}}</code>.</p>" +
+        "<p>A fallback read means a file is missing where its row says it is. A mirror failure means the mirror is behind. The counters on <code>/metrics</code> say how often; this message is sent at most once an hour.</p>",
+    },
+  }),
+  defineNotificationEvent({
     key: "admin.secrets_provisioned",
     label: "Instance secrets provisioned (ops)",
     description: "A fresh instance auto-generated one or more of its own secrets on first run.",

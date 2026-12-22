@@ -187,47 +187,60 @@ export async function regeneratePolicyRenditions(
       }
 
       try {
-        const driver = storage ?? storageForTarget(asset.storageTarget);
-        const original = await readObjectBytes(driver, asset.storageKey);
-        const focal = focalPointOf(asset);
-        const processed = await processImage(
-          {
-            body: original,
-            contentType: asset.mimeType,
-            renditions: policy.renditionSet,
-            // The original is ALREADY stored — this pass rebuilds the derived
-            // renditions and nothing else (#751). Without this the pipeline
-            // re-hashes the body and `put`s it back: content-addressing means
-            // the bytes land where they already were, so nothing breaks and
-            // nothing says anything, and a library-wide pass pays a full
-            // re-hash and a full upload per asset for an object it does not
-            // change.
-            stored: { storageKey: asset.storageKey, checksum: asset.checksum },
-            scope: scopeOf(asset),
-            // The asset's OWN hotspot (M60 T60.8). A regeneration that dropped
-            // it would re-derive every cropping rendition anchored at the
-            // centre — silently undoing an editor's decision on a pass whose
-            // whole purpose is to make renditions match the policy.
-            ...(focal ? { focal } : {}),
-          },
-          driver,
-        );
+        // Once more where it moved to, if a migration moved it meanwhile.
+        let current: Asset = asset;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const driver = storage ?? storageForTarget(current.storageTarget);
+          const original = await readObjectBytes(driver, current.storageKey);
+          const focal = focalPointOf(current);
+          const processed = await processImage(
+            {
+              body: original,
+              contentType: current.mimeType,
+              renditions: policy.renditionSet,
+              // The original is ALREADY stored — this pass rebuilds the derived
+              // renditions and nothing else (#751). Without this the pipeline
+              // re-hashes the body and `put`s it back: content-addressing means
+              // the bytes land where they already were, so nothing breaks and
+              // nothing says anything, and a library-wide pass pays a full
+              // re-hash and a full upload per asset for an object it does not
+              // change.
+              stored: { storageKey: current.storageKey, checksum: current.checksum },
+              scope: scopeOf(current),
+              // The asset's OWN hotspot (M60 T60.8). A regeneration that dropped
+              // it would re-derive every cropping rendition anchored at the
+              // centre — silently undoing an editor's decision on a pass whose
+              // whole purpose is to make renditions match the policy.
+              ...(focal ? { focal } : {}),
+            },
+            driver,
+          );
 
-        // Remove the objects for renditions the policy no longer declares, so
-        // "loses removed ones" is true of storage and not only of the row.
-        // And a rendition re-encoded keeps its name under another extension: the old object goes too.
-        const removed = Object.entries(existing).filter(
-          ([name, variant]) =>
-            !(name in processed.variants) || processed.variants[name]!.key !== variant.key,
-        );
-        for (const [, variant] of removed) {
-          await driver.delete(variant.key);
+          // Remove the objects for renditions the policy no longer declares, so
+          // "loses removed ones" is true of storage and not only of the row.
+          // And a rendition re-encoded keeps its name under another extension: the old object goes too.
+          const removed = Object.entries(
+            (current.variants ?? {}) as unknown as Record<string, ImageVariant>,
+          ).filter(
+            ([name, variant]) =>
+              !(name in processed.variants) || processed.variants[name]!.key !== variant.key,
+          );
+          for (const [, variant] of removed) {
+            await driver.delete(variant.key);
+          }
+
+          // Only where the asset still is (#158 C): a migration that moved it while
+          // this pass re-encoded would otherwise be handed renditions it never received.
+          const landed = await prisma.asset.updateMany({
+            where: { id: current.id, storageTarget: current.storageTarget },
+            data: { variants: processed.variants as unknown as Prisma.InputJsonValue },
+          });
+          if (landed.count === 1) break;
+          const moved = await prisma.asset.findUnique({ where: { id: current.id } });
+          if (!moved || attempt === 1)
+            throw new Error("the asset moved while its renditions were rebuilt");
+          current = moved;
         }
-
-        await prisma.asset.update({
-          where: { id: asset.id },
-          data: { variants: processed.variants as unknown as Prisma.InputJsonValue },
-        });
         counts.processed += 1;
       } catch (error) {
         // An asset whose original has gone is skipped and REPORTED, never

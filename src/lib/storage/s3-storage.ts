@@ -544,6 +544,20 @@ export function locationIdentity(name: string): string {
  * (`quarkino_storage_mirror_failures_total`) and logged, not thrown: an outage
  * of the second store must not stop uploads to the first.
  */
+/** What the window reports when it is used: a fallback read, or a write the mirror refused. */
+export interface StorageWindowEvent {
+  kind: "fallback" | "mirror";
+  location: string;
+  other: string;
+  key: string;
+}
+let windowAlert: ((event: StorageWindowEvent) => void) | null = null;
+
+/** Register who hears of the window's use (the runtime service, which notifies operators). */
+export function onStorageWindowUsed(listener: ((event: StorageWindowEvent) => void) | null): void {
+  windowAlert = listener;
+}
+
 export function withWindow(
   name: string,
   driverOf: (location: string) => MediaStorage = driverFor,
@@ -557,6 +571,7 @@ export function withWindow(
 
   const fellBack = (key: string, to: string) => {
     storageFallbackReads.inc({ location: name, fallback: to });
+    windowAlert?.({ kind: "fallback", location: name, other: to, key });
     logger.warn(
       { location: name, fallback: to, key },
       "storage: an object missing at its location was read from the fallback location",
@@ -564,6 +579,7 @@ export function withWindow(
   };
   const mirrorFailed = (operation: string, key: string, err: unknown) => {
     storageMirrorFailures.inc({ mirror: mirror ?? "", operation });
+    windowAlert?.({ kind: "mirror", location: name, other: mirror ?? "", key });
     logger.warn(
       { err, mirror, operation, key },
       "storage: the mirror location did not take a write",

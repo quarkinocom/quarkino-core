@@ -1,4 +1,4 @@
-import { activeLocation, privateLocation, storageForTarget } from "../../lib/storage/s3-storage.js";
+import { activeLocation, privateLocation, rawStorageFor } from "../../lib/storage/s3-storage.js";
 
 /**
  * Can this process store and fetch objects? For `/health/ready` (#158, decision G).
@@ -41,7 +41,8 @@ let cached: Cached | null = null;
 let inFlight: Promise<boolean> | null = null;
 
 export async function probeLocation(location: string): Promise<boolean> {
-  const storage = storageForTarget(location);
+  // The store itself, not its window: a probe that the fallback answered would say nothing.
+  const storage = rawStorageFor(location);
   try {
     if ((await storage.headObject(STORAGE_CANARY_KEY)) !== null) return true;
   } catch {

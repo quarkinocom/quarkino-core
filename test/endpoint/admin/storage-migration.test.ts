@@ -691,3 +691,300 @@ describe("PUT /admin/storage/mirror — M11, the window", () => {
     expect(await prisma.auditLog.count({ where: { action: "storage.mirror_set" } })).toBe(1);
   });
 });
+
+describe("POST /admin/storage/migrations — M12, what must not be left behind", () => {
+  it("🔴 a job that will not run again ends the migration, so a new one can start", async () => {
+    const admin = await asAdmin(app);
+    const { onStorageMigrationJobFailed } =
+      await import("../../../src/lib/queue/workers/storage-migration.worker.js");
+    const res = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "alpha",
+      target: "beta",
+    });
+    const id = res.json().migration.id as string;
+    const job = (attemptsMade: number) => ({
+      name: "migrate",
+      data: { migrationId: id },
+      attemptsMade,
+      opts: { attempts: 3 },
+    });
+
+    await onStorageMigrationJobFailed(job(1), new Error("boom"));
+    expect((await prisma.storageMigration.findUniqueOrThrow({ where: { id } })).status).toBe(
+      "QUEUED",
+    );
+    await onStorageMigrationJobFailed(job(3), new Error("boom"));
+    const ended = await prisma.storageMigration.findUniqueOrThrow({ where: { id } });
+    expect(ended).toMatchObject({ status: "FAILED" });
+    expect(ended.lastError).toMatch(/boom/);
+    expect(
+      (await send(admin.cookie, "POST", `${BASE}/migrations`, { source: "alpha", target: "beta" }))
+        .statusCode,
+    ).toBe(202);
+  });
+
+  it("🔴 rows still being written after the last pass end it FAILED, and it does not activate", async () => {
+    const admin = await asAdmin(app);
+    await anImage("alpha");
+    migration.setBetweenCopyAndFlipForTests(async () => {
+      await anImage("alpha");
+    });
+
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta", activate: true });
+
+    expect(run.status).toBe("FAILED");
+    expect(run.lastError).toMatch(/still being written/);
+    expect(
+      (await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } })).activeLocation,
+    ).toBe("alpha");
+  });
+
+  it("🔴 activation is refused away from a location that is not the active one", async () => {
+    const admin = await asAdmin(app);
+    const res = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "beta",
+      target: "alpha",
+      activate: true,
+    });
+    expectError(res, 409);
+    expect(res.json().error.key).toBe("storage.migration_activate_not_active");
+  });
+
+  it("🔴 activation is refused where private files would follow it to a public location", async () => {
+    const admin = await asAdmin(app);
+    target("open", true);
+    const res = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "alpha",
+      target: "open",
+      activate: true,
+    });
+    expectError(res, 409);
+    expect(res.json().error.key).toBe("storage.migration_activate_public");
+  });
+
+  it("🔴 moves everything but does not activate when the active location changed meanwhile", async () => {
+    const admin = await asAdmin(app);
+    const asset = await anImage("alpha");
+    const res = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "alpha",
+      target: "beta",
+      activate: true,
+    });
+    await prisma.storageConfig.update({
+      where: { id: "instance" },
+      data: { activeLocation: "local" },
+    });
+    await migration.runMigration(res.json().migration.id);
+    const run = await prisma.storageMigration.findUniqueOrThrow({
+      where: { id: res.json().migration.id },
+    });
+    expect(run.status).toBe("FAILED");
+    expect(run.lastError).toMatch(/did not activate/);
+    expect((await prisma.asset.findUniqueOrThrow({ where: { id: asset.id } })).storageTarget).toBe(
+      "beta",
+    );
+    expect(
+      (await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } })).activeLocation,
+    ).toBe("local");
+  });
+
+  it("🔴 leaves a grant a browser may still be posting to; moves one that ended", async () => {
+    const admin = await asAdmin(app);
+    const org = await prisma.organization.findFirstOrThrow();
+    const policy = await prisma.uploadPolicy.findFirstOrThrow({ where: { key: "default" } });
+    const grant = (storageKey: string, expiresAt: Date) =>
+      prisma.uploadGrant.create({
+        data: {
+          organizationId: org.id,
+          uploadPolicyId: policy.id,
+          storageKey,
+          storageTarget: "alpha",
+          declaredMimeType: "image/png",
+          declaredSizeBytes: 4,
+          originalName: "a.png",
+          status: "PENDING",
+          expiresAt,
+        },
+      });
+    const live = await grant("staging/live.png", new Date(Date.now() + 600_000));
+    const ended = await grant("staging/ended.png", new Date(Date.now() - 1_000));
+
+    await migrate(admin.cookie, { source: "alpha", target: "beta" });
+
+    expect(
+      (await prisma.uploadGrant.findUniqueOrThrow({ where: { id: live.id } })).storageTarget,
+    ).toBe("alpha");
+    expect(
+      (await prisma.uploadGrant.findUniqueOrThrow({ where: { id: ended.id } })).storageTarget,
+    ).toBe("beta");
+  });
+
+  it("🔴 is refused while rows record no location, and so is clearing a source", async () => {
+    const admin = await asAdmin(app);
+    const done = await migrate(admin.cookie, { source: "alpha", target: "beta" });
+    await prisma.storageConfig.update({
+      where: { id: "instance" },
+      data: { activeLocation: "beta" },
+    });
+    await anImage("alpha");
+    await prisma.$executeRawUnsafe(`UPDATE assets SET storage_target = NULL`);
+
+    const start = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "alpha",
+      target: "beta",
+    });
+    expectError(start, 409);
+    expect(start.json().error.key).toBe("storage.migration_unrecorded");
+    const clear = await send(admin.cookie, "POST", `${BASE}/migrations/${done.id}/delete-source`);
+    expectError(clear, 409);
+    expect(clear.json().error.key).toBe("storage.migration_unrecorded");
+  });
+
+  it("🔴 refuses to start when a table records a location the migration cannot move", async () => {
+    const admin = await asAdmin(app);
+    await prisma.$executeRawUnsafe(
+      `CREATE TABLE "zz_unknown_objects" (id text, storage_target text)`,
+    );
+    try {
+      const res = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+        source: "alpha",
+        target: "beta",
+      });
+      expectError(res, 409);
+      expect(res.json().error.key).toBe("storage.migration_unknown_table");
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TABLE "zz_unknown_objects"`);
+    }
+  });
+
+  it("🔴 clears the source of a migration that ended FAILED, keeping what its failed rows name", async () => {
+    const admin = await asAdmin(app);
+    await prisma.storageConfig.update({
+      where: { id: "instance" },
+      data: { activeLocation: "beta" },
+    });
+    const moved = await anImage("alpha");
+    const stuck = await anImage("alpha");
+    store("beta").objects.set(stuck.storageKey, Buffer.from("different"));
+
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta" });
+    expect(run.status).toBe("FAILED");
+    const siblings = await prisma.storageMigrationItem.findMany({
+      where: { migrationId: run.id, rowId: stuck.id },
+    });
+    expect(siblings.every((item) => item.status === "FAILED")).toBe(true);
+
+    expect(
+      (await send(admin.cookie, "POST", `${BASE}/migrations/${run.id}/delete-source`)).statusCode,
+    ).toBe(202);
+    await migration.runSourceDeletion(run.id);
+    expect(store("alpha").objects.has(moved.storageKey)).toBe(false);
+    expect(store("alpha").objects.has(stuck.storageKey)).toBe(true);
+  });
+});
+
+describe("POST /admin/storage/migrations — M13, writers that resolved the location before a move", () => {
+  it("🔴 a focal point set while its asset moves is cut again where the asset moved to", async () => {
+    const admin = await asAdmin(app);
+    const { readFile } = await import("node:fs/promises");
+    const { fileURLToPath } = await import("node:url");
+    const { acceptUpload } = await import("../../../src/services/media/media.service.js");
+    const { ROOT_ORGANIZATION_ID } =
+      await import("../../../src/services/organization/constants.js");
+    await prisma.uploadPolicy.create({
+      data: {
+        key: "focal_move",
+        name: "Focal",
+        maxBytes: 10_000_000,
+        allowedKinds: ["IMAGE"],
+        allowedMimeTypes: ["image/png"],
+        renditionSet: { square: { width: 200, height: 200 } },
+      },
+    });
+    const source = fileURLToPath(new URL("../../fixtures/media/focal-source.png", import.meta.url));
+    const asset = await acceptUpload({
+      organizationId: ROOT_ORGANIZATION_ID,
+      body: await readFile(source),
+      contentType: "image/png",
+      originalName: "subject.png",
+      policyKey: "focal_move",
+    });
+    const from = store(asset.storageTarget ?? "local");
+    const honest = from.put.bind(from);
+    let moved = false;
+    // Rendezvous: the first crop written at the old location is when a migration's flip lands.
+    from.put = async (input) => {
+      const key = await honest(input);
+      if (!moved) {
+        moved = true;
+        store("beta").objects.set(asset.storageKey, from.objects.get(asset.storageKey)!);
+        await prisma.asset.update({ where: { id: asset.id }, data: { storageTarget: "beta" } });
+      }
+      return key;
+    };
+
+    const res = await send(admin.cookie, "PUT", `/admin/media/${asset.id}/focal-point`, {
+      focalPoint: { x: 0.1, y: 0.9 },
+    });
+
+    expect(res.statusCode, res.body).toBe(200);
+    const row = await prisma.asset.findUniqueOrThrow({ where: { id: asset.id } });
+    expect(row.storageTarget).toBe("beta");
+    expect([Number(row.focalX), Number(row.focalY)]).toEqual([0.1, 0.9]);
+    const square = (row.variants as Record<string, { key: string }>).square!.key;
+    expect(store("beta").objects.has(square)).toBe(true);
+  });
+
+  it("🔴 a regeneration pass over an asset that moves rebuilds its renditions where it moved to", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const { fileURLToPath } = await import("node:url");
+    const { acceptUpload } = await import("../../../src/services/media/media.service.js");
+    const { regeneratePolicyRenditions } =
+      await import("../../../src/services/media/regeneration.service.js");
+    const { ROOT_ORGANIZATION_ID } =
+      await import("../../../src/services/organization/constants.js");
+    const policy = await prisma.uploadPolicy.create({
+      data: {
+        key: "regen_move",
+        name: "Regen",
+        maxBytes: 10_000_000,
+        allowedKinds: ["IMAGE"],
+        allowedMimeTypes: ["image/png"],
+        renditionSet: { card: { width: 120 } },
+      },
+    });
+    const source = fileURLToPath(new URL("../../fixtures/media/focal-source.png", import.meta.url));
+    const asset = await acceptUpload({
+      organizationId: ROOT_ORGANIZATION_ID,
+      body: await readFile(source),
+      contentType: "image/png",
+      originalName: "subject.png",
+      policyKey: "regen_move",
+    });
+    // The policy changes, so the pass has a rendition to build.
+    await prisma.uploadPolicy.update({
+      where: { id: policy.id },
+      data: { renditionSet: { card: { width: 120 }, wide: { width: 160 } } },
+    });
+    const from = store(asset.storageTarget ?? "local");
+    const honest = from.put.bind(from);
+    let moved = false;
+    from.put = async (input) => {
+      const key = await honest(input);
+      if (!moved) {
+        moved = true;
+        for (const [k, v] of from.objects) store("beta").objects.set(k, v);
+        await prisma.asset.update({ where: { id: asset.id }, data: { storageTarget: "beta" } });
+      }
+      return key;
+    };
+
+    const counts = await regeneratePolicyRenditions(policy.id);
+
+    expect(counts).toMatchObject({ processed: 1, failed: 0 });
+    const row = await prisma.asset.findUniqueOrThrow({ where: { id: asset.id } });
+    expect(row.storageTarget).toBe("beta");
+    const wide = (row.variants as Record<string, { key: string }>).wide!.key;
+    expect(store("beta").objects.has(wide)).toBe(true);
+  });
+});

@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1527 keys.
+1531 keys.
 
-## kernel (703)
+## kernel (707)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -297,6 +297,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `list.invalid_sort`                                  | 400      | `BAD_REQUEST`                             |
 | `list.page_too_far`                                  | 400      | `BAD_REQUEST`                             |
 | `locale.not_enabled`                                 | 422      | `VALIDATION_FAILED`                       |
+| `media.asset_moving`                                 | 409      | `CONFLICT`                                |
 | `media.asset_not_found`                              | 404      | `NOT_FOUND`                               |
 | `media.could_not_read_image_dimensions`              | 422      | `MEDIA_UNSUPPORTED`                       |
 | `media.expected_multipart`                           | 400, 415 | `BAD_REQUEST`, `UNSUPPORTED_MEDIA_TYPE`   |
@@ -552,6 +553,8 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `storage.location_name_taken`                        | 409      | `CONFLICT`                                |
 | `storage.location_not_found`                         | 404      | `NOT_FOUND`                               |
 | `storage.location_receives_private_files`            | 409      | `CONFLICT`                                |
+| `storage.migration_activate_not_active`              | 409      | `CONFLICT`                                |
+| `storage.migration_activate_public`                  | 409      | `CONFLICT`                                |
 | `storage.migration_in_progress`                      | 409      | `CONFLICT`                                |
 | `storage.migration_not_completed`                    | 409      | `CONFLICT`                                |
 | `storage.migration_not_found`                        | 404      | `NOT_FOUND`                               |
@@ -559,6 +562,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `storage.migration_private_to_public`                | 409      | `CONFLICT`                                |
 | `storage.migration_same_store`                       | 409      | `CONFLICT`                                |
 | `storage.migration_unknown_table`                    | 409      | `CONFLICT`                                |
+| `storage.migration_unrecorded`                       | 409      | `CONFLICT`                                |
 | `storage.mirror_public`                              | 409      | `CONFLICT`                                |
 | `storage.not_initialised`                            | 409      | `CONFLICT`                                |
 | `storage.private_location_public`                    | 409      | `CONFLICT`                                |

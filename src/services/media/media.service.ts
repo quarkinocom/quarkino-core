@@ -23,6 +23,7 @@ import {
   listAssetFolders,
   listAssets,
   updateAsset,
+  updateAssetAt,
   type UpdateAssetInput,
 } from "../../repositories/media/asset.repository.js";
 import { countUsages, usagesOf, type AssetUsage } from "./attachments/attachment.service.js";
@@ -721,9 +722,10 @@ export async function setFocalPoint(
   focal: { x: number; y: number } | null,
   /** Omitted in production: resolved from the ASSET's own target (M60 T60.9). */
   storage?: MediaStorage,
-  options: { actorId?: string | null } = {},
+  options: { actorId?: string | null; movedOnce?: boolean } = {},
 ): Promise<Asset> {
   const asset = await getMedia(assetId);
+  const injected = storage;
   // Re-encoding reads the original and writes the renditions beside it, so both
   // halves must address the bucket the original is in.
   storage ??= storageForTarget(asset.storageTarget);
@@ -755,11 +757,20 @@ export async function setFocalPoint(
 
   // One write, so an asset never sits with its new crops and its old point —
   // the pair is what a renderer reads, and half of it is a wrong picture.
-  const updated = await updateAsset(asset.id, {
+  // Only where the asset still is (#158 C). A migration that moved it while the
+  // crops were cut would otherwise leave the new crops at the old location; the
+  // cut is redone, once, where it is now.
+  const updated = await updateAssetAt(asset.id, asset.storageTarget, {
     focalX: focal?.x ?? null,
     focalY: focal?.y ?? null,
     ...(variants ? { variants: variants as unknown as Prisma.InputJsonValue } : {}),
   });
+  if (!updated) {
+    if (options.movedOnce) {
+      throw new ConflictError({ messageKey: "media.asset_moving" });
+    }
+    return setFocalPoint(assetId, focal, injected, { ...options, movedOnce: true });
+  }
 
   // Every page that rendered this picture holds the old crop (F-412), and the
   // focal point travels in the asset's DTO too.

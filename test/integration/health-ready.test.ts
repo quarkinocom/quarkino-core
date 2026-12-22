@@ -26,6 +26,7 @@ vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => {
     ...(await importOriginal<Record<string, unknown>>()),
     getMediaStorage: () => flaky,
     storageForTarget: () => flaky,
+    rawStorageFor: () => flaky,
   };
 });
 

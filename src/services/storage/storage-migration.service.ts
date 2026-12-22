@@ -17,14 +17,19 @@ import {
 } from "../../lib/queue/queues.js";
 import { logger } from "../../lib/logger.js";
 import { findStorageConfig } from "../../repositories/storage/storage-config.repository.js";
-import { countPoliciesTargeting } from "../../repositories/storage/storage-location.repository.js";
+import {
+  countObjectsByLocation,
+  countPoliciesTargeting,
+} from "../../repositories/storage/storage-location.repository.js";
 import {
   cancelRequested,
+  claimSourceDeletion,
   countRowsAt,
   createStorageMigration,
   deletableKeys,
   findStorageMigration,
   keyReferencedAt,
+  lastIdAt,
   latestStorageMigration,
   listStorageMigrations,
   markSourceDeleted,
@@ -128,6 +133,43 @@ async function objectTables(): Promise<string[]> {
   return tables;
 }
 
+/** Rows that name no location (written before #158 and not yet stamped) make a migration unsafe. */
+async function assertEveryRowRecorded(tables: readonly string[]): Promise<void> {
+  const unrecorded = (await countObjectsByLocation(tables)).filter(
+    (row) => row.location === null && row.count > 0,
+  );
+  if (unrecorded.length > 0) {
+    // A null resolves to the environment's location: a migration would not see those rows,
+    // and clearing that location would delete their only copy.
+    throw new ConflictError({ messageKey: "storage.migration_unrecorded" });
+  }
+}
+
+/**
+ * Activation may run only from the active location, and only where it would not
+ * send private files to a public one: the private location following the active
+ * one, or naming the source, and any private upload rule naming the source would
+ * all land on the target.
+ */
+async function assertActivatable(source: string, target: string): Promise<void> {
+  const config = await findStorageConfig();
+  if (!config) throw new ConflictError({ messageKey: "storage.not_initialised" });
+  if (config.activeLocation !== source) {
+    throw new ConflictError({
+      messageKey: "storage.migration_activate_not_active",
+      params: { name: source, active: config.activeLocation },
+    });
+  }
+  if (!isPublicLocation(target)) return;
+  const privateFollows = config.privateLocation === null || config.privateLocation === source;
+  if (privateFollows || (await countPoliciesTargeting(source, true)) > 0) {
+    throw new ConflictError({
+      messageKey: "storage.migration_activate_public",
+      params: { name: target },
+    });
+  }
+}
+
 /** Ask for a migration (or a dry run). Checks what can be checked before the worker starts. */
 export async function startMigration(
   input: StartMigrationInput,
@@ -144,6 +186,8 @@ export async function startMigration(
     throw new ConflictError({ messageKey: "storage.migration_same_store" });
   }
   const tables = await objectTables();
+  await assertEveryRowRecorded(tables);
+  if (input.activate && !input.dryRun) await assertActivatable(source, target);
   if (isPublicLocation(target)) {
     const counts = await countRowsAt(tables, source);
     if (Object.values(counts).some((c) => c.private > 0)) {
@@ -191,6 +235,9 @@ export async function cancelMigration(id: string): Promise<StorageMigration> {
   return (await findStorageMigration(id))!;
 }
 
+/** A migration that ended, whatever way: its copies are safe to clear by the per-key guards. */
+const ENDED: readonly StorageMigration["status"][] = ["COMPLETED", "FAILED", "CANCELLED"];
+
 /**
  * Ask for the source's copies to be removed. Refused unless the migration
  * completed and moved objects, and while anything still sends new files to the
@@ -202,7 +249,7 @@ export async function requestSourceDeletion(
 ): Promise<StorageMigration> {
   const migration = await findStorageMigration(id);
   if (!migration) throw new NotFoundError({ messageKey: "storage.migration_not_found" });
-  if (migration.status !== "COMPLETED" || migration.dryRun) {
+  if (!ENDED.includes(migration.status) || migration.dryRun) {
     throw new ConflictError({
       messageKey: "storage.migration_not_completed",
       params: { status: migration.dryRun ? "DRY_RUN" : migration.status },
@@ -227,12 +274,16 @@ export async function requestSourceDeletion(
       params: { name: migration.source, by: pointing.join(", ") },
     });
   }
-  const claimed = await transitionStorageMigration(id, ["COMPLETED"], {
-    sourceDeleteRequestedAt: new Date(),
-    sourceDeletedById: actorId,
-  });
+  await assertEveryRowRecorded(await objectTables());
+  const claimed = await claimSourceDeletion(id, ENDED, actorId);
   if (!claimed) throw new ConflictError({ messageKey: "storage.source_deletion_requested" });
-  await enqueueStorageMigration(STORAGE_DELETE_SOURCE_JOB, id);
+  try {
+    await enqueueStorageMigration(STORAGE_DELETE_SOURCE_JOB, id);
+  } catch (error) {
+    // Unclaimed, so the operator can ask again.
+    await updateStorageMigration(id, { sourceDeleteRequestedAt: null, sourceDeletedById: null });
+    throw error;
+  }
   return (await findStorageMigration(id))!;
 }
 
@@ -365,9 +416,14 @@ async function onePass(
   let reported = { ...counts };
 
   for (const table of tables) {
+    // A pass ends at the rows that were there when it reached the table: one
+    // written meanwhile is the next pass's, so a source still being written to
+    // cannot hold one pass open for ever.
+    const upTo = await lastIdAt(table, migration.source);
+    if (upTo === null) continue;
     let after = "";
     for (;;) {
-      const rows = await rowsAt(table, migration.source, after, MIGRATION_BATCH);
+      const rows = await rowsAt(table, migration.source, after, MIGRATION_BATCH, upTo);
       if (rows.length === 0) break;
       for (const row of rows) {
         // Checked before every row: a cancel takes effect within one row's copy.
@@ -400,7 +456,7 @@ async function onePass(
             await recordMigrationItem({
               ...base,
               key,
-              status: r.status === "ABSENT" || key === broken[0] ? "FAILED" : r.status,
+              status: "FAILED",
               bytes: r.bytes,
               sha256: r.sha256,
               wroteTarget: false,
@@ -487,16 +543,30 @@ async function finish(
 async function drain(
   migration: StorageMigration,
   tables: readonly string[],
-): Promise<{ cancelled: boolean; failed: number }> {
-  let failed = 0;
+): Promise<{ cancelled: boolean; failed: number; unsettled: boolean }> {
   for (let pass = 0; pass < MIGRATION_MAX_PASSES; pass += 1) {
     const counts = await onePass(migration, tables);
-    failed = counts.failed;
     await updateStorageMigration(migration.id, { rowsFailed: counts.failed });
-    if (counts.cancelled) return { cancelled: true, failed };
-    if (counts.moved === 0 && counts.skipped === 0) break;
+    if (counts.cancelled) return { cancelled: true, failed: counts.failed, unsettled: false };
+    if (counts.moved === 0 && counts.skipped === 0) {
+      return { cancelled: false, failed: counts.failed, unsettled: false };
+    }
   }
-  return { cancelled: false, failed };
+  // The last pass still moved or retook rows: something keeps writing to the source.
+  return { cancelled: false, failed: 0, unsettled: true };
+}
+
+function drainFailure(
+  migration: StorageMigration,
+  outcome: { failed: number; unsettled: boolean },
+) {
+  if (outcome.unsettled) {
+    return `rows were still being written to ${migration.source} after ${MIGRATION_MAX_PASSES} passes`;
+  }
+  if (outcome.failed > 0) {
+    return `${outcome.failed} row(s) could not be moved and stay at ${migration.source}`;
+  }
+  return null;
 }
 
 /** The worker's entry for one migration. Safe to run again on the same row. */
@@ -525,14 +595,18 @@ export async function runMigration(id: string): Promise<void> {
 
   let outcome = await drain(migration, tables);
   if (outcome.cancelled) return finish(migration, "CANCELLED");
-  if (outcome.failed > 0) {
-    return finish(migration, "FAILED", {
-      lastError: `${outcome.failed} row(s) could not be moved and stay at ${migration.source}`,
-    });
-  }
+  const firstFailure = drainFailure(migration, outcome);
+  if (firstFailure) return finish(migration, "FAILED", { lastError: firstFailure });
 
   let activated: Record<string, string | number | null> | null = null;
   if (migration.activate) {
+    try {
+      await assertActivatable(migration.source, migration.target);
+    } catch (error) {
+      return finish(migration, "FAILED", {
+        lastError: `moved everything, but did not activate: ${message(error)}`,
+      });
+    }
     const config = await findStorageConfig();
     const keepPrivate = config?.privateLocation ?? null;
     const nextPrivate = keepPrivate === migration.source ? migration.target : keepPrivate;
@@ -550,12 +624,8 @@ export async function runMigration(id: string): Promise<void> {
     await settle();
     outcome = await drain(migration, tables);
     if (outcome.cancelled) return finish(migration, "CANCELLED", { activated });
-    if (outcome.failed > 0) {
-      return finish(migration, "FAILED", {
-        lastError: `${outcome.failed} row(s) could not be moved and stay at ${migration.source}`,
-        activated,
-      });
-    }
+    const lastFailure = drainFailure(migration, outcome);
+    if (lastFailure) return finish(migration, "FAILED", { lastError: lastFailure, activated });
   }
   logger.info({ migrationId: id }, "storage migration completed");
   return finish(migration, "COMPLETED", { activated });
@@ -685,4 +755,26 @@ export async function chooseWindowLocation(
   await setWindowLocation(field, location);
   await loadStorageRuntime();
   return { from: config[field], to: location };
+}
+
+/**
+ * A job that will not run again: its last attempt failed, or it stalled past
+ * the limit. A migration left `RUNNING` would refuse every later one (one in
+ * flight at a time), so it ends `FAILED`, and a new migration takes what is
+ * left; a delete step is unclaimed, so it can be asked for again.
+ */
+export async function abandonStorageJob(step: string, id: string, reason: string): Promise<void> {
+  const migration = await findStorageMigration(id);
+  if (!migration) return;
+  if (step === STORAGE_DELETE_SOURCE_JOB) {
+    if (migration.sourceDeletedAt) return;
+    await updateStorageMigration(id, {
+      sourceDeleteRequestedAt: null,
+      sourceDeletedById: null,
+      lastError: `clearing the source stopped: ${reason.slice(0, 300)}`,
+    });
+    return;
+  }
+  if (migration.status !== "QUEUED" && migration.status !== "RUNNING") return;
+  await finish(migration, "FAILED", { lastError: `the job stopped: ${reason.slice(0, 300)}` });
 }

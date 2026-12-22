@@ -31,6 +31,8 @@ export interface StoredObjectTable {
   variants: boolean;
   /** True for a row whose objects must never be in a public location. */
   isPrivate: string;
+  /** When set, only rows for which this is true are moved (the others stay where they are). */
+  movable?: string;
 }
 
 export const STORED_OBJECT_TABLES: Readonly<Record<string, StoredObjectTable>> = {
@@ -39,6 +41,8 @@ export const STORED_OBJECT_TABLES: Readonly<Record<string, StoredObjectTable>> =
   upload_grants: {
     keyColumns: ["storage_key"],
     variants: false,
+    // A grant a browser may still be posting to stays where the browser posts; it moves once it ends.
+    movable: "NOT (t.status = 'PENDING' AND t.expires_at > now())",
     isPrivate:
       "COALESCE((SELECT p.is_private FROM upload_policies p WHERE p.id = t.upload_policy_id), true)",
   },
@@ -76,6 +80,7 @@ export async function rowsAt(
   location: string,
   after: string,
   limit: number,
+  upTo: string,
 ): Promise<SourceRow[]> {
   const s = spec(table);
   const columns = s.keyColumns.map((c) => `t."${c}"`).join(", ");
@@ -86,12 +91,13 @@ export async function rowsAt(
     `SELECT t.id::text AS id, md5(t::text) AS fingerprint, (${s.isPrivate}) AS is_private,
             ${keys} AS keys
        FROM "${table}" t
-      WHERE t.storage_target = $1 AND t.id::text > $2
+      WHERE t.storage_target = $1 AND t.id::text > $2 AND t.id::text <= $4${s.movable ? ` AND (${s.movable})` : ""}
       ORDER BY t.id::text
       LIMIT $3`,
     location,
     after,
     limit,
+    upTo,
   );
   return rows.map((row) => ({
     id: row.id,
@@ -99,6 +105,16 @@ export async function rowsAt(
     isPrivate: row.is_private,
     keys: [...new Set(row.keys.filter((key): key is string => Boolean(key)))],
   }));
+}
+
+/** The highest id of a table's rows at a location: where a pass that starts now stops. */
+export async function lastIdAt(table: string, location: string): Promise<string | null> {
+  spec(table);
+  const [row] = await prisma.$queryRawUnsafe<{ last: string | null }[]>(
+    `SELECT max(t.id::text) AS last FROM "${table}" t WHERE t.storage_target = $1`,
+    location,
+  );
+  return row?.last ?? null;
 }
 
 /** How many rows of each table name a location, and how many of them are private. */
@@ -218,6 +234,19 @@ export async function transitionStorageMigration(
   const { count } = await prisma.storageMigration.updateMany({
     where: { id, status: { in: [...from] } },
     data,
+  });
+  return count === 1;
+}
+
+/** Claim the delete step of an ended migration, once: false when another request has. */
+export async function claimSourceDeletion(
+  id: string,
+  ended: readonly StorageMigration["status"][],
+  actorId: string,
+): Promise<boolean> {
+  const { count } = await prisma.storageMigration.updateMany({
+    where: { id, status: { in: [...ended] }, dryRun: false, sourceDeleteRequestedAt: null },
+    data: { sourceDeleteRequestedAt: new Date(), sourceDeletedById: actorId },
   });
   return count === 1;
 }

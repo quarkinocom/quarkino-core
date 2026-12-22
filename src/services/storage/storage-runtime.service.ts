@@ -1,5 +1,11 @@
 import { decryptSecret } from "../../lib/crypto/secret-box.js";
-import { setStorageRuntime, type PanelLocation } from "../../lib/storage/s3-storage.js";
+import {
+  onStorageWindowUsed,
+  setStorageRuntime,
+  type PanelLocation,
+  type StorageWindowEvent,
+} from "../../lib/storage/s3-storage.js";
+import { notify } from "../notifications/notify.js";
 import { findStorageConfig } from "../../repositories/storage/storage-config.repository.js";
 import { findStorageLocationsWithSecrets } from "../../repositories/storage/storage-location.repository.js";
 
@@ -80,9 +86,28 @@ export function toPanelLocation(row: {
  * A failed reload keeps the last view and logs: a database blip must not make
  * a process forget where new objects go.
  */
+/**
+ * Tell the operators when the fallback answered a read or the mirror refused a
+ * write (#158 B): at most once an hour per location and kind, through the
+ * notification outbox's de-duplication. Best effort: an alert that cannot be
+ * queued never fails the read or the write that caused it.
+ */
+export function alertOnWindowUse(event: StorageWindowEvent, now = new Date()): Promise<void> {
+  const hour = now.toISOString().slice(0, 13);
+  return notify(
+    "admin.storage_window_alert",
+    { kind: event.kind, location: event.location, other: event.other, key: event.key },
+    { dedupeKey: `storage-window-${event.kind}-${event.location}-${hour}` },
+  ).then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
 export async function startStorageRuntime(log: {
   warn(object: object, message: string): void;
 }): Promise<() => void> {
+  onStorageWindowUsed((event) => void alertOnWindowUse(event));
   await loadStorageRuntime();
   const timer = setInterval(() => {
     loadStorageRuntime().catch((err: unknown) => {

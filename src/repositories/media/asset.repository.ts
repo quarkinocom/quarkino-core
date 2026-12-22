@@ -1,7 +1,7 @@
 import type { AssetScanStatus } from "../../generated/prisma/enums.js";
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../../services/authz/scope.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import type { Asset, Prisma } from "../../generated/prisma/client.js";
 import type { AssetKind } from "../../generated/prisma/enums.js";
 
 /**
@@ -320,6 +320,19 @@ export interface UpdateAssetInput {
 
 export function updateAsset(id: string, data: UpdateAssetInput) {
   return prisma.asset.update({ where: { id }, data });
+}
+
+/**
+ * Update an asset only where it still is (#158 C): null when a migration moved
+ * it since `storageTarget` was read, so the caller redoes its work there.
+ */
+export async function updateAssetAt(
+  id: string,
+  storageTarget: string | null,
+  data: UpdateAssetInput,
+): Promise<Asset | null> {
+  const { count } = await prisma.asset.updateMany({ where: { id, storageTarget }, data });
+  return count === 1 ? prisma.asset.findUnique({ where: { id } }) : null;
 }
 
 export function deleteAsset(id: string) {

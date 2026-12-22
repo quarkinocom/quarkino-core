@@ -1,10 +1,24 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const told = vi.hoisted(() => [] as { key: string; options: { dedupeKey?: string } }[]);
+vi.mock("../../src/services/notifications/notify.js", () => ({
+  notify: (key: string, _context: unknown, options: { dedupeKey?: string }) => {
+    told.push({ key, options });
+    return Promise.resolve({});
+  },
+}));
 import {
+  onStorageWindowUsed,
+  rawStorageFor,
   resetMediaStorage,
   setStorageRuntime,
+  storageForTarget,
+  getMediaStorage,
   withWindow,
   type PanelLocation,
+  type StorageWindowEvent,
 } from "../../src/lib/storage/s3-storage.js";
+import { alertOnWindowUse } from "../../src/services/storage/storage-runtime.service.js";
 import type { MediaStorage } from "../../src/lib/storage/media-storage.js";
 import {
   storageFallbackReads,
@@ -23,6 +37,8 @@ import { collectStream, memoryStorage } from "../helpers/storage.js";
  *   W4. 🔴 put, putStream and delete are repeated at the mirror.
  *   W5. 🔴 a mirror that refuses is counted; the write still succeeds.
  *   W6. 🔴 a public mirror receives nothing.
+ *   W7. 🔴 every driver a row resolves goes through the window, the raw one does not.
+ *   W8. 🔴 each use is reported, and the operators hear of it once an hour per location.
  */
 
 type Store = ReturnType<typeof memoryStorage>;
@@ -67,7 +83,10 @@ beforeEach(() => {
   storageFallbackReads.reset();
   storageMirrorFailures.reset();
 });
-afterEach(() => resetMediaStorage());
+afterEach(() => {
+  resetMediaStorage();
+  onStorageWindowUsed(null);
+});
 
 describe("storage window — W1–W3, the fallback", () => {
   it("🔴 W1 reads a missing object from the fallback, and counts it", async () => {
@@ -146,5 +165,46 @@ describe("storage window — W4–W6, the mirror", () => {
     const key = await windowed.put({ body: Buffer.from("private"), contentType: "image/png" });
     expect(store("copy").objects.has(key)).toBe(false);
     expect(await counted(storageMirrorFailures, { mirror: "copy", operation: "put" })).toBe(1);
+  });
+});
+
+describe("storage window — W7, where it applies", () => {
+  it("🔴 wraps what storageForTarget and getMediaStorage hand out, and not rawStorageFor", () => {
+    expect(storageForTarget("local")).toBe(rawStorageFor("local"));
+    setStorageRuntime({ activeLocation: "local", fallbackLocation: "s3" });
+    expect(storageForTarget("local")).not.toBe(rawStorageFor("local"));
+    expect(getMediaStorage()).not.toBe(rawStorageFor("local"));
+    expect(rawStorageFor("local")).toBe(rawStorageFor("local"));
+  });
+});
+
+describe("storage window — W8, the alert", () => {
+  it("🔴 reports a fallback read and a mirror failure to the listener", async () => {
+    const heard: StorageWindowEvent[] = [];
+    onStorageWindowUsed((event) => heard.push(event));
+    setStorageRuntime({ fallbackLocation: "old", mirrorLocation: "copy" });
+    store("old").objects.set("media/a.png", Buffer.from("x"));
+    const broken: MediaStorage = { ...store("copy"), put: () => Promise.reject(new Error("down")) };
+    const windowed = withWindow("new", (name) => (name === "copy" ? broken : driverOf(name)));
+
+    await windowed.getObject("media/a.png");
+    await windowed.put({ body: Buffer.from("y"), key: "media/b.png", contentType: "image/png" });
+
+    expect(heard).toEqual([
+      { kind: "fallback", location: "new", other: "old", key: "media/a.png" },
+      { kind: "mirror", location: "new", other: "copy", key: "media/b.png" },
+    ]);
+  });
+
+  it("🔴 notifies the operators once an hour per location and kind", async () => {
+    told.length = 0;
+    const event: StorageWindowEvent = { kind: "fallback", location: "new", other: "old", key: "k" };
+    await alertOnWindowUse(event, new Date("2026-12-22T10:05:00Z"));
+    await alertOnWindowUse(event, new Date("2026-12-22T10:55:00Z"));
+    await alertOnWindowUse(event, new Date("2026-12-22T11:01:00Z"));
+    expect(told.map((t) => t.key)).toEqual(Array(3).fill("admin.storage_window_alert"));
+    const keys = told.map((t) => t.options.dedupeKey);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 });
