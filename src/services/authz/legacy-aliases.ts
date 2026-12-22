@@ -191,8 +191,9 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
     // where the desk must read the order it is deciding about.
     readOnlyResources: ["inventory"],
   },
-  // Closing one — `process` narrowed the same way, and for the same reason.
-  "stocktake_review:manage": { resources: ["stocktake"], actions: ["process"] },
+  // Closing one — `process` narrowed the same way, and for the same reason. It
+  // also reads (#97): whoever closes a count must be able to look at it.
+  "stocktake_review:manage": { resources: ["stocktake"], actions: ["view", "process"] },
   // T61.7: expands to view/list/search/process — the intersection with the
   // resource's declared actions, exactly like the reopen above.
   "translation_review:manage": { resources: ["translation_review"], actions: MANAGE },
