@@ -1450,6 +1450,8 @@ No entries yet.
 | `media.deleted`                        | kernel |
 | `media.focal_point_set`                | kernel |
 | `media.poster_set`                     | kernel |
+| `entry_block.write`                    | kernel |
+| `entry_row.write`                      | kernel |
 
 ## `clientScopes`
 
