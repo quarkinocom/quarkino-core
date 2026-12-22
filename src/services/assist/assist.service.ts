@@ -4,7 +4,12 @@ import { prisma } from "../../database/prisma.js";
 import { findEntryInOrganization } from "../../repositories/content/entry.repository.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { listTermIdsForEntry } from "../../repositories/taxonomy/taxonomy.repository.js";
-import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "../../utils/app-error.js";
 import { updateEntryForAdmin } from "../content/entry-admin.service.js";
 import { setEntryTermsDirect } from "../taxonomy/entry-term.service.js";
 import { recordMachineFields, sourceDigest } from "../content/machine-origin.service.js";
@@ -499,6 +504,12 @@ export async function acceptSuggestion(
 ): Promise<{ entryId: string; fieldPath: string }> {
   const action = getAssistAction(actionKey);
   if (!action) throw new NotFoundError({ messageKey: "assist.action_unknown" });
+
+  // F-314: for alt text an empty answer is "decorative" and is a real value to
+  // keep; for every other action nothing is nothing.
+  if (value === "" && action.outputField !== "alt") {
+    throw new ValidationError({ value: "assist.value_required" });
+  }
 
   const entry = await findEntryInOrganization(entryId, access);
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });

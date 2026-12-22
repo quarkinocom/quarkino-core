@@ -2795,7 +2795,6 @@
                   },
                   "suggestion": {
                     "maxLength": 20000,
-                    "minLength": 1,
                     "type": "string"
                   },
                   "usageId": {
@@ -2805,7 +2804,6 @@
                   },
                   "value": {
                     "maxLength": 20000,
-                    "minLength": 1,
                     "type": "string"
                   }
                 },

@@ -562,7 +562,13 @@ describe("POST /admin/assist/actions/{action}/accept — an ordinary write, mark
 
   it("refuses a malformed body at the wire", async () => {
     expectValidationError(await accept("draft_description", { entryId }), "value");
-    expectValidationError(await accept("draft_description", { entryId, value: "" }), "value");
+    // F-314: empty is refused per action now (only alt text may be empty), so
+    // the refusal is the service's 422 naming the field, not the wire's.
+    const empty = await accept("draft_description", { entryId, value: "" });
+    expect(empty.statusCode).toBe(422);
+    expect(empty.json()).toMatchObject({
+      error: { details: { fieldKeys: { value: "assist.value_required" } } },
+    });
     expectValidationError(
       await accept("draft_description", { entryId, value: "x", nope: 1 }),
       "nope",
@@ -652,5 +658,38 @@ describe("POST /admin/assist/actions/{action}/run — F-313: a provider's failur
     expect(envelope.key).toBe("automation.provider_failed");
     expect((envelope.details as { errorClass: string }).errorClass).toBe("invalid_request");
     expect(JSON.stringify(res.json())).not.toContain("SECRET");
+  });
+});
+
+describe("POST /admin/assist/actions/{action}/accept — F-314: decorative is an empty answer", () => {
+  it("🔴 F-314: an empty alt text is accepted and written; any other action still needs text", async () => {
+    const typed = await prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
+    const typeId = typed.contentTypeId;
+    const alt = await createContentField({ key: "alt", label: "Alt", type: "TEXT" });
+    await attachField(typeId, {
+      fieldId: alt.id,
+      sortOrder: 9,
+      required: false,
+      labelOverride: null,
+      group: null,
+    });
+    const media = await asAdminWithCapability(app, ["media:manage"]);
+    const ok = await accept(
+      "describe_image",
+      { entryId: typed.id, value: "", suggestion: "" },
+      { cookie: media.cookie },
+    );
+    expect(ok.statusCode, ok.body).toBe(200);
+    const row = await prisma.entry.findUniqueOrThrow({ where: { id: typed.id } });
+    // The field validator reads an empty text as "no value", so the field is
+    // written empty rather than left holding the earlier text.
+    expect((row.data as Record<string, unknown>).alt ?? null).toBeNull();
+    expect(Object.keys(row.data as object)).toContain("alt");
+
+    const refused = await accept("draft_description", { entryId, value: "" });
+    expect(refused.statusCode).toBe(422);
+    expect(refused.json()).toMatchObject({
+      error: { details: { fields: { value: expect.any(String) } } },
+    });
   });
 });

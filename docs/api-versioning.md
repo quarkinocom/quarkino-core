@@ -8358,6 +8358,7 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 
 ### Behaviour: assist, glossary and translation review (#3, automation lane)
 
-| Surface                                 | Change    | Detail                                                                                                                                       |
-| --------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| A model provider's failure on any route | behaviour | Answers 502 `BAD_GATEWAY`, key `automation.provider_failed`, with `details.errorClass` (never the vendor's words). It was a bare 500 (F-313) |
+| Surface                                                            | Change    | Detail                                                                                                                                                                                                          |
+| ------------------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A model provider's failure on any route                            | behaviour | Answers 502 `BAD_GATEWAY`, key `automation.provider_failed`, with `details.errorClass` (never the vendor's words). It was a bare 500 (F-313)                                                                    |
+| `POST /admin/assist/actions/{action}/accept` `value`, `suggestion` | behaviour | An empty `value` is accepted for the alt-text actions ("decorative") and written as an empty field; any other action answers 422 on `value` with `assist.value_required`. `suggestion` may be empty too (F-314) |
