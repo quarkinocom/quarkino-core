@@ -27,6 +27,7 @@ import { defineNotificationEvent, type NotificationEventDefinition } from "./def
 export const BROADCAST_SERVICE_EVENT = "broadcasts.service";
 export const BROADCAST_MARKETING_EVENT = "broadcasts.marketing";
 export const BROADCAST_FINISHED_EVENT = "broadcasts.finished";
+export const BROADCAST_FAILED_EVENT = "broadcasts.failed";
 
 const EVERY_KIND = ["email", "inbox", "sms", "push", "chat"] as const;
 
@@ -101,6 +102,33 @@ export const broadcastEvents: NotificationEventDefinition[] = [
       inbox: {
         subject: "Broadcast finished: {{title}}",
         body: "{{sent}} of {{total}} sent, {{failed}} failed, {{skipped}} passed over.",
+      },
+    },
+  }),
+  defineNotificationEvent({
+    key: BROADCAST_FAILED_EVENT,
+    label: "A broadcast could not be sent",
+    description:
+      "To the operator who sent a broadcast, when its fan-out gave up after repeated errors " +
+      "(F-539): what had been written is still sent, the rest is not, and the broadcast can be " +
+      "cancelled to stop the deliveries still waiting. Addressed to that operator alone.",
+    audience: { admin: true },
+    group: "ops_platform",
+    transactional: true,
+    channels: ["email", "inbox"],
+    variables: ["title", "total", "sent", "failed", "skipped", "broadcastId"],
+    inboxData: ["broadcastId"],
+    defaults: {
+      subject: "Broadcast stopped: {{title}}",
+      body:
+        "<p>The broadcast “{{title}}” stopped before it reached everyone.</p>" +
+        "<p>So far: {{sent}} sent, {{failed}} failed, {{skipped}} passed over, of {{total}} written. " +
+        "Open the broadcast to see why, and cancel it to stop what still waits.</p>",
+    },
+    defaultsByKind: {
+      inbox: {
+        subject: "Broadcast stopped: {{title}}",
+        body: "{{sent}} of {{total}} sent so far; the rest was not written. Cancel it to stop what waits.",
       },
     },
   }),

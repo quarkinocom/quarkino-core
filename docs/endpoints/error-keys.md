@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1470 keys.
+1474 keys.
 
-## kernel (665)
+## kernel (666)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -143,6 +143,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `broadcast.not_found`                                | 404      | `NOT_FOUND`                               |
 | `broadcast.queue_unavailable`                        | 503      | `SERVICE_UNAVAILABLE`                     |
 | `broadcast.schedule_invalid`                         | 422      | `VALIDATION_FAILED`                       |
+| `broadcast.service_needs_confirmation`               | 422      | `VALIDATION_FAILED`                       |
 | `broadcast.subject_required`                         | 422      | `VALIDATION_FAILED`                       |
 | `broadcast.text_required`                            | 422      | `VALIDATION_FAILED`                       |
 | `client.address_not_allowed`                         | 403      | `FORBIDDEN`                               |
@@ -679,15 +680,18 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `webhook.url_not_https`                              | 422      | `VALIDATION_FAILED`                       |
 | `webhook.url_private`                                | 422      | `VALIDATION_FAILED`                       |
 
-## chat_bots (5)
+## chat_bots (8)
 
 | Key                                    | Status | Code          |
 | -------------------------------------- | ------ | ------------- |
 | `chat_bots.bots_are_the_instances`     | 403    | `FORBIDDEN`   |
 | `chat_bots.invoice.refund_unsupported` | 400    | `BAD_REQUEST` |
+| `chat_bots.update.not_found`           | 404    | `NOT_FOUND`   |
+| `chat_bots.update.not_retryable`       | 409    | `CONFLICT`    |
+| `chat_bots.update.not_settleable`      | 409    | `CONFLICT`    |
 | `chat_bots.webhook.busy`               | 409    | `CONFLICT`    |
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
-| `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
+| `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
 ## commerce (329)
 

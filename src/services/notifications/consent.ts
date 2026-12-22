@@ -99,6 +99,14 @@ export async function unsubscribeUrlFor(
 }
 
 /**
+ * The way out as a recipient of a marketing message gets it, for a preview
+ * that has no recipient (F-541). Undefined where the record mints none.
+ */
+export function sampleUnsubscribeUrlFor(baseUrl: string): string | undefined {
+  return consentRecord().sampleUnsubscribeUrl?.(baseUrl);
+}
+
+/**
  * Merge an address's consent into the account it has just become (T41.4b AC5).
  *
  * The record is the source; the account's `marketingConsent` flag is the

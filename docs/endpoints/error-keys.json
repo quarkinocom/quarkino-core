@@ -937,6 +937,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "broadcast.service_needs_confirmation",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "broadcast.subject_required",
       "unit": "kernel",
       "statuses": [422],
@@ -1189,6 +1195,24 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "chat_bots.update.not_found",
+      "unit": "chat_bots",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "chat_bots.update.not_retryable",
+      "unit": "chat_bots",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "chat_bots.update.not_settleable",
+      "unit": "chat_bots",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "chat_bots.webhook.busy",
       "unit": "chat_bots",
       "statuses": [409],
@@ -1203,8 +1227,8 @@
     {
       "key": "chat_bots.webhook.refused",
       "unit": "chat_bots",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
     },
     {
       "key": "checkout.delivery_date_unavailable",

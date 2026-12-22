@@ -407,6 +407,15 @@
       "label": "Translation job failed",
       "smsForm": "either"
     },
+    "broadcasts.failed": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "To the operator who sent a broadcast, when its fan-out gave up after repeated errors (F-539): what had been written is still sent, the rest is not, and the broadcast can be cancelled to stop the deliveries still waiting. Addressed to that operator alone.",
+      "isEnabled": true,
+      "key": "broadcasts.failed",
+      "label": "A broadcast could not be sent",
+      "smsForm": "either"
+    },
     "broadcasts.finished": {
       "audienceAdmin": true,
       "audienceUser": false,
@@ -1734,6 +1743,22 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "automation.translation_failed",
+      "isEnabled": true,
+      "position": 0
+    },
+    "broadcasts.failed:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "broadcasts.failed",
+      "isEnabled": true,
+      "position": 0
+    },
+    "broadcasts.failed:inbox:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "broadcasts.failed",
       "isEnabled": true,
       "position": 0
     },
@@ -3278,6 +3303,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "A translation job failed"
+    },
+    "broadcasts.failed:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>The broadcast “{{title}}” stopped before it reached everyone.</p><p>So far: {{sent}} sent, {{failed}} failed, {{skipped}} passed over, of {{total}} written. Open the broadcast to see why, and cancel it to stop what still waits.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "broadcasts.failed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Broadcast stopped: {{title}}"
+    },
+    "broadcasts.failed:inbox:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "{{sent}} of {{total}} sent so far; the rest was not written. Cancel it to stop what waits.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "broadcasts.failed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Broadcast stopped: {{title}}"
     },
     "broadcasts.finished:email:ADMIN:en": {
       "audience": "ADMIN",
