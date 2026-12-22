@@ -59,3 +59,18 @@ export async function blockOn(entryId: string, blockTypeId: string, extra = {}) 
     },
   });
 }
+
+/** Whether the composed page of (type, slug) is gone or marked stale in the cache, after being cached. */
+export async function cachedPage(typeKey: string, slug: string, locale = "en") {
+  const { getContentPage } = await import("../../src/services/content/content-page.service.js");
+  const cache = await import("../../src/lib/cache/content-page-cache.js");
+  await getContentPage(typeKey, slug, {});
+  const cachedNow = () => cache.getCachedPage(typeKey, slug, locale);
+  if ((await cachedNow()) === null) throw new Error("the page was not cached by its read");
+  return {
+    gone: async () => {
+      const page = await cachedNow();
+      return page === null || page.stale === true;
+    },
+  };
+}

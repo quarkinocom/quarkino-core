@@ -45,6 +45,8 @@ import {
   UnauthorizedError,
   ValidationError,
 } from "../../utils/app-error.js";
+import { isUniqueViolationOn } from "../../database/unique-violation.js";
+import { bustContentPagesForEntry } from "../content/content-page.service.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { localeOrDefault } from "../i18n/locale-settings.js";
 
@@ -291,12 +293,20 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
 
   // Rating: required for a review, optional for a comment; validated when present.
   let rating: number | null = null;
+  // A rating is only taken where the type counts one: not on a comment, not where
+  // `rating.enabled` is off (F-377).
+  if (input.rating !== undefined && (ctx.kind !== "REVIEW" || !config.rating.enabled)) {
+    throw new ValidationError(
+      { rating: "ugc.rating_not_accepted" },
+      { messageKey: "validation.failed" },
+    );
+  }
   if (typeof input.rating === "number") {
     assertRatingInRange(input.rating, config);
     rating = input.rating;
   }
   if (ctx.kind === "REVIEW") {
-    if (rating === null && config.rating.required) {
+    if (rating === null && config.rating.enabled && config.rating.required) {
       throw new ValidationError(
         { rating: "ugc.rating_required" },
         { messageKey: "validation.failed" },
@@ -393,6 +403,12 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
     status,
     ip: actor.ip ?? null,
     userAgent: actor.userAgent ?? null,
+  }).catch((error: unknown) => {
+    // Two reviews by one account at once: the database rule holds the second (F-376).
+    if (isUniqueViolationOn(error, "ugc_posts_one_review_per_user")) {
+      throw new ConflictError({ messageKey: "ugc.you_have_already_reviewed_this" });
+    }
+    throw error;
   });
 
   // The attachment's intent is spent (#910), after the post exists rather than
@@ -402,6 +418,9 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
   if (attachmentAssetId) {
     await markAssetIntentsUsed([attachmentAssetId]);
   }
+
+  // The composed page counts posts: refresh it as moderation does (F-375).
+  await bustContentPagesForEntry(entry.id);
 
   await recordAudit({
     actorId: actor.userId ?? undefined,
@@ -521,6 +540,7 @@ export async function deleteOwnPost(userId: string, id: string): Promise<void> {
   const post = await findUgcPostForUser(id, userId);
   if (!post) throw new NotFoundError({ messageKey: "ugc.post_not_found" });
   await softDeleteUgcPost(id);
+  await bustContentPagesForEntry(post.entryId);
   await recordAudit({
     actorId: userId,
     action: AuditAction.UgcDeleted,
