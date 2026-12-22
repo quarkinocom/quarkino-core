@@ -101,6 +101,7 @@ export async function deleteRow(
     request.params.rowId,
     adminAccess(request.adminUser!, "content.*.destroy"),
     { force: request.query.force === true },
+    request.adminUser!.id,
   );
   return reply.code(204).send();
 }

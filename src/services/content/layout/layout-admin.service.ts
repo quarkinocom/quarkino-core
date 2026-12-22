@@ -19,6 +19,9 @@ import { readContentTypeConfig } from "../../../models/content/content-relations
 import type { AdminAccess } from "../../authz/admin-access.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../../utils/app-error.js";
 import { bustContentPagesForEntry } from "../content-page.service.js";
+import { syncEntryReferences } from "../reference.service.js";
+import { syncEntryAttachments } from "../attachment-mirror.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
 import { assertRowResolves, assertWithinNestingCap } from "./layout-guards.js";
 import { isRowShape, widthsOf, type RowShapeKey } from "./row-shapes.js";
 
@@ -342,6 +345,7 @@ export async function deleteEntryRow(
   rowId: string,
   access: AdminAccess,
   opts: { force?: boolean } = {},
+  actorId: string | null = null,
 ): Promise<void> {
   await requireLayoutEnabledEntry(entryId, access);
   const row = await requireRowOfEntry(entryId, rowId);
@@ -355,7 +359,17 @@ export async function deleteEntryRow(
   }
 
   await removeRow(rowId);
+  // The blocks that went with the row held references and attachments (F-398).
+  await syncEntryReferences(entryId);
+  await syncEntryAttachments(entryId);
   await bustContentPagesForEntry(entryId);
+  await recordAudit({
+    actorId,
+    action: AuditAction.EntryRowWrite,
+    targetType: AuditTargetType.Entry,
+    targetId: entryId,
+    metadata: { operation: "delete", rowId, blocks: occupied, forced: opts.force === true },
+  });
 }
 
 /**

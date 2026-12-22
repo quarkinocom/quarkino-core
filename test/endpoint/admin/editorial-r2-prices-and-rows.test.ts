@@ -150,3 +150,59 @@ describe("GET and POST /admin/entries/{id}/rows — F-399: rows ask for the entr
     expect(added.statusCode, added.body.slice(0, 200)).toBe(201);
   });
 });
+
+describe("DELETE /admin/entries/{id}/rows/{rowId} — F-398: a forced delete keeps the references right and is audited", () => {
+  it("🔴 F-398: the references of the destroyed blocks go, and one audit row counts them", async () => {
+    const admin = await asAdmin(app);
+    const type = await pageType();
+    const target = await entryOf(type.id);
+    const entry = await entryOf(type.id);
+    const def = await prisma.contentFieldDefinition.create({
+      data: {
+        key: "target",
+        label: "Target",
+        type: "REFERENCE",
+        config: { refContentTypeKey: type.key },
+      },
+    });
+    const blockType = await prisma.contentType.create({
+      data: { key: "promo", name: "Promo", kind: "BLOCK" },
+    });
+    await prisma.contentTypeField.create({
+      data: { contentTypeId: blockType.id, fieldId: def.id, sortOrder: 0 },
+    });
+    const row = await prisma.entryRow.create({
+      data: { parentEntryId: entry.id, shape: "12", columns: { create: { width: 12 } } },
+      include: { columns: true },
+    });
+    await prisma.entryBlock.create({
+      data: {
+        parentEntryId: entry.id,
+        blockTypeId: blockType.id,
+        columnId: row.columns[0]!.id,
+        data: { target: target.id },
+      },
+    });
+    const { syncEntryReferences } =
+      await import("../../../src/services/content/reference.service.js");
+    await syncEntryReferences(entry.id);
+    expect(await prisma.entryReference.count({ where: { fromEntryId: entry.id } })).toBe(1);
+
+    const res = await app.inject({
+      method: "DELETE",
+      url: `/admin/entries/${entry.id}/rows/${row.id}?force=true`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(204);
+    expect(await prisma.entryReference.count({ where: { fromEntryId: entry.id } })).toBe(0);
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "entry_row.write", targetId: entry.id },
+    });
+    expect(audit.metadata).toMatchObject({
+      operation: "delete",
+      rowId: row.id,
+      blocks: 1,
+      forced: true,
+    });
+  });
+});
