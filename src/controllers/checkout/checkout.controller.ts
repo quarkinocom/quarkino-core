@@ -8,6 +8,7 @@ import {
 import { startPaymentForOrder } from "../../services/checkout/payment.service.js";
 import { cartTokenOf } from "../../services/cart/cart-session.js";
 import { edgeCountry } from "../../services/commerce/tax/edge-country.js";
+import { deviceIdOf } from "../../utils/session-transport.js";
 import { toOrderDTO } from "../../models/order/order.mappers.js";
 
 export async function postCheckout(
@@ -25,6 +26,13 @@ export async function postCheckout(
     // asked, and checkout is not one of them.
     await resolveRequestLocale(request),
     await edgeCountry(request.headers),
+    {
+      ipAddress: request.ip || null,
+      deviceId: deviceIdOf(request) ?? null,
+      // An operator acting as the buyer cannot accept for them (see
+      // `postAcceptTermsDocument`): the order still names the version.
+      personal: !request.impersonatorId,
+    },
   );
   return reply
     .header("cache-control", "private, no-store")

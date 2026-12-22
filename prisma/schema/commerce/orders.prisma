@@ -199,6 +199,15 @@ model Order {
   consentAcceptedAt DateTime? @map("consent_accepted_at")
   consentDocVersion String?   @map("consent_doc_version")
 
+  /// The version of the terms document this order was placed under (F-522): the
+  /// published, effective version of the document the checkout names
+  /// (`checkout_terms_document`) at the moment of the order. Null when no
+  /// document is configured or none had a current version, and on every order
+  /// placed before this column. A published version's text never changes, so the
+  /// order can always be shown beside the words that were agreed to.
+  termsVersionId String?               @map("terms_version_id")
+  termsVersion   TermsDocumentVersion? @relation(fields: [termsVersionId], references: [id], onDelete: Restrict)
+
   /// HOW this order's consent was obtained (M39 T39.1g, D39.4).
   ///
   /// `customer_accepted` — the buyer ticked the box themselves at checkout.
@@ -456,6 +465,8 @@ model Order {
   /// The fulfilment queue's own order: priority first, then oldest first
   /// (M63 T63.5). Partial would be better and Prisma cannot express one.
   @@index([priorityHandling, createdAt])
+  /// Which orders were placed under a given version of the terms (F-522); also what a restricted delete of the version checks.
+  @@index([termsVersionId])
   @@map("orders")
 }
 

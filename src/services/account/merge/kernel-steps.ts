@@ -2,7 +2,7 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { captureChange } from "../../history/capture.js";
 import { defineAccountMergeStep, type AccountMergeStep, type MergeContext } from "./define.js";
 import { moveRowsWhereFree } from "./move.js";
-import { GOOGLE_PROVIDER_KEY } from "../../../repositories/auth/google-identity.repository.js";
+import { GOOGLE_PROVIDER_KEY } from "../../identity/google.js";
 
 /**
  * The kernel's part of a merge of two accounts (M81 T81.12, D81.10): what the
@@ -51,10 +51,10 @@ async function identities(tx: Tx, { fromUserId, intoUserId }: MergeContext) {
   const droppedKeys = dropped.map((row) => row.provider);
 
   // M81 T81.22: a Google link is one of the identities above. What follows is
-  // its copy in `google_identities`, which the release before this one reads:
-  // it goes where the link went, so a rollback reaches the survivor too. It is
-  // reported only where the copy stood alone (a link that release made while
-  // an instance was rolled back to it), since the link itself is named above.
+  // the copy a release before this one left in `google_identities` (nothing
+  // writes the table any more; it is dropped a release later): it goes where
+  // the link went. It is reported only where the copy stood alone, since the
+  // link itself is named above.
   const reported = new Set([...movedKeys, ...droppedKeys]);
   const google = await tx.googleIdentity.findUnique({
     where: { userId: fromUserId },

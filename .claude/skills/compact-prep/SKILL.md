@@ -18,11 +18,11 @@ Both outputs below are wrong from a worktree, and one of them fails silently:
 - **The MCP note** appends to `tools/project-mcp/knowledge/99-notes.md`, which is a **tracked
   file**. Several lanes appending to it produce a genuine multi-way conflict at merge.
 
-A lane's durable places are its **commit**, its **`docs/mr/<branch>.md`**, and its **GitLab
+A lane's durable places are its **commit**, its **`docs/mr/<branch>.md`**, and its **GitHub
 issue**. Those three are visible to every other session and to the coordinator. Nothing else it
 writes is.
 
-> ⚠️ **They are not equivalent, and only the issue survives the merge.** An MR body has the same
+> ⚠️ **They are not equivalent, and only the issue survives the merge.** A pull request body has the same
 > half-life as a code comment nobody re-reads: one person, on the day it merges. A finding you are
 > right not to *fix* still has to be **filed** — otherwise "recorded" means recorded somewhere that
 > stops being read the moment the branch is gone. (M55, 2026-09-03, on #694.)
@@ -45,7 +45,7 @@ until after the user has compacted and given the go. Your job here is purely to 
 1. **Update the ⭐ RESUME block in `current-position.md`** (the auto-memory file). Prepend a
    fresh, dated block and demote the previous one to `(historical)`. It MUST contain, concretely:
    - **Where work stopped** and the **immediate next step** (the exact next task id / action).
-   - **Active branch + base commit**, and whether it's pushed/merged (MR number if any).
+   - **Active branch + base commit**, and whether it's pushed/merged (pull request number if any).
    - The **current milestone + task**, and the per-task commit list so far (short hashes + one-liners).
    - **Every owner decision locked this session** (verbatim intent, not paraphrase), especially
      anything that overrides a default.

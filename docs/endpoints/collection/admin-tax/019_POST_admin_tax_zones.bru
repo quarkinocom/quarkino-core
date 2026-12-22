@@ -1,11 +1,11 @@
 meta {
-  name: Create an effective-dated tax rate
+  name: Create a tax zone
   type: http
-  seq: 16
+  seq: 19
 }
 
 post {
-  url: {{baseUrl}}/admin/tax/rates
+  url: {{baseUrl}}/admin/tax/zones
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/tax/rates
+  POST /admin/tax/zones
   Tier: authenticated-write · Auth: admin
 }

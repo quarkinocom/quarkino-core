@@ -15,8 +15,9 @@ name: Release
 #   publish  semantic-release for real (the tag, the GitHub release and its
 #            assets), then the tested digest tagged on GHCR and, when its
 #            secrets exist, copied to Docker Hub. Never rebuilt.
-#   sign     keyless cosign signatures and the SBOM attestation for each pushed
-#            digest, verified, plus GitHub's build provenance.
+#   sign     keyless cosign signatures and the attestations of both SBOMs (the
+#            package tree's and the image's own) for each pushed digest,
+#            verified, plus GitHub's build provenance.
 #
 # `.gitlab-ci.yml` is kept for reference; it no longer releases.
 
@@ -327,6 +328,21 @@ jobs:
           registry: docker.io
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # The image's own SBOM (#1447): the operating system's packages and the node
+      # tree as installed, read from the pushed digest by syft. The package SBOM
+      # above is of the lockfile's tree; this one is of what runs. Nothing is
+      # written to the repository or uploaded beyond the attestation below.
+      - name: The image's SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}@${{ env.DIGEST }}
+          format: cyclonedx-json
+          output-file: image.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: The image's SBOM describes an image
+        run: |
+          jq -e '.bomFormat == "CycloneDX" and .metadata.component.type == "container" and (.components | length) > 0' image.cdx.json
       # Keyless: GitHub's OIDC token buys a short-lived certificate naming this
       # workflow; the signature and the certificate go to Sigstore's public
       # transparency log (docs/supply-chain.md). Only a digest is signed.
@@ -337,10 +353,11 @@ jobs:
           for ref in $refs; do
             cosign sign --yes "$ref"
             cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$ref"
+            cosign attest --yes --type cyclonedx --predicate image.cdx.json "$ref"
             cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$ref" > /dev/null
             cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITY" \
               --certificate-oidc-issuer "$ISSUER" "$ref" > /dev/null
-            echo "- signed, SBOM attested, both verified: \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- signed, both SBOMs attested (package tree, image), verified: \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
           done
       - uses: actions/attest-build-provenance@v2
         with:

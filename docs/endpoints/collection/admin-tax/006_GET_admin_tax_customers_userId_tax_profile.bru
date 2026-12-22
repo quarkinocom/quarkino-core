@@ -1,0 +1,24 @@
+meta {
+  name: Read a customer's tax details
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/tax/customers/:userId/tax-profile
+  body: none
+  auth: none
+}
+
+params:path {
+  userId: replace-me-userId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/tax/customers/{userId}/tax-profile
+  Tier: authenticated-read · Auth: admin
+}

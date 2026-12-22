@@ -1,11 +1,11 @@
 meta {
-  name: Delete a tax rate
+  name: Delete a tax zone no rate names
   type: http
-  seq: 1
+  seq: 3
 }
 
 delete {
-  url: {{baseUrl}}/admin/tax/rates/:id
+  url: {{baseUrl}}/admin/tax/zones/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  DELETE /admin/tax/rates/{id}
+  DELETE /admin/tax/zones/{id}
   Tier: authenticated-write · Auth: admin
 }

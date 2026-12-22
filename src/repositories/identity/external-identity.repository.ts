@@ -1,10 +1,5 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import {
-  GOOGLE_PROVIDER_KEY,
-  mirrorGoogleIdentity,
-  removeGoogleIdentityMirror,
-} from "../auth/google-identity.repository.js";
 
 /**
  * Outside identities (M81 T81.11): who a person is to another system.
@@ -72,18 +67,7 @@ export function createIdentity(userId: string, identity: NewIdentity) {
     lastSeenAt: now,
     ...(identity.profile !== undefined ? { profile: identity.profile } : {}),
   };
-  if (identity.provider !== GOOGLE_PROVIDER_KEY) return prisma.externalIdentity.create({ data });
-  // M81 T81.22: a Google link is also written where the release before this
-  // one reads it, in the same transaction, so a rollback finds it.
-  return prisma.$transaction(async (tx) => {
-    const row = await tx.externalIdentity.create({ data });
-    await mirrorGoogleIdentity(tx, {
-      userId,
-      googleSub: identity.subject,
-      ...(identity.profile !== undefined ? { profile: identity.profile } : {}),
-    });
-    return row;
-  });
+  return prisma.externalIdentity.create({ data });
 }
 
 /**
@@ -134,9 +118,6 @@ export function unlinkIdentityIfNotLast(
       Boolean(account.phone) && (doors.phoneCode || (hasPassword && doors.phonePassword));
     if (!byEmail && !byPhone && identities.length === 1) return "last_identifier";
     await tx.externalIdentity.deleteMany({ where: { id: identity.id } });
-    // M81 T81.22: and the copy the release before this one reads, or a
-    // rollback would sign the person in through a link they removed.
-    if (provider === GOOGLE_PROVIDER_KEY) await removeGoogleIdentityMirror(tx, userId);
     return "unlinked";
   });
 }

@@ -179,6 +179,7 @@ describe("the override classification (#153)", () => {
       "revalidate_webhook_url",
       "content_version_keep",
       "consent_doc_version",
+      "checkout_terms_document",
       // One public site, one URL shape (M61 T61.5) — and switching standards
       // already costs two vintages of slug; per-tenant would multiply that.
       "slug_transliteration",

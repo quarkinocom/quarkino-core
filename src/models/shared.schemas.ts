@@ -2,6 +2,11 @@ import type { Composition } from "../modules/composed.js";
 import { actorComponentSchema, errorResponseSchema } from "./common.schemas.js";
 import { fieldComputationSchema } from "./fields/condition.schema.js";
 import { assetComponentSchema } from "./media/media.schemas.js";
+import { roleComponentSchema } from "./admin/role.schemas.js";
+import { organizationComponentSchema } from "./admin/organization.schemas.js";
+import { settingComponentSchema } from "./settings/setting.schemas.js";
+import { currencyComponentSchema } from "./currency/currency.schemas.js";
+import { userComponentSchema } from "./user/admin-user.schemas.js";
 
 /**
  * The schemas a route names by `$ref` rather than embeds (#1109): each unit
@@ -60,6 +65,12 @@ export const KERNEL_SHARED_SCHEMAS: readonly SharedSchema[] = [
   actorComponentSchema,
   assetComponentSchema,
   fieldComputationSchema,
+  // #20: the main object of each of the panel's lists and reads, named once.
+  userComponentSchema,
+  roleComponentSchema,
+  organizationComponentSchema,
+  settingComponentSchema,
+  currencyComponentSchema,
 ];
 
 const byKnown = new WeakMap<readonly SharedSchema[], readonly SharedSchema[]>();

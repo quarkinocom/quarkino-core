@@ -1,5 +1,6 @@
 import { walletFeatures } from "../../services/features/wallet.features.js";
 import { walletSettings } from "../../services/settings/reference-data.js";
+import { WALLET_SHARED_SCHEMAS } from "../../models/wallet/shared.schemas.js";
 import { WALLET_CURRENCY_USES } from "../../services/wallet/currency-uses.js";
 import type { UnitInput } from "../types.js";
 import { WALLET_BACK_OFFICE } from "./back-office.js";
@@ -29,6 +30,7 @@ export const WALLET_UNIT = {
     ...WALLET_DOMAIN,
     messages: WALLET_CATALOGUES,
     models: WALLET_MODELS,
+    sharedSchemas: WALLET_SHARED_SCHEMAS,
     currencyUses: WALLET_CURRENCY_USES,
   },
 } satisfies UnitInput;
