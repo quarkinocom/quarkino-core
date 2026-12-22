@@ -189,7 +189,9 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
   }>(
     "/:id/adjust",
     {
-      onRequest: can_adjust,
+      onRequest: [fastify.authenticateAdmin, can_adjust],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: ["admin"],
         summary: "Credit or debit a wallet (reason required, audited)",

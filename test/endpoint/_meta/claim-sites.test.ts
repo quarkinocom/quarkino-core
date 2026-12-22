@@ -165,6 +165,10 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "last-write-wins",
     why: "A publish-state write: the later of two wins, as before M76. The `before` read is for `captureChange` and for the event a publish states (T76.3), which says whether the row was live as this transaction found it; the write itself is conditional on neither.",
   },
+  "src/repositories/security/two-factor.repository.ts::removeAllSecondFactors::user.update": {
+    kind: "last-write-wins",
+    why: "Takes a second step away (F-277). The read counts what was there for the audit row and the notice; the write is the same whichever it saw, and a concurrent enrolment ends removed or enrolled, as the later call asked.",
+  },
   "src/services/content/entry-duplicate.service.ts::duplicateEntry::entry.update": {
     kind: "last-write-wins",
     why: "Rewrites cross-references on the COPIES this call just created. No other writer has their ids yet.",

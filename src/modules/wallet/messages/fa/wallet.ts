@@ -2,6 +2,8 @@
 export const faWallet: Readonly<Record<string, string>> = {
   "wallet.code_taken_other_currency":
     "این مشتری از پیش کیف‌پولی با کد «{code}» به ارز {currency} دارد، نه به ارز درخواستی.",
+  "wallet.idempotency_key_mismatch":
+    "سربرگ Idempotency-Key و idempotencyKey بدنه باید یک کلید باشند.",
   "wallet.not_found": "کیف‌پول یافت نشد.",
   "wallet.hold_not_found": "بلوکه‌ی کیف‌پول یافت نشد.",
   "wallet.hold_not_active": "این بلوکه‌ی کیف‌پول دیگر فعال نیست.",

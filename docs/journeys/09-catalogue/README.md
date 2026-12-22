@@ -20,7 +20,7 @@ somebody puts it in a cart.
 
 Two of the coarse grants surprise people. `inventory_config:manage` gives `inventory.config` and nothing else, so
 its holder may record a delivery but not open the list of units to find the one to record it on
-[src/services/authz/legacy-aliases.ts:423]. `stocktake_review:manage` gives the close and not the reading.
+[src/services/authz/legacy-aliases.ts:423]. `stocktake_review:manage` gives the close and the reading of one count (`stocktake.view`), not the list.
 
 ## The map
 

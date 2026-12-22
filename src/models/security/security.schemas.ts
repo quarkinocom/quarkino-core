@@ -316,6 +316,27 @@ export const adminRevokeSessionResponseSchema = {
   },
 } as const;
 
+/** What removing somebody's second step took away (F-277), by count. */
+export const adminRemoveSecondFactorResponseSchema = {
+  type: "object",
+  required: ["user", "removed", "changed"],
+  properties: {
+    user: { type: "object", required: ["id"], properties: { id: { type: "string" } } },
+    removed: {
+      type: "object",
+      required: ["authenticator", "passkeys", "codes"],
+      properties: {
+        authenticator: { type: "boolean" },
+        passkeys: { type: "integer", examples: [1] },
+        /** How many recovery codes were removed. A count, never a code. */
+        codes: { type: "integer", examples: [10] },
+      },
+    },
+    /** False when the account had no second step: nothing was written and nobody was told. */
+    changed: { type: "boolean" },
+  },
+} as const;
+
 const activityItemSchema = {
   type: "object",
   required: ["id", "at", "type", "label"],
@@ -475,6 +496,18 @@ export const stepUpBodySchema = {
   properties: {
     code: { type: "string", minLength: 1, description: "A TOTP or recovery code." },
     password: { type: "string", minLength: 1 },
+    webauthn: {
+      type: "object",
+      required: ["authToken", "response"],
+      description:
+        "A passkey assertion: `authToken` is the `token` of POST /me/security/step-up/options, " +
+        "`response` the browser's assertion, passed through verbatim.",
+      properties: {
+        authToken: { type: "string", minLength: 1, maxLength: 4096 },
+        response: passthroughObject,
+      },
+      additionalProperties: false,
+    },
   },
   additionalProperties: false,
 } as const;

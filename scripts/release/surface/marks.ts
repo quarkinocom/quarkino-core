@@ -55,6 +55,11 @@ const PANEL_GAPS =
 
 export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/cases/documents": PANEL_GAPS,
+  "GET /admin/campaigns/{id}": PANEL_GAPS,
+  "PATCH /admin/labels/{id}": PANEL_GAPS,
+  "GET /admin/labels/records/{ownerType}/{ownerId}": PANEL_GAPS,
+  "GET /admin/commerce/groups/{id}": PANEL_GAPS,
+  "GET /admin/commerce/price-lists/{id}": PANEL_GAPS,
   "POST /admin/timeline/{targetType}/{targetId}/nodes": PANEL_GAPS,
   "GET /admin/media/folders": PANEL_GAPS,
   "PATCH /admin/media/{id}": PANEL_GAPS,
@@ -207,6 +212,7 @@ export const ENV: Readonly<Record<string, Mark>> = {
   ENCRYPTION_KEY: stable("the secret box's key"),
   CORS_ORIGIN: stable("the origins allowed to call with credentials"),
   PUBLIC_APP_URL: stable("the API's public address"),
+  ADMIN_APP_URL: stable("the admin panel's public address, where the reset link lands"),
   PUBLIC_WEB_URL: stable("the storefront's public address"),
   EMAIL_REPLY_TO: stable("the Reply-To of outgoing mail"),
   DATABASE_URL: stable("Postgres"),

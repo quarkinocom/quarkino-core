@@ -46,17 +46,22 @@ async function revenueStateKeys(): Promise<string[]> {
   return states.map((state) => state.key);
 }
 
-/** Total settled revenue (minor units) paid within the window. */
+/**
+ * Total settled revenue (minor units) paid within the window. `currency` narrows
+ * to one currency, so a total never adds euros to dollars; null counts every order.
+ */
 export async function revenueBetween(
   since: Date,
   until: Date,
   organizationId: string,
+  currency: string | null,
 ): Promise<number> {
   const res = await prisma.order.aggregate({
     _sum: { totalCents: true },
     where: {
       paidAt: { gte: since, lte: until },
       stateKey: { in: await revenueStateKeys() },
+      ...(currency ? { currency } : {}),
       ...whereForOrg("own_org", organizationId),
     },
   });
@@ -69,6 +74,7 @@ export async function revenuePerDay(
   until: Date,
   organizationId: string,
   timeZone: string,
+  currency: string | null,
 ): Promise<Map<string, number>> {
   const keys = await revenueStateKeys();
   if (keys.length === 0) return new Map();
@@ -77,6 +83,7 @@ export async function revenuePerDay(
     FROM orders
     WHERE paid_at IS NOT NULL AND paid_at >= ${since} AND paid_at <= ${until}
       AND state_key = ANY(${keys})
+      AND (${currency}::text IS NULL OR currency = ${currency})
       AND ${sqlForOrg("own_org", organizationId)}
     GROUP BY 1
   `;
@@ -111,6 +118,7 @@ export interface RecentOrder {
   orderNumber: string;
   status: string;
   totalCents: number;
+  currency: string;
   email: string;
   createdAt: Date;
 }
@@ -125,12 +133,20 @@ export async function recentOrders(limit: number, organizationId: string): Promi
     },
     orderBy: { createdAt: "desc" },
     take: limit,
-    select: { orderNumber: true, stateKey: true, totalCents: true, email: true, createdAt: true },
+    select: {
+      orderNumber: true,
+      stateKey: true,
+      totalCents: true,
+      currency: true,
+      email: true,
+      createdAt: true,
+    },
   });
   return rows.map((r) => ({
     orderNumber: r.orderNumber,
     status: r.stateKey,
     totalCents: r.totalCents,
+    currency: r.currency,
     email: r.email,
     createdAt: r.createdAt,
   }));

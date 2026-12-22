@@ -49,6 +49,12 @@ order. The attempt's own refusal names its reason.
 Operator-only, on the `handedOverTo` reasoning: it is a fact about the shop's plumbing, and a
 customer told "this cannot be refunded" would read it as a decision about their order.
 
+## The customer's account (#130)
+
+The detail carries `customerUserId`, the id of the account that placed the order and null for a guest's, so
+the panel links the order to its customer's account, wallet and other orders without matching on the e-mail.
+It is on the operator's shape only (`AdminOrder`); the customer's own order does not carry it.
+
 ## Two capabilities, one order
 
 `orders.list` and `orders.view` are separate. An operator granted only the queue cannot open a row,

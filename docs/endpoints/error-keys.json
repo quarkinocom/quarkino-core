@@ -3889,6 +3889,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.location_not_found",
+      "unit": "commerce",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "inventory.movement_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -6457,6 +6463,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "report.window_reversed",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "report_schedule.anomaly_band_empty",
       "unit": "kernel",
       "statuses": [400],
@@ -6535,6 +6547,18 @@
       "codes": ["BAD_REQUEST", "NOT_FOUND"]
     },
     {
+      "key": "retention.purge_is_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "retention.purge_running",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "role.assignment_not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -6596,6 +6620,12 @@
     },
     {
       "key": "role.system_role_cannot_be_rekeyed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "role.system_role_edit_would_be_undone",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -6703,6 +6733,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "security.second_factor_is_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "security.second_factor_not_your_own",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "security.session_not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -6765,8 +6807,8 @@
     {
       "key": "security.webauthn_verification_failed",
       "unit": "kernel",
-      "statuses": [401],
-      "codes": ["UNAUTHORIZED"]
+      "statuses": [400, 401],
+      "codes": ["BAD_REQUEST", "UNAUTHORIZED"]
     },
     {
       "key": "security.webauthn_verify_failed",
@@ -8543,6 +8585,12 @@
       "unit": "wallet",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "wallet.idempotency_key_mismatch",
+      "unit": "wallet",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "wallet.idempotency_key_required",

@@ -1,0 +1,20 @@
+meta {
+  name: The top-ups (deposits) of every wallet, newest first, by cursor
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/admin/wallet/deposits/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/wallet/deposits/
+  Tier: authenticated-read · Auth: admin
+}

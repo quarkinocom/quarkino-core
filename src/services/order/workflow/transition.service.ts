@@ -274,6 +274,12 @@ export async function transitionOrder(
 ): Promise<TransitionResult> {
   const order = await findOrderById(orderId);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+  // The caller's own picture of the order is stale: it is told so before the
+  // move is judged, so a person who read `paid` and finds `shipped` is not told
+  // that the move from `shipped` is illegal.
+  if (input.expectedState !== undefined && order.stateKey !== input.expectedState) {
+    throw new ConflictError({ messageKey: "common.changed_since_read" });
+  }
 
   const { transition, fromState, toState } = await resolveTransition(order, toStateKey);
 
@@ -372,7 +378,14 @@ export async function transitionOrder(
       where: { id: order.id, stateKey: fromState.key },
       data: { stateKey: toState.key, workflowVersion: workflow.version },
     });
-    if (moved.count === 0) throw new ConflictError({ messageKey: "order.state_moved" });
+    if (moved.count === 0) {
+      // A caller that said which state it read is told the order changed under
+      // it, as every other stale write is (#132); one that did not, as before.
+      throw new ConflictError({
+        messageKey:
+          input.expectedState !== undefined ? "common.changed_since_read" : "order.state_moved",
+      });
+    }
 
     const txContext: OrderEffectContext = { ...context, tx };
     for (const reference of transition.effectKeys) {

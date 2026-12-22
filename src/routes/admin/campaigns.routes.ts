@@ -13,6 +13,7 @@ import {
   createCampaignBodySchema,
   updateCampaignBodySchema,
 } from "../../models/commerce/campaign.schemas.js";
+import { getAdminCampaign } from "../../controllers/commerce/admin-record-reads.controller.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
@@ -50,6 +51,26 @@ export default function adminCampaignRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) => reply.code(200).send(await listCampaignsForAdmin(request.query)),
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/:id",
+    {
+      onRequest: can_list,
+      schema: {
+        tags: [tag],
+        summary: "Get one campaign",
+        operationId: "getCampaign",
+        "x-stability": "experimental",
+        description:
+          "The item the list shows, so a link to one sale opens without paging the list " +
+          "(#129). Behind the list's own permission.",
+        security: sec,
+        params: campaignIdParamsSchema,
+        response: { 200: campaignResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    getAdminCampaign,
   );
 
   fastify.post<{ Body: CampaignBody }>(

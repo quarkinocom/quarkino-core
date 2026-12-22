@@ -41,8 +41,11 @@ say the wrong thing about which credential was wrong.
 
 ## When there is nothing to give
 
-Step-up accepts a password, an authenticator code or a recovery code, and no passkey assertion (that
-would be a ceremony of its own, and is not built). So the refusal says what is true (F-275): an
+Step-up accepts a password, an authenticator code, a recovery code or a passkey assertion (#127):
+`POST /me/security/step-up/options` gives the challenge and the assertion comes back as
+`webauthn: { authToken, response }`. A verified assertion is 200; one that does not verify, or one
+already used (the challenge is spent by the first), is `400 security.webauthn_verification_failed`
+and counted as a failed attempt. So the refusal says what is true (F-275): an
 account with no password and no second step is `400 security.step_up_nothing_to_prove` and nothing
 is counted against it; an account whose second step is a passkey alone, given a wrong or missing
 code, is `400 security.step_up_passkey_only` (a recovery code works), counted as a failed code.
@@ -56,17 +59,18 @@ code, is `400 security.step_up_passkey_only` (a recovery code works), counted as
   another account's live TOTP is meaningless here.
 - **operator / super-admin / ui** — nothing.
 
-| #   | Given / When                                 | Then                                                                             | Class                      |
-| --- | -------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------- |
-| S1  | a live TOTP on a 2FA account                 | 200 `{ steppedUp: true }`; **round-trip** — the `step_up` cookie is actually set | happy 200 · **round-trip** |
-| S2  | a _different_ input: an unused recovery code | 200; and the code is **consumed** — reusing it is refused                        | happy 200 · **round-trip** |
-| S3  | 🔴 the correct password on a 2FA account     | 400, and no `step_up` cookie                                                     | security                   |
-| S4  | a wrong code                                 | 400, and a `LoginAttempt` with `failureReason: twofa_failed`                     | negative · **round-trip**  |
-| S5  | a non-2FA account with a password            | 200 — the password is the proof when there is no second factor                   | happy 200                  |
-| S6  | a wrong password on that account             | 400, and a `LoginAttempt` with `failureReason: bad_password`                     | negative · **round-trip**  |
-| S7  | no credentials                               | 401 `UNAUTHORIZED`                                                               | unauth                     |
-| S8  | 🔴 another account's live TOTP               | 400                                                                              | ownership                  |
-| S9  | any success body                             | `{ steppedUp }` only; no credential material                                     | pii                        |
+| #   | Given / When                                     | Then                                                                             | Class                      |
+| --- | ------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------- |
+| S1  | a live TOTP on a 2FA account                     | 200 `{ steppedUp: true }`; **round-trip** — the `step_up` cookie is actually set | happy 200 · **round-trip** |
+| S2  | a _different_ input: an unused recovery code     | 200; and the code is **consumed** — reusing it is refused                        | happy 200 · **round-trip** |
+| S3  | 🔴 the correct password on a 2FA account         | 400, and no `step_up` cookie                                                     | security                   |
+| S4  | a wrong code                                     | 400, and a `LoginAttempt` with `failureReason: twofa_failed`                     | negative · **round-trip**  |
+| S5  | a non-2FA account with a password                | 200 — the password is the proof when there is no second factor                   | happy 200                  |
+| S6  | a wrong password on that account                 | 400, and a `LoginAttempt` with `failureReason: bad_password`                     | negative · **round-trip**  |
+| S7  | no credentials                                   | 401 `UNAUTHORIZED`                                                               | unauth                     |
+| S8  | 🔴 another account's live TOTP                   | 400                                                                              | ownership                  |
+| S10 | a passkey assertion for the caller's own passkey | 200 and the `step_up` cookie; the same assertion again is 400 (#127)             | happy 200 · **round-trip** |
+| S9  | any success body                                 | `{ steppedUp }` only; no credential material                                     | pii                        |
 
 **Not applicable:** `forbidden` — no capability. `notfound` — no id or slug. `list`, `locale`,
 `feature-gate` — no collection, no translatable content, no flag. `conflict` — stepping up twice is

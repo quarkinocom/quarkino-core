@@ -108,7 +108,7 @@ describe("Sales/Orders + Leads/Forms widgets (M19 T19.5)", () => {
     if (data.kind !== "stat") throw new Error("expected stat");
     expect(data.value).toBe(15000); // 10000 + 5000; unpaid + refunded excluded
     expect(data.delta).toBe(13000); // 15000 - 2000 (previous period)
-    expect(data.unit).toBe("EUR_cents");
+    expect(data.unit).toBe("minor_units");
   });
 
   it("orders.by_status counts every status (zeros included)", async () => {

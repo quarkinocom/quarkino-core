@@ -124,6 +124,33 @@ export const fieldResponseSchema = {
   properties: { field: fieldDefinitionSchema },
 } as const;
 
+/** The forms that use one question (#135). */
+export const fieldUsageResponseSchema = {
+  type: "object",
+  required: ["forms", "total"],
+  properties: {
+    forms: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "slug", "title", "status", "required", "sortOrder"],
+        properties: {
+          id: { type: "string" },
+          slug: { type: "string" },
+          title: { type: "string" },
+          status: { type: "string" },
+          // Whether the form makes the question required, which may differ
+          // from the question's own default.
+          required: { type: "boolean" },
+          sortOrder: { type: "integer" },
+        },
+      },
+    },
+    // The real number; `forms` is bounded.
+    total: { type: "integer" },
+  },
+} as const;
+
 /**
  * The field picker's querystring (#823).
  *

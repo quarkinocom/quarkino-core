@@ -1,0 +1,28 @@
+meta {
+  name: Update a field definition
+  type: http
+  seq: 24
+}
+
+patch {
+  url: {{baseUrl}}/admin/form-fields/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/form-fields/{id}
+  Tier: authenticated-write · Auth: admin
+}

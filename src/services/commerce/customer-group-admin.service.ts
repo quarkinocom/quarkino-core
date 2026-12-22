@@ -105,6 +105,20 @@ export async function listCustomerGroupsForAdmin(query: ListQueryInput = {}) {
   return { groups: withCounts, ...pageMeta(total, page) };
 }
 
+/** One group with its member count, as the list shows it (#129). */
+export async function getCustomerGroupForAdmin(id: string) {
+  const row = await findCustomerGroupById(id);
+  if (!row) throw new NotFoundError({ messageKey: "customer_group.not_found" });
+  return { ...toGroupDTO(row), memberCount: (await countCustomerGroupReferences(id)).members };
+}
+
+/** One price list, as the list shows it (#129). */
+export async function getPriceListForAdmin(id: string): Promise<PriceListDTO> {
+  const row = await findPriceListById(id);
+  if (!row) throw new NotFoundError({ messageKey: "price_list.not_found" });
+  return toListDTO(row);
+}
+
 function toGroupDTO(row: {
   id: string;
   key: string;

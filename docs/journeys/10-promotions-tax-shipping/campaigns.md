@@ -28,7 +28,7 @@ flowchart TD
 
 ### J1. Announce a sale
 
-**Where they are.** Commerce → Campaigns: `GET /admin/campaigns/` → by priority, highest first, then key; also sorted by `key`, `createdAt`; `q` over key and name; ranges of making and changing. Each has `isActive` (the switch) and `active` (in force this moment): a sale that is on and waiting says `true` and `false`. There is no route for one, and no filter "in force now".
+**Where they are.** Commerce → Campaigns: `GET /admin/campaigns/` → by priority, highest first, then key; also sorted by `key`, `createdAt`; `q` over key and name; ranges of making and changing. Each has `isActive` (the switch) and `active` (in force this moment): a sale that is on and waiting says `true` and `false`. One campaign opens from its own link: `GET /admin/campaigns/{id}`, the list's item. There is no filter "in force now".
 
 1. New. Name, key, badge of up to 60 letters.
 2. How much: `PERCENT` in hundredths of a per cent (2000 is 20 %, so 12.5 % is exact), `FIXED` in minor units, `PRICE_OVERRIDE` in minor units.
@@ -114,6 +114,7 @@ flowchart TD
 | Operation                      | Where | Scenario                                                                          |
 | ------------------------------ | ----- | --------------------------------------------------------------------------------- |
 | `GET /admin/campaigns/`        | J1    | [scenario](../../endpoints/scenarios/admin-commerce/GET_admin_campaigns.md)       |
+| `GET /admin/campaigns/{id}`    | J1    | [scenario](../../endpoints/scenarios/admin-commerce/GET_admin_campaigns_id.md)    |
 | `POST /admin/campaigns/`       | J1    | [scenario](../../endpoints/scenarios/admin-commerce/POST_admin_campaigns.md)      |
 | `PATCH /admin/campaigns/{id}`  | J2    | [scenario](../../endpoints/scenarios/admin-commerce/PATCH_admin_campaigns_id.md)  |
 | `DELETE /admin/campaigns/{id}` | J3    | [scenario](../../endpoints/scenarios/admin-commerce/DELETE_admin_campaigns_id.md) |

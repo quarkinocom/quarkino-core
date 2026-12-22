@@ -728,6 +728,16 @@ describe("POST /admin/payments/methods/{id}/restore — bringing one back", () =
     ).not.toContain("stripe-eur");
   });
 
+  it("🔴 #97 (1): restoring needs the right that trashing needs, not the right to create", () => {
+    const paths = (
+      app.swagger() as unknown as { paths: Record<string, Record<string, Record<string, unknown>>> }
+    ).paths;
+    const trash = paths["/admin/payments/methods/{id}"]!.delete!["x-permission"];
+    const restore = paths["/admin/payments/methods/{id}/restore"]!.post!["x-permission"];
+    expect(trash).toBe("payment_methods.destroy");
+    expect(restore, "whoever may trash a method may bring it back").toBe(trash);
+  });
+
   it("404s for an id that does not exist", async () => {
     expectError(await request("POST", "/admin/payments/methods/not-a-real-id/restore", {}), 404);
   });
@@ -845,6 +855,31 @@ describe("GET /admin/payments/transactions — the ledger", () => {
     const res = await request("GET", "/admin/payments/transactions");
     expect(res.statusCode).toBe(200);
     expectNoCredentialLeak(res.body);
+  });
+
+  it("🔴 #131: `orderId` lists one order's payments, `relatedId` one payable's", async () => {
+    const mine = await unpaidOrder("L-mine");
+    const other = await unpaidOrder("L-other");
+    const first = await claimFor(mine.id, "mine1");
+    const second = await claimFor(mine.id, "mine2");
+    await claimFor(other.id, "other1");
+
+    const ofOrder = (
+      await request("GET", `/admin/payments/transactions?orderId=${mine.id}`)
+    ).json();
+    expect(ofOrder.total).toBe(2);
+    expect(ofOrder.transactions.map((t: { id: string }) => t.id).sort()).toEqual(
+      [first.id, second.id].sort(),
+    );
+    const byRelated = (
+      await request("GET", `/admin/payments/transactions?relatedId=${other.id}&kind=order`)
+    ).json();
+    expect(byRelated.total).toBe(1);
+    // An id nothing paid for lists nothing, not everything.
+    expect(
+      (await request("GET", "/admin/payments/transactions?orderId=clnever0000000000000000")).json()
+        .total,
+    ).toBe(0);
   });
 
   it("401 without a cookie", async () => {

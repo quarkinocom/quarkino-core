@@ -149,6 +149,8 @@ export interface AdvanceOrderInput {
   confirm?: boolean;
   /** Why it is cancelled. The cancel moves ask an operator for it. */
   reason?: string | null;
+  /** The state the caller read the order in; a move from another is 409 (#132). */
+  expectedState?: string;
 }
 
 /**
@@ -187,6 +189,7 @@ export async function advanceOrderStatus(
     ...(input.note !== undefined ? { note: input.note } : {}),
     ...(input.confirm ? { confirm: true } : {}),
     ...(input.reason !== undefined ? { reason: input.reason } : {}),
+    ...(input.expectedState !== undefined ? { expectedState: input.expectedState } : {}),
     ...(opts.notifyUser !== undefined ? { notifyUser: opts.notifyUser } : {}),
   };
 

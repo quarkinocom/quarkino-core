@@ -1,0 +1,24 @@
+meta {
+  name: Get one wallet top-up product
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/admin/wallet/top-up-products/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: coins_100
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/wallet/top-up-products/{key}
+  Tier: authenticated-read · Auth: admin
+}

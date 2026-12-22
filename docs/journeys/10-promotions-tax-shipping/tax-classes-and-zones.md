@@ -93,7 +93,7 @@ flowchart TD
 
 | What is different                                        | The answer                                  | What the person sees                    | What they can do next                                 |
 | -------------------------------------------------------- | ------------------------------------------- | --------------------------------------- | ----------------------------------------------------- |
-| the caller speaks for one organisation only              | `403` `tax.zones_are_the_instances`         | though they may create and change zones | ask the owner                                         |
+| the caller speaks for one organisation only              | `403` `tax.zones_are_the_instances`         | (the same refusal on create and change) | ask the owner                                         |
 | it is the default                                        | `409` `tax.default_zone_required`           |                                         | name another first                                    |
 | **any rate names it, also a switched-off or lapsed one** | `409` `tax.still_referenced` with `count`   | "2 rates use it"                        | **dead end**: no route deletes a rate                 |
 | a rate is made at the same moment                        | the key in the database refuses; same `409` |                                         |                                                       |

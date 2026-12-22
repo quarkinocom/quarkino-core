@@ -8,7 +8,7 @@ shop goes on selling meanwhile.
 
 - **Actors.** Whoever opens (`stocktake.create`), whoever counts or gives up (`stocktake.edit`), whoever looks
   (`stocktake.list`, `stocktake.view`) and whoever signs it off (`stocktake.process`). `stocktake:manage` holds all but
-  the sign-off; `stocktake_review:manage` holds the sign-off alone.
+  the sign-off; `stocktake_review:manage` holds the sign-off and the reading (`stocktake.view`), so whoever closes a count can look at it (#97).
 - **Records.** Units whose quantity is counted (`tracksQuantity`) and that are not retired, in the operator's acting
   organisation. The reason `stocktake`, a system one.
 - **Switch, settings.** None.
@@ -118,7 +118,7 @@ movement does.
 | a correction would put a figure below nought (sold since the count more than was found) | `422` `countedQuantity`, `inventory.stock_below_zero`; **nothing** is corrected, it stays open | which line is not said                 | recount the low ones                |
 | already closed or abandoned; a second click; a retry after a lost answer                | `409` `inventory.stocktake_not_open`                                                           | looks like a failure, may be a success | load it: if `COMPLETED`, it was you |
 | nothing was counted                                                                     | `200`, `COMPLETED`, nothing adjusted                                                           | an empty close                         | the screen should ask               |
-| a reviewer with only `stocktake_review:manage`                                          | `403` on the reading, `200` on the close                                                       | signs unseen                           | give the reading too                |
+| a reviewer with only `stocktake_review:manage`                                          | `200` on reading one count and on the close; the list needs `stocktake.list`                   | sees what they sign                    |                                     |
 | no such stocktake                                                                       | `404` `inventory.stocktake_not_found`                                                          |                                        |                                     |
 | five thousand lines                                                                     | one transaction, up to two minutes                                                             | wait                                   | if the connection drops, load it    |
 
@@ -163,7 +163,7 @@ must ask.
 5. `reconcileSerial` exists (a piece found that the books say is sold) and has no route and no caller: a stocktake
    counts quantities only.
 6. Missing: take a line back, a location, a blind-count flag, print the list, carry counts over, reopen.
-7. `stocktake_review:manage` closes without seeing. Decide whether it should hold `stocktake.view`.
+7. **Decided (#97):** `stocktake_review:manage` holds `stocktake.view` as well as `stocktake.process`.
 8. Counting is off on every new unit, so the first stocktake of most shops answers "nothing to count".
 9. Works well: an uncounted shelf is never emptied; a close is whole or nothing; counts and close cannot cross.
 

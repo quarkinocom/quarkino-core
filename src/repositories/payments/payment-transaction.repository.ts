@@ -261,6 +261,7 @@ export interface AdminTransactionFilters {
   providerKey?: string;
   status?: PaymentTransaction["status"];
   relatedType?: string;
+  relatedId?: string;
   opsFlag?: string;
   /** Kinds the caller may not review, left out of what they are shown (M81 T81.8). */
   excludeRelatedTypes?: readonly string[];
@@ -299,6 +300,7 @@ export async function listPaymentTransactionsForAdmin(
         ...(filters.providerKey ? { providerKey: filters.providerKey } : {}),
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.relatedType ? { relatedType: filters.relatedType } : {}),
+        ...(filters.relatedId ? { relatedId: filters.relatedId } : {}),
         ...(filters.opsFlag ? { opsFlag: filters.opsFlag } : {}),
         ...amount,
       },

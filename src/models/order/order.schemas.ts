@@ -283,6 +283,8 @@ export const adminOrderComponentSchema = {
     handedOverTo: { type: ["string", "null"] },
     /** The operator who handed them over. */
     handedOverByUserId: { type: ["string", "null"] },
+    /** The customer's account id, so the desk links to it; null for a guest (#130). */
+    customerUserId: { type: ["string", "null"] },
     /**
      * Whether the gateway that took this payment can reverse it (#736).
      *
@@ -1198,6 +1200,12 @@ export const orderStatusUpdateBodySchema = {
       type: ["string", "null"],
       maxLength: 500,
       description: "Why the order is cancelled. Required when a placed order is.",
+    },
+    expectedState: {
+      ...STATE_KEY,
+      description:
+        "The state the order was in when the caller read it. If it has moved since, the move is " +
+        "refused with 409 `common.changed_since_read`. Without it, the move is judged as it is now.",
     },
   },
   additionalProperties: false,

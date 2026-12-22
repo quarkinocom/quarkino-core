@@ -86,10 +86,10 @@ const NO_FILTERS: Readonly<Record<string, string>> = {
     "matter (`kind`, `status`, `userId`, `dueBefore`); a due date is the one date, bounded by " +
     "`dueBefore`, so there is no range to declare.",
   "admin/cases.routes.ts → /documents":
-    "the case documents waiting for review (F-246): a work queue, oldest first, with no sort for an " +
-    "officer to choose and a single status by definition (`pending`). The id and the date it " +
-    "was uploaded are the only things to order or bound by, and the case list beside it has the " +
-    "filters that matter.",
+    "the case documents across cases (F-246, #129): a work queue by default (`pending`, oldest " +
+    "first) with the review status as its one filter, and newest first for every other view. " +
+    "The id and the date it was uploaded are the only things to order or bound by, and the case " +
+    "list beside it has the filters that matter.",
   // --- a list of labels, read off the rows that carry them -------------------
   "admin/media.routes.ts → /folders":
     "the folders in use (#1470 D3): the distinct `folder` labels on an organisation's assets, " +

@@ -142,7 +142,7 @@ export default function adminPaymentMethodRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string } }>(
     "/methods/:id/restore",
     {
-      onRequest: can_create,
+      onRequest: can_destroy,
       schema: {
         tags,
         summary: "Restore a payment method from the trash",

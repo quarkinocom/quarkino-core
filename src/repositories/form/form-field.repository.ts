@@ -111,3 +111,26 @@ export function deleteFieldDefinition(id: string) {
 export function countAssignmentsForField(fieldId: string) {
   return prisma.formField.count({ where: { fieldId } });
 }
+
+/**
+ * The forms of one organisation that carry a question, newest assignment order
+ * first by title. Bounded: a question on thousands of forms answers its first
+ * `take` and the real `total`.
+ */
+export async function findFormsUsingField(fieldId: string, organizationId: string, take: number) {
+  const where = { fieldId, form: { organizationId } };
+  const [rows, total] = await Promise.all([
+    prisma.formField.findMany({
+      where,
+      orderBy: [{ form: { title: "asc" } }, { id: "asc" }],
+      take,
+      select: {
+        required: true,
+        sortOrder: true,
+        form: { select: { id: true, slug: true, title: true, status: true } },
+      },
+    }),
+    prisma.formField.count({ where }),
+  ]);
+  return { rows, total };
+}

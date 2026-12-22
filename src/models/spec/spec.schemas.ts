@@ -167,9 +167,59 @@ export const specFormResponseSchema = {
   properties: { form: specFormSummarySchema },
 } as const;
 
+/** What the admin read adds to each part of the tree (#135): field → locale → text. */
+const translationsSchema = {
+  type: "object",
+  additionalProperties: { type: "object", additionalProperties: { type: "string" } },
+} as const;
+
+/** A key's option labels: locale → option value → label (#135). */
+const optionLabelsSchema = {
+  type: "object",
+  additionalProperties: { type: "object", additionalProperties: { type: "string" } },
+} as const;
+
+const specFormAdminDetailSchema = {
+  ...specFormDetailSchema,
+  required: [...specFormDetailSchema.required, "translations"],
+  properties: {
+    ...specFormDetailSchema.properties,
+    translations: translationsSchema,
+    groups: {
+      type: "array",
+      items: {
+        ...specGroupSchema,
+        required: [...specGroupSchema.required, "translations"],
+        properties: {
+          ...specGroupSchema.properties,
+          translations: translationsSchema,
+          keys: {
+            type: "array",
+            items: {
+              ...specKeySchema,
+              required: [...specKeySchema.required, "translations", "optionLabels"],
+              properties: {
+                ...specKeySchema.properties,
+                translations: translationsSchema,
+                optionLabels: optionLabelsSchema,
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 export const specFormDetailResponseSchema = {
   type: "object",
   properties: { form: specFormDetailSchema },
+} as const;
+
+/** `GET /admin/spec-forms/{id}`: the detail with its translations read back (#135). */
+export const specFormAdminDetailResponseSchema = {
+  type: "object",
+  properties: { form: specFormAdminDetailSchema },
 } as const;
 
 export const specGroupResponseSchema = {

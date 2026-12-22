@@ -1,0 +1,24 @@
+meta {
+  name: Create a customer group
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/admin/commerce/groups
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/commerce/groups
+  Tier: authenticated-write · Auth: admin
+}

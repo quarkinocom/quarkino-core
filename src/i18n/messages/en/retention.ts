@@ -14,6 +14,8 @@ export const enRetention: Readonly<Record<string, string>> = {
     "Nothing purges this table yet, so there is no window to measure and nothing to count. That is a decision nobody has made, not a table with no expired rows.",
 
   // --- what the report cannot see ------------------------------------------
+  "retention.purge_running": "A purge is already running. Try again when it has finished.",
+  "retention.purge_is_the_instances": "Retention purges are the instance's, not a company's.",
   "retention.gap.export_files": "Generated export and import files are swept separately.",
   "retention.gap.export_files.scope":
     "The sweep deletes the stored FILE and keeps the job row, because that a bulk disclosure happened is an audit fact that outlives the data it produced. It is not a registered purge job, so nothing here counts it.",

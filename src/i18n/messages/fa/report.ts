@@ -10,6 +10,8 @@ export const faReport: Readonly<Record<string, string>> = {
     "بازه باید از نخستین روز روز، ماه، فصل یا سالِ انتخاب‌شده آغاز شود.",
   "report.window_date_invalid": "«{param}» روزی نیست که در تقویم {calendar} وجود داشته باشد.",
 
+  "report.window_reversed": "بازه از {from} آغاز می‌شود، یعنی پس از پایانش در {to}.",
+
   // --- filters --------------------------------------------------------------
   "report.unknown_filter": "گزارش «{report}» فیلتری با نام «{filter}» نمی‌پذیرد.",
   "report.filter_invalid": "فیلتر «{filter}» در گزارش «{report}» {reason}.",
@@ -38,6 +40,9 @@ export const faReport: Readonly<Record<string, string>> = {
 
   // --- scheduled delivery (T43.3c) -----------------------------------------
   "report_schedule.not_found": "چنین زمان‌بندی‌ای وجود ندارد.",
+  "report_schedule.run_failed": "آخرین اجرا به هیچ‌کس تحویل نشد.",
+  "report_schedule.run_partial": "آخرین اجرا به همهٔ گیرندگان تحویل نشد.",
+  "report_schedule.run_skipped": "آخرین اجرا رد شد.",
   "report_schedule.duplicate":
     "زمان‌بندی دیگری دقیقاً همین گزارش را با همین تناوب برای همین افراد ارسال می‌کند — زمان‌بندی {schedule}. به‌جای افزودن مورد دوم که دو بار ارسال می‌کند، همان را ویرایش کنید.",
   "report_schedule.no_recipients":
