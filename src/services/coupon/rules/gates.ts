@@ -120,7 +120,7 @@ couponRule({
     if (startsAt && ctx.now.getTime() < Date.parse(startsAt)) {
       return { ok: false, reasonKey: "coupon.not_active_yet" };
     }
-    if (endsAt && ctx.now.getTime() > Date.parse(endsAt)) {
+    if (endsAt && ctx.now.getTime() >= Date.parse(endsAt)) {
       return { ok: false, reasonKey: "coupon.expired" };
     }
     return { ok: true };
@@ -399,12 +399,15 @@ couponRule({
     if (ctx.destinationCountry == null) {
       return { ok: false, reasonKey: "coupon.destination_unknown" };
     }
-    const inList = readStringArray(config, "in");
-    const notIn = readStringArray(config, "notIn");
-    if (inList && !inList.includes(ctx.destinationCountry)) {
+    // Compared upper-cased on both sides: a rule typed `it` met a destination `IT` and refused it (F-488).
+    const destination = ctx.destinationCountry.toUpperCase();
+    const upper = (list: string[] | undefined) => list?.map((code) => code.trim().toUpperCase());
+    const inList = upper(readStringArray(config, "in"));
+    const notIn = upper(readStringArray(config, "notIn"));
+    if (inList && !inList.includes(destination)) {
       return { ok: false, reasonKey: "coupon.wrong_destination" };
     }
-    if (notIn && notIn.includes(ctx.destinationCountry)) {
+    if (notIn && notIn.includes(destination)) {
       return { ok: false, reasonKey: "coupon.wrong_destination" };
     }
     return { ok: true };
