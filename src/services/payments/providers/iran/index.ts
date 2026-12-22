@@ -1,4 +1,5 @@
 import { vandarPaymentProvider } from "../vandar.provider.js";
+import { aqayepardakhtPaymentProvider } from "../aqayepardakht.provider.js";
 import { paypingPaymentProvider } from "../payping.provider.js";
 import { samanPaymentProvider } from "../saman.provider.js";
 import { zibalPaymentProvider } from "../zibal.provider.js";
@@ -14,4 +15,5 @@ export const IRANIAN_GATEWAYS: readonly PaymentProvider[] = [
   zibalPaymentProvider,
   paypingPaymentProvider,
   vandarPaymentProvider,
+  aqayepardakhtPaymentProvider,
 ];
