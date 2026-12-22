@@ -1,20 +1,20 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { makeQueueMocks } from "../helpers/queue-mocks.js";
+import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
 
 const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
-vi.mock("../../src/lib/queue/queues.js", () => queues);
+vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 const fakeRedis = await vi.hoisted(async () =>
-  (await import("../helpers/redis-double.js")).makeRedisDouble(),
+  (await import("../../../helpers/redis-double.js")).makeRedisDouble(),
 );
-vi.mock("../../src/lib/queue/connection.js", () => ({
+vi.mock("../../../../src/lib/queue/connection.js", () => ({
   createRedisConnection: () => fakeRedis.client,
 }));
 
-const { buildApp } = await import("../../src/app.js");
-const { resetDatabase } = await import("../helpers/db.js");
-const gw = await import("../helpers/iran-gateways.js");
+const { buildApp } = await import("../../../../src/app.js");
+const { resetDatabase } = await import("../../../helpers/db.js");
+const gw = await import("../../../helpers/iran-gateways.js");
 
 /**
  * Zibal, through the real routes (#157): a wallet top-up started with the real
@@ -65,7 +65,7 @@ describe("Zibal", () => {
   });
 
   it("the sandbox is Zibal's fixed test merchant", async () => {
-    const { prisma } = await import("../helpers/db.js");
+    const { prisma } = await import("../../../helpers/db.js");
     await prisma.paymentMethod.update({
       where: { key: "zibal" },
       data: { settings: { sandbox: true } },

@@ -1,20 +1,20 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { makeQueueMocks } from "../helpers/queue-mocks.js";
+import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
 
 const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
-vi.mock("../../src/lib/queue/queues.js", () => queues);
+vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 const fakeRedis = await vi.hoisted(async () =>
-  (await import("../helpers/redis-double.js")).makeRedisDouble(),
+  (await import("../../../helpers/redis-double.js")).makeRedisDouble(),
 );
-vi.mock("../../src/lib/queue/connection.js", () => ({
+vi.mock("../../../../src/lib/queue/connection.js", () => ({
   createRedisConnection: () => fakeRedis.client,
 }));
 
-const { buildApp } = await import("../../src/app.js");
-const { resetDatabase } = await import("../helpers/db.js");
-const gw = await import("../helpers/iran-gateways.js");
+const { buildApp } = await import("../../../../src/app.js");
+const { resetDatabase } = await import("../../../helpers/db.js");
+const gw = await import("../../../helpers/iran-gateways.js");
 
 /**
  * PayPing, through the real routes (#157): the amount in TOMANS, the payer
@@ -70,9 +70,9 @@ describe("PayPing", () => {
 
   it("🔴 refuses a rial amount that is not a whole number of tomans, before calling", async () => {
     const calls = gw.gatewaySays({ body: { paymentCode: CODE } });
-    const { asUser } = await import("../helpers/actors.js");
-    const { provisionAccount } = await import("../../src/services/auth/account-points.js");
-    const { prisma } = await import("../helpers/db.js");
+    const { asUser } = await import("../../../helpers/actors.js");
+    const { provisionAccount } = await import("../../../../src/services/auth/account-points.js");
+    const { prisma } = await import("../../../helpers/db.js");
     const user = await asUser(app);
     await provisionAccount({ userId: user.id });
     const wallet = await prisma.wallet.findFirstOrThrow({ where: { ownerUserId: user.id } });
