@@ -45,12 +45,32 @@ export const MAX_RENDITIONS = 12;
 /** Nothing sensible asks for a rendition wider than the pipeline's own ceiling. */
 export const MAX_RENDITION_DIMENSION = 8000;
 
+/**
+ * How a rendition with BOTH a width and a height fills its box (#145).
+ *
+ * `cover` fills it and crops the overflow, anchored at the asset's focal point:
+ * what a rendition with a height has always done, and the default. `contain`
+ * fits the whole image inside the box, aspect kept, nothing cropped and nothing
+ * padded, so one side may come out shorter than the box. With no height there is
+ * no box and the two are the same resize.
+ */
+export const RENDITION_FITS = ["cover", "contain"] as const;
+export type RenditionFit = (typeof RENDITION_FITS)[number];
+
+/** What a rendition is encoded as. `webp` is the default: what every rendition has always been. */
+export const RENDITION_FORMATS = ["webp", "avif", "jpeg", "png"] as const;
+export type RenditionFormat = (typeof RENDITION_FORMATS)[number];
+
 /** One named rendition a policy implies (T36.4a). */
 export interface RenditionSpec {
   /** Max width in pixels; absent means "the source width". */
   width?: number;
   /** Max height in pixels; absent means "whatever the width implies". */
   height?: number;
+  /** How a width and a height fill the box (#145). Absent means `cover`. */
+  fit?: RenditionFit;
+  /** The encoding (#145). Absent means `webp`. */
+  format?: RenditionFormat;
   /**
    * Extracted from a video rather than resized from an image — a poster frame.
    * The offset is in whole seconds from the start.
@@ -199,7 +219,7 @@ export function normalizeRenditionSet(value: unknown): RenditionSet {
     if (spec === null || typeof spec !== "object" || Array.isArray(spec)) {
       refuse("renditionSet", "upload_policy.rendition_invalid", { value: name });
     }
-    const { width, height, fromVideoAtSec } = spec as Record<string, unknown>;
+    const { width, height, fromVideoAtSec, fit, format } = spec as Record<string, unknown>;
     const out_: RenditionSpec = {};
     for (const [field, raw] of [
       ["width", width],
@@ -215,6 +235,21 @@ export function normalizeRenditionSet(value: unknown): RenditionSet {
         });
       }
       out_[field] = raw;
+    }
+    for (const [field, raw, allowed] of [
+      ["fit", fit, RENDITION_FITS],
+      ["format", format, RENDITION_FORMATS],
+    ] as const) {
+      if (raw === undefined) continue;
+      // An image's choice: a frame taken from a video is not resized or re-encoded here.
+      if (
+        typeof raw !== "string" ||
+        !(allowed as readonly string[]).includes(raw) ||
+        fromVideoAtSec !== undefined
+      ) {
+        refuse("renditionSet", "upload_policy.rendition_invalid", { value: `${name}.${field}` });
+      }
+      (out_ as Record<string, unknown>)[field] = raw;
     }
     if (fromVideoAtSec !== undefined) {
       if (

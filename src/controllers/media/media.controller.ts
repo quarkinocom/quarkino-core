@@ -38,7 +38,8 @@ export async function streamAsset(
     const match = variants[variant];
     if (!match) throw new NotFoundError({ messageKey: "media.media_variant_not_found" });
     key = match.key;
-    contentType = "image/webp"; // all image variants are WebP
+    // WebP unless the rendition was given another encoding (#145).
+    contentType = `image/${match.format ?? "webp"}`;
   }
 
   // The bucket THIS asset's bytes are in (M60 T60.9). Variants live beside

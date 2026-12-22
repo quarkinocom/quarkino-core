@@ -63,7 +63,15 @@ export function variantsMatch(
 ): boolean {
   const have = Object.keys(variants).sort();
   const want = Object.keys(declared).sort();
-  return have.length === want.length && have.every((name, index) => name === want[index]);
+  if (have.length !== want.length || !have.every((name, index) => name === want[index])) {
+    return false;
+  }
+  // A rendition kept under its name but encoded otherwise (#145) is not the one declared.
+  return want.every((name) => {
+    const made = (variants[name] as { format?: string } | undefined)?.format ?? "webp";
+    const asked = (declared[name] as { format?: string } | undefined)?.format ?? "webp";
+    return made === asked;
+  });
 }
 
 /**
@@ -171,7 +179,11 @@ export async function regeneratePolicyRenditions(
 
         // Remove the objects for renditions the policy no longer declares, so
         // "loses removed ones" is true of storage and not only of the row.
-        const removed = Object.entries(existing).filter(([name]) => !(name in processed.variants));
+        // And a rendition re-encoded keeps its name under another extension: the old object goes too.
+        const removed = Object.entries(existing).filter(
+          ([name, variant]) =>
+            !(name in processed.variants) || processed.variants[name]!.key !== variant.key,
+        );
         for (const [, variant] of removed) {
           await driver.delete(variant.key);
         }
