@@ -30,6 +30,8 @@ export const enReport: Readonly<Record<string, string>> = {
   "report.window_date_invalid":
     "\u201c{param}\u201d does not name a day that exists in the {calendar} calendar.",
 
+  "report.window_reversed": "The range starts on {from}, after it ends on {to}.",
+
   // --- filters --------------------------------------------------------------
   "report.unknown_filter": "The report “{report}” does not accept a filter called “{filter}”.",
   "report.filter_invalid": "The filter “{filter}” on “{report}” {reason}.",

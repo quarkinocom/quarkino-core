@@ -8488,3 +8488,4 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | Surface                                          | Change    | Detail                                                                                                                                        |
 | ------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/newsletter/subscribers/export`       | behaviour | The document declares the 200 as `text/csv` (it was `application/json`); the body was always the CSV file (#128)                              |
+| `GET /admin/reports/{key}`, `POST …/export`, the heavy run | behaviour | A `from` after `to` is `422` `VALIDATION_FAILED` on `from` (key `report.window_reversed`, `fieldParams.from` holds both days); it was an empty `200` (#134) |

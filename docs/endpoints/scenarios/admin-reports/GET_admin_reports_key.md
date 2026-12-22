@@ -124,6 +124,7 @@ entirely, which is what the old shape did.
 | 14  | 500/409 🔴 | `format=csv` whose job settled without a file                                   | FAILED → 500 naming the job; CANCELLED → 409. Neither is a 202 (#1143)                                                               |
 | 15  | 429 🔴     | the thirtieth and the thirty-first `format=csv` of the hour, then the JSON read | 200, then **429** `RATE_LIMITED` with `Retry-After`, then 200 for the JSON: only the file is counted (**F-080**)                     |
 | 16  | 202 🔴     | a heavy report whose answer expired after its run landed                        | 202 with the same handle, `queued`, and a new job behind it, not the old `ready` (**F-255**, `test/integration/report-jobs.test.ts`) |
+| 17  | 422 🔴     | `from` after `to` | 422 `VALIDATION_FAILED` on `from`, `report.window_reversed`, both days in `fieldParams`; the same day on both ends is a one-day window (#134) |
 
 ## The CSV is counted as the file it is — F-080
 

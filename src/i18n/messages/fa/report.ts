@@ -10,6 +10,8 @@ export const faReport: Readonly<Record<string, string>> = {
     "بازه باید از نخستین روز روز، ماه، فصل یا سالِ انتخاب‌شده آغاز شود.",
   "report.window_date_invalid": "«{param}» روزی نیست که در تقویم {calendar} وجود داشته باشد.",
 
+  "report.window_reversed": "بازه از {from} آغاز می‌شود، یعنی پس از پایانش در {to}.",
+
   // --- filters --------------------------------------------------------------
   "report.unknown_filter": "گزارش «{report}» فیلتری با نام «{filter}» نمی‌پذیرد.",
   "report.filter_invalid": "فیلتر «{filter}» در گزارش «{report}» {reason}.",
