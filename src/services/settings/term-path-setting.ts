@@ -1,3 +1,5 @@
+import { resolveSettingValue } from "./setting-resolution.js";
+
 /**
  * The setting that says where a taxonomy term's page lives (F-625).
  *
@@ -25,4 +27,12 @@ export function termPathPatternProblem(value: unknown): string | null {
     return "settings.term_path_unknown_placeholder";
   }
   return null;
+}
+
+/** The pattern in force: the instance's, or the default when it is unset or unusable. */
+export async function getTermPathPattern(): Promise<string> {
+  const stored = await resolveSettingValue(TERM_PATH_PATTERN_KEY, null);
+  return typeof stored === "string" && termPathPatternProblem(stored) === null
+    ? stored
+    : DEFAULT_TERM_PATH_PATTERN;
 }

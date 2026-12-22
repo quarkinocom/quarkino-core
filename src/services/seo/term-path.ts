@@ -3,8 +3,8 @@ import {
   DEFAULT_TERM_PATH_PATTERN,
   TERM_PATH_PATTERN_KEY,
   termPathPatternProblem,
+  getTermPathPattern,
 } from "../settings/term-path-setting.js";
-import { resolveSettingValue } from "../settings/setting-resolution.js";
 
 /**
  * Where a taxonomy term's page lives on the storefront (F-625).
@@ -18,15 +18,12 @@ import { resolveSettingValue } from "../settings/setting-resolution.js";
  * no `{locale}`: a term has no locale and the storefront mounts no locale
  * prefix, so a pattern that named one would have nothing to put there.
  */
-export { TERM_PATH_PATTERN_KEY, DEFAULT_TERM_PATH_PATTERN, termPathPatternProblem };
-
-/** The pattern in force: the instance's, or the default when it is unset or unusable. */
-export async function getTermPathPattern(): Promise<string> {
-  const stored = await resolveSettingValue(TERM_PATH_PATTERN_KEY, null);
-  return typeof stored === "string" && termPathPatternProblem(stored) === null
-    ? stored
-    : DEFAULT_TERM_PATH_PATTERN;
-}
+export {
+  TERM_PATH_PATTERN_KEY,
+  DEFAULT_TERM_PATH_PATTERN,
+  termPathPatternProblem,
+  getTermPathPattern,
+};
 
 /** One term's path under a pattern. */
 export function termPathOf(pattern: string, taxonomyKey: string, slug: string): string {
