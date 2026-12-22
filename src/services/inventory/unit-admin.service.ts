@@ -3,7 +3,10 @@ import { NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { whereForOrg } from "../authz/scope.js";
-import { ensureImplicitUnit } from "../../repositories/catalog/product-unit.repository.js";
+import {
+  ensureImplicitUnit,
+  projectToSisters,
+} from "../../repositories/catalog/product-unit.repository.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 
 /**
@@ -167,13 +170,21 @@ export async function setUnitThresholds(
     throw new ValidationError({ stopSellThreshold: "inventory.stop_sell_above_low_stock" });
   }
 
-  const unit = await prisma.productUnit.update({
-    where: { id: unitId },
-    data: {
-      ...(body.lowStockThreshold !== undefined ? { lowStockThreshold: low } : {}),
-      ...(body.stopSellThreshold !== undefined ? { stopSellThreshold: stop } : {}),
-    },
-    select: VIEW,
+  // The product's own availability follows the stop-sell threshold (F-458), so
+  // a change of it is projected in the same transaction as the edit.
+  const unit = await prisma.$transaction(async (tx) => {
+    const updated = await tx.productUnit.update({
+      where: { id: unitId },
+      data: {
+        ...(body.lowStockThreshold !== undefined ? { lowStockThreshold: low } : {}),
+        ...(body.stopSellThreshold !== undefined ? { stopSellThreshold: stop } : {}),
+      },
+      select: { ...VIEW, translationGroupId: true },
+    });
+    if (body.stopSellThreshold !== undefined && updated.retiredAt === null) {
+      await projectToSisters(tx, updated.translationGroupId);
+    }
+    return updated;
   });
   await recordAudit({
     actorId,
