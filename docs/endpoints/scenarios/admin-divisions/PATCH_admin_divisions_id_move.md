@@ -49,4 +49,12 @@ than duplicated.
 Rows S4–S6 are proved by the blocks this file already carried from M54 T54.4 and are referenced rather
 than rewritten.
 
-**Not applicable.** `conflict`, `list`, `feature-gate`, `locale`, `pii`, `ratelimit`, `ownership`.
+**A name already taken (F-321).** Moving a place under a parent that already holds a place of the same
+level and name is a **409 `geo.sibling_name_taken`**, as a create or a rename is; it was a 500, since the
+database's unique constraint was not translated on this path. **The tree lock (F-324).** The move reads
+the node, the new parent and the whole subtree inside its transaction, under the advisory lock
+`hashtext('divisions:tree')` that a create also takes, so a place added to the subtree meanwhile is
+re-pathed with it and a create waits for a move to finish and takes the new path.
+(`test/endpoint/admin/divisions-tree.test.ts`.)
+
+**Not applicable.** `list`, `feature-gate`, `locale`, `pii`, `ratelimit`, `ownership`.

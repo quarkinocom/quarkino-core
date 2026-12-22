@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
 import type { Division, Prisma } from "../../generated/prisma/client.js";
 import {
@@ -16,6 +17,19 @@ import {
  * arithmetic of its own, which is what keeps the two trees in this repository
  * computing identically rather than similarly.
  */
+
+/**
+ * The one lock every write that depends on the SHAPE of the tree takes (F-324):
+ * a move rewrites the paths of a whole subtree, and a create derives its path
+ * from its parent. Without it a place added under a subtree while the subtree is
+ * being moved keeps the path from before the move, and every prefix read of the
+ * tree is then wrong with no error anywhere. Coarse on purpose (one lock for the
+ * tree, not one per subtree): moves are rare and a move holds it for one
+ * transaction. Transaction-scoped, so a commit or a rollback releases it.
+ */
+async function lockTree(tx: Prisma.TransactionClient): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('divisions:tree'))`;
+}
 
 /** The node shape the tree arithmetic needs, which is all most of this file passes around. */
 export type DivisionNode = Pick<Division, "id" | "path" | "depth">;
@@ -55,7 +69,6 @@ export interface DivisionCreateData {
  * have and every subtree read downstream would believe it.
  */
 export function createDivision(data: DivisionCreateData, parent: DivisionNode | null) {
-  const { path, depth } = childPathDepth(parent);
   const parentId = parent?.id ?? null;
   // Appended after its last sibling, in the transaction that creates it (#936
   // census). It used to take the column default of 0, so every division under
@@ -69,6 +82,12 @@ export function createDivision(data: DivisionCreateData, parent: DivisionNode | 
   // surface before this wave; what was missing is that leaving it out is only
   // half of it — something still has to assign one.
   return prisma.$transaction(async (tx) => {
+    await lockTree(tx);
+    // The parent is read again under the lock: a move that finished while this
+    // create waited has given it another path, and the child's is derived from it.
+    const fresh = parent ? await tx.division.findUnique({ where: { id: parent.id } }) : null;
+    if (parent && !fresh) throw new BadRequestError({ messageKey: "geo.parent_not_found" });
+    const { path, depth } = childPathDepth(fresh);
     return tx.division.create({
       data: {
         name: data.name,
@@ -119,23 +138,64 @@ export function updateDivision(id: string, data: Partial<Omit<DivisionCreateData
  * subtree is rows whose path names an ancestor that no longer contains them,
  * and every prefix read downstream would be wrong with no error anywhere.
  */
-export async function reparentDivision(node: DivisionNode, newParent: DivisionNode | null) {
-  const descendants = await findDescendants(node);
-  const writes = reparentWrites(node, newParent, descendants);
-
-  return prisma.$transaction([
-    prisma.division.update({
+export async function reparentDivision(stale: DivisionNode, staleParent: DivisionNode | null) {
+  return prisma.$transaction(async (tx) => {
+    await lockTree(tx);
+    // The two ends are read again under the lock too: their paths are the input
+    // of every rewrite below, and a move that ran first has changed them.
+    const node = await tx.division.findUnique({ where: { id: stale.id } });
+    if (!node) throw new NotFoundError({ messageKey: "geo.not_found" });
+    const newParent = staleParent
+      ? await tx.division.findUnique({ where: { id: staleParent.id } })
+      : null;
+    if (staleParent && !newParent)
+      throw new BadRequestError({ messageKey: "geo.parent_not_found" });
+    // The subtree is read INSIDE the transaction and under the lock (F-324): a
+    // place added to it before the lock was taken is among the descendants, and
+    // one added after waits for this move to commit and takes the new path.
+    const descendants = await tx.division.findMany({
+      where: { path: { startsWith: descendantPrefix(node) } },
+      orderBy: [{ depth: "asc" }, { sortOrder: "asc" }],
+    });
+    const writes = reparentWrites(node, newParent, descendants);
+    await tx.division.update({
       where: { id: writes.node.id },
       data: { parentId: writes.node.parentId, path: writes.node.path, depth: writes.node.depth },
-    }),
-    ...writes.descendants.map((d) =>
-      prisma.division.update({ where: { id: d.id }, data: { path: d.path, depth: d.depth } }),
-    ),
-  ]);
+    });
+    for (const d of writes.descendants) {
+      await tx.division.update({ where: { id: d.id }, data: { path: d.path, depth: d.depth } });
+    }
+  });
 }
 
+/**
+ * Delete a place with its translations, in one transaction (F-325): a
+ * `Translation` row is keyed by `entityType` and `entityId` with no foreign key,
+ * so nothing else removes it, and the rows would stay for ever pointing at a
+ * place that is gone.
+ */
 export function deleteDivision(id: string) {
-  return prisma.division.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    await tx.translation.deleteMany({ where: { entityType: "division", entityId: id } });
+    return tx.division.delete({ where: { id } });
+  });
+}
+
+/**
+ * The names of the shipping zones that list a place by id (F-323). A zone keeps
+ * places as bare ids (see the schema comment), so a deleted place silently
+ * narrows the zone; the operator is told before, not after.
+ *
+ * Read across organisations on purpose: places belong to the instance, and a
+ * zone of any organisation that names one is a reason not to remove it.
+ */
+export async function findZoneNamesNamingDivision(divisionId: string): Promise<string[]> {
+  const zones = await prisma.shippingZone.findMany({
+    where: { divisionIds: { has: divisionId } },
+    select: { name: true },
+    orderBy: { name: "asc" },
+  });
+  return zones.map((z) => z.name);
 }
 
 /**
@@ -229,17 +289,32 @@ export async function findSiblingIds(parentId: string | null): Promise<Set<strin
  */
 export function reorderDivisions(parentId: string | null, orderedIds: string[]) {
   return prisma.$transaction(async (tx) => {
-    const siblings = await tx.division.findMany({ where: { parentId }, select: { id: true } });
+    const siblings = await tx.division.findMany({
+      where: { parentId },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      select: { id: true, sortOrder: true },
+    });
+    // F-322: the request may name a subset. The places it lists come first, in
+    // the order given, and the others follow in the order they already had, so
+    // a set too large for one request can still be arranged and a drag of one
+    // row does not need the whole list. What is written is always the whole set.
+    const listed = new Set(orderedIds);
+    const final = [...orderedIds, ...siblings.map((row) => row.id).filter((id) => !listed.has(id))];
     // 🔴 The sixth reorder surface, and the one no issue named — found by the
-    // census #975 asked for rather than by a report (wave 6 §2.1).
+    // census #975 asked for rather than by a report (wave 6 §2.1). The final
+    // order must still be each sibling exactly once: an id of another set or a
+    // repeated id makes it something else.
     assertPermutation(
       siblings.map((row) => row.id),
-      orderedIds,
+      final,
       "geo.reorder_siblings",
     );
-    for (const [index, id] of orderedIds.entries()) {
+    const held = new Map(siblings.map((row) => [row.id, row.sortOrder]));
+    for (const [index, id] of final.entries()) {
+      if (held.get(id) === index) continue;
       await tx.division.updateMany({ where: { id, parentId }, data: { sortOrder: index } });
     }
+    return final;
   });
 }
 

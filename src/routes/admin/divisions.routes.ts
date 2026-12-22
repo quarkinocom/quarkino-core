@@ -211,6 +211,8 @@ export default function adminDivisionRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // The new parent already holds a place of this name at this level (F-321).
+          409: errorRef,
         },
       },
     },
@@ -233,6 +235,8 @@ export default function adminDivisionRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // A shipping zone names the place (F-323).
+          409: errorRef,
         },
       },
     },
