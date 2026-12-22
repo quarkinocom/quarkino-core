@@ -7275,8 +7275,8 @@
     {
       "key": "tax.class_not_found",
       "unit": "commerce",
-      "statuses": [404],
-      "codes": ["NOT_FOUND"]
+      "statuses": [404, 422],
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
     },
     {
       "key": "tax.class_still_charges",
@@ -7291,10 +7291,22 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.default_zone_changed",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "tax.default_zone_required",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "tax.exemption_needs_confirm_capability",
+      "unit": "commerce",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "tax.no_default_class",
@@ -7335,8 +7347,8 @@
     {
       "key": "tax.zone_not_found",
       "unit": "commerce",
-      "statuses": [404],
-      "codes": ["NOT_FOUND"]
+      "statuses": [404, 422],
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
     },
     {
       "key": "tax.zones_are_the_instances",

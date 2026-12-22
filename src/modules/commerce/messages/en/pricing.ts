@@ -40,6 +40,8 @@ export const enPricing: Readonly<Record<string, string>> = {
   "tax.vat_id_bad_format": "That is not a valid VAT number for its country.",
   "tax.vat_id_bad_checksum": "That VAT number failed its check digit.",
   "tax.vat_id_invalid": "That VAT number is not valid.",
+  "tax.exemption_needs_confirm_capability":
+    "Setting a tax exemption needs the permission to confirm tax details.",
   "tax.exemption_reference_required": "A tax exemption needs its certificate reference.",
   // Statutory invoice notes (T29.8)
   "tax.note.reverse_charge":

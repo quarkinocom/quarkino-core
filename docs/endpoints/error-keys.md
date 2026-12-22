@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1461 keys.
+1463 keys.
 
 ## kernel (656)
 
@@ -680,7 +680,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (329)
+## commerce (331)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -1001,17 +1001,19 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `shipping.window_invalid`                   | 422           | `VALIDATION_FAILED`                                      |
 | `shipping.zone_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `tax.class_exists`                          | 409           | `CONFLICT`                                               |
-| `tax.class_not_found`                       | 404           | `NOT_FOUND`                                              |
+| `tax.class_not_found`                       | 404, 422      | `NOT_FOUND`, `VALIDATION_FAILED`                         |
 | `tax.class_still_charges`                   | 409           | `CONFLICT`                                               |
 | `tax.default_class_required`                | 409           | `CONFLICT`                                               |
+| `tax.default_zone_changed`                  | 409           | `CONFLICT`                                               |
 | `tax.default_zone_required`                 | 409           | `CONFLICT`                                               |
+| `tax.exemption_needs_confirm_capability`    | 403           | `FORBIDDEN`                                              |
 | `tax.no_default_class`                      | 404           | `NOT_FOUND`                                              |
 | `tax.rate_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.rate_overlap`                          | 409           | `CONFLICT`                                               |
 | `tax.rates_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 | `tax.still_referenced`                      | 409           | `CONFLICT`                                               |
 | `tax.zone_exists`                           | 409           | `CONFLICT`                                               |
-| `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
+| `tax.zone_not_found`                        | 404, 422      | `NOT_FOUND`, `VALIDATION_FAILED`                         |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
 ## content (334)
