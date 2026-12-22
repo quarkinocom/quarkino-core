@@ -99,8 +99,8 @@ const orderEventSchema = { $ref: "OrderEvent#" } as const;
  * for the reason `order-desk.service.ts` gives about a third party's name, data
  * the customer projection must not carry.
  *
- * `divisionId` is the one member the desk does not write: an address set there
- * resolves to no place, as a saved address with a stale id does at checkout.
+ * `divisionId` is optional at the desk too (F-499): an address set there without one resolves to
+ * no place, as a saved address with a stale id does at checkout.
  * Nothing is `required`, because a snapshot older than a field lacks it.
  */
 export const orderAddressComponentSchema = {
@@ -837,6 +837,8 @@ const addressSnapshotSchema = {
     zip: { type: "string", minLength: 1, maxLength: 32 },
     countryCode: { type: "string", minLength: 2, maxLength: 2 },
     phone: { type: ["string", "null"], maxLength: 40 },
+    /** The place, by `Division.id`: what a shipping zone made of divisions matches (F-499). */
+    divisionId: { type: ["string", "null"], minLength: 1, maxLength: 64 },
   },
   additionalProperties: false,
 } as const;
