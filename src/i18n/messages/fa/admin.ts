@@ -2,6 +2,11 @@
 export const faAdmin: Readonly<Record<string, string>> = {
   "admin.provide_at_least_one_id": "حداقل یک شناسه بدهید.",
   "admin.saved_view_query_is_too_large": "‏`query` نمای ذخیره‌شده بیش از حد بزرگ است.",
+  "saved_view.sort_invalid": "‏`sort` نمای ذخیره‌شده باید یک رشتهٔ غیرخالی باشد.",
+  "saved_view.columns_invalid": "‏`columns` نمای ذخیره‌شده باید فهرستی از کلیدهای ستون باشد.",
+  "saved_view.filters_invalid": "‏`filters` نمای ذخیره‌شده باید یک شیء باشد.",
+  "saved_view.filter_unknown": "فهرست فیلتری به نام `{filter}` ندارد.",
+  "saved_view.filter_invalid": "فهرست این مقدار را برای فیلتر `{filter}` نمی‌پذیرد.",
   "admin.saved_view_not_found": "نمای ذخیره‌شده یافت نشد.",
   // A report favourite names a report the caller may run (#406).
   "admin.saved_view_report_unknown": "گزارشی با این کلید که شما بتوانید اجرا کنید وجود ندارد.",
