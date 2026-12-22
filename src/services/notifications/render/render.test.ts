@@ -43,6 +43,13 @@ describe("sanitizeTemplateBody (M10 T10.5)", () => {
     expect(sanitizeTemplateBody('<a href="https://ok.com">x</a>')).toContain("https://ok.com");
   });
 
+  it("🔴 #155: keeps tel: links, as the rich-text sanitiser does", () => {
+    expect(sanitizeTemplateBody('<a href="tel:+982112345678">Call us</a>')).toContain(
+      'href="tel:+982112345678"',
+    );
+    expect(sanitizeTemplateBody('<a href="sms:+982112345678">x</a>')).not.toContain("sms:");
+  });
+
   it("preserves {{var}} placeholders inside an href (link survives sanitizing)", () => {
     const clean = sanitizeTemplateBody('<a href="{{confirmUrl}}">Confirm</a>');
     expect(clean).toContain("{{confirmUrl}}");
