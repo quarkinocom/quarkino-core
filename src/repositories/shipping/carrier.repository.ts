@@ -92,7 +92,10 @@ export function updateCarrier(id: string, data: CarrierWriteData) {
  */
 export async function updateCarrierLocked<T>(
   id: string,
-  build: (existing: Prisma.ShippingCarrierGetPayload<object>) => { data: CarrierWriteData; result: T },
+  build: (existing: Prisma.ShippingCarrierGetPayload<object>) => {
+    data: CarrierWriteData;
+    result: T;
+  },
 ) {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "shipping_carriers" WHERE "id" = ${id} FOR UPDATE`;

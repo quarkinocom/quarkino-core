@@ -2,6 +2,7 @@ import type { ShippingMethod } from "../../generated/prisma/client.js";
 import { Money, type MoneyCurrency } from "../../lib/money/money.js";
 import { findCountry } from "../../repositories/reference/reference.repository.js";
 import {
+  findExistingMethodIds,
   findRatesForZone,
   listAllZones,
   listEnabledMethods,
@@ -256,6 +257,20 @@ export function memberShipping(
   };
 }
 
+/**
+ * The methods a shop's allow-list names that still exist, or null when it narrows nothing.
+ *
+ * An id of a method that was deleted used to stay in the list and keep it non-empty, so every method
+ * that still existed was refused (F-495). Such an id is ignored; a list left with no live id narrows
+ * nothing. Checkout asks the same question, so the offers and the order cannot disagree.
+ */
+export async function liveAllowedMethodIds(allowed: unknown): Promise<Set<string> | null> {
+  if (!Array.isArray(allowed) || allowed.length === 0) return null;
+  const ids = allowed.filter((id): id is string => typeof id === "string");
+  const live = await findExistingMethodIds(ids);
+  return live.size > 0 ? live : null;
+}
+
 export async function resolveShippingOffers(input: ResolveOffersInput): Promise<ShippingOffers> {
   const country = input.countryCode.trim().toUpperCase();
   // 🔴 AC 4 — resolved on THIS pass, from the id, never carried in. A benefit
@@ -286,10 +301,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
   if (sale.shipping_active === false) {
     return { offers: [], pickup: [], unavailableReason: "shipping.inactive" };
   }
-  const allowedMethodIds =
-    Array.isArray(sale.shipping_allowed_methods) && sale.shipping_allowed_methods.length > 0
-      ? new Set(sale.shipping_allowed_methods)
-      : null;
+  const allowedMethodIds = await liveAllowedMethodIds(sale.shipping_allowed_methods);
 
   const methods = (await localizeMethods(methodsRaw, input.locale ?? "en")).filter(
     (m) => !allowedMethodIds || allowedMethodIds.has(m.id),
