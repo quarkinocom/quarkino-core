@@ -292,11 +292,24 @@ export function isPositionCollision(error: unknown): boolean {
  */
 export async function removeCollectionItem(item: CollectionItem): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    // The collection's row, FIRST (F-435): a reorder claims the same row for its
+    // whole transaction, so a removal beside one waits for it instead of
+    // closing a gap at a place the member no longer occupies. Locking the item
+    // alone would not do: a reorder holds its rows in an order of its own, and
+    // two writers taking them in different orders is how a deadlock starts.
+    await tx.$queryRaw`SELECT "id" FROM "collections" WHERE "id" = ${item.collectionId} FOR UPDATE`;
+    // The position NOW, under the lock, and not the one the caller read before
+    // the transaction began. A member somebody else already removed is gone.
+    const current = await tx.collectionItem.findUnique({
+      where: { id: item.id },
+      select: { position: true },
+    });
+    if (!current) return;
     await tx.collectionItem.delete({ where: { id: item.id } });
     const offset = await liftOffset(tx, item.collectionId);
     await tx.$executeRaw`
       UPDATE "collection_items" SET "position" = "position" + ${offset}
-      WHERE "collection_id" = ${item.collectionId} AND "position" > ${item.position}`;
+      WHERE "collection_id" = ${item.collectionId} AND "position" > ${current.position}`;
     await tx.$executeRaw`
       UPDATE "collection_items" SET "position" = "position" - ${offset} - 1
       WHERE "collection_id" = ${item.collectionId} AND "position" > ${offset}`;
