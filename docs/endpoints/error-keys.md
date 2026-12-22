@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1440 keys.
+1446 keys.
 
-## kernel (638)
+## kernel (644)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -233,6 +233,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `geo.has_children`                                   | 400      | `BAD_REQUEST`                             |
 | `geo.level_not_deeper`                               | 400      | `BAD_REQUEST`                             |
 | `geo.named_by_promotion`                             | 400      | `BAD_REQUEST`                             |
+| `geo.named_by_shipping_zone`                         | 409      | `CONFLICT`                                |
 | `geo.not_found`                                      | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
 | `geo.parent_not_found`                               | 400      | `BAD_REQUEST`                             |
 | `geo.reorder_siblings`                               | 400      | `BAD_REQUEST`                             |
@@ -490,8 +491,13 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `service_client.scope_unknown`                       | 422      | `VALIDATION_FAILED`                       |
 | `settings.a_setting_with_that_key_already`           | 409      | `CONFLICT`                                |
 | `settings.a_value_is_required`                       | 422      | `VALIDATION_FAILED`                       |
+| `settings.group_cannot_change`                       | 422      | `VALIDATION_FAILED`                       |
 | `settings.image_asset_not_found`                     | 422      | `VALIDATION_FAILED`                       |
 | `settings.key_belongs_to_its_group`                  | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_empty`                             | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_missing_default`                   | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_not_a_list`                        | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_unknown`                           | 422      | `VALIDATION_FAILED`                       |
 | `settings.only_the_instance_may_define_settings`     | 403      | `FORBIDDEN`                               |
 | `settings.setting_not_found`                         | 404      | `NOT_FOUND`                               |
 | `settings.there_is_no_override_at_the_instance`      | 403      | `FORBIDDEN`                               |

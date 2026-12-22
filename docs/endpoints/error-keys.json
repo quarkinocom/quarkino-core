@@ -3589,6 +3589,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "geo.named_by_shipping_zone",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "geo.not_found",
       "unit": "kernel",
       "statuses": [404, 422],
@@ -6751,6 +6757,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "settings.group_cannot_change",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "settings.image_asset_not_found",
       "unit": "kernel",
       "statuses": [422],
@@ -6758,6 +6770,30 @@
     },
     {
       "key": "settings.key_belongs_to_its_group",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_empty",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_missing_default",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_not_a_list",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_unknown",
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]

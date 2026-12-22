@@ -1,6 +1,14 @@
 /** English catalog — settings (M27 T27.9 batch D). */
 export const enSettings: Readonly<Record<string, string>> = {
   "settings.setting_not_found": "Setting not found.",
+  "settings.group_cannot_change":
+    "A setting stays in the group it was created in: the group decides who may write it. Create a new setting in the other group instead.",
+  "settings.locales_not_a_list":
+    'The active languages must be a JSON list of language codes, for example ["en", "fa"].',
+  "settings.locales_empty": "At least one language must stay active.",
+  "settings.locales_unknown": "These are not languages this system knows: {codes}.",
+  "settings.locales_missing_default":
+    "The default language ({locale}) must be one of the active languages. Change the default first.",
   "settings.key_belongs_to_its_group":
     "That key is declared in the {group} group, and only that group holds it.",
   "settings.you_do_not_have_permission_to":
