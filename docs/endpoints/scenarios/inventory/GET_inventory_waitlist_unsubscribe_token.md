@@ -8,6 +8,8 @@ dependsOn:
 settings: []
 i18n: n/a
 notes: "Changes nothing: answers what the POST of the same path does, the same for every token, so a mail scanner that follows the link unsubscribes nobody (F-454)."
+perf:
+  notBenchable: "a constant answer from a link in one mail: it reads and writes nothing, so a load test measures the router"
 ---
 
 # GET /inventory/waitlist/unsubscribe/{token} — scenarios

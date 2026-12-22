@@ -1753,6 +1753,9 @@ export const BUNDLES: BundleDef[] = [
       "/admin/inventory/units",
       "/admin/inventory/stocktakes",
       "/admin/inventory/items/{serial}/warranty",
+      // The leave link and its confirmation (F-454) are T30.229's: a GET that
+      // writes nothing and the POST that does would make this eleven.
+      "/inventory/waitlist/unsubscribe/{token}",
     ],
     routes: ["src/routes/admin/inventory.routes.ts", "src/routes/inventory/verification.routes.ts"],
     focus:
@@ -4043,6 +4046,27 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "Each single read equals its list row, and an unknown id is a 404.",
       "A zone no rate names is deleted with a `tax_zone.delete` audit row; one a rate names, or the default, is refused and writes none.",
+    ],
+  },
+  {
+    id: "T30.229",
+    title: "Leaving the back-in-stock waitlist: the link and its confirmation",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /inventory/waitlist/unsubscribe/{token}",
+      "POST /inventory/waitlist/unsubscribe/{token}",
+    ],
+    routes: ["src/routes/inventory/verification.routes.ts"],
+    focus:
+      "The link in the back-in-stock mail (F-454). The scenario class is A LINK A SCANNER FOLLOWS: " +
+      "the GET reads and writes nothing, the same for any token, and only the POST of the same path " +
+      "takes an address off the list, silent about whether the token was real.",
+    extraAcs: [
+      "A GET of a real token and of one never issued answer the same body and leave every row as it was.",
+      "The POST sets `unsubscribedAt` once, a second POST leaves the first timestamp, and an unknown token answers the same 200 and touches nothing.",
     ],
   },
 ];

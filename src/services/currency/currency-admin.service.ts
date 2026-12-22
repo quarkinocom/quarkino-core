@@ -159,7 +159,9 @@ export async function updateCurrencyForAdmin(
   assertMinorUnit(body.minorUnit);
   // Only a request that makes it the default: deactivating the current default
   // keeps its own, older refusal below (409, `currency.in_use`).
-  if (body.isDefault === true) assertDefaultIsActive(true, body.isActive ?? existing.isActive);
+  if (body.isDefault === true) {
+    assertDefaultIsActive(true, body.isActive === undefined ? existing.isActive : body.isActive);
+  }
 
   if (body.isDefault === false && existing.isDefault) {
     // Clearing the default without naming a successor would leave the instance
