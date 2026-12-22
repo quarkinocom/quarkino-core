@@ -11,6 +11,8 @@ notes: "The only endpoint of the nine that genuinely cannot return 400, and the 
 
 # GET /admin/orders/drafts/{id} — reading a draft, re-priced
 
+**A read does not fail on what is wrong with the draft (F-513).** The draft is re-priced on every read; when a shipping choice no longer prices (the courier was switched off, the address left its zone) the read answers 200 with the draft as stored and `problems` listing why (`key`, `fields`, `message`), so the page where the choice would be changed stays reachable and `PUT .../shipping` with a null method recovers it. The first prices of a draft are resolved for its customer, as these reads are (F-514).
+
 - **Tier:** 2 · **Auth:** admin (`order_desk.view`)
 - **Test:** `test/endpoint/admin/order-desk.test.ts`
 

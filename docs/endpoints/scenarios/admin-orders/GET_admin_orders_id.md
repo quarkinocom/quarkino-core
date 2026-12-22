@@ -11,6 +11,8 @@ notes: "Lines and events come with the order. `orders.view` is a different capab
 
 # GET /admin/orders/{id} — one order, with its history
 
+**What the page needs beside the order (F-516).** The answer carries `availableMoves` (the workflow's moves from the order's state that the reader's own capabilities allow, each with the `status` to ask `PATCH .../status` with; none on a closed order) and `payment` (the customer's payment: the paid attempt, else the latest, else `null`), so the page joins neither the workflow nor the capabilities itself.
+
 **Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
 
 - **Tier:** 3 · **Auth:** admin (`orders.view`)
