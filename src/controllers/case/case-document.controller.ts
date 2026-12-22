@@ -8,7 +8,7 @@ import {
 } from "../../services/case/case-document.service.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { safeFilename } from "../media/media.controller.js";
-import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { BadRequestError } from "../../utils/app-error.js";
 
 function actor(request: FastifyRequest) {
   return { id: request.user.userId };

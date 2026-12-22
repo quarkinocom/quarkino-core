@@ -16,7 +16,7 @@ import {
 } from "../../services/case/case-admin.service.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { safeFilename } from "../media/media.controller.js";
-import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { BadRequestError } from "../../utils/app-error.js";
 import { caseListContract } from "../../models/case/case.schemas.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
 import type { ListQueryInput } from "../../utils/list-query.js";

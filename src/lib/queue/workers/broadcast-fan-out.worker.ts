@@ -65,7 +65,9 @@ export function startBroadcastFanOutWorker(): Worker<BroadcastFanOutJobData> {
     { connection: createRedisConnection(), concurrency: 2 },
   );
 
-  worker.on("failed", onBroadcastFanOutFailed);
+  worker.on("failed", (job, err) => {
+    void onBroadcastFanOutFailed(job, err);
+  });
 
   return worker;
 }

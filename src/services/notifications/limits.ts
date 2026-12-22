@@ -2,7 +2,7 @@ import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { isFeatureEnabled } from "../features/feature-state.js";
 import { CHANNEL_KIND_FEATURE, isMeteredKind, type ChannelKind } from "./channels/kinds.js";
 import {
-  CHANNEL_LIMIT_KEYS,
+  type CHANNEL_LIMIT_KEYS,
   MAX_ATTEMPTS_KEY,
   RATE_PER_WINDOW_KEY,
   RATE_WINDOW_SECONDS_KEY,

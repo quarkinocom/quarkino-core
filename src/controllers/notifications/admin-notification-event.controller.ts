@@ -112,7 +112,7 @@ export async function patchEvent(
     AuditAction.NotificationEventUpdate,
     Object.fromEntries(
       changed.map((field) => [field, { before: before[field], after: event[field] }]),
-    ) as Prisma.InputJsonObject,
+    ),
   );
   return reply.send(event);
 }
