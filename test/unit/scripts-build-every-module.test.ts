@@ -38,7 +38,10 @@ describe("scripts build every module", () => {
   const calls = scripts(resolve(REPO, "scripts")).flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(/buildApp\(([^)]*)\)/g)].map((m) => ({
       file: relative(REPO, file),
-      args: m[1]!.trim(),
+      // `storageRuntime: false` (#158) says the build reads no stored state,
+      // which a generator run before any database exists needs; it changes
+      // nothing about which modules are built, which is what this guards.
+      args: m[1]!.trim().replace(/,\s*storageRuntime: false/, ""),
     })),
   );
 
