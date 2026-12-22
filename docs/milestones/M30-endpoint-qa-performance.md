@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**151 bundles · 928 endpoints · 7 lanes.**
+**151 bundles · 929 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |

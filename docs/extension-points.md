@@ -1442,6 +1442,7 @@ No entries yet.
 | `remark.delete`                        | kernel |
 | `retention.purge_now`                  | kernel |
 | `stock.transfer`                       | kernel |
+| `claim.moved`                          | kernel |
 
 ## `clientScopes`
 
@@ -1703,6 +1704,7 @@ No entries yet.
 | ------------------------------- | -------- |
 | `guard.every_item_decided`      | commerce |
 | `guard.customer_confirmed`      | commerce |
+| `guard.rejection_reason_given`  | commerce |
 | `pre.refund_claim`              | commerce |
 | `effect.restock_accepted`       | commerce |
 | `effect.issue_credit_note`      | commerce |

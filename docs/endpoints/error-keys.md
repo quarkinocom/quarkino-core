@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1468 keys.
+1473 keys.
 
 ## kernel (659)
 
@@ -683,7 +683,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (330)
+## commerce (335)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -733,6 +733,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `claim.item_not_found`                      | 404           | `NOT_FOUND`                                              |
 | `claim.item_undecided`                      | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `claim.line_not_on_order`                   | 404           | `NOT_FOUND`                                              |
+| `claim.move_rejection_reason_required`      | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `claim.no_initial_state`                    | 404           | `NOT_FOUND`                                              |
 | `claim.not_delivered`                       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `claim.not_eligible`                        | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
@@ -1005,16 +1006,20 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `shipping.window_invalid`                   | 422           | `VALIDATION_FAILED`                                      |
 | `shipping.zone_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `tax.class_exists`                          | 409           | `CONFLICT`                                               |
+| `tax.class_filter_unknown`                  | 422           | `VALIDATION_FAILED`                                      |
 | `tax.class_not_found`                       | 404           | `NOT_FOUND`                                              |
 | `tax.class_still_charges`                   | 409           | `CONFLICT`                                               |
 | `tax.default_class_required`                | 409           | `CONFLICT`                                               |
+| `tax.default_zone_changed`                  | 409           | `CONFLICT`                                               |
 | `tax.default_zone_required`                 | 409           | `CONFLICT`                                               |
+| `tax.exemption_needs_confirm_capability`    | 403           | `FORBIDDEN`                                              |
 | `tax.no_default_class`                      | 404           | `NOT_FOUND`                                              |
 | `tax.rate_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.rate_overlap`                          | 409           | `CONFLICT`                                               |
 | `tax.rates_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 | `tax.still_referenced`                      | 409           | `CONFLICT`                                               |
 | `tax.zone_exists`                           | 409           | `CONFLICT`                                               |
+| `tax.zone_filter_unknown`                   | 422           | `VALIDATION_FAILED`                                      |
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
