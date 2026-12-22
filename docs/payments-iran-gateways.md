@@ -44,7 +44,7 @@ status is what the research could establish on 2026-12-22, not a licence check.
 | Iran Kish     | `irankish`      | Bank PSP     | Live (endpoints exist, probe)                 | REST/JSON v3, RSA envelope | Rial                 | None                                  | Reverse before confirm (window not found)                                   |
 | Asan Pardakht | `asanpardakht`  | Bank PSP     | Answering (probe)                             | REST/JSON v1               | Rial                 | None                                  | Reverse and Cancel, whole amount only                                       |
 
-## Not implemented, and why
+## Not implemented, or flagged, and why
 
 **IDPay.** The evidence is that it is defunct:
 
@@ -65,7 +65,9 @@ status is what the research could establish on 2026-12-22, not a licence check.
 at the TLS handshake from here, likely geo-blocking of non-Iranian addresses, but unverified. The
 last homepage snapshot (2026-10-16) was a normal site claiming licence no. 98/ص/1971; the rade.ir
 listing (2025-10-20) notes no suspension; multipay still ships the driver; no closure news was found.
-The docs used are an archive from 2025-01-08. Whether to build it awaits the maintainer's decision.
+The docs used are an archive from 2025-01-08. It is built (`nextpay`) from those docs, with the
+undocumented codes left pending rather than guessed at; whether to offer it is the maintainer's
+decision, once someone in Iran has confirmed the service and its API.
 
 ## Deployment facts
 
@@ -256,7 +258,7 @@ Sources:
 
 ## NextPay
 
-**Status.** Not confirmed live (see "Not implemented, and why"). The facts come from the docs
+**Status.** Not confirmed live (see "Not implemented, or flagged, and why"). The facts come from the docs
 archived 2025-01-08 and the official samples archived 2023.
 
 **Flow.** Base `https://nextpay.org/nx/gateway/`, `application/x-www-form-urlencoded`, JSON answers.
@@ -290,7 +292,7 @@ Sources:
 
 ## IDPay
 
-**Status.** Do not integrate; see "Not implemented, and why". The API below is v1.1, kept for the
+**Status.** Do not integrate; see "Not implemented, or flagged, and why". The API below is v1.1, kept for the
 record.
 
 **Flow.** Base `https://api.idpay.ir/v1.1/`, JSON, header `X-API-KEY` (a 36-character UUID). Sandbox:
