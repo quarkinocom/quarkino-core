@@ -42,6 +42,7 @@ import { Money, type MoneyCurrency } from "../../lib/money/money.js";
 import { NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import type { CouponContext, CouponCustomer, CouponLine, CouponRule } from "./types.js";
+import { writeReasonParams } from "./reason-params.js";
 
 /**
  * Coupons on a cart (M5, made plural in M29 T29.12).
@@ -520,7 +521,9 @@ export async function resolveCartDiscounts(
         couponId: coupon.id,
         couponCode: coupon.code,
         reasonKey: result.reasonKey ?? "coupon.no_longer_eligible",
-        ...(result.reasonParams ? { reasonParams: result.reasonParams } : {}),
+        ...(result.reasonParams
+          ? { reasonParams: await writeReasonParams(result.reasonParams, currency.code) }
+          : {}),
       });
       continue;
     }
@@ -629,7 +632,10 @@ export async function applyCouponToCart(cart: CartWithLines, code: string): Prom
   const result = evaluateCoupon({ isActive: true, rules }, ctx);
   if (!result.eligible) {
     const messageKey = result.reasonKey ?? "coupon.not_eligible_cart";
-    throw new ValidationError({ code: messageKey }, { messageKey, params: result.reasonParams });
+    throw new ValidationError(
+      { code: messageKey },
+      { messageKey, params: await writeReasonParams(result.reasonParams, priceCtx.currency.code) },
+    );
   }
 
   await addCartCoupon(cart.id, coupon.id, inForce?.id ?? null);

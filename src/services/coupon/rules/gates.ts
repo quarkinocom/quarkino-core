@@ -14,8 +14,6 @@ function needsCustomer(ctx: EvalContext, reasonKey: string): GateResult | null {
   return ctx.customer ? null : { ok: false, reasonKey };
 }
 
-const euro = (cents: number) => `€${(cents / 100).toFixed(2)}`;
-
 /** The gates this file defines, each held to its kind as it is listed (M72 T72.4). */
 const handlers: CouponRuleHandler[] = [];
 function couponRule(handler: CouponRuleHandler): void {
@@ -32,7 +30,7 @@ couponRule({
     const cents = readInt(config, "cents") ?? 0;
     return ctx.subtotalCents >= cents
       ? { ok: true }
-      : { ok: false, reasonKey: "coupon.min_subtotal", reasonParams: { amount: euro(cents) } };
+      : { ok: false, reasonKey: "coupon.min_subtotal", reasonParams: { amountMinor: cents } };
   },
 });
 
