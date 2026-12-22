@@ -1237,6 +1237,12 @@
       "codes": ["BAD_REQUEST", "CONFLICT"]
     },
     {
+      "key": "checkout.delivery_slot_not_that_day",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
       "key": "checkout.delivery_slot_required",
       "unit": "commerce",
       "statuses": [422],
@@ -6205,6 +6211,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "profile_field.pattern_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "profile_field.still_answered",
       "unit": "kernel",
       "statuses": [400],
@@ -6707,6 +6719,36 @@
       "unit": "content",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "saved_view.columns_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "saved_view.filter_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "saved_view.filter_unknown",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "saved_view.filters_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "saved_view.sort_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "search.query_required",
