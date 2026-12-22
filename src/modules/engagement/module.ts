@@ -1,5 +1,6 @@
 import meCasesRoutes from "../../routes/case/me-cases.routes.js";
 import meDashboardRoutes from "../../routes/account/me-dashboard.routes.js";
+import meSavedArticlesRoutes from "../../routes/account/me-saved-articles.routes.js";
 import meUgcRoutes from "../../routes/ugc/me-ugc.routes.js";
 import ugcActionRoutes from "../../routes/ugc/ugc-actions.routes.js";
 import meProfileRoutes from "../../routes/ugc/me-profile.routes.js";
@@ -28,6 +29,8 @@ export const engagementModule = defineModule({
   routes: [
     { scope: "me", prefix: "/me/cases", feature: "cases", plugin: meCasesRoutes },
     { scope: "me", prefix: "/me", feature: "cases", plugin: meDashboardRoutes },
+    // Bookmarks: the engagement module's own, gated on no feature of it (F-447).
+    { scope: "me", prefix: "/me", plugin: meSavedArticlesRoutes },
     // M24 own reviews/comments
     { scope: "me", prefix: "/me/ugc", plugin: meUgcRoutes },
     // M24 react/report on any post
