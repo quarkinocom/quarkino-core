@@ -120,8 +120,13 @@ export async function ensureImplicitUnit(
         select: { id: true },
       })) !== null;
 
+    // The create runs under a savepoint: when it loses at the unique index the
+    // database has aborted the transaction, and nothing may be read in it until
+    // the abort is rolled back to here (F-478).
+    await tx.$executeRaw`SAVEPOINT implicit_unit`;
+    let created;
     try {
-      const created = await tx.productUnit.create({
+      created = await tx.productUnit.create({
         data: {
           organizationId: entry.organizationId,
           translationGroupId: entry.translationGroupId,
@@ -132,29 +137,31 @@ export async function ensureImplicitUnit(
         },
         select: SELECT,
       });
-      // A piece that is here counts as one, and the ledger has to say so or the
-      // first reconciliation reports drift on a shop that has done nothing
-      // wrong (M38 T38.3b). `sold` gets no movement: nothing arrived, and
-      // inventing one would be inventing history rather than recording it.
-      if (availability !== "sold") {
-        await recordMovement(tx, {
-          productUnitId: created.id,
-          quantity: 1,
-          kind: "stock_in",
-          reasonKey: "opening_balance",
-          note: "Opening balance recorded when the unit was created.",
-        });
-      }
-      return { ...created, quantity: availability === "sold" ? 0 : 1 };
     } catch (error) {
       // The partial unique index fired: another caller minted it first, which
       // is a correct outcome and not an error. Read theirs.
       if (!isUniqueViolation(error)) throw error;
+      await tx.$executeRaw`ROLLBACK TO SAVEPOINT implicit_unit`;
       return tx.productUnit.findFirstOrThrow({
         where: { translationGroupId: entry.translationGroupId, isImplicit: true },
         select: SELECT,
       });
     }
+    await tx.$executeRaw`RELEASE SAVEPOINT implicit_unit`;
+    // A piece that is here counts as one, and the ledger has to say so or the
+    // first reconciliation reports drift on a shop that has done nothing
+    // wrong (M38 T38.3b). `sold` gets no movement: nothing arrived, and
+    // inventing one would be inventing history rather than recording it.
+    if (availability !== "sold") {
+      await recordMovement(tx, {
+        productUnitId: created.id,
+        quantity: 1,
+        kind: "stock_in",
+        reasonKey: "opening_balance",
+        note: "Opening balance recorded when the unit was created.",
+      });
+    }
+    return { ...created, quantity: availability === "sold" ? 0 : 1 };
   });
 }
 
