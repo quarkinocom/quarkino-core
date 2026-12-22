@@ -693,3 +693,73 @@ describe("POST /admin/assist/actions/{action}/accept — F-314: decorative is an
     });
   });
 });
+
+describe("F-337: a person's edit of the search strings or the terms clears their machine marks", () => {
+  const marks = async () =>
+    (await prisma.entryFieldOrigin.findMany({ where: { entryId } })).map((m) => m.fieldPath).sort();
+
+  it("🔴 F-337: editing seo clears the `seo` mark, and an edit that changes nothing leaves it", async () => {
+    const su = await asAdmin(app);
+    expect(
+      (
+        await accept(
+          "propose_seo",
+          { entryId, value: "A wool coat\nA lined wool coat." },
+          { cookie: su.cookie },
+        )
+      ).statusCode,
+    ).toBe(200);
+    expect(await marks()).toEqual(["seo"]);
+
+    const stored = (await prisma.entry.findUniqueOrThrow({ where: { id: entryId } })).seo;
+    const same = await app.inject({
+      method: "PATCH",
+      url: `/admin/entries/${entryId}`,
+      headers: { cookie: su.cookie },
+      payload: { seo: stored },
+    });
+    expect(same.statusCode, same.body).toBe(200);
+    expect(await marks()).toEqual(["seo"]);
+
+    const edited = await app.inject({
+      method: "PATCH",
+      url: `/admin/entries/${entryId}`,
+      headers: { cookie: su.cookie },
+      payload: { seo: { metaTitle: "My own title" } },
+    });
+    expect(edited.statusCode, edited.body).toBe(200);
+    expect(await marks()).toEqual([]);
+  });
+
+  it("🔴 F-337: changing the terms clears the `terms` mark", async () => {
+    const su = await asAdmin(app);
+    const taxonomy = await prisma.taxonomy.create({
+      data: {
+        key: `style-${Math.random().toString(36).slice(2)}`,
+        name: "Style",
+        contentTypeKeys: [],
+      },
+    });
+    const term = await prisma.term.create({
+      data: { taxonomyId: taxonomy.id, slug: "outerwear", name: "Outerwear" },
+    });
+    expect(
+      (await accept("suggest_terms", { entryId, value: "Outerwear" }, { cookie: su.cookie }))
+        .statusCode,
+    ).toBe(200);
+    expect(await marks()).toEqual(["terms"]);
+
+    const put = (termIds: string[]) =>
+      app.inject({
+        method: "PUT",
+        url: `/admin/entries/${entryId}/terms`,
+        headers: { cookie: su.cookie },
+        payload: { termIds },
+      });
+    // The same assignment is not an edit.
+    expect((await put([term.id])).statusCode).toBe(200);
+    expect(await marks()).toEqual(["terms"]);
+    expect((await put([])).statusCode).toBe(200);
+    expect(await marks()).toEqual([]);
+  });
+});
