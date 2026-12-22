@@ -216,13 +216,13 @@ export async function relatedEntriesFor(
       });
       if (sister && (!storefront || sister.organizationId === storefront)) {
         // A sister has its group's content type, which the entry it stands in for names.
-        sisters.push({ ...sister, contentType: entry.contentType } as unknown as Related);
+        sisters.push({ ...sister, contentType: entry.contentType });
       }
     }
     const sisterOf = new Map<string, Related>();
     for (const sister of sisters) {
       if (isVisible(sister, await entitlementsOf(sister.organizationId))) {
-        sisterOf.set(sister.translationGroupId, sister as Related);
+        sisterOf.set(sister.translationGroupId, sister);
       }
     }
     const seen = new Set<string>();

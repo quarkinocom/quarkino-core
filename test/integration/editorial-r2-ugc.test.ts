@@ -127,7 +127,10 @@ describe("POST /content/{typeKey}/{slug}/comments — F-377: a rating only where
   });
 
   it("🔴 F-377: a review with ratings switched off refuses a rating", async () => {
-    const { post } = await setup({ ...CONFIG, rating: { enabled: false, scale: 5, required: false } });
+    const { post } = await setup({
+      ...CONFIG,
+      rating: { enabled: false, scale: 5, required: false },
+    });
     const res = await post("reviews", { bodySource: "hello", rating: 5 });
     expect(res.statusCode, res.body.slice(0, 200)).toBe(422);
     const plain = await post("reviews", { bodySource: "hello" });

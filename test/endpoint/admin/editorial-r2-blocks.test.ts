@@ -12,9 +12,8 @@ vi.mock("../../../src/lib/queue/queues.js", async () => {
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin } = await import("../../helpers/actors.js");
-const { pageType, entryOf, blockTypeWithText, blockOn } = await import(
-  "../../helpers/editorial-r2.js"
-);
+const { pageType, entryOf, blockTypeWithText, blockOn } =
+  await import("../../helpers/editorial-r2.js");
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -77,8 +76,9 @@ describe("blocks /admin/entries/{id}/blocks — F-374: every block write leaves 
       payload: { blockTypeId: type.id, data: { headline: "one" } },
     });
     expect(created.statusCode, created.body.slice(0, 200)).toBe(200);
-    const blockId = (await prisma.entryBlock.findFirstOrThrow({ where: { parentEntryId: entry.id } }))
-      .id;
+    const blockId = (
+      await prisma.entryBlock.findFirstOrThrow({ where: { parentEntryId: entry.id } })
+    ).id;
     await app.inject({
       method: "PATCH",
       url: `/admin/entries/${entry.id}/blocks/${blockId}`,

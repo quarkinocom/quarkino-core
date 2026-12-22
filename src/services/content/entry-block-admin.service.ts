@@ -151,7 +151,9 @@ async function auditBlock(
     action: AuditAction.EntryBlockWrite,
     targetType: AuditTargetType.Entry,
     targetId: entryId,
-    metadata: JSON.parse(JSON.stringify({ operation, blockId, before, after })),
+    metadata: JSON.parse(
+      JSON.stringify({ operation, blockId, before, after }),
+    ) as Prisma.InputJsonObject,
   });
 }
 
@@ -247,7 +249,7 @@ export async function updateEntryBlock(
   // entry's other fields are, not against the root's library.
   const values = await validateBlockData(blockType, body.data, entry.organizationId, {
     unwritable,
-    stored: (block.data ?? {}) as Record<string, unknown>,
+    stored: (block.data ?? {}) as Prisma.InputJsonObject,
   });
   await updateBlockData(
     blockId,

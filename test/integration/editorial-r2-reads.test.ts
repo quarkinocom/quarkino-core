@@ -167,7 +167,9 @@ describe("getEntryForPreview — F-389: a preview shows the page whole, as of a 
       },
     });
     const now = await getEntryForPreview(type.key, entry.slug);
-    expect(now.blocks, "the gated block is shown, the one starting later is not yet").toHaveLength(1);
+    expect(now.blocks, "the gated block is shown, the one starting later is not yet").toHaveLength(
+      1,
+    );
     const asOf = await getEntryForPreview(
       type.key,
       entry.slug,

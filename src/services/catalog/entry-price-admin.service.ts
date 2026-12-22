@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import {
   deleteEntryPrice,
   findEntryPriceById,
@@ -16,7 +17,7 @@ import { pageMeta } from "../../utils/pagination.js";
 import { entryPriceListContract } from "../../models/catalog/entry-price.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { prisma } from "../../database/prisma.js";
-import { bustContentPagesForEntry } from "../content/content-page.service.js";
+import { bustContentPagesForEntry } from "../../modules/content/public/pages.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { observePrice } from "./price-history.service.js";
 import { getReportTimeZone } from "../settings/report-settings.js";
@@ -126,7 +127,7 @@ export async function listEntryPricesForAdmin(
     prices: rows.map(toDTO),
     // The entry's own base price is a scalar on the entry, not a row in the
     // paginated set — it is returned whole on every page.
-    base: readBasePrice((entry.data ?? {}) as Record<string, unknown>),
+    base: readBasePrice((entry.data ?? {}) as Prisma.InputJsonObject),
     ...pageMeta(total, page),
   };
 }
@@ -263,7 +264,7 @@ export async function saveEntryPriceForAdmin(
       action: AuditAction.EntryPriceWrite,
       targetType: AuditTargetType.Entry,
       targetId: entryId,
-      metadata: JSON.parse(
+      metadata: asRecord(
         JSON.stringify({
           currencyCode: after.currencyCode,
           amountMinor: after.amountMinor,
@@ -322,9 +323,14 @@ export async function deleteEntryPriceForAdmin(
       action: AuditAction.EntryPriceWrite,
       targetType: AuditTargetType.Entry,
       targetId: entryId,
-      metadata: JSON.parse(
+      metadata: asRecord(
         JSON.stringify({ deleted: priceId, before: auditShape(toDTO(row)), after: null }),
       ),
     });
   }
+}
+
+/** A value through JSON, so a date or an amount is the text an audit row stores. */
+function asRecord(json: string): Prisma.InputJsonObject {
+  return JSON.parse(json) as Prisma.InputJsonObject;
 }

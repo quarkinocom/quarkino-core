@@ -277,7 +277,10 @@ export async function getPreview(
     typeKey,
     slug,
     request.query.token,
-    { locale: request.query.locale, ...(request.query.at ? { at: new Date(request.query.at) } : {}) },
+    {
+      locale: request.query.locale,
+      ...(request.query.at ? { at: new Date(request.query.at) } : {}),
+    },
     PUBLIC_APP_URL,
     PUBLIC_WEB_URL,
   );

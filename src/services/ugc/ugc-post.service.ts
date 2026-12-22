@@ -46,7 +46,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { isUniqueViolationOn } from "../../database/unique-violation.js";
-import { bustContentPagesForEntry } from "../content/content-page.service.js";
+import { bustContentPagesForEntry } from "../../modules/content/public/pages.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { localeOrDefault } from "../i18n/locale-settings.js";
 
