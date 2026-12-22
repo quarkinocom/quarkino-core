@@ -6,6 +6,7 @@ import ugcActionRoutes from "../../routes/ugc/ugc-actions.routes.js";
 import meProfileRoutes from "../../routes/ugc/me-profile.routes.js";
 import ugcContentRoutes from "../../routes/ugc/ugc-content.routes.js";
 import profilesRoutes from "../../routes/ugc/profiles.routes.js";
+import newsletterUnsubscribeRoutes from "./newsletter/routes/newsletter-unsubscribe.routes.js";
 import newsletterRoutes from "./newsletter/routes/newsletter.routes.js";
 import formRoutes from "../../routes/form/forms.routes.js";
 import casesRoutes from "../../routes/case/cases.routes.js";
@@ -40,6 +41,8 @@ export const engagementModule = defineModule({
     { scope: "public", prefix: "/content", plugin: ugcContentRoutes },
     { scope: "public", prefix: "/profiles", feature: "public_profiles", plugin: profilesRoutes },
     { scope: "public", prefix: "/newsletter", feature: "newsletter", plugin: newsletterRoutes },
+    // The way out of mails already delivered: gated on no feature (F-443).
+    { scope: "public", prefix: "/newsletter", plugin: newsletterUnsubscribeRoutes },
     { scope: "public", prefix: "/forms", feature: "forms", plugin: formRoutes },
     // M22 public case tracking
     { scope: "public", prefix: "/cases", feature: "cases", plugin: casesRoutes },
