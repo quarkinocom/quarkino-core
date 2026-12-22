@@ -4,7 +4,7 @@
  * fingerprint of its access key id.
  */
 
-const NAME = { type: "string", pattern: "^[a-z][a-z0-9_]{0,30}$" } as const;
+const NAME = { type: "string", maxLength: 31, pattern: "^[a-z][a-z0-9_]{0,30}$" } as const;
 const URL_FIELD = { type: "string", minLength: 8, maxLength: 512 } as const;
 
 export const storageLocationNameParamsSchema = {
@@ -103,7 +103,7 @@ export const updateStorageLocationBodySchema = {
   required: ["revision"],
   minProperties: 2,
   properties: {
-    revision: { type: "integer", minimum: 1 },
+    revision: { type: "integer", minimum: 1, maximum: 2147483647 },
     endpoint: URL_FIELD,
     region: { type: "string", minLength: 1, maxLength: 64 },
     bucket: { type: "string", minLength: 1, maxLength: 255 },
@@ -214,9 +214,9 @@ export const storageStatusResponseSchema = {
       description: "Rows that name no location yet, per kind. Zero after an upgrade.",
     },
     migration: {
-      type: ["object", "null"],
-      additionalProperties: true,
-      description: "The migration between locations, when one exists.",
+      type: "null",
+      description:
+        "The latest migration between locations. Always null until migrations ship (#158, part 4).",
     },
   },
 } as const;
