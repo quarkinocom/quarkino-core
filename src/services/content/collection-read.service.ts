@@ -97,10 +97,13 @@ export interface PublicCollectionItem {
   user?: ActorRef;
 }
 
+/**
+ * `purpose` is the editor's note and is NOT here (F-433): it is written for the
+ * people who curate the shelf and was published to everybody.
+ */
 export interface PublicCollection {
   key: string;
   title: string;
-  purpose: string | null;
 }
 
 export interface PublicCollectionRead {
@@ -259,5 +262,5 @@ function toPublicCollection(collection: CollectionWithCount): PublicCollection {
   // `itemCount` is NOT carried over from the admin shape: it counts every
   // member, which is precisely the number this surface must not disclose. The
   // caller's count is the `total` beside the page, over the visible set.
-  return { key: collection.key, title: collection.title, purpose: collection.purpose };
+  return { key: collection.key, title: collection.title };
 }

@@ -332,7 +332,6 @@ export const publicCollectionResponseSchema = {
       properties: {
         key: { type: "string" },
         title: { type: "string" },
-        purpose: { type: ["string", "null"] },
       },
     },
     items: { type: "array", items: publicCollectionItemSchema },
