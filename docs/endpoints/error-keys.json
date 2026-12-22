@@ -2785,6 +2785,12 @@
       "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
     },
     {
+      "key": "customer_group.default_conflict",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "customer_group.default_required",
       "unit": "commerce",
       "statuses": [409],
@@ -3949,6 +3955,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.stock_below_zero",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "inventory.stocktake_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -3965,6 +3977,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.stocktake_units_not_countable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "inventory.unit_concept_mismatch",
