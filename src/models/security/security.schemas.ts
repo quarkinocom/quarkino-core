@@ -475,6 +475,15 @@ export const stepUpBodySchema = {
   properties: {
     code: { type: "string", minLength: 1, description: "A TOTP or recovery code." },
     password: { type: "string", minLength: 1 },
+    webauthn: {
+      type: "object",
+      required: ["authToken", "response"],
+      description:
+        "A passkey assertion: `authToken` is the `token` of POST /me/security/step-up/options, " +
+        "`response` the browser's assertion, passed through verbatim.",
+      properties: { authToken: { type: "string", minLength: 1 }, response: passthroughObject },
+      additionalProperties: false,
+    },
   },
   additionalProperties: false,
 } as const;

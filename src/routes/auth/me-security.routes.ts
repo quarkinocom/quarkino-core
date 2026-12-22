@@ -15,6 +15,8 @@ import {
   postRevokeAllTrustedDevices,
   postRevokeOtherSessions,
   postStepUp,
+  postStepUpOptions,
+  type StepUpBody,
   postTwoFactorDisable,
   postTwoFactorEnable,
   postTwoFactorSetup,
@@ -351,7 +353,25 @@ export default function meSecurityRoutes(fastify: FastifyInstance) {
 
   // --- Step-up re-auth (T20.11) ----------------------------------------------
 
-  fastify.post<{ Body: { code?: string; password?: string } }>(
+  fastify.post(
+    "/step-up/options",
+    {
+      schema: {
+        tags: ["account-security"],
+        summary: "Get WebAuthn assertion options to step up with a passkey",
+        operationId: "beginMyStepUpWebauthn",
+        description:
+          "Returns the assertion options for the caller's passkeys plus a short-lived token; " +
+          "submit the signed assertion to POST /me/security/step-up as `webauthn`. 400 for an " +
+          "account with no passkey.",
+        security: [{ cookieAuth: [] }],
+        response: { 200: webauthnOptionsResponseSchema, 400: errorRef, 401: errorRef },
+      },
+    },
+    postStepUpOptions,
+  );
+
+  fastify.post<{ Body: StepUpBody }>(
     "/step-up",
     {
       schema: {
@@ -359,7 +379,7 @@ export default function meSecurityRoutes(fastify: FastifyInstance) {
         summary: "Re-authenticate to unlock sensitive actions (step-up)",
         operationId: "stepUpMySession",
         description:
-          "Proves a recent factor (a TOTP/recovery code for 2FA users, or the password for a " +
+          "Proves a recent factor (a TOTP/recovery code or a passkey assertion for 2FA users, or the password for a " +
           "non-2FA admin) and sets a short-lived step-up cookie the admin write-surface guard honors.",
         security: [{ cookieAuth: [] }],
         body: stepUpBodySchema,
