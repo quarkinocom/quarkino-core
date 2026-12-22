@@ -9,6 +9,7 @@ import {
   consumeRecoveryCode,
   countActiveRecoveryCodes,
   enableTwoFactor as enableTwoFactorRow,
+  removeAllSecondFactors,
   replaceRecoveryCodes,
   setPendingSecret,
 } from "../../repositories/security/two-factor.repository.js";
@@ -21,7 +22,13 @@ import { notify } from "../notifications/notify.js";
 import { userRequiresSecondFactor } from "./two-factor-login.service.js";
 import { countWebAuthnCredentialsForUser } from "../../repositories/security/webauthn.repository.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
-import { BadRequestError, UnauthorizedError } from "../../utils/app-error.js";
+import { assertOutranksEveryRoleOf } from "../authz/guards.js";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+} from "../../utils/app-error.js";
 
 /**
  * Self-service TOTP 2FA (M20 T20.6). Deliberately user-agnostic — an admin uses
@@ -285,4 +292,57 @@ export async function disableTwoFactor(
     targetType: "user",
     targetId: userId,
   });
+}
+
+export interface SecondFactorRemoval {
+  authenticator: boolean;
+  passkeys: number;
+  codes: number;
+}
+
+/**
+ * An operator removes a person's lost second step (F-277).
+ *
+ * The owner's own "disable" needs a code they no longer have, so for somebody
+ * who lost the phone and the codes together nothing led back in. This is the
+ * way, and it is the account-recovery power: whoever holds it vouches that the
+ * caller is who they say they are, so it is `second_factor_reset:manage`, a
+ * fresh step-up, and the rank rule every act on another operator's account
+ * takes. Never one's own account: that would be a way past the proof the
+ * owner's own route asks for.
+ *
+ * Everything goes at once, the authenticator, the passkeys and the recovery
+ * codes: a half-removed second step is a lockout that looks like a fix. The
+ * person is told by notification, to the address that is theirs, and the
+ * customer-visible activity feed carries the audit row. Asked for an account
+ * that has none, nothing is written and nobody is told.
+ */
+export async function removeSecondFactorForAdmin(
+  userId: string,
+  actorId: string,
+): Promise<{ user: { id: string }; removed: SecondFactorRemoval; changed: boolean }> {
+  if (userId === actorId) {
+    throw new ForbiddenError({ messageKey: "security.second_factor_not_your_own" });
+  }
+  const user = await findUserById(userId);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+  await assertOutranksEveryRoleOf(userId, actorId);
+
+  const removed = await removeAllSecondFactors(userId);
+  const changed = removed.authenticator || removed.passkeys > 0 || removed.codes > 0;
+  if (changed) {
+    await recordAudit({
+      actorId,
+      action: AuditAction.UserSecondFactorRemove,
+      targetType: "user",
+      targetId: userId,
+      metadata: { ...removed },
+    });
+    await notify(
+      "account.second_factor_removed_by_support",
+      { firstName: user.firstName ?? "", at: new Date().toISOString() },
+      { user: contactAddressOf(user) },
+    );
+  }
+  return { user: { id: userId }, removed, changed };
 }

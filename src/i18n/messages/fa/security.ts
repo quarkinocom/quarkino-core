@@ -48,6 +48,9 @@ export const faSecurity: Readonly<Record<string, string>> = {
   "security.activity.support_access_ended": "پشتیبانی از حساب شما خارج شد",
   "security.activity.session_ended_by_support": "یک نشست ورود توسط پشتیبانی بسته شد",
   "security.activity.all_sessions_ended_by_support": "همهٔ نشست‌های ورود توسط پشتیبانی بسته شدند",
+  "security.activity.second_factor_removed_by_support": "مرحلهٔ دوم ورود شما توسط پشتیبانی حذف شد",
+  "security.second_factor_not_your_own":
+    "نمی‌توانید مرحلهٔ دوم ورود خودتان را از اینجا حذف کنید. از تنظیمات امنیتی حساب خود استفاده کنید.",
   "security.activity.email_changed": "نشانی ایمیل تغییر کرد",
   "security.activity.account_reactivated": "حساب دوباره فعال شد",
   "security.activity.account_deactivated": "حساب غیرفعال شد",

@@ -692,6 +692,8 @@ export const AuditAction = {
   TimelineNodeRecord: "timeline_node.record",
   /** An operator recorded use of a member's allowance (F-151): amount, reason and key. */
   MembershipUsageRecorded: "subscription.usage",
+  /** An operator removed a person's lost second step (F-277): what was there, by count. */
+  UserSecondFactorRemove: "user.second_factor_remove",
 } as const;
 
 /**

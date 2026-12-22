@@ -729,8 +729,9 @@ describe("POST /admin/payments/methods/{id}/restore — bringing one back", () =
   });
 
   it("🔴 #97 (1): restoring needs the right that trashing needs, not the right to create", () => {
-    const paths = (app.swagger() as { paths: Record<string, Record<string, Record<string, unknown>>> })
-      .paths;
+    const paths = (
+      app.swagger() as unknown as { paths: Record<string, Record<string, Record<string, unknown>>> }
+    ).paths;
     const trash = paths["/admin/payments/methods/{id}"]!.delete!["x-permission"];
     const restore = paths["/admin/payments/methods/{id}/restore"]!.post!["x-permission"];
     expect(trash).toBe("payment_methods.destroy");

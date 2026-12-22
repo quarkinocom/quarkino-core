@@ -3729,8 +3729,10 @@ export const BUNDLES: BundleDef[] = [
     // sweep it into T30.56, which is at the cap, and its subject is not the
     // customer record but the one act on it that is never undone.
     areas: [],
-    ids: ["POST /admin/users/{id}/absorb"],
-    routes: ["src/routes/admin/user-merge.routes.ts"],
+    // F-277 joins it by ID for the same reason: removing a person's lost second step is the
+    // other act on an account that only a named capability and a fresh step-up may do.
+    ids: ["POST /admin/users/{id}/absorb", "DELETE /admin/users/{id}/second-factor"],
+    routes: ["src/routes/admin/user-merge.routes.ts", "src/routes/admin/user-sessions.routes.ts"],
     focus:
       "One account absorbing another (M81 T81.12): a person's rows and balance moved, an " +
       "account closed for good, in one transaction and on an operator's judgement. The scenario " +

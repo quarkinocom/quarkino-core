@@ -886,35 +886,36 @@ graph LR
   n884["GET /admin/users/{id}/roles"]
   n885["PUT /admin/users/{id}/roles"]
   n886["PATCH /admin/users/{id}/roles/{roleId}"]
-  n887["GET /admin/users/{id}/sessions"]
-  n888["DELETE /admin/users/{id}/sessions/{sessionId}"]
-  n889["POST /admin/users/{id}/sessions/revoke-all"]
-  n890["GET /admin/users/export"]
-  n891["GET /admin/wallet/deposits/"]
-  n892["GET /admin/wallet/deposits/{id}"]
-  n893["GET /admin/wallet/top-up-products/"]
-  n894["POST /admin/wallet/top-up-products/"]
-  n895["GET /admin/wallet/top-up-products/{key}"]
-  n896["PATCH /admin/wallet/top-up-products/{key}"]
-  n897["GET /admin/wallets/"]
-  n898["POST /admin/wallets/"]
-  n899["GET /admin/wallets/{id}"]
-  n900["POST /admin/wallets/{id}/adjust"]
-  n901["GET /admin/wallets/{id}/entries"]
-  n902["GET /admin/wallets/{id}/entries/{entryId}"]
-  n903["POST /admin/wallets/{id}/status"]
-  n904["GET /admin/wallets/{id}/summary"]
-  n905["POST /admin/wallets/backfill"]
-  n906["GET /admin/webhooks/"]
-  n907["POST /admin/webhooks/"]
-  n908["GET /admin/webhooks/{id}"]
-  n909["PATCH /admin/webhooks/{id}"]
-  n910["DELETE /admin/webhooks/{id}"]
-  n911["GET /admin/webhooks/{id}/deliveries"]
-  n912["POST /admin/webhooks/{id}/deliveries/{deliveryId}/resend"]
-  n913["POST /admin/webhooks/{id}/rotate-secret"]
-  n914["POST /admin/webhooks/{id}/test"]
-  n915["GET /admin/webhooks/events"]
+  n887["DELETE /admin/users/{id}/second-factor"]
+  n888["GET /admin/users/{id}/sessions"]
+  n889["DELETE /admin/users/{id}/sessions/{sessionId}"]
+  n890["POST /admin/users/{id}/sessions/revoke-all"]
+  n891["GET /admin/users/export"]
+  n892["GET /admin/wallet/deposits/"]
+  n893["GET /admin/wallet/deposits/{id}"]
+  n894["GET /admin/wallet/top-up-products/"]
+  n895["POST /admin/wallet/top-up-products/"]
+  n896["GET /admin/wallet/top-up-products/{key}"]
+  n897["PATCH /admin/wallet/top-up-products/{key}"]
+  n898["GET /admin/wallets/"]
+  n899["POST /admin/wallets/"]
+  n900["GET /admin/wallets/{id}"]
+  n901["POST /admin/wallets/{id}/adjust"]
+  n902["GET /admin/wallets/{id}/entries"]
+  n903["GET /admin/wallets/{id}/entries/{entryId}"]
+  n904["POST /admin/wallets/{id}/status"]
+  n905["GET /admin/wallets/{id}/summary"]
+  n906["POST /admin/wallets/backfill"]
+  n907["GET /admin/webhooks/"]
+  n908["POST /admin/webhooks/"]
+  n909["GET /admin/webhooks/{id}"]
+  n910["PATCH /admin/webhooks/{id}"]
+  n911["DELETE /admin/webhooks/{id}"]
+  n912["GET /admin/webhooks/{id}/deliveries"]
+  n913["POST /admin/webhooks/{id}/deliveries/{deliveryId}/resend"]
+  n914["POST /admin/webhooks/{id}/rotate-secret"]
+  n915["POST /admin/webhooks/{id}/test"]
+  n916["GET /admin/webhooks/events"]
   n451 --> n1
   n10 --> n6
   n6 --> n7
@@ -1758,23 +1759,24 @@ graph LR
   n885 --> n884
   n885 --> n886
   n870 --> n887
-  n887 --> n888
-  n887 --> n889
-  n868 --> n890
-  n211 --> n891
-  n891 --> n892
-  n894 --> n895
-  n894 --> n896
-  n898 --> n899
-  n898 --> n900
-  n898 --> n901
-  n901 --> n902
-  n898 --> n903
-  n901 --> n904
-  n907 --> n908
-  n907 --> n909
-  n907 --> n910
-  n907 --> n911
-  n911 --> n912
-  n907 --> n913
-  n907 --> n914
+  n870 --> n888
+  n888 --> n889
+  n888 --> n890
+  n868 --> n891
+  n211 --> n892
+  n892 --> n893
+  n895 --> n896
+  n895 --> n897
+  n899 --> n900
+  n899 --> n901
+  n899 --> n902
+  n902 --> n903
+  n899 --> n904
+  n902 --> n905
+  n908 --> n909
+  n908 --> n910
+  n908 --> n911
+  n908 --> n912
+  n912 --> n913
+  n908 --> n914
+  n908 --> n915

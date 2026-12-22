@@ -6643,6 +6643,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "security.second_factor_not_your_own",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "security.session_not_found",
       "unit": "kernel",
       "statuses": [404],

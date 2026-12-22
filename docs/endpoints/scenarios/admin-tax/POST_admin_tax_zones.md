@@ -14,7 +14,6 @@ notes: "A zone is a set of match dimensions plus a priority. Creating one narrow
 - **Tier:** 3 · **Auth:** admin (`tax.create` ← `settings:manage`)
 - **Test:** `test/endpoint/admin/tax.test.ts`
 
-
 > A zone belongs to the instance (#97): creating one as an operator acting for a single organisation is a 403 `tax.zones_are_the_instances`, as on delete. Proved in `test/endpoint/admin/tax-reads-and-zone-delete.test.ts`.
 
 ## Priority is how two zones that both match are ranked

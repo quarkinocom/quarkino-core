@@ -3697,6 +3697,7 @@
                               "order_refund_resolve:manage",
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
+                              "second_factor_reset:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -4066,6 +4067,7 @@
                               "order_refund_resolve:manage",
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
+                              "second_factor_reset:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -4400,6 +4402,7 @@
                               "order_refund_resolve:manage",
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
+                              "second_factor_reset:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -94055,7 +94058,7 @@
           "admin-payments"
         ],
         "x-authorization": "permission",
-        "x-permission": "payment_methods.create",
+        "x-permission": "payment_methods.destroy",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -104677,6 +104680,7 @@
                         "order_refund_resolve:manage",
                         "tax_confirm:manage",
                         "wallet_adjust:manage",
+                        "second_factor_reset:manage",
                         "payments:review",
                         "coupon_release:manage",
                         "translation_review:manage",
@@ -104742,6 +104746,7 @@
                         "order_refund_resolve:manage@own",
                         "tax_confirm:manage@own",
                         "wallet_adjust:manage@own",
+                        "second_factor_reset:manage@own",
                         "payments:review@own",
                         "coupon_release:manage@own",
                         "translation_review:manage@own",
@@ -104807,6 +104812,7 @@
                         "order_refund_resolve:manage@all_orgs",
                         "tax_confirm:manage@all_orgs",
                         "wallet_adjust:manage@all_orgs",
+                        "second_factor_reset:manage@all_orgs",
                         "payments:review@all_orgs",
                         "coupon_release:manage@all_orgs",
                         "translation_review:manage@all_orgs",
@@ -104866,7 +104872,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 65,
+                    "maxItems": 66,
                     "type": "array"
                   },
                   "description": {
@@ -105737,6 +105743,7 @@
                         "order_refund_resolve:manage",
                         "tax_confirm:manage",
                         "wallet_adjust:manage",
+                        "second_factor_reset:manage",
                         "payments:review",
                         "coupon_release:manage",
                         "translation_review:manage",
@@ -105802,6 +105809,7 @@
                         "order_refund_resolve:manage@own",
                         "tax_confirm:manage@own",
                         "wallet_adjust:manage@own",
+                        "second_factor_reset:manage@own",
                         "payments:review@own",
                         "coupon_release:manage@own",
                         "translation_review:manage@own",
@@ -105867,6 +105875,7 @@
                         "order_refund_resolve:manage@all_orgs",
                         "tax_confirm:manage@all_orgs",
                         "wallet_adjust:manage@all_orgs",
+                        "second_factor_reset:manage@all_orgs",
                         "payments:review@all_orgs",
                         "coupon_release:manage@all_orgs",
                         "translation_review:manage@all_orgs",
@@ -105926,7 +105935,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 65,
+                    "maxItems": 66,
                     "type": "array"
                   },
                   "version": {
@@ -136562,6 +136571,146 @@
         ],
         "x-authorization": "permission",
         "x-permission": "roles.permit",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/users/{id}/second-factor": {
+      "delete": {
+        "description": "Takes away the authenticator, every passkey and every recovery code in one step, for a person who lost them and cannot use the owner's own route. Needs `second_factor_reset:manage` (held by the super-admin and the developer, and by nobody else unless an instance grants it) and a FRESH step-up. The person is told by email and the act is audited with what was there, by count. 403 `security.second_factor_not_your_own` for the caller's own account, and 403 `role.cannot_act_on_role_at_or_above_your_level` for an account that holds a role the caller does not outrank. An account with no second step answers 200 `changed: false` and nothing is written.",
+        "operationId": "removeUserSecondFactor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "changed": {
+                      "type": "boolean"
+                    },
+                    "removed": {
+                      "properties": {
+                        "authenticator": {
+                          "type": "boolean"
+                        },
+                        "codes": {
+                          "examples": [
+                            10
+                          ],
+                          "type": "integer"
+                        },
+                        "passkeys": {
+                          "examples": [
+                            1
+                          ],
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "authenticator",
+                        "passkeys",
+                        "codes"
+                      ],
+                      "type": "object"
+                    },
+                    "user": {
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "user",
+                    "removed",
+                    "changed"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove this account's lost second sign-in step",
+        "tags": [
+          "admin-users"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "users.second_factor.destroy",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -180458,6 +180607,7 @@
     "security.code_invalid",
     "security.invalid_two_factor_challenge",
     "security.password_incorrect",
+    "security.second_factor_not_your_own",
     "security.session_not_found",
     "security.step_up_nothing_to_prove",
     "security.step_up_passkey_only",

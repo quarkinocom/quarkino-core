@@ -1,11 +1,11 @@
 meta {
-  name: List a user's saved addresses
+  name: Get a user's full detail (profile + address book + activity counts)
   type: http
-  seq: 8
+  seq: 7
 }
 
 get {
-  url: {{baseUrl}}/admin/users/:id/addresses
+  url: {{baseUrl}}/admin/users/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/users/{id}/addresses
+  GET /admin/users/{id}
   Tier: authenticated-read · Auth: admin
 }
