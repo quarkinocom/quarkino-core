@@ -280,9 +280,26 @@ const eventChannelSchema = {
   },
 } as const;
 
+/** One template variable as the panel shows it (#155). */
+export const variableInfoSchema = {
+  type: "object",
+  required: ["name", "labelKey", "example"],
+  properties: {
+    name: { type: "string", description: "The placeholder: `{{name}}`." },
+    labelKey: {
+      type: "string",
+      description: "The catalogue key of the variable's label, `notification.variable.<name>`.",
+    },
+    example: {
+      type: ["string", "null"],
+      description: "What a value looks like; null where no honest example exists.",
+    },
+  },
+} as const;
+
 export const eventResponseSchema = {
   type: "object",
-  required: ["key", "label", "isEnabled", "channels", "variables"],
+  required: ["key", "label", "isEnabled", "channels", "variables", "variableInfo"],
   properties: {
     key: { type: "string" },
     label: { type: "string" },
@@ -296,6 +313,8 @@ export const eventResponseSchema = {
     // carries only its key, so the two never disagree.
     group: { type: "string", enum: NOTIFICATION_GROUP_KEYS },
     variables: { type: "array", items: { type: "string" } },
+    // The same variables, in the same order, each with its label key and an example (#155).
+    variableInfo: { type: "array", items: variableInfoSchema },
     channels: { type: "array", items: eventChannelSchema },
   },
 } as const;
@@ -458,6 +477,7 @@ export const templateResponseSchema = {
     "isCustomized",
     "fallsBack",
     "variables",
+    "variableInfo",
   ],
   properties: {
     eventKey: { type: "string" },
@@ -478,6 +498,8 @@ export const templateResponseSchema = {
     // True = this locale has no own row; the copy shown is the default fallback.
     fallsBack: { type: "boolean" },
     variables: { type: "array", items: { type: "string" } },
+    // The same variables, in the same order, each with its label key and an example (#155).
+    variableInfo: { type: "array", items: variableInfoSchema },
   },
 } as const;
 

@@ -1,3 +1,4 @@
+import { describeVariables, type VariableMeta } from "./events/variable-meta.js";
 import { DEFAULT_SMS_FORM, isSmsForm, type SmsForm } from "./render/contracts.js";
 import type { NotificationAudience } from "../../generated/prisma/enums.js";
 import {
@@ -59,6 +60,8 @@ export interface EventDTO {
   /** The form its text messages take on a gateway that sends patterns (M80 T80.10). */
   smsForm: SmsForm;
   variables: string[];
+  /** The same variables, each with its label key and an example (#155). */
+  variableInfo: VariableMeta[];
   channels: EventChannelDTO[];
 }
 
@@ -115,6 +118,7 @@ function toDTO(event: EventRow): EventDTO {
     smsForm: isSmsForm(event.smsForm) ? event.smsForm : DEFAULT_SMS_FORM,
     // Declared placeholders come from the code registry (source of truth).
     variables: getEventDefinition(event.key)?.variables ?? [],
+    variableInfo: describeVariables(getEventDefinition(event.key)?.variables ?? []),
     channels: event.channels.map((c) => ({
       id: c.id,
       channelKind: c.channelKind as ChannelKind,
