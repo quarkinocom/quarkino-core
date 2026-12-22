@@ -151,6 +151,7 @@ describe("an instance of the kernel, the wallet and payments", () => {
     expect(body.providers.map((provider) => provider.key).sort()).toEqual([
       "aqayepardakht",
       "bitpay_ir",
+      "mellat",
       "nextpay",
       "offline",
       "payping",
