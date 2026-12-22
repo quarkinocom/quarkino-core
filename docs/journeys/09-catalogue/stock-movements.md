@@ -86,6 +86,9 @@ Six kinds, fixed in the code, and reasons under each. `GET /admin/inventory/kind
 2. Twelve arrived → `POST /admin/inventory/units/{id}/movements`
    `{quantity: 12, reasonKey: "delivery", note: "box 3 was open"}` → `201` and the unit with its new quantity.
 3. The row shows it, and "on sale" if it was sold out.
+4. "Why is this three?" → `GET /admin/inventory/units/{id}/movements`: every line of that unit, newest first, with its
+   reason, who wrote it (`null` for the system), what caused it, and `balance`, what all of them add up to. `reasonKey`
+   and a range of dates narrow it. What the shop paid is not there.
 
 **Result.** One line more, with who, when, how many and why. A unit that was `sold` and now has some is `in_stock`; one
 that was `in_stock` and now has none is `sold`; a `reserved` one stays. The product is the best of its units.
@@ -207,6 +210,7 @@ delete's question and its write keeps the reason: the database refuses, as `500`
 | ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
 | `GET /admin/inventory/units`                   | J1      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_units.md)                 |
 | `POST /admin/inventory/units/{id}/movements`   | J2      | [scenario](../../endpoints/scenarios/admin-inventory/POST_admin_inventory_units_id_movements.md)   |
+| `GET /admin/inventory/units/{id}/movements`    | J2      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_units_id_movements.md)    |
 | `GET /admin/inventory/kinds`                   | J2      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_kinds.md)                 |
 | `PATCH /admin/inventory/units/{id}/thresholds` | J3      | [scenario](../../endpoints/scenarios/admin-inventory/PATCH_admin_inventory_units_id_thresholds.md) |
 | `GET /admin/inventory/reasons`                 | J4      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_reasons.md)               |

@@ -94,8 +94,27 @@ export interface CarrierTrackingEvent {
  * perform returns an empty/neutral result rather than throwing (the manual
  * provider quotes nothing and tracks nothing live).
  */
+/** One credential a provider needs, as the carrier form asks for it. */
+export interface ShippingCredentialField {
+  key: string;
+  /** Message-catalogue key for the label. */
+  labelKey: string;
+  required: boolean;
+}
+
 export interface ShippingProvider {
   readonly key: string;
+  /**
+   * Message-catalogue key for the provider's name. Without one the admin API
+   * answers the convention, `shipping.provider.<key>`.
+   */
+  readonly labelKey?: string;
+  /**
+   * The credentials a carrier of this provider is given. An empty list says it
+   * needs none (`manual`); leaving it out says nothing, and the admin API
+   * answers `null`.
+   */
+  readonly credentialFields?: readonly ShippingCredentialField[];
   quote(carrier: ResolvedCarrier, request: CarrierQuoteRequest): Promise<CarrierQuote[]>;
   createShipment(
     carrier: ResolvedCarrier,

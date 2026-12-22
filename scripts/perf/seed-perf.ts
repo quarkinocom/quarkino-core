@@ -1302,6 +1302,7 @@ async function seedBackOffice(prisma: PrismaClient): Promise<void> {
   await seedBroadcasts(prisma, admin.id);
   await seedWebhookSubscriptions(prisma, admin.id);
   await seedStock(prisma);
+  await seedStockMovements(prisma);
   await seedFiscalDocuments(prisma);
   await seedPrivacyAndMemberships(prisma);
 
@@ -1437,6 +1438,29 @@ async function seedStock(prisma: PrismaClient): Promise<void> {
       productUnitId: unit.id,
       expectedAtSnapshot: unit.quantity,
       snapshotAt: new Date(now),
+    })),
+  });
+}
+
+/** One unit with a long history: two thousand movements of it (#93). */
+async function seedStockMovements(prisma: PrismaClient): Promise<void> {
+  const unit = await prisma.productUnit.findFirstOrThrow({ where: { code: "PERF-UNIT-0" } });
+  if ((await prisma.stockMovement.count({ where: { productUnitId: unit.id } })) > 0) return;
+  const [reason, location, actor] = await Promise.all([
+    prisma.stockReason.findFirstOrThrow({ where: { key: "delivery" } }),
+    prisma.stockLocation.findFirstOrThrow({ orderBy: { id: "asc" } }),
+    prisma.user.findFirstOrThrow({ orderBy: { id: "asc" } }),
+  ]);
+  const now = Date.now();
+  await prisma.stockMovement.createMany({
+    data: Array.from({ length: 2_000 }, (_, i) => ({
+      productUnitId: unit.id,
+      stockLocationId: location.id,
+      reasonId: reason.id,
+      kind: reason.kind,
+      quantity: 1,
+      actorId: actor.id,
+      occurredAt: new Date(now - i * 3_600_000),
     })),
   });
 }

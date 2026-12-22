@@ -57,6 +57,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
   // `couponsDropped` is bounded by the codes one order may carry.
   draftOrderResponseSchema:
     "one draft order with the codes the request took off it, bounded by the codes an order may carry; not a list view",
+  // #94: what a shipping form is built from. Both arrays are what the registries
+  // hold, bounded by the build and not by data, and read whole by the form.
+  shippingDescriptorsResponseSchema:
+    "the shipping rule types and carrier providers the registries hold, bounded by the build; read whole by a form",
   // #1470 D7: one tax zone, one tax rate. `countryCodes` and `components` are
   // the parts of the one row, not rows; the zones and rates are paged by their lists.
   taxZoneSchema: "one tax zone with its own country, region and postcode lists; not a list view",

@@ -19,7 +19,7 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 
 ## What exists
 
-- 895 operations, all in OpenAPI, all told in [`docs/journeys/`](journeys/README.md).
+- About 910 operations, all in OpenAPI, all told in [`docs/journeys/`](journeys/README.md).
 - A kernel and modules (content, commerce, payments, wallet, engagement, chat bots), English and
   Persian, multi-tenant by organisation, white-label settings per instance.
 - The gate: 21 commands (`npm run gate -- --list`), about 15 000 tests against PostgreSQL and Redis.
@@ -140,17 +140,21 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 
 - The admin panel is being built in a repository of its own, against this API. What it finds missing
   or wrong here is opened as issues on this repository: #86 to #97.
-- Merged since: #98 and #100 (editing orders, drafts), #99 (reminders, push, channels), #101 (an operator
-  cancels, money received by hand, store credit), #103 (basket, first part of #12), #104 (editorial, #14),
-  #105 (content model, #13), #106 (gateway notices and wallets, first part of #11).
-- Open, landing in this order, each built on the one before: #108 (checkout, downloads, tax and promotions,
-  second part of #12), #107 (forms, reviews, newsletter, #15 and F-257), then the contract the panel generates
-  its client from (#86 to #91).
-- In work: the memberships of #11 with #60 (branch `fix/memberships`), and #3 with F-240 and F-246 of #16
-  (branch `fix/jobs-settings`).
-- **Left of round 1 after them:** the audit trail of #7 (F-024, F-039, F-040), last. F-205 of #12 waits for #68.
-  Of the panel's issues: #92 to #96, #102, and #97, which asks the maintainer three questions. Then round 2:
-  about 350 S4 and S5 items, #18 and #20.
+- Merged since: #98 to #101, #103 to #112 and #114. Round 1 is done in every category except F-205 of #12,
+  which waits for #68 (a product issue the maintainer has not started). #7's audit trail (#110), the
+  refusals and the first part of #95 (#111), #3's S3 items with F-240 and F-246 (#112), and the
+  memberships of #11 with #60 (#114) are in.
+- **Open on 2026-12-21, landing in this order:**
+  - #113 (#93, the shipping and stock reads the panel needs);
+  - #115 (#94, the shipping form descriptors, built on #113);
+  - #117 (the second part of #95, a `version` on the forms two people may have open at once, built on #113);
+  - #116 (journeys: about 165 items whose defect is fixed say so; every operation is told);
+  - #118 (round 2 of #4).
+- **In work:** round 2 of #5, branch `fix/governance-r2`.
+- **Round 2 after that,** in #22's order: #6, #7, #8, then #3 and #9 to #17, #18 and #20. #22's steps 1 to 13
+  are ticked except step 10 (F-205).
+- **Waiting for the maintainer:** #97 (three permissions to confirm) and #86 (whether amounts stay JSON
+  numbers once their ceiling is raised). Neither is started until answered.
 - F-240, decided while working: switching marketing on for somebody who never consented starts the double
   opt-in.
 - **Fixed since the pause:** the double block of `abuse-failure-counting` (#57, #84).
