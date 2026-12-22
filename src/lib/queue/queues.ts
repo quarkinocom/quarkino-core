@@ -542,11 +542,16 @@ export async function enqueueStorageMigration(
   step: typeof STORAGE_MIGRATE_JOB | typeof STORAGE_DELETE_SOURCE_JOB,
   migrationId: string,
 ): Promise<void> {
+  const jobId = `${step}-${migrationId}`;
+  // A failed job is kept (removeOnFail), and BullMQ ignores an add under an id it
+  // still holds: a delete step asked for again after one that failed would queue nothing.
+  const previous = await storageMigrationQueue.getJob(jobId);
+  if (previous && (await previous.isFailed())) await previous.remove();
   await storageMigrationQueue.add(
     step,
     { migrationId },
     {
-      jobId: `${step}-${migrationId}`,
+      jobId,
       attempts: 3,
       backoff: { type: "exponential", delay: 30_000 },
     },

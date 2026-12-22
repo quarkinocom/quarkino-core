@@ -18,7 +18,10 @@ import {
   type PanelLocation,
   type StorageWindowEvent,
 } from "../../src/lib/storage/s3-storage.js";
-import { alertOnWindowUse } from "../../src/services/storage/storage-runtime.service.js";
+import {
+  alertOnWindowUse,
+  resetWindowAlertsForTests,
+} from "../../src/services/storage/storage-runtime.service.js";
 import type { MediaStorage } from "../../src/lib/storage/media-storage.js";
 import {
   storageFallbackReads,
@@ -198,13 +201,15 @@ describe("storage window — W8, the alert", () => {
 
   it("🔴 notifies the operators once an hour per location and kind", async () => {
     told.length = 0;
+    resetWindowAlertsForTests();
     const event: StorageWindowEvent = { kind: "fallback", location: "new", other: "old", key: "k" };
     await alertOnWindowUse(event, new Date("2026-12-22T10:05:00Z"));
     await alertOnWindowUse(event, new Date("2026-12-22T10:55:00Z"));
+    await alertOnWindowUse({ ...event, kind: "mirror" }, new Date("2026-12-22T10:56:00Z"));
     await alertOnWindowUse(event, new Date("2026-12-22T11:01:00Z"));
+    // Once per hour, location and kind in this process; the outbox key is the same
+    // across processes, so another process's message for the hour is a duplicate there.
     expect(told.map((t) => t.key)).toEqual(Array(3).fill("admin.storage_window_alert"));
-    const keys = told.map((t) => t.options.dedupeKey);
-    expect(keys[0]).toBe(keys[1]);
-    expect(keys[2]).not.toBe(keys[0]);
+    expect(new Set(told.map((t) => t.options.dedupeKey)).size).toBe(3);
   });
 });

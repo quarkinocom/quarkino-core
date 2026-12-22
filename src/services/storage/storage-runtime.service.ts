@@ -94,14 +94,27 @@ export function toPanelLocation(row: {
  */
 export function alertOnWindowUse(event: StorageWindowEvent, now = new Date()): Promise<void> {
   const hour = now.toISOString().slice(0, 13);
+  const dedupeKey = `storage-window-${event.kind}-${event.location}-${hour}`;
+  // The outbox de-duplicates across processes; this keeps a busy window from
+  // asking it on every read in this one.
+  if (alertedThisHour.has(dedupeKey)) return Promise.resolve();
+  if (alertedThisHour.size >= 1000) alertedThisHour.clear();
+  alertedThisHour.add(dedupeKey);
   return notify(
     "admin.storage_window_alert",
     { kind: event.kind, location: event.location, other: event.other, key: event.key },
-    { dedupeKey: `storage-window-${event.kind}-${event.location}-${hour}` },
+    { dedupeKey },
   ).then(
     () => undefined,
     () => undefined,
   );
+}
+
+const alertedThisHour = new Set<string>();
+
+/** Forget which alerts this process already sent (tests). */
+export function resetWindowAlertsForTests(): void {
+  alertedThisHour.clear();
 }
 
 export async function startStorageRuntime(log: {
