@@ -152,6 +152,21 @@ export async function startDeposit(
   };
 }
 
+/** A top-up the gateway may refuse: the raw answer of the deposit route. */
+export async function tryDeposit(app: FastifyInstance, providerKey: string, amountMinor: number) {
+  const { prisma, asUser } = await deps();
+  const { provisionAccount } = await import("../../src/services/auth/account-points.js");
+  const user = await asUser(app);
+  await provisionAccount({ userId: user.id });
+  const wallet = await prisma.wallet.findFirstOrThrow({ where: { ownerUserId: user.id } });
+  return app.inject({
+    method: "POST",
+    url: `/me/wallets/${wallet.id}/deposits`,
+    headers: { cookie: user.cookie },
+    payload: { amountMinor, methodKey: providerKey },
+  });
+}
+
 /** The browser coming back by GET. */
 export function returnByGet(
   app: FastifyInstance,
