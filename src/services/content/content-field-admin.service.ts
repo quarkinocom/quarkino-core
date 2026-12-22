@@ -112,6 +112,7 @@ const FIELD_DEFINITIONS_ARE_THE_INSTANCES = "content.field_definitions_are_the_i
 export async function createContentFieldDef(
   body: CreateContentFieldBody,
   reach: OrgReach,
+  options: { targetsMayFollow?: boolean } = {},
 ): Promise<ContentFieldDTO> {
   assertSpeaksForTheInstance(reach, FIELD_DEFINITIONS_ARE_THE_INSTANCES);
   // The vocabulary is shared since M35; the allow-list is what keeps it safe
@@ -138,7 +139,10 @@ export async function createContentFieldDef(
   // The named upload policy must exist (M36 T36.1b AC1). Same posture as the
   // lead form above: shape by the pure validator, existence by the service.
   await assertUploadPolicyExists(config?.uploadPolicyKey);
-  await assertFieldTargetsExist(config);
+  // A recipe installs a whole graph in one order, and a field that points at a
+  // type may precede it when the type points back at something that field
+  // supports; the recipe's own plan names every type it creates (F-339).
+  if (!options.targetsMayFollow) await assertFieldTargetsExist(config);
   // `minLength`/`maxLength` are COLUMNS, not config, so they never reach the
   // config validator and AJV can only check each one alone (#832). Same defect
   // as `min`/`max`, one layer out.

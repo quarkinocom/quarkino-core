@@ -543,6 +543,11 @@ export async function detachFieldFromType(
   id: string,
   fieldId: string,
   reach: OrgReach,
+  /**
+   * A recipe taking its own type apart detaches the fields one by one before it
+   * removes the type, and the type's relations name those fields until it goes.
+   */
+  options: { typeIsGoing?: boolean } = {},
 ): Promise<{ contentType: ContentTypeDTO; orphanedValues: number }> {
   assertSpeaksForTheInstance(reach, TYPES_ARE_THE_INSTANCES);
   const type = await findContentTypeById(id);
@@ -579,7 +584,7 @@ export async function detachFieldFromType(
   // input, the type's inheritance and breadcrumb parent, and the reverse
   // relations of any type are left naming nothing by a detach, and nothing
   // notices until a page is rendered.
-  const places = await placesNamingField(type, going.field.key, fieldId);
+  const places = options.typeIsGoing ? [] : await placesNamingField(type, going.field.key, fieldId);
   if (places.length > 0) {
     throw new ConflictError({
       messageKey: "content.field_referenced_by_type",
