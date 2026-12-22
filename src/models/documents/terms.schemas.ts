@@ -119,6 +119,10 @@ export const patchTermsVersionBodySchema = {
 } as const;
 
 const versionProperties = {
+  id: {
+    type: "string",
+    description: "The version's id: what an order's `agreedTerms.versionId` names (F-522).",
+  },
   version: { type: "integer" },
   state: {
     type: "string",

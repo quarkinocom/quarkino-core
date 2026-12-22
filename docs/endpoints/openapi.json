@@ -83,6 +83,35 @@
       },
       "AdminOrder": {
         "properties": {
+          "agreedTerms": {
+            "properties": {
+              "effectiveAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "versionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "version",
+              "versionId",
+              "effectiveAt"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "cancelledAt": {
             "type": [
               "string",
@@ -816,6 +845,35 @@
       },
       "CustomerOrder": {
         "properties": {
+          "agreedTerms": {
+            "properties": {
+              "effectiveAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "versionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "version",
+              "versionId",
+              "effectiveAt"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "cancelledAt": {
             "type": [
               "string",
@@ -1545,6 +1603,35 @@
       },
       "Order": {
         "properties": {
+          "agreedTerms": {
+            "properties": {
+              "effectiveAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "versionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "version",
+              "versionId",
+              "effectiveAt"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "cancelledAt": {
             "type": [
               "string",
@@ -32436,6 +32523,10 @@
                               "null"
                             ]
                           },
+                          "id": {
+                            "description": "The version's id: what an order's `agreedTerms.versionId` names (F-522).",
+                            "type": "string"
+                          },
                           "isCurrent": {
                             "description": "The version in force now: the effective one with the latest date.",
                             "type": "boolean"
@@ -32621,6 +32712,10 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "id": {
+                            "description": "The version's id: what an order's `agreedTerms.versionId` names (F-522).",
+                            "type": "string"
                           },
                           "isCurrent": {
                             "description": "The version in force now: the effective one with the latest date.",
@@ -32833,6 +32928,10 @@
                               "null"
                             ]
                           },
+                          "id": {
+                            "description": "The version's id: what an order's `agreedTerms.versionId` names (F-522).",
+                            "type": "string"
+                          },
                           "isCurrent": {
                             "description": "The version in force now: the effective one with the latest date.",
                             "type": "boolean"
@@ -33021,6 +33120,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "id": {
+                      "description": "The version's id: what an order's `agreedTerms.versionId` names (F-522).",
+                      "type": "string"
                     },
                     "isCurrent": {
                       "description": "The version in force now: the effective one with the latest date.",
@@ -33233,6 +33336,10 @@
                         "null"
                       ]
                     },
+                    "id": {
+                      "description": "The version's id: what an order's `agreedTerms.versionId` names (F-522).",
+                      "type": "string"
+                    },
                     "isCurrent": {
                       "description": "The version in force now: the effective one with the latest date.",
                       "type": "boolean"
@@ -33410,6 +33517,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "id": {
+                      "description": "The version's id: what an order's `agreedTerms.versionId` names (F-522).",
+                      "type": "string"
                     },
                     "isCurrent": {
                       "description": "The version in force now: the effective one with the latest date.",

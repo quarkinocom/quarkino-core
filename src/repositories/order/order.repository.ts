@@ -25,6 +25,15 @@ export const orderInclude = {
   // what makes a multi-code total reproducible. Empty on every order that is
   // not a draft, so nothing else pays for it.
   coupons: { orderBy: [{ appliedAt: "asc" }, { couponId: "asc" }] },
+  // The terms version the order was placed under (F-522), for `agreedTerms`.
+  termsVersion: {
+    select: {
+      id: true,
+      version: true,
+      effectiveAt: true,
+      document: { select: { key: true } },
+    },
+  },
 } satisfies Prisma.OrderInclude;
 
 export type OrderWithDetail = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
@@ -182,6 +191,8 @@ export interface CreateOrderInput {
   shipTo?: Prisma.InputJsonValue | null;
   consentAcceptedAt?: Date | null;
   consentDocVersion?: string | null;
+  /** The version of the terms document the order was placed under (F-522). */
+  termsVersionId?: string | null;
   /** The rules that produced this order's money, frozen (M29 T29.14). */
   rulesSnapshot?: Prisma.InputJsonValue;
   taxBreakdown?: Prisma.InputJsonValue;
@@ -265,6 +276,7 @@ export async function createOrder(
             ...(input.shipTo != null ? { shipTo: input.shipTo } : {}),
             consentAcceptedAt: input.consentAcceptedAt ?? null,
             consentDocVersion: input.consentDocVersion ?? null,
+            termsVersionId: input.termsVersionId ?? null,
             walletId: input.walletId ?? null,
             walletHoldId: input.walletHoldId ?? null,
             walletAppliedCents: input.walletAppliedCents ?? 0,

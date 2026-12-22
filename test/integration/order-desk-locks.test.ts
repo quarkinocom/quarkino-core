@@ -13,6 +13,7 @@ vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { rootReach } = await import("../helpers/access.js");
+const { orderInclude } = await import("../../src/repositories/order/order.repository.js");
 const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
 const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
 const { recomputeDraft, assertDraftVersion } =
@@ -155,7 +156,7 @@ describe("the edit lock and the price lock (M39 T39.1i)", () => {
     const draft = await openDraft();
     const order = await prisma.order.findUniqueOrThrow({
       where: { id: draft.id },
-      include: { lines: true, events: true, coupons: true },
+      include: orderInclude,
     });
     expect(() => assertDraftVersion(order, undefined)).toThrow();
     expect(() => assertDraftVersion(order, Number.NaN)).toThrow();
